@@ -4,6 +4,9 @@ import { pausedPrefixes } from '@/lib/paused-pages'
 
 const siteUrl = 'https://launchyournextchapter.com'
 
+// Crawlers that only gather training data. Disallowed below, and never listed in the welcome group.
+const TRAINING_ONLY_CRAWLERS = ['GPTBot', 'CCBot', 'Amazonbot', 'Bytespider'] as const
+
 // Private/app routes: gated behind auth, personalized, or technical
 // redirect handlers — nothing there is useful to index and most would just
 // show a login wall to a crawler. `/ref/` (trailing slash, not bare `/ref`)
@@ -47,7 +50,6 @@ export default function robots(): MetadataRoute.Robots {
       // allow them, even under a generic "*" rule.
       {
         userAgent: [...new Set([
-          'GPTBot',
           'ChatGPT-User',
           'OAI-SearchBot',
           'Google-Extended',
@@ -61,7 +63,6 @@ export default function robots(): MetadataRoute.Robots {
           'meta-externalagent',
           'meta-externalfetcher',
           'Bingbot',
-          'CCBot',
           'Applebot-Extended',
           // Search and assistant fetchers named in each vendor's crawler docs.
           'OAI-SearchBot',
@@ -69,12 +70,10 @@ export default function robots(): MetadataRoute.Robots {
           'Claude-User',
           'Perplexity-User',
           'Applebot',
-          'Amazonbot',
           'DuckAssistBot',
           'MistralAI-User',
           'meta-externalagent',
           'meta-externalfetcher',
-          'Bytespider',
           'Bingbot',
           // Brave Search's crawler; its index also feeds several assistants.
           'Bravebot',
@@ -82,9 +81,11 @@ export default function robots(): MetadataRoute.Robots {
         allow: '/',
         disallow: [...disallow, ...paused],
       },
-      // Aggressive, low-value crawlers: one request every few seconds is enough. Google ignores Crawl-delay (its
-      // rate is set in Search Console); Bing and these honor it, which keeps the database free for visitors.
-      { userAgent: ['Bytespider', 'Amazonbot', 'CCBot'], crawlDelay: 5, allow: '/', disallow },
+      // Training-only crawlers are kept out (owner decision, 2026-11-29). From Oct 29 they read 100k+ pages a day (GPTBot alone
+      // ~230k job-page hits a week), nearly all uncached long-tail pages, and drove the Vercel bill (ISR writes 43.9M vs 1.0M the
+      // cycle before). They never send a visitor: answer and search fetchers (OAI-SearchBot, ChatGPT-User, Claude-SearchBot,
+      // PerplexityBot, ...) stay welcome above, and the Vercel firewall rate-limits all AI crawlers.
+      { userAgent: [...TRAINING_ONLY_CRAWLERS], disallow: '/' },
     ],
     // The index lists /sitemap.xml and the job sitemaps (/jobs/sitemap/N.xml).
     // The layoff news sitemap (recent layoff pages, Google News format). It was in neither this list nor the sitemap index, so Google
