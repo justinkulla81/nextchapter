@@ -40,6 +40,19 @@ export function crawlerPathKey(path: string): string {
   return family && second && COLLAPSED_FAMILIES.has(family) ? `/${family}/*` : path
 }
 
+/**
+ * Search and training crawler hits are logged 1 in this many, each logged hit counted as this many (2026-11-29). Logging every
+ * hit cost a second request and a database write per crawler page view (250-340k a day in November), a large share of the
+ * Vercel bill. Fetches made for a person (USER_FETCH) are rare and the signal we want, so each one is still logged.
+ */
+export const AI_CRAWLER_SAMPLE = 20
+
+/** How many hits this crawler request stands for if it is logged, or 0 when it is skipped. `random` is in [0, 1). */
+export function crawlerSampleWeight(crawler: AiCrawler, random: number): number {
+  if (crawler.purpose === 'USER_FETCH') return 1
+  return random < 1 / AI_CRAWLER_SAMPLE ? AI_CRAWLER_SAMPLE : 0
+}
+
 /** Days of crawler hits kept. The admin AI page reads 30 days; the rest is margin. */
 export const AI_CRAWLER_RETENTION_DAYS = 35
 

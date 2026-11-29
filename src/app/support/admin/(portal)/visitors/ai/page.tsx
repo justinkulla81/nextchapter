@@ -8,6 +8,7 @@ import { isDataKey } from '@/lib/ai-visibility/prompts-data'
 import { classifyTrafficSource, trafficSourceGroup } from '@/lib/marketing/classify-traffic-source'
 import { CITATION_GROUP_LABEL, DIRECTORY_LISTINGS, MCP_TOOL_EVENT, citationShare, type CitationGroup } from '@/lib/mcp/tracking'
 import { classifyUserAgent } from '@/lib/http/user-agent'
+import { AI_CRAWLER_SAMPLE } from '@/lib/http/ai-crawlers'
 
 export const maxDuration = 30
 export const dynamic = 'force-dynamic'
@@ -120,7 +121,7 @@ export default async function AdminAiAssistantsPage() {
 
       <section>
         <h2 className="text-lg font-medium">AI crawlers on the site</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Training bots collect pages for models. Search and user-fetch bots are the ones that put a page in an answer.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Training bots collect pages for models. Search and user-fetch bots are the ones that put a page in an answer. Since 2026-11-29, training and search fetches are estimates: 1 in {AI_CRAWLER_SAMPLE} is logged and counted as {AI_CRAWLER_SAMPLE}, so rarely read pages may be missing. User fetches are counted one by one.</p>
         {crawlers.length === 0 ? (
           <p className="mt-2 text-sm text-muted-foreground">No AI crawler hits recorded yet. Logging starts when this deploys.</p>
         ) : (

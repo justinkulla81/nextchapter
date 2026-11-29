@@ -1,5 +1,5 @@
 import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server'
-import { matchAiCrawler } from '@/lib/http/ai-crawlers'
+import { crawlerSampleWeight, matchAiCrawler } from '@/lib/http/ai-crawlers'
 import { stripTrailingPunctuation } from '@/lib/http/trailing-punctuation'
 import { completeTruncatedTopLevel } from '@/lib/http/truncated-top-level'
 import { orgPortalPathOnMainSite } from '@/lib/http/org-portal-path'
@@ -32,12 +32,14 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   // site only, and never on the tracking route itself.
   if (request.method === 'GET' && MAIN_HOSTS.has(host) && !pathname.startsWith('/api/') && process.env.CRON_SECRET) {
     const crawler = matchAiCrawler(request.headers.get('user-agent'))
-    if (crawler) {
+    // Sampled: search and training crawlers 1 in AI_CRAWLER_SAMPLE, each logged hit standing for that many.
+    const weight = crawler ? crawlerSampleWeight(crawler, Math.random()) : 0
+    if (crawler && weight > 0) {
       event.waitUntil(
         fetch(`${request.nextUrl.origin}/api/track/ai-crawler`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.CRON_SECRET}` },
-          body: JSON.stringify({ bot: crawler.bot, path: pathname }),
+          body: JSON.stringify({ bot: crawler.bot, path: pathname, weight }),
         }).catch(() => {}),
       )
     }
