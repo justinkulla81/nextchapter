@@ -428,6 +428,14 @@ const nextConfig: NextConfig = {
       // never cached (checked live 2026-10-27: x-vercel-cache MISS every time). Vercel-CDN-Cache-Control is read by Vercel's CDN
       // alone and is not overridden; the browser still gets no-store.
       ...["/jobs/title", "/jobs/entry-level", "/salaries", "/tools/pay-check", "/roles"].map((source) => ({ source, headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=21600, stale-while-revalidate=86400" }] })),
+      // The bare /jobs board (newest openings, the same for everyone) is rendered per request because it reads searchParams, so the
+      // CDN answered MISS on every crawler and visitor hit (checked live 2026-11-25). Kept 10 minutes, with a stale copy served for an
+      // hour while it refreshes. Typed searches (q, loc, remote) are not cached: one can carry the per-IP "you have searched a lot" note.
+      {
+        source: "/jobs",
+        missing: [{ type: "query", key: "q" }, { type: "query", key: "loc" }, { type: "query", key: "remote" }],
+        headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=600, stale-while-revalidate=3600" }],
+      },
       // Rendered per request, not at build; the CDN keeps each page for an hour.
       { source: "/sitemap.xml", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=3600, stale-while-revalidate=86400" }] },
       // The job sitemap shards (/jobs/sitemap/N.xml, ~11k URLs each) are rendered per request from the database. Without this the CDN
