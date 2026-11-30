@@ -89,3 +89,13 @@ select case when grouping(et)=1 then 'all' else et end et, count(*) n,
  count(*) filter (where d ~ '\minterim\M') interim,
  count(*) filter (where d ~ '(1099|independent contractor|freelanc|contract-to-hire|contract to hire|\mc2h\M|temp-to-hire|contract position|contract role|contract assignment|w-?2 contract|gig work|project[- ]based|fractional|\minterim\M)') anyalt
 from b group by rollup(et) order by 2 desc;
+
+-- 8. Hiring while firing (white-collar postings at employers with a layoff notice in the last 90 days). Run 2026-11-24 for 2026-08-26 to 2026-11-24.
+-- Reads ~1,200 WarnNotice rows and one grouped pass over narrow ExclusiveJobPosting columns for companyId (about 375k rows), ~5 rows out. Run once; change the two dates for a new month.
+-- Company match is by companyId only (no site or occupation match), so "hiring while firing" means the same employer, not the same team.
+with l as (select "companyId" cid, sum(employees) cut, count(*) notices, bool_or(source::text='MANUAL_ANNOUNCEMENT') ann, bool_or(source::text<>'MANUAL_ANNOUNCEMENT') filing from "WarnNotice" where "noticeDate" >= '2026-08-26' and "noticeDate" <= '2026-11-24' and "dismissedAt" is null and employees > 0 and "companyId" is not null group by 1),
+p as (select "companyId" cid, count(*) n, count(*) filter (where "level" in ('ENTRY_IC','EARLY_IC')) entry, count(*) filter (where "level" in ('MID_IC','SENIOR_IC','PRINCIPAL')) ic, count(*) filter (where "level" not in ('ENTRY_IC','EARLY_IC','MID_IC','SENIOR_IC','PRINCIPAL')) mgr, count(*) filter (where "aiMention") ai from "ExclusiveJobPosting" where "archivedAt" is null and "socCode" ~ '^(1[1-9]|2[0-9])-' and "companyId" is not null group by 1),
+j as (select l.*, coalesce(p.n,0) n, coalesce(p.entry,0) entry, coalesce(p.ic,0) ic, coalesce(p.mgr,0) mgr, coalesce(p.ai,0) ai, case when cut<50 then 'a <50' when cut<250 then 'b 50-249' when cut<1000 then 'c 250-999' else 'd 1000+' end band from l left join p using(cid))
+select coalesce(band,'all') band, count(*) cos, count(*) filter (where n>0) hiring, sum(cut) cut, sum(cut) filter (where n>0) cut_hiring, sum(n) posts, sum(entry) entry, sum(ic) ic, sum(mgr) mgr, sum(ai) ai, percentile_cont(0.5) within group (order by n) filter (where n>0) med_posts, count(*) filter (where ann) ann, count(*) filter (where ann and n>0) ann_hiring, count(*) filter (where filing) filing, count(*) filter (where filing and n>0) filing_hiring from j group by rollup(band) order by 1;
+-- denominator: employers with a live white-collar posting
+select count(distinct "companyId") cos_with_posts from "ExclusiveJobPosting" where "archivedAt" is null and "socCode" ~ '^(1[1-9]|2[0-9])-' and "companyId" is not null;
