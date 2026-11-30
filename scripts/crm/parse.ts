@@ -101,12 +101,14 @@ export function cleanPersonName(v: string | null | undefined): string | null {
 export function parseCheckSize(v: string | null | undefined): { min: number | null; max: number | null } {
   if (!v) return { min: null, max: null }
   const nums: number[] = []
-  const re = /\$\s*([\d.]+)\s*([KkMm])?/g
+  // Commas and words count: "$25,000" is 25000 (the old pattern stopped at the comma and stored 25), "$1.5 million" is 1500000.
+  const re = /\$\s*(\d[\d,]*(?:\.\d+)?)\s*(billion|million|thousand|bn\b|[KkMmBb]\b)?/gi
   let m: RegExpExecArray | null
   while ((m = re.exec(String(v))) !== null) {
-    const n = parseFloat(m[1])
+    const n = parseFloat(m[1].replace(/,/g, ''))
     if (Number.isNaN(n)) continue
-    const mult = m[2]?.toLowerCase() === 'm' ? 1_000_000 : m[2]?.toLowerCase() === 'k' ? 1_000 : 1
+    const u = (m[2] ?? '').toLowerCase()
+    const mult = u === 'b' || u === 'bn' || u === 'billion' ? 1_000_000_000 : u === 'm' || u === 'million' ? 1_000_000 : u === 'k' || u === 'thousand' ? 1_000 : 1
     nums.push(Math.round(n * mult))
   }
   if (nums.length === 0) return { min: null, max: null }

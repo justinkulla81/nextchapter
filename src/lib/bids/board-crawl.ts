@@ -2,6 +2,7 @@ import 'server-only'
 import { prisma } from '@/lib/prisma'
 import { extractBids, procurementLinkCandidates, type ParsedBid } from './parse'
 import { PoliteFetcher } from './polite-fetch'
+import { bidJunkReason } from './relevance'
 
 // Weekly: read each workforce board's own procurement / RFP page and record the bids on it.
 // No AI, no paid API — plain page reads, one request at a time (see polite-fetch.ts). Boards are
@@ -107,21 +108,24 @@ export async function crawlBoardBids(opts: { limit?: number; deadlineMs?: number
     else if (r.outcome === 'robots') res.robots++
     if (r.bids.length > 0) res.withBids++
     if (opts.dryRun) {
-      for (const b of r.bids.filter((x) => x.status === 'OPEN')) res.newBidList.push({ board: board.name, state: board.state, title: b.title, deadline: b.deadline?.toISOString().slice(0, 10) ?? null, url: b.url })
+      for (const b of r.bids.filter((x) => x.status === 'OPEN' && !bidJunkReason(x, now))) res.newBidList.push({ board: board.name, state: board.state, title: b.title, deadline: b.deadline?.toISOString().slice(0, 10) ?? null, url: b.url })
       continue
     }
 
     const existing = new Map((await prisma.boardBid.findMany({ where: { boardId: board.id }, select: { id: true } })).map((e) => [e.id, true]))
     for (const b of r.bids) {
       const isNew = !existing.has(b.id)
+      // A form, listing heading, unrelated purchase or old document is kept as JUNK, never OPEN (owner, 2026-11-30).
+      const junkReason = bidJunkReason(b, now)
+      const status = junkReason ? 'JUNK' : b.status
       await prisma.boardBid.upsert({
         where: { id: b.id },
-        create: { id: b.id, boardId: board.id, title: b.title, url: b.url, pageUrl: r.pageUrl ?? b.url, deadline: b.deadline, deadlineText: b.deadlineText, status: b.status },
-        update: { title: b.title, url: b.url, pageUrl: r.pageUrl ?? b.url, deadline: b.deadline, deadlineText: b.deadlineText, status: b.status, lastSeenAt: now },
+        create: { id: b.id, boardId: board.id, title: b.title, url: b.url, pageUrl: r.pageUrl ?? b.url, deadline: b.deadline, deadlineText: b.deadlineText, status, junkReason },
+        update: { title: b.title, url: b.url, pageUrl: r.pageUrl ?? b.url, deadline: b.deadline, deadlineText: b.deadlineText, status, junkReason, lastSeenAt: now },
       })
       if (isNew) {
         res.newBids++
-        if (b.status === 'OPEN') res.newBidList.push({ board: board.name, state: board.state, title: b.title, deadline: b.deadline?.toISOString().slice(0, 10) ?? null, url: b.url })
+        if (status === 'OPEN') res.newBidList.push({ board: board.name, state: board.state, title: b.title, deadline: b.deadline?.toISOString().slice(0, 10) ?? null, url: b.url })
       }
     }
     // A bid that was on the page last time and is not now has been taken down.
@@ -139,7 +143,7 @@ export async function crawlBoardBids(opts: { limit?: number; deadlineMs?: number
     } else if (r.outcome === 'ok' && board.procurementUrl) {
       await prisma.workforceBoard.update({
         where: { id: board.id },
-        data: { procurementKind: r.bids.length ? SOLICITATION_KINDS[0] : SOLICITATION_KINDS[1], procurementItems: r.bids.filter((b) => b.status === 'OPEN').slice(0, 6).map((b) => ({ title: b.title, date: b.deadlineText })), procurementCheckedAt: now },
+        data: { procurementKind: r.bids.length ? SOLICITATION_KINDS[0] : SOLICITATION_KINDS[1], procurementItems: r.bids.filter((b) => b.status === 'OPEN' && !bidJunkReason(b, now)).slice(0, 6).map((b) => ({ title: b.title, date: b.deadlineText })), procurementCheckedAt: now },
       })
     }
   }

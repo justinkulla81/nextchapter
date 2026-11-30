@@ -185,5 +185,12 @@ Claude calls: one read per new document (a few dozen a day at most) and one draf
   software, coaching (each separately); years in business required against ours; SOC 2 required against ours; who has won before.
 - Reads run on an admin's click (one document fetch and one Claude call each); no cron. Saving company facts re-scores the stored
   profiles without reading documents again.
-- Not done here: the 361 unit-less grant amounts and the `BoardBid` rows that are forms, answers or long closed are left as they
-  are (rewriting existing rows needs the owner's OK). The evaluator marks those rows "Not a bid" or "Closed" in its own table.
+- Clean-up (owner approved 2026-11-30):
+  - Amounts: the import parser stopped at the first comma ("$25,000" stored as 25). Fixed in `scripts/crm/parse.ts`;
+    `scripts/crm/repair-amounts.ts` re-read 425 of 434 opportunities and 151 of 157 funder profiles from the source text that
+    provably produced the stored value (the old parser re-run on it gives the same numbers), and cleared the rest to unknown.
+    Totals over ~$2.1B (national program totals) are unknown too. Undo: `prisma/manual/2026-11-30-amount-repair-restore.sql`.
+  - Board bids: `bidJunkReason` (`src/lib/bids/relevance.ts`) marks forms and Q&A files, listing pages and headings, unrelated
+    county purchases and old documents as status JUNK with `junkReason`. The weekly crawl applies the same rule, so they stay
+    out. 93 of 185 open rows were marked (`scripts/bids/mark-junk.ts`). Undo:
+    `UPDATE "BoardBid" SET status = 'OPEN', "junkReason" = NULL WHERE status = 'JUNK'`.

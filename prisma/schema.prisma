@@ -15187,7 +15187,10 @@ model BoardBid {
   pageUrl      String
   deadline     DateTime?
   deadlineText String?
+  /// OPEN | CLOSED | GONE | JUNK. JUNK: not a live solicitation (a form, a listing page, an unrelated purchase or an old
+  /// document); junkReason says which (bidJunkReason in src/lib/bids/relevance.ts). prisma/manual/2026-11-30-board-bid-junk.sql.
   status       String    @default("OPEN")
+  junkReason   String?
   firstSeenAt  DateTime  @default(now())
   lastSeenAt   DateTime  @default(now())
   /// The board's CRM organization, once filed.
