@@ -9,12 +9,14 @@ import { digestClickUrl } from '@/lib/email/digest-click-url'
 import { audienceUnsubscribeUrl } from '@/lib/email/signed-links'
 import { prisma } from '@/lib/prisma'
 import { aiMarketLine } from '@/lib/skills/ai-skill-market'
+import type { NewCourseMatch } from '@/lib/learning/new-course-matches'
 
 export async function sendMarketDigestCandidateEmail(
   candidate: { id: string; userId: string; firstName: string | null },
   marketConditions: MarketConditions,
   nugget: { id: string; title: string | null; url: string; summary: string | null } | null,
-  introCopy?: string | null
+  introCopy?: string | null,
+  newCourses: NewCourseMatch[] = []
 ) {
   if (!process.env.RESEND_API_KEY) {
     console.warn('RESEND_API_KEY is not set — skipping candidate market digest email.')
@@ -32,6 +34,15 @@ export async function sendMarketDigestCandidateEmail(
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
   const dashboardUrl = buildEmailClickUrl(appUrl, candidate.id, 'MARKET_UPDATE', `${appUrl}/dashboard`)
+  // Course links are tracked under their own key, so a click shows as email_clicked with email_key MARKET_UPDATE_COURSE.
+  const courses = newCourses.map((m) => ({
+    title: m.course.title,
+    sponsor: m.course.sponsor,
+    level: m.course.skillLevel.toLowerCase(),
+    free: m.course.free,
+    field: m.field,
+    url: buildEmailClickUrl(appUrl, candidate.id, 'MARKET_UPDATE_COURSE', m.course.url),
+  }))
   const unsubscribeUrl = audienceUnsubscribeUrl(appUrl, 'candidate', candidate.id)
 
   const resend = createResend(process.env.RESEND_API_KEY)
@@ -51,6 +62,7 @@ export async function sendMarketDigestCandidateEmail(
       nuggetSummary: nugget?.summary ?? null,
       nuggetIsTip: !!nugget && nugget.url.startsWith('https://launchyournextchapter.com/'),
       aiMarketText,
+      courses,
       dashboardUrl,
       unsubscribeUrl,
     }),

@@ -12,6 +12,8 @@ interface MarketDigestCandidateEmailProps {
   /** The article is one of our own tips (a page on this site), not an outside read. */
   nuggetIsTip?: boolean
   aiMarketText?: string | null
+  /** Courses added this week that are tagged for the member's field; at most two. */
+  courses?: { title: string; sponsor: string | null; level: string; free: boolean; field: string; url: string }[]
   dashboardUrl: string
   unsubscribeUrl: string
 }
@@ -27,6 +29,7 @@ export default function MarketDigestCandidateEmail({
   nuggetSummary,
   nuggetIsTip,
   aiMarketText,
+  courses = [],
   dashboardUrl,
   unsubscribeUrl,
 }: MarketDigestCandidateEmailProps) {
@@ -73,6 +76,12 @@ export default function MarketDigestCandidateEmail({
             {nuggetSummary && ` — ${nuggetSummary}`}
           </Lead>
         )}
+        {courses.map((c) => (
+          <Lead key={c.url}>
+            <strong>New course for {c.field.toLowerCase()} roles:</strong> <a href={c.url}>{c.title}</a>
+            {` (${[c.sponsor, c.level, c.free ? 'free' : null].filter(Boolean).join(', ')})`}
+          </Lead>
+        ))}
         <Button campaign="market_digest" href={dashboardUrl}>Go to your dashboard</Button>
       </Card>
     </CardEmail>
