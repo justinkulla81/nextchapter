@@ -118,6 +118,9 @@ export const GET = withCronRun('job-search-daily', async (_request, ctx) => {
 
   // Where each member that ran past the per-member cap was, so the failure email says what was slow.
   const stalledAt: string[] = []
+  // Seconds spent waiting on each step, summed over members (the build's reads run side by side, so this is the step it was
+  // blocked on). The run event carries it, so a slow run says which part to make faster.
+  const stepMs: Record<string, number> = {}
 
   type Outcome = 'already sent' | 'sent' | 'nothing new' | 'not urgent' | 'send failed' | 'other'
   // Returns the member's outcome instead of counting it: a member cut off at the cap keeps running in the background, and its late
@@ -154,8 +157,20 @@ export const GET = withCronRun('job-search-daily', async (_request, ctx) => {
         continue
       }
       let step = 'starting'
+      let stepAt = Date.now()
+      let done = false
+      const closeStep = () => {
+        const t = Date.now()
+        stepMs[step] = (stepMs[step] ?? 0) + (t - stepAt)
+        stepAt = t
+      }
+      const onStep = (s: string) => {
+        if (done) return
+        closeStep()
+        step = s
+      }
       try {
-        const outcome = await withTimeout(processCandidate(candidate, (s) => { step = s }), PER_CANDIDATE_MS)
+        const outcome = await withTimeout(processCandidate(candidate, onStep), PER_CANDIDATE_MS)
         if (outcome === 'sent') sent++
         else if (outcome === 'nothing new') skippedNothingNew++
         else if (outcome === 'not urgent') skippedNotUrgent++
@@ -166,6 +181,9 @@ export const GET = withCronRun('job-search-daily', async (_request, ctx) => {
         if (timedOut) stalledAt.push(step)
         console.error('Job Search Daily failed for candidate', candidate.id, timedOut ? `at "${step}"` : '', error)
       }
+      // A member cut off at the cap is closed here; its background work no longer counts.
+      closeStep()
+      done = true
       await noteProgress()
     }
   }
@@ -196,6 +214,7 @@ export const GET = withCronRun('job-search-daily', async (_request, ctx) => {
     failed,
     skippedForTime,
     stalledAt: stallsByStep(stalledAt),
+    stepSeconds: Object.fromEntries(Object.entries(stepMs).map(([k, v]) => [k, Math.round(v / 100) / 10])),
   })
   // Candidates left unsent (skipped for time, or failed) make the run FAILED so the job watchdog emails about
   // it. Re-running by hand is safe: anyone already sent today is skipped.

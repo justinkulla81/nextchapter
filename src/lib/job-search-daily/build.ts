@@ -11,7 +11,7 @@ import { fitsMemberLevel } from '@/lib/jobs/email-level-fit'
 import { earlyCareerInEmails } from '@/lib/jobs/career-stage'
 import { isFresh } from '@/lib/jobs/competition'
 import { getLikelyOpeningsForCandidate } from '@/lib/likely-openings'
-import { orgNamesMatch } from '@/lib/text/org-name-match'
+import { normalizeOrgName, orgNamesMatch } from '@/lib/text/org-name-match'
 import {
   getCurrentWeekSprint,
   getCandidateWeekNumber,
@@ -171,6 +171,89 @@ export async function buildJobSearchDaily(candidate: Candidate, now = new Date()
   ])
 
   const shownKeys = new Set(shown.map((s) => s.itemKey))
+
+  // The reads below depend only on the member and the batch above, so they all start now and run side by side; each is awaited
+  // where it is used, and onStep names the one the build is waiting on. One after another they made a member take 10-20 s
+  // (2026-11-30: 35 members filled the run's 300 s). `started` marks a rejection as handled until its await, which still throws.
+  const started = <T,>(p: Promise<T>): Promise<T> => {
+    p.catch(() => {})
+    return p
+  }
+  const weeklyP = started(Promise.all([
+    getCurrentWeekSprint(candidate.id),
+    computeWeeklyEngines(candidate.id, weekNumber, candidate.privacyTier, candidate.confidentialSearchMode),
+  ]))
+  const likelyP = started(getLikelyOpeningsForCandidate(candidate, { limit: 10 }))
+  const articleP = started(prisma.researchLibraryItem.findFirst({
+    where: {
+      newsPublishedAt: {
+        gte: new Date(now.getTime() - ARTICLE_LOOKBACK_DAYS * DAY_MS),
+      },
+      digestAudiences: { has: 'CANDIDATE' },
+      // NextChapter's own report editions (and their correction notices)
+      // live on the News page, but they aren't candidate reading.
+      OR: [{ newsKind: null }, { newsKind: { not: 'report' } }],
+      // Layoff stories are demotivating in a morning email (founder call).
+      NOT: [
+        { newsTitle: { contains: 'laid off', mode: 'insensitive' } },
+        { newsTitle: { contains: 'layoff', mode: 'insensitive' } },
+        { title: { contains: 'laid off', mode: 'insensitive' } },
+        { title: { contains: 'layoff', mode: 'insensitive' } },
+      ],
+      id: {
+        notIn: [...shownKeys].filter((k) => k.startsWith('article:')).map((k) => k.slice('article:'.length)),
+      },
+    },
+    orderBy: { newsPublishedAt: 'desc' },
+    select: {
+      id: true,
+      newsTitle: true,
+      title: true,
+      newsBlurb: true,
+      newsSource: true,
+    },
+  }))
+  const followUpsP = started(getUnifiedFollowUps(candidate.id, 50, {
+    applicationMaxAgeDays: APPLICATION_MAX_AGE_DAYS,
+  }))
+  const staleP = started(prisma.jobPosting.count({
+    where: {
+      candidateId: candidate.id,
+      appliedAt: {
+        not: null,
+        lt: new Date(now.getTime() - APPLICATION_MAX_AGE_DAYS * DAY_MS),
+      },
+      declinedAt: null,
+      interviewCompleteAt: null,
+    },
+  }))
+  const nudgeP = started(profileNudges(candidate.id, { market: true }).catch(() => []))
+  const jobsSince = lastSend ? lastSend.sentAt : new Date(now.getTime() - JOB_LOOKBACK_DAYS * DAY_MS)
+  // An email: stays on the pre-v2 fit scoring until FIT_SCORING_V2_FOR_EMAILS is on.
+  const fitScoring = emailFitScoringVersion()
+  const dossierP = started(isDossierUnlocked(candidate.id))
+  // New jobs ranked by fit first (board-shortlist.ts): one import can add
+  // tens of thousands at once, so "the newest 500" would be an arbitrary
+  // slice rather than the ones that fit.
+  const picksP = started(
+    dossierP.then((dossier) => loadDailyJobPicks(candidate, { isCandidatePlus: dossier.unlocked, since: jobsSince, fitScoring, shownKeys, now }))
+  )
+  const whatChangedP = started(
+    picksP.then(({ shortlist }) => loadWhatChanged(candidate.id, shortlist.breadth.marketSize, lastSend?.sentAt ?? new Date(now.getTime() - DAY_MS), now))
+  )
+  const connectedP = started(
+    Promise.all([
+      prisma.emailConnection.count({ where: { candidateId: candidate.id, disconnectedAt: null } }),
+      prisma.calendarConnection.count({ where: { candidateId: candidate.id, disconnectedAt: null } }),
+    ])
+  )
+  // "Tracking" = Company Tracker watchlist plus anywhere they've applied.
+  const trackedNames = dedupeOrgNames([
+    ...watchlist.map((w) => w.companyName),
+    ...appliedCompanies.map((j) => j.companyName!),
+  ])
+  const weekStart = getMondayOfWeek(now)
+  const signalsP = started(trackedNames.length > 0 ? loadTrackedCompanySignals(trackedNames, weekStart) : Promise.resolve([]))
   const contactsAt = (companyName: string) =>
     contacts.filter(
       (c) =>
@@ -184,10 +267,7 @@ export async function buildJobSearchDaily(candidate: Candidate, now = new Date()
 
   // ── Score + today's 3 ─────────────────────────────────────────────────
   onStep('weekly score')
-  const [sprint, engines] = await Promise.all([
-    getCurrentWeekSprint(candidate.id),
-    computeWeeklyEngines(candidate.id, weekNumber, candidate.privacyTier, candidate.confidentialSearchMode),
-  ])
+  const [sprint, engines] = await weeklyP
   const actions = sprint ? ((sprint.committedActions as unknown as CommittedAction[]) ?? []) : []
   const todos: DailyTodo[] = actions
     .filter((a) => !a.completed && !a.isGoalBonus && !isProfileChecklistActionType(a.actionType))
@@ -203,23 +283,11 @@ export async function buildJobSearchDaily(candidate: Candidate, now = new Date()
     : null
 
   // ── New roles that fit ───────────────────────────────────────────────
-  const jobsSince = lastSend ? lastSend.sentAt : new Date(now.getTime() - JOB_LOOKBACK_DAYS * DAY_MS)
-  // New jobs ranked by fit first (board-shortlist.ts): one import can add
-  // tens of thousands at once, so "the newest 500" would be an arbitrary
-  // slice rather than the ones that fit.
   onStep('ranking jobs')
-  const dossier = await isDossierUnlocked(candidate.id)
-  // An email: stays on the pre-v2 fit scoring until FIT_SCORING_V2_FOR_EMAILS is on.
-  const fitScoring = emailFitScoringVersion()
-  const { shortlist, fitting, freshJobs, olderJobs } = await loadDailyJobPicks(candidate, {
-    isCandidatePlus: dossier.unlocked,
-    since: jobsSince,
-    fitScoring,
-    shownKeys,
-    now,
-  })
+  const dossier = await dossierP
+  const { shortlist, fitting, freshJobs, olderJobs } = await picksP
   onStep('what changed')
-  const whatChanged = await loadWhatChanged(candidate.id, shortlist.breadth.marketSize, lastSend?.sentAt ?? new Date(now.getTime() - DAY_MS), now)
+  const whatChanged = await whatChangedP
   // Each job reads as it does on the board card (job-card.ts): verdict, why line, meta line.
   const cards = boardJobCardTexts({
     candidate,
@@ -246,7 +314,7 @@ export async function buildJobSearchDaily(candidate: Candidate, now = new Date()
   // Only ones tied to the member (a watched or applied company, or their
   // function), never the same filing twice.
   onStep('likely openings')
-  const likelyOpenings: DailyItem[] = (await getLikelyOpeningsForCandidate(candidate, { limit: 10 }))
+  const likelyOpenings: DailyItem[] = (await likelyP)
     .filter((o) => o.reason && !shownKeys.has(`lo:${o.id}`))
     .slice(0, 2)
     .map((o) => ({
@@ -258,18 +326,9 @@ export async function buildJobSearchDaily(candidate: Candidate, now = new Date()
 
   // ── Moves at the companies you're tracking ────────────────────────────
   onStep('company moves')
-  // "Tracking" = Company Tracker watchlist plus anywhere they've applied.
-  const trackedNames = dedupeOrgNames([
-    ...watchlist.map((w) => w.companyName),
-    ...appliedCompanies.map((j) => j.companyName!),
-  ])
-  const weekStart = getMondayOfWeek(now)
   const companyMoves: DailyItem[] = []
   if (trackedNames.length > 0) {
-    const signals = await prisma.companySignal.findMany({
-      where: { weekStartDate: weekStart },
-      include: { company: { select: { id: true, name: true } } },
-    })
+    const signals = await signalsP
     for (const name of trackedNames) {
       const signal = signals.find((s) => orgNamesMatch(s.company.name, name))
       const key = signal ? `co:${signal.company.id}:${weekStart.toISOString().slice(0, 10)}` : null
@@ -320,35 +379,7 @@ export async function buildJobSearchDaily(candidate: Candidate, now = new Date()
   // ── Worth 3 minutes ────────────────────────────────────────────────────
   // Published News only: the research inbox is mostly unreviewed, and an
   // email that's meant to be no-fluff can't feature an unvetted article.
-  const articleRow = await prisma.researchLibraryItem.findFirst({
-    where: {
-      newsPublishedAt: {
-        gte: new Date(now.getTime() - ARTICLE_LOOKBACK_DAYS * DAY_MS),
-      },
-      digestAudiences: { has: 'CANDIDATE' },
-      // NextChapter's own report editions (and their correction notices)
-      // live on the News page, but they aren't candidate reading.
-      OR: [{ newsKind: null }, { newsKind: { not: 'report' } }],
-      // Layoff stories are demotivating in a morning email (founder call).
-      NOT: [
-        { newsTitle: { contains: 'laid off', mode: 'insensitive' } },
-        { newsTitle: { contains: 'layoff', mode: 'insensitive' } },
-        { title: { contains: 'laid off', mode: 'insensitive' } },
-        { title: { contains: 'layoff', mode: 'insensitive' } },
-      ],
-      id: {
-        notIn: [...shownKeys].filter((k) => k.startsWith('article:')).map((k) => k.slice('article:'.length)),
-      },
-    },
-    orderBy: { newsPublishedAt: 'desc' },
-    select: {
-      id: true,
-      newsTitle: true,
-      title: true,
-      newsBlurb: true,
-      newsSource: true,
-    },
-  })
+  const articleRow = await articleP
   const article: DailyItem | null =
     articleRow && (articleRow.newsTitle ?? articleRow.title)
       ? {
@@ -363,9 +394,7 @@ export async function buildJobSearchDaily(candidate: Candidate, now = new Date()
   const withSrc = (href: string) =>
     href.startsWith('http') ? href : `${appUrl}${href}${href.includes('?') ? '&' : '?'}src=job_search_daily`
   onStep('follow-ups')
-  const followUpRows = await getUnifiedFollowUps(candidate.id, 50, {
-    applicationMaxAgeDays: APPLICATION_MAX_AGE_DAYS,
-  })
+  const followUpRows = await followUpsP
   const toItem = (f: (typeof followUpRows)[number], detail: string | null): DailyItem => ({
     key: `fu:${f.kind}:${f.id}`,
     title: f.title,
@@ -426,12 +455,9 @@ export async function buildJobSearchDaily(candidate: Candidate, now = new Date()
 
   const todayStart = new Date(now)
   todayStart.setUTCHours(0, 0, 0, 0)
-  const gmailConnected =
-    (await prisma.emailConnection.count({
-      where: { candidateId: candidate.id, disconnectedAt: null },
-    })) > 0
-  const calendarConnected =
-    (await prisma.calendarConnection.count({ where: { candidateId: candidate.id, disconnectedAt: null } })) > 0
+  const [emailConnections, calendarConnections] = await connectedP
+  const gmailConnected = emailConnections > 0
+  const calendarConnected = calendarConnections > 0
 
   // ── Interviews: tie the generic to-dos to something real ──────────────
   // Only interviews for a job the candidate told us about (they marked "I got
@@ -540,17 +566,7 @@ export async function buildJobSearchDaily(candidate: Candidate, now = new Date()
   const applicationsShown = applicationsListed.slice(0, MAX_APPS_SHOWN)
   const networkingListed = networking.filter((n) => !inPriorities.has(n.key))
   const todosListed = todosForToday.filter((_, i) => !(i === 0 && inPriorities.has('todo:0')))
-  const staleApplicationCount = await prisma.jobPosting.count({
-    where: {
-      candidateId: candidate.id,
-      appliedAt: {
-        not: null,
-        lt: new Date(now.getTime() - APPLICATION_MAX_AGE_DAYS * DAY_MS),
-      },
-      declinedAt: null,
-      interviewCompleteAt: null,
-    },
-  })
+  const staleApplicationCount = await staleP
 
   // ── Rotations: unlock nudge, action button, quote ─────────────────────
   const recentlyShown = (prefix: string, days: number) => {
@@ -620,7 +636,7 @@ export async function buildJobSearchDaily(candidate: Candidate, now = new Date()
   // One profile nudge, each kind at most once a week (the key carries the week).
   const week = Math.floor(now.getTime() / (7 * DAY_MS))
   onStep('profile nudge')
-  const nudge = (await profileNudges(candidate.id, { market: true }).catch(() => [])).find((n) => !shownKeys.has(`profile:${n.key}:${week}`))
+  const nudge = (await nudgeP).find((n) => !shownKeys.has(`profile:${n.key}:${week}`))
   const fromProfile: DailyItem | null = nudge ? { key: `profile:${nudge.key}:${week}`, title: nudge.lead, detail: nudge.text, href: `${appUrl}${nudge.href}?src=job_search_daily` } : null
 
   // Once a week, in the first send that week: "Applied or reached out anywhere this week?"
@@ -762,6 +778,30 @@ function expectedPointsByToday(target: number, now: Date): number {
 
 function capitalize(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
+/**
+ * This week's hiring signals for the companies a member tracks. It used to read every company's signal for the week (~69,000 rows
+ * with the company joined) and match names in memory, per member. The SQL keeps only rows that orgNamesMatch could accept (same
+ * normalized name, same name without spaces, or one containing the other at 4+ characters); orgNamesMatch still makes the final call.
+ */
+async function loadTrackedCompanySignals(trackedNames: string[], weekStart: Date) {
+  const keys = [...new Set(trackedNames.map(normalizeOrgName).filter(Boolean))]
+  if (keys.length === 0) return []
+  const tight = keys.map((k) => k.replace(/\s+/g, '')).filter((k) => k.length >= 4)
+  const long = keys.filter((k) => k.length >= 4)
+  // Normalized names hold only a-z, 0-9, spaces and &, so they need no LIKE escaping.
+  const rows = await prisma.$queryRaw<{ companyId: string; name: string; openRolesTotal: number; rolesDelta4wk: number }[]>`
+    SELECT s."companyId", c.name, s."openRolesTotal", s."rolesDelta4wk"
+    FROM "CompanySignal" s JOIN "Company" c ON c.id = s."companyId"
+    WHERE s."weekStartDate" = ${weekStart}
+      AND (c."canonicalNameNormalized" = ANY(${keys})
+        OR replace(c."canonicalNameNormalized", ' ', '') = ANY(${tight})
+        OR (length(c."canonicalNameNormalized") >= 4 AND EXISTS (
+          SELECT 1 FROM unnest(${long}::text[]) k
+          WHERE c."canonicalNameNormalized" LIKE '%' || k || '%' OR k LIKE '%' || c."canonicalNameNormalized" || '%')))
+    LIMIT 500`
+  return rows.map((r) => ({ openRolesTotal: r.openRolesTotal, rolesDelta4wk: r.rolesDelta4wk, company: { id: r.companyId, name: r.name } }))
 }
 
 type FollowUpRow = Awaited<ReturnType<typeof getUnifiedFollowUps>>[number]
