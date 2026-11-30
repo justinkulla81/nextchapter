@@ -197,7 +197,7 @@ What we do **not** say: the stated-pay figures cover one posting in five, so the
 **Still to compute for this chapter (not in this draft):** (skills and EQ are in section 12, AI washing in section 13) hiring-while-firing by named employer, a monthly trend (this is one snapshot; month-over-month needs a second snapshot).
 
 ## 11. Net job growth against industry growth (national, white-collar sectors)
-**[our calculation]** from BLS Quarterly Census of Employment and Wages annual averages, private sector, whole US (the same files behind the new board pages). Total wages is a payroll measure, **not** industry output; BEA value added by industry (needs a BEA API key we do not have in this session) and the BLS monthly industry payroll series (the BLS API refused our request today and the BLS download files block automated requests) are **pending**, so this chapter stays provisional.
+**[our calculation]** from BLS Quarterly Census of Employment and Wages annual averages, private sector, whole US (the same files behind the new board pages). Total wages is a payroll measure, **not** industry output; BEA value added by industry needs a BEA API key we do not have, so **real industry output is not in this chapter**. The monthly BLS industry payroll series could not be pulled for November (the BLS API refused our request on its daily limit, the BLS download files and FRED are blocked from our environment); the monthly row below is the October 2026 figure as quoted in the October edition and will be refreshed from the Dec 4, 2026 BLS release.
 
 | Sector | Jobs 2025 | Jobs 2024 to 2025 | Jobs 2019 to 2025 | Average pay 2025 | Pay 2019 to 2025 | Total wages 2024 to 2025 |
 |---|---|---|---|---|---|---|
@@ -211,6 +211,21 @@ What we do **not** say: the stated-pay figures cover one posting in five, so the
 | Manufacturing (blue-collar comparison) | 12.58 million | -1.2% | -1.5% | $89,471 | +28.0% | +3.4% |
 
 What it shows: in 2025 total payroll grew 7.4% in information and in finance while jobs fell 1.9% in information and rose 0.4% in finance; wages per job rose faster than headcount. Professional, scientific and technical services and management of companies lost a few jobs (-0.3%, -0.2%) while paying more per job. Pay is not adjusted for inflation. We do not say AI caused any of this. Local versions of this table for each workforce board are on the board pages, `https://launchyournextchapter.com/workforce-boards`.
+
+**Net job growth against industry growth, side by side.** Two sources, two periods; read each column on its own.
+| Sector | Jobs, calendar 2024 to 2025 (QCEW, private) | Jobs, Oct 2025 to Oct 2026 (BLS payrolls, seasonally adjusted, preliminary; quoted from the October edition) | Total wages, 2024 to 2025 (QCEW, a payroll measure of industry growth, not output) |
+|---|---|---|---|
+| All private / total payrolls | +0.4% | +0.6% | +4.7% |
+| Information | -1.9% | -4.2% (-119,000) | +7.4% |
+| Finance and insurance / financial activities | +0.4% | -1.1% (-99,000) | +7.4% |
+| Professional, scientific and technical / professional and business services | -0.3% | +1.2% (professional and business services, which also holds administrative support; +269,000 since the Oct 2025 low) | +5.3% |
+| Health care and social assistance | +3.5% | +2.2% (+519,000) | +6.5% |
+| Construction | +1.4% | +1.5% | +6.1% |
+| Manufacturing | -1.2% | +0.6% | +3.4% |
+
+How to read it: in information and finance, **industry payroll kept growing (+7.4% in 2025 in both) while the number of jobs fell or stalled**, and the latest year shows jobs still falling (information -4.2%, financial activities -1.1%). Total wages grew faster than headcount in every sector shown, mostly because pay per job rose, so a growing payroll does not by itself mean growing employment. Professional and business services is the one white-collar group whose jobs turned up over the latest year (+1.2%), after a flat 2025. The two job columns use different industry definitions (QCEW sectors vs BLS supersectors), periods and adjustments, so differences between them are not changes in the same measure. **Not shown:** industry output (BEA value added) and our own hiring signal by industry, which we do not compare with employment because our postings cover white-collar occupations only while these jobs figures cover every occupation in the industry. We do not say AI caused any of these changes.
+
+**Considered and not used:** the "Remote Job Eligibility Index 2026" (WorkinVirtual, Aug 13, 2026). It counts fields on 112 listings from the publisher's own job board on one day, cites no government or labor-statistics source, offers only an aggregate CSV (the listing-level data cannot be checked), and the publisher sells job postings and access. Its own text warns it is a snapshot of its platform, not the remote-work market. It is neither a measure of jobs nor of industry growth, so it is left out of this chapter.
 
 ## 12. Skills and emotional intelligence (EQ) in postings (national)
 Same frame as section 10: white-collar postings (SOC 11 to 29) in our live index, counted Nov 24, 2026. **[our calculation]**; queries in `scripts/jobsreport/skills_eq_national.sql`. Three separate measures, never combined:
