@@ -110,6 +110,8 @@ export async function rebuildPayBenchmarks(): Promise<{ benchmarks: number; area
               -- Full-time salaries only: part-time, contract and hourly gig pay annualised
               -- at 2,080 hours would skew the market (see work-type.ts payComparison).
               AND title !~* '\\m(part[- ]time|fractional|contractor|freelance|1099|per diem|temporary)\\M|\\(\\s*contract|fixed[- ]term'
+              -- Served by the partial index ExclusiveJobPosting_not_full_time_url_idx (prisma/manual/2026-11-30-...): keep this
+              -- predicate matching it, or the check goes back to probing the 7 GB table per opening and the rebuild times out.
               AND NOT EXISTS (
                 SELECT 1 FROM "ExclusiveJobPosting" x
                 WHERE x.url = "CompanyJobOpening".url AND x."employmentType" IS NOT NULL AND x."employmentType" <> 'full_time'
