@@ -48,9 +48,6 @@ export async function saveLibraryBlock(key: string, body: string, by: string) {
   else await prisma.bidContentBlock.upsert({ where: { key }, create: { key, body: v, updatedBy: by }, update: { body: v, updatedBy: by } })
 }
 
-/** A board-bid title that is plainly a form, answer sheet or template, not a solicitation. Saves a document read. */
-const ATTACHMENT_TITLE = /budget (form|worksheet)|q\s*(&|and)\s*a\b|questions and answers|responses? to (rfp )?questions|template|inquiry period|final agency responses|pre-proposal conference .*\.(mp4|mov)|property ?inventory|application workbook/i
-
 /** Open opportunities from all three pools, soonest due first. Bounded reads with narrow columns. */
 export async function loadCandidates(now = new Date()): Promise<Candidate[]> {
   const [fed, bids, grants] = await Promise.all([
@@ -73,7 +70,7 @@ export async function loadCandidates(now = new Date()): Promise<Candidate[]> {
   ])
   const out: Candidate[] = [
     ...fed.map((o) => ({ sourceKind: 'FEDERAL' as const, sourceId: o.id, title: o.title, url: o.url, state: o.states.length === 1 ? o.states[0] : null, issuer: o.agency, issuerOrgId: o.orgId, dueAt: o.closesAt })),
-    ...bids.filter((b) => bidFitsUs(b.title) && !ATTACHMENT_TITLE.test(b.title)).map((b) => ({ sourceKind: 'BOARD_BID' as const, sourceId: b.id, title: b.title, url: b.url, state: b.state || null, issuer: b.boardName, issuerOrgId: b.orgId, dueAt: b.deadline })),
+    ...bids.filter((b) => bidFitsUs(b.title)).map((b) => ({ sourceKind: 'BOARD_BID' as const, sourceId: b.id, title: b.title, url: b.url, state: b.state || null, issuer: b.boardName, issuerOrgId: b.orgId, dueAt: b.deadline })),
     ...grants.map((g) => ({ sourceKind: 'CRM_GRANT' as const, sourceId: g.id, title: g.title, url: g.url!, state: g.org?.usState && g.org.usState.length === 2 ? g.org.usState : null, issuer: g.org?.name ?? null, issuerOrgId: g.orgId, dueAt: g.deadlines[0]?.dueAt ?? null })),
   ]
   return out.sort((a, b) => (a.dueAt?.getTime() ?? Infinity) - (b.dueAt?.getTime() ?? Infinity))
