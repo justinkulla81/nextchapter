@@ -9,6 +9,23 @@ import { getMarketConditions } from '@/lib/market'
 import { sendMarketDigestCandidateEmail } from '@/lib/email/send-market-digest-candidate'
 import { recordDigestSend, getDigestNuggets, markItemsSent } from '@/lib/admin/digest-composer'
 import { sendWeeklyNewsletter } from '@/lib/newsletter/send-weekly'
+import { matchNewCourses, type NewCourse } from '@/lib/learning/new-course-matches'
+import { captureServerEvent } from '@/lib/posthog/server'
+
+/** Courses added to the catalog in the week since the last Tuesday send. One narrow read a run (~10 rows, ~6 KB). */
+async function loadNewCourses(): Promise<NewCourse[]> {
+  try {
+    return await prisma.course.findMany({
+      where: { isActive: true, createdAt: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) }, category: { in: ['FUNCTION_TRAINING', 'CERTIFICATION'] } },
+      select: { id: true, title: true, url: true, sponsor: true, category: true, skillLevel: true, free: true, keywords: true, targetFunctions: true },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    })
+  } catch (error) {
+    console.error('Market Update: new courses read failed', error)
+    return []
+  }
+}
 
 // Tuesday — "Market Update."
 export async function runMarketUpdate(introCopy: string | null, eligiblePrivacyTiers: PrivacyTier[]) {
@@ -26,6 +43,8 @@ export async function runMarketUpdate(introCopy: string | null, eligiblePrivacyT
       notificationTier: true,
       targetRoleType: true,
       primaryFunction: true,
+      secondaryFunction: true,
+      aiFlexibilityLevel: true,
       currentCity: true,
       currentState: true,
       targetIndustries: true,
@@ -34,6 +53,7 @@ export async function runMarketUpdate(introCopy: string | null, eligiblePrivacyT
 
   // One shared nugget for this run, same as the old cron.
   const nugget = (await getDigestNuggets('CANDIDATE', 1))[0] ?? null
+  const newCourses = await loadNewCourses()
 
   // Members who have stopped using the product get less email (see engagement-state.ts).
   const engagement = await loadEngagementStates(eligible.map((c) => c.id))
@@ -55,8 +75,20 @@ export async function runMarketUpdate(introCopy: string | null, eligiblePrivacyT
 
       if (!marketConditions.dataAvailable && !nugget) continue
 
-      const result = await sendMarketDigestCandidateEmail(candidate, marketConditions, nugget, introCopy)
-      if (result.sent) sentCount += 1
+      // Only courses tagged for this member's field (src/lib/learning/new-course-matches.ts).
+      const courses = matchNewCourses(newCourses, candidate)
+      const result = await sendMarketDigestCandidateEmail(candidate, marketConditions, nugget, introCopy, courses)
+      if (result.sent) {
+        sentCount += 1
+        if (courses.length > 0) {
+          captureServerEvent(candidate.userId, 'market_update_course_included', {
+            candidateId: candidate.id,
+            courseIds: courses.map((m) => m.course.id),
+            fields: courses.map((m) => m.field),
+            categories: courses.map((m) => m.course.category),
+          })
+        }
+      }
     } catch (error) {
       console.error('Market Update failed for candidate', candidate.id, error)
     }
