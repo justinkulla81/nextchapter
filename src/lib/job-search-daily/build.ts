@@ -29,6 +29,7 @@ import { aiMarketLine, suggestedAiItems } from '@/lib/skills/ai-skill-market'
 import { getUnifiedFollowUps } from '@/lib/dashboard/unified-follow-ups'
 import { CHECKIN_BUCKETS, CHECKIN_BUCKET_LABEL, checkInUrl, checkInWeekKey } from '@/lib/activity-log/weekly-checkin'
 import type { LogKind } from '@/lib/activity-log/progress'
+import { URGENT_LEAD } from '@/lib/job-search-daily/urgent'
 import {
   UNLOCK_NUDGES,
   UNLOCK_REPEAT_DAYS,
@@ -437,14 +438,7 @@ export async function buildJobSearchDaily(candidate: Candidate, now = new Date()
   // an interview"), never a calendar guess — a school or press "interview" on
   // the calendar must not trigger prep. A booked time wins over an invite
   // with no time yet.
-  const interviewRows = followUpRows.filter((f) => f.needsKind === 'interview')
-  const upcomingInterview =
-    interviewRows.find(
-      (f) =>
-        f.scheduledTime &&
-        f.scheduledTime.getTime() >= now.getTime() &&
-        f.scheduledTime.getTime() <= now.getTime() + INTERVIEW_SOON_DAYS * DAY_MS
-    ) ?? interviewRows.find((f) => !f.scheduledTime)
+  const upcomingInterview = pickUpcomingInterview(followUpRows, now)
   const interviewCompany = upcomingInterview ? (upcomingInterview.title.split(' at ')[1] ?? null) : null
   const interviewWhen = upcomingInterview?.scheduledTime ? relativeDay(upcomingInterview.scheduledTime, now) : null
   const todosForToday: DailyTodo[] =
@@ -475,16 +469,9 @@ export async function buildJobSearchDaily(candidate: Candidate, now = new Date()
     })
   }
   for (const f of followUpRows) {
-    if (f.kind !== 'needs-follow-up' || f.needsKind === 'interview') continue
+    if (!isTopFollowUp(f, appliedCompanies)) continue
     const age = daysSince(f.date)
     if (f.needsKind === 'meeting') {
-      // A calendar "interview" is a keyword guess — only a thank-you for a job
-      // we know about (the event names one of their companies) goes in Top 3.
-      const title = f.subtitle.toLowerCase()
-      const isJobInterview = appliedCompanies.some(
-        (j) => j.companyName && j.companyName.length >= 3 && title.includes(j.companyName.toLowerCase())
-      )
-      if (f.meetingEventType === 'INTERVIEW' && !isJobInterview) continue
       candidatesForTop.push({
         key: `fu:${f.kind}:${f.id}`,
         lead: age !== null && age >= 2 ? 'Overdue:' : 'Today:',
@@ -775,6 +762,59 @@ function expectedPointsByToday(target: number, now: Date): number {
 
 function capitalize(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
+type FollowUpRow = Awaited<ReturnType<typeof getUnifiedFollowUps>>[number]
+
+/**
+ * The interview that leads Top 3: a booked one in the next week, else an invite with no time yet. Only interviews for a job the member
+ * told us about ("I got an interview"), never a calendar guess.
+ */
+function pickUpcomingInterview(followUpRows: FollowUpRow[], now: Date): FollowUpRow | undefined {
+  const interviewRows = followUpRows.filter((f) => f.needsKind === 'interview')
+  return (
+    interviewRows.find(
+      (f) =>
+        f.scheduledTime &&
+        f.scheduledTime.getTime() >= now.getTime() &&
+        f.scheduledTime.getTime() <= now.getTime() + INTERVIEW_SOON_DAYS * DAY_MS
+    ) ?? interviewRows.find((f) => !f.scheduledTime)
+  )
+}
+
+/**
+ * A reply or thank-you owed that goes in Top 3. A calendar "interview" is a keyword guess, so a thank-you for one counts only when the
+ * event names a company they applied to.
+ */
+function isTopFollowUp(f: FollowUpRow, appliedCompanies: { companyName: string | null }[]): boolean {
+  if (f.kind !== 'needs-follow-up' || f.needsKind === 'interview') return false
+  if (f.needsKind !== 'meeting' || f.meetingEventType !== 'INTERVIEW') return true
+  const title = f.subtitle.toLowerCase()
+  return appliedCompanies.some((j) => j.companyName && j.companyName.length >= 3 && title.includes(j.companyName.toLowerCase()))
+}
+
+/**
+ * Whether Top 3 would lead with something urgent (isUrgentContent), from the follow-ups alone. Only the interview and the replies and
+ * thank-yous owed can carry an urgent lead, and they rank first, so this is the same answer the full build gives. Kept pure for tests.
+ */
+export function topIsUrgent(followUpRows: FollowUpRow[], appliedCompanies: { companyName: string | null }[], now: Date): boolean {
+  const interview = pickUpcomingInterview(followUpRows, now)
+  if (interview) return !!interview.scheduledTime && URGENT_LEAD.test(`${capitalize(relativeDay(interview.scheduledTime, now))}:`)
+  // Every reply or thank-you lead ("Overdue:", "Today:", "Waiting N days:", "Reply today:") is urgent.
+  return followUpRows.some((f) => isTopFollowUp(f, appliedCompanies))
+}
+
+/**
+ * The cheap check before building an urgent-only email: the member's follow-ups and applied companies, a few small reads, instead of
+ * ranking them against the whole job board (~10-20 s each). On 2026-11-30 34 of 35 members were built in full only to be skipped as
+ * not urgent, and the run took 301 s of its 300 s budget.
+ */
+export async function hasUrgentTop(candidateId: string, now = new Date()): Promise<boolean> {
+  const [followUpRows, appliedCompanies] = await Promise.all([
+    getUnifiedFollowUps(candidateId, 50, { applicationMaxAgeDays: APPLICATION_MAX_AGE_DAYS }),
+    prisma.jobPosting.findMany({ where: { candidateId, companyName: { not: null } }, select: { companyName: true } }),
+  ])
+  return topIsUrgent(followUpRows, appliedCompanies, now)
 }
 
 // "today", "tomorrow", or the weekday — in Eastern time, which is where the

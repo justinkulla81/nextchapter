@@ -10,6 +10,7 @@ import {
   shownItemKeys,
   rotatingItemKeys,
   hasSomethingToSay,
+  hasUrgentTop,
   type JobSearchDailyContent,
 } from '@/lib/job-search-daily/build'
 import JobSearchDailyEmail from '@/emails/job-search-daily'
@@ -52,11 +53,17 @@ export async function sendJobSearchDaily(
   options: { dryRun?: boolean; toOverride?: string; onlyIfUrgent?: boolean; onStep?: (step: string) => void } = {}
 ) {
   const onStep = options.onStep ?? (() => {})
+  const now = new Date()
+  // An urgent-only email (Monday-style rotation days, quiet members) is decided by the follow-ups alone: check them before the
+  // full build, which ranks the member against the whole job board. A test send (toOverride) or dry run always builds.
+  if (options.onlyIfUrgent && !options.dryRun && !options.toOverride) {
+    onStep('checking for something urgent')
+    if (!(await hasUrgentTop(candidateId, now))) return { sent: false, reason: 'not urgent' } as SendResult
+  }
   onStep('loading the member')
   const candidate = await prisma.candidateProfile.findUniqueOrThrow({
     where: { id: candidateId },
   })
-  const now = new Date()
   const content = await buildJobSearchDaily(candidate, now, onStep)
 
   // No fluff: with nothing new and nothing to do, skip the day rather than
