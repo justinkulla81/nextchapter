@@ -391,6 +391,25 @@ By employer industry, contract, temporary, interim, fractional and per diem toge
 
 What it shows: contract, temporary, interim and fractional work is a small slice of white-collar postings in our index, about 1 in 85 by stated type and about 1 in 55 counting text, concentrated at search firms and aggregators, in professional services and government, and (interim and fractional) in manager-and-above roles. **The W-2 versus 1099 split the spec asks for cannot be reported from this data**: the stated type does not distinguish them, and a 1099 or independent-contractor phrase appears in too few postings (0.3% of the sample) to measure a split; we report that language as mentions, not as 1099 jobs. The marketplaces where much fractional, expert-network and AI-training gig work is posted (`InterimListing`, 27 sites) are not crawled, so this understates gig work. Pay by engagement type was not run. This is one snapshot with no trend, and we do not say AI caused any change.
 
+## 17. Hiring while firing (national, employers)
+**Question:** do employers that filed or announced layoffs also have white-collar jobs open? **[our calculation]**; query 8 in `scripts/jobsreport/skills_eq_national.sql`. Layoff side: layoff notices dated Aug 26 to Nov 24, 2026 (90 days) that we matched to an employer record and that no one dismissed: 1,199 notices at 811 employers (state WARN filings and layoffs announced in the press, as filed from the owner's layoffs inbox and the news feed). Hiring side: live white-collar postings (SOC 11 to 29) in our index on Nov 24 at the same employer record. No employer is named here. **Limits:** the match is by employer only, so it cannot tell whether the open jobs are in the teams or sites that lost people; a notice does not say which occupations were cut, so the "what is hired versus cut" comparison the spec asks for **cannot be made**, only what is being hired; an employer with no posting in our index may still be hiring (our index is white-collar professional jobs, and many WARN filers are hourly or industrial employers); and reported headcounts include press announcements we have not verified (one reported figure of 50,000 is flagged TO VERIFY in section 8), so headcounts are shown only for scale.
+
+| | Employers | With a live white-collar posting |
+|---|---|---|
+| All employers with a layoff notice in the last 90 days | 811 | 255 (31.4%) |
+| Cut fewer than 50 | 198 | 26 (13.1%) |
+| Cut 50 to 249 | 434 | 136 (31.3%) |
+| Cut 250 to 999 | 111 | 60 (54.1%) |
+| Cut 1,000 or more | 68 | 33 (48.5%) |
+| Announced in the press (any notice) | 237 | 115 (48.5%) |
+| State WARN filing (any notice) | 597 | 161 (27.0%) |
+
+(23 employers have both a press announcement and a filing, so the last two rows overlap.) The 255 employers have **24,568** open white-collar postings between them (6.6% of the 374,873 in our index), a median of 15 each (68 for employers that cut 1,000 or more). Reported cuts at these 255 employers total 219,656 of the 489,760 reported at all 811 (45%); 68 employers cut 78% of the headcount. About 0.5% of the 50,616 employers with a live white-collar posting had a layoff notice in the period.
+
+**What they are hiring** (the 24,568 postings at layoff employers, against all 374,873 white-collar postings): entry and early-career 22.4% (all: 27.2%); mid-level and senior individual contributors 49.9% (all: 40.6%); manager and above 27.7% (all: 32.1%); mentions AI 35.1% (all: 23.9%).
+
+What it shows: larger layoffs and press-announced ones are more often accompanied by open white-collar postings (about half of employers cutting 250 or more) than small WARN filings (13% of those cutting under 50), and the postings that remain skew toward experienced individual contributors and toward AI-related language, with fewer entry-level openings than the index as a whole. These are same-employer facts, not proof that employers are replacing the roles they cut, and we say nothing about AI as a cause. One snapshot, no trend.
+
 ## Hypotheses we will track (not findings)
 1. Whether pledged training dollars turn into published completion and placement data, by group.
 2. Open postings for engineers, architects and project managers near new data-center sites.
