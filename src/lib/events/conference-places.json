@@ -84,8 +84,6 @@
   "kn": "Maricopa County"
  },
  "aaae-aviation-issues-conference": {
-  "c": "koloa",
-  "cn": "Koloa",
   "k": "kauai-county",
   "kn": "Kauai County"
  },
@@ -118,6 +116,12 @@
   "cn": "San Diego",
   "k": "san-diego-county",
   "kn": "San Diego County"
+ },
+ "aacn-national-teaching-institute-and-critical-care-exposition-nti": {
+  "c": "indianapolis",
+  "cn": "Indianapolis",
+  "k": "marion-county",
+  "kn": "Marion County"
  },
  "aacr-annual-meeting": {
   "c": "orlando",
@@ -401,6 +405,12 @@
   "k": "baltimore-city",
   "kn": "Baltimore city"
  },
+ "aba-tax-may-meeting": {
+  "c": "washington",
+  "cn": "Washington",
+  "k": "district-of-columbia",
+  "kn": "District of Columbia"
+ },
  "aba-techshow": {
   "c": "chicago",
   "cn": "Chicago",
@@ -472,6 +482,12 @@
   "cn": "Flowood",
   "k": "rankin-county",
   "kn": "Rankin County"
+ },
+ "accounting-horizons-ai-conference": {
+  "c": "atlanta",
+  "cn": "Atlanta",
+  "k": "fulton-county",
+  "kn": "Fulton County"
  },
  "accp-global-conference": {
   "c": "new-york",
@@ -648,6 +664,12 @@
   "kn": "San Diego County"
  },
  "acs-clinical-congress": {
+  "c": "san-diego",
+  "cn": "San Diego",
+  "k": "san-diego-county",
+  "kn": "San Diego County"
+ },
+ "acs-fall-meeting": {
   "c": "san-diego",
   "cn": "San Diego",
   "k": "san-diego-county",
@@ -1139,9 +1161,13 @@
   "k": "miami-dade-county",
   "kn": "Miami-Dade County"
  },
+ "ai-plus-symposium": {
+  "c": "albany",
+  "cn": "Albany",
+  "k": "albany-county",
+  "kn": "Albany County"
+ },
  "ai-risk-summit": {
-  "c": "half-moon-bay",
-  "cn": "Half Moon Bay",
   "k": "san-mateo-county",
   "kn": "San Mateo County"
  },
@@ -1271,6 +1297,12 @@
   "k": "harris-county",
   "kn": "Harris County"
  },
+ "aiim-global-summit": {
+  "c": "houston",
+  "cn": "Houston",
+  "k": "harris-county",
+  "kn": "Harris County"
+ },
  "aila-annual-conference": {
   "c": "national-harbor",
   "cn": "National Harbor",
@@ -1312,6 +1344,12 @@
   "cn": "Arlington",
   "k": "tarrant-county",
   "kn": "Tarrant County"
+ },
+ "airflow-summit": {
+  "c": "austin",
+  "cn": "Austin",
+  "k": "travis-county",
+  "kn": "Travis County"
  },
  "aises-national-conference": {
   "c": "portland",
@@ -1565,6 +1603,12 @@
   "k": "denver-county",
   "kn": "Denver County"
  },
+ "amusement-expo-international": {
+  "c": "las-vegas",
+  "cn": "Las Vegas",
+  "k": "clark-county",
+  "kn": "Clark County"
+ },
  "amwa-executive-management-conference": {
   "c": "seattle",
   "cn": "Seattle",
@@ -1649,6 +1693,12 @@
   "k": "dallas-county",
   "kn": "Dallas County"
  },
+ "annual-air-law-symposium": {
+  "c": "dallas",
+  "cn": "Dallas",
+  "k": "dallas-county",
+  "kn": "Dallas County"
+ },
  "annual-meat-conference": {
   "c": "grapevine",
   "cn": "Grapevine",
@@ -1679,6 +1729,12 @@
   "k": "prince-georges-county",
   "kn": "Prince George's County"
  },
+ "aoc-international-symposium-convention": {
+  "c": "national-harbor",
+  "cn": "National Harbor",
+  "k": "prince-georges-county",
+  "kn": "Prince George's County"
+ },
  "aohc-american-occupational-health-conference": {
   "c": "austin",
   "cn": "Austin",
@@ -1702,6 +1758,12 @@
   "cn": "Philadelphia",
   "k": "philadelphia-county",
   "kn": "Philadelphia County"
+ },
+ "aota-inspire-annual-conference-and-expo": {
+  "c": "boston",
+  "cn": "Boston",
+  "k": "suffolk-county",
+  "kn": "Suffolk County"
  },
  "apa-annual-meeting": {
   "c": "new-york",
@@ -1948,6 +2010,12 @@
   "cn": "Hot Springs",
   "k": "garland-county",
   "kn": "Garland County"
+ },
+ "arkansas-shrm-employment-law-and-legislative-affairs-conference-2027": {
+  "c": "little-rock",
+  "cn": "Little Rock",
+  "k": "pulaski-county",
+  "kn": "Pulaski County"
  },
  "arkansas-shrm-hr-conference-and-expo": {
   "c": "hot-springs",
@@ -2627,6 +2695,10 @@
   "k": "san-diego-county",
   "kn": "San Diego County"
  },
+ "biology-of-genomes": {
+  "k": "suffolk-county",
+  "kn": "Suffolk County"
+ },
  "biophysical-society-annual-meeting": {
   "c": "philadelphia",
   "cn": "Philadelphia",
@@ -2704,6 +2776,12 @@
   "cn": "Orlando",
   "k": "orange-county",
   "kn": "Orange County"
+ },
+ "blue-yonder-icon": {
+  "c": "denver",
+  "cn": "Denver",
+  "k": "denver-county",
+  "kn": "Denver County"
  },
  "blueprint-vegas": {
   "c": "las-vegas",
@@ -2826,12 +2904,6 @@
   "kn": "Cook County"
  },
  "bullhorn-engage": {
-  "c": "boston",
-  "cn": "Boston",
-  "k": "suffolk-county",
-  "kn": "Suffolk County"
- },
- "bullhorn-engage-1r0l": {
   "c": "boston",
   "cn": "Boston",
   "k": "suffolk-county",
@@ -3167,6 +3239,12 @@
   "k": "clark-county",
   "kn": "Clark County"
  },
+ "cf-house": {
+  "c": "austin",
+  "cn": "Austin",
+  "k": "travis-county",
+  "kn": "Travis County"
+ },
  "cfo-leadership-conference": {
   "c": "boston",
   "cn": "Boston",
@@ -3317,6 +3395,12 @@
   "k": "kings-county",
   "kn": "Kings County"
  },
+ "cma-shipping-expo-and-conference": {
+  "c": "houston",
+  "cn": "Houston",
+  "k": "harris-county",
+  "kn": "Harris County"
+ },
  "cmmc-accelerate": {
   "c": "reston",
   "cn": "Reston",
@@ -3388,6 +3472,12 @@
   "cn": "Denver",
   "k": "denver-county",
   "kn": "Denver County"
+ },
+ "comc-career-development-conference": {
+  "c": "irving",
+  "cn": "Irving",
+  "k": "dallas-county",
+  "kn": "Dallas County"
  },
  "commercenext-growth-show": {
   "c": "new-york",
@@ -3575,6 +3665,12 @@
   "k": "kings-county",
   "kn": "Kings County"
  },
+ "cosa-annual-meeting": {
+  "c": "columbia",
+  "cn": "Columbia",
+  "k": "richland-county",
+  "kn": "Richland County"
+ },
  "cosmoprof-north-america-las-vegas": {
   "c": "las-vegas",
   "cn": "Las Vegas",
@@ -3695,6 +3791,14 @@
   "k": "orange-county",
   "kn": "Orange County"
  },
+ "cshl-biological-data-science": {
+  "k": "suffolk-county",
+  "kn": "Suffolk County"
+ },
+ "cshl-genome-informatics": {
+  "k": "suffolk-county",
+  "kn": "Suffolk County"
+ },
  "csta-annual-conference": {
   "c": "anaheim",
   "cn": "Anaheim",
@@ -3750,6 +3854,12 @@
   "kn": "King County"
  },
  "cwa-meeting-of-the-minds": {
+  "c": "monterey",
+  "cn": "Monterey",
+  "k": "monterey-county",
+  "kn": "Monterey County"
+ },
+ "cwa-meeting-of-the-minds-2027": {
   "c": "monterey",
   "cn": "Monterey",
   "k": "monterey-county",
@@ -4205,6 +4315,12 @@
   "k": "san-francisco-county",
   "kn": "San Francisco County"
  },
+ "election-verification-network-conference": {
+  "c": "washington",
+  "cn": "Washington",
+  "k": "district-of-columbia",
+  "kn": "District of Columbia"
+ },
  "elevate-px": {
   "c": "baltimore",
   "cn": "Baltimore",
@@ -4246,6 +4362,12 @@
   "cn": "New York",
   "k": "kings-county",
   "kn": "Kings County"
+ },
+ "endowments-and-foundations-roundtable-west": {
+  "c": "scottsdale",
+  "cn": "Scottsdale",
+  "k": "maricopa-county",
+  "kn": "Maricopa County"
  },
  "energy-innovation-conference": {
   "c": "los-angeles",
@@ -4325,11 +4447,23 @@
   "k": "san-diego-county",
   "kn": "San Diego County"
  },
+ "esop-association-national-conference-and-esop-advocacy-day": {
+  "c": "washington",
+  "cn": "Washington",
+  "k": "district-of-columbia",
+  "kn": "District of Columbia"
+ },
  "espa-annual-conference": {
   "c": "boston",
   "cn": "Boston",
   "k": "suffolk-county",
   "kn": "Suffolk County"
+ },
+ "esportsnext": {
+  "c": "fort-worth",
+  "cn": "Fort Worth",
+  "k": "tarrant-county",
+  "kn": "Tarrant County"
  },
  "esri-user-conference": {
   "c": "san-diego",
@@ -4583,11 +4717,23 @@
   "k": "orange-county",
   "kn": "Orange County"
  },
+ "ffi-global-conference": {
+  "c": "new-york",
+  "cn": "New York",
+  "k": "kings-county",
+  "kn": "Kings County"
+ },
  "fgfoa-annual-conference": {
   "c": "kissimmee",
   "cn": "Kissimmee",
   "k": "osceola-county",
   "kn": "Osceola County"
+ },
+ "fhca-annual-conference": {
+  "c": "orlando",
+  "cn": "Orlando",
+  "k": "orange-county",
+  "kn": "Orange County"
  },
  "fia-boca": {
   "c": "boca-raton",
@@ -5331,6 +5477,12 @@
   "k": "kent-county",
   "kn": "Kent County"
  },
+ "great-place-to-work-for-all-summit": {
+  "c": "atlanta",
+  "cn": "Atlanta",
+  "k": "fulton-county",
+  "kn": "Fulton County"
+ },
  "greater-houston-partnership-annual-meeting": {
   "c": "houston",
   "cn": "Houston",
@@ -5373,6 +5525,12 @@
   "k": "kings-county",
   "kn": "Kings County"
  },
+ "gs1-connect": {
+  "c": "denver",
+  "cn": "Denver",
+  "k": "denver-county",
+  "kn": "Denver County"
+ },
  "gsa-annual-scientific-meeting": {
   "c": "national-harbor",
   "cn": "National Harbor",
@@ -5402,6 +5560,18 @@
   "cn": "Pasadena",
   "k": "los-angeles-county",
   "kn": "Los Angeles County"
+ },
+ "hackohi-o": {
+  "c": "columbus",
+  "cn": "Columbus",
+  "k": "franklin-county",
+  "kn": "Franklin County"
+ },
+ "hackrpi": {
+  "c": "troy",
+  "cn": "Troy",
+  "k": "rensselaer-county",
+  "kn": "Rensselaer County"
  },
  "hacu-annual-conference": {
   "c": "chula-vista",
@@ -5487,11 +5657,21 @@
   "k": "clark-county",
   "kn": "Clark County"
  },
+ "health-care-forecast-conference": {
+  "c": "irvine",
+  "cn": "Irvine",
+  "k": "orange-county",
+  "kn": "Orange County"
+ },
  "healthapalooza": {
-  "c": "prior-lake",
-  "cn": "Prior Lake",
   "k": "scott-county",
   "kn": "Scott County"
+ },
+ "healthcare-leadership-conference": {
+  "c": "provo",
+  "cn": "Provo",
+  "k": "utah-county",
+  "kn": "Utah County"
  },
  "healthleaders-ceo-exchange": {
   "c": "santa-barbara",
@@ -5919,6 +6099,12 @@
   "k": "clark-county",
   "kn": "Clark County"
  },
+ "ida-dyslexiacon": {
+  "c": "las-vegas",
+  "cn": "Las Vegas",
+  "k": "clark-county",
+  "kn": "Clark County"
+ },
  "idaho-library-association-annual-conference": {
   "c": "meridian",
   "cn": "Meridian",
@@ -5972,6 +6158,12 @@
   "cn": "San Francisco",
   "k": "san-francisco-county",
   "kn": "San Francisco County"
+ },
+ "ieta-north-america-climate-summit-nacs": {
+  "c": "new-york",
+  "cn": "New York",
+  "k": "kings-county",
+  "kn": "Kings County"
  },
  "ifa-annual-convention": {
   "c": "las-vegas",
@@ -6291,6 +6483,12 @@
   "k": "montgomery-county",
   "kn": "Montgomery County"
  },
+ "interactivity-association-of-children-s-museums": {
+  "c": "tulsa",
+  "cn": "Tulsa",
+  "k": "tulsa-county",
+  "kn": "Tulsa County"
+ },
  "intermodal-expo": {
   "c": "long-beach",
   "cn": "Long Beach",
@@ -6523,6 +6721,10 @@
   "k": "orange-county",
   "kn": "Orange County"
  },
+ "ispamerica": {
+  "k": "swain-county",
+  "kn": "Swain County"
+ },
  "ispe-annual-meeting-and-expo": {
   "c": "san-diego",
   "cn": "San Diego",
@@ -6751,17 +6953,35 @@
   "k": "philadelphia-county",
   "kn": "Philadelphia County"
  },
+ "law-and-ai-summit": {
+  "c": "los-angeles",
+  "cn": "Los Angeles",
+  "k": "los-angeles-county",
+  "kn": "Los Angeles County"
+ },
  "lcda-board-leaders-convening": {
   "c": "orlando",
   "cn": "Orlando",
   "k": "orange-county",
   "kn": "Orange County"
  },
+ "ldacon": {
+  "c": "las-vegas",
+  "cn": "Las Vegas",
+  "k": "clark-county",
+  "kn": "Clark County"
+ },
  "ldi-show": {
   "c": "las-vegas",
   "cn": "Las Vegas",
   "k": "clark-county",
   "kn": "Clark County"
+ },
+ "lead-on-a-clean-economy": {
+  "c": "washington",
+  "cn": "Washington",
+  "k": "district-of-columbia",
+  "kn": "District of Columbia"
  },
  "leaddev-new-york": {
   "c": "new-york",
@@ -7009,6 +7229,12 @@
   "k": "fulton-county",
   "kn": "Fulton County"
  },
+ "manhattan-momentum": {
+  "c": "orlando",
+  "cn": "Orlando",
+  "k": "orange-county",
+  "kn": "Orange County"
+ },
  "manifest": {
   "c": "las-vegas",
   "cn": "Las Vegas",
@@ -7080,6 +7306,12 @@
   "cn": "Boston",
   "k": "suffolk-county",
   "kn": "Suffolk County"
+ },
+ "matcap-annual": {
+  "c": "tempe",
+  "cn": "Tempe",
+  "k": "maricopa-county",
+  "kn": "Maricopa County"
  },
  "mba-cref": {
   "c": "san-diego",
@@ -7178,8 +7410,6 @@
   "kn": "Kings County"
  },
  "meditech-live": {
-  "c": "foxborough",
-  "cn": "Foxborough",
   "k": "norfolk-county",
   "kn": "Norfolk County"
  },
@@ -7242,6 +7472,12 @@
   "cn": "Detroit",
   "k": "wayne-county",
   "kn": "Wayne County"
+ },
+ "michigan-section-awwa-young-professionals-summit": {
+  "c": "lansing",
+  "cn": "Lansing",
+  "k": "ingham-county",
+  "kn": "Ingham County"
  },
  "microconf-us": {
   "c": "austin",
@@ -7357,10 +7593,6 @@
   "k": "greene-county",
   "kn": "Greene County"
  },
- "missouri-shrm-annual-conference": {
-  "c": "osage-beach",
-  "cn": "Osage Beach"
- },
  "mit-eta-summit": {
   "c": "cambridge",
   "cn": "Cambridge",
@@ -7444,6 +7676,12 @@
   "cn": "Minneapolis",
   "k": "hennepin-county",
   "kn": "Hennepin County"
+ },
+ "mnshrm-annual-conference-2027": {
+  "c": "duluth",
+  "cn": "Duluth",
+  "k": "st-louis-county",
+  "kn": "St. Louis County"
  },
  "mnshrm-state-conference": {
   "c": "duluth",
@@ -7558,6 +7796,12 @@
   "cn": "Pittsburgh",
   "k": "allegheny-county",
   "kn": "Allegheny County"
+ },
+ "ms-shrm-conference-and-expo-2027": {
+  "c": "biloxi",
+  "cn": "Biloxi",
+  "k": "harrison-county",
+  "kn": "Harrison County"
  },
  "msba-legal-summit": {
   "c": "ocean",
@@ -7737,6 +7981,12 @@
   "k": "chatham-county",
   "kn": "Chatham County"
  },
+ "naco-annual-conference-and-expo-2027": {
+  "c": "savannah",
+  "cn": "Savannah",
+  "k": "chatham-county",
+  "kn": "Chatham County"
+ },
  "naco-legislative-conference": {
   "c": "washington",
   "cn": "Washington",
@@ -7850,6 +8100,12 @@
   "cn": "Jacksonville",
   "k": "duval-county",
   "kn": "Duval County"
+ },
+ "nafepa-conference": {
+  "c": "washington",
+  "cn": "Washington",
+  "k": "district-of-columbia",
+  "kn": "District of Columbia"
  },
  "nafsa-annual-conference-and-expo": {
   "c": "los-angeles",
@@ -8445,6 +8701,18 @@
   "k": "marion-county",
   "kn": "Marion County"
  },
+ "nceo-annual-employee-ownership-conference": {
+  "c": "pittsburgh",
+  "cn": "Pittsburgh",
+  "k": "allegheny-county",
+  "kn": "Allegheny County"
+ },
+ "nclc-consumer-rights-litigation-conference": {
+  "c": "san-diego",
+  "cn": "San Diego",
+  "k": "san-diego-county",
+  "kn": "San Diego County"
+ },
  "nclm-cityvision": {
   "c": "winston-salem",
   "cn": "Winston-Salem",
@@ -8541,6 +8809,12 @@
   "k": "fulton-county",
   "kn": "Fulton County"
  },
+ "ncsm-annual-conference": {
+  "c": "orlando",
+  "cn": "Orlando",
+  "k": "orange-county",
+  "kn": "Orange County"
+ },
  "ncss-annual-conference": {
   "c": "chicago",
   "cn": "Chicago",
@@ -8590,6 +8864,12 @@
   "kn": "Maricopa County"
  },
  "ndaa-prosecutor-advocacy-conference": {
+  "c": "washington",
+  "cn": "Washington",
+  "k": "district-of-columbia",
+  "kn": "District of Columbia"
+ },
+ "ndia-special-operations-symposium": {
   "c": "washington",
   "cn": "Washington",
   "k": "district-of-columbia",
@@ -8674,8 +8954,6 @@
   "kn": "Orange County"
  },
  "new-england-practice-management-conference": {
-  "c": "mashantucket",
-  "cn": "Mashantucket",
   "k": "southeastern-connecticut-planning-region",
   "kn": "Southeastern Connecticut Planning Region"
  },
@@ -8769,11 +9047,23 @@
   "k": "cook-county",
   "kn": "Cook County"
  },
+ "nic-spring-conference": {
+  "c": "dallas",
+  "cn": "Dallas",
+  "k": "dallas-county",
+  "kn": "Dallas County"
+ },
  "nicar-conference": {
   "c": "denver",
   "cn": "Denver",
   "k": "denver-county",
   "kn": "Denver County"
+ },
+ "nice-world": {
+  "c": "orlando",
+  "cn": "Orlando",
+  "k": "orange-county",
+  "kn": "Orange County"
  },
  "niri-annual-conference": {
   "c": "orlando",
@@ -8882,6 +9172,12 @@
   "cn": "Portland",
   "k": "multnomah-county",
   "kn": "Multnomah County"
+ },
+ "north-american-carbon-world-nacw": {
+  "c": "san-diego",
+  "cn": "San Diego",
+  "k": "san-diego-county",
+  "kn": "San Diego County"
  },
  "north-american-finance-executive-summit": {
   "c": "aventura",
@@ -9315,6 +9611,12 @@
   "k": "orange-county",
   "kn": "Orange County"
  },
+ "oma-workforce-summit-2027": {
+  "c": "columbus",
+  "cn": "Columbus",
+  "k": "franklin-county",
+  "kn": "Franklin County"
+ },
  "omtec": {
   "c": "chicago",
   "cn": "Chicago",
@@ -9458,10 +9760,6 @@
   "cn": "Seattle",
   "k": "king-county",
   "kn": "King County"
- },
- "paav-annual-winter-cme-conference": {
-  "c": "stowe",
-  "cn": "Stowe"
  },
  "pac-advocacy-conference": {
   "c": "new-orleans",
@@ -9725,6 +10023,12 @@
   "k": "san-francisco-county",
   "kn": "San Francisco County"
  },
+ "plant-and-animal-genome-conference": {
+  "c": "san-diego",
+  "cn": "San Diego",
+  "k": "san-diego-county",
+  "kn": "San Diego County"
+ },
  "plant-biology": {
   "c": "albuquerque",
   "cn": "Albuquerque",
@@ -9857,17 +10161,17 @@
   "k": "orange-county",
   "kn": "Orange County"
  },
- "points-of-light-conference": {
-  "c": "long-beach",
-  "cn": "Long Beach",
-  "k": "los-angeles-county",
-  "kn": "Los Angeles County"
- },
  "pollstar-live": {
   "c": "palm-springs",
   "cn": "Palm Springs",
   "k": "riverside-county",
   "kn": "Riverside County"
+ },
+ "polyurethanes-technical-conference": {
+  "c": "san-antonio",
+  "cn": "San Antonio",
+  "k": "bexar-county",
+  "kn": "Bexar County"
  },
  "poms-annual-conference": {
   "c": "orlando",
@@ -9916,6 +10220,12 @@
   "cn": "College Park",
   "k": "prince-georges-county",
   "kn": "Prince George's County"
+ },
+ "precision-medicine-world-conference-pmwc": {
+  "c": "santa-clara",
+  "cn": "Santa Clara",
+  "k": "santa-clara-county",
+  "kn": "Santa Clara County"
  },
  "presales-collective-solcon": {
   "c": "chicago",
@@ -10079,6 +10389,12 @@
   "k": "district-of-columbia",
   "kn": "District of Columbia"
  },
+ "project44-decision44": {
+  "c": "chicago",
+  "cn": "Chicago",
+  "k": "cook-county",
+  "kn": "Cook County"
+ },
  "projectsummit-businessanalystworld": {
   "c": "orlando",
   "cn": "Orlando",
@@ -10205,6 +10521,12 @@
   "k": "king-county",
   "kn": "King County"
  },
+ "qualtrics-xm-summit": {
+  "c": "las-vegas",
+  "cn": "Las Vegas",
+  "k": "clark-county",
+  "kn": "Clark County"
+ },
  "quirks-event-chicago": {
   "c": "chicago",
   "cn": "Chicago",
@@ -10306,6 +10628,12 @@
   "cn": "Dallas",
   "k": "dallas-county",
   "kn": "Dallas County"
+ },
+ "reagan-national-defense-forum": {
+  "c": "simi-valley",
+  "cn": "Simi Valley",
+  "k": "ventura-county",
+  "kn": "Ventura County"
  },
  "real-estate-cfo-and-coo-west": {
   "c": "dana-point",
@@ -10673,6 +11001,12 @@
   "k": "travis-county",
   "kn": "Travis County"
  },
+ "san-diego-startup-week": {
+  "c": "san-diego",
+  "cn": "San Diego",
+  "k": "san-diego-county",
+  "kn": "San Diego County"
+ },
  "sandler-summit": {
   "c": "orlando",
   "cn": "Orlando",
@@ -10877,6 +11211,12 @@
   "k": "maricopa-county",
   "kn": "Maricopa County"
  },
+ "seat-conference": {
+  "c": "st-paul",
+  "cn": "St. Paul",
+  "k": "ramsey-county",
+  "kn": "Ramsey County"
+ },
  "seatrade-cruise-global": {
   "c": "miami-beach",
   "cn": "Miami Beach",
@@ -10925,6 +11265,12 @@
   "k": "district-of-columbia",
   "kn": "District of Columbia"
  },
+ "senior-living-innovation-forum": {
+  "c": "pasadena",
+  "cn": "Pasadena",
+  "k": "los-angeles-county",
+  "kn": "Los Angeles County"
+ },
  "sensors-converge": {
   "c": "santa-clara",
   "cn": "Santa Clara",
@@ -10948,6 +11294,12 @@
   "cn": "Orlando",
   "k": "orange-county",
   "kn": "Orange County"
+ },
+ "sf-climate-week": {
+  "c": "san-francisco",
+  "cn": "San Francisco",
+  "k": "san-francisco-county",
+  "kn": "San Francisco County"
  },
  "sfnet-annual-convention": {
   "c": "phoenix",
@@ -11032,6 +11384,12 @@
   "cn": "Las Vegas",
   "k": "clark-county",
   "kn": "Clark County"
+ },
+ "shrm-san-diego-2026-annual-conference": {
+  "c": "san-diego",
+  "cn": "San Diego",
+  "k": "san-diego-county",
+  "kn": "San Diego County"
  },
  "shrm-south-dakota-state-conference": {
   "c": "sioux-falls",
@@ -11429,6 +11787,12 @@
   "k": "baltimore-city",
   "kn": "Baltimore city"
  },
+ "sports-licensing-summit": {
+  "c": "new-york",
+  "cn": "New York",
+  "k": "kings-county",
+  "kn": "Kings County"
+ },
  "sqa-annual-meeting": {
   "c": "new-orleans",
   "cn": "New Orleans",
@@ -11717,6 +12081,10 @@
   "k": "missoula-county",
   "kn": "Missoula County"
  },
+ "tba-cybertech": {
+  "c": "horseshoe-bay",
+  "cn": "Horseshoe Bay"
+ },
  "tccta-annual-convention": {
   "c": "austin",
   "cn": "Austin",
@@ -11758,6 +12126,12 @@
   "cn": "Atlanta",
   "k": "fulton-county",
   "kn": "Fulton County"
+ },
+ "teams-conference-expo": {
+  "c": "birmingham",
+  "cn": "Birmingham",
+  "k": "jefferson-county",
+  "kn": "Jefferson County"
  },
  "tech-in-gov-america": {
   "c": "washington",
@@ -11903,6 +12277,12 @@
   "k": "wayne-county",
   "kn": "Wayne County"
  },
+ "the-business-of-health-care": {
+  "c": "coral-gables",
+  "cn": "Coral Gables",
+  "k": "miami-dade-county",
+  "kn": "Miami-Dade County"
+ },
  "the-conference-board-corporate-communications-brand-summit": {
   "c": "brooklyn",
   "cn": "Brooklyn",
@@ -12012,8 +12392,6 @@
   "kn": "Orange County"
  },
  "tourism-summit-and-international-marketplace": {
-  "c": "mashantucket",
-  "cn": "Mashantucket",
   "k": "southeastern-connecticut-planning-region",
   "kn": "Southeastern Connecticut Planning Region"
  },
@@ -12058,6 +12436,12 @@
   "cn": "Las Vegas",
   "k": "clark-county",
   "kn": "Clark County"
+ },
+ "transitions-family-business-magazine": {
+  "c": "newport-beach",
+  "cn": "Newport Beach",
+  "k": "orange-county",
+  "kn": "Orange County"
  },
  "trb-annual-meeting": {
   "c": "washington",
@@ -12609,6 +12993,12 @@
   "k": "kings-county",
   "kn": "Kings County"
  },
+ "wi-shrm-state-conference-2027": {
+  "c": "wisconsin-dells",
+  "cn": "Wisconsin Dells",
+  "k": "columbia-county",
+  "kn": "Columbia County"
+ },
  "wicys-conference": {
   "c": "denver",
   "cn": "Denver",
@@ -12724,8 +13114,6 @@
   "kn": "Utah County"
  },
  "womens-venture-capital-summit": {
-  "c": "half-moon-bay",
-  "cn": "Half Moon Bay",
   "k": "san-mateo-county",
   "kn": "San Mateo County"
  },
@@ -12776,6 +13164,12 @@
   "cn": "San Francisco",
   "k": "san-francisco-county",
   "kn": "San Francisco County"
+ },
+ "world-game-protection-conference": {
+  "c": "las-vegas",
+  "cn": "Las Vegas",
+  "k": "clark-county",
+  "kn": "Clark County"
  },
  "world-of-coffee-new-orleans": {
   "c": "new-orleans",
@@ -12842,6 +13236,12 @@
   "cn": "Charleston",
   "k": "kanawha-county",
   "kn": "Kanawha County"
+ },
+ "wwa-workforce-summit-2026-washington-workforce-association-fall-conference": {
+  "c": "spokane",
+  "cn": "Spokane",
+  "k": "spokane-county",
+  "kn": "Spokane County"
  },
  "wwd-apparel-retail-ceo-summit": {
   "c": "new-york",
