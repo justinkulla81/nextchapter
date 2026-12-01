@@ -115,6 +115,9 @@ const nextConfig: NextConfig = {
       { source: '/rankings/topic', destination: '/rankings', permanent: true },
       // /for-colleges is only a folder of ad landing pages; its parent address goes to the higher education page.
       { source: '/for-colleges', destination: '/higher-education', permanent: true },
+      // People type the higher education address without its hyphen (404 alert 2026-11-30: /highereducation/majors).
+      { source: '/highereducation', destination: '/higher-education', permanent: true },
+      { source: '/highereducation/:path+', destination: '/higher-education/:path+', permanent: true },
       // Comparison pages live under /tools/ai-job-check/compare/[pair]; the folder itself has no page.
       { source: '/tools/ai-job-check/compare', destination: '/tools/ai-job-check', permanent: true },
       // Nothing lives at /search; people and search engines' site-search boxes expect it to run a job search (/jobs?q=).
