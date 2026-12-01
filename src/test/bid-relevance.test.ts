@@ -57,6 +57,7 @@ describe('bidJunkReason', () => {
   it('marks forms, Q&A and templates', () => {
     expect(j('RFP (Youth) Budget Forms (fillable)')).toBe('ATTACHMENT')
     expect(j('Green Country- RFP Q and A Download')).toBe('ATTACHMENT')
+    expect(j('YouthWorks RFP Q+A (PDF)')).toBe('ATTACHMENT')
     expect(j('Request for Proposals - MS Word format', 'https://x.org/uploads/2026/09/One-Stop-RFP-2026-QA.pdf')).toBe('ATTACHMENT')
     expect(j('RFP Inquiry Period Ends:  at 4 PM')).toBe('ATTACHMENT')
   })
