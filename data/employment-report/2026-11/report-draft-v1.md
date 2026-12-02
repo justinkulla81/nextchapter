@@ -410,6 +410,38 @@ What it shows: contract, temporary, interim and fractional work is a small slice
 
 What it shows: larger layoffs and press-announced ones are more often accompanied by open white-collar postings (about half of employers cutting 250 or more) than small WARN filings (13% of those cutting under 50), and the postings that remain skew toward experienced individual contributors and toward AI-related language, with fewer entry-level openings than the index as a whole. These are same-employer facts, not proof that employers are replacing the roles they cut, and we say nothing about AI as a cause. One snapshot, no trend.
 
+## 18. Monthly trend: what we can and cannot say yet (national)
+**The honest answer first: the postings measures in sections 10 to 17 have no trend yet.** Our live postings table was rebuilt in October 2026: 674,526 white-collar rows carry an October first-seen date, against about 1,000 a month before it, so there is no September or earlier panel to compare, and November is the first full month. The index also grew and was cleaned while it filled: 78% of postings first seen in October are archived now, so how long a posting stayed open reflects our crawler, not the market. Section 10 to 17 numbers are therefore one snapshot (Nov 24, 2026) and are not compared with any earlier month. **To get a trend** we re-run the saved queries (`scripts/jobsreport/skills_eq_national.sql`) on the same day each month and compare only employers present in both snapshots, and only for changes larger than the month-to-month swing; the first comparison is December against this November.
+
+**What does have history: weekly AI-market snapshots (all occupations in the index, so the all-jobs frame, labeled secondary).** Seven weekly reads, Oct 25 to Dec 1, 2026 **[our calculation]**. The count of live postings in the index swung from 529,000 to 811,000 and back to 576,000 as crawls ran and were cleaned, so **counts are not read; ratios are**.
+| Snapshot | Live postings | Name an AI skill | Entry-level share | Entry-level that name an AI skill | AI-skill posting pay vs other postings: raw / like for like | Median stated pay: AI-skill / other |
+|---|---|---|---|---|---|---|
+| Oct 25 | 528,976 | 9.3% | 27.2% | 4.5% | +44.7% / +16.9% | $195,500 / $135,000 |
+| Nov 1 | 810,824 | 8.9% | 29.3% | 4.7% | +44.4% / +17.6% | $191,500 / $132,500 |
+| Nov 8 | 576,443 | 10.1% | 27.0% | 5.6% | +45.0% / +18.1% | $195,000 / $134,500 |
+| Nov 15 | 658,229 | 9.5% | 27.0% | 5.2% | +43.8% / +19.6% | $189,000 / $131,500 |
+| Nov 22 | 680,880 | 9.7% | 28.0% | 5.2% | +46.1% / +18.2% | $194,500 / $133,000 |
+| Nov 29 | 677,243 | 9.6% | 28.4% | 5.1% | +46.5% / +19.3% | $195,000 / $133,000 |
+| Dec 1 | 676,074 | 9.5% | 28.5% | 5.1% | +46.5% / +19.0% | $195,000 / $133,000 |
+
+What it shows: the share of postings that name an AI skill has stayed between 8.9% and 10.1% and the share of entry-level postings between 27.0% and 29.3%, with no consistent direction; the raw pay gap for AI-skill postings stayed near 44% to 46.5%, and the like-for-like gap (same function, level and place) between 16.9% and 19.6%, drifting up from late October but on samples that change from 29 to 51 matched groups, so we call it unchanged within the snapshots' own noise. We have not set a noise threshold for these ratios; week-to-week moves under about one percentage point should be treated as unchanged. Entry-level postings that name an AI skill rose from 4.5% to about 5.1% to 5.6%, the one measure that moved and held after the first two snapshots, which were taken during a large crawl change.
+
+**Layoff notices by month (state WARN filings; press announcements shown separately).** Filings are noticed, not occurred: late filings are added for several weeks, so the latest months are undercounts.
+| Month | Filings | Workers in filings | Employers filing | US press announcements (workers) |
+|---|---|---|---|---|
+| 2025-10 | 182 | 42,272 | 154 | none logged |
+| 2025-11 | 109 | 21,273 | 99 | none logged |
+| 2026-01 | 224 | 45,366 | 164 | 10 (8,189) |
+| 2026-03 | 231 | 33,254 | 181 | 8 (52,764) |
+| 2026-05 | 200 | 60,710 | 159 | 26 (12,032) |
+| 2026-07 | 284 | 33,059 | 218 | 6 (796) |
+| 2026-08 | 350 | 29,158 | 230 | 7 (1,386) |
+| 2026-09 | 309 | 31,948 | 219 | 15 (3,949) |
+| 2026-10 | 354 | 32,294 | 231 | 109 (49,497) |
+| 2026-11 | 315 | 26,035 | 194 | 186 (171,269) |
+
+Filings per month rose from about 220 to 240 in January to April to 300 to 350 from August (and Oct and Nov 2026 had 354 and 315 against 182 and 109 a year earlier), but workers per month stayed in a range of about 26,000 to 61,000 with no clear direction (Oct 2026 32,294 against 42,272 a year earlier; Nov 2026 26,035 against 21,273). More filings with a similar number of workers means smaller filings, or more states and sources in our collection, and **we cannot separate the two**: we added WARN sources over this period and do not have a coverage log by month. The sharp rise in press announcements from October (109 and 186 notices) is a change in how we collect them (the owner's layoffs inbox and the layoff-news feed began feeding the tracker), not a market trend, and their worker totals include unverified headline figures (section 8); we do not trend them. Press announcements are not added to filings.
+
 ## Hypotheses we will track (not findings)
 1. Whether pledged training dollars turn into published completion and placement data, by group.
 2. Open postings for engineers, architects and project managers near new data-center sites.

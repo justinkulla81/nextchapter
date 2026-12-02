@@ -99,3 +99,13 @@ j as (select l.*, coalesce(p.n,0) n, coalesce(p.entry,0) entry, coalesce(p.ic,0)
 select coalesce(band,'all') band, count(*) cos, count(*) filter (where n>0) hiring, sum(cut) cut, sum(cut) filter (where n>0) cut_hiring, sum(n) posts, sum(entry) entry, sum(ic) ic, sum(mgr) mgr, sum(ai) ai, percentile_cont(0.5) within group (order by n) filter (where n>0) med_posts, count(*) filter (where ann) ann, count(*) filter (where ann and n>0) ann_hiring, count(*) filter (where filing) filing, count(*) filter (where filing and n>0) filing_hiring from j group by rollup(band) order by 1;
 -- denominator: employers with a live white-collar posting
 select count(distinct "companyId") cos_with_posts from "ExclusiveJobPosting" where "archivedAt" is null and "socCode" ~ '^(1[1-9]|2[0-9])-' and "companyId" is not null;
+
+-- 9. Monthly trend inputs, run 2026-12-02. Reads: (a) AiMarketSnapshot, one row per week (7 rows, summary keys only), (b) WarnNotice monthly counts (~5k rows, grouped, 15 rows out).
+-- (a) select "computedAt"::date d, data->'counts' counts, data->'overall' overall, data->'entry'->'entry' entry, data->'entry'->'liveUs' live_us, data->'entry'->'entryAi' entry_ai
+--     from "AiMarketSnapshot" where "computedAt"::date in (select max("computedAt"::date) from "AiMarketSnapshot" group by date_trunc('week',"computedAt")) order by "computedAt";
+--     (select only the keys needed: the full row is about 39 KB and includes per-function and per-industry lists)
+-- (b) layoff notices by month, state WARN filings versus press announcements
+select to_char(date_trunc('month',"noticeDate"),'YYYY-MM') m, count(*) filter (where source::text<>'MANUAL_ANNOUNCEMENT') filings, sum(employees) filter (where source::text<>'MANUAL_ANNOUNCEMENT') filing_workers,
+ count(*) filter (where source::text='MANUAL_ANNOUNCEMENT' and (country is null or country='US')) ann_us, sum(employees) filter (where source::text='MANUAL_ANNOUNCEMENT' and (country is null or country='US')) ann_us_workers,
+ count(distinct "companyId") filter (where source::text<>'MANUAL_ANNOUNCEMENT') filer_cos
+from "WarnNotice" where "noticeDate" >= '2025-09-01' and "noticeDate" < '2026-12-01' and "dismissedAt" is null group by 1 order by 1;
