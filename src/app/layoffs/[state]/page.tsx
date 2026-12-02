@@ -62,7 +62,9 @@ const H2 = 'text-2xl font-bold tracking-tight text-navy'
 export default async function StateLayoffsPage({ params }: { params: Promise<{ state: string }> }) {
   const { state } = await params
   const d = await load(state)
-  if (!d) emptyStateOrNotFound(state, '/layoffs')
+  // /layoffs/<employer> is what people type for an employer's page (404 alert 2026-12-02: /layoffs/cox-automotive); the
+  // employer page resolves the spelling or falls back to /layoffs.
+  if (!d) emptyStateOrNotFound(state, '/layoffs', `/layoffs/company/${encodeURIComponent(state)}`)
 
   const [linkPlace, counties, helpLinks] = await Promise.all([getPlaceLinker(d.code), getStateCounties(d.code), stateHelpLinks(d.code)])
   const placesWithPages = [...new Set(d.recent.map((n) => n.place))]
