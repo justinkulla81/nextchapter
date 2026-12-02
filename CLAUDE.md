@@ -211,9 +211,19 @@ journalists, funders or researchers). Applies to list email sent from the mailin
 
 Owner rule (2026-11-22). When research for a White Collar Employment Report (or any report) finds a grant, policy, retraining
 program or funding initiative, add its sponsor to the CRM as an organization, file a note on it (what, who it targets, dollars and
-people, source URL and date, VERIFIED or TO VERIFY), and tell the owner in the reply what was added. The steps and fields are in
+people, source URL and date, VERIFIED or TO VERIFY), file the named program contact as a person (below), and tell the owner in the reply what was added. The steps and fields are in
 `scripts/employment-report/README.md` (section "Grants, policies, retraining money and initiatives we find go into the CRM").
 Retraining is always split blue-collar from white-collar, and where two sources disagree on a figure both are cited.
+
+## RFP, grant and bid contacts go into the CRM as people
+
+Owner rule (2026-12-02). Every RFP, grant, solicitation or bid we find has its named contact filed in the CRM as a person, with the
+RFP on their notes: `fileRfpContact` (`src/lib/crm/rfp-contacts.ts`), the one path for all sources (Grants.gov and SAM.gov in the
+`funding-opportunities` cron, board-bid documents in the `board-bids` cron, the bid evaluator, the board-RFP and funding-lead
+readers in `scripts/crm/`). A named person only (not "Challenge Team" or an office), and only their own address: a shared mailbox
+(bids@, grants@, a program inbox) is never stored on them. They are affiliated with the issuer and set as the lead's primary person.
+The RFP goes on their notes, never as an activity (an activity counts as a touch). Their address is unverified and the mailing
+rules still apply; no Hunter credit is spent on them. A new RFP source must call it.
 
 ## Onboarding flow
 

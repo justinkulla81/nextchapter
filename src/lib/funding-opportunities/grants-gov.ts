@@ -1,5 +1,6 @@
 import { decodeEntities, parseUsDate, type FundingNotice } from './relevance'
 import { classifyGrant, statesFromText } from './eligibility'
+import { grantsGovContact, type RfpContact } from '@/lib/crm/rfp-contacts-core'
 
 // Grants.gov search2: public, no key. One request per keyword, sequential and
 // paced, with every keyword that returned a notice recorded on it.
@@ -68,6 +69,8 @@ export interface GrantDetail {
   applicantTypeIds: string[]
   eligibilityText: string
   awardCeiling: number | null
+  /** The grantor named on the notice (a person, with their own address only), or null. */
+  contact?: RfpContact | null
 }
 
 /** Markup and entities out: Grants.gov prose carries `for&#8208;profit` and `&nbsp;`. */
@@ -92,7 +95,7 @@ export async function fetchGrantDetail(opportunityId: string): Promise<GrantDeta
   })
   if (!res.ok) throw new Error(`Grants.gov detail ${res.status}`)
   const json = (await res.json()) as {
-    data?: { synopsis?: { applicantTypes?: { id?: string }[]; applicantEligibilityDesc?: string; awardCeiling?: number | string } }
+    data?: { synopsis?: { applicantTypes?: { id?: string }[]; applicantEligibilityDesc?: string; awardCeiling?: number | string; agencyContactName?: string; agencyContactEmail?: string; agencyContactPhone?: string } }
   }
   const syn = json.data?.synopsis
   const ceiling = Number(syn?.awardCeiling)
@@ -100,11 +103,12 @@ export async function fetchGrantDetail(opportunityId: string): Promise<GrantDeta
     applicantTypeIds: (syn?.applicantTypes ?? []).map((t) => String(t.id ?? '')).filter(Boolean),
     eligibilityText: plainText(syn?.applicantEligibilityDesc ?? ''),
     awardCeiling: Number.isFinite(ceiling) && ceiling > 0 ? ceiling : null,
+    contact: grantsGovContact(syn),
   }
 }
 
 /** The notice with its eligibility read. Pure; the fetch is separate so it can be tested. */
 export function withEligibility(n: FundingNotice, d: GrantDetail): FundingNotice {
   const r = classifyGrant(d.applicantTypeIds, d.eligibilityText, n.title)
-  return { ...n, eligibility: r.eligibility, applicantKinds: r.kinds, partnerKinds: r.partnerKinds, eligibilityNote: r.note, awardCeiling: d.awardCeiling, states: statesFromText(d.eligibilityText) }
+  return { ...n, eligibility: r.eligibility, applicantKinds: r.kinds, partnerKinds: r.partnerKinds, eligibilityNote: r.note, awardCeiling: d.awardCeiling, states: statesFromText(d.eligibilityText), contact: d.contact ?? n.contact }
 }

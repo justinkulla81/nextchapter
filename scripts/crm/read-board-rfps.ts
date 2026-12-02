@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { PrismaClient, type CrmEligibility } from '@prisma/client'
 import { ask, jsonOf, pool, spent } from '../geo/_llm'
 import { toRows, parseDateish } from './parse'
+import { cleanContact, fileRfpContact } from '@/lib/crm/rfp-contacts'
 
 const prisma = new PrismaClient()
 const STEP = 'board-rfp-read'
@@ -51,6 +52,7 @@ async function apply() {
   const done: Record<string, Read> = JSON.parse(readFileSync(OUT, 'utf8'))
   const leads = await prisma.crmOpportunity.findMany({ where: { url: { in: Object.keys(done) } }, select: { id: true, url: true, orgId: true, nextStep: true } })
   let n = 0
+  let people = 0
   for (const l of leads) {
     const r = done[l.url!]; if (!r) continue
     const elig: CrmEligibility = r.forProfitMayBid === 'yes' ? 'FOR_PROFIT_ELIGIBLE' : r.forProfitMayBid === 'no' ? 'NONPROFIT_ONLY' : 'UNKNOWN'
@@ -69,8 +71,15 @@ async function apply() {
       const dl = await prisma.crmDeadline.findFirst({ where: { opportunityId: l.id }, select: { id: true } })
       if (dl) await prisma.crmDeadline.update({ where: { id: dl.id }, data: { dueAt: due, rawText: null, kind: 'APPLICATION_CLOSE' } })
     }
+    // The named contact goes into the CRM as a person on the board, the lead's primary person, with this RFP on their notes.
+    const contact = cleanContact({ name: r.contactName, email: r.contactEmail, phone: r.contactPhone })
+    if (contact && l.orgId) {
+      const f = await fileRfpContact({ orgId: l.orgId, contact, rfp: { title: r.title || l.url!, url: l.url!, deadline: due, source: 'workforce board RFP' }, role: 'WORKFORCE_STAFF', opportunityId: l.id })
+      if (f.created) people++
+    }
     n++
   }
+  console.log(`${people} contacts added to the CRM`)
   const tally = Object.values(done).reduce<Record<string, number>>((a, r) => { const k = `${r.forProfitMayBid ?? 'unclear'} / ${r.fitForNextChapter ?? '?'}`; a[k] = (a[k] ?? 0) + 1; return a }, {})
   console.log(`updated ${n} leads`, tally)
 }
