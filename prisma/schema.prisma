@@ -15196,6 +15196,15 @@ model BoardBid {
   /// The board's CRM organization, once filed.
   orgId        String?
   filedAt      DateTime?
+  /// The named contact the bid document publishes (a person; their own address only, never bids@ or info@), read by
+  /// readBidContacts (src/lib/bids/bid-contacts.ts) and filed in the CRM as a person with this bid on their notes.
+  /// contactsReadAt is set once the document was read, found or not. prisma/manual/2026-12-02-board-bid-contacts.sql.
+  contactName     String?
+  contactTitle    String?
+  contactEmail    String?
+  contactPhone    String?
+  contactPersonId String?
+  contactsReadAt  DateTime?
 
   @@index([boardId])
   @@index([orgId])

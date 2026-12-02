@@ -5,6 +5,7 @@ import { readDocument } from './read-doc'
 import { loadContext } from './context'
 import { evaluate, type EvalResult } from './evaluate'
 import type { Profile } from './profile'
+import { cleanContact, fileRfpContact } from '@/lib/crm/rfp-contacts'
 import { evaluationId, findCandidate, getEvaluation, loadFacts, writeEvaluation, type SourceKind } from './store'
 
 const asJson = (v: unknown) => v as Prisma.InputJsonValue
@@ -42,6 +43,12 @@ export async function evaluateSource(kind: SourceKind, sourceId: string, by: str
     route: result.route,
     score: result.score,
   })
+  // The contact the document names goes into the CRM on the issuer, with this opportunity on their notes (a person only).
+  const contact = cleanContact({ name: profile.contact.name, email: profile.contact.email, phone: profile.contact.phone })
+  if (contact && c.issuerOrgId) {
+    await fileRfpContact({ orgId: c.issuerOrgId, contact, rfp: { title: profile.title || c.title, url: c.url, deadline: due && !Number.isNaN(due.getTime()) ? due : null, source: kind === 'BOARD_BID' ? 'workforce board bid' : kind === 'CRM_GRANT' ? 'grant' : 'federal notice' }, role: kind === 'BOARD_BID' ? 'WORKFORCE_STAFF' : 'GRANTS' })
+      .catch((e) => console.error('bid evaluator: filing the contact failed', e instanceof Error ? e.message : e))
+  }
   return { id, verdict: result.verdict, score: result.score, error: null }
 }
 

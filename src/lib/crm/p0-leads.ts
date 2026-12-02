@@ -9,6 +9,8 @@ import { slugOf } from '@/lib/crm/linkedin'
 import { normalizeEmail } from '@/lib/crm/sync-matching'
 import { goalsForOrgTypes, goalsForRoles } from '@/lib/crm/goals'
 import { parseP0Leads, type P0Lead } from '@/lib/crm/p0-leads-parse'
+import { cleanContact } from '@/lib/crm/rfp-contacts-core'
+import { fileRfpContact } from '@/lib/crm/rfp-contacts'
 
 export { parseP0Leads, type P0Lead }
 
@@ -69,14 +71,32 @@ function day(d: Date | null): string {
 export async function importP0Leads(leads: P0Lead[], dryRun = false): Promise<P0LeadResult[]> {
   const results: P0LeadResult[] = []
 
-  for (const lead of leads) {
-    const { trigger } = lead
+  for (const input of leads) {
+    const { trigger } = input
+    // An RFP's contact is filed only when it is a named person, and only with their own address (rfp-contacts-core).
+    const rfpPerson = trigger.kind === 'RFP' && input.person
+      ? cleanContact({ name: input.person.fullName, title: input.person.title, email: input.person.email, phone: input.person.phone })
+      : null
+    const lead: P0Lead = trigger.kind === 'RFP' && input.person
+      ? { ...input, person: rfpPerson ? { ...input.person, fullName: rfpPerson.fullName, title: rfpPerson.title, email: rfpPerson.email, phone: rfpPerson.phone } : null }
+      : input
+    const rfpRef = { title: trigger.headline, url: trigger.sourceUrl, deadline: trigger.deadline, source: trigger.sourceUrl.includes('sam.gov') ? 'SAM.gov' : trigger.sourceUrl.includes('grants.gov') ? 'Grants.gov' : 'RFP' }
     const strict = strictOrgKey(lead.org.name, normalizeOrgName)
     const canonical = normalizeOrgName(lead.org.name)
     // This name's organization only (it used to read all ~107k to find one); it also sees one created earlier in this run.
     const match = await findOrgByStrictKey(lead.org.name)
     const sourceRef = `p0lead:${createHash('sha1').update(`${trigger.sourceUrl}|${strict}|${lead.person?.fullName ?? ''}`).digest('hex').slice(0, 24)}`
+    // An RFP filed before its contact was read was keyed with no person: that note counts, so adding the contact never doubles it.
+    const legacyRef = trigger.kind === 'RFP' && lead.person
+      ? `p0lead:${createHash('sha1').update(`${trigger.sourceUrl}|${strict}|`).digest('hex').slice(0, 24)}`
+      : null
     const alreadyLogged = Boolean(await prisma.crmActivity.findUnique({ where: { type_sourceRef: { type: 'NOTE', sourceRef } } }))
+      || Boolean(legacyRef && await prisma.crmActivity.findUnique({ where: { type_sourceRef: { type: 'NOTE', sourceRef: legacyRef } } }))
+
+    // Already logged: still make sure the RFP's contact is in the CRM (a re-run is how older notices get theirs).
+    if (alreadyLogged && !dryRun && rfpPerson && match) {
+      await fileRfpContact({ orgId: match.id, contact: rfpPerson, rfp: rfpRef, role: lead.person?.role ?? undefined })
+    }
 
     if (dryRun || alreadyLogged) {
       results.push({
@@ -236,6 +256,9 @@ export async function importP0Leads(leads: P0Lead[], dryRun = false): Promise<P0
         },
       })).id
     }
+
+    // The person's notes say which RFP they are the contact for (notes, not an activity: see fileRfpContact).
+    if (rfpPerson && person) await fileRfpContact({ orgId: org.id, contact: rfpPerson, rfp: rfpRef, role: lead.person?.role ?? undefined })
 
     results.push({ org: { id: org.id, name: org.name, created: !match }, person, taskId, alreadyLogged: false })
   }

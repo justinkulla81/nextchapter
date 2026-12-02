@@ -140,7 +140,10 @@ CRM organization (`CrmOrganization`; `orgTypes` from `FOUNDATION`, `FUNDER_GRANT
 `CrmActivity` of type `NOTE`, direction `INTERNAL`, on that organization with a subject ("Retraining: <program>") and a body that
 says what it is, who it targets (white-collar, blue-collar or both), dollars and people, the source URL and date, and a status line:
 **VERIFIED** (the sponsor's own page was read) or **TO VERIFY** (secondary source only), with `sourceRef` set to the source URL so
-a repeat does not double-file; (3) say in the reply what was added: organizations created, notes filed, and anything skipped. This is
+a repeat does not double-file; (3) when the sponsor's page names the program's contact person, file them too with
+`fileRfpContact` (`src/lib/crm/rfp-contacts.ts`): a named person only, their own address only (never info@ or a program mailbox),
+affiliated with the sponsor and with the program on their notes (owner, 2026-12-02); (4) say in the reply what was added:
+organizations created, notes filed, people added, and anything skipped. This is
 the same convention as `src/lib/funding-opportunities/foundations.ts` (nothing marked TO VERIFY is a fact; adding an entry is not
 outreach). Media voices (podcasts, writers) are filed the same way as `MEDIA` organizations or people only when the owner asks.
 These new sections and every sentence about retraining split blue-collar from white-collar programs; where two sources give different
