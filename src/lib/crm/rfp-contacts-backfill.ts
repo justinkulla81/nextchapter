@@ -31,50 +31,53 @@ async function file(tally: Tally, added: string[], commit: boolean, src: string,
   }
 }
 
-export async function backfillRfpContacts(opts: { commit: boolean; bids: boolean; bidDeadlineMs?: number }) {
+export async function backfillRfpContacts(opts: { commit: boolean; bids: boolean; sources?: boolean; bidDeadlineMs?: number }) {
   const { commit } = opts
   const tally: Tally = {}
   const added: string[] = []
-  // (1) Leads whose next step names a contact.
-  const opps = await prisma.crmOpportunity.findMany({
-    where: { nextStep: { contains: 'Contact: ' }, orgId: { not: null } },
-    select: { id: true, title: true, url: true, orgId: true, nextStep: true, pipeline: { select: { key: true } }, deadlines: { select: { dueAt: true }, orderBy: { dueAt: 'desc' }, take: 1 } },
-  })
-  for (const o of opps) {
-    const contacts = (o.nextStep ?? '').split('\n').filter((l) => /^Contact:/.test(l.trim())).flatMap(parseContactLine)
-    const board = /board|workforce/i.test(o.title) && o.pipeline?.key !== 'grants'
-    await file(tally, added, commit, 'funding and RFP leads', o.orgId, contacts, { title: o.title, url: o.url ?? '', deadline: o.deadlines[0]?.dueAt ?? null, source: board ? 'workforce board RFP' : 'funding lead' }, board ? 'WORKFORCE_STAFF' : 'GRANTS', o.id)
-  }
+  // Sources 1 to 4 are small and are re-read at most once a day (sources: false skips them on the hourly bid runs).
+  if (opts.sources !== false) {
+    // (1) Leads whose next step names a contact.
+    const opps = await prisma.crmOpportunity.findMany({
+      where: { nextStep: { contains: 'Contact: ' }, orgId: { not: null } },
+      select: { id: true, title: true, url: true, orgId: true, nextStep: true, pipeline: { select: { key: true } }, deadlines: { select: { dueAt: true }, orderBy: { dueAt: 'desc' }, take: 1 } },
+    })
+    for (const o of opps) {
+      const contacts = (o.nextStep ?? '').split('\n').filter((l) => /^Contact:/.test(l.trim())).flatMap(parseContactLine)
+      const board = /board|workforce/i.test(o.title) && o.pipeline?.key !== 'grants'
+      await file(tally, added, commit, 'funding and RFP leads', o.orgId, contacts, { title: o.title, url: o.url ?? '', deadline: o.deadlines[0]?.dueAt ?? null, source: board ? 'workforce board RFP' : 'funding lead' }, board ? 'WORKFORCE_STAFF' : 'GRANTS', o.id)
+    }
 
-  // (2) Grants.gov notices: the grantor named on each.
-  const grants = await prisma.fundingOpportunity.findMany({ where: { source: 'grants.gov' }, select: { externalId: true, title: true, url: true, orgId: true, closesAt: true } })
-  for (const g of grants) {
-    const d = await fetchGrantDetail(g.externalId).catch(() => null)
-    await file(tally, added, commit, 'Grants.gov notices', g.orgId, d?.contact ? [d.contact] : [], { title: g.title, url: g.url, deadline: g.closesAt, source: 'Grants.gov' }, 'GRANTS')
-    await sleep(800)
-  }
+    // (2) Grants.gov notices: the grantor named on each.
+    const grants = await prisma.fundingOpportunity.findMany({ where: { source: 'grants.gov' }, select: { externalId: true, title: true, url: true, orgId: true, closesAt: true } })
+    for (const g of grants) {
+      const d = await fetchGrantDetail(g.externalId).catch(() => null)
+      await file(tally, added, commit, 'Grants.gov notices', g.orgId, d?.contact ? [d.contact] : [], { title: g.title, url: g.url, deadline: g.closesAt, source: 'Grants.gov' }, 'GRANTS')
+      await sleep(800)
+    }
 
-  // (3) RFP notes from the daily digest that name a contact ("Contact: Name, Title" in the body; the link is a line of its own).
-  const notes = await prisma.crmActivity.findMany({
-    where: { sourceRef: { startsWith: 'p0lead:' }, subject: { contains: 'rfp:', mode: 'insensitive' }, body: { contains: 'Contact: ' } },
-    select: { orgId: true, subject: true, body: true, occurredAt: true },
-  })
-  for (const n of notes) {
-    const lines = (n.body ?? '').split('\n')
-    const url = lines.find((l) => /^https?:\/\//.test(l.trim()))?.trim() ?? ''
-    const contacts = lines.filter((l) => /^Contact:/.test(l)).flatMap(parseContactLine)
-    await file(tally, added, commit, 'digest RFP notes', n.orgId, contacts, { title: (n.subject ?? '').replace(/^.*?rfp:\s*/i, ''), url, source: 'RFP' }, 'GRANTS')
-  }
+    // (3) RFP notes from the daily digest that name a contact ("Contact: Name, Title" in the body; the link is a line of its own).
+    const notes = await prisma.crmActivity.findMany({
+      where: { sourceRef: { startsWith: 'p0lead:' }, subject: { contains: 'rfp:', mode: 'insensitive' }, body: { contains: 'Contact: ' } },
+      select: { orgId: true, subject: true, body: true, occurredAt: true },
+    })
+    for (const n of notes) {
+      const lines = (n.body ?? '').split('\n')
+      const url = lines.find((l) => /^https?:\/\//.test(l.trim()))?.trim() ?? ''
+      const contacts = lines.filter((l) => /^Contact:/.test(l)).flatMap(parseContactLine)
+      await file(tally, added, commit, 'digest RFP notes', n.orgId, contacts, { title: (n.subject ?? '').replace(/^.*?rfp:\s*/i, ''), url, source: 'RFP' }, 'GRANTS')
+    }
 
-  // (4) Bid evaluations: the contact the model read off the document.
-  const evals = await prisma.bidEvaluation.findMany({ where: { profile: { not: undefined } }, select: { sourceKind: true, sourceId: true, title: true, url: true, dueAt: true, profile: true } })
-  for (const e of evals) {
-    const p = (e.profile ?? {}) as { contact?: { name?: string | null; email?: string | null; phone?: string | null } }
-    const c = p.contact ? cleanContact(p.contact) : null
-    const orgId = e.sourceKind === 'BOARD_BID'
-      ? (await prisma.boardBid.findUnique({ where: { id: e.sourceId }, select: { orgId: true } }))?.orgId ?? null
-      : (await prisma.fundingOpportunity.findFirst({ where: { id: e.sourceId }, select: { orgId: true } }))?.orgId ?? null
-    await file(tally, added, commit, 'bid evaluations', orgId, c ? [c] : [], { title: e.title, url: e.url, deadline: e.dueAt, source: e.sourceKind === 'BOARD_BID' ? 'workforce board bid' : 'federal notice' }, e.sourceKind === 'BOARD_BID' ? 'WORKFORCE_STAFF' : 'GRANTS')
+    // (4) Bid evaluations: the contact the model read off the document.
+    const evals = await prisma.bidEvaluation.findMany({ where: { profile: { not: undefined } }, select: { sourceKind: true, sourceId: true, title: true, url: true, dueAt: true, profile: true } })
+    for (const e of evals) {
+      const p = (e.profile ?? {}) as { contact?: { name?: string | null; email?: string | null; phone?: string | null } }
+      const c = p.contact ? cleanContact(p.contact) : null
+      const orgId = e.sourceKind === 'BOARD_BID'
+        ? (await prisma.boardBid.findUnique({ where: { id: e.sourceId }, select: { orgId: true } }))?.orgId ?? null
+        : (await prisma.fundingOpportunity.findFirst({ where: { id: e.sourceId }, select: { orgId: true } }))?.orgId ?? null
+      await file(tally, added, commit, 'bid evaluations', orgId, c ? [c] : [], { title: e.title, url: e.url, deadline: e.dueAt, source: e.sourceKind === 'BOARD_BID' ? 'workforce board bid' : 'federal notice' }, e.sourceKind === 'BOARD_BID' ? 'WORKFORCE_STAFF' : 'GRANTS')
+    }
   }
 
   // (5) Workforce-board bids: read each document once (open and closed, the ones that fit us).
