@@ -258,7 +258,7 @@ By level, any EQ language: entry and early-career 10.3%, mid-level and senior in
 
 What it shows: EQ is named outright in about 1 white-collar posting in 200 and some interpersonal language appears in about 1 in 10, while communication and collaboration appear in roughly 4 in 10. Postings that mention AI ask more often for communication, collaboration and adaptability, and name empathy about 2.6 times as often, but they are also longer and more technical, so we do not read that as employers pairing AI with human skills on purpose. We say nothing about whether AI caused any change in what employers ask for.
 
-**Not run yet:** a skills pivot map (skills moving from shrinking to growing roles) and "skills moving with AI" over time need a second monthly snapshot of the same measures; the value of EQ language (pay with and without it) was not run; AI-washing language was not run.
+**Not run yet:** a skills pivot map (skills moving from shrinking to growing roles) and "skills moving with AI" over time need a second monthly snapshot of the same measures; the value of EQ language is in section 19.
 
 ## 13. AI mentions without AI substance: the AI-washing check (national, postings)
 **Definition (ours, a classification, not a finding about any employer).** Of white-collar postings that mention AI, a posting is **boilerplate-only** when we extract no AI skill, no named AI tool and no AI skill group from it: AI appears (for example "we are an AI-powered company" or "uses AI") but the role is not asked to do anything with it that we can detect. It is a risk indicator of AI washing, not proof; our extractor can miss real AI work, and we name no employer. Same frame and date as section 10 (white-collar postings, SOC 11 to 29, live index, Nov 24, 2026). **[our calculation]**; query 4 in `scripts/jobsreport/skills_eq_national.sql`.
@@ -441,6 +441,16 @@ What it shows: the share of postings that name an AI skill has stayed between 8.
 | 2026-11 | 315 | 26,035 | 194 | 186 (171,269) |
 
 Filings per month rose from about 220 to 240 in January to April to 300 to 350 from August (and Oct and Nov 2026 had 354 and 315 against 182 and 109 a year earlier), but workers per month stayed in a range of about 26,000 to 61,000 with no clear direction (Oct 2026 32,294 against 42,272 a year earlier; Nov 2026 26,035 against 21,273). More filings with a similar number of workers means smaller filings, or more states and sources in our collection, and **we cannot separate the two**: we added WARN sources over this period and do not have a coverage log by month. The sharp rise in press announcements from October (109 and 186 notices) is a change in how we collect them (the owner's layoffs inbox and the layoff-news feed began feeding the tracker), not a market trend, and their worker totals include unverified headline figures (section 8); we do not trend them. Press announcements are not added to filings.
+
+## 19. The value of EQ language: pay with and without it (national, postings)
+Same frame as section 10 (white-collar postings, SOC 11 to 29, live Nov 24 to Dec 3, 2026). **[our calculation]**; queries in `scripts/jobsreport/skills_eq_national.sql` (query 10). Only postings that state a yearly pay between $20,000 and $1,000,000 count, using the midpoint of the range. About 1 posting in 6 states annual pay, so this is the pay-stating minority, not all postings. Two separate definitions of EQ language, never combined:
+
+| Definition | Postings with EQ language (stating pay) | Others (stating pay) | Median pay, with EQ / without | Same function, level and industry: with / without |
+|---|---|---|---|---|
+| A. "Values EQ" signal (strict, all live postings) | 464 | 65,035 | $161,682 / $145,000 (+11.5%) | $172,223 / $174,129 (-1.1%), 246 postings in 25 matched groups |
+| B. Any of empathy, EQ, self-aware, active listening, interpersonal in the text (block sample) | 206 | 2,218 | $147,671 / $145,000 (+1.8%) | $148,546 / $140,933 (+5.4%), 155 postings in 14 matched groups (level and occupation group only) |
+
+What it shows: the strict EQ signal looks like an 11.5% pay premium on the raw numbers, but it disappears when we compare postings in the same function, level and industry (-1.1%), so the gap reflects what kinds of jobs ask for EQ, not a premium for the language. The broader text match shows +1.8% raw and +5.4% matched; the matched figure rests on 155 postings in 14 groups, we have not set a noise threshold, and it points the other way from definition A, so **we do not report a pay premium for EQ language**. EQ words in a posting are an employer's description of the role, not a measure of a candidate's skill, and many postings that do not use the words still want the skill. Not run: pay by type of EQ language, and any change over time (needs a second monthly snapshot). We say nothing about whether AI changed what employers pay for.
 
 ## Hypotheses we will track (not findings)
 1. Whether pledged training dollars turn into published completion and placement data, by group.

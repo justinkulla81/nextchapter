@@ -109,3 +109,12 @@ select to_char(date_trunc('month',"noticeDate"),'YYYY-MM') m, count(*) filter (w
  count(*) filter (where source::text='MANUAL_ANNOUNCEMENT' and (country is null or country='US')) ann_us, sum(employees) filter (where source::text='MANUAL_ANNOUNCEMENT' and (country is null or country='US')) ann_us_workers,
  count(distinct "companyId") filter (where source::text<>'MANUAL_ANNOUNCEMENT') filer_cos
 from "WarnNotice" where "noticeDate" >= '2025-09-01' and "noticeDate" < '2026-12-01' and "dismissedAt" is null group by 1 order by 1;
+
+-- 10. Value of EQ language: stated annual pay with and without EQ, raw and matched. Run 2026-12-03, once each, aggregates out (2 rows each).
+-- 10a: "values EQ" signal (postingSignals has high_eq), full white-collar live frame, annual pay $20k-$1M (midpoint of range). Matched = level x industry x 2-digit SOC cells with >=5 EQ and >=20 other postings, weighted by EQ postings.
+with b as (select hq, lv, ind, soc, mid from (select ('high_eq' = any(coalesce("postingSignals",'{}'))) hq, "level" lv, coalesce("industry",'(none)') ind, left("socCode",2) soc, ("salaryMin"+coalesce("salaryMax","salaryMin"))/2.0 mid from "ExclusiveJobPosting" where "archivedAt" is null and "socCode" ~ '^(1[1-9]|2[0-9])-' and "payPeriod"='year' and "salaryMin" between 20000 and 1000000) x),
+cells as (select lv,ind,soc, count(*) filter (where hq) nh, count(*) filter (where not hq) nn, percentile_cont(0.5) within group (order by mid) filter (where hq) mh, percentile_cont(0.5) within group (order by mid) filter (where not hq) mn from b group by 1,2,3)
+select 'raw' k, count(*) filter (where hq) n_eq, count(*) filter (where not hq) n_no, round((percentile_cont(0.5) within group (order by mid) filter (where hq))::numeric) med_eq, round((percentile_cont(0.5) within group (order by mid) filter (where not hq))::numeric) med_no from b
+union all select 'matched', count(*) filter (where nh>=5 and nn>=20), sum(nh) filter (where nh>=5 and nn>=20)::int, round((sum(mh*nh) filter (where nh>=5 and nn>=20)/sum(nh) filter (where nh>=5 and nn>=20))::numeric), round((sum(mn*nh) filter (where nh>=5 and nn>=20)/sum(nh) filter (where nh>=5 and nn>=20))::numeric) from cells;
+-- 10b: same on the 4% block text sample, EQ = any of empathy, emotional intelligence, EQ, self-aware, active listening, interpersonal; cells = level x 2-digit SOC.
+-- (same shape as 10a with hq := lower("description") ~ 'empath|emotional intelligence|\meq\M|self-aware|active listening|interpersonal' from "ExclusiveJobPosting" tablesample system (4); do not widen or loop)
