@@ -185,9 +185,10 @@ export function priorityWhy(b: ScoreBreakdown, input: ScoreInput, extra: string[
   const now = input.now ?? new Date()
   const days = (d: Date) => Math.round((d.getTime() - now.getTime()) / DAY)
   const due = [input.nextDueAt, input.committedFollowUpAt].filter((d): d is Date => !!d).sort((a, c) => a.getTime() - c.getTime())[0]
+  const n = (k: number) => `${k} day${k === 1 ? '' : 's'}`
   const parts: [number, string][] = []
-  if (b.deadline > 0 && due) parts.push([b.deadline, days(due) < 0 ? `overdue by ${-days(due)} days` : days(due) === 0 ? 'due today' : `due in ${days(due)} days`])
-  if (b.engagement > 0 && input.repliedAt) parts.push([b.engagement, `replied ${Math.max(0, -days(input.repliedAt))} days ago`])
+  if (b.deadline > 0 && due) parts.push([b.deadline, days(due) < 0 ? `overdue by ${n(-days(due))}` : days(due) === 0 ? 'due today' : `due in ${n(days(due))}`])
+  if (b.engagement > 0 && input.repliedAt) parts.push([b.engagement, `replied ${n(Math.max(0, -days(input.repliedAt)))} ago`])
   if (b.warmPath >= 12) parts.push([b.warmPath, 'warm path in'])
   if (b.momentum >= 5) parts.push([b.momentum, 'well along the pipeline'])
   if (b.funding > 0) parts.push([b.funding, 'an open grant they can apply for'])

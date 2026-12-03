@@ -65,3 +65,13 @@ describe('workforce initiatives', () => {
     expect(leadContact([])).toBeNull()
   })
 })
+
+describe('salvaging a reply that does not parse whole', () => {
+  it('keeps the good items when one is broken or the reply is cut off', async () => {
+    const { salvageArray } = await import('@/lib/workforce/initiatives-core')
+    const raw = 'Here you go {"initiatives": [{"name": "A \\"quoted\\" one", "x": "}"}, {"name": "bad" "oops"}, {"name": "C"}], "signals": [{"kind": "AI"}, {"kind": "cut'
+    expect(salvageArray(raw, 'initiatives')).toEqual([{ name: 'A "quoted" one', x: '}' }, { name: 'C' }])
+    expect(salvageArray(raw, 'signals')).toEqual([{ kind: 'AI' }])
+    expect(salvageArray('no json', 'initiatives')).toEqual([])
+  })
+})

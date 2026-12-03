@@ -81,97 +81,95 @@ function ecosystemSections(badges: Record<string, number>): NavSection[] {
   const countFor = (key: string) => (badges[key] > 0 ? String(badges[key]) : undefined)
 
   // Grouped by the job you came to do, not by when each page was built.
-  // "Today" is everything with an orange badge (waiting on you); a page lives
-  // in exactly one section, so "where do I go for X" has one answer.
+  // Owner, 2026-12-03: "simplify the CRM ... information less in silos ... clear actions faster". Everything waiting on you is
+  // one list on Today (CRM Home), so the ~12 to-do pages it replaced and the rarely used pages sit under the folded "More" sections:
+  // about 20 links up front instead of ~50, and no page removed. A page still lives in exactly one section.
   return [
-    {
-      title: 'Overview',
-      links: [{ href: '/support/admin/crm/home', label: 'Home' }],
-    },
     {
       title: 'Today',
       collapsible: true,
       defaultOpen: true,
       links: [
-        { href: '/support/admin/crm/todos', label: 'To-dos' },
-        { href: '/support/admin/crm/speaking', label: 'Speaking & applications' },
-        // Same idea (what's overdue right now: a broken promise, a missed next
-        // step), split by whether the overdue item belongs to a company or a person.
-        { href: '/support/admin/crm/queue', label: 'Company follow-ups', badge: badgeFor('crmQueue') },
-        { href: '/support/admin/crm/queue/people', label: 'People follow-ups', badge: badgeFor('crmPeopleQueue') },
-        { href: '/support/admin/crm/contact-messages', label: 'Contact messages', badge: badgeFor('contactUnhandled') },
-        { href: '/support/admin/crm/needs-completion', label: 'Review List', badge: badgeFor('needsCompletion') },
-        { href: '/support/admin/crm/needs-review', label: 'Emails to confirm', badge: badgeFor('activityReview') },
-        { href: '/support/admin/organizations/accounts', label: 'Accounts' },
-        { href: '/support/admin/organizations/claims', label: 'Claims to approve' },
-        { href: '/support/admin/organizations/page-edits', label: 'Public page edits' },
+        { href: '/support/admin/crm/home', label: 'Today' },
         { href: '/support/admin/crm/meeting-prep', label: 'Prep for tomorrow' },
+        { href: '/support/admin/crm/speaking', label: 'Speaking & applications' },
       ],
     },
     {
       title: 'Pipeline',
       collapsible: true,
       links: [
-        { href: '/support/admin/crm/leads', label: 'All leads' },
         { href: '/support/admin/crm/pipelines', label: 'Pipelines' },
         { href: '/support/admin/crm/workforce-opportunities', label: 'Workforce opportunities' },
+        { href: '/support/admin/crm/leads', label: 'All leads' },
         { href: '/support/admin/crm/dates', label: 'Upcoming dates' },
-        { href: '/support/admin/crm/pitch', label: 'Pitch builder' },
-        { href: '/support/admin/crm/pitch-rules', label: 'Pitch rules' },
       ],
     },
     {
-      // One entry per kind of organization or person we work with, so the
-      // names here are the vocabulary used everywhere else in the CRM.
-      // Companies, recruiters and coaches are views over People and
-      // Organizations (a filter, not a separate table).
+      // Companies, recruiters and coaches are views over People and Organizations (a filter, not a separate table).
       title: 'People and organizations',
       collapsible: true,
       links: [
         { href: '/support/admin/crm', label: 'People', badge: countFor('peopleTotal'), badgeTone: 'count' },
-        { href: '/support/admin/crm?role=RECRUITER_PROSPECT', label: 'Recruiters' },
-        { href: '/support/admin/crm/recruiters', label: 'Recruiters by state and industry' },
-        { href: '/support/admin/crm?role=COACH_PROSPECT', label: 'Coaches' },
         { href: '/support/admin/crm/organizations', label: 'Organizations', badge: countFor('orgsTotal'), badgeTone: 'count' },
-        { href: '/support/admin/crm/organizations?rel=all', label: 'Companies' },
         { href: '/support/admin/crm/colleges', label: 'Higher education' },
         { href: '/support/admin/crm/workforce-boards', label: 'Workforce boards' },
         { href: '/support/admin/crm/economic-development', label: 'Economic development' },
-        { href: '/support/admin/crm/search-firms', label: 'Search firms' },
-        { href: '/support/admin/crm/mandates', label: 'Mandates' },
       ],
     },
     {
       title: 'Email',
       collapsible: true,
       links: [
-        // Each list has a cadence; due sends are drafted for you and wait
-        // here for approval. Lists and sender settings, unsubscribes and
-        // "Add to a list?" are reached from this page's header links.
+        // Each list has a cadence; due sends are drafted for you and wait here for approval. Lists and sender settings,
+        // unsubscribes and "Add to a list?" are reached from this page's header links.
         { href: '/support/admin/crm/mailing', label: 'Mailing lists', badge: badgeFor('mailingAttention') },
-        { href: '/support/admin/crm/segments', label: 'One-off emails' },
         { href: '/support/admin/crm/outreach', label: 'Outreach' },
         { href: '/support/admin/crm/sent', label: 'Sent email' },
+        { href: '/support/admin/crm/segments', label: 'One-off emails' },
       ],
     },
     {
       title: 'Lead sources',
       collapsible: true,
       links: [
-        // Pending == not yet promoted to a lead or dismissed — the one
-        // state on this page that is actually waiting on you.
+        // Pending == not yet promoted to a lead or dismissed: the one state on this page that is waiting on you.
         { href: '/support/admin/crm/warn', label: 'Layoff notices', badge: badgeFor('warnPending') },
         { href: '/support/admin/layoff-roundup', label: 'Weekly layoff roundup' },
+      ],
+    },
+    {
+      // The pages behind the Today list, for working one kind at a time.
+      title: 'More: lists behind Today',
+      collapsible: true,
+      links: [
+        { href: '/support/admin/crm/todos', label: 'To-dos' },
+        { href: '/support/admin/crm/queue/people', label: 'People follow-ups', badge: badgeFor('crmPeopleQueue') },
+        { href: '/support/admin/crm/queue', label: 'Company follow-ups', badge: badgeFor('crmQueue') },
+        { href: '/support/admin/crm/contact-messages', label: 'Contact messages', badge: badgeFor('contactUnhandled') },
+        { href: '/support/admin/crm/needs-completion', label: 'Review List', badge: badgeFor('needsCompletion') },
+        { href: '/support/admin/crm/needs-review', label: 'Emails to confirm', badge: badgeFor('activityReview') },
+        { href: '/support/admin/organizations/claims', label: 'Claims to approve' },
+        { href: '/support/admin/organizations/page-edits', label: 'Public page edits' },
+        { href: '/support/admin/organizations/accounts', label: 'Accounts' },
+      ],
+    },
+    {
+      title: 'More: reference',
+      collapsible: true,
+      links: [
+        { href: '/support/admin/crm?role=RECRUITER_PROSPECT', label: 'Recruiters' },
+        { href: '/support/admin/crm/recruiters', label: 'Recruiters by state and industry' },
+        { href: '/support/admin/crm?role=COACH_PROSPECT', label: 'Coaches' },
+        { href: '/support/admin/crm/organizations?rel=all', label: 'Companies' },
+        { href: '/support/admin/crm/search-firms', label: 'Search firms' },
+        { href: '/support/admin/crm/mandates', label: 'Mandates' },
+        { href: '/support/admin/crm/pitch', label: 'Pitch builder' },
+        { href: '/support/admin/crm/pitch-rules', label: 'Pitch rules' },
         { href: '/support/admin/linkedin-drafts', label: 'LinkedIn post drafts' },
         { href: '/support/admin/content-drafts', label: 'Content drafts' },
         { href: '/support/admin/network-leads', label: 'Candidate-surfaced leads' },
         { href: '/support/admin/captured-emails', label: 'Captured emails' },
-      ],
-    },
-    {
-      title: 'Reference',
-      collapsible: true,
-      links: [
         { href: '/support/admin/crm/benefits', label: 'Benefits' },
         { href: '/support/admin/crm/events', label: 'Events' },
         { href: '/support/admin/crm/local-events', label: 'Local events' },
@@ -182,7 +180,7 @@ function ecosystemSections(badges: Record<string, number>): NavSection[] {
       ],
     },
     {
-      title: 'Data upkeep',
+      title: 'More: data upkeep',
       collapsible: true,
       links: [
         { href: '/support/admin/crm/duplicates', label: 'Duplicate organizations' },

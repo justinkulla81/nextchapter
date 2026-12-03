@@ -109,12 +109,33 @@ function readContact(x: unknown): InitiativeContact | null {
   }
 }
 
+/**
+ * The objects of the array under `key`, each parsed on its own, so one malformed or cut-off item loses only itself. About one area
+ * a run came back as JSON that did not parse whole (a stray quote, text after it), and the whole area was lost (2026-12-03).
+ */
+export function salvageArray(raw: string, key: string): unknown[] {
+  const m = new RegExp(`"${key}"\\s*:\\s*\\[`).exec(raw)
+  if (!m) return []
+  const out: unknown[] = []
+  let depth = 0, inStr = false, esc = false, from = -1
+  for (let i = m.index + m[0].length; i < raw.length; i++) {
+    const c = raw[i]
+    if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue }
+    if (c === '"') inStr = true
+    else if (c === '{') { if (depth++ === 0) from = i }
+    else if (c === '}') { if (--depth === 0 && from >= 0) { try { out.push(JSON.parse(raw.slice(from, i + 1))) } catch { /* skip this item */ } from = -1 } }
+    else if (c === ']' && depth === 0) break
+  }
+  return out
+}
+
 /** Reads the model's JSON object. Drops anything without a name, a sponsor and a real source link; never guesses. */
 export function parseResearch(raw: string, state: string): { initiatives: Initiative[]; signals: AreaSignal[] } {
   const start = raw.indexOf('{')
   const end = raw.lastIndexOf('}')
   let obj: Record<string, unknown> | null = null
   if (start >= 0 && end > start) { try { obj = JSON.parse(raw.slice(start, end + 1)) as Record<string, unknown> } catch { obj = null } }
+  if (!obj) obj = { initiatives: salvageArray(raw, 'initiatives'), signals: salvageArray(raw, 'signals') }
   const list = Array.isArray(obj?.initiatives) ? obj!.initiatives as unknown[] : []
   const initiatives: Initiative[] = []
   for (const item of list) {
