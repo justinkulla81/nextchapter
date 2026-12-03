@@ -1,99 +1,146 @@
 import 'server-only'
 import type Anthropic from '@anthropic-ai/sdk'
-import type { CrmOrgType, CrmPersonRole } from '@prisma/client'
+import type { CrmOrgType, CrmPersonRole, Prisma } from '@prisma/client'
 import { getAnthropicClient } from '@/lib/anthropic'
 import { prisma } from '@/lib/prisma'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
 import { fileRfpContact } from '@/lib/crm/rfp-contacts'
-import { STATE_NAMES } from '@/lib/workforce/places'
-import { initiativeKey, KIND_LABELS, moneyLabel, parseInitiatives, scoreInitiative, type Initiative, type InitiativeKind } from './initiatives-core'
+import { STATE_NAMES, countyKey } from '@/lib/workforce/places'
+import { boardCountyKeys } from '@/lib/workforce/board-area'
+import {
+  KIND_LABELS, MONEY_LABELS, RESEARCH_VERSION, initiativeKey, moneyLabel, parseResearch, sameInitiative, scoreInitiative, scoreWhy,
+  type AreaContext, type AreaSignal, type Initiative, type InitiativeContact, type InitiativeKind, type MoneyKind, type OrgKind,
+} from './initiatives-core'
 
-// Local workforce initiatives (owner, 2026-12-03): "mayor's and governor's initiatives, local company retraining initiatives,
-// white-collar local workforce retraining, attracting professionals to the community. Put those in the profiles, and in the CRM
-// as ranked workforce opportunities."
+// Local workforce initiatives (owner, 2026-12-03): mayor's and governor's initiatives, local employers' retraining, white-collar
+// retraining and programs that attract professionals, for every workforce board's area (560) and every state (51), found by one Claude
+// call with web search per area. Version 2 (owner feedback the same day) also finds the people actually driving each one, its funders
+// and partners' leads, whether the money is reachable (an open application or RFP, a grantee's budget) and by when, local data-center
+// and AI-worry signals, and writes a pitch from our own data for the area (layoffs, unemployment, data centers).
 //
-// For every workforce board that issues RFPs (it has a BoardBid row) and for each of their states, one Claude call with web search
-// finds those initiatives. Each is stored once (WorkforceInitiative, keyed by name and state), shown on the board's CRM page, and
-// filed in the CRM: its sponsor as an organization with a note (TO VERIFY: read by research, not checked by hand), its named
-// contact as a person (fileRfpContact: own address only, the initiative on their notes), and an opportunity in the "Workforce
-// opportunities" pipeline whose priorityScore is the initiative's rank (scoreInitiative).
+// Each initiative is one WorkforceInitiative row (duplicates are combined), shown at /support/admin/crm/workforce-opportunities and on
+// the board's CRM page, and filed in the CRM: sponsor and funders as organizations with a TO VERIFY note, each named person through
+// fileRfpContact (their own address only, the initiative on their notes, searchable as Found in: Workforce initiatives), and an
+// opportunity in the "Workforce opportunities" pipeline ranked by scoreInitiative.
 //
-// Cost: about $0.40 an area (Opus 5.5 with up to 8 searches), ~176 areas, so ~$70 for the first pass, capped at DAILY_BUDGET_USD a
-// day, then each area again after RESCAN_DAYS. Data: per area a few narrow rows (boards, a layoff sum, CRM lookups), well under
-// 1 MB a day.
+// Cost: about $1 an area (Opus 5.5, up to 12 searches), ~611 areas, so ~$600 for the first pass, capped at INITIATIVES_DAILY_USD
+// (default $100) a day, so about 6 days, then each area again after 90 days. Data: per area a few narrow rows (its counties, its layoffs, the state's
+// initiative names, CRM lookups), well under 5 MB a day.
 
 export const INITIATIVES_MODEL = 'claude-opus-5-5'
 const FALLBACK_MODEL = 'claude-opus-4-8'
-const MAX_SEARCHES = 8
+const MAX_SEARCHES = 12
 const MAX_CONTINUATIONS = 4
 const RESCAN_DAYS = 90
-export const DAILY_BUDGET_USD = 15
+export const DAILY_BUDGET_USD = Number(process.env.INITIATIVES_DAILY_USD) || 100
 const PIPELINE_KEY = 'workforce_opportunities'
-// $ per token, and per search (Opus 5.5: $4 / $20 per million, cache reads $0.20; web search $10 per 1,000).
+export const DETAIL_BASE = 'https://launchyournextchapter.com/support/admin/crm/workforce-opportunities'
 const PRICE = { input: 4e-6, output: 20e-6, cacheRead: 0.2e-6, cacheWrite: 5e-6, search: 0.01 }
 
-const SYSTEM = `You research local workforce initiatives for NextChapter, which helps laid-off white-collar professionals land their next role and sells programs to workforce boards, cities, states, economic-development groups and employers.
+const PRODUCT = `NextChapter helps laid-off and at-risk white-collar professionals land their next role: a candidate platform (a job search plan, coaching, a daily job email, résumé and story tools, a network of coaches and recruiters) and programs sold to workforce boards, cities, states, economic-development groups, colleges, employers and funders. It is strongest where professional, office and tech workers are being displaced (layoffs, AI, federal cuts).`
+
+const SYSTEM = `You research local workforce initiatives for NextChapter. ${PRODUCT}
 
 Find initiatives in the area you are given, of these kinds:
-- MAYOR: a mayor's or city's workforce, talent or jobs initiative.
+- MAYOR: a mayor's, city's or county executive's workforce, talent or jobs initiative.
 - GOVERNOR: a governor's or statewide workforce, upskilling or talent initiative.
 - EMPLOYER_RETRAINING: a local employer's retraining or upskilling program, or one an employer funds with the community.
-- WHITE_COLLAR_RETRAINING: retraining or reskilling for professional, office, tech, finance or management workers (including programs for laid-off professionals and AI reskilling).
-- TALENT_ATTRACTION: programs that attract professionals or remote workers to live in the community (relocation incentives, talent-attraction campaigns, boomerang programs).
+- WHITE_COLLAR_RETRAINING: retraining or reskilling for professional, office, tech, finance or management workers (programs for laid-off professionals, AI reskilling, federal-worker transition).
+- TALENT_ATTRACTION: programs that attract professionals or remote workers to live in the community.
 - OTHER: another workforce initiative that clearly fits the spirit above.
+Also look for SIGNALS in the area: DATA_CENTER (a data-center project announced, approved, opposed or under construction) and AI_CONCERN (local news, hearings, surveys or officials voicing worry about AI and jobs).
+
+For each initiative find:
+- drivers: the real people pushing it, not just the figurehead. The governor or mayor is the sponsor; find who runs it day to day (program director, deputy, chief of staff for workforce, board executive director, foundation program officer, nonprofit or employer lead). Give each one's org, orgKind (GOVERNMENT, NONPROFIT, FUNDER, EMPLOYER, EDUCATION, OTHER) and role (CHAMPION: driving it; PROGRAM: runs it; FUNDER: a funder's lead; PARTNER: a partner organization's lead). Email only if their own published address (never a shared mailbox), phone if published, linkedinUrl only if you saw their linkedin.com/in/ profile. Up to 5 people.
+- funders: who pays for it (foundations, employers, federal or state funds), with amount if known.
+- money: kind is OPEN_APPLICATION (organizations can apply now or in a coming round), PROCUREMENT (an RFP or vendor purchase), PARTNER_SPEND (a grantee or board has the money and buys services), BUDGET (appropriated, not yet spent), AWARDED (already given to named grantees, nothing left to reach) or NONE. note: one sentence on how NextChapter or a partner could reach it. deadline: the next application or bid deadline, YYYY-MM-DD, or null.
+- servesDisplaced: true if it serves laid-off or displaced workers.
+- pitch: why NextChapter fits this initiative now, using the area facts given (layoffs, unemployment, data centers) and what you found. why: 2-3 short bullets with numbers; opening: one sentence to open an email to the lead driver; ask: the specific ask (a pilot, a seat in the program, a partnership). Plain and specific, no hype, no promises about how NextChapter hires or treats people, and do not state NextChapter's mission.
 
 Rules:
-- Use web search. Prefer official pages (the city, the governor, the state agency, the employer, the board) and news from the last 24 months.
-- Never invent an initiative, a number, a date or a person. Every item needs a sourceUrl you actually saw in search results.
-- A contact is a named person responsible for the initiative, with their own email address only if it is published (never a shared mailbox like info@ or workforce@). Otherwise null.
-- audience: WHITE_COLLAR (professional and office workers), BLUE_COLLAR (trades, manufacturing, healthcare support, CDL and the like), or BOTH.
-- dollars: the money committed, in US dollars, as a number, or null. people: how many people it serves or targets, or null.
-- status: ACTIVE, ANNOUNCED (not started yet), ENDED, or UNKNOWN.
-- sourceDate: the source's date as YYYY-MM-DD (or YYYY-MM or YYYY), or null.
-- Return at most 12 items, the most relevant first. If you find none, return [].
+- Use web search. Prefer official pages (city, governor, agency, employer, board, foundation) and news from the last 24 months.
+- Never invent an initiative, a number, a date or a person. Every initiative and signal needs a URL you actually saw in search results.
+- One entry per program: combine rounds, award announcements and expansions of the same program into one entry (the latest), and if a program in the "already known" list is the same program, use exactly its name.
+- At most 10 initiatives, the most actionable first; at most 6 signals. If none, return empty lists.
 
-When research is done, reply with ONLY a JSON array (no prose, no code fence) of objects with exactly these keys:
-{"kind": string, "name": string, "sponsor": string, "level": "STATE"|"LOCAL"|"EMPLOYER", "state": "two-letter code", "city": string|null, "audience": string, "summary": string (2-3 plain sentences: what it does, who it targets), "dollars": number|null, "people": number|null, "status": string, "sourceUrl": string, "sourceDate": string|null, "contact": {"name": string, "title": string|null, "email": string|null, "phone": string|null}|null}`
+When research is done, reply with ONLY one JSON object (no prose, no code fence):
+{"initiatives": [{"kind": string, "name": string, "sponsor": string, "level": "STATE"|"LOCAL"|"EMPLOYER", "state": "two-letter code", "city": string|null, "audience": "WHITE_COLLAR"|"BLUE_COLLAR"|"BOTH", "summary": string (2-3 plain sentences), "dollars": number|null, "people": number|null, "status": "ACTIVE"|"ANNOUNCED"|"ENDED"|"UNKNOWN", "sourceUrl": string, "sourceDate": string|null, "drivers": [{"name": string, "title": string|null, "org": string, "orgKind": string, "role": string, "email": string|null, "phone": string|null, "linkedinUrl": string|null, "sourceUrl": string|null}], "funders": [{"name": string, "kind": string, "amount": number|null}], "money": {"kind": string, "note": string|null, "deadline": string|null}, "servesDisplaced": boolean, "pitch": {"why": [string], "opening": string, "ask": string}}],
+ "signals": [{"kind": "DATA_CENTER"|"AI_CONCERN", "title": string, "detail": string|null, "date": string|null, "url": string}]}`
 
+type Board = { id: string; name: string; state: string; counties: string[]; placeCounties: string[]; statewide: boolean }
 type Area =
-  | { kind: 'state'; key: string; state: string; boardIds: string[]; layoffs: number }
-  | { kind: 'board'; key: string; state: string; boardIds: string[]; layoffs: number; board: { id: string; name: string; counties: string[]; statewide: boolean } }
+  | { kind: 'state'; key: string; state: string; boardIds: string[]; layoffs: number; rank: number }
+  | { kind: 'board'; key: string; state: string; boardIds: string[]; layoffs: number; rank: number; board: Board }
 
-/** The areas to research: each RFP-issuing board and each of their states, layoff-heavy areas first, skipping ones done lately. */
-async function areasDue(now: Date): Promise<Area[]> {
-  const bidBoards = await prisma.boardBid.findMany({ distinct: ['boardId'], select: { boardId: true }, take: 2000 })
-  const boards = await prisma.workforceBoard.findMany({
-    where: { id: { in: bidBoards.map((b) => b.boardId) } },
-    select: { id: true, name: true, state: true, counties: true, statewide: true },
-  })
+interface Facts { laborForce: number | null; unemployment: string | null; layoffs12mo: number; topLayoffs: string[]; dataCenters: number; communityName: string }
+
+/** Every board area and state that is due: never researched, researched before version 2, or more than 90 days ago. */
+async function areasDue(now: Date): Promise<{ due: Area[]; total: number }> {
+  const boards = await prisma.workforceBoard.findMany({ select: { id: true, name: true, state: true, counties: true, placeCounties: true, statewide: true } })
+  const bidBoards = new Set((await prisma.boardBid.findMany({ distinct: ['boardId'], select: { boardId: true }, take: 2000 })).map((b) => b.boardId))
   const layoffRows = await prisma.warnNotice.groupBy({
     by: ['workforceBoardId'],
-    where: { workforceBoardId: { in: boards.map((b) => b.id) }, dismissedAt: null, noticeDate: { gte: new Date(now.getTime() - 365 * 86_400_000) } },
+    where: { workforceBoardId: { not: null }, dismissedAt: null, noticeDate: { gte: new Date(now.getTime() - 365 * 86_400_000) } },
     _sum: { employees: true },
   })
   const layoffs = new Map(layoffRows.map((r) => [r.workforceBoardId, r._sum.employees ?? 0]))
   const areas: Area[] = []
-  const byState = new Map<string, typeof boards>()
+  const byState = new Map<string, Board[]>()
   for (const b of boards) byState.set(b.state, [...(byState.get(b.state) ?? []), b])
   for (const [state, bs] of byState) {
-    areas.push({ kind: 'state', key: `state:${state}`, state, boardIds: bs.map((b) => b.id), layoffs: bs.reduce((s, b) => s + (layoffs.get(b.id) ?? 0), 0) })
-    for (const b of bs) areas.push({ kind: 'board', key: `board:${b.id}`, state, boardIds: [b.id], layoffs: layoffs.get(b.id) ?? 0, board: b })
+    areas.push({ kind: 'state', key: `state:${state}`, state, boardIds: bs.map((b) => b.id), layoffs: bs.reduce((s, b) => s + (layoffs.get(b.id) ?? 0), 0), rank: 1 })
+    for (const b of bs) areas.push({ kind: 'board', key: `board:${b.id}`, state, boardIds: [b.id], layoffs: layoffs.get(b.id) ?? 0, rank: bidBoards.has(b.id) ? 0 : 2, board: b })
   }
-  const scanned = new Map((await prisma.workforceInitiativeScan.findMany({ where: { scopeKey: { in: areas.map((a) => a.key) } } })).map((s) => [s.scopeKey, s.scannedAt]))
+  const scans = new Map((await prisma.workforceInitiativeScan.findMany({ select: { scopeKey: true, scannedAt: true, version: true } })).map((s) => [s.scopeKey, s]))
   const cutoff = now.getTime() - RESCAN_DAYS * 86_400_000
-  return areas
-    .filter((a) => (scanned.get(a.key)?.getTime() ?? 0) < cutoff)
-    // States first (their programs reach every board), then boards with the most layoffs.
-    .sort((a, b) => (a.kind === b.kind ? b.layoffs - a.layoffs : a.kind === 'state' ? -1 : 1))
+  const due = areas
+    .filter((a) => { const s = scans.get(a.key); return !s || s.version < RESEARCH_VERSION || s.scannedAt.getTime() < cutoff })
+    // Boards that issue RFPs, then states, then every other board; the most layoffs first within each.
+    .sort((a, b) => a.rank - b.rank || b.layoffs - a.layoffs)
+  return { due, total: areas.length }
 }
 
-function promptFor(a: Area): string {
-  const stateName = STATE_NAMES[a.state] ?? a.state
-  if (a.kind === 'state') {
-    return `Area: the state of ${stateName} (${a.state}). Find the governor's and statewide initiatives (GOVERNOR, WHITE_COLLAR_RETRAINING, TALENT_ATTRACTION, and statewide EMPLOYER_RETRAINING partnerships). Leave out city and county programs; they are researched separately.`
+/** Our own facts for the area, given to the model for the pitch and used in the score. */
+async function factsFor(a: Area, now: Date): Promise<Facts> {
+  const since = new Date(now.getTime() - 365 * 86_400_000)
+  const keys = a.kind === 'board' ? boardCountyKeys(a.board) : 'all'
+  const inArea = (name: string) => keys === 'all' || keys.includes(countyKey(name).replace(/\s+/g, ''))
+  const [labor, geo, notices] = await Promise.all([
+    prisma.countyLabor.findMany({ where: { state: a.state }, select: { name: true, laborForce: true, unemployed: true } }),
+    prisma.geoArea.findMany({ where: { state: a.state, level: 'COUNTY' }, select: { name: true, dataCenterCount: true } }),
+    prisma.warnNotice.findMany({
+      where: { dismissedAt: null, noticeDate: { gte: since }, ...(a.kind === 'board' ? { workforceBoardId: a.board.id } : { state: a.state }) },
+      select: { employer: true, employees: true },
+      take: 2000,
+    }),
+  ])
+  const counties = labor.filter((c) => inArea(c.name))
+  const lf = counties.reduce((s, c) => s + (c.laborForce ?? 0), 0)
+  const un = counties.reduce((s, c) => s + (c.unemployed ?? 0), 0)
+  const byEmployer = new Map<string, number>()
+  for (const n of notices) byEmployer.set(n.employer, (byEmployer.get(n.employer) ?? 0) + (n.employees ?? 0))
+  const top = [...byEmployer.entries()].sort((x, y) => y[1] - x[1]).slice(0, 6).map(([e, w]) => `${e}${w ? ` (${w.toLocaleString('en-US')})` : ''}`)
+  return {
+    laborForce: lf || null,
+    unemployment: lf ? `${((un / lf) * 100).toFixed(1)}%` : null,
+    layoffs12mo: [...byEmployer.values()].reduce((s, w) => s + w, 0),
+    topLayoffs: top,
+    dataCenters: geo.filter((g) => inArea(g.name)).reduce((s, g) => s + g.dataCenterCount, 0),
+    communityName: a.kind === 'board' ? a.board.name : STATE_NAMES[a.state] ?? a.state,
   }
-  const counties = a.board.statewide || !a.board.counties.length ? 'the whole state' : `${a.board.counties.map((c) => c.replace(/\b\w/g, (m) => m.toUpperCase())).join(', ')} ${a.board.counties.length === 1 ? 'County' : 'counties'}`
-  return `Area: the service area of ${a.board.name}, a workforce board in ${stateName} (${a.state}) covering ${counties}. Find the initiatives of the mayors of the main cities and of the counties here (MAYOR), local employers' retraining programs (EMPLOYER_RETRAINING), local white-collar retraining (WHITE_COLLAR_RETRAINING), and local programs that attract professionals to live here (TALENT_ATTRACTION). Leave out statewide programs; they are researched separately.`
+}
+
+function promptFor(a: Area, f: Facts, known: string[]): string {
+  const stateName = STATE_NAMES[a.state] ?? a.state
+  const where = a.kind === 'state'
+    ? `Area: the state of ${stateName} (${a.state}). Find the governor's and statewide initiatives and statewide signals. Leave out city and county programs; they are researched separately.`
+    : `Area: the service area of ${a.board.name}, a workforce board in ${stateName} (${a.state}) covering ${a.board.statewide || !a.board.counties.length ? 'the whole state' : `${a.board.counties.map((c) => c.replace(/\b\w/g, (m) => m.toUpperCase())).join(', ')} ${a.board.counties.length === 1 ? 'County' : 'counties'}`}. Find the mayors' and county leaders' initiatives, local employers' retraining, local white-collar retraining, programs attracting professionals here, and local data-center and AI-worry signals. Leave out statewide programs unless something local is attached to them.`
+  const facts = [
+    f.laborForce ? `Labor force: ${f.laborForce.toLocaleString('en-US')}${f.unemployment ? `, unemployment ${f.unemployment}` : ''}.` : null,
+    f.layoffs12mo ? `Layoffs filed in the last 12 months: ${f.layoffs12mo.toLocaleString('en-US')} jobs${f.topLayoffs.length ? `, largest: ${f.topLayoffs.join('; ')}` : ''}.` : 'No layoff filings on record in the last 12 months.',
+    f.dataCenters ? `Data centers on record in the area: ${f.dataCenters}.` : null,
+  ].filter(Boolean).join(' ')
+  return `${where}\n\nArea facts from NextChapter's data (use them in the pitch): ${facts}\n\nAlready known in ${stateName} (reuse the exact name if you find the same program): ${known.length ? known.join('; ') : 'none yet'}.`
 }
 
 function costOf(u: Anthropic.Beta.BetaUsage): number {
@@ -101,201 +148,320 @@ function costOf(u: Anthropic.Beta.BetaUsage): number {
   return u.input_tokens * PRICE.input + u.output_tokens * PRICE.output + (u.cache_read_input_tokens ?? 0) * PRICE.cacheRead + (u.cache_creation_input_tokens ?? 0) * PRICE.cacheWrite + searches * PRICE.search
 }
 
-/** One area's research: one Claude call with web search (continued on pause_turn). Returns what it found and what it cost. */
-async function research(a: Area): Promise<{ items: Initiative[]; costUsd: number; error: string | null }> {
+async function research(a: Area, prompt: string): Promise<{ initiatives: Initiative[]; signals: AreaSignal[]; costUsd: number; error: string | null }> {
   const client = getAnthropicClient()
-  const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: 'user', content: promptFor(a) }]
+  const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: 'user', content: prompt }]
   let cost = 0
   let text = ''
+  let stop: string | null = null
   for (let i = 0; i <= MAX_CONTINUATIONS; i++) {
-    const res = await client.beta.messages.create({
+    const res = await client.beta.messages.stream({
       model: INITIATIVES_MODEL,
-      max_tokens: 16000,
+      max_tokens: 32000,
       betas: ['server-side-fallback-2026-06-01'],
       fallbacks: [{ model: FALLBACK_MODEL }],
       output_config: { effort: 'medium' },
       system: SYSTEM,
       tools: [{ type: 'web_search_20260209', name: 'web_search', max_uses: MAX_SEARCHES }],
       messages,
-    })
+    }).finalMessage()
     cost += costOf(res.usage)
     text = res.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')
-    if (res.stop_reason === 'refusal') return { items: [], costUsd: cost, error: `refused (${res.stop_details?.category ?? 'no category'})` }
-    if (res.stop_reason === 'pause_turn') { messages.push({ role: 'assistant', content: res.content }); continue }
-    if (res.stop_reason === 'max_tokens') return { items: parseInitiatives(text, a.state), costUsd: cost, error: 'ran out of room; kept what parsed' }
+    stop = res.stop_reason
+    if (stop === 'refusal') return { initiatives: [], signals: [], costUsd: cost, error: `refused (${res.stop_details?.category ?? 'no category'})` }
+    if (stop === 'pause_turn') { messages.push({ role: 'assistant', content: res.content }); continue }
     break
   }
-  const items = parseInitiatives(text, a.state)
-  return { items, costUsd: cost, error: items.length || /\[\s*\]/.test(text) ? null : `no usable reply: "${text.trim().slice(0, 160)}"` }
+  const parsed = parseResearch(text, a.state)
+  const empty = /"initiatives"\s*:\s*\[\s*\]/.test(text)
+  const error = stop === 'max_tokens' ? 'ran out of room; kept what parsed' : parsed.initiatives.length || empty ? null : `no usable reply: "${text.trim().slice(0, 160)}"`
+  return { ...parsed, costUsd: cost, error }
 }
+
+// ── CRM ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const INT_MAX = 2_147_483_647
-const ORG_TYPE: Record<InitiativeKind, CrmOrgType> = {
-  MAYOR: 'GOVERNMENT', GOVERNOR: 'GOVERNMENT', EMPLOYER_RETRAINING: 'EMPLOYER', WHITE_COLLAR_RETRAINING: 'OTHER', TALENT_ATTRACTION: 'OTHER', OTHER: 'OTHER',
-}
+const ORG_TYPE_BY_KIND: Record<OrgKind, CrmOrgType> = { GOVERNMENT: 'GOVERNMENT', NONPROFIT: 'NONPROFIT', FUNDER: 'FOUNDATION', EMPLOYER: 'EMPLOYER', EDUCATION: 'UNIVERSITY', OTHER: 'OTHER' }
+const SPONSOR_KIND: Record<InitiativeKind, OrgKind> = { MAYOR: 'GOVERNMENT', GOVERNOR: 'GOVERNMENT', EMPLOYER_RETRAINING: 'EMPLOYER', WHITE_COLLAR_RETRAINING: 'OTHER', TALENT_ATTRACTION: 'OTHER', OTHER: 'OTHER' }
+const PERSON_ROLE: Record<OrgKind, CrmPersonRole> = { GOVERNMENT: 'WORKFORCE_STAFF', NONPROFIT: 'BD_PARTNER', FUNDER: 'GRANTS', EMPLOYER: 'LEARNING_DEV_HEAD', EDUCATION: 'HIGHER_ED_ADMIN', OTHER: 'BD_PARTNER' }
 
-async function orgForSponsor(sponsor: string, kind: InitiativeKind, state: string): Promise<string | null> {
-  const key = normalizeOrgName(sponsor)
+async function orgFor(name: string, kind: OrgKind, state: string): Promise<string | null> {
+  const clean = name.split(/\s*[;/]\s*|\s+\(/)[0].trim().slice(0, 200)
+  const key = normalizeOrgName(clean)
   if (!key) return null
   const found = await prisma.crmOrganization.findUnique({ where: { canonicalNameNormalized: key }, select: { id: true } })
   if (found) return found.id
   return (await prisma.crmOrganization.create({
-    data: { name: sponsor, canonicalNameNormalized: key, orgTypes: [ORG_TYPE[kind]], usState: state, notes: 'Sponsor of a local workforce initiative (added by the initiatives research).' },
+    data: { name: clean, canonicalNameNormalized: key, orgTypes: [ORG_TYPE_BY_KIND[kind]], usState: state, notes: 'Found by the workforce initiatives research.' },
     select: { id: true },
   })).id
 }
 
 type Row = Awaited<ReturnType<typeof prisma.workforceInitiative.findUniqueOrThrow>>
+const asContacts = (j: Prisma.JsonValue): InitiativeContact[] => (Array.isArray(j) ? (j as unknown as InitiativeContact[]) : [])
+const asFunders = (j: Prisma.JsonValue): { name: string; kind: OrgKind; amount: number | null }[] => (Array.isArray(j) ? (j as unknown as { name: string; kind: OrgKind; amount: number | null }[]) : [])
+const asPitch = (j: Prisma.JsonValue): { why: string[]; opening: string; ask: string } | null => (j && typeof j === 'object' && !Array.isArray(j) ? (j as unknown as { why: string[]; opening: string; ask: string }) : null)
 
 function noteBody(r: Row): string {
+  const pitch = asPitch(r.pitch)
   return [
-    `${KIND_LABELS[r.kind as InitiativeKind] ?? r.kind} · ${r.audience === 'WHITE_COLLAR' ? 'white-collar' : r.audience === 'BLUE_COLLAR' ? 'blue-collar' : 'white- and blue-collar'} · ${r.status.toLowerCase()}`,
+    `${KIND_LABELS[r.kind as InitiativeKind] ?? r.kind} · ${r.audience === 'WHITE_COLLAR' ? 'white-collar' : r.audience === 'BLUE_COLLAR' ? 'blue-collar' : 'white- and blue-collar'} · ${r.status.toLowerCase()} · rank ${Math.round(r.score)}`,
     r.summary,
-    [r.dollars ? `Money: ${moneyLabel(r.dollars)}` : null, r.people ? `People: ${r.people.toLocaleString('en-US')}` : null].filter(Boolean).join(' · ') || null,
-    r.contactName ? `Contact: ${r.contactName}${r.contactTitle ? `, ${r.contactTitle}` : ''}${r.contactEmail ? ` · ${r.contactEmail}` : ''}${r.contactPhone ? ` · ${r.contactPhone}` : ''}` : null,
+    r.moneyKind ? `Money: ${MONEY_LABELS[r.moneyKind as MoneyKind] ?? r.moneyKind}${r.dollars ? ` · ${moneyLabel(r.dollars)}` : ''}${r.nextDeadline ? ` · deadline ${r.nextDeadline.toISOString().slice(0, 10)}` : ''}${r.moneyNote ? ` · ${r.moneyNote}` : ''}` : null,
+    asContacts(r.contacts).length ? `People: ${asContacts(r.contacts).map((c) => `${c.name}${c.title ? `, ${c.title}` : ''} (${c.org})`).join('; ')}` : null,
+    pitch ? `Pitch: ${pitch.opening}` : null,
     `Source: ${r.sourceUrl}${r.sourceDate ? ` (${r.sourceDate.toISOString().slice(0, 10)})` : ''}`,
+    `Details: ${DETAIL_BASE}/${r.id}`,
     'TO VERIFY: found by web research, not checked by hand.',
   ].filter(Boolean).join('\n')
 }
 
-/** Files one initiative in the CRM (organization, note, person, ranked opportunity). Idempotent: a re-run only updates the rank. */
-async function fileToCrm(r: Row, pipeline: { id: string; stageId: string }): Promise<{ opportunityCreated: boolean; personCreated: boolean }> {
-  const orgId = r.crmOrgId ?? await orgForSponsor(r.sponsor, r.kind as InitiativeKind, r.state)
-  if (!orgId) return { opportunityCreated: false, personCreated: false }
-  const ref = `workforce-initiative:${r.id}`
-  if (!(await prisma.crmActivity.findFirst({ where: { sourceRef: ref }, select: { id: true } }))) {
-    await prisma.crmActivity.create({ data: { type: 'NOTE', direction: 'INBOUND', occurredAt: r.foundAt, orgId, subject: `Workforce initiative: ${r.name}`.slice(0, 200), body: noteBody(r), isAutoLogged: true, sourceRef: ref } })
-  }
-  const nextStep = `${KIND_LABELS[r.kind as InitiativeKind] ?? r.kind} · ${r.scoreWhy ?? ''}. TO VERIFY: found by web research.${r.contactName ? ` Contact: ${r.contactName}${r.contactTitle ? `, ${r.contactTitle}` : ''}.` : ''}`
-  let opportunityId = r.crmOpportunityId
-  let opportunityCreated = false
-  if (opportunityId && await prisma.crmOpportunity.findUnique({ where: { id: opportunityId }, select: { id: true } })) {
-    await prisma.crmOpportunity.update({ where: { id: opportunityId }, data: { priorityScore: r.score, priorityComputedAt: new Date() } })
-  } else {
-    const dollars = r.dollars ? Math.min(INT_MAX, Number(r.dollars)) : null
-    opportunityId = (await prisma.crmOpportunity.create({
-      data: {
-        pipelineId: pipeline.id, stageId: pipeline.stageId, title: `${r.name} (${r.sponsor})`.slice(0, 250), url: r.sourceUrl, orgId,
-        priorityScore: r.score, priorityComputedAt: new Date(), probability: 0.02, amountUsdMin: dollars, amountUsdMax: dollars, nextStep,
-      },
-      select: { id: true },
-    })).id
-    opportunityCreated = true
-  }
-  let personId = r.crmPersonId
-  let personCreated = false
-  if (!personId && r.contactName) {
-    const p = await fileRfpContact({
-      orgId,
-      contact: { fullName: r.contactName, title: r.contactTitle, email: r.contactEmail, phone: r.contactPhone },
-      rfp: { title: `Workforce initiative: ${r.name}`, url: r.sourceUrl, source: 'workforce initiative' },
-      role: (r.kind === 'EMPLOYER_RETRAINING' ? 'LEARNING_DEV_HEAD' : r.kind === 'MAYOR' || r.kind === 'GOVERNOR' ? 'WORKFORCE_STAFF' : 'BD_PARTNER') as CrmPersonRole,
-      opportunityId,
-    })
-    personId = p.personId
-    personCreated = p.created
-  }
-  await prisma.workforceInitiative.update({ where: { id: r.id }, data: { crmOrgId: orgId, crmOpportunityId: opportunityId, crmPersonId: personId } })
-  return { opportunityCreated, personCreated }
+async function upsertNote(orgId: string, ref: string, r: Row) {
+  const subject = `Workforce initiative: ${r.name}`.slice(0, 200)
+  const prev = await prisma.crmActivity.findFirst({ where: { sourceRef: ref }, select: { id: true } })
+  if (prev) await prisma.crmActivity.update({ where: { id: prev.id }, data: { subject, body: noteBody(r) } })
+  else await prisma.crmActivity.create({ data: { type: 'NOTE', direction: 'INBOUND', occurredAt: r.foundAt, orgId, subject, body: noteBody(r), isAutoLogged: true, sourceRef: ref } })
 }
 
-/** Stores an area's findings: a new initiative is created, one found again gains the area's boards and any missing facts. */
-async function store(a: Area, items: Initiative[], now: Date): Promise<Row[]> {
+interface Pipeline { id: string; identified: string; dormant: string }
+
+/** Files one initiative in the CRM: organizations, notes, people, and the ranked opportunity. Idempotent. */
+async function fileToCrm(r: Row, pipeline: Pipeline): Promise<{ opportunityCreated: boolean; peopleCreated: number }> {
+  const orgId = r.crmOrgId ?? await orgFor(r.sponsor, SPONSOR_KIND[r.kind as InitiativeKind] ?? 'OTHER', r.state)
+  if (!orgId) return { opportunityCreated: false, peopleCreated: 0 }
+  await upsertNote(orgId, `workforce-initiative:${r.id}`, r)
+  for (const f of asFunders(r.funders)) {
+    const fid = await orgFor(f.name, f.kind, r.state)
+    if (fid && fid !== orgId) await upsertNote(fid, `workforce-initiative:${r.id}:funder:${fid}`, r)
+  }
+
+  const pitch = asPitch(r.pitch)
+  const dollars = r.dollars ? Math.min(INT_MAX, Number(r.dollars)) : null
+  const deadline = r.nextDeadline && r.nextDeadline.getTime() > Date.now() ? r.nextDeadline : null
+  const data = {
+    title: `${r.name}${r.communityName && r.communityName !== r.sponsor ? ` (${r.communityName})` : ''}`.slice(0, 250),
+    url: r.sourceUrl, orgId, priorityScore: r.score, priorityComputedAt: new Date(),
+    amountUsdMin: dollars, amountUsdMax: dollars,
+    nextStep: (pitch?.opening ?? r.moneyNote ?? r.summary).slice(0, 1000), nextStepDueAt: deadline,
+  }
+  let opportunityId = r.crmOpportunityId && (await prisma.crmOpportunity.findUnique({ where: { id: r.crmOpportunityId }, select: { id: true } }))?.id
+  let opportunityCreated = false
+  if (opportunityId) await prisma.crmOpportunity.update({ where: { id: opportunityId }, data })
+  else {
+    opportunityId = (await prisma.crmOpportunity.create({ data: { ...data, pipelineId: pipeline.id, stageId: pipeline.identified, probability: 0.02 }, select: { id: true } })).id
+    opportunityCreated = true
+  }
+
+  let peopleCreated = 0
+  const contacts = asContacts(r.contacts)
+  // Whoever drives or runs it leads the opportunity; a funder's lead only when nobody else is named.
+  const ordered = [...contacts].sort((x, y) => Number(x.role === 'FUNDER') - Number(y.role === 'FUNDER'))
+  for (const c of ordered) {
+    if (c.personId) continue
+    const cOrg = await orgFor(c.org, c.orgKind, r.state) ?? orgId
+    const p = await fileRfpContact({
+      orgId: cOrg,
+      contact: { fullName: c.name, title: c.title, email: c.email, phone: c.phone },
+      rfp: { title: `Workforce initiative: ${r.name}`, url: `${DETAIL_BASE}/${r.id}`, source: 'workforce initiative' },
+      role: PERSON_ROLE[c.orgKind] ?? 'BD_PARTNER',
+      opportunityId,
+    })
+    c.personId = p.personId
+    if (p.created) peopleCreated++
+    if (p.personId && c.linkedinUrl) await prisma.crmPerson.updateMany({ where: { id: p.personId, linkedinUrl: null }, data: { linkedinUrl: c.linkedinUrl } })
+  }
+  const lead = ordered.find((c) => c.personId)?.personId ?? null
+  await prisma.workforceInitiative.update({
+    where: { id: r.id },
+    data: { crmOrgId: orgId, crmOpportunityId: opportunityId, crmPersonId: lead, contacts: contacts as unknown as Prisma.InputJsonValue },
+  })
+  return { opportunityCreated, peopleCreated }
+}
+
+/** A row combined into another, or replaced by newer research: off the lists, its opportunity moved to Dormant with the reason. */
+async function retire(id: string, opportunityId: string | null, why: string, pipeline: Pipeline, mergedIntoId: string | null = null) {
+  await prisma.workforceInitiative.update({ where: { id }, data: { supersededAt: new Date(), mergedIntoId } })
+  if (opportunityId) await prisma.crmOpportunity.updateMany({ where: { id: opportunityId }, data: { stageId: pipeline.dormant, nextStep: why.slice(0, 1000) } })
+}
+
+// ── Storing ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+function mergeContacts(a: InitiativeContact[], b: InitiativeContact[]): InitiativeContact[] {
+  const out = [...a]
+  for (const c of b) {
+    const prev = out.find((x) => x.name.toLowerCase() === c.name.toLowerCase())
+    if (!prev) out.push(c)
+    else Object.assign(prev, { title: prev.title ?? c.title, email: prev.email ?? c.email, phone: prev.phone ?? c.phone, linkedinUrl: prev.linkedinUrl ?? c.linkedinUrl, personId: prev.personId ?? c.personId })
+  }
+  return out.slice(0, 8)
+}
+
+async function store(a: Area, items: Initiative[], f: Facts, signals: AreaSignal[], now: Date): Promise<Row[]> {
+  const ctx: AreaContext = {
+    laborForce: f.laborForce, layoffs12mo: f.layoffs12mo, now,
+    dataCenters: f.dataCenters + signals.filter((s) => s.kind === 'DATA_CENTER').length,
+    aiConcern: signals.filter((s) => s.kind === 'AI_CONCERN').length,
+  }
+  const active = await prisma.workforceInitiative.findMany({
+    where: { state: a.state, supersededAt: null },
+    select: { id: true, key: true, name: true, state: true, sourceUrl: true },
+  })
   const rows: Row[] = []
   for (const i of items) {
     const key = initiativeKey(i)
-    const { score, why } = scoreInitiative(i, { layoffWorkers12mo: a.layoffs, now })
-    const prev = await prisma.workforceInitiative.findUnique({ where: { key } })
-    const contact = i.contact
-    if (prev) {
+    const { score, parts } = scoreInitiative(i, ctx)
+    const local = a.kind === 'board' && i.level !== 'STATE'
+    const match = active.find((x) => x.key === key) ?? active.find((x) => sameInitiative(x, i))
+    const fields = {
+      kind: i.kind, sponsor: i.sponsor, level: i.level, city: i.city, audience: i.audience, summary: i.summary, status: i.status,
+      ...(i.dollars ? { dollars: BigInt(i.dollars) } : {}), ...(i.people ? { people: i.people } : {}),
+      sourceDate: i.sourceDate, funders: i.funders as unknown as Prisma.InputJsonValue, moneyKind: i.moneyKind, moneyNote: i.moneyNote,
+      nextDeadline: i.nextDeadline, servesDisplaced: i.servesDisplaced, pitch: (i.pitch ?? undefined) as unknown as Prisma.InputJsonValue | undefined,
+      score, scoreWhy: scoreWhy(parts), scoreParts: parts as unknown as Prisma.InputJsonValue, version: RESEARCH_VERSION,
+      ...(local ? { communityName: f.communityName, communityLaborForce: f.laborForce } : i.level === 'STATE' ? { communityName: STATE_NAMES[a.state] ?? a.state } : {}),
+      contactName: i.contacts[0]?.name ?? null, contactTitle: i.contacts[0]?.title ?? null, contactEmail: i.contacts[0]?.email ?? null, contactPhone: i.contacts[0]?.phone ?? null,
+    }
+    if (match) {
+      const prev = await prisma.workforceInitiative.findUniqueOrThrow({ where: { id: match.id } })
       rows.push(await prisma.workforceInitiative.update({
-        where: { id: prev.id },
+        where: { id: match.id },
         data: {
-          boardIds: [...new Set([...prev.boardIds, ...a.boardIds])],
-          ...(prev.dollars == null && i.dollars ? { dollars: BigInt(i.dollars) } : {}),
-          ...(prev.people == null && i.people ? { people: i.people } : {}),
-          ...(!prev.contactName && contact ? { contactName: contact.fullName, contactTitle: contact.title, contactEmail: contact.email, contactPhone: contact.phone } : {}),
-          ...(score > prev.score ? { score, scoreWhy: why } : {}),
+          ...fields, name: prev.version < RESEARCH_VERSION ? i.name : prev.name, sourceUrl: prev.version < RESEARCH_VERSION ? i.sourceUrl : prev.sourceUrl,
+          boardIds: [...new Set([...prev.boardIds, ...a.boardIds])], counties: a.kind === 'board' && local ? a.board.counties : prev.counties,
+          contacts: mergeContacts(prev.version < RESEARCH_VERSION ? [] : asContacts(prev.contacts), i.contacts) as unknown as Prisma.InputJsonValue,
         },
       }))
-      continue
+    } else {
+      const row = await prisma.workforceInitiative.create({
+        data: { ...fields, key, name: i.name, state: i.state, sourceUrl: i.sourceUrl, counties: a.kind === 'board' && local ? a.board.counties : [], boardIds: a.boardIds, contacts: i.contacts as unknown as Prisma.InputJsonValue },
+      })
+      active.push({ id: row.id, key, name: row.name, state: row.state, sourceUrl: row.sourceUrl })
+      rows.push(row)
     }
-    rows.push(await prisma.workforceInitiative.create({
-      data: {
-        key, kind: i.kind, name: i.name, sponsor: i.sponsor, level: i.level, state: i.state, city: i.city,
-        counties: a.kind === 'board' ? a.board.counties : [], boardIds: a.boardIds, audience: i.audience, summary: i.summary,
-        dollars: i.dollars ? BigInt(i.dollars) : null, people: i.people, status: i.status, sourceUrl: i.sourceUrl, sourceDate: i.sourceDate,
-        contactName: contact?.fullName ?? null, contactTitle: contact?.title ?? null, contactEmail: contact?.email ?? null, contactPhone: contact?.phone ?? null,
-        score, scoreWhy: why,
-      },
-    }))
+  }
+  if (signals.length) {
+    await prisma.workforceAreaSignal.createMany({
+      data: signals.map((s) => ({ scopeKey: a.key, state: a.state, boardId: a.kind === 'board' ? a.board.id : null, kind: s.kind, title: s.title, detail: s.detail, eventDate: s.eventDate, url: s.url })),
+      skipDuplicates: true,
+    })
   }
   return rows
 }
 
-export interface InitiativesRunResult {
-  areas: number; found: number; opportunitiesCreated: number; peopleCreated: number; costUsd: number; spentToday: number
-  remaining: number; stoppedFor: 'done' | 'budget' | 'time' | null; errors: string[]
+/** Combines duplicates: the same initiative stored twice in a state becomes one row (the newer research, then the higher rank). */
+async function combineDuplicates(states: string[], pipeline: Pipeline): Promise<number> {
+  let combined = 0
+  for (const state of states) {
+    const rows = await prisma.workforceInitiative.findMany({
+      where: { state, supersededAt: null },
+      orderBy: [{ version: 'desc' }, { score: 'desc' }],
+      select: { id: true, name: true, state: true, sourceUrl: true, crmOpportunityId: true, boardIds: true },
+    })
+    const kept: typeof rows = []
+    for (const r of rows) {
+      const into = kept.find((k) => sameInitiative(k, r))
+      if (!into) { kept.push(r); continue }
+      const [w, l] = await Promise.all([
+        prisma.workforceInitiative.findUniqueOrThrow({ where: { id: into.id }, select: { contacts: true, boardIds: true } }),
+        prisma.workforceInitiative.findUniqueOrThrow({ where: { id: r.id }, select: { contacts: true } }),
+      ])
+      await prisma.workforceInitiative.update({
+        where: { id: into.id },
+        data: { boardIds: [...new Set([...w.boardIds, ...r.boardIds])], contacts: mergeContacts(asContacts(w.contacts), asContacts(l.contacts)) as unknown as Prisma.InputJsonValue },
+      })
+      await retire(r.id, r.crmOpportunityId, `Combined into "${into.name}" (same initiative): ${DETAIL_BASE}/${into.id}`, pipeline, into.id)
+      combined++
+    }
+  }
+  return combined
 }
 
-/** One run of the research: areas in turn until the time, the area count or the day's budget runs out. */
+// ── The run ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+export interface InitiativesRunResult {
+  areas: number; found: number; signals: number; opportunitiesCreated: number; peopleCreated: number; combined: number; retired: number
+  costUsd: number; spentToday: number; remaining: number; totalAreas: number; stoppedFor: 'done' | 'budget' | 'time' | null; errors: string[]
+}
+
 export async function runInitiativeResearch(opts: { maxAreas?: number; deadlineMs?: number; concurrency?: number; dailyBudgetUsd?: number; now?: Date } = {}): Promise<InitiativesRunResult> {
   const started = Date.now()
   const now = opts.now ?? new Date()
   const budget = opts.dailyBudgetUsd ?? DAILY_BUDGET_USD
-  const pipe = await prisma.crmPipeline.findUnique({ where: { key: PIPELINE_KEY }, select: { id: true, stages: { where: { key: 'identified' }, select: { id: true } } } })
-  if (!pipe?.stages[0]) throw new Error(`CRM pipeline ${PIPELINE_KEY} is missing: apply prisma/manual/2026-12-03-workforce-initiatives.sql`)
-  const pipeline = { id: pipe.id, stageId: pipe.stages[0].id }
+  const pipe = await prisma.crmPipeline.findUnique({ where: { key: PIPELINE_KEY }, select: { id: true, stages: { select: { id: true, key: true } } } })
+  const identified = pipe?.stages.find((s) => s.key === 'identified')?.id
+  const dormant = pipe?.stages.find((s) => s.key === 'dormant')?.id
+  if (!pipe || !identified || !dormant) throw new Error(`CRM pipeline ${PIPELINE_KEY} is missing: apply prisma/manual/2026-12-03-workforce-initiatives.sql`)
+  const pipeline: Pipeline = { id: pipe.id, identified, dormant }
   const dayStart = new Date(now); dayStart.setUTCHours(0, 0, 0, 0)
   const spent = await prisma.workforceInitiativeScan.aggregate({ where: { scannedAt: { gte: dayStart } }, _sum: { costUsd: true } })
-  const res: InitiativesRunResult = { areas: 0, found: 0, opportunitiesCreated: 0, peopleCreated: 0, costUsd: 0, spentToday: spent._sum.costUsd ?? 0, remaining: 0, stoppedFor: null, errors: [] }
+  const res: InitiativesRunResult = { areas: 0, found: 0, signals: 0, opportunitiesCreated: 0, peopleCreated: 0, combined: 0, retired: 0, costUsd: 0, spentToday: spent._sum.costUsd ?? 0, remaining: 0, totalAreas: 0, stoppedFor: null, errors: [] }
 
-  const queue = (await areasDue(now)).slice(0, opts.maxAreas ?? 6)
+  const { due, total } = await areasDue(now)
+  res.totalAreas = total
+  const queue = due.slice(0, opts.maxAreas ?? 8)
+  const touched = new Set<string>()
   const worker = async () => {
     for (;;) {
       if (opts.deadlineMs && Date.now() - started > opts.deadlineMs) { res.stoppedFor ??= 'time'; return }
       if (res.spentToday >= budget) { res.stoppedFor ??= 'budget'; return }
       const a = queue.shift()
       if (!a) return
-      const r = await research(a).catch((e: unknown) => ({ items: [] as Initiative[], costUsd: 0, error: e instanceof Error ? e.message.slice(0, 200) : 'failed' }))
-      res.costUsd += r.costUsd
-      res.spentToday += r.costUsd
-      if (r.error) res.errors.push(`${a.key}: ${r.error}`)
-      const rows = await store(a, r.items, now)
-      for (const row of rows) {
-        const f = await fileToCrm(row, pipeline).catch((e: unknown) => { res.errors.push(`${row.name}: ${e instanceof Error ? e.message.slice(0, 120) : 'CRM filing failed'}`); return null })
-        if (f?.opportunityCreated) res.opportunitiesCreated++
-        if (f?.personCreated) res.peopleCreated++
-      }
-      res.found += rows.length
-      res.areas++
-      // A failed call is not marked done, so the next run tries the area again; one that found nothing is.
-      if (!r.error || r.items.length) {
-        await prisma.workforceInitiativeScan.upsert({
-          where: { scopeKey: a.key },
-          create: { scopeKey: a.key, scannedAt: new Date(), found: rows.length, costUsd: r.costUsd, error: r.error },
-          update: { scannedAt: new Date(), found: rows.length, costUsd: r.costUsd, error: r.error },
-        })
+      try {
+        const f = await factsFor(a, now)
+        const known = (await prisma.workforceInitiative.findMany({ where: { state: a.state, supersededAt: null }, orderBy: { score: 'desc' }, take: 60, select: { name: true } })).map((k) => k.name)
+        const r = await research(a, promptFor(a, f, known))
+        res.costUsd += r.costUsd
+        res.spentToday += r.costUsd
+        if (r.error) res.errors.push(`${a.key}: ${r.error}`)
+        const rows = await store(a, r.initiatives, f, r.signals, now)
+        for (const row of rows) {
+          const fr = await fileToCrm(row, pipeline).catch((e: unknown) => { res.errors.push(`${row.name}: ${e instanceof Error ? e.message.slice(0, 120) : 'CRM filing failed'}`); return null })
+          if (fr?.opportunityCreated) res.opportunitiesCreated++
+          res.peopleCreated += fr?.peopleCreated ?? 0
+        }
+        // A state's statewide rows from the first research pass that this pass did not find again are retired.
+        if (a.kind === 'state' && (!r.error || r.initiatives.length)) {
+          const stale = await prisma.workforceInitiative.findMany({ where: { state: a.state, level: 'STATE', version: { lt: RESEARCH_VERSION }, supersededAt: null }, select: { id: true, crmOpportunityId: true } })
+          for (const s of stale) { await retire(s.id, s.crmOpportunityId, 'Not found again by the newer research (who runs it, money we can reach): dormant.', pipeline); res.retired++ }
+        }
+        touched.add(a.state)
+        res.found += rows.length
+        res.signals += r.signals.length
+        res.areas++
+        if (!r.error || r.initiatives.length) {
+          await prisma.workforceInitiativeScan.upsert({
+            where: { scopeKey: a.key },
+            create: { scopeKey: a.key, scannedAt: new Date(), found: rows.length, costUsd: r.costUsd, error: r.error, version: RESEARCH_VERSION },
+            update: { scannedAt: new Date(), found: rows.length, costUsd: r.costUsd, error: r.error, version: RESEARCH_VERSION },
+          })
+        } else {
+          // Count the spend even when the area failed, so the daily cap holds.
+          await prisma.workforceInitiativeScan.upsert({ where: { scopeKey: `failed:${a.key}:${Date.now()}` }, create: { scopeKey: `failed:${a.key}:${Date.now()}`, scannedAt: new Date(), costUsd: r.costUsd, error: r.error, version: 0 }, update: {} })
+        }
+      } catch (e) {
+        res.errors.push(`${a.key}: ${e instanceof Error ? e.message.slice(0, 200) : 'failed'}`)
       }
     }
   }
-  await Promise.all(Array.from({ length: opts.concurrency ?? 3 }, worker))
-  res.remaining = (await areasDue(now)).length
+  await Promise.all(Array.from({ length: opts.concurrency ?? 4 }, worker))
+  // Duplicates: the states touched now, and every state with rows from the first pass (cheap: a few narrow rows a state).
+  const firstPass = (await prisma.workforceInitiative.findMany({ where: { supersededAt: null, version: { lt: RESEARCH_VERSION } }, distinct: ['state'], select: { state: true } })).map((s) => s.state)
+  res.combined = await combineDuplicates([...new Set([...touched, ...firstPass])], pipeline)
+  res.remaining = (await areasDue(now)).due.length
   res.stoppedFor ??= res.remaining ? null : 'done'
   res.costUsd = Math.round(res.costUsd * 100) / 100
   res.spentToday = Math.round(res.spentToday * 100) / 100
   return res
 }
 
+// ── Reading, for the pages ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+
 /** The initiatives that reach a board: its own and its state's, best first. */
 export async function initiativesForBoard(board: { id: string; state: string }) {
   return prisma.workforceInitiative.findMany({
-    where: { OR: [{ boardIds: { has: board.id } }, { state: board.state, level: 'STATE' }] },
+    where: { supersededAt: null, OR: [{ boardIds: { has: board.id }, level: { not: 'STATE' } }, { state: board.state, level: 'STATE' }] },
     orderBy: { score: 'desc' },
     take: 40,
-    select: {
-      id: true, kind: true, name: true, sponsor: true, level: true, audience: true, summary: true, dollars: true, people: true, status: true,
-      sourceUrl: true, sourceDate: true, contactName: true, contactTitle: true, score: true, scoreWhy: true, crmOpportunityId: true, crmPersonId: true,
-    },
+    select: { id: true, kind: true, name: true, sponsor: true, level: true, moneyKind: true, nextDeadline: true, dollars: true, status: true, contacts: true, score: true, communityName: true },
   })
 }

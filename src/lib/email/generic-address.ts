@@ -10,4 +10,11 @@ const ROLE_LOCALS = new Set([
 ])
 
 export const localPart = (email: string) => email.trim().toLowerCase().split('@')[0] ?? ''
-export const isRoleAddress = (email: string) => ROLE_LOCALS.has(localPart(email).replace(/[._-]/g, '')) || ROLE_LOCALS.has(localPart(email))
+// Shared procurement, grants and compliance inboxes found on RFPs (2026-12-03): "proposals@", "hsdccuproposals@", "oig.hotline@",
+// "grantsreform@", "informationsecurityofficer@", "labor.sm.sdvobadmin@". Matched anywhere in the local part, or as one of its words.
+const ROLE_FRAGMENTS = /(proposals?|hotline|procurement|purchasing|securityofficer|sdvob|grantsreform|solicitations?)/
+const ROLE_WORDS = new Set(['rfp', 'rfps', 'rfq', 'bid', 'bids', 'grants', 'admin', 'contracts', 'compliance', 'helpdesk'])
+export const isRoleAddress = (email: string) => {
+  const l = localPart(email)
+  return ROLE_LOCALS.has(l.replace(/[._-]/g, '')) || ROLE_LOCALS.has(l) || ROLE_FRAGMENTS.test(l) || l.split(/[._-]/).some((w) => ROLE_WORDS.has(w))
+}

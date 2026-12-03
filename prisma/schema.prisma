@@ -19168,43 +19168,82 @@ model BidEvaluation {
 // board's area and its state (src/lib/workforce/initiatives.ts). Shown on the board's CRM page and filed in the CRM as ranked
 // "Workforce opportunities". Applied by hand: prisma/manual/2026-12-03-workforce-initiatives.sql.
 model WorkforceInitiative {
-  id               String    @id @default(cuid())
+  id                  String    @id @default(cuid())
   /// normalized name + state: one row per initiative, however many areas find it.
-  key              String    @unique
+  key                 String    @unique
   /// MAYOR | GOVERNOR | EMPLOYER_RETRAINING | WHITE_COLLAR_RETRAINING | TALENT_ATTRACTION | OTHER
-  kind             String
-  name             String
-  sponsor          String
+  kind                String
+  name                String
+  sponsor             String
   /// STATE | LOCAL | EMPLOYER
-  level            String
-  state            String
-  city             String?
-  counties         String[]  @default([])
-  boardIds         String[]  @default([])
+  level               String
+  state               String
+  city                String?
+  counties            String[]  @default([])
+  boardIds            String[]  @default([])
   /// WHITE_COLLAR | BLUE_COLLAR | BOTH
-  audience         String
-  summary          String    @db.Text
-  dollars          BigInt?
-  people           Int?
+  audience            String
+  summary             String    @db.Text
+  dollars             BigInt?
+  people              Int?
   /// ACTIVE | ANNOUNCED | ENDED | UNKNOWN
-  status           String    @default("UNKNOWN")
-  sourceUrl        String
-  sourceDate       DateTime?
-  verified         Boolean   @default(false)
-  contactName      String?
-  contactTitle     String?
-  contactEmail     String?
-  contactPhone     String?
-  score            Float     @default(0)
-  scoreWhy         String?
-  crmOrgId         String?
-  crmOpportunityId String?
-  crmPersonId      String?
-  foundAt          DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  status              String    @default("UNKNOWN")
+  sourceUrl           String
+  sourceDate          DateTime?
+  verified            Boolean   @default(false)
+  contactName         String?
+  contactTitle        String?
+  contactEmail        String?
+  contactPhone        String?
+  score               Float     @default(0)
+  scoreWhy            String?
+  crmOrgId            String?
+  crmOpportunityId    String?
+  crmPersonId         String?
+  /// 2: researched with the people driving it, funders, money we can reach and a pitch (2026-12-03).
+  version             Int       @default(1)
+  /// The people pushing it and funders' and partners' leads: [{ name, title, org, orgKind, role, email, phone, linkedinUrl, sourceUrl, personId }]
+  contacts            Json      @default("[]")
+  /// [{ name, kind, amount }]
+  funders             Json      @default("[]")
+  /// OPEN_APPLICATION | PROCUREMENT | PARTNER_SPEND | BUDGET | AWARDED | NONE: whether NextChapter or a partner can reach the money.
+  moneyKind           String?
+  moneyNote           String?
+  nextDeadline        DateTime?
+  servesDisplaced     Boolean   @default(false)
+  /// { why: string[], opening: string, ask: string }
+  pitch               Json?
+  /// [{ label, points, max, why }]
+  scoreParts          Json?
+  communityName       String?
+  communityLaborForce Int?
+  /// Set when this row was combined into another (a duplicate) or replaced by a newer research pass; hidden from lists.
+  mergedIntoId        String?
+  supersededAt        DateTime?
+  foundAt             DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
   @@index([state])
   @@index([score(sort: Desc)])
+}
+
+// Local signals found with the initiatives research: data-center projects and community worry about AI, by area.
+model WorkforceAreaSignal {
+  id        String    @id @default(cuid())
+  scopeKey  String
+  state     String
+  boardId   String?
+  /// DATA_CENTER | AI_CONCERN
+  kind      String
+  title     String
+  detail    String?   @db.Text
+  eventDate DateTime?
+  url       String
+  foundAt   DateTime  @default(now())
+
+  @@unique([scopeKey, url])
+  @@index([boardId])
+  @@index([state])
 }
 
 // One row per researched area (a board or a state): when it was last researched and what it cost.
@@ -19214,4 +19253,5 @@ model WorkforceInitiativeScan {
   found     Int      @default(0)
   costUsd   Float    @default(0)
   error     String?
+  version   Int      @default(1)
 }

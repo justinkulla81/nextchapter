@@ -16,8 +16,8 @@ export interface RfpContact { fullName: string; title: string | null; email: str
 export interface RawContact { name?: string | null; title?: string | null; email?: string | null; phone?: string | null }
 
 /** Words that make a "name" a team, an office or an organization rather than a person. */
-const NOT_A_PERSON = /\b(team|office|staff|desk|department|dept|unit|division|bureau|agency|program|programs|procurement|purchasing|grants|support|help|helpdesk|services?|management|administration|administrator|contracting|contracts|officer|specialist|coordinator|director|manager|analyst|u\.?s\.?|national|state|county|city|federal|foundation|commission|authority|none|n\/a|unknown|tbd|see|contact|questions?|email|mail|phone|website|portal)\b/i
-const HONORIFIC = /^(mr|mrs|ms|miss|dr|prof|hon)\.?\s+/i
+const NOT_A_PERSON = /\b(team|office|staff|desk|department|dept|unit|division|bureau|agency|program|programs|procurement|purchasing|grants|support|help|helpdesk|services?|management|administration|administrator|contracting|contracts|officer|specialist|coordinator|director|manager|analyst|u\.?s\.?|national|state|county|city|federal|foundation|commission|authority|none|n\/a|unknown|tbd|see|contact|questions?|email|mail|phone|website|portal|proposals?|request|requests|registration|form|forms|security|privacy|purchase|oig|labor|rfp|rfq|bid|bids|submission|submissions|attn)\b/i
+const HONORIFIC = /^(attention|attn|mr|mrs|ms|miss|dr|prof|hon)[.:]?\s+/i
 const SUFFIX = /,?\s+(ph\.?d|ed\.?d|j\.?d|m\.?b\.?a|m\.?p\.?a|m\.?s\.?w|cpa|esq|jr|sr|ii|iii|iv)\.?$/i
 
 export function cleanName(raw: string): string | null {

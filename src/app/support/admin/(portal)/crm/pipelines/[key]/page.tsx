@@ -47,6 +47,15 @@ export default async function CrmPipelineBoardPage({ params }: { params: Promise
     },
   })
 
+  // Workforce opportunities open their initiative page (rank, who to reach, pitch), not the sponsor's organization page, whose
+  // prospect rating is a different score.
+  const initiativeByOpp = pipeline.key === 'workforce_opportunities' && opps.length
+    ? new Map((await prisma.workforceInitiative.findMany({
+      where: { crmOpportunityId: { in: opps.map((o) => o.id) } },
+      select: { id: true, crmOpportunityId: true },
+    })).map((w) => [w.crmOpportunityId, w.id]))
+    : null
+
   const stageOptions = pipeline.stages.map((s) => ({ id: s.id, label: s.label }))
   const byStage = new Map(pipeline.stages.map((s) => [s.id, opps.filter((o) => o.stageId === s.id)]))
   const totalOpen = opps.filter((o) => !pipeline.stages.find((s) => s.id === o.stageId)?.isLost).length
@@ -103,11 +112,19 @@ export default async function CrmPipelineBoardPage({ params }: { params: Promise
                       cards.slice(0, CARDS_PER_STAGE).map((o) => {
                         const amount = money(o.amountUsdMin, o.amountUsdMax)
                         const score = o.priorityOverride ?? o.priorityScore
+                        const initiativeId = initiativeByOpp?.get(o.id)
                         return (
                           <article key={o.id} className="rounded-lg border border-border p-3">
                             <div className="flex items-start justify-between gap-2">
                               <p className="text-sm font-medium leading-snug">
-                                {o.org ? (
+                                {initiativeId ? (
+                                  <>
+                                    <Link href={`/support/admin/crm/workforce-opportunities/${initiativeId}`} className="hover:underline">
+                                      {o.title}
+                                    </Link>
+                                    {o.org && <span className="block text-xs font-normal text-muted-foreground">{o.org.name}</span>}
+                                  </>
+                                ) : o.org ? (
                                   <Link href={`/support/admin/crm/organizations/${o.org.id}`} className="hover:underline">
                                     {o.org.name}
                                   </Link>

@@ -1,7 +1,13 @@
-import { cleanContact, type RfpContact } from '@/lib/crm/rfp-contacts-core'
+import { cleanContact } from '@/lib/crm/rfp-contacts-core'
 
-// Pure parts of the local workforce initiatives research (./initiatives.ts): what the model must return, how a reply is read and
-// checked, one key per initiative, and the score that ranks them in the CRM's "Workforce opportunities" pipeline.
+// Pure parts of the local workforce initiatives research (./initiatives.ts): what the model returns and how it is checked, when two
+// rows are the same initiative, and the score that ranks them in the CRM's "Workforce opportunities" pipeline.
+//
+// Version 2 (owner feedback 2026-12-03): rank by what can actually be acted on. Who is really pushing it and can we reach them;
+// money NextChapter or a partner can reach (an open application or RFP, a grantee's budget to spend), not money already awarded to
+// someone else; white-collar and displaced-worker fit; local need (layoffs, data centers, AI worry); and mid-size communities first.
+
+export const RESEARCH_VERSION = 2
 
 export const KINDS = ['MAYOR', 'GOVERNOR', 'EMPLOYER_RETRAINING', 'WHITE_COLLAR_RETRAINING', 'TALENT_ATTRACTION', 'OTHER'] as const
 export type InitiativeKind = (typeof KINDS)[number]
@@ -16,6 +22,35 @@ export const KIND_LABELS: Record<InitiativeKind, string> = {
 const AUDIENCES = ['WHITE_COLLAR', 'BLUE_COLLAR', 'BOTH'] as const
 const STATUSES = ['ACTIVE', 'ANNOUNCED', 'ENDED', 'UNKNOWN'] as const
 const LEVELS = ['STATE', 'LOCAL', 'EMPLOYER'] as const
+export const MONEY_KINDS = ['OPEN_APPLICATION', 'PROCUREMENT', 'PARTNER_SPEND', 'BUDGET', 'AWARDED', 'NONE'] as const
+export type MoneyKind = (typeof MONEY_KINDS)[number]
+export const MONEY_LABELS: Record<MoneyKind, string> = {
+  OPEN_APPLICATION: 'Open to apply',
+  PROCUREMENT: 'RFP or vendor buy',
+  PARTNER_SPEND: 'A grantee has it to spend',
+  BUDGET: 'Budgeted, not yet spent',
+  AWARDED: 'Already awarded',
+  NONE: 'No money attached',
+}
+const ORG_KINDS = ['GOVERNMENT', 'NONPROFIT', 'FUNDER', 'EMPLOYER', 'EDUCATION', 'OTHER'] as const
+export type OrgKind = (typeof ORG_KINDS)[number]
+const ROLES = ['CHAMPION', 'PROGRAM', 'FUNDER', 'PARTNER'] as const
+export const ROLE_LABELS: Record<(typeof ROLES)[number], string> = { CHAMPION: 'Driving it', PROGRAM: 'Runs the program', FUNDER: 'Funder', PARTNER: 'Partner' }
+
+export interface InitiativeContact {
+  name: string
+  title: string | null
+  org: string
+  orgKind: OrgKind
+  role: (typeof ROLES)[number]
+  email: string | null
+  phone: string | null
+  linkedinUrl: string | null
+  sourceUrl: string | null
+  personId?: string | null
+}
+export interface Funder { name: string; kind: OrgKind; amount: number | null }
+export interface Pitch { why: string[]; opening: string; ask: string }
 
 export interface Initiative {
   kind: InitiativeKind
@@ -31,8 +66,15 @@ export interface Initiative {
   status: (typeof STATUSES)[number]
   sourceUrl: string
   sourceDate: Date | null
-  contact: RfpContact | null
+  contacts: InitiativeContact[]
+  funders: Funder[]
+  moneyKind: MoneyKind
+  moneyNote: string | null
+  nextDeadline: Date | null
+  servesDisplaced: boolean
+  pitch: Pitch | null
 }
+export interface AreaSignal { kind: 'DATA_CENTER' | 'AI_CONCERN'; title: string; detail: string | null; eventDate: Date | null; url: string }
 
 const pick = <T extends string>(v: unknown, set: readonly T[], dflt: T): T => {
   const s = String(v ?? '').toUpperCase().replace(/[\s-]+/g, '_')
@@ -43,49 +85,88 @@ const num = (v: unknown): number | null => {
   if (typeof v === 'string') { const n = Number(v.replace(/[$,\s]/g, '')); return Number.isFinite(n) && n > 0 ? Math.round(n) : null }
   return null
 }
-const date = (v: unknown): Date | null => {
+const str = (v: unknown, max: number): string | null => (typeof v === 'string' && v.replace(/\s+/g, ' ').trim() ? v.replace(/\s+/g, ' ').trim().slice(0, max) : null)
+const url = (v: unknown): string | null => (typeof v === 'string' && /^https?:\/\/[^\s]+\.[a-z]{2,}/i.test(v.trim()) ? v.trim().slice(0, 1000) : null)
+/** A date written YYYY, YYYY-MM or YYYY-MM-DD. `future` allows dates ahead (deadlines); sources can't be from the future. */
+export function parseDay(v: unknown, future = false): Date | null {
   if (typeof v !== 'string' || !/^\d{4}(-\d{2}(-\d{2})?)?$/.test(v.trim())) return null
   const s = v.trim()
   const d = new Date(s.length === 4 ? `${s}-07-01` : s.length === 7 ? `${s}-15` : s)
-  return Number.isNaN(d.getTime()) || d.getTime() > Date.now() + 86_400_000 ? null : d
+  if (Number.isNaN(d.getTime())) return null
+  return !future && d.getTime() > Date.now() + 86_400_000 ? null : d
 }
 
-/** Reads the JSON array the model returns. Drops anything without a name, a sponsor and a real source link; never guesses. */
-export function parseInitiatives(raw: string, state: string): Initiative[] {
-  const start = raw.indexOf('[')
-  const end = raw.lastIndexOf(']')
-  if (start < 0 || end <= start) return []
-  let arr: unknown
-  try { arr = JSON.parse(raw.slice(start, end + 1)) } catch { return [] }
-  if (!Array.isArray(arr)) return []
-  const out: Initiative[] = []
-  for (const x of arr as Record<string, unknown>[]) {
-    if (!x || typeof x !== 'object') continue
-    const name = String(x.name ?? '').replace(/\s+/g, ' ').trim()
-    const sponsor = String(x.sponsor ?? '').replace(/\s+/g, ' ').trim()
-    const sourceUrl = String(x.sourceUrl ?? '').trim()
-    const summary = String(x.summary ?? '').replace(/\s+/g, ' ').trim()
-    if (name.length < 4 || sponsor.length < 3 || !/^https?:\/\/[^\s]+\.[a-z]{2,}/i.test(sourceUrl) || summary.length < 10) continue
+function readContact(x: unknown): InitiativeContact | null {
+  if (!x || typeof x !== 'object') return null
+  const c = x as Record<string, unknown>
+  const org = str(c.org, 200)
+  const clean = cleanContact({ name: str(c.name, 120), title: str(c.title, 200), email: str(c.email, 200), phone: str(c.phone, 60) })
+  if (!clean || !org) return null
+  const li = url(c.linkedinUrl)
+  return {
+    name: clean.fullName, title: clean.title, org, orgKind: pick(c.orgKind, ORG_KINDS, 'OTHER'), role: pick(c.role, ROLES, 'PROGRAM'),
+    email: clean.email, phone: clean.phone, linkedinUrl: li && /linkedin\.com\/in\//i.test(li) ? li : null, sourceUrl: url(c.sourceUrl),
+  }
+}
+
+/** Reads the model's JSON object. Drops anything without a name, a sponsor and a real source link; never guesses. */
+export function parseResearch(raw: string, state: string): { initiatives: Initiative[]; signals: AreaSignal[] } {
+  const start = raw.indexOf('{')
+  const end = raw.lastIndexOf('}')
+  let obj: Record<string, unknown> | null = null
+  if (start >= 0 && end > start) { try { obj = JSON.parse(raw.slice(start, end + 1)) as Record<string, unknown> } catch { obj = null } }
+  const list = Array.isArray(obj?.initiatives) ? obj!.initiatives as unknown[] : []
+  const initiatives: Initiative[] = []
+  for (const item of list) {
+    if (!item || typeof item !== 'object') continue
+    const x = item as Record<string, unknown>
+    const name = str(x.name, 200)
+    const sponsor = str(x.sponsor, 200)
+    const sourceUrl = url(x.sourceUrl)
+    const summary = str(x.summary, 1200)
+    if (!name || name.length < 4 || !sponsor || !sourceUrl || !summary || summary.length < 10) continue
     const st = String(x.state ?? state).trim().toUpperCase()
-    const c = x.contact && typeof x.contact === 'object' ? x.contact as Record<string, string | null> : null
-    out.push({
+    const money = (x.money && typeof x.money === 'object' ? x.money : {}) as Record<string, unknown>
+    const p = (x.pitch && typeof x.pitch === 'object' ? x.pitch : null) as Record<string, unknown> | null
+    const contacts = (Array.isArray(x.drivers) ? x.drivers : []).map(readContact).filter((c): c is InitiativeContact => !!c)
+    const seen = new Set<string>()
+    initiatives.push({
       kind: pick(x.kind, KINDS, 'OTHER'),
-      name: name.slice(0, 200),
-      sponsor: sponsor.slice(0, 200),
+      name, sponsor,
       level: pick(x.level, LEVELS, 'LOCAL'),
       state: /^[A-Z]{2}$/.test(st) ? st : state,
-      city: typeof x.city === 'string' && x.city.trim() ? x.city.trim().slice(0, 100) : null,
+      city: str(x.city, 100),
       audience: pick(x.audience, AUDIENCES, 'BOTH'),
-      summary: summary.slice(0, 1200),
+      summary,
       dollars: num(x.dollars),
       people: num(x.people),
       status: pick(x.status, STATUSES, 'UNKNOWN'),
-      sourceUrl: sourceUrl.slice(0, 1000),
-      sourceDate: date(x.sourceDate),
-      contact: c ? cleanContact({ name: c.name, title: c.title, email: c.email, phone: c.phone }) : null,
+      sourceUrl,
+      sourceDate: parseDay(x.sourceDate),
+      contacts: contacts.filter((c) => (seen.has(c.name.toLowerCase()) ? false : (seen.add(c.name.toLowerCase()), true))).slice(0, 6),
+      funders: (Array.isArray(x.funders) ? x.funders : []).flatMap((f): Funder[] => {
+        const o = f as Record<string, unknown>
+        const n = str(o?.name, 200)
+        return n ? [{ name: n, kind: pick(o.kind, ORG_KINDS, 'FUNDER'), amount: num(o.amount) }] : []
+      }).slice(0, 6),
+      moneyKind: pick(money.kind, MONEY_KINDS, 'NONE'),
+      moneyNote: str(money.note, 400),
+      nextDeadline: parseDay(money.deadline, true),
+      servesDisplaced: x.servesDisplaced === true,
+      pitch: p && str(p.opening, 400)
+        ? { why: (Array.isArray(p.why) ? p.why : []).map((w) => str(w, 300)).filter((w): w is string => !!w).slice(0, 4), opening: str(p.opening, 400)!, ask: str(p.ask, 300) ?? '' }
+        : null,
     })
   }
-  return out
+  const signals: AreaSignal[] = (Array.isArray(obj?.signals) ? obj!.signals as unknown[] : []).flatMap((s): AreaSignal[] => {
+    const o = s as Record<string, unknown>
+    const u = url(o?.url)
+    const title = str(o?.title, 300)
+    const kind = String(o?.kind ?? '').toUpperCase()
+    if (!u || !title || (kind !== 'DATA_CENTER' && kind !== 'AI_CONCERN')) return []
+    return [{ kind, title, detail: str(o.detail, 600), eventDate: parseDay(o.date), url: u }]
+  }).slice(0, 12)
+  return { initiatives, signals }
 }
 
 /** One row per initiative across areas: the same program found for two boards in a state is one row. */
@@ -94,41 +175,83 @@ export function initiativeKey(i: { name: string; state: string }): string {
   return `${i.state}|${n}`
 }
 
+const STOP = new Set(['the', 'of', 'and', 'for', 'a', 'an', 'in', 'to', 'on', 'with', 'program', 'programs', 'initiative', 'grant', 'grants', 'fund', 'awards', 'award', 'round', 'state', 'new'])
+/** The name before any dash, colon or parenthesis: "Florida Job Growth Grant Fund – May 2026 awards" → "florida job growth grant fund". */
+const core = (n: string) => n.toLowerCase().split(/\s[–—-]\s|:|\(/)[0].replace(/[^a-z0-9]+/g, ' ').trim()
+const words = (n: string) => new Set(n.toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(' ').filter((w) => w.length > 1 && !STOP.has(w) && !/^\d{4}$/.test(w)))
+const urlKey = (u: string) => u.replace(/^https?:\/\/(www\.)?/i, '').replace(/[?#].*$/, '').replace(/\/+$/, '').toLowerCase()
+
+/** Two rows are one initiative: the same state and the same core name, mostly the same words, or the same source page. */
+export function sameInitiative(a: { name: string; state: string; sourceUrl: string }, b: { name: string; state: string; sourceUrl: string }): boolean {
+  if (a.state !== b.state) return false
+  if (urlKey(a.sourceUrl) === urlKey(b.sourceUrl)) return true
+  const ca = core(a.name)
+  if (ca.length >= 8 && ca === core(b.name)) return true
+  const wa = words(a.name)
+  const wb = words(b.name)
+  if (wa.size < 2 || wb.size < 2) return false
+  const inter = [...wa].filter((w) => wb.has(w)).length
+  return inter / (wa.size + wb.size - inter) >= 0.6
+}
+
+export interface ScorePart { label: string; points: number; max: number; why: string }
+export interface AreaContext { laborForce: number | null; layoffs12mo: number; dataCenters: number; aiConcern: number; now?: Date }
+
+const GENERIC_EMAIL = /^(info|contact|hello|admin|office|support|team|jobs|careers|hr|grants|workforce|press|media)@/i
+
 /**
- * Rank for the CRM pipeline (0-100), with the reasons in words. What makes an initiative worth the owner's time first: it is
- * about white-collar workers (who NextChapter serves), it is live, it has money behind it, someone is named to call, the area has
- * layoffs now, and it is recent.
+ * The rank (0-100) and its parts, in words. Built for "which of these can the owner act on this week":
+ *  reach a person (25), money we can reach (25), fit (20), local need (15), community size (10), timing (5). An ended initiative keeps
+ *  a fifth of its points.
  */
-export function scoreInitiative(i: Pick<Initiative, 'kind' | 'audience' | 'status' | 'dollars' | 'sourceDate' | 'contact'>, ctx: { layoffWorkers12mo: number; now?: Date }): { score: number; why: string } {
-  const now = ctx.now ?? new Date()
-  const why: string[] = []
-  let s = 0
-  const aud = { WHITE_COLLAR: 30, BOTH: 18, BLUE_COLLAR: 5 }[i.audience]
-  s += aud
-  why.push(i.audience === 'WHITE_COLLAR' ? 'white-collar' : i.audience === 'BOTH' ? 'white- and blue-collar' : 'blue-collar only')
-  const kind = { TALENT_ATTRACTION: 10, WHITE_COLLAR_RETRAINING: 10, MAYOR: 8, GOVERNOR: 8, EMPLOYER_RETRAINING: 6, OTHER: 3 }[i.kind]
-  s += kind
-  const st = { ACTIVE: 15, ANNOUNCED: 12, UNKNOWN: 5, ENDED: 0 }[i.status]
-  s += st
-  why.push(i.status.toLowerCase())
-  if (i.dollars) {
-    const d = i.dollars >= 50e6 ? 15 : i.dollars >= 10e6 ? 12 : i.dollars >= 1e6 ? 8 : 4
-    s += d
-    why.push(`$${i.dollars >= 1e6 ? `${Math.round(i.dollars / 1e5) / 10}M` : `${Math.round(i.dollars / 1e3)}K`}`)
-  }
-  if (i.contact) { s += i.contact.email ? 12 : 10; why.push('named contact') }
-  const l = ctx.layoffWorkers12mo
-  if (l > 0) { s += l >= 1000 ? 10 : l >= 200 ? 6 : 3; why.push(`${l.toLocaleString('en-US')} local layoffs in 12 months`) }
-  if (i.sourceDate) {
-    const months = (now.getTime() - i.sourceDate.getTime()) / (30.4 * 86_400_000)
-    if (months <= 12) { s += 8; why.push('source within a year') } else if (months <= 24) s += 4
-  }
-  if (i.status === 'ENDED') s *= 0.3
-  return { score: Math.round(Math.min(100, s) * 10) / 10, why: why.join(' · ') }
+export function scoreInitiative(i: Pick<Initiative, 'audience' | 'status' | 'level' | 'sourceDate' | 'contacts' | 'funders' | 'moneyKind' | 'nextDeadline' | 'servesDisplaced'>, area: AreaContext): { score: number; parts: ScorePart[] } {
+  const now = area.now ?? new Date()
+  const parts: ScorePart[] = []
+  // Reach a person.
+  const people = i.contacts.filter((c) => c.role !== 'FUNDER')
+  const best = people.find((c) => c.email && !GENERIC_EMAIL.test(c.email)) ?? people.find((c) => c.phone || c.linkedinUrl) ?? people[0]
+  let reach = !best ? 0 : best.email && !GENERIC_EMAIL.test(best.email) ? 22 : best.phone || best.linkedinUrl ? 16 : 10
+  if (i.contacts.some((c) => c.role === 'FUNDER')) reach += 3
+  parts.push({ label: 'Someone to reach', points: Math.min(25, reach), max: 25, why: best ? `${best.name}${best.title ? `, ${best.title}` : ''}${best.email ? ' (email)' : best.phone ? ' (phone)' : best.linkedinUrl ? ' (LinkedIn)' : ' (name only)'}${i.contacts.some((c) => c.role === 'FUNDER') ? ' · funder named' : ''}` : 'nobody named yet' })
+  // Money we can reach.
+  const future = i.nextDeadline && i.nextDeadline.getTime() > now.getTime()
+  const money = i.moneyKind === 'OPEN_APPLICATION' || i.moneyKind === 'PROCUREMENT'
+    ? (future ? 25 : i.nextDeadline ? 8 : 20)
+    : { PARTNER_SPEND: 16, BUDGET: 10, AWARDED: 4, NONE: 0 }[i.moneyKind]
+  parts.push({ label: 'Money we can reach', points: money, max: 25, why: `${MONEY_LABELS[i.moneyKind]}${i.nextDeadline ? `, deadline ${i.nextDeadline.toISOString().slice(0, 10)}${future ? '' : ' (passed)'}` : ''}` })
+  // Fit.
+  const fit = Math.min(20, { WHITE_COLLAR: 16, BOTH: 10, BLUE_COLLAR: 2 }[i.audience] + (i.servesDisplaced ? 4 : 0))
+  parts.push({ label: 'Fit with NextChapter', points: fit, max: 20, why: `${i.audience === 'WHITE_COLLAR' ? 'white-collar' : i.audience === 'BOTH' ? 'white- and blue-collar' : 'blue-collar only'}${i.servesDisplaced ? ', serves laid-off or displaced workers' : ''}` })
+  // Local need.
+  const rate = area.laborForce ? (area.layoffs12mo / area.laborForce) * 10_000 : 0
+  const need = (area.layoffs12mo <= 0 ? 0 : rate >= 50 ? 9 : rate >= 15 ? 6 : 3) + (area.dataCenters > 0 ? 3 : 0) + (area.aiConcern > 0 ? 3 : 0)
+  parts.push({ label: 'Local need', points: need, max: 15, why: [area.layoffs12mo > 0 ? `${area.layoffs12mo.toLocaleString('en-US')} jobs cut in 12 months${area.laborForce ? ` (${Math.round(rate)} per 10,000 workers)` : ''}` : 'no layoffs on file', area.dataCenters > 0 ? `${area.dataCenters} data-center ${area.dataCenters === 1 ? 'project' : 'projects'}` : null, area.aiConcern > 0 ? 'local worry about AI' : null].filter(Boolean).join(' · ') })
+  // Community size: mid-size communities first; a statewide program is the hardest to get into.
+  const lf = area.laborForce
+  const size = i.level === 'STATE' ? 2 : lf == null ? 5 : lf < 20_000 ? 6 : lf <= 500_000 ? 10 : lf <= 1_500_000 ? 6 : 3
+  parts.push({ label: 'Community size', points: size, max: 10, why: i.level === 'STATE' ? 'statewide' : lf == null ? 'size unknown' : `${lf.toLocaleString('en-US')} workers${lf <= 500_000 && lf >= 20_000 ? ' (mid-size)' : lf > 1_500_000 ? ' (large metro)' : lf < 20_000 ? ' (small)' : ''}` })
+  // Timing.
+  const months = i.sourceDate ? (now.getTime() - i.sourceDate.getTime()) / (30.4 * 86_400_000) : null
+  const timing = i.status === 'ENDED' ? 0 : months != null && months <= 12 ? 5 : months != null && months <= 24 ? 3 : 1
+  parts.push({ label: 'Timing', points: timing, max: 5, why: `${i.status.toLowerCase()}${months != null ? `, source ${Math.max(0, Math.round(months))} months old` : ''}` })
+  let score = parts.reduce((s, p) => s + p.points, 0)
+  if (i.status === 'ENDED') score *= 0.2
+  return { score: Math.round(score * 10) / 10, parts }
+}
+
+export function scoreWhy(parts: ScorePart[]): string {
+  return parts.filter((p) => p.points > 0).map((p) => `${p.label} ${p.points}/${p.max}`).join(' · ')
 }
 
 export function moneyLabel(d: number | bigint | null | undefined): string | null {
   if (d == null) return null
   const n = Number(d)
   return n >= 1e9 ? `$${Math.round(n / 1e8) / 10}B` : n >= 1e6 ? `$${Math.round(n / 1e5) / 10}M` : n >= 1e3 ? `$${Math.round(n / 1e3)}K` : `$${n}`
+}
+
+/** The person to reach first: whoever drives or runs it with their own email, then a phone or LinkedIn, then a funder's lead. */
+export function leadContact(json: unknown): InitiativeContact | null {
+  const cs = (Array.isArray(json) ? json : []) as InitiativeContact[]
+  const rank = (c: InitiativeContact) => (c.role === 'FUNDER' ? 10 : 0) + (c.email ? 0 : c.phone || c.linkedinUrl ? 1 : 2)
+  return [...cs].sort((a, b) => rank(a) - rank(b))[0] ?? null
 }

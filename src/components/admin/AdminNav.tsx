@@ -114,6 +114,7 @@ function ecosystemSections(badges: Record<string, number>): NavSection[] {
       links: [
         { href: '/support/admin/crm/leads', label: 'All leads' },
         { href: '/support/admin/crm/pipelines', label: 'Pipelines' },
+        { href: '/support/admin/crm/workforce-opportunities', label: 'Workforce opportunities' },
         { href: '/support/admin/crm/dates', label: 'Upcoming dates' },
         { href: '/support/admin/crm/pitch', label: 'Pitch builder' },
         { href: '/support/admin/crm/pitch-rules', label: 'Pitch rules' },
