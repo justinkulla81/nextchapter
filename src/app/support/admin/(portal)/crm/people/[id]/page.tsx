@@ -33,6 +33,7 @@ import { CrmOrgContext } from '@/components/admin/CrmOrgContext'
 import { PersonMailingSection } from '@/components/admin/mailing/PersonMailingSection'
 import { MAILING_REF_PREFIX } from '@/lib/mailing/editions'
 import { groupEmailChains, latestReplyOnly } from '@/lib/crm/email-thread'
+import { needsAnswer } from '@/lib/crm/today-load'
 import { updatePersonRoles, updatePersonField, setPersonLinkedIn } from '../../actions'
 import {
   PERSON_ROLES, PERSON_ROLE_LABELS, QUALITIES, QUALITY_LABELS, WARMTH_LABELS,
@@ -75,7 +76,10 @@ export default async function CrmPersonPage({ params }: { params: Promise<{ id: 
       },
       tasks: { where: { status: 'OPEN' }, orderBy: [{ dueAt: { sort: 'asc', nulls: 'last' } }, { createdAt: 'asc' }] },
       opportunities: {
-        select: { id: true, title: true, pipeline: { select: { label: true } }, stage: { select: { label: true } } },
+        select: {
+          id: true, title: true, orgId: true, outcome: true, nextStep: true, nextStepDueAt: true, committedFollowUpAt: true, committedTo: true,
+          priorityScore: true, priorityWhy: true, pipeline: { select: { label: true } }, stage: { select: { label: true } },
+        },
       },
       // Only ever set when this person is also a real NextChapter
       // candidate (see CrmPerson.candidateId's schema comment) — shown as a
@@ -94,7 +98,10 @@ export default async function CrmPersonPage({ params }: { params: Promise<{ id: 
   // List emails on the history: what each person did with them lives on the recipient row.
   const mailingIds = person.activities.flatMap((a) => (a.sourceRef?.startsWith(MAILING_REF_PREFIX) ? [a.sourceRef.slice(MAILING_REF_PREFIX.length)] : []))
   // Three independent lookups, run together instead of one after another.
-  const [othersAtOrg, inviteMatches, mailingRecipientRows, emailCountMap] = await Promise.all([
+  // The newest email, when they wrote last: shown in Next up as a reply to answer, the same rule as the Today list.
+  const lastEmail = person.activities.find((a) => a.type === 'EMAIL' && !a.needsReview)
+  const lastIsReply = lastEmail?.direction === 'INBOUND' && needsAnswer({ subject: lastEmail.subject, body: lastEmail.body, outcome: lastEmail.outcome, email: person.email })
+  const [othersAtOrg, inviteMatches, mailingRecipientRows, emailCountMap, orgDeals, replyClosed] = await Promise.all([
     primaryAff
       ? prisma.crmAffiliation.count({ where: { orgId: primaryAff.orgId, personId: { not: person.id }, person: { deletedAt: null } } })
       : Promise.resolve(0),
@@ -112,7 +119,21 @@ export default async function CrmPersonPage({ params }: { params: Promise<{ id: 
         })
       : Promise.resolve([]),
     emailCountsFor([person.id]),
+    // Open deals at their organization that are not already theirs, so the person page shows the whole picture.
+    primaryAff
+      ? prisma.crmOpportunity.findMany({
+          where: { orgId: primaryAff.orgId, outcome: 'OPEN', OR: [{ primaryPersonId: null }, { primaryPersonId: { not: person.id } }] },
+          orderBy: { priorityScore: 'desc' }, take: 5,
+          select: { id: true, title: true, nextStep: true, nextStepDueAt: true, priorityScore: true, stage: { select: { label: true } }, pipeline: { select: { label: true } } },
+        })
+      : Promise.resolve([]),
+    lastIsReply && lastEmail
+      ? prisma.crmTodayDismissal.findUnique({ where: { key: `reply:${lastEmail.id}` }, select: { until: true } })
+      : Promise.resolve(null),
   ])
+  const openDeals = person.opportunities.filter((o) => o.outcome === 'OPEN')
+  const closedDeals = person.opportunities.filter((o) => o.outcome !== 'OPEN')
+  const replyToAnswer = lastIsReply && lastEmail && !(replyClosed && (!replyClosed.until || replyClosed.until > new Date())) ? lastEmail : null
 
   const saveNotes = async (formData: FormData) => {
     'use server'
@@ -346,9 +367,49 @@ export default async function CrmPersonPage({ params }: { params: Promise<{ id: 
         </div>
       )}
 
-      {(person.nextMeetingAt || person.tasks.length > 0) && (
+      {(person.nextMeetingAt || person.tasks.length > 0 || replyToAnswer || person.nextFollowUpAt || openDeals.length > 0 || orgDeals.length > 0) && (
         <section className="space-y-3">
           <GroupHeading tone="action">Next up</GroupHeading>
+          {replyToAnswer && (
+            <div className="rounded-lg border border-orange/50 bg-orange/10 p-3 text-sm">
+              <span className="font-medium">They wrote last, {formatDate(replyToAnswer.occurredAt)}:</span> {replyToAnswer.subject ?? '(no subject)'}
+            </div>
+          )}
+          {person.nextFollowUpAt && (
+            <div className="rounded-lg border border-orange/30 bg-orange/5 p-3 text-sm">
+              <span className="font-medium">{person.nextFollowUpAt < new Date() ? 'Follow-up overdue' : 'Follow up'} · {formatDate(person.nextFollowUpAt)}</span>
+              {person.nextFollowUpNote && <span className="text-muted-foreground"> · {person.nextFollowUpNote}</span>}
+            </div>
+          )}
+          {(openDeals.length > 0 || orgDeals.length > 0) && (
+            <ul className="divide-y divide-border rounded-lg border border-border">
+              {openDeals.map((o) => (
+                <li key={o.id} className="flex flex-wrap items-baseline justify-between gap-2 p-3 text-sm">
+                  <span className="min-w-0 flex-1">
+                    <Link href={o.orgId ? `/support/admin/crm/organizations/${o.orgId}` : '/support/admin/crm/pipelines'} className="font-medium hover:underline">{o.title}</Link>
+                    <span className="block text-xs text-muted-foreground">
+                      {[`${o.pipeline.label} · ${o.stage.label}`, o.committedFollowUpAt && `you promised ${formatDate(o.committedFollowUpAt)}${o.committedTo ? `: “${o.committedTo}”` : ''}`,
+                        o.nextStep && `next: ${o.nextStep}${o.nextStepDueAt ? ` by ${formatDate(o.nextStepDueAt)}` : ''}`,
+                        o.priorityScore != null && `rank ${Math.round(o.priorityScore)}${o.priorityWhy ? `: ${o.priorityWhy}` : ''}`].filter(Boolean).join(' · ')}
+                    </span>
+                  </span>
+                  <span className="text-xs text-muted-foreground">their deal</span>
+                </li>
+              ))}
+              {orgDeals.map((o) => (
+                <li key={o.id} className="flex flex-wrap items-baseline justify-between gap-2 p-3 text-sm">
+                  <span className="min-w-0 flex-1">
+                    <Link href={`/support/admin/crm/organizations/${primaryAff!.orgId}`} className="font-medium hover:underline">{o.title}</Link>
+                    <span className="block text-xs text-muted-foreground">
+                      {[`${o.pipeline.label} · ${o.stage.label}`, o.nextStep && `next: ${o.nextStep}${o.nextStepDueAt ? ` by ${formatDate(o.nextStepDueAt)}` : ''}`,
+                        `rank ${Math.round(o.priorityScore)}`].filter(Boolean).join(' · ')}
+                    </span>
+                  </span>
+                  <span className="text-xs text-muted-foreground">at {primaryAff!.org.name}</span>
+                </li>
+              ))}
+            </ul>
+          )}
           {person.nextMeetingAt && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-orange/50 bg-orange/10 p-3 text-sm">
               <span className="font-medium">Meeting {meetingLabel(person.nextMeetingAt)}</span>
@@ -638,11 +699,12 @@ export default async function CrmPersonPage({ params }: { params: Promise<{ id: 
             <div className="mt-3"><SubmitButton pendingLabel="Saving…">Save notes</SubmitButton></div>
           </form>
         </Collapsible>
-      {person.opportunities.length > 0 && (
+      {/* Open deals moved up to Next up; only closed ones stay here. */}
+      {closedDeals.length > 0 && (
         <section>
-          <h2 className="mb-2 text-base font-semibold">Pipelines</h2>
+          <h2 className="mb-2 text-base font-semibold">Closed deals</h2>
           <ul className="rounded-lg border border-border divide-y divide-border">
-            {person.opportunities.map((o) => (
+            {closedDeals.map((o) => (
               <li key={o.id} className="flex items-center justify-between gap-2 p-3 text-sm">
                 <span>{o.title}</span>
                 <span className="text-xs text-muted-foreground">{o.pipeline.label} · {o.stage.label}</span>

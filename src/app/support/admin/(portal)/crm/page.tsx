@@ -8,7 +8,6 @@ import type { Prisma } from '@prisma/client'
 import { requireAdmin } from '@/lib/admin/auth'
 import { prisma } from '@/lib/prisma'
 import { ttlCached } from '@/lib/admin/ttl-cache'
-import { countPeopleNeedingCompletion, countRemovedPeople } from '@/lib/admin/crm-counts'
 import { AdminFilterBar } from '@/components/admin/AdminFilterBar'
 import { CrmQuickAdd } from '@/components/admin/CrmQuickAdd'
 import { CrmSyncButton } from '@/components/admin/CrmSyncButton'
@@ -239,7 +238,7 @@ export default async function CrmPeoplePage({
   }
   const where: Prisma.CrmPersonWhereInput = emailed ? { AND: [baseWhere, emailedWhere(emailed)] } : baseWhere
 
-  const [total, rows, needsCompletion, removedCount, orgNames] = await Promise.all([
+  const [total, rows, orgNames] = await Promise.all([
     prisma.crmPerson.count({ where }),
     prisma.crmPerson.findMany({
       where,
@@ -258,8 +257,6 @@ export default async function CrmPeoplePage({
         },
       },
     }),
-    countPeopleNeedingCompletion(),
-    countRemovedPeople(),
     getOrgNameOptions(),
   ])
   const emailCounts = await emailCountsFor(rows.map((r) => r.id))
@@ -329,36 +326,7 @@ export default async function CrmPeoplePage({
           </p>
         </div>
         <nav className="flex flex-wrap gap-2 text-sm">
-          <Link href="/support/admin/crm/queue" className="rounded-md border border-border px-3 py-1.5 font-medium hover:bg-muted">
-            Queue
-          </Link>
-          <Link href="/support/admin/crm/leads" className="rounded-md border border-border px-3 py-1.5 hover:bg-muted">
-            All leads
-          </Link>
-          <Link href="/support/admin/crm/pipelines" className="rounded-md border border-border px-3 py-1.5 hover:bg-muted">
-            Pipelines
-          </Link>
-          <Link href="/support/admin/crm/organizations" className="rounded-md border border-border px-3 py-1.5 hover:bg-muted">
-            Organizations
-          </Link>
-          <Link href="/support/admin/crm/research" className="rounded-md border border-border px-3 py-1.5 hover:bg-muted">
-            Research
-          </Link>
-          <Link href="/support/admin/crm/removed" className="rounded-md border border-border px-3 py-1.5 hover:bg-muted">
-            Removed{removedCount > 0 && <span className="ml-1.5 rounded-full bg-muted-foreground/20 px-1.5 text-xs font-semibold text-muted-foreground">{removedCount}</span>}
-          </Link>
-          <Link href="/support/admin/crm/sync" className="rounded-md border border-border px-3 py-1.5 hover:bg-muted">
-            Activity sync
-          </Link>
-          <Link href="/support/admin/crm/segments" className="rounded-md border border-border px-3 py-1.5 hover:bg-muted">
-            Segments
-          </Link>
-          <Link href="/support/admin/crm/capture-tokens" className="rounded-md border border-border px-3 py-1.5 hover:bg-muted">
-            Capture tokens
-          </Link>
-          <Link href="/support/admin/crm/needs-completion" className="rounded-md border border-border px-3 py-1.5 hover:bg-muted">
-            Review List{needsCompletion > 0 && <span className="ml-1.5 rounded-full bg-orange/20 px-1.5 text-xs font-semibold text-orange">{needsCompletion}</span>}
-          </Link>
+          {/* The page links that were here (Queue, Pipelines, Organizations, Review List and seven more) are in the menu; only this list's own tools stay. */}
           <CrmSyncButton />
           <Link href={`/support/admin/crm/export?${qs({})}`} className="rounded-md border border-border px-3 py-1.5 hover:bg-muted" prefetch={false}>
             Download CSV
