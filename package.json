@@ -29,7 +29,7 @@
     "crm:funding-facts": "tsx --env-file=.env.local scripts/crm/backfill-funding-facts.ts",
     "crm:goals": "tsx --env-file=.env.local scripts/crm/backfill-goals.ts",
     "crm:seed-paths": "tsx --env-file=.env.local scripts/crm/seed-intro-paths.ts",
-    "crm:score": "tsx --env-file=.env.local scripts/crm/recompute-scores.ts",
+    "crm:score": "tsx --conditions=react-server --env-file=.env.local scripts/crm/recompute-scores.ts",
     "crm:dedupe": "tsx --env-file=.env.local scripts/crm/dedupe-organizations.ts",
     "pivots:rebuild": "node --env-file=.env.local --conditions=react-server --import tsx scripts/pivots/rebuild-market-stats.ts",
     "email:rescan": "node --env-file=.env.local --conditions=react-server --import tsx scripts/email/rescan-candidate-mail.ts",

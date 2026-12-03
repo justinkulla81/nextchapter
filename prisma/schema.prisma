@@ -10849,6 +10849,8 @@ model CrmPerson {
   priorityScore      Float          @default(0)
   priorityOverride   Int?
   priorityComputedAt DateTime?
+  /// The score's reasons in words, written by the nightly crm-scores cron (src/lib/crm/recompute-scores.ts).
+  priorityWhy        String?
 
   // Set by quick add when a record was created from a slug without the
   // profile being completed. Drives the "Needs completion" queue — the dry
@@ -11141,6 +11143,8 @@ model CrmOpportunity {
   priorityScore      Float          @default(0)
   priorityOverride   Int?
   priorityComputedAt DateTime?
+  /// The score's reasons in words, written by the nightly crm-scores cron (src/lib/crm/recompute-scores.ts).
+  priorityWhy        String?
   probability        Float? // 0-1
 
   amountUsdMin Int?

@@ -296,7 +296,7 @@ async function fileToCrm(r: Row, pipeline: Pipeline): Promise<{ opportunityCreat
   const deadline = r.nextDeadline && r.nextDeadline.getTime() > Date.now() ? r.nextDeadline : null
   const data = {
     title: `${r.name}${r.communityName && r.communityName !== r.sponsor ? ` (${r.communityName})` : ''}`.slice(0, 250),
-    url: r.sourceUrl, orgId, priorityScore: r.score, priorityComputedAt: new Date(),
+    url: r.sourceUrl, orgId, priorityScore: r.score, priorityWhy: r.scoreWhy, priorityComputedAt: new Date(),
     amountUsdMin: dollars, amountUsdMax: dollars,
     nextStep: (pitch?.opening ?? r.moneyNote ?? r.summary).slice(0, 1000), nextStepDueAt: deadline,
   }

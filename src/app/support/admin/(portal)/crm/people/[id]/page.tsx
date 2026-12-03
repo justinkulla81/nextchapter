@@ -18,6 +18,8 @@ import { CrmInlineSelect } from '@/components/admin/CrmInlineSelect'
 import { CrmPersonOrg } from '@/components/admin/CrmPersonOrg'
 import { CrmMandates } from '@/components/admin/CrmMandates'
 import { Collapsible, GroupHeading } from '@/components/admin/Collapsible'
+import { CrmEmailCounts } from '@/components/admin/CrmEmailCounts'
+import { emailCountsFor } from '@/lib/crm/email-counts'
 import { CrmOutreachCompose } from '@/components/admin/CrmOutreachCompose'
 import { CrmActivityReviewInline } from '@/components/admin/CrmActivityReviewInline'
 import { CrmMeetLink } from '@/components/admin/CrmMeetLink'
@@ -92,7 +94,7 @@ export default async function CrmPersonPage({ params }: { params: Promise<{ id: 
   // List emails on the history: what each person did with them lives on the recipient row.
   const mailingIds = person.activities.flatMap((a) => (a.sourceRef?.startsWith(MAILING_REF_PREFIX) ? [a.sourceRef.slice(MAILING_REF_PREFIX.length)] : []))
   // Three independent lookups, run together instead of one after another.
-  const [othersAtOrg, inviteMatches, mailingRecipientRows] = await Promise.all([
+  const [othersAtOrg, inviteMatches, mailingRecipientRows, emailCountMap] = await Promise.all([
     primaryAff
       ? prisma.crmAffiliation.count({ where: { orgId: primaryAff.orgId, personId: { not: person.id }, person: { deletedAt: null } } })
       : Promise.resolve(0),
@@ -109,6 +111,7 @@ export default async function CrmPersonPage({ params }: { params: Promise<{ id: 
           select: { id: true, editionId: true, deliveredAt: true, openCount: true, clickCount: true, repliedAt: true, bouncedAt: true, unsubscribedAt: true },
         })
       : Promise.resolve([]),
+    emailCountsFor([person.id]),
   ])
 
   const saveNotes = async (formData: FormData) => {
@@ -243,6 +246,10 @@ export default async function CrmPersonPage({ params }: { params: Promise<{ id: 
         <div>
           <h1 className="text-2xl font-semibold">{person.fullName}</h1>
           {person.location && <p className="mt-0.5 text-sm text-muted-foreground">{person.location}</p>}
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Rank <span className="font-semibold tabular-nums text-foreground">{person.priorityOverride ?? Math.round(person.priorityScore)}</span>
+            {person.priorityOverride !== null ? ' (set by hand)' : person.priorityWhy ? ` · ${person.priorityWhy}` : ' · scored tonight'}
+          </p>
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             {person.email && <span><a href={`mailto:${person.email}`} className="underline">{person.email}</a><CrmEmailRiskFlag status={person.emailVerifiedStatus} /><CrmEmailSourceFlag source={person.emailSource} /></span>}
             {!person.email && person.guessedEmail && (
@@ -251,6 +258,7 @@ export default async function CrmPersonPage({ params }: { params: Promise<{ id: 
                 <span className="ml-1 rounded-full bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">guessed</span>
               </span>
             )}
+            <span>Emailed: <CrmEmailCounts counts={emailCountMap.get(person.id)} className="text-sm" /></span>
             {person.phone && <a href={`tel:${person.phone}`} className="underline">{person.phone}</a>}
             {person.linkedinUrl ? (
               <a href={person.linkedinUrl} target="_blank" rel="noreferrer" className="underline">LinkedIn profile ↗</a>
