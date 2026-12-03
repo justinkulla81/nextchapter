@@ -26,15 +26,20 @@ import {
 // Cost (owner, 2026-12-03: "make it more efficient still"): the first version ran Opus with 12 searches over every area, $0.81 an
 // area measured. Now: Haiku 5.5 (a fortieth of Opus's token price) with at most 5 searches, so ~$0.05-0.10 an area, most of it the
 // $0.01 a search. And fewer areas: each state once (51), plus the board areas where research pays off: boards that issue RFPs, the
-// small and mid-size places hit hardest by layoffs, and the boards the owner named (LOCAL_EXTRA). Statewide boards are covered by
-// their state. About 230 areas, ~$15-20 for the whole first pass, capped at INITIATIVES_DAILY_USD (default $10) a day; each area
+// small and mid-size places hit hardest by layoffs, with data centers or with high unemployment, and boards the owner named (LOCAL_EXTRA). Statewide boards are covered by
+// their state. Owner, same day: also places with data centers and high unemployment, and twice as many hardest-hit places.
+// About 300 areas, ~$20-30 for the whole first pass, capped at INITIATIVES_DAILY_USD (default $10) a day; each area
 // again after 90 days (~$0.20 a day). Every source link must come from the search results, or the item is dropped (no invented
 // pages). Data: per area a few narrow rows (its counties, its layoffs, the state's initiative names, CRM lookups), under 5 MB a day.
 
 export const INITIATIVES_MODEL = 'claude-haiku-5-5'
 const MAX_SEARCHES = 5
-/** Local board areas researched besides the RFP boards: the hardest-hit small and mid-size places, this many. */
-const LOCAL_BY_NEED = 40
+/** Local board areas researched besides the RFP boards, all with 20,000 to 1.5 million workers: the places hardest hit by layoffs
+ * per worker (this many), every place with at least DATA_CENTER_MIN data centers on record, and every place with unemployment at or
+ * above HIGH_UNEMPLOYMENT. */
+const LOCAL_BY_NEED = 80
+const DATA_CENTER_MIN = 5
+const HIGH_UNEMPLOYMENT = 0.055
 /** Boards the owner asked for by name. */
 const LOCAL_EXTRA = new Set(['KY-247'])
 const MAX_CONTINUATIONS = 4
@@ -93,20 +98,35 @@ async function areasDue(now: Date): Promise<{ due: Area[]; total: number }> {
   })
   const layoffs = new Map(layoffRows.map((r) => [r.workforceBoardId, r._sum.employees ?? 0]))
   // Workers per board, to pick the hardest-hit small and mid-size places (3,200 narrow county rows).
-  const labor = await prisma.countyLabor.findMany({ select: { state: true, name: true, laborForce: true } })
-  const lfByState = new Map<string, { key: string; lf: number }[]>()
-  for (const c of labor) lfByState.set(c.state, [...(lfByState.get(c.state) ?? []), { key: countyKey(c.name).replace(/\s+/g, ''), lf: c.laborForce ?? 0 }])
-  const boardLf = (b: Board) => {
-    const keys = boardCountyKeys(b)
-    return keys === 'all' ? 0 : (lfByState.get(b.state) ?? []).filter((c) => keys.includes(c.key)).reduce((s, c) => s + c.lf, 0)
+  // Workers, unemployment and data centers per board (3,200 narrow county rows from each table).
+  const [labor, geo] = await Promise.all([
+    prisma.countyLabor.findMany({ select: { state: true, name: true, laborForce: true, unemployed: true } }),
+    prisma.geoArea.findMany({ where: { level: 'COUNTY', dataCenterCount: { gt: 0 } }, select: { state: true, name: true, dataCenterCount: true } }),
+  ])
+  const byStateCounty = new Map<string, { key: string; lf: number; un: number; dc: number }[]>()
+  const row = (state: string, name: string) => {
+    const key = countyKey(name).replace(/\s+/g, '')
+    const list = byStateCounty.get(state) ?? []
+    byStateCounty.set(state, list)
+    let r = list.find((x) => x.key === key)
+    if (!r) { r = { key, lf: 0, un: 0, dc: 0 }; list.push(r) }
+    return r
   }
-  const byNeed = new Set(boards
+  for (const c of labor) { const r = row(c.state, c.name); r.lf += c.laborForce ?? 0; r.un += c.unemployed ?? 0 }
+  for (const g of geo) row(g.state, g.name).dc += g.dataCenterCount
+  const local = boards
     .filter((b) => !b.statewide && !bidBoards.has(b.id))
-    .map((b) => ({ b, lf: boardLf(b) }))
-    .filter(({ b, lf }) => lf >= 20_000 && lf <= 1_500_000 && (layoffs.get(b.id) ?? 0) > 0)
-    .sort((x, y) => (layoffs.get(y.b.id) ?? 0) / y.lf - (layoffs.get(x.b.id) ?? 0) / x.lf)
-    .slice(0, LOCAL_BY_NEED)
-    .map(({ b }) => b.id))
+    .map((b) => {
+      const keys = boardCountyKeys(b)
+      const cs = keys === 'all' ? [] : (byStateCounty.get(b.state) ?? []).filter((c) => keys.includes(c.key))
+      return { b, lf: cs.reduce((s, c) => s + c.lf, 0), un: cs.reduce((s, c) => s + c.un, 0), dc: cs.reduce((s, c) => s + c.dc, 0) }
+    })
+    .filter((x) => x.lf >= 20_000 && x.lf <= 1_500_000)
+  const byNeed = new Set([
+    ...local.filter((x) => (layoffs.get(x.b.id) ?? 0) > 0).sort((x, y) => (layoffs.get(y.b.id) ?? 0) / y.lf - (layoffs.get(x.b.id) ?? 0) / x.lf).slice(0, LOCAL_BY_NEED),
+    ...local.filter((x) => x.dc >= DATA_CENTER_MIN),
+    ...local.filter((x) => x.un / x.lf >= HIGH_UNEMPLOYMENT),
+  ].map((x) => x.b.id))
   const areas: Area[] = []
   const byState = new Map<string, Board[]>()
   for (const b of boards) byState.set(b.state, [...(byState.get(b.state) ?? []), b])
@@ -429,7 +449,8 @@ export async function runInitiativeResearch(opts: { maxAreas?: number; deadlineM
   if (!pipe || !identified || !dormant) throw new Error(`CRM pipeline ${PIPELINE_KEY} is missing: apply prisma/manual/2026-12-03-workforce-initiatives.sql`)
   const pipeline: Pipeline = { id: pipe.id, identified, dormant }
   const dayStart = new Date(now); dayStart.setUTCHours(0, 0, 0, 0)
-  const spent = await prisma.workforceInitiativeScan.aggregate({ where: { scannedAt: { gte: dayStart } }, _sum: { costUsd: true } })
+  // The cap counts this research version's spend only: the first, costlier version's spend on the same day does not hold it back.
+  const spent = await prisma.workforceInitiativeScan.aggregate({ where: { scannedAt: { gte: dayStart }, version: { gte: RESEARCH_VERSION } }, _sum: { costUsd: true } })
   const res: InitiativesRunResult = { areas: 0, found: 0, signals: 0, unsourcedDropped: 0, opportunitiesCreated: 0, peopleCreated: 0, combined: 0, retired: 0, costUsd: 0, spentToday: spent._sum.costUsd ?? 0, remaining: 0, totalAreas: 0, stoppedFor: null, errors: [] }
 
   const { due, total } = await areasDue(now)
@@ -473,7 +494,8 @@ export async function runInitiativeResearch(opts: { maxAreas?: number; deadlineM
           })
         } else {
           // Count the spend even when the area failed, so the daily cap holds.
-          await prisma.workforceInitiativeScan.upsert({ where: { scopeKey: `failed:${a.key}:${Date.now()}` }, create: { scopeKey: `failed:${a.key}:${Date.now()}`, scannedAt: new Date(), costUsd: r.costUsd, error: r.error, version: 0 }, update: {} })
+          const failedKey = `failed:${a.key}:${Date.now()}`
+          await prisma.workforceInitiativeScan.upsert({ where: { scopeKey: failedKey }, create: { scopeKey: failedKey, scannedAt: new Date(), costUsd: r.costUsd, error: r.error, version: RESEARCH_VERSION }, update: {} })
         }
       } catch (e) {
         res.errors.push(`${a.key}: ${e instanceof Error ? e.message.slice(0, 200) : 'failed'}`)
