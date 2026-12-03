@@ -5,6 +5,7 @@ import { stateBrand, statePhrase } from '@/lib/branding/state-colors'
 import { emptyStateOrNotFound } from '@/lib/seo/empty-state'
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { permanentRedirect } from 'next/navigation'
 import { IndustryLayoffLinks } from '@/components/layoffs/IndustryLayoffLinks'
 import { FeedLine } from '@/components/seo/FeedLine'
 import { PublicSiteHeader, PublicSiteFooter } from '@/components/marketing/PublicSiteChrome'
@@ -61,6 +62,9 @@ const H2 = 'text-2xl font-bold tracking-tight text-navy'
 
 export default async function StateLayoffsPage({ params }: { params: Promise<{ state: string }> }) {
   const { state } = await params
+  // A slug that is not a state is almost always an employer typed or linked without /company/ (/layoffs/cox-automotive).
+  // The company page resolves it (alias, known employer, or the hub), so this never 404s and reads nothing here.
+  if (!stateFromSlug(state)) permanentRedirect(`/layoffs/company/${encodeURIComponent(state)}`)
   const d = await load(state)
   if (!d) emptyStateOrNotFound(state, '/layoffs')
 
