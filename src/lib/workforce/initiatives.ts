@@ -23,19 +23,27 @@ import {
 // fileRfpContact (their own address only, the initiative on their notes, searchable as Found in: Workforce initiatives), and an
 // opportunity in the "Workforce opportunities" pipeline ranked by scoreInitiative.
 //
-// Cost: about $1 an area (Opus 5.5, up to 12 searches), ~611 areas, so ~$600 for the first pass, capped at INITIATIVES_DAILY_USD
-// (default $100) a day, so about 6 days, then each area again after 90 days. Data: per area a few narrow rows (its counties, its layoffs, the state's
-// initiative names, CRM lookups), well under 5 MB a day.
+// Cost (owner, 2026-12-03: "make it more efficient still"): the first version ran Opus with 12 searches over every area, $0.81 an
+// area measured. Now: Haiku 5.5 (a fortieth of Opus's token price) with at most 5 searches, so ~$0.05-0.10 an area, most of it the
+// $0.01 a search. And fewer areas: each state once (51), plus the board areas where research pays off: boards that issue RFPs, the
+// small and mid-size places hit hardest by layoffs, and the boards the owner named (LOCAL_EXTRA). Statewide boards are covered by
+// their state. About 230 areas, ~$15-20 for the whole first pass, capped at INITIATIVES_DAILY_USD (default $10) a day; each area
+// again after 90 days (~$0.20 a day). Every source link must come from the search results, or the item is dropped (no invented
+// pages). Data: per area a few narrow rows (its counties, its layoffs, the state's initiative names, CRM lookups), under 5 MB a day.
 
-export const INITIATIVES_MODEL = 'claude-opus-5-5'
-const FALLBACK_MODEL = 'claude-opus-4-8'
-const MAX_SEARCHES = 12
+export const INITIATIVES_MODEL = 'claude-haiku-5-5'
+const MAX_SEARCHES = 5
+/** Local board areas researched besides the RFP boards: the hardest-hit small and mid-size places, this many. */
+const LOCAL_BY_NEED = 40
+/** Boards the owner asked for by name. */
+const LOCAL_EXTRA = new Set(['KY-247'])
 const MAX_CONTINUATIONS = 4
 const RESCAN_DAYS = 90
-export const DAILY_BUDGET_USD = Number(process.env.INITIATIVES_DAILY_USD) || 100
+export const DAILY_BUDGET_USD = Number(process.env.INITIATIVES_DAILY_USD) || 10
 const PIPELINE_KEY = 'workforce_opportunities'
 export const DETAIL_BASE = 'https://launchyournextchapter.com/support/admin/crm/workforce-opportunities'
-const PRICE = { input: 4e-6, output: 20e-6, cacheRead: 0.2e-6, cacheWrite: 5e-6, search: 0.01 }
+// Haiku 5.5: $0.10 / $0.50 per million tokens for prompts up to 100K tokens, $0.50 / $2.50 beyond; web search $10 per 1,000.
+const PRICE = { input: 0.1e-6, output: 0.5e-6, longInput: 0.5e-6, longOutput: 2.5e-6, search: 0.01 }
 
 const PRODUCT = `NextChapter helps laid-off and at-risk white-collar professionals land their next role: a candidate platform (a job search plan, coaching, a daily job email, résumé and story tools, a network of coaches and recruiters) and programs sold to workforce boards, cities, states, economic-development groups, colleges, employers and funders. It is strongest where professional, office and tech workers are being displaced (layoffs, AI, federal cuts).`
 
@@ -58,8 +66,8 @@ For each initiative find:
 - pitch: why NextChapter fits this initiative now, using the area facts given (layoffs, unemployment, data centers) and what you found. why: 2-3 short bullets with numbers; opening: one sentence to open an email to the lead driver; ask: the specific ask (a pilot, a seat in the program, a partnership). Plain and specific, no hype, no promises about how NextChapter hires or treats people, and do not state NextChapter's mission.
 
 Rules:
-- Use web search. Prefer official pages (city, governor, agency, employer, board, foundation) and news from the last 24 months.
-- Never invent an initiative, a number, a date or a person. Every initiative and signal needs a URL you actually saw in search results.
+- You have at most 5 web searches, so plan them: first the area's initiatives (one broad search naming the area), then who runs the two or three most actionable ones, then data centers and AI worry if searches remain. Prefer official pages (city, governor, agency, employer, board, foundation) and news from the last 24 months.
+- Never invent an initiative, a number, a date or a person. Every initiative and signal needs a URL that appeared in your search results, copied exactly; anything else is discarded.
 - One entry per program: combine rounds, award announcements and expansions of the same program into one entry (the latest), and if a program in the "already known" list is the same program, use exactly its name.
 - At most 10 initiatives, the most actionable first; at most 6 signals. If none, return empty lists.
 
@@ -74,7 +82,7 @@ type Area =
 
 interface Facts { laborForce: number | null; unemployment: string | null; layoffs12mo: number; topLayoffs: string[]; dataCenters: number; communityName: string }
 
-/** Every board area and state that is due: never researched, researched before version 2, or more than 90 days ago. */
+/** The areas worth researching that are due: never researched, researched before version 2, or more than 90 days ago. */
 async function areasDue(now: Date): Promise<{ due: Area[]; total: number }> {
   const boards = await prisma.workforceBoard.findMany({ select: { id: true, name: true, state: true, counties: true, placeCounties: true, statewide: true } })
   const bidBoards = new Set((await prisma.boardBid.findMany({ distinct: ['boardId'], select: { boardId: true }, take: 2000 })).map((b) => b.boardId))
@@ -84,18 +92,37 @@ async function areasDue(now: Date): Promise<{ due: Area[]; total: number }> {
     _sum: { employees: true },
   })
   const layoffs = new Map(layoffRows.map((r) => [r.workforceBoardId, r._sum.employees ?? 0]))
+  // Workers per board, to pick the hardest-hit small and mid-size places (3,200 narrow county rows).
+  const labor = await prisma.countyLabor.findMany({ select: { state: true, name: true, laborForce: true } })
+  const lfByState = new Map<string, { key: string; lf: number }[]>()
+  for (const c of labor) lfByState.set(c.state, [...(lfByState.get(c.state) ?? []), { key: countyKey(c.name).replace(/\s+/g, ''), lf: c.laborForce ?? 0 }])
+  const boardLf = (b: Board) => {
+    const keys = boardCountyKeys(b)
+    return keys === 'all' ? 0 : (lfByState.get(b.state) ?? []).filter((c) => keys.includes(c.key)).reduce((s, c) => s + c.lf, 0)
+  }
+  const byNeed = new Set(boards
+    .filter((b) => !b.statewide && !bidBoards.has(b.id))
+    .map((b) => ({ b, lf: boardLf(b) }))
+    .filter(({ b, lf }) => lf >= 20_000 && lf <= 1_500_000 && (layoffs.get(b.id) ?? 0) > 0)
+    .sort((x, y) => (layoffs.get(y.b.id) ?? 0) / y.lf - (layoffs.get(x.b.id) ?? 0) / x.lf)
+    .slice(0, LOCAL_BY_NEED)
+    .map(({ b }) => b.id))
   const areas: Area[] = []
   const byState = new Map<string, Board[]>()
   for (const b of boards) byState.set(b.state, [...(byState.get(b.state) ?? []), b])
   for (const [state, bs] of byState) {
     areas.push({ kind: 'state', key: `state:${state}`, state, boardIds: bs.map((b) => b.id), layoffs: bs.reduce((s, b) => s + (layoffs.get(b.id) ?? 0), 0), rank: 1 })
-    for (const b of bs) areas.push({ kind: 'board', key: `board:${b.id}`, state, boardIds: [b.id], layoffs: layoffs.get(b.id) ?? 0, rank: bidBoards.has(b.id) ? 0 : 2, board: b })
+    for (const b of bs) {
+      // A statewide board's area is its state's research; other boards only where research pays off.
+      if (b.statewide || !(bidBoards.has(b.id) || byNeed.has(b.id) || LOCAL_EXTRA.has(b.id))) continue
+      areas.push({ kind: 'board', key: `board:${b.id}`, state, boardIds: [b.id], layoffs: layoffs.get(b.id) ?? 0, rank: LOCAL_EXTRA.has(b.id) ? -1 : bidBoards.has(b.id) ? 0 : 2, board: b })
+    }
   }
   const scans = new Map((await prisma.workforceInitiativeScan.findMany({ select: { scopeKey: true, scannedAt: true, version: true } })).map((s) => [s.scopeKey, s]))
   const cutoff = now.getTime() - RESCAN_DAYS * 86_400_000
   const due = areas
     .filter((a) => { const s = scans.get(a.key); return !s || s.version < RESEARCH_VERSION || s.scannedAt.getTime() < cutoff })
-    // Boards that issue RFPs, then states, then every other board; the most layoffs first within each.
+    // Boards the owner named, boards that issue RFPs, states, then the hardest-hit places; the most layoffs first within each.
     .sort((a, b) => a.rank - b.rank || b.layoffs - a.layoffs)
   return { due, total: areas.length }
 }
@@ -143,39 +170,48 @@ function promptFor(a: Area, f: Facts, known: string[]): string {
   return `${where}\n\nArea facts from NextChapter's data (use them in the pitch): ${facts}\n\nAlready known in ${stateName} (reuse the exact name if you find the same program): ${known.length ? known.join('; ') : 'none yet'}.`
 }
 
-function costOf(u: Anthropic.Beta.BetaUsage): number {
+function costOf(u: Anthropic.Usage): number {
   const searches = u.server_tool_use?.web_search_requests ?? 0
-  return u.input_tokens * PRICE.input + u.output_tokens * PRICE.output + (u.cache_read_input_tokens ?? 0) * PRICE.cacheRead + (u.cache_creation_input_tokens ?? 0) * PRICE.cacheWrite + searches * PRICE.search
+  const input = u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0)
+  const long = input > 100_000
+  return input * (long ? PRICE.longInput : PRICE.input) + u.output_tokens * (long ? PRICE.longOutput : PRICE.output) + searches * PRICE.search
 }
 
-async function research(a: Area, prompt: string): Promise<{ initiatives: Initiative[]; signals: AreaSignal[]; costUsd: number; error: string | null }> {
+const urlKey = (u: string) => u.replace(/^https?:\/\/(www\.)?/i, '').replace(/[?#].*$/, '').replace(/\/+$/, '').toLowerCase()
+
+async function research(a: Area, prompt: string): Promise<{ initiatives: Initiative[]; signals: AreaSignal[]; costUsd: number; error: string | null; dropped: number }> {
   const client = getAnthropicClient()
-  const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: 'user', content: prompt }]
+  const messages: Anthropic.MessageParam[] = [{ role: 'user', content: prompt }]
+  const seen = new Set<string>()
   let cost = 0
   let text = ''
   let stop: string | null = null
   for (let i = 0; i <= MAX_CONTINUATIONS; i++) {
-    const res = await client.beta.messages.stream({
+    const res = await client.messages.stream({
       model: INITIATIVES_MODEL,
-      max_tokens: 32000,
-      betas: ['server-side-fallback-2026-06-01'],
-      fallbacks: [{ model: FALLBACK_MODEL }],
-      output_config: { effort: 'medium' },
+      max_tokens: 16000,
       system: SYSTEM,
-      tools: [{ type: 'web_search_20260209', name: 'web_search', max_uses: MAX_SEARCHES }],
+      tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: MAX_SEARCHES, user_location: { type: 'approximate', country: 'US' } }],
       messages,
     }).finalMessage()
     cost += costOf(res.usage)
+    for (const b of res.content) {
+      if (b.type === 'web_search_tool_result' && Array.isArray(b.content)) for (const r of b.content) seen.add(urlKey(r.url))
+    }
     text = res.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')
     stop = res.stop_reason
-    if (stop === 'refusal') return { initiatives: [], signals: [], costUsd: cost, error: `refused (${res.stop_details?.category ?? 'no category'})` }
+    if (stop === 'refusal') return { initiatives: [], signals: [], costUsd: cost, error: 'refused', dropped: 0 }
     if (stop === 'pause_turn') { messages.push({ role: 'assistant', content: res.content }); continue }
     break
   }
   const parsed = parseResearch(text, a.state)
+  // Only what the searches actually returned: an initiative or signal whose link was not in the results is dropped.
+  const initiatives = parsed.initiatives.filter((i) => seen.has(urlKey(i.sourceUrl)))
+  const signals = parsed.signals.filter((s) => seen.has(urlKey(s.url)))
+  const dropped = parsed.initiatives.length - initiatives.length + parsed.signals.length - signals.length
   const empty = /"initiatives"\s*:\s*\[\s*\]/.test(text)
   const error = stop === 'max_tokens' ? 'ran out of room; kept what parsed' : parsed.initiatives.length || empty ? null : `no usable reply: "${text.trim().slice(0, 160)}"`
-  return { ...parsed, costUsd: cost, error }
+  return { initiatives, signals, costUsd: cost, error, dropped }
 }
 
 // ── CRM ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -379,7 +415,7 @@ async function combineDuplicates(states: string[], pipeline: Pipeline): Promise<
 // ── The run ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export interface InitiativesRunResult {
-  areas: number; found: number; signals: number; opportunitiesCreated: number; peopleCreated: number; combined: number; retired: number
+  areas: number; found: number; signals: number; unsourcedDropped: number; opportunitiesCreated: number; peopleCreated: number; combined: number; retired: number
   costUsd: number; spentToday: number; remaining: number; totalAreas: number; stoppedFor: 'done' | 'budget' | 'time' | null; errors: string[]
 }
 
@@ -394,7 +430,7 @@ export async function runInitiativeResearch(opts: { maxAreas?: number; deadlineM
   const pipeline: Pipeline = { id: pipe.id, identified, dormant }
   const dayStart = new Date(now); dayStart.setUTCHours(0, 0, 0, 0)
   const spent = await prisma.workforceInitiativeScan.aggregate({ where: { scannedAt: { gte: dayStart } }, _sum: { costUsd: true } })
-  const res: InitiativesRunResult = { areas: 0, found: 0, signals: 0, opportunitiesCreated: 0, peopleCreated: 0, combined: 0, retired: 0, costUsd: 0, spentToday: spent._sum.costUsd ?? 0, remaining: 0, totalAreas: 0, stoppedFor: null, errors: [] }
+  const res: InitiativesRunResult = { areas: 0, found: 0, signals: 0, unsourcedDropped: 0, opportunitiesCreated: 0, peopleCreated: 0, combined: 0, retired: 0, costUsd: 0, spentToday: spent._sum.costUsd ?? 0, remaining: 0, totalAreas: 0, stoppedFor: null, errors: [] }
 
   const { due, total } = await areasDue(now)
   res.totalAreas = total
@@ -413,6 +449,7 @@ export async function runInitiativeResearch(opts: { maxAreas?: number; deadlineM
         res.costUsd += r.costUsd
         res.spentToday += r.costUsd
         if (r.error) res.errors.push(`${a.key}: ${r.error}`)
+        res.unsourcedDropped += r.dropped
         const rows = await store(a, r.initiatives, f, r.signals, now)
         for (const row of rows) {
           const fr = await fileToCrm(row, pipeline).catch((e: unknown) => { res.errors.push(`${row.name}: ${e instanceof Error ? e.message.slice(0, 120) : 'CRM filing failed'}`); return null })

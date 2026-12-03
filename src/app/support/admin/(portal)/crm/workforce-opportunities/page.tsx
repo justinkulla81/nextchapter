@@ -104,7 +104,7 @@ export default async function WorkforceOpportunitiesPage({ searchParams }: { sea
         <p className="rounded-lg border border-dashed border-border p-6 text-sm">We could not load the initiatives. Reload the page in a minute.</p>
       ) : rows.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border p-6 text-sm">
-          Nothing matches yet. The research runs every hour and works through every workforce board&apos;s area and every state;
+          Nothing matches yet. The research runs every hour and works through every state, the boards that issue RFPs and the hardest-hit small and mid-size places;
           try <Link href={href({ f: 'all', size: 'all', state: '' })} className="underline">everything</Link>.
         </p>
       ) : (
@@ -130,7 +130,7 @@ export default async function WorkforceOpportunitiesPage({ searchParams }: { sea
                     <td className="py-2 pr-3 text-right font-semibold tabular-nums">{Math.round(r.score)}</td>
                     <td className="max-w-sm py-2 pr-3">
                       <Link href={`/support/admin/crm/workforce-opportunities/${r.id}`} className="font-medium text-primary underline underline-offset-4">{r.name}</Link>
-                      <span className="block text-xs text-muted-foreground">{r.sponsor}{r.version < 2 ? ' · older research, being redone' : ''}</span>
+                      <span className="block text-xs text-muted-foreground">{r.sponsor}{r.version < 2 ? ' · older research' : ''}</span>
                     </td>
                     <td className="py-2 pr-3">{r.level === 'STATE' ? `${STATE_NAMES[r.state] ?? r.state} (statewide)` : `${r.communityName ?? '—'}, ${r.state}`}</td>
                     <td className="py-2 pr-3">
