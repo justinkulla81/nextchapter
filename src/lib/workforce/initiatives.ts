@@ -28,7 +28,7 @@ import {
 // $0.01 a search. And fewer areas: each state once (51), plus the board areas where research pays off: boards that issue RFPs, the
 // small and mid-size places hit hardest by layoffs, with data centers or with high unemployment, and boards the owner named (LOCAL_EXTRA). Statewide boards are covered by
 // their state. Owner, same day: also places with data centers and high unemployment, and twice as many hardest-hit places.
-// About 300 areas, ~$20-30 for the whole first pass, capped at INITIATIVES_DAILY_USD (default $10) a day; each area
+// About 400 areas (with NEXT_BEST), ~$40 for the whole first pass, capped at INITIATIVES_DAILY_USD (default $10) a day; each area
 // again after 90 days (~$0.20 a day). Every source link must come from the search results, or the item is dropped (no invented
 // pages). Data: per area a few narrow rows (its counties, its layoffs, the state's initiative names, CRM lookups), under 5 MB a day.
 
@@ -40,6 +40,9 @@ const MAX_SEARCHES = 5
 const LOCAL_BY_NEED = 80
 const DATA_CENTER_MIN = 5
 const HIGH_UNEMPLOYMENT = 0.055
+/** Owner, 2026-12-03 ("if it's only .1 per area, can we research the next best 100 areas"): after those, the next places by need,
+ * ranked on layoffs per worker, unemployment and data centers together. About $10 more for the first pass. */
+const NEXT_BEST = 100
 /** Boards the owner asked for by name. */
 const LOCAL_EXTRA = new Set(['KY-247'])
 const MAX_CONTINUATIONS = 4
@@ -127,6 +130,13 @@ async function areasDue(now: Date): Promise<{ due: Area[]; total: number }> {
     ...local.filter((x) => x.dc >= DATA_CENTER_MIN),
     ...local.filter((x) => x.un / x.lf >= HIGH_UNEMPLOYMENT),
   ].map((x) => x.b.id))
+  // The next best: of the rest, the highest average of their rank on layoffs per worker and on unemployment, data centers as a plus.
+  const rest = local.filter((x) => !byNeed.has(x.b.id))
+  const pct = (vals: number[], v: number) => (vals.length ? vals.filter((u) => u < v).length / vals.length : 0)
+  const layoffRate = (x: (typeof rest)[number]) => (layoffs.get(x.b.id) ?? 0) / x.lf
+  const lrs = rest.map(layoffRate), urs = rest.map((x) => x.un / x.lf)
+  const need = (x: (typeof rest)[number]) => (pct(lrs, layoffRate(x)) + pct(urs, x.un / x.lf)) / 2 + (x.dc > 0 ? 0.15 : 0)
+  for (const x of rest.sort((a, b) => need(b) - need(a)).slice(0, NEXT_BEST)) byNeed.add(x.b.id)
   const areas: Area[] = []
   const byState = new Map<string, Board[]>()
   for (const b of boards) byState.set(b.state, [...(byState.get(b.state) ?? []), b])
