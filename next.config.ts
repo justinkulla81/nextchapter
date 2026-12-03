@@ -193,6 +193,9 @@ const nextConfig: NextConfig = {
         ['/tickets', '/conferences'],
         ['/register-now', '/conferences'],
         ['/data/layoffs', '/data'],
+        // The layoff download lives under /data; /layoffs.csv and /layoffs.json are the addresses people guess (404 alert, Nov 2026).
+        ['/layoffs.csv', '/data/layoffs.csv'],
+        ['/layoffs.json', '/data/layoffs.json'],
       ].map(([source, destination]) => ({ source, destination, permanent: true })),
       // Other names for layoffs. People type and link these (job cuts, downsizing, a reduction in force or RIF, mass
       // firings, WARN notices); each lands on the layoff tracker, and a deeper address keeps its place
