@@ -208,6 +208,10 @@
     {
       "path": "/api/cron/rfp-contacts-backfill",
       "schedule": "17 * * * *"
+    },
+    {
+      "path": "/api/cron/workforce-initiatives",
+      "schedule": "41 * * * *"
     }
   ]
 }
