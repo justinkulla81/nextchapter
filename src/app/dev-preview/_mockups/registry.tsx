@@ -38,6 +38,7 @@ import { StrategyNegotiationLive, StrategyNegotiationEmptyLive } from './strateg
 import { SearchStrategyApplicationMatch, ApplicationMatchFew } from './application-match'
 import { NotFoundCandidate, NotFoundAdmin } from './not-found'
 import { AdminSkillsMatch } from './admin-skills-match'
+import { CrmToday } from './crm-today'
 import { CheckInUnlock } from './checkin-unlock'
 import { CollegeNewGrad } from './college-newgrad'
 import { CollegeJourney } from './college-journey'
@@ -278,6 +279,7 @@ export const MOCKUPS: Mockup[] = [
   { path: 'college/new-grad', place: 'College portal', title: 'College: first five years and career paths (W&J sample)', replaces: 'new: candidate Home and Learn for recent grads', Component: CollegeNewGrad },
   { path: 'college/checkin-unlock', place: 'College portal', title: 'College check-in: what the answer unlocked (W&J sample)', replaces: 'new: /i/[slug]/checkin/[id] step three', Component: CheckInUnlock },
   { path: 'admin/skills-match', place: 'Admin', title: 'Admin: skills match and gaps in applications (sample data)', replaces: 'new: support/admin/jobs/skills-match', Component: AdminSkillsMatch },
+  { path: 'admin/crm-today', place: 'Admin', title: 'Admin: CRM Today list (sample data)', replaces: 'support/admin/crm/home Needs you today, crm/todos, crm/queue, crm/queue/people', Component: CrmToday },
   { path: 'home/strategy/negotiation', place: 'Home', title: 'Search strategy step 5: interviews, offers and pay (the built form, sample answers)', replaces: 'the step 5 form with nine benefits questions; they moved to Know your worth', Component: StrategyNegotiationLive },
   { path: 'home/strategy/negotiation-empty', place: 'Home', title: 'Search strategy step 5, nothing answered yet (the built form)', replaces: 'the same form, empty', Component: StrategyNegotiationEmptyLive },
   { path: 'home/strategy', place: 'Home', title: 'Search strategy, simplified', replaces: '/dashboard/search-strategy (about twelve blocks down to three)', Component: SearchStrategySimple },

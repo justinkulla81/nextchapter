@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { CrmTodayList } from '@/components/admin/CrmTodayList'
+import { loadToday } from '@/lib/crm/today-load'
 import type { CrmPriorityTier } from '@prisma/client'
 import { LEAD_SOURCE_LABELS } from '@/lib/candidates/lead-source'
 import { requireAdmin } from '@/lib/admin/auth'
@@ -218,16 +220,8 @@ export default async function CrmHomePage({
   const chartStart = new Date(Math.max(CRM_ACTIVITY_CUTOFF.getTime(), now.getTime() - (CHART_DAYS + 1) * DAY))
   const weekAgo = new Date(now.getTime() - WEEK_DAYS * DAY)
 
-  const endOfToday = new Date(now)
-  endOfToday.setHours(23, 59, 59, 999)
-  // What is waiting on you right now: the same simple definitions the nav badges use.
-  const [todosDue, peopleFollowUps, companyFollowUps] = await Promise.all([
-    prisma.crmTask.count({ where: { status: 'OPEN', dueAt: { lte: endOfToday } } }),
-    prisma.crmPerson.count({ where: { nextFollowUpAt: { lt: now }, deletedAt: null } }),
-    prisma.crmOpportunity.count({ where: { outcome: 'OPEN', OR: [{ committedFollowUpAt: { lt: now } }, { nextStepDueAt: { lt: now } }] } }),
-  ])
-
-  const [stats0, feedRows, inviteRows, signupData, possibleSignups, mailingPrompts] = await Promise.all([
+  const [today, stats0, feedRows, inviteRows, signupData, mailingPrompts] = await Promise.all([
+    loadToday(now),
     getHomeStats(chartStart, weekAgo),
       prisma.crmActivity.findMany({
         where: {
@@ -271,17 +265,12 @@ export default async function CrmHomePage({
             })
           : [],
       })),
-      // New sign-ups that look like someone you invited, not yet confirmed.
-      prisma.candidateIdentityMatch.findMany({
-        where: { source: 'CRM_INVITE', status: 'PENDING' },
-        select: { sourceRecordId: true, matchedName: true },
-      }),
       // The newest few "Add to a mailing list?" cards; the full queue has the rest.
       loadPromptCards(5).catch(() => null),
     ])
   const {
     daily, addedWeek, approvedWeek, updatedWeek, tiers, tiersNeverContacted, weekTotals, response,
-    needsReviewCount, invitedTotal, invitedJoined, realCandidates, candidatesBySource, invitesDaily,
+    invitedTotal, invitedJoined, realCandidates, candidatesBySource, invitesDaily,
   } = stats0
   const signupRows = signupData.rows
 
@@ -432,7 +421,7 @@ export default async function CrmHomePage({
         <div>
           <h1 className="text-2xl font-semibold">CRM</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Outreach at a glance — what went out, what came back, and where things stand.
+            What needs you today, then what went out and came back.
           </p>
         </div>
         <CrmSyncButton />
@@ -440,44 +429,9 @@ export default async function CrmHomePage({
 
       <CrmSyncHealthAlert />
 
+      {/* The Today list replaces the three "Needs you today" count cards and the review and sign-up banners (now its Check line). */}
       <section className="space-y-3">
-        <GroupHeading tone="action">Needs you today</GroupHeading>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <NeedCard href="/support/admin/crm/todos" count={todosDue} label="To-dos due" none="Nothing due today" />
-          <NeedCard href="/support/admin/crm/queue/people" count={peopleFollowUps} label="People to follow up with" none="No one overdue" />
-          <NeedCard href="/support/admin/crm/queue" count={companyFollowUps} label="Companies to follow up with" none="No company overdue" />
-        </div>
-        {possibleSignups.length > 0 && (
-          <Link
-            href="/support/admin/crm/needs-completion"
-            className="flex items-center gap-2 rounded-lg border border-emerald-400/50 bg-emerald-50 px-3 py-2 text-sm hover:border-emerald-500 dark:bg-emerald-950/40"
-          >
-            <span className="rounded-full bg-emerald-200 px-1.5 py-0.5 text-xs font-semibold text-emerald-900 dark:bg-emerald-900 dark:text-emerald-200">
-              {possibleSignups.length}
-            </span>
-            <span>
-              {possibleSignups.length === 1
-                ? `${possibleSignups[0].matchedName ?? 'Someone you invited'} may have signed up — review on the Review List`
-                : 'new sign-ups may be people already in your CRM — review on the Review List'}
-            </span>
-          </Link>
-        )}
-
-        {needsReviewCount > 0 && (
-          <Link
-            href="/support/admin/crm/needs-review"
-            className="flex items-center gap-2 rounded-lg border border-orange/40 bg-orange/5 px-3 py-2 text-sm hover:border-orange"
-          >
-            <span className="rounded-full bg-orange/20 px-1.5 py-0.5 text-xs font-semibold text-orange">
-              {needsReviewCount}
-            </span>
-            <span>
-              outbound {needsReviewCount === 1 ? 'email doesn\u2019t' : 'emails don\u2019t'} mention NextChapter and
-              {needsReviewCount === 1 ? ' needs' : ' need'} review before counting as outreach
-            </span>
-            <span className="ml-auto font-medium text-orange">Review →</span>
-          </Link>
-        )}
+        <CrmTodayList items={today.items} checks={today.checks} now={now} />
 
         {mailingPrompts && mailingPrompts.cards.length > 0 && (
           <section className="space-y-2">
@@ -658,20 +612,5 @@ export default async function CrmHomePage({
       </section>
 
     </div>
-  )
-}
-
-/** One thing that is waiting on you, with how many, linking to where you deal with it. Warm when there is something to do. */
-function NeedCard({ href, count, label, none }: { href: string; count: number; label: string; none: string }) {
-  const waiting = count > 0
-  return (
-    <Link
-      href={href}
-      className={`rounded-lg border p-3 hover:border-brand ${waiting ? 'border-orange/50 bg-orange/10' : 'border-border bg-card'}`}
-    >
-      <p className="text-2xl font-semibold tabular-nums">{count}</p>
-      <p className="text-sm font-medium">{label}</p>
-      <p className="mt-0.5 text-xs text-muted-foreground">{waiting ? 'Open the list →' : none}</p>
-    </Link>
   )
 }
