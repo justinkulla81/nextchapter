@@ -60,3 +60,19 @@ export function CrmOrganizationsViewTracker(props: { q: string; type: string; re
   }, [q, type, rel, goal, deal, ldHead, chro, layoffs, results])
   return null
 }
+
+/** The ranked workforce opportunities list, per filter set. */
+export function WorkforceOpportunitiesViewTracker({ state, filter, size, results }: { state: string; filter: string; size: string; results: number }) {
+  useEffect(() => {
+    posthog.capture('workforce_opportunities_viewed', { state: state || null, filter, size, results })
+  }, [state, filter, size, results])
+  return null
+}
+
+/** One workforce initiative's page opened: which ranks get looked at. */
+export function WorkforceOpportunityOpenedTracker({ initiativeId, state, score, moneyKind }: { initiativeId: string; state: string; score: number; moneyKind: string | null }) {
+  useEffect(() => {
+    posthog.capture('workforce_opportunity_opened', { initiativeId, state, score, moneyKind })
+  }, [initiativeId, state, score, moneyKind])
+  return null
+}

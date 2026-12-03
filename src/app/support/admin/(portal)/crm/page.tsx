@@ -1,3 +1,4 @@
+import { CrmEmailSourceFlag } from '@/components/admin/CrmEmailRiskFlag'
 import Link from 'next/link'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
@@ -144,6 +145,8 @@ export default async function CrmPeoplePage({
   // "photo=none" lists people still missing a profile picture.
   const photo = sp.photo === 'none' || sp.photo === 'has' ? sp.photo : ''
   const method = sp.method === 'AUTOMATED' || sp.method === 'MANUAL' ? sp.method : ''
+  // "from=rfp": people found in an RFP, grant or bid (or a workforce initiative); "from=initiative": workforce initiatives only.
+  const from = sp.from === 'rfp' || sp.from === 'initiative' ? sp.from : ''
   const page = Math.max(1, parseInt(sp.page ?? '1', 10) || 1)
   // Organization is not sortable: it lives on a to-many affiliation, which
   // Prisma cannot order by. Offering a column that silently did nothing would
@@ -214,6 +217,11 @@ export default async function CrmPeoplePage({
     ...(Number.isFinite(minScore) ? { priorityScore: { gte: minScore } } : {}),
     ...(priority ? { priority: priority as CrmPriorityTier } : {}),
     ...(photo ? { photoUrl: photo === 'none' ? null : { not: null } } : {}),
+    ...(from === 'rfp'
+      ? { OR: [{ emailSource: 'rfp-published' }, { sourceRecords: { some: { rawJson: { path: ['via'], equals: 'rfp-contact' } } } }, { notes: { contains: 'RFP contact (' } }] }
+      : from === 'initiative'
+        ? { OR: [{ sourceRecords: { some: { rawJson: { path: ['source'], equals: 'workforce initiative' } } } }, { notes: { contains: 'RFP contact (workforce initiative)' } }] }
+        : {}),
     ...(listKey
       ? list.startsWith('!')
         ? { NOT: { mailingMemberships: { some: { status: 'ACTIVE', list: { key: listKey } } } } }
@@ -234,7 +242,7 @@ export default async function CrmPeoplePage({
       skip: (page - 1) * perPage,
       take: perPage,
       select: {
-        id: true, fullName: true, email: true, roles: true, goals: true, leadQuality: true, warmth: true, priority: true,
+        id: true, fullName: true, email: true, emailSource: true, roles: true, goals: true, leadQuality: true, warmth: true, priority: true,
         createdAt: true, lastTouchedAt: true, touchCount: true, awaitingReplySince: true, nextMeetingAt: true, passedAt: true, keepInTouchAt: true, priorityScore: true, linkedinUrl: true, photoUrl: true,
         nextFollowUpNote: true, nextFollowUpAt: true, candidateId: true, candidateInvitedAt: true,
         mailingMemberships: { where: { status: 'ACTIVE' }, select: { list: { select: { key: true, name: true } } } },
@@ -276,7 +284,7 @@ export default async function CrmPeoplePage({
 
   const totalPages = Math.max(1, Math.ceil(total / perPage))
   const baseParams = {
-    q, role, quality, warmth, touched, added, waiting, invited, goal, priority, list, report, method, photo,
+    q, role, quality, warmth, touched, added, waiting, invited, goal, priority, list, report, method, photo, from,
     minScore: Number.isFinite(minScore) ? String(minScore) : '',
     per: String(perPage), sort: sort.sort, dir: sort.dir,
   }
@@ -394,6 +402,7 @@ export default async function CrmPeoplePage({
           // both reading "Priority: All" was just ambiguous.
           { key: 'list', label: 'Mailing list', value: list, options: [{ value: '', label: 'Any list' }, ...mailingLists.flatMap((l) => [{ value: l.key, label: `On ${l.name}` }, { value: `!${l.key}`, label: `Not on ${l.name}` }])] },
           { key: 'report', label: 'Monthly report', value: report, options: [{ value: '', label: 'Any monthly report' }, ...reportKeys.flatMap((k) => [{ value: k, label: `Received monthly report · ${editionLabel(k)}` }, { value: `!${k}`, label: `Not received monthly report · ${editionLabel(k)}` }])] },
+          { key: 'from', label: 'Found in', value: from, options: [{ value: '', label: 'Found anywhere' }, { value: 'rfp', label: 'RFPs, grants and bids' }, { value: 'initiative', label: 'Workforce initiatives' }] },
           { key: 'photo', label: 'Photo', value: photo, options: [{ value: '', label: 'Any photo' }, { value: 'none', label: 'No photo yet' }, { value: 'has', label: 'Has a photo' }] },
           { key: 'method', label: 'Report sent', value: method, options: [{ value: '', label: 'By anyone' }, { value: 'AUTOMATED', label: '✉︎ By the system' }, { value: 'MANUAL', label: '✋ By hand' }] },
           { key: 'minScore', label: 'Score', value: Number.isFinite(minScore) ? String(minScore) : '', options: [{ value: '', label: 'Any score' }, { value: '45', label: 'Top — 45+' }, { value: '40', label: 'High — 40+' }, { value: '35', label: 'Above average — 35+' }] },
@@ -403,7 +412,7 @@ export default async function CrmPeoplePage({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
           {total.toLocaleString()} {total === 1 ? 'person' : 'people'}
-          {q || role || quality || warmth || touched || added || waiting || invited || list || report || method || photo ? ' matching these filters' : ''}
+          {q || role || quality || warmth || touched || added || waiting || invited || list || report || method || photo || from ? ' matching these filters' : ''}
         </p>
         {/* Three discrete options -> adjacent buttons, per design-principles.md. */}
         <div className="flex items-center gap-1 text-xs" role="group" aria-label="People per page">
@@ -514,6 +523,7 @@ export default async function CrmPeoplePage({
                       )}
                       <span className="block">
                         <CrmEmailBackfillPrompt personId={p.id} email={p.email} />
+                        <CrmEmailSourceFlag source={p.emailSource} />
                       </span>
                       </div>
                      </div>

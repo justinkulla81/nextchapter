@@ -5,15 +5,16 @@ import { captureServerEvent } from '@/lib/posthog/server'
 
 export const maxDuration = 300
 
-// Hourly (vercel.json): researches local workforce initiatives (mayor's, governor's, employer and white-collar retraining, talent
-// attraction) for up to 6 RFP-issuing board areas or states a run, 3 at a time, and files them in the CRM as ranked "Workforce
-// opportunities" (src/lib/workforce/initiatives.ts). Capped at $15 of Claude spend a day; each area again after 90 days, so once
-// the ~176 areas are done (~5 days) a run usually does nothing. Data: a few narrow rows an area (<1 MB a day).
+// Hourly (vercel.json): researches local workforce initiatives for up to 8 areas a run, 4 at a time: each state, the boards that
+// issue RFPs, the hardest-hit small and mid-size places and boards the owner named (~230 areas), and files them in the CRM as ranked
+// "Workforce opportunities" with who drives each one, its money and a pitch (src/lib/workforce/initiatives.ts). Haiku 5.5 with at
+// most 5 searches: ~$0.05-0.10 an area, capped at INITIATIVES_DAILY_USD (default $10) a day; each area again after 90 days.
+// Data: a few narrow rows an area, under 5 MB a day.
 export const GET = withCronRun('workforce-initiatives', async () => {
-  const result = await runInitiativeResearch({ maxAreas: 6, deadlineMs: 230_000, concurrency: 3 })
+  const result = await runInitiativeResearch({ maxAreas: 8, deadlineMs: 150_000, concurrency: 4 })
   if (result.areas) {
     captureServerEvent('system', 'workforce_initiatives_researched', {
-      areas: result.areas, found: result.found, opportunitiesCreated: result.opportunitiesCreated, peopleCreated: result.peopleCreated,
+      areas: result.areas, found: result.found, opportunitiesCreated: result.opportunitiesCreated, peopleCreated: result.peopleCreated, signals: result.signals, combined: result.combined,
       costUsd: result.costUsd, remaining: result.remaining,
     })
   }

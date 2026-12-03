@@ -66,3 +66,10 @@ describe('RFP contacts: people only, their own mailbox only', () => {
     expect(notesWithRef(once, r)).toBeNull()
   })
 })
+
+describe('RFP contacts: form labels are not people (2026-12-03)', () => {
+  it('drops form text and strips "Attention"', () => {
+    for (const n of ['Proposals To', 'Request For Proposals', 'Registration Form', 'Labor Purchase', 'Doj Oig', 'Information Security And Privacy']) expect(cleanContact({ name: n }), n).toBeNull()
+    expect(cleanContact({ name: 'Attention Amber Columbo' })?.fullName).toBe('Amber Columbo')
+  })
+})

@@ -1,37 +1,67 @@
 import { describe, expect, it } from 'vitest'
-import { initiativeKey, parseInitiatives, scoreInitiative } from '@/lib/workforce/initiatives-core'
+import { initiativeKey, leadContact, parseResearch, sameInitiative, scoreInitiative, type InitiativeContact } from '@/lib/workforce/initiatives-core'
 
-const reply = `Here is what I found:
-[{"kind":"talent attraction","name":"Ascend West Virginia","sponsor":"Ascend WV","level":"STATE","state":"WV","city":null,"audience":"WHITE_COLLAR",
+const reply = `{"initiatives": [
+ {"kind":"talent attraction","name":"Ascend West Virginia","sponsor":"Ascend WV","level":"STATE","state":"WV","city":null,"audience":"WHITE_COLLAR",
   "summary":"Pays remote workers $12,000 to move to West Virginia towns. Targets professionals.","dollars":"$25,000,000","people":500,"status":"ACTIVE",
-  "sourceUrl":"https://ascendwv.com/","sourceDate":"2025-06","contact":{"name":"Jane Roe","title":"Director","email":"info@ascendwv.com","phone":null}},
+  "sourceUrl":"https://ascendwv.com/","sourceDate":"2025-06",
+  "drivers":[{"name":"Jane Roe","title":"Director","org":"Ascend WV","orgKind":"nonprofit","role":"program","email":"info@ascendwv.com","phone":null,"linkedinUrl":"https://www.linkedin.com/company/ascendwv"},
+             {"name":"Sam Poe","title":"Program officer","org":"Benedum Foundation","orgKind":"FUNDER","role":"FUNDER","email":"spoe@benedum.org","phone":null,"linkedinUrl":"https://www.linkedin.com/in/sampoe"}],
+  "funders":[{"name":"Benedum Foundation","kind":"FUNDER","amount":"5000000"}],
+  "money":{"kind":"open application","note":"Partners apply each spring.","deadline":"2099-04-01"},
+  "servesDisplaced":false,"pitch":{"why":["1,200 jobs cut"],"opening":"Saw Ascend's new round.","ask":"A pilot seat"}},
  {"kind":"MAYOR","name":"x","sponsor":"City","sourceUrl":"not a url","summary":"too short"},
- {"kind":"GOVERNOR","name":"Made Up Program","sponsor":"Governor","sourceUrl":"","summary":"No source, so it must be dropped entirely."}]`
+ {"kind":"GOVERNOR","name":"Made Up Program","sponsor":"Governor","sourceUrl":"","summary":"No source, so it must be dropped entirely."}],
+ "signals":[{"kind":"DATA_CENTER","title":"Data center approved","url":"https://news.example.com/dc","date":"2026-01-10"},{"kind":"OTHER","title":"x","url":"https://a.com"}]}`
 
 describe('workforce initiatives', () => {
-  it('reads the reply, keeps only sourced items, and never keeps a shared mailbox', () => {
-    const items = parseInitiatives(reply, 'WV')
-    expect(items).toHaveLength(1)
-    expect(items[0]).toMatchObject({ kind: 'TALENT_ATTRACTION', level: 'STATE', audience: 'WHITE_COLLAR', dollars: 25_000_000, people: 500, status: 'ACTIVE' })
-    expect(items[0].contact).toMatchObject({ fullName: 'Jane Roe', title: 'Director', email: null })
-    expect(items[0].sourceDate?.toISOString().slice(0, 7)).toBe('2025-06')
+  it('reads the reply, keeps only sourced items, never keeps a shared mailbox or a company LinkedIn page', () => {
+    const { initiatives, signals } = parseResearch(reply, 'WV')
+    expect(initiatives).toHaveLength(1)
+    const i = initiatives[0]
+    expect(i).toMatchObject({ kind: 'TALENT_ATTRACTION', level: 'STATE', audience: 'WHITE_COLLAR', dollars: 25_000_000, people: 500, status: 'ACTIVE', moneyKind: 'OPEN_APPLICATION' })
+    expect(i.contacts[0]).toMatchObject({ name: 'Jane Roe', orgKind: 'NONPROFIT', role: 'PROGRAM', email: null, linkedinUrl: null })
+    expect(i.contacts[1]).toMatchObject({ name: 'Sam Poe', role: 'FUNDER', email: 'spoe@benedum.org', linkedinUrl: 'https://www.linkedin.com/in/sampoe' })
+    expect(i.funders[0]).toMatchObject({ name: 'Benedum Foundation', amount: 5_000_000 })
+    expect(i.nextDeadline?.toISOString().slice(0, 10)).toBe('2099-04-01')
+    expect(i.sourceDate?.toISOString().slice(0, 7)).toBe('2025-06')
+    expect(i.pitch?.ask).toBe('A pilot seat')
+    expect(signals).toHaveLength(1)
   })
 
   it('an empty answer is no items, not an error', () => {
-    expect(parseInitiatives('[]', 'OH')).toEqual([])
-    expect(parseInitiatives('nothing found', 'OH')).toEqual([])
+    expect(parseResearch('{"initiatives": [], "signals": []}', 'OH').initiatives).toEqual([])
+    expect(parseResearch('nothing found', 'OH').initiatives).toEqual([])
   })
 
-  it('one key per initiative however it is worded', () => {
+  it('one key per initiative however it is worded, and award rounds are the same initiative', () => {
     expect(initiativeKey({ name: 'The Ascend WV Program', state: 'WV' })).toBe(initiativeKey({ name: 'Ascend WV', state: 'WV' }))
+    const a = { name: 'Florida Job Growth Grant Fund', state: 'FL', sourceUrl: 'https://a.gov/x' }
+    expect(sameInitiative(a, { name: 'Florida Job Growth Grant Fund – May 2026 awards', state: 'FL', sourceUrl: 'https://b.gov/y' })).toBe(true)
+    expect(sameInitiative(a, { ...a, state: 'GA' })).toBe(false)
+    expect(sameInitiative(a, { name: 'Louisville Tech Talent Pipeline', state: 'FL', sourceUrl: 'https://c.gov' })).toBe(false)
+    expect(sameInitiative(a, { name: 'Other', state: 'FL', sourceUrl: 'https://www.a.gov/x/' })).toBe(true)
   })
 
-  it('ranks live, funded white-collar work with a contact in a layoff-hit area above an ended blue-collar one', () => {
+  it('ranks reachable money and a named person in a mid-size, layoff-hit place above an awarded statewide program', () => {
     const now = new Date('2026-12-03')
-    const good = scoreInitiative({ kind: 'WHITE_COLLAR_RETRAINING', audience: 'WHITE_COLLAR', status: 'ACTIVE', dollars: 12e6, sourceDate: new Date('2026-06-01'), contact: { fullName: 'A B', title: null, email: 'ab@x.gov', phone: null } }, { layoffWorkers12mo: 1500, now })
-    const weak = scoreInitiative({ kind: 'EMPLOYER_RETRAINING', audience: 'BLUE_COLLAR', status: 'ENDED', dollars: null, sourceDate: null, contact: null }, { layoffWorkers12mo: 0, now })
+    const person: InitiativeContact = { name: 'A B', title: 'Director', org: 'City', orgKind: 'GOVERNMENT', role: 'PROGRAM', email: 'ab@city.gov', phone: null, linkedinUrl: null, sourceUrl: null }
+    const good = scoreInitiative({
+      audience: 'WHITE_COLLAR', status: 'ACTIVE', level: 'LOCAL', sourceDate: new Date('2026-06-01'), contacts: [person], funders: [],
+      moneyKind: 'OPEN_APPLICATION', nextDeadline: new Date('2027-02-01'), servesDisplaced: true,
+    }, { laborForce: 300_000, layoffs12mo: 2000, dataCenters: 2, aiConcern: 1, now })
+    const weak = scoreInitiative({
+      audience: 'BLUE_COLLAR', status: 'ACTIVE', level: 'STATE', sourceDate: null, contacts: [], funders: [],
+      moneyKind: 'AWARDED', nextDeadline: null, servesDisplaced: false,
+    }, { laborForce: 5_000_000, layoffs12mo: 0, dataCenters: 0, aiConcern: 0, now })
     expect(good.score).toBe(97)
-    expect(good.why).toContain('white-collar')
-    expect(weak.score).toBeLessThan(10)
+    expect(good.parts.find((p) => p.label === 'Community size')?.why).toContain('mid-size')
+    expect(weak.score).toBeLessThan(15)
+  })
+
+  it('the person to reach is whoever runs it with an email before a funder', () => {
+    const c = (name: string, role: InitiativeContact['role'], email: string | null): InitiativeContact => ({ name, title: null, org: 'o', orgKind: 'OTHER', role, email, phone: null, linkedinUrl: null, sourceUrl: null })
+    expect(leadContact([c('Funder F', 'FUNDER', 'f@x.org'), c('Name Only', 'PROGRAM', null), c('Has Mail', 'CHAMPION', 'h@x.gov')])?.name).toBe('Has Mail')
+    expect(leadContact([])).toBeNull()
   })
 })

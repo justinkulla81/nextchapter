@@ -16,3 +16,16 @@ export function CrmEmailRiskFlag({ status }: { status: string | null | undefined
     </span>
   )
 }
+
+/** A small grey flag beside an address we took from a published RFP, grant, bid or workforce initiative (emailSource 'rfp-published'). */
+export function CrmEmailSourceFlag({ source }: { source: string | null | undefined }) {
+  if (source !== 'rfp-published') return null
+  return (
+    <span
+      title="Taken from a published RFP, grant, bid or workforce initiative by the RFP tools, not given to us by the person. Search them with People, Found in: RFPs, grants and bids."
+      className="ml-1 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
+    >
+      from an RFP listing
+    </span>
+  )
+}
