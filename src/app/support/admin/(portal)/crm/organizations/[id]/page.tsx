@@ -229,7 +229,7 @@ export default async function CrmOrganizationPage({ params }: { params: Promise<
             </span>
             <div>
               <p className="text-sm font-semibold">{BAND_LABEL[rating.band]}</p>
-              <p className="text-xs text-muted-foreground">Prospect rating · {rating.score}/100</p>
+              <p className="text-xs text-muted-foreground" title="How good a fit they are as a customer or partner. Not the priority rank, which says how urgent the next step is.">Prospect fit · {rating.score}/100 · not the priority rank</p>
             </div>
           </div>
           {rating.reasons.length > 0 && (
@@ -350,7 +350,7 @@ export default async function CrmOrganizationPage({ params }: { params: Promise<
                               <span className={`rounded px-1.5 py-0.5 font-semibold ${qualityClass(o.leadQuality)}`} title="Rating">
                                 {o.leadQuality === 'UNGRADED' ? 'Ungraded' : o.leadQuality}
                               </span>
-                              <span title="Priority score">Score {o.priorityOverride ?? Math.round(o.priorityScore)}</span>
+                              <span title={o.priorityWhy ? `Why: ${o.priorityWhy}` : 'Priority rank: how urgent the next step is'}>Priority {o.priorityOverride ?? Math.round(o.priorityScore)}{o.priorityWhy ? ` · ${o.priorityWhy}` : ''}</span>
                               <span title="Stage">{o.stage.label}</span>
                               <span title="Date">
                                 {due && dueLabel ? `${dueLabel} ${formatDate(due)}` : `Added ${formatDate(o.createdAt)}`}

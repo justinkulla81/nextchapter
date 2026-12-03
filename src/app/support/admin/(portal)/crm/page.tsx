@@ -1,4 +1,6 @@
 import { CrmEmailSourceFlag } from '@/components/admin/CrmEmailRiskFlag'
+import { CrmEmailCounts } from '@/components/admin/CrmEmailCounts'
+import { EMAILED_OPTIONS, emailCountsFor, emailedWhere, readEmailed } from '@/lib/crm/email-counts'
 import Link from 'next/link'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
@@ -147,6 +149,8 @@ export default async function CrmPeoplePage({
   const method = sp.method === 'AUTOMATED' || sp.method === 'MANUAL' ? sp.method : ''
   // "from=rfp": people found in an RFP, grant or bid (or a workforce initiative); "from=initiative": workforce initiatives only.
   const from = sp.from === 'rfp' || sp.from === 'initiative' ? sp.from : ''
+  // "emailed=never|newsletter|personal|both": how we have emailed them (owner, 2026-12-03).
+  const emailed = readEmailed(sp.emailed)
   const page = Math.max(1, parseInt(sp.page ?? '1', 10) || 1)
   // Organization is not sortable: it lives on a to-many affiliation, which
   // Prisma cannot order by. Offering a column that silently did nothing would
@@ -183,7 +187,7 @@ export default async function CrmPeoplePage({
   // The Report column shows the filtered edition, else the newest one.
   const shownReport = reportKey || reportKeys[0] || ''
 
-  const where: Prisma.CrmPersonWhereInput = {
+  const baseWhere: Prisma.CrmPersonWhereInput = {
     deletedAt: null,
     // Every word has to match somewhere, but not side by side: "andre benin"
     // used to be matched as one string, so a middle initial, a reordered name
@@ -233,6 +237,7 @@ export default async function CrmPeoplePage({
         : { reportSends: { some: { editionKey: reportKey, ...(method ? { method } : {}) } } }
       : method ? { reportSends: { some: { method } } } : {}),
   }
+  const where: Prisma.CrmPersonWhereInput = emailed ? { AND: [baseWhere, emailedWhere(emailed)] } : baseWhere
 
   const [total, rows, needsCompletion, removedCount, orgNames] = await Promise.all([
     prisma.crmPerson.count({ where }),
@@ -243,7 +248,7 @@ export default async function CrmPeoplePage({
       take: perPage,
       select: {
         id: true, fullName: true, email: true, emailSource: true, roles: true, goals: true, leadQuality: true, warmth: true, priority: true,
-        createdAt: true, lastTouchedAt: true, touchCount: true, awaitingReplySince: true, nextMeetingAt: true, passedAt: true, keepInTouchAt: true, priorityScore: true, linkedinUrl: true, photoUrl: true,
+        createdAt: true, lastTouchedAt: true, touchCount: true, awaitingReplySince: true, nextMeetingAt: true, passedAt: true, keepInTouchAt: true, priorityScore: true, priorityWhy: true, linkedinUrl: true, photoUrl: true,
         nextFollowUpNote: true, nextFollowUpAt: true, candidateId: true, candidateInvitedAt: true,
         mailingMemberships: { where: { status: 'ACTIVE' }, select: { list: { select: { key: true, name: true } } } },
         reportSends: { where: { editionKey: { in: reportKeys } }, select: { editionKey: true, method: true, channel: true, sentAt: true, clickedAt: true, repliedAt: true } },
@@ -257,6 +262,7 @@ export default async function CrmPeoplePage({
     countRemovedPeople(),
     getOrgNameOptions(),
   ])
+  const emailCounts = await emailCountsFor(rows.map((r) => r.id))
 
   const restoredSummary = restored
     ? [
@@ -277,6 +283,7 @@ export default async function CrmPeoplePage({
         listKey && `${list.startsWith('!') ? 'not on' : 'on'} ${mailingLists.find((l) => l.key === listKey)?.name ?? listKey}`,
         reportKey && `${report.startsWith('!') ? 'did not receive' : 'received'} the monthly report (${editionLabel(reportKey)})`,
         method && `${method === 'MANUAL' ? 'sent by hand' : 'sent by the system'}`,
+        emailed && EMAILED_OPTIONS.find((o) => o.value === emailed)?.label.toLowerCase(),
       ].filter((x): x is string => Boolean(x))
     : []
 
@@ -284,7 +291,7 @@ export default async function CrmPeoplePage({
 
   const totalPages = Math.max(1, Math.ceil(total / perPage))
   const baseParams = {
-    q, role, quality, warmth, touched, added, waiting, invited, goal, priority, list, report, method, photo, from,
+    q, role, quality, warmth, touched, added, waiting, invited, goal, priority, list, report, method, photo, from, emailed,
     minScore: Number.isFinite(minScore) ? String(minScore) : '',
     per: String(perPage), sort: sort.sort, dir: sort.dir,
   }
@@ -388,6 +395,7 @@ export default async function CrmPeoplePage({
           { key: 'quality', label: 'Quality', value: quality, options: [{ value: '', label: 'Any quality' }, ...QUALITIES.map((x) => ({ value: x, label: QUALITY_LABELS[x] }))] },
           { key: 'warmth', label: 'Warmth', value: warmth, options: [{ value: '', label: 'Any warmth' }, ...WARMTHS.map((x) => ({ value: x, label: WARMTH_LABELS[x] }))] },
           { key: 'added', label: 'Added', value: added, options: ADDED_OPTIONS },
+          { key: 'emailed', label: 'Emailed', value: emailed, options: EMAILED_OPTIONS.map((o) => ({ value: o.value, label: o.label })) },
           { key: 'touched', label: 'Contact', value: touched, options: [{ value: '', label: 'Contacted or not' }, { value: 'never', label: 'Never contacted' }, { value: 'ever', label: 'Contacted at least once' }] },
           { key: 'waiting', label: 'Waiting on reply', value: waiting, options: [{ value: '', label: 'Waiting or not' }, { value: 'waiting', label: 'Waiting on their reply' }, { value: 'not-waiting', label: 'Not waiting on them' }, { value: 'passed', label: 'Not interested' }, { value: 'keep-in-touch', label: 'Keep in touch (newsletter)' }] },
           { key: 'invited', label: 'Invited', value: invited, options: [{ value: '', label: 'Invited or not' }, { value: '1', label: 'Invited to NextChapter' }] },
@@ -412,7 +420,7 @@ export default async function CrmPeoplePage({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
           {total.toLocaleString()} {total === 1 ? 'person' : 'people'}
-          {q || role || quality || warmth || touched || added || waiting || invited || list || report || method || photo || from ? ' matching these filters' : ''}
+          {q || role || quality || warmth || touched || added || waiting || invited || list || report || method || photo || from || emailed ? ' matching these filters' : ''}
         </p>
         {/* Three discrete options -> adjacent buttons, per design-principles.md. */}
         <div className="flex items-center gap-1 text-xs" role="group" aria-label="People per page">
@@ -549,6 +557,7 @@ export default async function CrmPeoplePage({
                         awaitingReply={p.awaitingReplySince !== null && p.passedAt === null && p.keepInTouchAt === null}
                         meetingLabel={meetingLabel(p.nextMeetingAt)}
                       />
+                      <CrmEmailCounts counts={emailCounts.get(p.id)} className="block" />
                     </td>
                     <td className="whitespace-nowrap px-3 py-1.5 text-xs text-muted-foreground">{addedLabel(p.createdAt)}</td>
                     <td className="px-3 py-1.5">
@@ -585,7 +594,7 @@ export default async function CrmPeoplePage({
                         })}
                       </span>
                     </td>
-                    <td className="px-3 py-1.5 text-right tabular-nums">{Math.round(p.priorityScore)}</td>
+                    <td className="px-3 py-1.5 text-right tabular-nums" title={p.priorityWhy ? `Why: ${p.priorityWhy}` : 'Not scored yet: the nightly scoring fills it in'}>{Math.round(p.priorityScore)}</td>
                   </tr>
                 ))}
               </tbody>

@@ -41,7 +41,7 @@ export default async function CrmPipelineBoardPage({ params }: { params: Promise
     orderBy: [{ priorityScore: 'desc' }],
     select: {
       id: true, title: true, stageId: true, leadQuality: true, eligibility: true,
-      priorityScore: true, priorityOverride: true, amountUsdMin: true, amountUsdMax: true,
+      priorityScore: true, priorityWhy: true, priorityOverride: true, amountUsdMin: true, amountUsdMax: true,
       nextStep: true, nextStepDueAt: true, committedFollowUpAt: true,
       org: { select: { id: true, name: true } },
     },
@@ -135,6 +135,7 @@ export default async function CrmPipelineBoardPage({ params }: { params: Promise
                                 {o.priorityOverride !== null && <span className="ml-0.5 text-brand">*</span>}
                               </span>
                             </div>
+                            {o.priorityWhy && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">Why: {o.priorityWhy}</p>}
                             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
                               <span className={`rounded px-1 py-0.5 font-semibold ${qualityClass(o.leadQuality)}`}>
                                 {o.leadQuality === 'UNGRADED' ? '—' : o.leadQuality}
