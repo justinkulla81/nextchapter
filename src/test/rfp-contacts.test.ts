@@ -25,7 +25,7 @@ describe('RFP contacts: people only, their own mailbox only', () => {
 
   it('splits two names joined by "or"', () => {
     expect(parseContactLine('Contact: Leslie J. Williams or Debra Vaughn · ccwib@ccwib.com').map((c) => c.fullName)).toEqual(['Leslie J. Williams', 'Debra Vaughn'])
-    expect(parseContactLine('Contact: Henry Mack, Ed.D. (or Taylor Stockton), Assistant Secretary · https://www.dol.gov/x').map((c) => c.fullName)).toEqual(['Henry Mack'])
+    expect(parseContactLine('Contact: Henry Mack, Ed.D. (or Taylor Stockton), Assistant Secretary · https://www.dol.gov/x')).toEqual([{ fullName: 'Henry Mack', title: 'Assistant Secretary', email: null, phone: null }])
   })
 
   it('pairs each name with its own address and ignores phrases', () => {

@@ -66,7 +66,7 @@ export function cleanContact(raw: RawContact): RfpContact | null {
   const email = raw.email && isPersonalEmailFor(raw.email, fullName) ? raw.email.trim().toLowerCase() : null
   const title = (raw.title ?? '').replace(/\s+/g, ' ').replace(/\(title not shown\)/i, '').trim()
   // "Program contact", "Grant contacts", "Per page", "Contact for application inquiries" say nothing about the person's job.
-  const t = title.replace(/^(ph\.?\s?d|ed\.?\s?d|j\.?\s?d|m\.?b\.?a)\.?,?\s*/i, '').trim()
+  const t = title.replace(/^(ph\.?\s?d|ed\.?\s?d|j\.?\s?d|m\.?b\.?a)\.?,?\s*/i, '').replace(/^[\s,;:–—-]+/, '').trim()
   const noTitle = !t || /\bcontacts?\b|titles? not|^per page|^author/i.test(t)
   const cased = t === t.toUpperCase() ? t.toLowerCase().replace(/\b[a-z]/g, (ch) => ch.toUpperCase()) : t
   return { fullName, title: noTitle ? null : cased.slice(0, 120), email, phone: cleanPhone(raw.phone) }
