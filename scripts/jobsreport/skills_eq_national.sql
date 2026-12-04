@@ -122,3 +122,12 @@ union all select 'matched', count(*) filter (where nh>=5 and nn>=20), sum(nh) fi
 -- 11. AI pay gap, white-collar frame (names an AI skill group = cardinality("aiSkillGroups")>0), annual pay $20k-$1M, midpoint. Run 2026-12-03, once, 2 rows out.
 -- Same shape as query 10a with hq := coalesce(cardinality("aiSkillGroups"),0)>0 and cells = level x industry x 2-digit SOC (>=5 AI-skill and >=20 other postings per cell, weighted by AI-skill postings).
 -- Result: raw $198,750 vs $135,000 (10,915 vs 54,424 postings); matched $197,635 vs $170,803 (186 cells, 9,974 AI-skill postings).
+
+-- 12. Bellwether occupations (postings), live postings, all frames noted. Run 2026-12-04, once; one pass over narrow columns, 14 rows out (~600k rows x ~60 B read, ~35 MB).
+-- Groups (6-digit SOC, left(socCode,7)): software 15-1251/1252/1253/1254; design 15-1255, 27-1024, 27-1021, 27-1029, 27-1014; data 15-2051/2031/2041, 15-1243;
+-- it_support 15-1232; lawyer 23-1011; paralegal 23-2011/2093; writing_pr_translation 27-3031/3041/3042/3043/3091; marketing_and_sales_managers_research 13-1161, 11-2011/2021/2022;
+-- accounting 13-2011/2082; finance_analyst 13-2051/2052/2041/2099; hr 13-1071/1075/1151; customer service 43-4051 and other 43-xxxx are the ALL-JOBS frame (not white-collar) and thinly crawled.
+-- Columns out: n, entry share (ENTRY_IC, EARLY_IC), aiMention share, share naming an AI skill group, median annual pay (midpoint, $20k-$1M).
+
+-- 13. Louisville, KY live postings (locationState='KY', locationCity ilike 'louisville'), white-collar frame: top employers, top occupations, bellwether counts. Run 2026-12-04, once, ~2,200 narrow rows read, 33 rows out.
+-- WARN: WarnNotice where state='KY' and county ilike '%jefferson%' and noticeDate >= 2025-09-01 and dismissedAt is null (15 rows).
