@@ -118,3 +118,7 @@ select 'raw' k, count(*) filter (where hq) n_eq, count(*) filter (where not hq) 
 union all select 'matched', count(*) filter (where nh>=5 and nn>=20), sum(nh) filter (where nh>=5 and nn>=20)::int, round((sum(mh*nh) filter (where nh>=5 and nn>=20)/sum(nh) filter (where nh>=5 and nn>=20))::numeric), round((sum(mn*nh) filter (where nh>=5 and nn>=20)/sum(nh) filter (where nh>=5 and nn>=20))::numeric) from cells;
 -- 10b: same on the 4% block text sample, EQ = any of empathy, emotional intelligence, EQ, self-aware, active listening, interpersonal; cells = level x 2-digit SOC.
 -- (same shape as 10a with hq := lower("description") ~ 'empath|emotional intelligence|\meq\M|self-aware|active listening|interpersonal' from "ExclusiveJobPosting" tablesample system (4); do not widen or loop)
+
+-- 11. AI pay gap, white-collar frame (names an AI skill group = cardinality("aiSkillGroups")>0), annual pay $20k-$1M, midpoint. Run 2026-12-03, once, 2 rows out.
+-- Same shape as query 10a with hq := coalesce(cardinality("aiSkillGroups"),0)>0 and cells = level x industry x 2-digit SOC (>=5 AI-skill and >=20 other postings per cell, weighted by AI-skill postings).
+-- Result: raw $198,750 vs $135,000 (10,915 vs 54,424 postings); matched $197,635 vs $170,803 (186 cells, 9,974 AI-skill postings).
