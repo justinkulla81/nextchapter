@@ -140,6 +140,11 @@ const nextConfig: NextConfig = {
         ['/ai-courses/from', '/ai-courses'],
         ['/ai-courses/course', '/ai-courses'],
       ].map(([source, destination]) => ({ source, destination, permanent: true })),
+      // A company's page is /employers/<slug>; /company/<slug> and /companies/<slug> are the addresses people guess (404 alert,
+      // 2026-12-03). The employer page sends an unknown slug on to the nearest real one.
+      { source: '/company', destination: '/employers', permanent: true },
+      { source: '/company/:slug', destination: '/employers/:slug', permanent: true },
+      { source: '/companies/:slug', destination: '/employers/:slug', permanent: true },
       // Addresses crawlers and first-time visitors guess on any company site (the alert emails of 2026-10-28 were all
       // these, in one minute). Each goes to the nearest real page.
       ...[
