@@ -474,7 +474,7 @@ What it shows: the strict EQ signal looks like an 11.5% pay premium on the raw n
 
 **Our calculation:** with the revisions, September, October and November add up to +141,000 (3,000 + 144,000 - 6,000), an average of about 47,000 a month, against the 67,000 average of the prior 12 months. The two revisions took 78,000 jobs out of September and October.
 
-What it shows: payroll growth stalled in November and the two prior months were revised down, while the unemployment rate fell to 4.0%, so jobs stopped growing without more people being counted as unemployed. The drop in the rate and the flat participation rate fit a labor force that is not growing. White-collar sectors are quiet: financial activities -5,000, and professional and business services and information flat; the gains were in health care and manufacturing. These are preliminary figures that BLS revises for two more months, and the household figures will be revised again with the January 8, 2027 release. We do not say AI caused any of this. **Not read yet:** unemployment by education level and age (BLS Tables A-4 and A-10, for the college-graduate and young-adult rows in sections 4 and 7), the exact change for professional and business services and information (Table B-1), and the 12-month change by sector for section 11.
+What it shows: payroll growth stalled in November and the two prior months were revised down, while the unemployment rate fell to 4.0%, so jobs stopped growing without more people being counted as unemployed. The drop in the rate and the flat participation rate fit a labor force that is not growing. White-collar sectors are quiet: financial activities -5,000, and professional and business services and information flat; the gains were in health care and manufacturing. These are preliminary figures that BLS revises for two more months, and the household figures will be revised again with the January 8, 2027 release. We do not say AI caused any of this. **Not read yet:** the exact change for professional and business services and information (Table B-1) and the 12-month change by sector for section 11. Unemployment by education and age (Tables A-4, A-10) and by duration (A-12) are in section 22.
 
 ## 21. The broad story against the white-collar story, long spells, and people who want a job but are not counted
 **[our calculation]** from Census CPS public-use files (Jan to Sep of 2025 and 2026, plus Oct 2026), not seasonally adjusted, so these differ from BLS's adjusted headline numbers. October 2025 was not collected, so the year comparison uses January to September in both years (monthly figures are in `data/employment-report/2026-11/cps-hidden-unemployment-2025-01-to-2026-10.json`; script `scripts/employment-report/nc_cps_hidden_unemployment.py`). White-collar means Census occupation groups 1 and 2, a measure that exists only for people in the labor force. Monthly CPS samples are small (about 400 white-collar unemployed people a month), so single months swing; we use nine-month averages and have not set a noise threshold.
@@ -501,6 +501,35 @@ What it shows: white-collar unemployment is well below the all-worker rate and h
 | Same, wanting-a-job group added, bachelor's or more | 4.77% | 4.98% |
 | Bachelor's or more, outside the labor force, want a job | 1.41 million | 1.47 million |
 What it shows: the pool of people who want a job but are not counted did not grow (6.04 million in both years), and the number of discouraged workers is slightly lower, so the headline rate is not hiding a growing group of people who have given up. The broader rate (7.6% against 4.3%) is high but flat. For people with a bachelor's degree the unemployment rate rose from 2.86% to 3.01% and the broader rate from 4.77% to 4.98%, small moves we have not tested against sampling noise. The latest months (October 2026: 5.7 million want a job, 451,000 discouraged, long-term unemployed 1.93 million) do not change this. Together, A and B say that the pressure on white-collar job seekers shows up as **longer searches**, not as more people leaving the labor force. This is a nine-month average of non-seasonally-adjusted data; we do not say AI caused any of it.
+
+## 22. BLS November 2026: unemployment by education, age and duration
+**[official]**, BLS Employment Situation for November 2026, Tables A-4 (education, ages 25 and over), A-10 (age) and A-12 (duration), all seasonally adjusted, released Dec 4, 2026. Every row is all occupations. "Bachelor's degree and higher" is **education, not occupation**: it is our closest stand-in for white-collar workers in a BLS table, not the same group.
+| Unemployment rate, SA | Nov 2025 | Sep 2026 | Oct 2026 | Nov 2026 |
+|---|---|---|---|---|
+| All workers, 16 and over | 4.5% | 4.2% | 4.1% | 4.0% |
+| Less than high school | 6.8% | 4.3% | 5.8% | 5.0% |
+| High school graduates | 4.4% | 4.4% | 3.8% | 3.8% |
+| Some college or associate degree | 3.5% | 3.6% | 3.9% | 3.7% |
+| **Bachelor's degree and higher** | 2.9% | 2.5% | 2.6% | **2.4%** |
+| Ages 16 to 19 | 16.3% | 14.5% | 13.9% | 13.5% |
+| Ages 20 to 24 | 8.3% | 8.0% | 7.5% | 7.7% |
+| Ages 25 to 34 | 4.9% | 4.3% | 4.5% | 4.1% |
+| Ages 35 to 44 | 3.4% | 3.1% | 3.4% | 3.1% |
+| Ages 45 to 54 | 3.2% | 3.0% | 2.7% | 2.8% |
+| Ages 55 and over | 3.1% | 2.6% | 2.8% | 2.8% |
+
+| People with a bachelor's degree or more (thousands, SA) | Nov 2025 | Nov 2026 | Change |
+|---|---|---|---|
+| Labor force | 67,196 | 69,178 | +2.9% |
+| Employed | 65,250 | 67,486 | +3.4% |
+| Unemployed | 1,945 | 1,692 | -13.0% |
+| Some college or associate degree: employed | 34,996 | 33,594 | -4.0% |
+
+**Duration (Table A-12, SA, thousands):** unemployed under 5 weeks 2,540 (Nov 2025) to 1,917 (Nov 2026); 27 weeks or more 1,910 to 1,921; share out 27 weeks or more 24.4% to 28.0%; average duration 23.1 to 27.4 weeks; median 9.8 to 12.2 weeks.
+
+What it shows: the people with a bachelor's degree have the lowest unemployment rate of any education group (2.4%) and it fell over the year, while the only group whose rate rose over the year was some college or an associate degree (3.5% to 3.7%, with 4.0% fewer employed). Unemployment fell in every age band, but the gap between young adults and everyone else widened: ages 20 to 24 are at 7.7%, **2.4 times** the 3.2% rate for ages 25 and over, against 2.2 times a year earlier (8.3% and 3.7%, **our calculation**). On duration, the long-term count did not grow in this seasonally adjusted series (1.91 million to 1.92 million); the share rose to 28.0% because the number of people newly unemployed under 5 weeks fell by about a quarter, and the average spell lengthened by about four weeks. So fewer people are losing jobs and starting searches, and those searching take longer, which fits section 21 but is not the same measure.
+
+Two cautions on reading this with section 21. Section 21's college-degree rows are nine-month averages of non-seasonally-adjusted CPS data for all ages, and show a small rise in the average (2.86% to 3.01%); the month-by-month figures show the same fall BLS reports (CPS, not seasonally adjusted: September 2025 3.12%, September 2026 2.70%, October 2026 2.66%), so the nine-month average hides a recent decline. And BLS Table A-12 is seasonally adjusted for November against November, while section 21 compares nine-month averages, so the long-term count can rise in one and look flat in the other. We have not set a noise threshold for these comparisons, and we do not say AI caused any of this.
 
 ## Hypotheses we will track (not findings)
 1. Whether pledged training dollars turn into published completion and placement data, by group.
