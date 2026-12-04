@@ -5,8 +5,8 @@ import { prisma } from '@/lib/prisma'
 import { ttlCached } from '@/lib/admin/ttl-cache'
 import { AdminFilterBar } from '@/components/admin/AdminFilterBar'
 import { AdminMultiFilter } from '@/components/admin/AdminMultiFilter'
-import { SortLink, readSort } from '@/components/admin/SortHeader'
-import { CrmStageButtons } from '@/components/admin/CrmStageButtons'
+import { SortHeader, readSort } from '@/components/admin/SortHeader'
+import { CrmStageSelect } from '@/components/admin/CrmStageSelect'
 import { CrmPeekPanel, CrmPeekButton } from '@/components/admin/CrmPeekPanel'
 import { CrmDeadlineFilter } from '@/components/admin/CrmDeadlineFilter'
 import { CrmLeadBulkBar } from '@/components/admin/CrmLeadBulkBar'
@@ -264,27 +264,24 @@ export default async function CrmLeadsPage({
         </div>
       ) : (
         <CrmLeadBulkBar count={rows.length} stageKeys={stageKeys}>
-        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-          <label className="flex items-center gap-2 text-muted-foreground">
-            <CrmSelectAll pageCount={rows.length} /> Select all on this page
-          </label>
-          <span className="flex flex-wrap items-center gap-1" role="group" aria-label="Sort leads">
-            <span className="text-muted-foreground">Sort by</span>
-            {([
-              ['Score', 'score', 'desc'], ['Organization', 'name', 'asc'], ['Amount', 'amount', 'desc'],
-              ['Deadline', 'due', 'asc'], ['Grade', 'quality', 'asc'],
-            ] as const).map(([label, key, dir]) => (
-              <SortLink
-                key={key} label={label} sortKey={key} defaultDir={dir} current={sort}
-                basePath="/support/admin/crm/leads" params={baseParams}
-                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs focus-visible:ring-2 focus-visible:ring-brand ${
-                  sort.sort === key ? 'border-foreground font-semibold' : 'border-border hover:bg-muted'
-                }`}
-              />
-            ))}
-          </span>
-        </div>
-        <ol className="divide-y divide-border rounded-lg border border-border">
+        <div className="overflow-x-auto rounded-lg border border-border">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border bg-muted/50 text-left">
+                <th className="w-8 px-2 py-1.5"><CrmSelectAll pageCount={rows.length} /></th>
+                <SortHeader label="Score" sortKey="score" current={sort} basePath="/support/admin/crm/leads" params={baseParams} defaultDir="desc" className="px-2 py-1.5 font-medium" />
+                <SortHeader label="Organization" sortKey="name" current={sort} basePath="/support/admin/crm/leads" params={baseParams} className="min-w-[18rem] px-3 py-1.5 font-medium" />
+                <th className="px-2 py-1.5 font-medium">Pipeline</th>
+                <SortHeader label="Amount" sortKey="amount" current={sort} basePath="/support/admin/crm/leads" params={baseParams} defaultDir="desc" className="px-2 py-1.5 font-medium" />
+                <th className="px-2 py-1.5 font-medium">Where</th>
+                <SortHeader label="Deadline" sortKey="due" current={sort} basePath="/support/admin/crm/leads" params={baseParams} className="px-2 py-1.5 font-medium" />
+                <SortHeader label="Grade" sortKey="quality" current={sort} basePath="/support/admin/crm/leads" params={baseParams} className="px-2 py-1.5 font-medium" />
+                <th className="px-2 py-1.5 font-medium">Stage</th>
+                <th className="px-2 py-1.5 font-medium">Funder</th>
+                <th className="px-2 py-1.5 font-medium">Gets you</th>
+              </tr>
+            </thead>
+            <tbody>
               {rows.map((o) => {
                 const amount = money(o.amountUsdMin, o.amountUsdMax)
                 const score = o.priorityOverride ?? o.priorityScore
@@ -293,65 +290,17 @@ export default async function CrmLeadsPage({
                 const passed = deadline?.dueAt && deadline.dueAt < now
                 const overdue = o.committedFollowUpAt && o.committedFollowUpAt < now
                 return (
-                  <li key={o.id} className={`flex gap-3 p-4 ${overdue ? 'bg-orange/5' : ''}`}>
-                    <input
-                      type="checkbox" name="selected" value={o.id} aria-label={`Select ${o.org?.name ?? o.title}`}
-                      className="mt-1 shrink-0"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="font-medium leading-snug">
-                            {o.org ? <CrmPeekButton id={o.org.id} kind="org">{o.org.name}</CrmPeekButton> : o.title}
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            {o.pipeline.label}
-                            {(o.url ?? o.org?.website) && (
-                              <>
-                                {' · '}
-                                <a
-                                  href={(o.url ?? o.org?.website)!} target="_blank" rel="noopener noreferrer"
-                                  className="text-primary hover:underline"
-                                  aria-label={`Open the ${o.org?.name ?? o.title} program page`}
-                                >
-                                  {o.url ? 'Program page ↗' : 'Website ↗'}
-                                </a>
-                              </>
-                            )}
-                          </p>
-                        </div>
-                        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-sm font-semibold tabular-nums" title="Priority score">
-                          {Math.round(score)}{o.priorityOverride !== null && <span className="text-brand">*</span>}
-                        </span>
-                      </div>
-                      <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                        <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${qualityClass(o.leadQuality)}`}>
-                          {o.leadQuality === 'UNGRADED' ? 'Ungraded' : o.leadQuality}
-                        </span>
-                        {amount && <span>{amount}</span>}
-                        {(o.org?.usState) && <span>{o.org.usState === 'NATIONAL' ? 'National' : o.org.usState}</span>}
-                        {prof?.funderKind && <span className="text-muted-foreground">{FUNDER_KIND_LABELS[prof.funderKind]}</span>}
-                        {prof && prof.valueTypes.length > 0 && (
-                          <span className="text-muted-foreground">Gets you: {prof.valueTypes.map((v) => VALUE_TYPE_LABELS[v]).join(', ')}</span>
-                        )}
-                        {deadline?.dueAt && (
-                          <span className={passed ? 'text-destructive' : ''}>
-                            {deadline.label ?? 'Deadline'} {formatDate(deadline.dueAt)}{passed ? ' · passed' : ''}
-                          </span>
-                        )}
-                        {overdue && <span className="font-medium text-orange">Promised {formatDate(o.committedFollowUpAt)}</span>}
-                      </p>
-                      {o.nextStep && <p className="mt-1 text-sm">Next: {o.nextStep}</p>}
-                      <div className="mt-3">
-                        <CrmStageButtons
-                          opportunityId={o.id} stageId={o.stageId}
-                          stages={stagesByPipeline.get(o.pipeline.key) ?? []}
-                          label={`Stage for ${o.org?.name ?? o.title}`}
-                        />
-                      </div>
-                      <details className="mt-3">
-                        <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">Edit lead</summary>
-                        <div className="mt-2 max-w-2xl space-y-3">
+                  <tr key={o.id} className={`border-b border-border last:border-0 align-top ${overdue ? 'bg-orange/5' : ''}`}>
+                    <td className="px-2 py-1.5">
+                      <input type="checkbox" name="selected" value={o.id} aria-label={`Select ${o.org?.name ?? o.title}`} />
+                    </td>
+                    <td className="px-2 py-1.5">
+                      <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-semibold tabular-nums">
+                        {Math.round(score)}{o.priorityOverride !== null && <span className="text-brand">*</span>}
+                      </span>
+                      <details className="mt-1">
+                        <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">Edit</summary>
+                        <div className="mt-2 space-y-3 text-left">
                           <form action={updateOpportunity.bind(null, o.id)} className="grid gap-2 sm:grid-cols-2">
                             <label className="sm:col-span-2 text-xs">
                               <span className="mb-1 block font-medium">Next step</span>
@@ -414,11 +363,62 @@ export default async function CrmLeadsPage({
                           )}
                         </div>
                       </details>
-                    </div>
-                  </li>
+                    </td>
+                    <td className="min-w-[18rem] px-3 py-1.5">
+                      {o.org ? (
+                        <CrmPeekButton id={o.org.id} kind="org">{o.org.name}</CrmPeekButton>
+                      ) : <span className="font-medium">{o.title}</span>}
+                      {(o.url ?? o.org?.website) && (
+                        <a
+                          href={(o.url ?? o.org?.website)!} target="_blank" rel="noopener noreferrer"
+                          className="block text-xs text-primary hover:underline"
+                          aria-label={`Open the ${o.org?.name ?? o.title} program page`}
+                        >
+                          {o.url ? 'Program page ↗' : 'Website ↗'}
+                        </a>
+                      )}
+                      {overdue && (
+                        <span className="block text-xs text-orange">Promised {formatDate(o.committedFollowUpAt)}</span>
+                      )}
+                    </td>
+                    <td className="px-2 py-1.5 text-xs text-muted-foreground">{o.pipeline.label}</td>
+                    <td className="px-2 py-1.5 text-xs whitespace-nowrap">{amount ?? <span className="text-muted-foreground">—</span>}</td>
+                    <td className="px-2 py-1.5 text-xs">
+                      {o.org?.usState === 'NATIONAL' ? 'National' : (o.org?.usState ?? <span className="text-muted-foreground">—</span>)}
+                    </td>
+                    <td className="px-2 py-1.5 text-xs whitespace-nowrap">
+                      {deadline?.dueAt
+                        ? <span className={passed ? 'text-destructive' : ''}>{formatDate(deadline.dueAt)}{passed ? ' · passed' : ''}</span>
+                        : <span className="text-muted-foreground">—</span>}
+                    </td>
+                    <td className="px-2 py-1.5">
+                      <span className={`rounded px-1 py-0.5 text-xs font-semibold ${qualityClass(o.leadQuality)}`}>
+                        {o.leadQuality === 'UNGRADED' ? '—' : o.leadQuality}
+                      </span>
+                    </td>
+                    <td className="px-2 py-1.5">
+                      <div className="w-40">
+                        <CrmStageSelect
+                          opportunityId={o.id} stageId={o.stageId}
+                          stages={stagesByPipeline.get(o.pipeline.key) ?? []}
+                          label={`Stage for ${o.org?.name ?? o.title}`}
+                        />
+                      </div>
+                    </td>
+                    <td className="px-2 py-1.5 text-xs">
+                      {prof?.funderKind ? FUNDER_KIND_LABELS[prof.funderKind] : <span className="text-muted-foreground">—</span>}
+                    </td>
+                    <td className="px-2 py-1.5 text-xs">
+                      {prof && prof.valueTypes.length > 0
+                        ? prof.valueTypes.map((v) => VALUE_TYPE_LABELS[v]).join(', ')
+                        : <span className="text-muted-foreground">—</span>}
+                    </td>
+                  </tr>
                 )
               })}
-        </ol>
+            </tbody>
+          </table>
+        </div>
         </CrmLeadBulkBar>
       )}
 

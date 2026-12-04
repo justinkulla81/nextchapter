@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react'
 import { moveOpportunityStage } from '@/app/support/admin/(portal)/crm/actions'
 
-// The pipeline page and All leads set a deal's stage with buttons, one per stage (owner's call, 2026-12-04, over the 5+ options →
+// The pipeline page sets a deal's stage with buttons, one per stage; All leads keeps the dropdown (owner's calls, 2026-12-04, the first over the 5+ options →
 // dropdown rule: a click beats opening a menu when moving deals down a list). The current stage is pressed. The server action
 // logs the activity and fires crm_stage_changed.
 export function CrmStageButtons({
