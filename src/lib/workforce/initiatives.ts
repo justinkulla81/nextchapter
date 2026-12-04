@@ -5,11 +5,13 @@ import { getAnthropicClient } from '@/lib/anthropic'
 import { prisma } from '@/lib/prisma'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
 import { fileRfpContact } from '@/lib/crm/rfp-contacts'
+import { pitchConstraints, pitchOffers } from '@/lib/crm/pitch'
+import { writePitches } from '@/lib/crm/recompute-scores'
 import { STATE_NAMES, countyKey } from '@/lib/workforce/places'
 import { boardCountyKeys } from '@/lib/workforce/board-area'
 import {
-  KIND_LABELS, MONEY_LABELS, RESEARCH_VERSION, initiativeKey, moneyLabel, parseResearch, salvageArray, cleanJsonText, sameInitiative, scoreInitiative, scoreWhy,
-  type AreaContext, type AreaSignal, type Initiative, type InitiativeContact, type InitiativeKind, type MoneyKind, type OrgKind,
+  KIND_LABELS, MONEY_LABELS, RESEARCH_VERSION, initiativeKey, moneyLabel, parseResearch, salvageArray, cleanJsonText, sameInitiative, scoreInitiative, scoreWhy, totalScore,
+  type AreaContext, type AreaSignal, type Initiative, type InitiativeContact, type InitiativeKind, type MoneyKind, type OrgKind, type ScorePart,
 } from './initiatives-core'
 
 // Local workforce initiatives (owner, 2026-12-03): mayor's and governor's initiatives, local employers' retraining, white-collar
@@ -547,4 +549,56 @@ export async function initiativesForBoard(board: { id: string; state: string }) 
     take: 40,
     select: { id: true, kind: true, name: true, sponsor: true, level: true, moneyKind: true, nextDeadline: true, dollars: true, status: true, contacts: true, score: true, communityName: true },
   })
+}
+
+// ── Re-ranking stored initiatives ──────────────────────────────────────────────────────────────────────────────────────────────
+
+const AREA_PARTS = new Set(['Local need', 'Community size'])
+
+/**
+ * Re-ranks every live initiative from what is stored, so a scoring change reaches all of them without new research: the parts that
+ * need the area's figures (local need, community size) keep their stored points, the rest are worked out again. Also writes the
+ * rank and the pitch (what we sell, what stands in the way) on each one's lead. Nightly, from the crm-scores cron.
+ * Data: ~1k rows with their contacts and summary, ~3 MB a run.
+ */
+export async function rescoreStoredInitiatives(now = new Date()): Promise<{ rescored: number }> {
+  const rows = await prisma.workforceInitiative.findMany({
+    where: { supersededAt: null, mergedIntoId: null },
+    select: {
+      id: true, audience: true, status: true, level: true, sourceDate: true, contacts: true, funders: true, moneyKind: true,
+      nextDeadline: true, servesDisplaced: true, scoreParts: true, summary: true, name: true, sponsor: true, pitch: true, crmOpportunityId: true,
+    },
+  })
+  const pitches: { id: string; offers: string[]; constraints: string[] }[] = []
+  let rescored = 0
+  for (const r of rows) {
+    const contacts = asContacts(r.contacts)
+    const i = {
+      audience: r.audience, status: r.status, level: r.level, sourceDate: r.sourceDate, contacts,
+      funders: (Array.isArray(r.funders) ? r.funders : []) as unknown as Initiative['funders'],
+      moneyKind: (r.moneyKind ?? 'NONE'), nextDeadline: r.nextDeadline, servesDisplaced: r.servesDisplaced,
+    } as Pick<Initiative, 'audience' | 'status' | 'level' | 'sourceDate' | 'contacts' | 'funders' | 'moneyKind' | 'nextDeadline' | 'servesDisplaced'>
+    const fresh = scoreInitiative(i, { laborForce: null, layoffs12mo: 0, dataCenters: 0, aiConcern: 0, now }).parts
+    const stored = (Array.isArray(r.scoreParts) ? r.scoreParts : []) as unknown as ScorePart[]
+    const parts = fresh.map((p) => (AREA_PARTS.has(p.label) ? stored.find((x) => x.label === p.label) ?? p : p))
+    const score = totalScore(parts, r.status)
+    const why = scoreWhy(parts)
+    await prisma.workforceInitiative.update({ where: { id: r.id }, data: { score, scoreWhy: why, scoreParts: parts as unknown as Prisma.InputJsonValue } })
+    if (r.crmOpportunityId) {
+      await prisma.crmOpportunity.updateMany({
+        where: { id: r.crmOpportunityId, priorityOverride: null },
+        data: { priorityScore: score, priorityWhy: why, priorityComputedAt: now },
+      })
+      const ask = r.pitch && typeof r.pitch === 'object' && !Array.isArray(r.pitch) ? String((r.pitch as { ask?: unknown }).ask ?? '') : ''
+      const people = contacts.filter((c) => c.role !== 'FUNDER').length
+      const pitchIn = {
+        pipelineKey: PIPELINE_KEY, text: `${r.name} ${r.summary} ${ask}`, audience: r.audience, moneyKind: r.moneyKind, level: r.level,
+        deadline: r.nextDeadline, contactCount: people, now,
+      }
+      pitches.push({ id: r.crmOpportunityId, offers: pitchOffers(pitchIn), constraints: pitchConstraints(pitchIn) })
+    }
+    rescored++
+  }
+  await writePitches(pitches)
+  return { rescored }
 }

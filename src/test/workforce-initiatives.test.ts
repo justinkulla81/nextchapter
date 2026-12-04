@@ -54,9 +54,26 @@ describe('workforce initiatives', () => {
       audience: 'BLUE_COLLAR', status: 'ACTIVE', level: 'STATE', sourceDate: null, contacts: [], funders: [],
       moneyKind: 'AWARDED', nextDeadline: null, servesDisplaced: false,
     }, { laborForce: 5_000_000, layoffs12mo: 0, dataCenters: 0, aiConcern: 0, now })
-    expect(good.score).toBe(97)
+    // One person with an email: 16 of 25 to reach (2026-12-04: more people add more).
+    expect(good.score).toBe(91)
+    expect(scoreInitiative({
+      audience: 'WHITE_COLLAR', status: 'ACTIVE', level: 'LOCAL', sourceDate: new Date('2026-06-01'), contacts: [person, { ...person, name: 'C D' }, { ...person, name: 'E F' }], funders: [],
+      moneyKind: 'OPEN_APPLICATION', nextDeadline: new Date('2027-02-01'), servesDisplaced: true,
+    }, { laborForce: 300_000, layoffs12mo: 2000, dataCenters: 2, aiConcern: 1, now }).score).toBe(97)
     expect(good.parts.find((p) => p.label === 'Community size')?.why).toContain('mid-size')
     expect(weak.score).toBeLessThan(15)
+  })
+
+  it('a passed RFP with a named person and white-collar fit still counts as a subcontract to pitch', () => {
+    const now = new Date('2026-12-03')
+    const person: InitiativeContact = { name: 'A B', title: null, org: 'City', orgKind: 'GOVERNMENT', role: 'PROGRAM', email: 'ab@city.gov', phone: null, linkedinUrl: null, sourceUrl: null }
+    const area = { laborForce: 300_000, layoffs12mo: 0, dataCenters: 0, aiConcern: 0, now }
+    const passed = { audience: 'WHITE_COLLAR', status: 'ACTIVE', level: 'LOCAL', sourceDate: null, funders: [], moneyKind: 'PROCUREMENT', nextDeadline: new Date('2026-10-01'), servesDisplaced: false } as const
+    const withPerson = scoreInitiative({ ...passed, contacts: [person] }, area).parts.find((p) => p.label === 'Money we can reach')!
+    const nobody = scoreInitiative({ ...passed, contacts: [] }, area).parts.find((p) => p.label === 'Money we can reach')!
+    expect(withPerson.points).toBe(16)
+    expect(withPerson.why).toContain('subcontractor')
+    expect(nobody.points).toBe(8)
   })
 
   it('the person to reach is whoever runs it with an email before a funder', () => {

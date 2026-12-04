@@ -4,6 +4,7 @@ import { requireAdmin } from '@/lib/admin/auth'
 import { prisma } from '@/lib/prisma'
 import { CrmStageButtons } from '@/components/admin/CrmStageButtons'
 import { CrmStageEditor } from '@/components/admin/CrmStageEditor'
+import { OFFER_LABELS, type Offer } from '@/lib/crm/pitch'
 import { qualityClass, formatDate, ELIGIBILITY_LABELS } from '@/lib/crm/labels'
 
 export const maxDuration = 30
@@ -49,7 +50,7 @@ export default async function CrmPipelineBoardPage({ params }: { params: Promise
     select: {
       id: true, title: true, stageId: true, leadQuality: true, eligibility: true,
       priorityScore: true, priorityWhy: true, priorityOverride: true, amountUsdMin: true, amountUsdMax: true,
-      nextStep: true, nextStepDueAt: true, committedFollowUpAt: true,
+      nextStep: true, nextStepDueAt: true, committedFollowUpAt: true, pitchOffers: true, pitchConstraints: true,
       org: { select: { id: true, name: true } },
     },
   })
@@ -155,6 +156,12 @@ export default async function CrmPipelineBoardPage({ params }: { params: Promise
                             )}
                           </p>
                           {o.priorityWhy && <p className="mt-1 text-sm text-muted-foreground">Why: {o.priorityWhy}</p>}
+                          {o.pitchOffers.length > 0 && (
+                            <p className="mt-1 text-sm">Pitch: {o.pitchOffers.map((x) => OFFER_LABELS[x as Offer] ?? x).join(', ')}</p>
+                          )}
+                          {o.pitchConstraints.length > 0 && (
+                            <p className="mt-1 text-sm text-muted-foreground">Constraints: {o.pitchConstraints.join(' · ')}</p>
+                          )}
                           {o.nextStep && <p className="mt-1 text-sm">Next: {o.nextStep}</p>}
                           <div className="mt-3">
                             <CrmStageButtons
