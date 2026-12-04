@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma'
 import { computePriority, bestWarmPath, priorityWhy, warmPathFromContacts, type ScoreInput } from '@/lib/crm/scoring'
 import { pitchConstraints, pitchOffers, PITCH_PIPELINES } from '@/lib/crm/pitch'
 import { inStateScope, kindsForOrg, matchesOrgKinds, nextCloseAmong, type ApplicantKind, type Eligibility } from '@/lib/funding-opportunities/eligibility'
+import { loadOutplacementInputs } from '@/lib/crm/outplacement-inputs'
+import { scoreOutplacementLead } from '@/lib/crm/outplacement-score'
 
 // Recomputes every CRM priority score, nightly (the crm-scores cron). Owner, 2026-12-03: "rankings are accurate". Until now this
 // lived only in scripts/crm/recompute-scores.ts, which nothing ran: on Dec 3, 83% of people and 88% of opportunities had never been
@@ -16,8 +18,13 @@ import { inStateScope, kindsForOrg, matchesOrgKinds, nextCloseAmong, type Applic
 // Data: open opportunities (~5k) with their organization's people's dates, all people (~22k narrow rows with their affiliations),
 // the inbound-email dates grouped by person, about 30 MB a run, once a night. Then the stored workforce initiatives are re-ranked
 // (rescoreStoredInitiatives, ~1k rows with their contacts, ~3 MB) so a scoring change reaches them without new research.
+//
+// Outplacement leads get their own score (outplacement-score.ts: immediate need, size, stakeholders, the local workforce board's
+// money, leadership and market data, the same buyer more than once, white-collar roles, backlash). Its inputs (outplacement-inputs.ts) add ~5k narrow notice rows, ~3k companies, the last 120 days of
+// layoff headlines for those employers and ~600 boards: about 2 MB more a run.
 
 const WORKFORCE_PIPELINE = 'workforce_opportunities'
+const OUTPLACEMENT_PIPELINE = 'outplacement'
 const ORG_INHERITANCE = 0.9
 const COLLEGE_WEIGHT = 0.6
 const CHUNK = 1000
@@ -76,7 +83,7 @@ export async function recomputeCrmScores(opts: { now?: Date; commit?: boolean } 
       stage: { select: { sortOrder: true } },
       org: {
         select: {
-          name: true, orgTypes: true, usState: true,
+          name: true, orgTypes: true, usState: true, companyId: true,
           investorProfile: { select: { preconditionLeadTimeDays: true, preconditions: true } },
           deadlines: { where: { dueAt: { not: null } }, orderBy: { dueAt: 'asc' }, take: 1, select: { dueAt: true } },
           affiliations: { select: { personId: true, person: { select: { connectedAt: true, lastTouchedAt: true } } } },
@@ -86,6 +93,8 @@ export async function recomputeCrmScores(opts: { now?: Date; commit?: boolean } 
       activities: { orderBy: { occurredAt: 'desc' }, take: 1, select: { occurredAt: true } },
     },
   })
+  const outplacementIn = await loadOutplacementInputs(
+    opps.filter((o) => o.pipeline.key === OUTPLACEMENT_PIPELINE && o.orgId).map((o) => ({ orgId: o.orgId!, companyId: o.org?.companyId ?? null })), now)
   const oppUpdates = opps.map((o) => {
     const contacts = o.org?.affiliations.map((a) => a.person) ?? []
     const lastTouched = o.activities[0]?.occurredAt ?? contacts.map((c) => c.lastTouchedAt).filter((d): d is Date => !!d).sort((a, b) => b.getTime() - a.getTime())[0] ?? null
@@ -101,6 +110,11 @@ export async function recomputeCrmScores(opts: { now?: Date; commit?: boolean } 
       lastTouchedAt: lastTouched, createdAt: o.createdAt, now,
     }
     const b = computePriority(input)
+    const op = o.pipeline.key === OUTPLACEMENT_PIPELINE && o.orgId ? outplacementIn.get(o.orgId) : undefined
+    const out = op ? scoreOutplacementLead({
+      ...op, quality: o.leadQuality, nextStepDueAt: o.nextStepDueAt, committedFollowUpAt: o.committedFollowUpAt,
+      warmPath: input.warmPath, contactCount: input.contactCount ?? 0, now,
+    }) : null
     const pitchIn = {
       pipelineKey: o.pipeline.key, text: `${o.title} ${o.org?.name ?? ''}`, eligibility: o.eligibility,
       preconditions: o.org?.investorProfile?.preconditions, preconditionLeadTimeDays: o.org?.investorProfile?.preconditionLeadTimeDays,
@@ -108,7 +122,7 @@ export async function recomputeCrmScores(opts: { now?: Date; commit?: boolean } 
     }
     const pitch = o.pitchSetBy === 'HAND' || !(PITCH_PIPELINES as readonly string[]).includes(o.pipeline.key)
       ? null : { offers: pitchOffers(pitchIn) as string[], constraints: pitchConstraints(pitchIn) }
-    return { id: o.id, orgId: o.orgId, title: o.title, score: b.score, why: priorityWhy(b, input), pitch }
+    return { id: o.id, orgId: o.orgId, title: o.title, score: out?.score ?? b.score, why: out?.why ?? priorityWhy(b, input), pitch }
   })
 
   // ── organizations: the best open opportunity, or a college's pilot-partner score at 60% ──
