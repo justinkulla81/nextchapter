@@ -96,7 +96,7 @@ for t in soup.find_all('table'):
     title = ''
     if prev is not None and prev.name == 'p': title = clean_title(prev.get_text())
     if not title or len(title) < 12:
-        hd = t.find_previous(['h3', 'h4']); title = clean_title(hd.get_text()) if hd else 'Table'
+        hd = t.find_previous(['h3', 'h4']); title = clean_title(re.sub(r'^\d+\.\s+', '', hd.get_text())) if hd else 'Table'
     cells = [c.get_text() for c in t.find_all('td')]
     if cells and sum(len(c) for c in cells) / len(cells) > 38: t['class'] = ['txt']
     ex = soup.new_tag('div', **{'class': 'exhibit'}); lab = soup.new_tag('span', **{'class': 'ex-label'}); lab.string = f'Exhibit {n}'; n += 1
@@ -104,7 +104,7 @@ for t in soup.find_all('table'):
     wrap = soup.new_tag('div', **{'class': 'tbl'}); t.wrap(wrap); wrap.wrap(ex); ex.insert(0, tt); ex.insert(0, lab)
 # ---------- charts after the executive summary ----------
 first = secs[0]
-first.append(exhibit(1, 'Among the unemployed, long spells are more common than a year ago, most for white-collar workers', chart_long_spells(), 'Share of unemployed people out of work 27 weeks or more, three-month average, not seasonally adjusted. Our calculation from Census CPS public-use files; October 2025 was not collected, so that month is skipped. Monthly white-collar samples are about 400 unemployed people, so single months swing.'))
+first.append(exhibit(1, 'Among the unemployed, long spells are more common than a year ago, most for white-collar workers', chart_long_spells(), 'Share of unemployed people out of work 27 weeks or more, three-month average, not seasonally adjusted. The last point, 30.1% for white-collar workers, is the August to October 2026 average; the 28.7% used in the text is the January to September 2026 average of monthly shares. Our calculation from Census CPS public-use files; October 2025 was not collected, so that month is skipped. Monthly white-collar samples are about 400 unemployed people, so single months swing.'))
 first.append(exhibit(2, 'Jobs by industry, November 2025 to November 2026: information and insurance down, health care and engineering up', chart_industry(), 'Percent change in all-worker employment, seasonally adjusted, BLS Table B-1 (preliminary); our computation from the published levels. Industries count every occupation, not only white-collar jobs.'))
 # takeaways
 for p in soup.find_all('p'):
