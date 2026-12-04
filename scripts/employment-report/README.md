@@ -213,3 +213,7 @@ New ideas are watched, not asserted. Each edition appends the latest value and i
 | Link to the job market | Field-of-study trends against postings and pay by occupation; degree vs no degree by age (`nc_cps_degree_age.py`); New York Fed outcomes by major | Same pipeline |
 | Hypotheses (labeled as such) | The exposure-versus-AI-asks gap by function (high exposure, low AI-skill postings) and what moves it; AI-skill share in finance, HR, legal and administration; within-employer AI pay gap in those functions; solo-founder share; entry-level applications per posting | Our postings (once per edition), AEI, Carta, Handshake |
 
+
+## `nc_cps_hidden_unemployment.py` — long spells and people who want a job
+
+Monthly long-term unemployed (all and white-collar), and people outside the labor force who want a job (`PRWNTJOB` 1), discouraged (`PRDISC` 1), with bachelor's-or-more (`PEEDUCA` >= 43) as the stand-in where occupation is missing. Counts divide the composite weight by 10,000. `python3 -I scripts/employment-report/nc_cps_hidden_unemployment.py DIR out.json` with `janYY.csv` ... files in DIR.
