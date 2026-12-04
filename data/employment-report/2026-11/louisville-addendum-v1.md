@@ -8,7 +8,7 @@
 
 ## 1. Postings: who is hiring in Louisville (white-collar frame, live postings, Dec 3 2026) [our calculation]
 
-Louisville, KY (city text match, Kentucky only): 2,247 live postings, of which **1,423 white-collar** (Census major occupation groups 1 and 2) from 769 employers (an alternate match that also reads the location text "Louisville, KY" finds 2,255 postings, 1,423 white-collar and 779 employers, so the figures are stable to about 1%). Our crawl covers only part of the city's employers (the coverage plan, `docs/jobs-report/louisville-coverage-plan.md`, estimates 25,000 to 30,000 metro openings and sets a 50% coverage target; the large public employers, UPS, Kroger, JCPS and Louisville Metro are missing or thin), so **these are shares of what we see, not the local market**.
+Louisville, KY (city text match, Kentucky only): 2,247 live postings, of which **1,423 white-collar** (Census major occupation groups 1 and 2) from 769 employers (an alternate match that also reads the location text "Louisville, KY" finds 2,255 postings, 1,423 white-collar and 779 employers, so the figures are stable to about 1%). Our crawl covers only part of the city's employers (our coverage plan estimates 25,000 to 30,000 metro openings and sets a 50% coverage target; the large public employers, UPS, Kroger, JCPS and Louisville Metro are missing or thin), so **these are shares of what we see, not the local market**.
 
 | Measure | Louisville | National (4% block sample, 13,931) | Reading |
 |---|---|---|---|
@@ -98,3 +98,21 @@ Professional services, information and health care are not compared across areas
 7. **Software and data are a small share of what we see** (45 software postings, 5% with data; Charlotte 117 and Columbus 117 in a larger sample). An opening if Louisville wants to build a technology employer base; we cannot size demand from this crawl.
 
 **What not to say:** that Louisville is better or worse than these cities on hiring or unemployment (we have no local unemployment spells or job-finding data); that pay is higher or lower (it is stated on 8% to 19% of postings); that any change is happening (one snapshot). A December re-run on matched employers gives the first local trend.
+
+## 7. Metro labor market and a second read of local employers, from the November 17 draft page [official and our calculation]
+
+**Metro unemployment and jobs [official, BLS LAUS and CES, September 2026, not seasonally adjusted].** The Louisville/Jefferson County metro unemployment rate was 4.4% against 4.0% a year earlier, and nonfarm jobs (711,800) were flat over twelve months. Among six comparison metros, Cincinnati (3.6%, jobs +0.4%), Indianapolis (3.4%, -0.6%), Columbus (3.3%, -0.1%), Charlotte (3.3%, +1.8%) and Nashville (2.8%, +1.0%) were all below Louisville's rate; Memphis (4.1%, +0.2%) was closest. The metro figures cover every occupation, not only white-collar jobs.
+
+| Metro (September 2026) | Unemployment rate | A year earlier | Nonfarm jobs (thousands) | 12-month change |
+|---|---|---|---|---|
+| Louisville / Jefferson County, KY | 4.4% | 4.0% | 711.8 | 0.0% |
+| Memphis, TN | 4.1% | 4.3% | 657.4 | +0.2% |
+| Cincinnati, OH | 3.6% | 4.0% | 1,178.2 | +0.4% |
+| Indianapolis, IN | 3.4% | 3.4% | 1,175.3 | -0.6% |
+| Columbus, OH | 3.3% | 3.9% | 1,195.7 | -0.1% |
+| Charlotte, NC | 3.3% | 3.9% | 1,407.0 | +1.8% |
+| Nashville, TN | 2.8% | 3.0% | 1,204.6 | +1.0% |
+
+**A second read of local employers [our calculation, career-site crawl of 23 employers, November 16].** A narrower earlier crawl read 1,786 white-collar postings from 23 employers' own career sites, 64% in health care (Norton Healthcare 543, Baptist Health 372, UofL Health 324, Jefferson County Public Schools 201, University of Louisville 101). Humana was the largest employer asking for AI skills (29 of 80 open jobs in the job-board feed). Large employers that crawl could not read include Ford, Louisville Water, LG&E and KU, Deloitte, KPMG, EY, Wells Fargo, Stock Yards Bank and Trust, Jack Henry and Churchill Downs.
+
+**Do not put the two reads side by side.** That crawl found 3% of white-collar postings entry-level and the section 1 table finds 36.5%, because the two use different employer sets (23 health-care and education-heavy employers against 779 employers) and different entry-level rules. Quote one frame at a time and say which. The same applies to layoffs: the November 17 page counted 13 Jefferson County WARN notices and 833 workers over the 12 months to November 16; section 2 counts 14 filings and 1,043 workers over September 2025 to November 2026. The windows differ.
