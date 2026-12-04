@@ -8,7 +8,7 @@ import { fileRfpContact } from '@/lib/crm/rfp-contacts'
 import { STATE_NAMES, countyKey } from '@/lib/workforce/places'
 import { boardCountyKeys } from '@/lib/workforce/board-area'
 import {
-  KIND_LABELS, MONEY_LABELS, RESEARCH_VERSION, initiativeKey, moneyLabel, parseResearch, salvageArray, sameInitiative, scoreInitiative, scoreWhy,
+  KIND_LABELS, MONEY_LABELS, RESEARCH_VERSION, initiativeKey, moneyLabel, parseResearch, salvageArray, cleanJsonText, sameInitiative, scoreInitiative, scoreWhy,
   type AreaContext, type AreaSignal, type Initiative, type InitiativeContact, type InitiativeKind, type MoneyKind, type OrgKind,
 } from './initiatives-core'
 
@@ -243,7 +243,7 @@ async function research(a: Area, prompt: string): Promise<{ initiatives: Initiat
   const dropped = parsed.initiatives.length - initiatives.length + parsed.signals.length - signals.length
   const empty = /"initiatives"\s*:\s*\[\s*\]/.test(text)
   // Say why an area came back empty: items without a name, sponsor, source link or summary are dropped by design, which is not a fault.
-  const written = salvageArray(text, 'initiatives').length
+  const written = salvageArray(cleanJsonText(text), 'initiatives').length
   const error = stop === 'max_tokens' ? 'ran out of room; kept what parsed'
     : parsed.initiatives.length || empty ? null
       : written ? `${written} item${written === 1 ? '' : 's'} written, none with a name, sponsor, source link and summary`

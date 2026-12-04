@@ -75,3 +75,15 @@ describe('salvaging a reply that does not parse whole', () => {
     expect(salvageArray('no json', 'initiatives')).toEqual([])
   })
 })
+
+describe('reading JSON a model wrote loosely', () => {
+  it('accepts raw line breaks inside strings and trailing commas', async () => {
+    const { parseResearch } = await import('@/lib/workforce/initiatives-core')
+    const raw = `{"initiatives": [{"kind": "OTHER", "name": "Target Huron RISE Initiative", "sponsor": "Target Huron Economic Development",
+      "level": "LOCAL", "state": "MI", "sourceUrl": "https://example.org/rise", "summary": "Retraining for laid-off
+office workers, two cohorts a year.", "drivers": [],}], "signals": [],}`
+    const out = parseResearch(raw, 'MI')
+    expect(out.initiatives.map((i) => i.name)).toEqual(['Target Huron RISE Initiative'])
+    expect(out.initiatives[0].summary).toContain('laid-off office workers')
+  })
+})

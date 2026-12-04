@@ -113,6 +113,26 @@ function readContact(x: unknown): InitiativeContact | null {
  * The objects of the array under `key`, each parsed on its own, so one malformed or cut-off item loses only itself. About one area
  * a run came back as JSON that did not parse whole (a stray quote, text after it), and the whole area was lost (2026-12-03).
  */
+/** Line breaks and tabs written raw inside a string make JSON.parse fail; turn them into spaces (outside strings they are fine). */
+export function cleanJsonText(raw: string): string {
+  let out = '', inStr = false, esc = false
+  for (const c of raw) {
+    if (inStr) {
+      if (esc) esc = false
+      else if (c === '\\') esc = true
+      else if (c === '"') inStr = false
+      else if (c === '\n' || c === '\r' || c === '\t') { out += ' '; continue }
+    } else if (c === '"') inStr = true
+    out += c
+  }
+  return out
+}
+
+/** JSON.parse, then once more without trailing commas ("[1, 2,]"), the other slip a model makes. */
+export function parseLoose(text: string): unknown {
+  try { return JSON.parse(text) } catch { return JSON.parse(text.replace(/,(\s*[}\]])/g, '$1')) }
+}
+
 export function salvageArray(raw: string, key: string): unknown[] {
   const m = new RegExp(`"${key}"\\s*:\\s*\\[`).exec(raw)
   if (!m) return []
@@ -123,18 +143,19 @@ export function salvageArray(raw: string, key: string): unknown[] {
     if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue }
     if (c === '"') inStr = true
     else if (c === '{') { if (depth++ === 0) from = i }
-    else if (c === '}') { if (--depth === 0 && from >= 0) { try { out.push(JSON.parse(raw.slice(from, i + 1))) } catch { /* skip this item */ } from = -1 } }
+    else if (c === '}') { if (--depth === 0 && from >= 0) { try { out.push(parseLoose(raw.slice(from, i + 1))) } catch { /* skip this item */ } from = -1 } }
     else if (c === ']' && depth === 0) break
   }
   return out
 }
 
 /** Reads the model's JSON object. Drops anything without a name, a sponsor and a real source link; never guesses. */
-export function parseResearch(raw: string, state: string): { initiatives: Initiative[]; signals: AreaSignal[] } {
+export function parseResearch(text: string, state: string): { initiatives: Initiative[]; signals: AreaSignal[] } {
+  const raw = cleanJsonText(text)
   const start = raw.indexOf('{')
   const end = raw.lastIndexOf('}')
   let obj: Record<string, unknown> | null = null
-  if (start >= 0 && end > start) { try { obj = JSON.parse(raw.slice(start, end + 1)) as Record<string, unknown> } catch { obj = null } }
+  if (start >= 0 && end > start) { try { obj = parseLoose(raw.slice(start, end + 1)) as Record<string, unknown> } catch { obj = null } }
   if (!obj) obj = { initiatives: salvageArray(raw, 'initiatives'), signals: salvageArray(raw, 'signals') }
   const list = Array.isArray(obj?.initiatives) ? obj!.initiatives as unknown[] : []
   const initiatives: Initiative[] = []
