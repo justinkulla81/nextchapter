@@ -26,7 +26,7 @@ const MODIFIED = '2026-12-04'
 const TITLE = 'NextChapter White Collar Employment Report: November 2026'
 
 const FILES = [
-  { label: 'Full report (PDF, 22 pages)', note: 'Version 1.0', href: PDF_HREF, type: 'pdf' as const },
+  { label: 'Full report (PDF, 23 pages)', note: 'Version 1.0', href: PDF_HREF, type: 'pdf' as const },
   { label: 'Monthly long-spell shares, white-collar and all workers (JSON)', note: 'Exhibit 1, CPS Jan 2025 to Oct 2026', href: '/reports/white-collar-employment-report-2026-11-long-spells-monthly.json', type: 'data' as const },
   { label: 'Parents and the labor force (JSON)', note: 'Mothers and fathers by age of youngest child, 2026 vs 2025', href: '/reports/white-collar-employment-report-2026-11-parents.json', type: 'data' as const },
 ]
