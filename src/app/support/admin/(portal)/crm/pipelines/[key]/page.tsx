@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { requireAdmin } from '@/lib/admin/auth'
 import { prisma } from '@/lib/prisma'
-import { CrmStageSelect } from '@/components/admin/CrmStageSelect'
+import { CrmStageButtons } from '@/components/admin/CrmStageButtons'
 import { CrmStageEditor } from '@/components/admin/CrmStageEditor'
 import { qualityClass, formatDate, ELIGIBILITY_LABELS } from '@/lib/crm/labels'
 
@@ -79,7 +79,7 @@ export default async function CrmPipelineBoardPage({ params }: { params: Promise
         <div>
           <h1 className="text-2xl font-semibold">{pipeline.label}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {totalOpen} open of {opps.length}. Highest priority first within each stage; change a stage with its dropdown.
+            {totalOpen} open of {opps.length}. Highest priority first within each stage; click a stage to move a deal.
           </p>
         </div>
         <CrmStageEditor
@@ -156,12 +156,12 @@ export default async function CrmPipelineBoardPage({ params }: { params: Promise
                           </p>
                           {o.priorityWhy && <p className="mt-1 text-sm text-muted-foreground">Why: {o.priorityWhy}</p>}
                           {o.nextStep && <p className="mt-1 text-sm">Next: {o.nextStep}</p>}
-                        </div>
-                        <div className="w-full shrink-0 sm:w-48">
-                          <CrmStageSelect
-                            opportunityId={o.id} stageId={o.stageId} stages={stageOptions}
-                            label={`Stage for ${o.org?.name ?? o.title}`}
-                          />
+                          <div className="mt-3">
+                            <CrmStageButtons
+                              opportunityId={o.id} stageId={o.stageId} stages={stageOptions}
+                              label={`Stage for ${o.org?.name ?? o.title}`}
+                            />
+                          </div>
                         </div>
                       </li>
                     )
