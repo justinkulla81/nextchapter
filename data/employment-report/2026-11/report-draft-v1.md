@@ -197,7 +197,7 @@ What we do **not** say: the stated-pay figures cover one posting in five, so the
 **Still to compute for this chapter (not in this draft):** (skills and EQ are in section 12, AI washing in section 13) hiring-while-firing by named employer, a monthly trend (this is one snapshot; month-over-month needs a second snapshot).
 
 ## 11. Net job growth against industry growth (national, white-collar sectors)
-**[our calculation]** from BLS Quarterly Census of Employment and Wages annual averages, private sector, whole US (the same files behind the new board pages). Total wages is a payroll measure, **not** industry output; BEA value added by industry needs a BEA API key we do not have, so **real industry output is not in this chapter**. The monthly BLS industry payroll series could not be pulled for November (the BLS API refused our request on its daily limit, the BLS download files and FRED are blocked from our environment); the monthly row below is the October 2026 figure as quoted in the October edition and will be refreshed from the Dec 4, 2026 BLS release.
+**[our calculation]** from BLS Quarterly Census of Employment and Wages annual averages, private sector, whole US (the same files behind the new board pages). Total wages is a payroll measure, **not** industry output; BEA value added by industry needs a BEA API key we do not have, so **real industry output is not in this chapter**. The monthly BLS industry payroll series could not be pulled for November (the BLS API refused our request on its daily limit, the BLS download files and FRED are blocked from our environment); the monthly row below is the October 2026 figure as quoted in the October edition and the industry series still has to be refreshed from the Dec 4, 2026 BLS release: the release summary (section 20) gives November changes only for some sectors and no 12-month change by sector, so the table is not updated yet.
 
 | Sector | Jobs 2025 | Jobs 2024 to 2025 | Jobs 2019 to 2025 | Average pay 2025 | Pay 2019 to 2025 | Total wages 2024 to 2025 |
 |---|---|---|---|---|---|---|
@@ -451,6 +451,30 @@ Same frame as section 10 (white-collar postings, SOC 11 to 29, live Nov 24 to De
 | B. Any of empathy, EQ, self-aware, active listening, interpersonal in the text (block sample) | 206 | 2,218 | $147,671 / $145,000 (+1.8%) | $148,546 / $140,933 (+5.4%), 155 postings in 14 matched groups (level and occupation group only) |
 
 What it shows: the strict EQ signal looks like an 11.5% pay premium on the raw numbers, but it disappears when we compare postings in the same function, level and industry (-1.1%), so the gap reflects what kinds of jobs ask for EQ, not a premium for the language. The broader text match shows +1.8% raw and +5.4% matched; the matched figure rests on 155 postings in 14 groups, we have not set a noise threshold, and it points the other way from definition A, so **we do not report a pay premium for EQ language**. EQ words in a posting are an employer's description of the role, not a measure of a candidate's skill, and many postings that do not use the words still want the skill. Not run: pay by type of EQ language, and any change over time (needs a second monthly snapshot). We say nothing about whether AI changed what employers pay for.
+
+## 20. The BLS November 2026 jobs report (released Dec 4, 2026)
+**[official]**, BLS Employment Situation for November 2026 (USDL-26-1747, summary and Table A-15, read Dec 4, 2026, 8:30 a.m. ET release). Payrolls and the unemployment rate are seasonally adjusted and preliminary; everything covers all workers, not white-collar workers only. The BLS release is the source, not the first news stories: CNBC's breaking-news deck said the unemployment rate "held at 4.1%" while its headline and BLS say 4.0%.
+| Measure | November 2026 | Before |
+|---|---|---|
+| Nonfarm payrolls, monthly change | **-6,000** ("essentially unchanged") | consensus was +86,000 (Dow Jones, per CNBC) |
+| September, revised | +3,000 | was +60,000 (-57,000) |
+| October, revised | +144,000 | was +165,000 (-21,000) |
+| Average monthly gain, prior 12 months | +67,000 | |
+| Unemployment rate | 4.0% (6.9 million unemployed) | 4.5% in November 2025 |
+| Participation rate; employment-population ratio | 61.8%; 59.3% | |
+| Long-term unemployed (27 weeks or more) | 1.9 million, 28.0% of the unemployed | |
+| U-6 (broad underemployment) | 7.5% | 7.9% in October |
+| Average hourly earnings, all private | $38.10, +0.2% in the month, +3.0% over 12 months | |
+| Health care | +17,000 | prior 12-month average +30,000 |
+| Manufacturing | +13,000 | |
+| Financial activities | -5,000 ("changed little") | |
+| Retail trade | -6,000 ("changed little") | |
+| Transportation and warehousing | -13,000 | |
+| Professional and business services; information; government; leisure and hospitality | "little or no change" (BLS gives no figure in the summary) | |
+
+**Our calculation:** with the revisions, September, October and November add up to +141,000 (3,000 + 144,000 - 6,000), an average of about 47,000 a month, against the 67,000 average of the prior 12 months. The two revisions took 78,000 jobs out of September and October.
+
+What it shows: payroll growth stalled in November and the two prior months were revised down, while the unemployment rate fell to 4.0%, so jobs stopped growing without more people being counted as unemployed. The drop in the rate and the flat participation rate fit a labor force that is not growing. White-collar sectors are quiet: financial activities -5,000, and professional and business services and information flat; the gains were in health care and manufacturing. These are preliminary figures that BLS revises for two more months, and the household figures will be revised again with the January 8, 2027 release. We do not say AI caused any of this. **Not read yet:** unemployment by education level and age (BLS Tables A-4 and A-10, for the college-graduate and young-adult rows in sections 4 and 7), the exact change for professional and business services and information (Table B-1), and the 12-month change by sector for section 11.
 
 ## Hypotheses we will track (not findings)
 1. Whether pledged training dollars turn into published completion and placement data, by group.
