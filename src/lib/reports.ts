@@ -56,6 +56,15 @@ export interface ReportEdition {
 // Newest first is the job of helpers below; author order here is free.
 export const REPORT_EDITIONS: ReportEdition[] = [
   {
+    slug: 'white-collar-employment-report-november-2026',
+    month: 'November 2026',
+    title: 'Hiring stalled in November, and white-collar job seekers who lose a job are taking longer to get back in',
+    dek: 'Payrolls fell 6,000 in November and unemployment was 4.0%, while 28.7% of unemployed white-collar workers had been out of work six months or more in January to September, up from 23.3%. Software engineers, parents returning to work and AI in layoffs and hiring.',
+    publishedAt: '2026-12-04',
+    ogImage: '/reports/white-collar-employment-report-2026-11-og.png',
+    earlyWarningPending: 'November CPS file (mid-December)',
+  },
+  {
     slug: 'white-collar-employment-report-october-2026',
     month: 'October 2026',
     title: 'Hiring improved, but more unemployed white-collar workers are in long spells',

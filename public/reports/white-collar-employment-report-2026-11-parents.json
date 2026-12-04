@@ -1,0 +1,530 @@
+{
+ "2025": {
+  "women|all|no_kids": {
+   "n": 82970,
+   "pop_thousands": 308011,
+   "emp_pop": 77.4,
+   "lfpr": 80.4,
+   "unemp_rate": 3.68,
+   "nilf_share": 19.6,
+   "nilf_care_share_of_nilf": 35.6,
+   "nilf_want_job_pct_of_pop": 1.85,
+   "nilf_care_pct_of_pop": 7.0,
+   "part_time_share_of_employed": 12.0
+  },
+  "women|all|kid_under6": {
+   "n": 31480,
+   "pop_thousands": 117772,
+   "emp_pop": 66.7,
+   "lfpr": 69.1,
+   "unemp_rate": 3.39,
+   "nilf_share": 30.9,
+   "nilf_care_share_of_nilf": 89.5,
+   "nilf_want_job_pct_of_pop": 2.76,
+   "nilf_care_pct_of_pop": 27.7,
+   "part_time_share_of_employed": 20.4
+  },
+  "women|all|kid_6_17": {
+   "n": 47058,
+   "pop_thousands": 167324,
+   "emp_pop": 76.0,
+   "lfpr": 78.8,
+   "unemp_rate": 3.51,
+   "nilf_share": 21.2,
+   "nilf_care_share_of_nilf": 76.1,
+   "nilf_want_job_pct_of_pop": 2.0,
+   "nilf_care_pct_of_pop": 16.2,
+   "part_time_share_of_employed": 18.0
+  },
+  "women|bachelors_plus|no_kids": {
+   "n": 39115,
+   "pop_thousands": 147067,
+   "emp_pop": 85.7,
+   "lfpr": 88.3,
+   "unemp_rate": 2.89,
+   "nilf_share": 11.7,
+   "nilf_care_share_of_nilf": 35.1,
+   "nilf_want_job_pct_of_pop": 1.35,
+   "nilf_care_pct_of_pop": 4.1,
+   "part_time_share_of_employed": 8.8
+  },
+  "women|bachelors_plus|kid_under6": {
+   "n": 15432,
+   "pop_thousands": 57524,
+   "emp_pop": 76.2,
+   "lfpr": 77.8,
+   "unemp_rate": 2.02,
+   "nilf_share": 22.2,
+   "nilf_care_share_of_nilf": 91.8,
+   "nilf_want_job_pct_of_pop": 1.63,
+   "nilf_care_pct_of_pop": 20.4,
+   "part_time_share_of_employed": 16.9
+  },
+  "women|bachelors_plus|kid_6_17": {
+   "n": 21355,
+   "pop_thousands": 75410,
+   "emp_pop": 82.7,
+   "lfpr": 84.6,
+   "unemp_rate": 2.24,
+   "nilf_share": 15.4,
+   "nilf_care_share_of_nilf": 82.2,
+   "nilf_want_job_pct_of_pop": 1.33,
+   "nilf_care_pct_of_pop": 12.6,
+   "part_time_share_of_employed": 15.3
+  },
+  "men|all|no_kids": {
+   "n": 92269,
+   "pop_thousands": 354761,
+   "emp_pop": 82.1,
+   "lfpr": 85.9,
+   "unemp_rate": 4.36,
+   "nilf_share": 14.1,
+   "nilf_care_share_of_nilf": 12.9,
+   "nilf_want_job_pct_of_pop": 2.09,
+   "nilf_care_pct_of_pop": 1.8,
+   "part_time_share_of_employed": 7.2
+  },
+  "men|all|kid_under6": {
+   "n": 27022,
+   "pop_thousands": 103550,
+   "emp_pop": 93.1,
+   "lfpr": 95.7,
+   "unemp_rate": 2.7,
+   "nilf_share": 4.3,
+   "nilf_care_share_of_nilf": 43.0,
+   "nilf_want_job_pct_of_pop": 0.94,
+   "nilf_care_pct_of_pop": 1.8,
+   "part_time_share_of_employed": 3.9
+  },
+  "men|all|kid_6_17": {
+   "n": 34772,
+   "pop_thousands": 127580,
+   "emp_pop": 91.9,
+   "lfpr": 94.0,
+   "unemp_rate": 2.24,
+   "nilf_share": 6.0,
+   "nilf_care_share_of_nilf": 24.3,
+   "nilf_want_job_pct_of_pop": 0.96,
+   "nilf_care_pct_of_pop": 1.5,
+   "part_time_share_of_employed": 3.8
+  },
+  "men|bachelors_plus|no_kids": {
+   "n": 33726,
+   "pop_thousands": 130063,
+   "emp_pop": 88.8,
+   "lfpr": 91.9,
+   "unemp_rate": 3.39,
+   "nilf_share": 8.1,
+   "nilf_care_share_of_nilf": 13.1,
+   "nilf_want_job_pct_of_pop": 1.33,
+   "nilf_care_pct_of_pop": 1.1,
+   "part_time_share_of_employed": 4.9
+  },
+  "men|bachelors_plus|kid_under6": {
+   "n": 12128,
+   "pop_thousands": 46862,
+   "emp_pop": 95.6,
+   "lfpr": 97.5,
+   "unemp_rate": 1.94,
+   "nilf_share": 2.5,
+   "nilf_care_share_of_nilf": 50.2,
+   "nilf_want_job_pct_of_pop": 0.57,
+   "nilf_care_pct_of_pop": 1.3,
+   "part_time_share_of_employed": 3.1
+  },
+  "men|bachelors_plus|kid_6_17": {
+   "n": 14690,
+   "pop_thousands": 54023,
+   "emp_pop": 94.9,
+   "lfpr": 96.3,
+   "unemp_rate": 1.43,
+   "nilf_share": 3.7,
+   "nilf_care_share_of_nilf": 34.7,
+   "nilf_want_job_pct_of_pop": 0.71,
+   "nilf_care_pct_of_pop": 1.3,
+   "part_time_share_of_employed": 2.9
+  }
+ },
+ "2026": {
+  "women|all|no_kids": {
+   "n": 79500,
+   "pop_thousands": 313726,
+   "emp_pop": 77.5,
+   "lfpr": 80.7,
+   "unemp_rate": 3.91,
+   "nilf_share": 19.3,
+   "nilf_care_share_of_nilf": 35.5,
+   "nilf_want_job_pct_of_pop": 1.94,
+   "nilf_care_pct_of_pop": 6.9,
+   "part_time_share_of_employed": 12.4
+  },
+  "women|all|kid_under6": {
+   "n": 29484,
+   "pop_thousands": 116471,
+   "emp_pop": 65.6,
+   "lfpr": 68.4,
+   "unemp_rate": 4.05,
+   "nilf_share": 31.6,
+   "nilf_care_share_of_nilf": 88.8,
+   "nilf_want_job_pct_of_pop": 2.72,
+   "nilf_care_pct_of_pop": 28.1,
+   "part_time_share_of_employed": 19.6
+  },
+  "women|all|kid_6_17": {
+   "n": 44104,
+   "pop_thousands": 165691,
+   "emp_pop": 77.1,
+   "lfpr": 79.6,
+   "unemp_rate": 3.18,
+   "nilf_share": 20.4,
+   "nilf_care_share_of_nilf": 75.4,
+   "nilf_want_job_pct_of_pop": 1.76,
+   "nilf_care_pct_of_pop": 15.4,
+   "part_time_share_of_employed": 17.6
+  },
+  "women|bachelors_plus|no_kids": {
+   "n": 37596,
+   "pop_thousands": 149226,
+   "emp_pop": 86.0,
+   "lfpr": 88.8,
+   "unemp_rate": 3.17,
+   "nilf_share": 11.2,
+   "nilf_care_share_of_nilf": 34.9,
+   "nilf_want_job_pct_of_pop": 1.53,
+   "nilf_care_pct_of_pop": 3.9,
+   "part_time_share_of_employed": 8.8
+  },
+  "women|bachelors_plus|kid_under6": {
+   "n": 15021,
+   "pop_thousands": 58184,
+   "emp_pop": 75.3,
+   "lfpr": 77.4,
+   "unemp_rate": 2.69,
+   "nilf_share": 22.6,
+   "nilf_care_share_of_nilf": 92.2,
+   "nilf_want_job_pct_of_pop": 1.68,
+   "nilf_care_pct_of_pop": 20.8,
+   "part_time_share_of_employed": 16.4
+  },
+  "women|bachelors_plus|kid_6_17": {
+   "n": 20537,
+   "pop_thousands": 75797,
+   "emp_pop": 83.7,
+   "lfpr": 85.5,
+   "unemp_rate": 2.12,
+   "nilf_share": 14.5,
+   "nilf_care_share_of_nilf": 83.0,
+   "nilf_want_job_pct_of_pop": 1.28,
+   "nilf_care_pct_of_pop": 12.1,
+   "part_time_share_of_employed": 14.8
+  },
+  "men|all|no_kids": {
+   "n": 88303,
+   "pop_thousands": 354449,
+   "emp_pop": 82.1,
+   "lfpr": 86.3,
+   "unemp_rate": 4.82,
+   "nilf_share": 13.7,
+   "nilf_care_share_of_nilf": 12.8,
+   "nilf_want_job_pct_of_pop": 2.13,
+   "nilf_care_pct_of_pop": 1.8,
+   "part_time_share_of_employed": 7.3
+  },
+  "men|all|kid_under6": {
+   "n": 25239,
+   "pop_thousands": 98080,
+   "emp_pop": 93.1,
+   "lfpr": 95.3,
+   "unemp_rate": 2.31,
+   "nilf_share": 4.7,
+   "nilf_care_share_of_nilf": 48.1,
+   "nilf_want_job_pct_of_pop": 0.86,
+   "nilf_care_pct_of_pop": 2.3,
+   "part_time_share_of_employed": 3.8
+  },
+  "men|all|kid_6_17": {
+   "n": 32861,
+   "pop_thousands": 122625,
+   "emp_pop": 92.3,
+   "lfpr": 94.4,
+   "unemp_rate": 2.16,
+   "nilf_share": 5.6,
+   "nilf_care_share_of_nilf": 26.0,
+   "nilf_want_job_pct_of_pop": 0.81,
+   "nilf_care_pct_of_pop": 1.5,
+   "part_time_share_of_employed": 3.4
+  },
+  "men|bachelors_plus|no_kids": {
+   "n": 32082,
+   "pop_thousands": 130552,
+   "emp_pop": 89.4,
+   "lfpr": 92.6,
+   "unemp_rate": 3.56,
+   "nilf_share": 7.4,
+   "nilf_care_share_of_nilf": 12.0,
+   "nilf_want_job_pct_of_pop": 1.43,
+   "nilf_care_pct_of_pop": 0.9,
+   "part_time_share_of_employed": 5.4
+  },
+  "men|bachelors_plus|kid_under6": {
+   "n": 11544,
+   "pop_thousands": 45845,
+   "emp_pop": 95.6,
+   "lfpr": 97.0,
+   "unemp_rate": 1.45,
+   "nilf_share": 3.0,
+   "nilf_care_share_of_nilf": 50.7,
+   "nilf_want_job_pct_of_pop": 0.68,
+   "nilf_care_pct_of_pop": 1.5,
+   "part_time_share_of_employed": 2.7
+  },
+  "men|bachelors_plus|kid_6_17": {
+   "n": 14147,
+   "pop_thousands": 52775,
+   "emp_pop": 95.3,
+   "lfpr": 96.8,
+   "unemp_rate": 1.49,
+   "nilf_share": 3.2,
+   "nilf_care_share_of_nilf": 32.5,
+   "nilf_want_job_pct_of_pop": 0.47,
+   "nilf_care_pct_of_pop": 1.1,
+   "part_time_share_of_employed": 2.7
+  }
+ },
+ "oct2026": {
+  "women|all|no_kids": {
+   "n": 8675,
+   "pop_thousands": 34855,
+   "emp_pop": 77.7,
+   "lfpr": 80.2,
+   "unemp_rate": 3.2,
+   "nilf_share": 19.8,
+   "nilf_care_share_of_nilf": 38.2,
+   "nilf_want_job_pct_of_pop": 1.89,
+   "nilf_care_pct_of_pop": 7.5,
+   "part_time_share_of_employed": 12.4
+  },
+  "women|all|kid_under6": {
+   "n": 3229,
+   "pop_thousands": 12814,
+   "emp_pop": 66.8,
+   "lfpr": 69.6,
+   "unemp_rate": 4.11,
+   "nilf_share": 30.4,
+   "nilf_care_share_of_nilf": 90.9,
+   "nilf_want_job_pct_of_pop": 2.26,
+   "nilf_care_pct_of_pop": 27.6,
+   "part_time_share_of_employed": 21.7
+  },
+  "women|all|kid_6_17": {
+   "n": 4757,
+   "pop_thousands": 18607,
+   "emp_pop": 77.6,
+   "lfpr": 80.1,
+   "unemp_rate": 3.03,
+   "nilf_share": 19.9,
+   "nilf_care_share_of_nilf": 78.0,
+   "nilf_want_job_pct_of_pop": 1.99,
+   "nilf_care_pct_of_pop": 15.5,
+   "part_time_share_of_employed": 17.5
+  },
+  "women|bachelors_plus|no_kids": {
+   "n": 4253,
+   "pop_thousands": 17137,
+   "emp_pop": 85.9,
+   "lfpr": 88.1,
+   "unemp_rate": 2.49,
+   "nilf_share": 11.9,
+   "nilf_care_share_of_nilf": 36.4,
+   "nilf_want_job_pct_of_pop": 1.47,
+   "nilf_care_pct_of_pop": 4.3,
+   "part_time_share_of_employed": 9.3
+  },
+  "women|bachelors_plus|kid_under6": {
+   "n": 1685,
+   "pop_thousands": 6451,
+   "emp_pop": 74.9,
+   "lfpr": 76.4,
+   "unemp_rate": 1.92,
+   "nilf_share": 23.6,
+   "nilf_care_share_of_nilf": 92.4,
+   "nilf_want_job_pct_of_pop": 1.26,
+   "nilf_care_pct_of_pop": 21.9,
+   "part_time_share_of_employed": 18.9
+  },
+  "women|bachelors_plus|kid_6_17": {
+   "n": 2210,
+   "pop_thousands": 8575,
+   "emp_pop": 84.9,
+   "lfpr": 86.2,
+   "unemp_rate": 1.56,
+   "nilf_share": 13.8,
+   "nilf_care_share_of_nilf": 83.5,
+   "nilf_want_job_pct_of_pop": 1.18,
+   "nilf_care_pct_of_pop": 11.5,
+   "part_time_share_of_employed": 14.8
+  },
+  "men|all|no_kids": {
+   "n": 9664,
+   "pop_thousands": 39488,
+   "emp_pop": 82.4,
+   "lfpr": 86.2,
+   "unemp_rate": 4.49,
+   "nilf_share": 13.8,
+   "nilf_care_share_of_nilf": 13.2,
+   "nilf_want_job_pct_of_pop": 2.16,
+   "nilf_care_pct_of_pop": 1.8,
+   "part_time_share_of_employed": 7.4
+  },
+  "men|all|kid_under6": {
+   "n": 2780,
+   "pop_thousands": 10892,
+   "emp_pop": 94.0,
+   "lfpr": 95.7,
+   "unemp_rate": 1.83,
+   "nilf_share": 4.3,
+   "nilf_care_share_of_nilf": 49.2,
+   "nilf_want_job_pct_of_pop": 0.76,
+   "nilf_care_pct_of_pop": 2.1,
+   "part_time_share_of_employed": 2.9
+  },
+  "men|all|kid_6_17": {
+   "n": 3548,
+   "pop_thousands": 13650,
+   "emp_pop": 93.2,
+   "lfpr": 95.0,
+   "unemp_rate": 1.89,
+   "nilf_share": 5.0,
+   "nilf_care_share_of_nilf": 31.5,
+   "nilf_want_job_pct_of_pop": 0.75,
+   "nilf_care_pct_of_pop": 1.6,
+   "part_time_share_of_employed": 3.4
+  },
+  "men|bachelors_plus|no_kids": {
+   "n": 3549,
+   "pop_thousands": 14633,
+   "emp_pop": 89.8,
+   "lfpr": 93.2,
+   "unemp_rate": 3.6,
+   "nilf_share": 6.8,
+   "nilf_care_share_of_nilf": 10.6,
+   "nilf_want_job_pct_of_pop": 0.86,
+   "nilf_care_pct_of_pop": 0.7,
+   "part_time_share_of_employed": 5.3
+  },
+  "men|bachelors_plus|kid_under6": {
+   "n": 1298,
+   "pop_thousands": 5134,
+   "emp_pop": 95.8,
+   "lfpr": 97.3,
+   "unemp_rate": 1.54,
+   "nilf_share": 2.7,
+   "nilf_care_share_of_nilf": 47.4,
+   "nilf_want_job_pct_of_pop": 0.2,
+   "nilf_care_pct_of_pop": 1.3,
+   "part_time_share_of_employed": 1.7
+  },
+  "men|bachelors_plus|kid_6_17": {
+   "n": 1541,
+   "pop_thousands": 5985,
+   "emp_pop": 96.0,
+   "lfpr": 97.4,
+   "unemp_rate": 1.5,
+   "nilf_share": 2.6,
+   "nilf_care_share_of_nilf": 46.2,
+   "nilf_want_job_pct_of_pop": 0.69,
+   "nilf_care_pct_of_pop": 1.2,
+   "part_time_share_of_employed": 2.8
+  }
+ },
+ "flows_nilf_to_employed": {
+  "2025": {
+   "women|no_kids": {
+    "nilf_to_employed_pct": 7.48,
+    "n": 9228,
+    "se": 0.61,
+    "want_job_to_employed_pct": 16.6,
+    "n_want": 840
+   },
+   "women|kid_under6": {
+    "nilf_to_employed_pct": 6.11,
+    "n": 5634,
+    "se": 0.71,
+    "want_job_to_employed_pct": 13.26,
+    "n_want": 444
+   },
+   "women|kid_6_17": {
+    "nilf_to_employed_pct": 7.49,
+    "n": 5613,
+    "se": 0.79,
+    "want_job_to_employed_pct": 13.84,
+    "n_want": 509
+   },
+   "men|no_kids": {
+    "nilf_to_employed_pct": 9.01,
+    "n": 7347,
+    "se": 0.75,
+    "want_job_to_employed_pct": 18.07,
+    "n_want": 1014
+   },
+   "men|kid_under6": {
+    "nilf_to_employed_pct": 18.28,
+    "n": 665,
+    "se": 3.35,
+    "want_job_to_employed_pct": 31.93,
+    "n_want": 135
+   },
+   "men|kid_6_17": {
+    "nilf_to_employed_pct": 13.65,
+    "n": 1129,
+    "se": 2.28,
+    "want_job_to_employed_pct": 28.0,
+    "n_want": 177
+   }
+  },
+  "2026": {
+   "women|no_kids": {
+    "nilf_to_employed_pct": 7.94,
+    "n": 8656,
+    "se": 0.65,
+    "want_job_to_employed_pct": 16.59,
+    "n_want": 835
+   },
+   "women|kid_under6": {
+    "nilf_to_employed_pct": 5.33,
+    "n": 5350,
+    "se": 0.69,
+    "want_job_to_employed_pct": 12.48,
+    "n_want": 414
+   },
+   "women|kid_6_17": {
+    "nilf_to_employed_pct": 8.36,
+    "n": 5097,
+    "se": 0.87,
+    "want_job_to_employed_pct": 20.29,
+    "n_want": 417
+   },
+   "men|no_kids": {
+    "nilf_to_employed_pct": 8.76,
+    "n": 7013,
+    "se": 0.75,
+    "want_job_to_employed_pct": 15.96,
+    "n_want": 1004
+   },
+   "men|kid_under6": {
+    "nilf_to_employed_pct": 16.02,
+    "n": 666,
+    "se": 3.18,
+    "want_job_to_employed_pct": 28.6,
+    "n_want": 124
+   },
+   "men|kid_6_17": {
+    "nilf_to_employed_pct": 14.17,
+    "n": 1016,
+    "se": 2.45,
+    "want_job_to_employed_pct": 22.93,
+    "n_want": 143
+   }
+  }
+ }
+}
