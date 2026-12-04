@@ -43,11 +43,13 @@ const HIGH_UNEMPLOYMENT = 0.055
 /** Owner, 2026-12-03 ("if it's only .1 per area, can we research the next best 100 areas"): after those, the next places by need,
  * ranked on layoffs per worker, unemployment and data centers together. About $10 more for the first pass. */
 const NEXT_BEST = 100
+/** Board areas above this many workers are big metros, all researched (owner, 2026-12-04). */
+const BIG_METRO = 1_500_000
 /** Boards the owner asked for by name. */
 const LOCAL_EXTRA = new Set(['KY-247'])
 const MAX_CONTINUATIONS = 4
 const RESCAN_DAYS = 90
-export const DAILY_BUDGET_USD = Number(process.env.INITIATIVES_DAILY_USD) || 10
+export const DAILY_BUDGET_USD = Number(process.env.INITIATIVES_DAILY_USD) || 10 // production: $35 (owner, 2026-12-04)
 const PIPELINE_KEY = 'workforce_opportunities'
 export const DETAIL_BASE = 'https://launchyournextchapter.com/support/admin/crm/workforce-opportunities'
 // Haiku 5.5: $0.10 / $0.50 per million tokens for prompts up to 100K tokens, $0.50 / $2.50 beyond; web search $10 per 1,000.
@@ -117,14 +119,16 @@ async function areasDue(now: Date): Promise<{ due: Area[]; total: number }> {
   }
   for (const c of labor) { const r = row(c.state, c.name); r.lf += c.laborForce ?? 0; r.un += c.unemployed ?? 0 }
   for (const g of geo) row(g.state, g.name).dc += g.dataCenterCount
-  const local = boards
+  const withLabor = boards
     .filter((b) => !b.statewide && !bidBoards.has(b.id))
     .map((b) => {
       const keys = boardCountyKeys(b)
       const cs = keys === 'all' ? [] : (byStateCounty.get(b.state) ?? []).filter((c) => keys.includes(c.key))
       return { b, lf: cs.reduce((s, c) => s + c.lf, 0), un: cs.reduce((s, c) => s + c.un, 0), dc: cs.reduce((s, c) => s + c.dc, 0) }
     })
-    .filter((x) => x.lf >= 20_000 && x.lf <= 1_500_000)
+  const local = withLabor.filter((x) => x.lf >= 20_000 && x.lf <= BIG_METRO)
+  // Owner, 2026-12-04 ("add the big metros"): every board area with more than 1.5 million workers too.
+  const bigMetros = withLabor.filter((x) => x.lf > BIG_METRO)
   const byNeed = new Set([
     ...local.filter((x) => (layoffs.get(x.b.id) ?? 0) > 0).sort((x, y) => (layoffs.get(y.b.id) ?? 0) / y.lf - (layoffs.get(x.b.id) ?? 0) / x.lf).slice(0, LOCAL_BY_NEED),
     ...local.filter((x) => x.dc >= DATA_CENTER_MIN),
@@ -137,6 +141,7 @@ async function areasDue(now: Date): Promise<{ due: Area[]; total: number }> {
   const lrs = rest.map(layoffRate), urs = rest.map((x) => x.un / x.lf)
   const need = (x: (typeof rest)[number]) => (pct(lrs, layoffRate(x)) + pct(urs, x.un / x.lf)) / 2 + (x.dc > 0 ? 0.15 : 0)
   for (const x of rest.sort((a, b) => need(b) - need(a)).slice(0, NEXT_BEST)) byNeed.add(x.b.id)
+  for (const x of bigMetros) byNeed.add(x.b.id)
   const areas: Area[] = []
   const byState = new Map<string, Board[]>()
   for (const b of boards) byState.set(b.state, [...(byState.get(b.state) ?? []), b])
