@@ -36,9 +36,9 @@ export const OUTPLACEMENT: PortalPageDef = {
     analyticsKey: 'outplacement',
     path: '/outplacement',
     eyebrow: 'Outplacement for US reductions',
-    headline: 'Outplacement your people keep, with a compliance record for every seat',
+    headline: 'Outplacement built for today’s job market',
     subhead:
-      'Each person leaving gets a seat, job search tools and a Dossier that stays theirs. HR sees counts, never individuals. Legal gets a compliance record for each seat. Add everyone from one list.',
+      'Each person leaving gets coaching, a structured plan, an agentic job search and networking, AI retraining, and a way into a new career or fractional work if their old role is shrinking. HR sees counts, never individuals. Legal gets a compliance record for each seat.',
     primary: { label: 'Get the vendor scorecard', href: '#free' },
     secondary: { label: 'Start a pilot', href: '#talk' },
     founderLine: true,
@@ -68,6 +68,10 @@ export const OUTPLACEMENT: PortalPageDef = {
     plansFor: ['outplacement'],
     plansIntro: 'Outplacement is set up by contract, and each plan below is a starting point we scope with you. Talk to us about it.',
     faq: [
+      {
+        q: 'What does each person get?',
+        a: 'Coaching and a structured plan for their search. An agentic job search and networking that finds the people they already know at the companies they are targeting and drafts the note, for them to send. AI retraining. If their old role is shrinking, the roles their experience carries into and where those are hiring, plus interim and fractional work. Every opening is flagged when the employer has recently filed layoffs or the role is highly exposed to AI.',
+      },
       {
         q: 'What does the pilot include?',
         a: 'Up to 10 seats at no charge for a reduction you are planning, with the seats, Dossiers, HR reporting and compliance records described on this page. If it fits, we scope the full program with you by contract.',
@@ -115,7 +119,7 @@ export const OUTPLACEMENT: PortalPageDef = {
       serviceType: 'Outplacement',
       audienceType: 'Employers with departing employees',
       description:
-        'Outplacement for departing employees: a Dossier each person keeps, reporting in counts for HR and a compliance record for each seat for legal.',
+        'Outplacement for departing employees: coaching, a structured plan, an agentic job search and networking, AI retraining and career pivots for each person, reporting in counts for HR and a compliance record for each seat for legal.',
       trail: [
         { name: 'For employers', path: '/employers' },
         { name: 'Outplacement', path: '/outplacement' },
