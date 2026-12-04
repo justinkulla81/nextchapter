@@ -13,6 +13,7 @@ import { CrmLeadBulkBar } from '@/components/admin/CrmLeadBulkBar'
 import { CrmSelectAll } from '@/components/admin/CrmSelectAll'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { updateOpportunity, setOpportunityDeadline, updateFunderFacts } from '../actions'
+import { OFFERS, OFFER_LABELS, type Offer } from '@/lib/crm/pitch'
 import { QUALITIES, QUALITY_LABELS, ELIGIBILITY_LABELS, qualityClass, formatDate } from '@/lib/crm/labels'
 import { FUNDER_KINDS, FUNDER_KIND_LABELS, VALUE_TYPES, VALUE_TYPE_LABELS } from '@/lib/crm/funding'
 
@@ -145,6 +146,7 @@ export default async function CrmLeadsPage({
         id: true, title: true, url: true, stageId: true, leadQuality: true, eligibility: true,
         priorityScore: true, priorityOverride: true, amountUsdMin: true, amountUsdMax: true,
         nextStep: true, nextStepDueAt: true, committedFollowUpAt: true, committedTo: true,
+        pitchOffers: true, pitchConstraints: true,
         pipeline: { select: { key: true, label: true } },
         org: {
           select: {
@@ -277,6 +279,8 @@ export default async function CrmLeadsPage({
                 <SortHeader label="Deadline" sortKey="due" current={sort} basePath="/support/admin/crm/leads" params={baseParams} className="px-2 py-1.5 font-medium" />
                 <SortHeader label="Grade" sortKey="quality" current={sort} basePath="/support/admin/crm/leads" params={baseParams} className="px-2 py-1.5 font-medium" />
                 <th className="px-2 py-1.5 font-medium">Stage</th>
+                <th className="px-2 py-1.5 font-medium">What we pitch</th>
+                <th className="min-w-[14rem] px-2 py-1.5 font-medium">Constraints</th>
                 <th className="px-2 py-1.5 font-medium">Funder</th>
                 <th className="px-2 py-1.5 font-medium">Gets you</th>
               </tr>
@@ -318,6 +322,19 @@ export default async function CrmLeadsPage({
                               </select></label>
                             <label className="text-xs"><span className="mb-1 block font-medium">Pin priority</span>
                               <input type="number" name="priorityOverride" min={0} max={100} defaultValue={o.priorityOverride ?? ''} placeholder="blank = computed" className="h-8 w-full rounded-md border border-input bg-transparent px-2 text-sm" /></label>
+                            <fieldset className="sm:col-span-2">
+                              <legend className="mb-1 text-xs font-medium">What we pitch</legend>
+                              <div className="flex flex-wrap gap-x-3 gap-y-1">
+                                {OFFERS.map((x) => (
+                                  <label key={x} className="flex items-center gap-1 text-xs">
+                                    <input type="checkbox" name="pitchOffers" value={x} defaultChecked={o.pitchOffers.includes(x)} />
+                                    {OFFER_LABELS[x]}
+                                  </label>
+                                ))}
+                              </div>
+                            </fieldset>
+                            <label className="sm:col-span-2 text-xs"><span className="mb-1 block font-medium">Constraints, one per line</span>
+                              <textarea name="pitchConstraints" rows={2} defaultValue={o.pitchConstraints.join('\n')} className="w-full rounded-md border border-input bg-transparent p-2 text-sm" /></label>
                             <div className="sm:col-span-2"><SubmitButton size="sm" pendingLabel="Saving…">Save lead</SubmitButton></div>
                           </form>
 
@@ -404,6 +421,16 @@ export default async function CrmLeadsPage({
                           label={`Stage for ${o.org?.name ?? o.title}`}
                         />
                       </div>
+                    </td>
+                    <td className="px-2 py-1.5 text-xs">
+                      {o.pitchOffers.length > 0
+                        ? o.pitchOffers.map((x) => OFFER_LABELS[x as Offer] ?? x).join(', ')
+                        : <span className="text-muted-foreground">—</span>}
+                    </td>
+                    <td className="px-2 py-1.5 text-xs">
+                      {o.pitchConstraints.length > 0
+                        ? <ul className="space-y-0.5">{o.pitchConstraints.map((c) => <li key={c}>{c}</li>)}</ul>
+                        : <span className="text-muted-foreground">—</span>}
                     </td>
                     <td className="px-2 py-1.5 text-xs">
                       {prof?.funderKind ? FUNDER_KIND_LABELS[prof.funderKind] : <span className="text-muted-foreground">—</span>}

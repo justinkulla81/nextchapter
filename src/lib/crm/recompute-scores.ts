@@ -1,6 +1,7 @@
 import 'server-only'
 import { prisma } from '@/lib/prisma'
 import { computePriority, bestWarmPath, priorityWhy, warmPathFromContacts, type ScoreInput } from '@/lib/crm/scoring'
+import { pitchConstraints, pitchOffers, PITCH_PIPELINES } from '@/lib/crm/pitch'
 import { inStateScope, kindsForOrg, matchesOrgKinds, nextCloseAmong, type ApplicantKind, type Eligibility } from '@/lib/funding-opportunities/eligibility'
 
 // Recomputes every CRM priority score, nightly (the crm-scores cron). Owner, 2026-12-03: "rankings are accurate". Until now this
@@ -13,12 +14,28 @@ import { inStateScope, kindsForOrg, matchesOrgKinds, nextCloseAmong, type Applic
 // which this never overwrites. A hand-set priorityOverride still wins at read time.
 //
 // Data: open opportunities (~5k) with their organization's people's dates, all people (~22k narrow rows with their affiliations),
-// the inbound-email dates grouped by person, about 30 MB a run, once a night.
+// the inbound-email dates grouped by person, about 30 MB a run, once a night. Then the stored workforce initiatives are re-ranked
+// (rescoreStoredInitiatives, ~1k rows with their contacts, ~3 MB) so a scoring change reaches them without new research.
 
 const WORKFORCE_PIPELINE = 'workforce_opportunities'
 const ORG_INHERITANCE = 0.9
 const COLLEGE_WEIGHT = 0.6
 const CHUNK = 1000
+
+/** Writes the worked-out pitch (what we sell, what stands in the way) on leads nobody has edited by hand. */
+export async function writePitches(rows: { id: string; offers: string[]; constraints: string[] }[]): Promise<void> {
+  for (let i = 0; i < rows.length; i += CHUNK) {
+    const c = rows.slice(i, i + CHUNK)
+    // Arrays of arrays do not unnest pairwise in Postgres, so each list travels as one joined string.
+    const ids = c.map((r) => r.id), offers = c.map((r) => r.offers.join('|')), cons = c.map((r) => r.constraints.join('|'))
+    await prisma.$executeRaw`UPDATE "CrmOpportunity" t
+      SET "pitchOffers" = CASE WHEN u.o = '' THEN '{}'::text[] ELSE string_to_array(u.o, '|') END,
+          "pitchConstraints" = CASE WHEN u.c = '' THEN '{}'::text[] ELSE string_to_array(u.c, '|') END,
+          "pitchSetBy" = 'AUTO'
+      FROM unnest(${ids}::text[], ${offers}::text[], ${cons}::text[]) AS u(id, o, c)
+      WHERE t.id = u.id AND t."pitchSetBy" IS DISTINCT FROM 'HAND'`
+  }
+}
 
 export interface ScoresResult { opportunities: number; people: number; organizations: number; ms: number }
 
@@ -54,14 +71,15 @@ export async function recomputeCrmScores(opts: { now?: Date; commit?: boolean } 
     where: { outcome: 'OPEN', ...(workforce ? { pipelineId: { not: workforce.id } } : {}) },
     select: {
       id: true, title: true, orgId: true, pipelineId: true, leadQuality: true, eligibility: true,
-      nextStepDueAt: true, committedFollowUpAt: true, createdAt: true,
+      nextStepDueAt: true, committedFollowUpAt: true, createdAt: true, primaryPersonId: true, pitchSetBy: true,
+      pipeline: { select: { key: true } },
       stage: { select: { sortOrder: true } },
       org: {
         select: {
           name: true, orgTypes: true, usState: true,
-          investorProfile: { select: { preconditionLeadTimeDays: true } },
+          investorProfile: { select: { preconditionLeadTimeDays: true, preconditions: true } },
           deadlines: { where: { dueAt: { not: null } }, orderBy: { dueAt: 'asc' }, take: 1, select: { dueAt: true } },
-          affiliations: { select: { person: { select: { connectedAt: true, lastTouchedAt: true } } } },
+          affiliations: { select: { personId: true, person: { select: { connectedAt: true, lastTouchedAt: true } } } },
           introPathsAsTarget: { select: { strength: true, status: true } },
         },
       },
@@ -79,10 +97,18 @@ export async function recomputeCrmScores(opts: { now?: Date; commit?: boolean } 
       committedFollowUpAt: o.committedFollowUpAt,
       stageProgress: o.stage.sortOrder / (stageMax.get(o.pipelineId) ?? 1),
       preconditionLeadTimeDays: o.org?.investorProfile?.preconditionLeadTimeDays ?? null,
+      contactCount: new Set([...(o.org?.affiliations.map((a) => a.personId) ?? []), ...(o.primaryPersonId ? [o.primaryPersonId] : [])]).size,
       lastTouchedAt: lastTouched, createdAt: o.createdAt, now,
     }
     const b = computePriority(input)
-    return { id: o.id, orgId: o.orgId, title: o.title, score: b.score, why: priorityWhy(b, input) }
+    const pitchIn = {
+      pipelineKey: o.pipeline.key, text: `${o.title} ${o.org?.name ?? ''}`, eligibility: o.eligibility,
+      preconditions: o.org?.investorProfile?.preconditions, preconditionLeadTimeDays: o.org?.investorProfile?.preconditionLeadTimeDays,
+      deadline: o.org?.deadlines[0]?.dueAt ?? null, contactCount: input.contactCount ?? 0, now,
+    }
+    const pitch = o.pitchSetBy === 'HAND' || !(PITCH_PIPELINES as readonly string[]).includes(o.pipeline.key)
+      ? null : { offers: pitchOffers(pitchIn) as string[], constraints: pitchConstraints(pitchIn) }
+    return { id: o.id, orgId: o.orgId, title: o.title, score: b.score, why: priorityWhy(b, input), pitch }
   })
 
   // ── organizations: the best open opportunity, or a college's pilot-partner score at 60% ──
@@ -140,6 +166,7 @@ export async function recomputeCrmScores(opts: { now?: Date; commit?: boolean } 
       }
     }
     await write('CrmOpportunity', oppUpdates)
+    await writePitches(oppUpdates.flatMap((u) => (u.pitch ? [{ id: u.id, ...u.pitch }] : [])))
     await write('CrmPerson', personUpdates)
     const orgs = [...byOrg.entries()]
     for (let i = 0; i < orgs.length; i += CHUNK) {

@@ -11145,6 +11145,12 @@ model CrmOpportunity {
   priorityComputedAt DateTime?
   /// The score's reasons in words, written by the nightly crm-scores cron (src/lib/crm/recompute-scores.ts).
   priorityWhy        String?
+  /// What we pitch them (src/lib/crm/pitch.ts OFFERS: PLATFORM, COACHING, TRAINING, CAREER_PIVOT, OUTPLACEMENT, DATA).
+  pitchOffers        String[]       @default([])
+  /// What stands in the way, in words ("Nonprofits only: apply through a nonprofit partner").
+  pitchConstraints   String[]       @default([])
+  /// AUTO: worked out nightly. HAND: edited on the leads page, never overwritten.
+  pitchSetBy         String?
   probability        Float? // 0-1
 
   amountUsdMin Int?

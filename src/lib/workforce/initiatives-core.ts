@@ -256,24 +256,33 @@ const GENERIC_EMAIL = /^(info|contact|hello|admin|office|support|team|jobs|caree
 
 /**
  * The rank (0-100) and its parts, in words. Built for "which of these can the owner act on this week":
- *  reach a person (25), money we can reach (25), fit (20), local need (15), community size (10), timing (5). An ended initiative keeps
+ *  reach a person (25, more for more people), money we can reach (25; a passed or awarded one with a named person counts as a subcontract), fit (20), local need (15), community size (10), timing (5). An ended initiative keeps
  *  a fifth of its points.
  */
 export function scoreInitiative(i: Pick<Initiative, 'audience' | 'status' | 'level' | 'sourceDate' | 'contacts' | 'funders' | 'moneyKind' | 'nextDeadline' | 'servesDisplaced'>, area: AreaContext): { score: number; parts: ScorePart[] } {
   const now = area.now ?? new Date()
   const parts: ScorePart[] = []
-  // Reach a person.
+  // Reach a person: the best one (own email 16, phone or LinkedIn 12, a name 8), 3 more for each other named person (up to 6),
+  // 3 when a funder is named. More than one person is another way in (owner, 2026-12-04).
   const people = i.contacts.filter((c) => c.role !== 'FUNDER')
   const best = people.find((c) => c.email && !GENERIC_EMAIL.test(c.email)) ?? people.find((c) => c.phone || c.linkedinUrl) ?? people[0]
-  let reach = !best ? 0 : best.email && !GENERIC_EMAIL.test(best.email) ? 22 : best.phone || best.linkedinUrl ? 16 : 10
+  let reach = !best ? 0 : best.email && !GENERIC_EMAIL.test(best.email) ? 16 : best.phone || best.linkedinUrl ? 12 : 8
+  reach += Math.min(6, 3 * Math.max(0, people.length - 1))
   if (i.contacts.some((c) => c.role === 'FUNDER')) reach += 3
-  parts.push({ label: 'Someone to reach', points: Math.min(25, reach), max: 25, why: best ? `${best.name}${best.title ? `, ${best.title}` : ''}${best.email ? ' (email)' : best.phone ? ' (phone)' : best.linkedinUrl ? ' (LinkedIn)' : ' (name only)'}${i.contacts.some((c) => c.role === 'FUNDER') ? ' · funder named' : ''}` : 'nobody named yet' })
+  const others = Math.max(0, people.length - 1)
+  parts.push({ label: 'Someone to reach', points: Math.min(25, reach), max: 25, why: best ? `${best.name}${best.title ? `, ${best.title}` : ''}${best.email ? ' (email)' : best.phone ? ' (phone)' : best.linkedinUrl ? ' (LinkedIn)' : ' (name only)'}${others ? ` + ${others} more` : ''}${i.contacts.some((c) => c.role === 'FUNDER') ? ' · funder named' : ''}` : 'nobody named yet' })
   // Money we can reach.
   const future = i.nextDeadline && i.nextDeadline.getTime() > now.getTime()
-  const money = i.moneyKind === 'OPEN_APPLICATION' || i.moneyKind === 'PROCUREMENT'
-    ? (future ? 25 : i.nextDeadline ? 8 : 20)
-    : { PARTNER_SPEND: 16, BUDGET: 10, AWARDED: 4, NONE: 0 }[i.moneyKind]
-  parts.push({ label: 'Money we can reach', points: money, max: 25, why: `${MONEY_LABELS[i.moneyKind]}${i.nextDeadline ? `, deadline ${i.nextDeadline.toISOString().slice(0, 10)}${future ? '' : ' (passed)'}` : ''}` })
+  // A passed deadline or money already awarded is still worth a pitch when we can name someone and it is white-collar work: the
+  // winner may need a subcontractor (owner, 2026-12-04). Then it counts like money spent through a partner.
+  const subcontract = !!best && i.audience !== 'BLUE_COLLAR'
+  const passedOrAwarded = ((i.moneyKind === 'OPEN_APPLICATION' || i.moneyKind === 'PROCUREMENT') && i.nextDeadline && !future) || i.moneyKind === 'AWARDED'
+  const money = passedOrAwarded
+    ? (subcontract ? 16 : i.moneyKind === 'AWARDED' ? 4 : 8)
+    : i.moneyKind === 'OPEN_APPLICATION' || i.moneyKind === 'PROCUREMENT'
+      ? (future ? 25 : 20)
+      : { PARTNER_SPEND: 16, BUDGET: 10, NONE: 0 }[i.moneyKind as 'PARTNER_SPEND' | 'BUDGET' | 'NONE']
+  parts.push({ label: 'Money we can reach', points: money, max: 25, why: `${MONEY_LABELS[i.moneyKind]}${i.nextDeadline ? `, deadline ${i.nextDeadline.toISOString().slice(0, 10)}${future ? '' : ' (passed)'}` : ''}${passedOrAwarded && subcontract ? ' · pitch the winner as a subcontractor' : ''}` })
   // Fit.
   const fit = Math.min(20, { WHITE_COLLAR: 16, BOTH: 10, BLUE_COLLAR: 2 }[i.audience] + (i.servesDisplaced ? 4 : 0))
   parts.push({ label: 'Fit with NextChapter', points: fit, max: 20, why: `${i.audience === 'WHITE_COLLAR' ? 'white-collar' : i.audience === 'BOTH' ? 'white- and blue-collar' : 'blue-collar only'}${i.servesDisplaced ? ', serves laid-off or displaced workers' : ''}` })
@@ -289,9 +298,14 @@ export function scoreInitiative(i: Pick<Initiative, 'audience' | 'status' | 'lev
   const months = i.sourceDate ? (now.getTime() - i.sourceDate.getTime()) / (30.4 * 86_400_000) : null
   const timing = i.status === 'ENDED' ? 0 : months != null && months <= 12 ? 5 : months != null && months <= 24 ? 3 : 1
   parts.push({ label: 'Timing', points: timing, max: 5, why: `${i.status.toLowerCase()}${months != null ? `, source ${Math.max(0, Math.round(months))} months old` : ''}` })
+  return { score: totalScore(parts, i.status), parts }
+}
+
+/** The rank from its parts. An ended initiative keeps a fifth. */
+export function totalScore(parts: ScorePart[], status: string): number {
   let score = parts.reduce((s, p) => s + p.points, 0)
-  if (i.status === 'ENDED') score *= 0.2
-  return { score: Math.round(score * 10) / 10, parts }
+  if (status === 'ENDED') score *= 0.2
+  return Math.round(score * 10) / 10
 }
 
 export function scoreWhy(parts: ScorePart[]): string {
