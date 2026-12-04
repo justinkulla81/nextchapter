@@ -131,3 +131,9 @@ union all select 'matched', count(*) filter (where nh>=5 and nn>=20), sum(nh) fi
 
 -- 13. Louisville, KY live postings (locationState='KY', locationCity ilike 'louisville'), white-collar frame: top employers, top occupations, bellwether counts. Run 2026-12-04, once, ~2,200 narrow rows read, 33 rows out.
 -- WARN: WarnNotice where state='KY' and county ilike '%jefferson%' and noticeDate >= 2025-09-01 and dismissedAt is null (15 rows).
+
+-- 14. Software postings by area (SOC 15-1251/1252/1253/1254), live, run 2026-12-04, once, 9 rows out. Areas by locationState + locationCity regex:
+-- SF Bay (CA: san francisco, san jose, mountain view, palo alto, sunnyvale, santa clara, menlo park, redwood city, cupertino, oakland, fremont, south san francisco, san mateo, los gatos, milpitas, berkeley, emeryville, foster city, burlingame, campbell, san bruno);
+-- NYC (NY: new york, brooklyn, queens, bronx, manhattan, long island city); Washington (DC; VA: arlington, reston, mclean, alexandria, herndon, tysons, fairfax; MD: bethesda, rockville, silver spring, gaithersburg);
+-- Los Angeles (CA: los angeles, santa monica, culver city, el segundo, pasadena, burbank, irvine, long beach, playa vista, venice); Boston (MA: boston, cambridge, somerville, waltham, burlington, lexington, watertown, needham); Seattle (WA: seattle, bellevue, redmond, kirkland); Austin (TX: austin, round rock).
+-- 15. Louisville peer cities, white-collar postings by city (state + city ilike), 12 rows out; WARN by state since 2025-12-01 (8 rows). Run 2026-12-04, once each.
