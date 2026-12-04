@@ -87,3 +87,12 @@ office workers, two cohorts a year.", "drivers": [],}], "signals": [],}`
     expect(out.initiatives[0].summary).toContain('laid-off office workers')
   })
 })
+
+describe('an answer that started over after a pause', () => {
+  it('reads the last whole copy', async () => {
+    const { parseResearch } = await import('@/lib/workforce/initiatives-core')
+    const item = (n: string) => `{"kind": "GOVERNOR", "name": "${n}", "sponsor": "Governor's office", "level": "STATE", "state": "WV", "sourceUrl": "https://example.org/${n.length}", "summary": "A state program for laid-off workers.", "drivers": []}`
+    const raw = `{"initiatives": [${item('Broken first copy')}, {"kind": "OTHER", "name": "cut off here` + `{"initiatives": [${item('Ascend WV')}, ${item('WorkFIRST Taskforce')}], "signals": []}`
+    expect(parseResearch(raw, 'WV').initiatives.map((i) => i.name)).toEqual(['Ascend WV', 'WorkFIRST Taskforce'])
+  })
+})

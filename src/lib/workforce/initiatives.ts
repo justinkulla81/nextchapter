@@ -221,7 +221,9 @@ async function research(a: Area, prompt: string): Promise<{ initiatives: Initiat
   let cost = 0
   let text = ''
   let stop: string | null = null
+  let calls = 0
   for (let i = 0; i <= MAX_CONTINUATIONS; i++) {
+    calls++
     const res = await client.messages.stream({
       model: INITIATIVES_MODEL,
       max_tokens: 16000,
@@ -252,7 +254,7 @@ async function research(a: Area, prompt: string): Promise<{ initiatives: Initiat
   const error = stop === 'max_tokens' ? 'ran out of room; kept what parsed'
     : parsed.initiatives.length || empty ? null
       : written ? `${written} item${written === 1 ? '' : 's'} written, none with a name, sponsor, source link and summary`
-        : `no usable reply (${text.length} characters, stop ${stop}): "${text.trim().slice(0, 120)}…${text.trim().slice(-120)}"`
+        : `no usable reply (${text.length} characters, ${(text.match(/"initiatives"\s*:/g) ?? []).length} copies, ${calls} calls, stop ${stop}): "${text.trim().slice(0, 120)}…${text.trim().slice(-120)}"`
   return { initiatives, signals, costUsd: cost, error, dropped }
 }
 
