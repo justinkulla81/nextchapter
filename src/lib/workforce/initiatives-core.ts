@@ -134,11 +134,20 @@ export function parseLoose(text: string): unknown {
 }
 
 export function salvageArray(raw: string, key: string): unknown[] {
-  const m = new RegExp(`"${key}"\\s*:\\s*\\[`).exec(raw)
-  if (!m) return []
+  // A paused answer can start over, leaving a broken first copy before a whole one: try each copy, the last first.
+  const re = new RegExp(`"${key}"\\s*:\\s*\\[`, 'g')
+  const starts = [...raw.matchAll(re)].map((m) => m.index! + m[0].length).reverse()
+  for (const from of starts) {
+    const items = itemsFrom(raw, from)
+    if (items.length) return items
+  }
+  return []
+}
+
+function itemsFrom(raw: string, start: number): unknown[] {
   const out: unknown[] = []
   let depth = 0, inStr = false, esc = false, from = -1
-  for (let i = m.index + m[0].length; i < raw.length; i++) {
+  for (let i = start; i < raw.length; i++) {
     const c = raw[i]
     if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue }
     if (c === '"') inStr = true
@@ -152,10 +161,14 @@ export function salvageArray(raw: string, key: string): unknown[] {
 /** Reads the model's JSON object. Drops anything without a name, a sponsor and a real source link; never guesses. */
 export function parseResearch(text: string, state: string): { initiatives: Initiative[]; signals: AreaSignal[] } {
   const raw = cleanJsonText(text)
-  const start = raw.indexOf('{')
+  // The whole answer, or failing that the last copy of it (a paused answer can start over).
   const end = raw.lastIndexOf('}')
+  const starts = [raw.indexOf('{'), ...[...raw.matchAll(/\{\s*"initiatives"\s*:/g)].map((m) => m.index!).reverse()]
   let obj: Record<string, unknown> | null = null
-  if (start >= 0 && end > start) { try { obj = parseLoose(raw.slice(start, end + 1)) as Record<string, unknown> } catch { obj = null } }
+  for (const start of starts) {
+    if (start < 0 || end <= start) continue
+    try { obj = parseLoose(raw.slice(start, end + 1)) as Record<string, unknown>; break } catch { obj = null }
+  }
   if (!obj) obj = { initiatives: salvageArray(raw, 'initiatives'), signals: salvageArray(raw, 'signals') }
   const list = Array.isArray(obj?.initiatives) ? obj!.initiatives as unknown[] : []
   const initiatives: Initiative[] = []
