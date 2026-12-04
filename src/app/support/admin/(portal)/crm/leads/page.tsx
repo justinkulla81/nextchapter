@@ -6,7 +6,7 @@ import { ttlCached } from '@/lib/admin/ttl-cache'
 import { AdminFilterBar } from '@/components/admin/AdminFilterBar'
 import { AdminMultiFilter } from '@/components/admin/AdminMultiFilter'
 import { SortHeader, readSort } from '@/components/admin/SortHeader'
-import { CrmStageSelect } from '@/components/admin/CrmStageSelect'
+import { CrmStageButtons } from '@/components/admin/CrmStageButtons'
 import { CrmPeekPanel, CrmPeekButton } from '@/components/admin/CrmPeekPanel'
 import { CrmDeadlineFilter } from '@/components/admin/CrmDeadlineFilter'
 import { CrmLeadBulkBar } from '@/components/admin/CrmLeadBulkBar'
@@ -335,8 +335,8 @@ export default async function CrmLeadsPage({
                       </span>
                     </td>
                     <td className="px-2 py-1.5">
-                      <div className="w-36">
-                        <CrmStageSelect
+                      <div className="w-64">
+                        <CrmStageButtons
                           opportunityId={o.id} stageId={o.stageId}
                           stages={stagesByPipeline.get(o.pipeline.key) ?? []}
                           label={`Stage for ${o.org?.name ?? o.title}`}
