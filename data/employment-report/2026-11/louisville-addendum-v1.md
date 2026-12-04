@@ -54,3 +54,47 @@ These two rows are reliable because all seven counties report in every year show
 2. **Finance and insurance is the local white-collar sector under pressure** (-11% since 2019 in the QCEW), consistent with the national insurance carriers decline (-2.6% over 12 months) but not proof of a cause.
 3. **Visible white-collar openings are broad (marketing, sales management, HR, legal support, accounting) and mostly on site**; software and data postings are about 5% of what we see.
 4. **To make this a real local report** we need the crawl coverage the plan targets, a December re-run for the first local trend, and the metro unemployment rate from BLS.
+
+## 6. Louisville against comparable cities: where the opportunities are
+
+*Written for an audience of local business and government leaders. It frames each finding as something to build on, and it states what the data cannot support so nobody has to defend a number.*
+
+**Postings, white-collar frame, live postings, Dec 3, 2026 [our calculation]** (city text match; same crawl for every city, so shares are comparable and counts are not):
+| City | White-collar postings seen | Entry or early-career | Name an AI skill group | Pay stated | Median stated pay |
+|---|---|---|---|---|---|
+| Charlotte | 2,695 | 30.4% | 10.4% | 12.0% | $119,350 |
+| Nashville | 1,638 | 24.6% | 8.4% | 9.8% | $127,250 |
+| Columbus | 1,529 | 33.1% | 7.9% | 13.5% | $117,000 |
+| **Louisville** | **1,423** | **36.5%** | **4.2%** | **18.9%** | **$112,700** |
+| Pittsburgh | 1,295 | 32.7% | 8.5% | 11.1% | $121,444 |
+| Cincinnati | 1,261 | 37.0% | 4.8% | 7.9% | $96,750 |
+| Indianapolis | 1,183 | 29.2% | 6.3% | 11.4% | $107,500 |
+| Cleveland | 799 | 39.3% | 4.8% | 15.0% | $97,268 |
+| Kansas City, MO | 735 | 33.3% | 2.7% | 10.3% | $100,000 |
+| Memphis | 588 | 29.6% | 3.2% | 8.3% | $95,000 |
+| St. Louis | 467 | 30.2% | 4.7% | 12.0% | $129,740 |
+| Lexington, KY | 251 | 30.7% | 5.2% | 13.1% | $85,883 |
+(National white-collar sample: entry 28.1%, pay stated 19.9%.) Median pay is computed on the 8% to 19% of postings that state pay and is shown for context only.
+
+**Private-sector jobs and pay, QCEW annual averages [official]** (2019 to 2025; units differ: Louisville is a seven-county workforce area, Memphis and Kansas City four counties, Lexington 17; Indianapolis, Charlotte and Cleveland are single counties, so compare direction, not size):
+| Area | All private jobs, 2019 to 2025 | Pay, 2019 to 2025 | Finance and insurance jobs, 2019 to 2025 | Finance and insurance average pay, 2025 |
+|---|---|---|---|---|
+| Louisville (7 counties) | +2.8% | +31.3% | **-11.2%** | $114,587 |
+| Indianapolis (Marion) | +2.7% | +38.1% | -12.8% | $114,621 |
+| Cleveland (Cuyahoga) | -5.8% | +31.6% | -13.9% | $134,432 |
+| Memphis (4 counties) | -6.3% | +28.5% | -9.2% | $143,380 |
+| Kansas City (4 counties) | +6.5% | +27.6% | +5.0% | $90,995 |
+| Lexington (Bluegrass, 17 counties) | +6.3% | +33.1% | (county coverage changes; not compared) | |
+| Charlotte (Mecklenburg) | +11.1% | +34.0% | +24.6% | $173,896 |
+Professional services, information and health care are not compared across areas because BLS withholds some county cells in some years, so the counties behind each figure change.
+
+**What stands out, and how we would present it:**
+1. **Louisville's postings are the most open about pay among these cities (18.9% state a range, against 7.9% to 15.0%; national 19.9%).** For job seekers that is an advantage today; for the region it is a selling point and a norm to protect. Caution: our sample includes Humana (59 of 1,423 postings) and we have not tested whether a few employers drive the share.
+2. **A visible entry-level and early-career pipeline (36.5%, third highest of twelve; national 28.1%).** Employers in the postings we see are opening doors to people at the start of a career, which is the group the national story says is squeezed (Stanford, Burning Glass, section 24). Caution: the share depends on which employers we crawl; we cannot say Louisville hires more beginners than other cities.
+3. **AI-skill demand is the clearest gap, and the clearest room to grow.** 4.2% of Louisville's white-collar postings name an AI skill, against 7.9% to 10.4% in Charlotte, Nashville, Columbus and Pittsburgh (Cincinnati 4.8%, Kansas City 2.7%). Nationally, white-collar postings that name an AI skill advertise higher pay for like-for-like roles (about 17% to 19% in our weekly snapshots, all occupations, section 18). The opportunity is for local employers and training providers to move early on AI fluency for the roles Louisville already hires for (HR, finance, legal support, marketing), before demand shows up as a pay gap. We cannot say Louisville workers are less skilled: this is what employers ask for, not what workers can do.
+4. **Layoff exposure for white-collar work is low in the filings** (section 2): most Jefferson County WARN filings are distribution, logistics and manufacturing; the white-collar notices total under 100 workers plus the Humana announcement.
+5. **Finance and insurance is a regional pattern, not a Louisville problem.** It lost jobs since 2019 in Louisville (-11.2%), Indianapolis (-12.8%), Cleveland (-13.9%) and Memphis (-9.2%) while Charlotte (+24.6%) grew, so the question is why one metro became the hub. Louisville's sector pay ($114,587) is about a third below Charlotte's ($173,896). Opportunity, by inference: the area has a large, experienced insurance and finance workforce, which health-care, technology-services and shared-services employers could recruit; the data do not show that these workers are available or looking.
+6. **Total private jobs are up 2.8% since 2019, ahead of Memphis (-6.3%) and Cleveland (-5.8%), level with Indianapolis (+2.7%), behind Lexington (+6.3%) and Charlotte (+11.1%).** A middle position; 2025 itself was -0.8%, as in Memphis and Cleveland.
+7. **Software and data are a small share of what we see** (45 software postings, 5% with data; Charlotte 117 and Columbus 117 in a larger sample). An opening if Louisville wants to build a technology employer base; we cannot size demand from this crawl.
+
+**What not to say:** that Louisville is better or worse than these cities on hiring or unemployment (we have no local unemployment spells or job-finding data); that pay is higher or lower (it is stated on 8% to 19% of postings); that any change is happening (one snapshot). A December re-run on matched employers gives the first local trend.
