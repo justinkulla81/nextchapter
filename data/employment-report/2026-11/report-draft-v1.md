@@ -476,6 +476,32 @@ What it shows: the strict EQ signal looks like an 11.5% pay premium on the raw n
 
 What it shows: payroll growth stalled in November and the two prior months were revised down, while the unemployment rate fell to 4.0%, so jobs stopped growing without more people being counted as unemployed. The drop in the rate and the flat participation rate fit a labor force that is not growing. White-collar sectors are quiet: financial activities -5,000, and professional and business services and information flat; the gains were in health care and manufacturing. These are preliminary figures that BLS revises for two more months, and the household figures will be revised again with the January 8, 2027 release. We do not say AI caused any of this. **Not read yet:** unemployment by education level and age (BLS Tables A-4 and A-10, for the college-graduate and young-adult rows in sections 4 and 7), the exact change for professional and business services and information (Table B-1), and the 12-month change by sector for section 11.
 
+## 21. The broad story against the white-collar story, long spells, and people who want a job but are not counted
+**[our calculation]** from Census CPS public-use files (Jan to Sep of 2025 and 2026, plus Oct 2026), not seasonally adjusted, so these differ from BLS's adjusted headline numbers. October 2025 was not collected, so the year comparison uses January to September in both years (monthly figures are in `data/employment-report/2026-11/cps-hidden-unemployment-2025-01-to-2026-10.json`; script `scripts/employment-report/nc_cps_hidden_unemployment.py`). White-collar means Census occupation groups 1 and 2, a measure that exists only for people in the labor force. Monthly CPS samples are small (about 400 white-collar unemployed people a month), so single months swing; we use nine-month averages and have not set a noise threshold.
+
+**A. The broad narrative against white-collar work.** The broad story in November is a stalled job market with a low unemployment rate: payrolls -6,000, unemployment 4.0%, September and October revised down (section 20). White-collar workers look different in three ways:
+| Measure (Jan to Sep average) | 2025 | 2026 |
+|---|---|---|
+| Unemployment rate, all workers | 4.30% | 4.32% |
+| Unemployment rate, white-collar | 2.48% | 2.63% |
+| Long-term unemployed (27 weeks or more), all workers | 1.66 million | 1.90 million (+14%) |
+| Long-term unemployed, white-collar | 420,000 | 551,000 (+31%) |
+| Share of the unemployed out 27 weeks or more, all workers | 22.7% | 25.9% |
+| Share of the unemployed out 27 weeks or more, white-collar | 23.3% | 28.7% |
+What it shows: white-collar unemployment is well below the all-worker rate and has barely moved, which is the "low unemployment" story. Underneath it, long spells grew about twice as fast for white-collar workers (+31%) as for all workers (+14%), and white-collar workers now make up a larger share of the long-term unemployed than they did. So the headline rate understates the strain on white-collar job seekers: fewer of them are unemployed, and those who are take longer to get a job. The BLS November release shows the same direction for all workers (1.9 million long-term unemployed, 28.0% of the unemployed, seasonally adjusted); the white-collar sectors in that release were quiet (financial activities -5,000, professional and business services and information little changed), though BLS industry figures count every occupation in the industry, not only white-collar jobs. We have not tested whether the white-collar and all-worker rises differ by more than sampling noise.
+
+**B. People who want a job but are not in the unemployment count.** Official unemployment counts only people who searched in the last four weeks. People outside the labor force who tell the survey they want a job are not counted (BLS counts the subset who searched in the past year and could start work as "marginally attached", including "discouraged" workers). Occupation is not recorded for nearly all of them, so there is no white-collar split; the closest cut we have is people with a bachelor's degree or more, which is **education, not occupation**.
+| Measure (Jan to Sep average) | 2025 | 2026 |
+|---|---|---|
+| Outside the labor force, want a job, all | 6.04 million | 6.04 million |
+| Of them, discouraged | 496,000 | 451,000 |
+| Unemployment rate, all | 4.30% | 4.32% |
+| Rate if people who want a job counted as unemployed, all | 7.57% | 7.61% |
+| Unemployment rate, bachelor's degree or more | 2.86% | 3.01% |
+| Same, wanting-a-job group added, bachelor's or more | 4.77% | 4.98% |
+| Bachelor's or more, outside the labor force, want a job | 1.41 million | 1.47 million |
+What it shows: the pool of people who want a job but are not counted did not grow (6.04 million in both years), and the number of discouraged workers is slightly lower, so the headline rate is not hiding a growing group of people who have given up. The broader rate (7.6% against 4.3%) is high but flat. For people with a bachelor's degree the unemployment rate rose from 2.86% to 3.01% and the broader rate from 4.77% to 4.98%, small moves we have not tested against sampling noise. The latest months (October 2026: 5.7 million want a job, 451,000 discouraged, long-term unemployed 1.93 million) do not change this. Together, A and B say that the pressure on white-collar job seekers shows up as **longer searches**, not as more people leaving the labor force. This is a nine-month average of non-seasonally-adjusted data; we do not say AI caused any of it.
+
 ## Hypotheses we will track (not findings)
 1. Whether pledged training dollars turn into published completion and placement data, by group.
 2. Open postings for engineers, architects and project managers near new data-center sites.

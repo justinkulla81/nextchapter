@@ -1,0 +1,652 @@
+{
+ "monthly": {
+  "2025-01": {
+   "all": {
+    "n_unemployed": 1962,
+    "unemployed_k": 7467,
+    "ltu_k": 1492,
+    "ltu_share_of_unemployed": 20.0,
+    "ltu_pct_labor_force": 0.88,
+    "unemp_rate": 4.4
+   },
+   "white_collar": {
+    "n_unemployed": 456,
+    "unemployed_k": 1603,
+    "ltu_k": 345,
+    "ltu_share_of_unemployed": 21.5,
+    "ltu_pct_labor_force": 0.47,
+    "unemp_rate": 2.19
+   }
+  },
+  "2025-02": {
+   "all": {
+    "n_unemployed": 1960,
+    "unemployed_k": 7572,
+    "ltu_k": 1539,
+    "ltu_share_of_unemployed": 20.3,
+    "ltu_pct_labor_force": 0.9,
+    "unemp_rate": 4.45
+   },
+   "white_collar": {
+    "n_unemployed": 476,
+    "unemployed_k": 1721,
+    "ltu_k": 389,
+    "ltu_share_of_unemployed": 22.6,
+    "ltu_pct_labor_force": 0.53,
+    "unemp_rate": 2.35
+   }
+  },
+  "2025-03": {
+   "all": {
+    "n_unemployed": 1821,
+    "unemployed_k": 7242,
+    "ltu_k": 1617,
+    "ltu_share_of_unemployed": 22.3,
+    "ltu_pct_labor_force": 0.95,
+    "unemp_rate": 4.24
+   },
+   "white_collar": {
+    "n_unemployed": 444,
+    "unemployed_k": 1703,
+    "ltu_k": 423,
+    "ltu_share_of_unemployed": 24.9,
+    "ltu_pct_labor_force": 0.57,
+    "unemp_rate": 2.31
+   }
+  },
+  "2025-04": {
+   "all": {
+    "n_unemployed": 1697,
+    "unemployed_k": 6582,
+    "ltu_k": 1690,
+    "ltu_share_of_unemployed": 25.7,
+    "ltu_pct_labor_force": 0.99,
+    "unemp_rate": 3.86
+   },
+   "white_collar": {
+    "n_unemployed": 437,
+    "unemployed_k": 1595,
+    "ltu_k": 455,
+    "ltu_share_of_unemployed": 28.5,
+    "ltu_pct_labor_force": 0.62,
+    "unemp_rate": 2.16
+   }
+  },
+  "2025-05": {
+   "all": {
+    "n_unemployed": 1747,
+    "unemployed_k": 6815,
+    "ltu_k": 1437,
+    "ltu_share_of_unemployed": 21.1,
+    "ltu_pct_labor_force": 0.84,
+    "unemp_rate": 4.0
+   },
+   "white_collar": {
+    "n_unemployed": 452,
+    "unemployed_k": 1716,
+    "ltu_k": 355,
+    "ltu_share_of_unemployed": 20.7,
+    "ltu_pct_labor_force": 0.49,
+    "unemp_rate": 2.36
+   }
+  },
+  "2025-06": {
+   "all": {
+    "n_unemployed": 1927,
+    "unemployed_k": 7460,
+    "ltu_k": 1589,
+    "ltu_share_of_unemployed": 21.3,
+    "ltu_pct_labor_force": 0.93,
+    "unemp_rate": 4.35
+   },
+   "white_collar": {
+    "n_unemployed": 527,
+    "unemployed_k": 1994,
+    "ltu_k": 352,
+    "ltu_share_of_unemployed": 17.7,
+    "ltu_pct_labor_force": 0.49,
+    "unemp_rate": 2.76
+   }
+  },
+  "2025-07": {
+   "all": {
+    "n_unemployed": 2004,
+    "unemployed_k": 7847,
+    "ltu_k": 1843,
+    "ltu_share_of_unemployed": 23.5,
+    "ltu_pct_labor_force": 1.07,
+    "unemp_rate": 4.57
+   },
+   "white_collar": {
+    "n_unemployed": 566,
+    "unemployed_k": 2161,
+    "ltu_k": 471,
+    "ltu_share_of_unemployed": 21.8,
+    "ltu_pct_labor_force": 0.65,
+    "unemp_rate": 3.0
+   }
+  },
+  "2025-08": {
+   "all": {
+    "n_unemployed": 2060,
+    "unemployed_k": 7747,
+    "ltu_k": 1947,
+    "ltu_share_of_unemployed": 25.1,
+    "ltu_pct_labor_force": 1.14,
+    "unemp_rate": 4.53
+   },
+   "white_collar": {
+    "n_unemployed": 560,
+    "unemployed_k": 1970,
+    "ltu_k": 502,
+    "ltu_share_of_unemployed": 25.5,
+    "ltu_pct_labor_force": 0.69,
+    "unemp_rate": 2.71
+   }
+  },
+  "2025-09": {
+   "all": {
+    "n_unemployed": 1926,
+    "unemployed_k": 7324,
+    "ltu_k": 1809,
+    "ltu_share_of_unemployed": 24.7,
+    "ltu_pct_labor_force": 1.06,
+    "unemp_rate": 4.28
+   },
+   "white_collar": {
+    "n_unemployed": 504,
+    "unemployed_k": 1830,
+    "ltu_k": 485,
+    "ltu_share_of_unemployed": 26.5,
+    "ltu_pct_labor_force": 0.66,
+    "unemp_rate": 2.49
+   }
+  },
+  "2026-01": {
+   "all": {
+    "n_unemployed": 1891,
+    "unemployed_k": 7942,
+    "ltu_k": 1846,
+    "ltu_share_of_unemployed": 23.2,
+    "ltu_pct_labor_force": 1.09,
+    "unemp_rate": 4.68
+   },
+   "white_collar": {
+    "n_unemployed": 470,
+    "unemployed_k": 2003,
+    "ltu_k": 562,
+    "ltu_share_of_unemployed": 28.1,
+    "ltu_pct_labor_force": 0.77,
+    "unemp_rate": 2.73
+   }
+  },
+  "2026-02": {
+   "all": {
+    "n_unemployed": 1962,
+    "unemployed_k": 8052,
+    "ltu_k": 1968,
+    "ltu_share_of_unemployed": 24.4,
+    "ltu_pct_labor_force": 1.16,
+    "unemp_rate": 4.73
+   },
+   "white_collar": {
+    "n_unemployed": 475,
+    "unemployed_k": 1966,
+    "ltu_k": 553,
+    "ltu_share_of_unemployed": 28.1,
+    "ltu_pct_labor_force": 0.75,
+    "unemp_rate": 2.66
+   }
+  },
+  "2026-03": {
+   "all": {
+    "n_unemployed": 1759,
+    "unemployed_k": 7337,
+    "ltu_k": 1911,
+    "ltu_share_of_unemployed": 26.0,
+    "ltu_pct_labor_force": 1.12,
+    "unemp_rate": 4.31
+   },
+   "white_collar": {
+    "n_unemployed": 455,
+    "unemployed_k": 1821,
+    "ltu_k": 569,
+    "ltu_share_of_unemployed": 31.2,
+    "ltu_pct_labor_force": 0.77,
+    "unemp_rate": 2.47
+   }
+  },
+  "2026-04": {
+   "all": {
+    "n_unemployed": 1643,
+    "unemployed_k": 6768,
+    "ltu_k": 1846,
+    "ltu_share_of_unemployed": 27.3,
+    "ltu_pct_labor_force": 1.09,
+    "unemp_rate": 3.99
+   },
+   "white_collar": {
+    "n_unemployed": 415,
+    "unemployed_k": 1621,
+    "ltu_k": 497,
+    "ltu_share_of_unemployed": 30.6,
+    "ltu_pct_labor_force": 0.68,
+    "unemp_rate": 2.22
+   }
+  },
+  "2026-05": {
+   "all": {
+    "n_unemployed": 1657,
+    "unemployed_k": 6904,
+    "ltu_k": 1974,
+    "ltu_share_of_unemployed": 28.6,
+    "ltu_pct_labor_force": 1.16,
+    "unemp_rate": 4.07
+   },
+   "white_collar": {
+    "n_unemployed": 455,
+    "unemployed_k": 1810,
+    "ltu_k": 527,
+    "ltu_share_of_unemployed": 29.1,
+    "ltu_pct_labor_force": 0.72,
+    "unemp_rate": 2.48
+   }
+  },
+  "2026-06": {
+   "all": {
+    "n_unemployed": 1819,
+    "unemployed_k": 7476,
+    "ltu_k": 1863,
+    "ltu_share_of_unemployed": 24.9,
+    "ltu_pct_labor_force": 1.09,
+    "unemp_rate": 4.39
+   },
+   "white_collar": {
+    "n_unemployed": 507,
+    "unemployed_k": 2046,
+    "ltu_k": 581,
+    "ltu_share_of_unemployed": 28.4,
+    "ltu_pct_labor_force": 0.8,
+    "unemp_rate": 2.83
+   }
+  },
+  "2026-07": {
+   "all": {
+    "n_unemployed": 1826,
+    "unemployed_k": 7435,
+    "ltu_k": 1801,
+    "ltu_share_of_unemployed": 24.2,
+    "ltu_pct_labor_force": 1.06,
+    "unemp_rate": 4.37
+   },
+   "white_collar": {
+    "n_unemployed": 545,
+    "unemployed_k": 2119,
+    "ltu_k": 494,
+    "ltu_share_of_unemployed": 23.3,
+    "ltu_pct_labor_force": 0.69,
+    "unemp_rate": 2.94
+   }
+  },
+  "2026-08": {
+   "all": {
+    "n_unemployed": 1774,
+    "unemployed_k": 7381,
+    "ltu_k": 1951,
+    "ltu_share_of_unemployed": 26.4,
+    "ltu_pct_labor_force": 1.15,
+    "unemp_rate": 4.34
+   },
+   "white_collar": {
+    "n_unemployed": 547,
+    "unemployed_k": 2166,
+    "ltu_k": 589,
+    "ltu_share_of_unemployed": 27.2,
+    "ltu_pct_labor_force": 0.8,
+    "unemp_rate": 2.93
+   }
+  },
+  "2026-09": {
+   "all": {
+    "n_unemployed": 1639,
+    "unemployed_k": 6859,
+    "ltu_k": 1941,
+    "ltu_share_of_unemployed": 28.3,
+    "ltu_pct_labor_force": 1.14,
+    "unemp_rate": 4.03
+   },
+   "white_collar": {
+    "n_unemployed": 452,
+    "unemployed_k": 1830,
+    "ltu_k": 588,
+    "ltu_share_of_unemployed": 32.1,
+    "ltu_pct_labor_force": 0.78,
+    "unemp_rate": 2.44
+   }
+  },
+  "2026-10": {
+   "all": {
+    "n_unemployed": 1573,
+    "unemployed_k": 6724,
+    "ltu_k": 1928,
+    "ltu_share_of_unemployed": 28.7,
+    "ltu_pct_labor_force": 1.13,
+    "unemp_rate": 3.93
+   },
+   "white_collar": {
+    "n_unemployed": 396,
+    "unemployed_k": 1595,
+    "ltu_k": 494,
+    "ltu_share_of_unemployed": 31.0,
+    "ltu_pct_labor_force": 0.66,
+    "unemp_rate": 2.12
+   }
+  }
+ },
+ "nilf": {
+  "2025-01": {
+   "n_want": 1584,
+   "want_k": 5644,
+   "discouraged_k": 628,
+   "nilf_k": 102871,
+   "unemployed_k": 7467,
+   "unemp_rate": 4.4,
+   "unemp_plus_want_rate": 7.47,
+   "college": {
+    "n_want": 394,
+    "unemployed_k": 1740,
+    "want_k": 1406,
+    "unemp_rate": 2.5,
+    "unemp_plus_want_rate": 4.43
+   }
+  },
+  "2025-02": {
+   "n_want": 1551,
+   "want_k": 5795,
+   "discouraged_k": 468,
+   "nilf_k": 102731,
+   "unemployed_k": 7572,
+   "unemp_rate": 4.45,
+   "unemp_plus_want_rate": 7.6,
+   "college": {
+    "n_want": 340,
+    "unemployed_k": 1933,
+    "want_k": 1236,
+    "unemp_rate": 2.75,
+    "unemp_plus_want_rate": 4.43
+   }
+  },
+  "2025-03": {
+   "n_want": 1435,
+   "want_k": 5589,
+   "discouraged_k": 457,
+   "nilf_k": 102369,
+   "unemployed_k": 7242,
+   "unemp_rate": 4.24,
+   "unemp_plus_want_rate": 7.28,
+   "college": {
+    "n_want": 320,
+    "unemployed_k": 1910,
+    "want_k": 1209,
+    "unemp_rate": 2.72,
+    "unemp_plus_want_rate": 4.36
+   }
+  },
+  "2025-04": {
+   "n_want": 1487,
+   "want_k": 5529,
+   "discouraged_k": 420,
+   "nilf_k": 102547,
+   "unemployed_k": 6582,
+   "unemp_rate": 3.86,
+   "unemp_plus_want_rate": 6.87,
+   "college": {
+    "n_want": 330,
+    "unemployed_k": 1670,
+    "want_k": 1223,
+    "unemp_rate": 2.39,
+    "unemp_plus_want_rate": 4.07
+   }
+  },
+  "2025-05": {
+   "n_want": 1771,
+   "want_k": 6541,
+   "discouraged_k": 352,
+   "nilf_k": 103169,
+   "unemployed_k": 6815,
+   "unemp_rate": 4.0,
+   "unemp_plus_want_rate": 7.56,
+   "college": {
+    "n_want": 391,
+    "unemployed_k": 1817,
+    "want_k": 1411,
+    "unemp_rate": 2.6,
+    "unemp_plus_want_rate": 4.52
+   }
+  },
+  "2025-06": {
+   "n_want": 1741,
+   "want_k": 6435,
+   "discouraged_k": 647,
+   "nilf_k": 102242,
+   "unemployed_k": 7460,
+   "unemp_rate": 4.35,
+   "unemp_plus_want_rate": 7.82,
+   "college": {
+    "n_want": 390,
+    "unemployed_k": 2023,
+    "want_k": 1446,
+    "unemp_rate": 2.9,
+    "unemp_plus_want_rate": 4.87
+   }
+  },
+  "2025-07": {
+   "n_want": 1706,
+   "want_k": 6506,
+   "discouraged_k": 464,
+   "nilf_k": 102140,
+   "unemployed_k": 7847,
+   "unemp_rate": 4.57,
+   "unemp_plus_want_rate": 8.06,
+   "college": {
+    "n_want": 452,
+    "unemployed_k": 2397,
+    "want_k": 1655,
+    "unemp_rate": 3.39,
+    "unemp_plus_want_rate": 5.59
+   }
+  },
+  "2025-08": {
+   "n_want": 1727,
+   "want_k": 6505,
+   "discouraged_k": 491,
+   "nilf_k": 102966,
+   "unemployed_k": 7747,
+   "unemp_rate": 4.53,
+   "unemp_plus_want_rate": 8.03,
+   "college": {
+    "n_want": 428,
+    "unemployed_k": 2361,
+    "want_k": 1660,
+    "unemp_rate": 3.33,
+    "unemp_plus_want_rate": 5.54
+   }
+  },
+  "2025-09": {
+   "n_want": 1567,
+   "want_k": 5783,
+   "discouraged_k": 536,
+   "nilf_k": 103009,
+   "unemployed_k": 7324,
+   "unemp_rate": 4.28,
+   "unemp_plus_want_rate": 7.4,
+   "college": {
+    "n_want": 384,
+    "unemployed_k": 2221,
+    "want_k": 1477,
+    "unemp_rate": 3.12,
+    "unemp_plus_want_rate": 5.1
+   }
+  },
+  "2026-01": {
+   "n_want": 1512,
+   "want_k": 5933,
+   "discouraged_k": 505,
+   "nilf_k": 105064,
+   "unemployed_k": 7942,
+   "unemp_rate": 4.68,
+   "unemp_plus_want_rate": 7.9,
+   "college": {
+    "n_want": 322,
+    "unemployed_k": 2251,
+    "want_k": 1235,
+    "unemp_rate": 3.2,
+    "unemp_plus_want_rate": 4.88
+   }
+  },
+  "2026-02": {
+   "n_want": 1515,
+   "want_k": 5873,
+   "discouraged_k": 351,
+   "nilf_k": 104560,
+   "unemployed_k": 8052,
+   "unemp_rate": 4.73,
+   "unemp_plus_want_rate": 7.91,
+   "college": {
+    "n_want": 370,
+    "unemployed_k": 2316,
+    "want_k": 1435,
+    "unemp_rate": 3.25,
+    "unemp_plus_want_rate": 5.16
+   }
+  },
+  "2026-03": {
+   "n_want": 1362,
+   "want_k": 5711,
+   "discouraged_k": 468,
+   "nilf_k": 104756,
+   "unemployed_k": 7337,
+   "unemp_rate": 4.31,
+   "unemp_plus_want_rate": 7.42,
+   "college": {
+    "n_want": 294,
+    "unemployed_k": 2034,
+    "want_k": 1237,
+    "unemp_rate": 2.87,
+    "unemp_plus_want_rate": 4.53
+   }
+  },
+  "2026-04": {
+   "n_want": 1508,
+   "want_k": 5962,
+   "discouraged_k": 485,
+   "nilf_k": 105406,
+   "unemployed_k": 6768,
+   "unemp_rate": 3.99,
+   "unemp_plus_want_rate": 7.25,
+   "college": {
+    "n_want": 332,
+    "unemployed_k": 1902,
+    "want_k": 1392,
+    "unemp_rate": 2.7,
+    "unemp_plus_want_rate": 4.58
+   }
+  },
+  "2026-05": {
+   "n_want": 1747,
+   "want_k": 6708,
+   "discouraged_k": 450,
+   "nilf_k": 105253,
+   "unemployed_k": 6904,
+   "unemp_rate": 4.07,
+   "unemp_plus_want_rate": 7.71,
+   "college": {
+    "n_want": 391,
+    "unemployed_k": 1877,
+    "want_k": 1584,
+    "unemp_rate": 2.66,
+    "unemp_plus_want_rate": 4.81
+   }
+  },
+  "2026-06": {
+   "n_want": 1648,
+   "want_k": 6437,
+   "discouraged_k": 494,
+   "nilf_k": 104968,
+   "unemployed_k": 7476,
+   "unemp_rate": 4.39,
+   "unemp_plus_want_rate": 7.88,
+   "college": {
+    "n_want": 398,
+    "unemployed_k": 2146,
+    "want_k": 1604,
+    "unemp_rate": 3.08,
+    "unemp_plus_want_rate": 5.26
+   }
+  },
+  "2026-07": {
+   "n_want": 1567,
+   "want_k": 6244,
+   "discouraged_k": 500,
+   "nilf_k": 105047,
+   "unemployed_k": 7435,
+   "unemp_rate": 4.37,
+   "unemp_plus_want_rate": 7.75,
+   "college": {
+    "n_want": 440,
+    "unemployed_k": 2376,
+    "want_k": 1733,
+    "unemp_rate": 3.4,
+    "unemp_plus_want_rate": 5.74
+   }
+  },
+  "2026-08": {
+   "n_want": 1541,
+   "want_k": 5885,
+   "discouraged_k": 417,
+   "nilf_k": 105367,
+   "unemployed_k": 7381,
+   "unemp_rate": 4.34,
+   "unemp_plus_want_rate": 7.54,
+   "college": {
+    "n_want": 411,
+    "unemployed_k": 2276,
+    "want_k": 1581,
+    "unemp_rate": 3.2,
+    "unemp_plus_want_rate": 5.31
+   }
+  },
+  "2026-09": {
+   "n_want": 1435,
+   "want_k": 5638,
+   "discouraged_k": 391,
+   "nilf_k": 105256,
+   "unemployed_k": 6859,
+   "unemp_rate": 4.03,
+   "unemp_plus_want_rate": 7.1,
+   "college": {
+    "n_want": 359,
+    "unemployed_k": 1940,
+    "want_k": 1385,
+    "unemp_rate": 2.7,
+    "unemp_plus_want_rate": 4.54
+   }
+  },
+  "2026-10": {
+   "n_want": 1403,
+   "want_k": 5693,
+   "discouraged_k": 451,
+   "nilf_k": 104775,
+   "unemployed_k": 6724,
+   "unemp_rate": 3.93,
+   "unemp_plus_want_rate": 7.03,
+   "college": {
+    "n_want": 338,
+    "unemployed_k": 1932,
+    "want_k": 1309,
+    "unemp_rate": 2.66,
+    "unemp_plus_want_rate": 4.38
+   }
+  }
+ }
+}
