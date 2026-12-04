@@ -10,23 +10,23 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 <div><span class="v">28%</span><span class="l">Of November's announced job cuts that cited AI (Challenger); total announced cuts are down 41% for the year</span></div>
 </div>
 <div class="cover-meta"><span>Covers November 2026 data; published December 2026</span><span>Census CPS microdata through October 2026; the November CPS file and early-warning section follow in mid-December</span><span>Justin Kulla, Founder and CEO · jkulla@launchyournextchapter.com</span></div>
-</div></header><div class="wrap"><div class="grid"><nav class="toc" aria-label="Contents"><div class="eyebrow">Contents</div><ol><li><a href="#c0"><span class="n">—</span>Executive summary</a></li><li><a href="#c1"><span class="n">—</span>The November jobs report and the broad story</a></li><li><a href="#c2"><span class="n">—</span>How fast people get back in</a></li><li><a href="#c3"><span class="n">—</span>Function, industry, place and seniority</a></li><li><a href="#c4"><span class="n">—</span>AI and the workforce</a></li><li><a href="#c5"><span class="n">—</span>What employers are posting</a></li><li><a href="#c6"><span class="n">—</span>Money, policy and places</a></li><li><a href="#c7"><span class="n">—</span>Checking last month’s view</a></li><li><a href="#c8"><span class="n">—</span>Appendix</a></li></ol></nav><main><section class="" id="c0"><div class="chapter-head"><div class="eyebrow">Executive summary</div><h2 id="h-c0">Executive summary</h2></div>
+</div></header><div class="wrap"><div class="grid"><nav class="toc" aria-label="Contents"><div class="eyebrow">Contents</div><ol><li><a href="#c0"><span class="n">—</span>Executive summary</a></li><li><a href="#c1"><span class="n">—</span>The November jobs report and the broad story</a></li><li><a href="#c2"><span class="n">—</span>How fast people get back in</a></li><li><a href="#c3"><span class="n">—</span>Function, industry, place and seniority</a></li><li><a href="#c4"><span class="n">—</span>AI and the workforce</a></li><li><a href="#c5"><span class="n">—</span>What employers are posting</a></li><li><a href="#c6"><span class="n">—</span>Money, policy and places</a></li><li><a href="#c7"><span class="n">—</span>Checking last month’s view</a></li></ol></nav><main><section class="" id="c0"><div class="chapter-head"><div class="eyebrow">Executive summary</div><h2 id="h-c0">Executive summary</h2></div>
 
-<p class="lead">Employers cut 6,000 jobs in November and revised September and October down, so the three months together added about 47,000 jobs a month against 67,000 over the prior year (BLS, seasonally adjusted); unemployment fell to 4.0%. That is a labor market where few people are losing jobs and few are being hired, and it is hardest on people who are already unemployed: the share of unemployed workers out of work six months or more rose to 28.0% from 24.4% a year earlier (BLS), and our own Census-based measure shows it rising faster for white-collar workers than for everyone else. We do not find, and do not claim, that AI caused any of this. This edition adds what the October report could not: how fast people move between jobs, parents trying to return to work, software engineers and other AI-exposed jobs as early-warning signs, and the new data, research and commentary since October.</p>
+<p class="lead">Employers cut 6,000 jobs in November and revised September and October down, so the three months together added about 47,000 jobs a month against 67,000 over the prior year (BLS, seasonally adjusted); unemployment fell to 4.0%. That is a labor market where few people are losing jobs and few are being hired, and it is hardest on people who are already unemployed: the share of unemployed workers out of work six months or more rose to 28.0% from 24.4% a year earlier (BLS), and our own Census-based measure shows it rising faster for white-collar workers than for everyone else (we have not tested whether that gap is larger than sampling noise). We do not find, and do not claim, that AI caused any of this. This edition adds what the October report could not: how fast people move between jobs, parents trying to return to work, software engineers and other AI-exposed jobs as early-warning signs, and the new data, research and commentary since October.</p>
 <p><strong>What stood out</strong></p>
 <ul>
 <li><strong>Hiring stalled, unemployment did not rise.</strong> Payrolls -6,000 in November; September revised to +3,000 and October to +144,000. Early commentary reads flat payrolls partly as a labor-supply story (immigration, an aging workforce, a lower breakeven of roughly 0 to 50,000 jobs a month) rather than a recession (Chapter 1).</li>
-<li><strong>The squeeze is in the length of searches, not the unemployment rate.</strong> White-collar unemployment is low (2.63% against 2.48% a year earlier, January to September), but unemployed white-collar workers out 27 weeks or more were 551,000 a month on average, up 31% from 420,000, against 14% for all workers. BLS shows the same direction for all workers: far fewer people newly unemployed, longer spells, and a 27-week share of 28.0% (Chapter 1).</li>
-<li><strong>Not counted at all.</strong> About 6.0 million people outside the labor force say they want a job, unchanged from a year ago, and 31.6% of mothers of children under 6 are outside the labor force, almost all of them caring for home or family; those who want a job are about a third less likely to be employed a month later than other women (5.3% against 7.9%) (Chapters 1 and 2).</li>
+<li><strong>The clearest sign of strain is the share of the unemployed in long spells, not the unemployment rate.</strong> White-collar unemployment is low (2.63% against 2.48% a year earlier, January to September), but unemployed white-collar workers out 27 weeks or more were 551,000 a month on average, up 31% from 420,000, against 14% for all workers. BLS shows the same direction for all workers: far fewer people newly unemployed, longer spells, and a 27-week share of 28.0% (Chapter 1).</li>
+<li><strong>Not counted at all.</strong> About 6.0 million people outside the labor force say they want a job, unchanged from a year ago, and 31.6% of mothers of children under 6 are outside the labor force, almost all of them caring for home or family; among those who say they want a job, mothers of children under 6 are about a quarter less likely to be employed a month later than women without children (12.5% against 16.6%) (Chapters 1 and 2).</li>
 <li><strong>People who are unemployed leave unemployment a little more slowly,</strong> but the changes in our matched-month flows are within sampling noise; the clearest evidence of slower exits is the BLS duration data (Chapter 2).</li>
-<li><strong>Software engineers are strained, not replaced.</strong> Postings are strong (27,678 live software postings; half mention AI; median stated pay $191,500), but 41.9% of unemployed computer and math workers have been out 27 weeks or more, up from 27.2% (about 520 unemployed people sampled), and computing-related industries lost jobs (-1.3% to -5.4%). In Silicon Valley and New York, software postings are about half senior and 39% to 46% ask for an AI skill; elsewhere 35% are entry-level and 19% ask for one (Chapter 4).</li>
+<li><strong>Software engineers show longer spells alongside strong postings; the data do not show replacement.</strong> Postings are strong (27,678 live software postings; half mention AI; median stated pay $191,500), but 41.9% of unemployed computer and math workers have been out 27 weeks or more, up from 27.2% (about 520 unemployed people sampled, so an early signal and not a precise estimate), and computing-related industries lost jobs (-1.3% to -5.4%). In Silicon Valley and New York, software postings are about half senior and 39% to 46% ask for an AI skill; elsewhere 35% are entry-level and 19% ask for one (Chapter 4).</li>
 <li><strong>AI is now cited in more layoff announcements, and hiring is where the evidence is.</strong> Challenger: 28% of November's announced cuts cited AI (20,992) against 1,265 in October, while total announced cuts for the year are down 41%. Anthropic's own interviews of 58 companies found very few AI-driven layoffs and reduced hiring at two-thirds of them. Burning Glass estimates 1.5 million fewer jobs in finance, insurance, information and professional services than their pre-pandemic trend implies (Chapters 3 and 4).</li>
 <li><strong>Industry shifts continue.</strong> Over the 12 months to November, information jobs fell 3.8% and insurance carriers 2.6%, while health care grew 1.8% and professional, scientific and technical services 1.0% (Chapter 3).</li>
-<li><strong>Postings:</strong> the share of white-collar postings naming an AI skill held between 8.9% and 10.1% over seven weeks, and postings that name AI skills advertise about 47% more on raw medians, about 19% more for like-for-like roles (Chapters 4 and 5).</li>
+<li><strong>Postings:</strong> across all occupations in our index, the share of postings naming an AI skill held between 8.9% and 10.1% over seven weeks. In the white-collar frame, postings that name an AI skill state about 47% higher median pay on the raw numbers and about 16% higher in matched jobs, which is not a premium for AI skills (Chapters 4 and 5).</li>
 <li><strong>Checking the October view.</strong> "Hiring improved in October" did not hold: September's gain was revised from +60,000 to +3,000 and November was negative; white-collar long spells stayed high (Chapter 7).</li>
 </ul>
 <div class="box"><div class="eyebrow">What this may mean for a job seeker</div><p> The data point to speed, not just skills: when few people are hired, each month out costs more, so shorten the time between jobs by starting the search early, widening to adjacent roles, and asking about part-time and flexible options if you are returning to work. We do not predict that any occupation will disappear, and exposure to AI describes how much of a job's tasks AI tools are observed doing, not a forecast of job loss.</p></div>
-<p class="note"><em>Method note.</em> Figures labeled official are government or company primary releases; "our calculation" means public Census microdata or our own job-posting data; "reported" means news or commentary as covered by a named outlet, which we did not check against a primary source. Samples are small, margins of error are stated where we computed them, and where we have not set a noise threshold we say so. Nothing in this report says AI caused a hiring, layoff or pay outcome.</p>
+<p class="note"><em>Method note.</em> Figures labeled official are government or company primary releases; "our calculation" means public Census microdata or our own job-posting data; "reported" means news as covered by a named outlet, which we did not check against a primary source; "commentary" means a named person's published essay, podcast or newsletter, which is a primary source for what they said and not for any figure they cite. Samples are small, margins of error are stated where we computed them, and where we have not set a noise threshold we say so. Nothing in this report says AI caused a hiring, layoff or pay outcome.</p>
 <div class="exhibit"><span class="ex-label">Exhibit 1</span><span class="ex-title">Among the unemployed, long spells are more common than a year ago, most for white-collar workers</span><svg aria-label="Share of unemployed out 27 weeks or more, three-month average, white-collar workers and all workers, January 2025 to October 2026" role="img" style="width:100%;height:auto;font-family:Inter,Helvetica,Arial,sans-serif" viewbox="0 0 760 300"><line stroke="#e2e8f0" x1="46" x2="630" y1="260.0" y2="260.0"></line><text fill="#4a5568" font-size="11" text-anchor="end" x="38" y="264.0">15%</text><line stroke="#e2e8f0" x1="46" x2="630" y1="211.2" y2="211.2"></line><text fill="#4a5568" font-size="11" text-anchor="end" x="38" y="215.2">20%</text><line stroke="#e2e8f0" x1="46" x2="630" y1="162.4" y2="162.4"></line><text fill="#4a5568" font-size="11" text-anchor="end" x="38" y="166.4">25%</text><line stroke="#e2e8f0" x1="46" x2="630" y1="113.6" y2="113.6"></line><text fill="#4a5568" font-size="11" text-anchor="end" x="38" y="117.6">30%</text><line stroke="#e2e8f0" x1="46" x2="630" y1="64.8" y2="64.8"></line><text fill="#4a5568" font-size="11" text-anchor="end" x="38" y="68.8">35%</text><line stroke="#e2e8f0" x1="46" x2="630" y1="16.0" y2="16.0"></line><text fill="#4a5568" font-size="11" text-anchor="end" x="38" y="20.0">40%</text><text fill="#4a5568" font-size="11" text-anchor="middle" x="46.0" y="282">Jan '25</text><text fill="#4a5568" font-size="11" text-anchor="middle" x="240.7" y="282">Jul '25</text><text fill="#4a5568" font-size="11" text-anchor="middle" x="338.0" y="282">Jan '26</text><text fill="#4a5568" font-size="11" text-anchor="middle" x="532.7" y="282">Jul '26</text><text fill="#4a5568" font-size="11" text-anchor="middle" x="630.0" y="282">Oct '26</text><polyline fill="none" points="46.0,211.2 78.4,210.2 110.9,202.4 143.3,183.9 175.8,181.9 208.2,184.8 240.7,191.7 273.1,179.0 305.6,168.3 338.0,169.2 370.4,171.2 402.9,167.3 435.3,153.6 467.8,140.0 500.2,143.9 532.7,153.6 565.1,160.4 597.6,149.7 630.0,135.1" stroke="#7b8794" stroke-linejoin="round" stroke-width="2.5"></polyline><circle cx="630.0" cy="135.1" fill="#7b8794" r="3.5"></circle><text fill="#7b8794" font-size="12" font-weight="600" x="638.0" y="139.1">All workers 27.8%</text><polyline fill="none" points="46.0,196.6 78.4,190.7 110.9,181.9 143.3,159.5 175.8,165.3 208.2,188.8 240.7,210.2 273.1,194.6 305.6,166.3 338.0,145.8 370.4,137.0 402.9,122.4 435.3,113.6 467.8,110.7 500.2,119.5 532.7,143.9 565.1,149.7 597.6,138.0 630.0,112.6" stroke="#1d4e89" stroke-linejoin="round" stroke-width="2.5"></polyline><circle cx="630.0" cy="112.6" fill="#1d4e89" r="3.5"></circle><text fill="#1d4e89" font-size="12" font-weight="600" x="638.0" y="116.6">White-collar 30.1%</text></svg><span class="ex-note">Share of unemployed people out of work 27 weeks or more, three-month average, not seasonally adjusted. Our calculation from Census CPS public-use files; October 2025 was not collected, so that month is skipped. Monthly white-collar samples are about 400 unemployed people, so single months swing.</span></div><div class="exhibit"><span class="ex-label">Exhibit 2</span><span class="ex-title">Jobs by industry, November 2025 to November 2026: information and insurance down, health care and engineering up</span><svg aria-label="12-month change in employment by industry, November 2025 to November 2026, percent" role="img" style="width:100%;height:auto;font-family:Inter,Helvetica,Arial,sans-serif" viewbox="0 0 760 390"><text fill="#0a0a0a" font-size="12" text-anchor="end" x="220" y="25">Information</text><rect fill="#c4574a" height="15" rx="2" width="212.6" x="297.1" y="13"></rect><text fill="#c4574a" font-size="12" font-weight="600" text-anchor="end" x="291.1" y="25">-3.8%</text><text fill="#0a0a0a" font-size="12" text-anchor="end" x="220" y="47">Insurance carriers</text><rect fill="#c4574a" height="15" rx="2" width="145.5" x="364.3" y="35"></rect><text fill="#c4574a" font-size="12" font-weight="600" text-anchor="end" x="358.3" y="47">-2.6%</text><text fill="#0a0a0a" font-size="12" text-anchor="end" x="220" y="69">Credit intermediation</text><rect fill="#c4574a" height="15" rx="2" width="100.7" x="409.0" y="57"></rect><text fill="#c4574a" font-size="12" font-weight="600" text-anchor="end" x="403.0" y="69">-1.8%</text><text fill="#0a0a0a" font-size="12" text-anchor="end" x="220" y="91">Finance and insurance</text><rect fill="#c4574a" height="15" rx="2" width="83.9" x="425.8" y="79"></rect><text fill="#c4574a" font-size="12" font-weight="600" text-anchor="end" x="419.8" y="91">-1.5%</text><text fill="#0a0a0a" font-size="12" text-anchor="end" x="220" y="113">Computer systems design</text><rect fill="#c4574a" height="15" rx="2" width="72.7" x="437.0" y="101"></rect><text fill="#c4574a" font-size="12" font-weight="600" text-anchor="end" x="431.0" y="113">-1.3%</text><text fill="#0a0a0a" font-size="12" text-anchor="end" x="220" y="135">Advertising and PR</text><rect fill="#c4574a" height="15" rx="2" width="67.1" x="442.6" y="123"></rect><text fill="#c4574a" font-size="12" font-weight="600" text-anchor="end" x="436.6" y="135">-1.2%</text><text fill="#0a0a0a" font-size="12" text-anchor="end" x="220" y="157">Accounting and payroll</text><rect fill="#c4574a" height="15" rx="2" width="22.4" x="487.4" y="145"></rect><text fill="#c4574a" font-size="12" font-weight="600" text-anchor="end" x="481.4" y="157">-0.4%</text><text fill="#0a0a0a" font-size="12" text-anchor="end" x="220" y="179">Total nonfarm</text><rect fill="#0b2545" height="15" rx="2" width="28.0" x="509.8" y="167"></rect><text fill="#0b2545" font-size="12" font-weight="600" text-anchor="start" x="543.7" y="179">+0.5%</text><text fill="#0a0a0a" font-size="12" text-anchor="end" x="220" y="201">Professional, scientific, technical</text><rect fill="#2e7d5b" height="15" rx="2" width="56.0" x="509.8" y="189"></rect><text fill="#2e7d5b" font-size="12" font-weight="600" text-anchor="start" x="571.7" y="201">+1.0%</text><text fill="#0a0a0a" font-size="12" text-anchor="end" x="220" y="223">Employment services</text><rect fill="#2e7d5b" height="15" rx="2" width="95.1" x="509.8" y="211"></rect><text fill="#2e7d5b" font-size="12" font-weight="600" text-anchor="start" x="610.9" y="223">+1.7%</text><text fill="#0a0a0a" font-size="12" text-anchor="end" x="220" y="245">Health care</text><rect fill="#2e7d5b" height="15" rx="2" width="100.7" x="509.8" y="233"></rect><text fill="#2e7d5b" font-size="12" font-weight="600" text-anchor="start" x="616.5" y="245">+1.8%</text><text fill="#0a0a0a" font-size="12" text-anchor="end" x="220" y="267">Legal services</text><rect fill="#2e7d5b" height="15" rx="2" width="106.3" x="509.8" y="255"></rect><text fill="#2e7d5b" font-size="12" font-weight="600" text-anchor="start" x="622.1" y="267">+1.9%</text><text fill="#0a0a0a" font-size="12" text-anchor="end" x="220" y="289">Management and technical consulting</text><rect fill="#2e7d5b" height="15" rx="2" width="117.5" x="509.8" y="277"></rect><text fill="#2e7d5b" font-size="12" font-weight="600" text-anchor="start" x="633.3" y="289">+2.1%</text><text fill="#0a0a0a" font-size="12" text-anchor="end" x="220" y="311">Securities and investments</text><rect fill="#2e7d5b" height="15" rx="2" width="128.7" x="509.8" y="299"></rect><text fill="#2e7d5b" font-size="12" font-weight="600" text-anchor="start" x="644.5" y="311">+2.3%</text><text fill="#0a0a0a" font-size="12" text-anchor="end" x="220" y="333">Specialized design</text><rect fill="#2e7d5b" height="15" rx="2" width="151.1" x="509.8" y="321"></rect><text fill="#2e7d5b" font-size="12" font-weight="600" text-anchor="start" x="666.8" y="333">+2.7%</text><text fill="#0a0a0a" font-size="12" text-anchor="end" x="220" y="355">Architectural and engineering</text><rect fill="#2e7d5b" height="15" rx="2" width="162.3" x="509.8" y="343"></rect><text fill="#2e7d5b" font-size="12" font-weight="600" text-anchor="start" x="678.0" y="355">+2.9%</text><line stroke="#4a5568" x1="509.8" x2="509.8" y1="10" y2="362"></line></svg><span class="ex-note">Percent change in all-worker employment, seasonally adjusted, BLS Table B-1 (preliminary); our computation from the published levels. Industries count every occupation, not only white-collar jobs.</span></div></section>
 <section class="" id="c1"><div class="chapter-head"><div class="eyebrow">Chapter 01</div><h2 id="h-c1">The November jobs report and the broad story</h2></div>
 
@@ -125,7 +125,7 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 </tbody>
 </table></div></div>
 <p><strong>Our calculation:</strong> with the revisions, September, October and November add up to +141,000 (3,000 + 144,000 - 6,000), an average of about 47,000 a month, against the 67,000 average of the prior 12 months. The two revisions took 78,000 jobs out of September and October.</p>
-<p>What it shows: payroll growth stalled in November and the two prior months were revised down, while the unemployment rate fell to 4.0%, so jobs stopped growing without more people being counted as unemployed. The drop in the rate and the flat participation rate fit a labor force that is not growing. White-collar sectors are quiet: financial activities -5,000, and professional and business services and information flat; the gains were in health care and manufacturing. These are preliminary figures that BLS revises for two more months, and the household figures will be revised again with the January 8, 2027 release. We do not say AI caused any of this. <strong>Not read yet:</strong> the exact change for professional and business services and information (Table B-1) and the 12-month change by sector for section 28. Unemployment by education and age (Tables A-4, A-10) and by duration (A-12) are in section 3.</p>
+<p>What it shows: payroll growth stalled in November and the two prior months were revised down, while the unemployment rate fell to 4.0%, so jobs stopped growing without more people being counted as unemployed. The drop in the rate and the flat participation rate fit a labor force that is not growing. White-collar sectors are quiet: financial activities -5,000, and professional and business services and information flat; the gains were in health care and manufacturing. These are preliminary figures that BLS revises for two more months, and the household figures will be revised again with the January 8, 2027 release. We do not say AI caused any of this. The 12-month change by industry is in the industry table in section 28 and the education, age and duration tables (A-4, A-10, A-12) are in section 3.</p>
 </section>
 <section class="level3" id="the-broad-story-against-the-white-collar-story-long-spells-and-people-who-want-a-job-but-are-not-counted">
 <h3>2. The broad story against the white-collar story, long spells, and people who want a job but are not counted</h3>
@@ -177,7 +177,7 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 </tr>
 </tbody>
 </table></div></div>
-<p>What it shows: white-collar unemployment is well below the all-worker rate and has barely moved, which is the "low unemployment" story. Underneath it, long spells grew about twice as fast for white-collar workers (+31%) as for all workers (+14%), and white-collar workers now make up a larger share of the long-term unemployed than they did. So the headline rate understates the strain on white-collar job seekers: fewer of them are unemployed, and those who are take longer to get a job. The BLS November release shows the same direction for all workers (1.9 million long-term unemployed, 28.0% of the unemployed, seasonally adjusted); the white-collar sectors in that release were quiet (financial activities -5,000, professional and business services and information little changed), though BLS industry figures count every occupation in the industry, not only white-collar jobs. We have not tested whether the white-collar and all-worker rises differ by more than sampling noise.</p>
+<p>What it shows: white-collar unemployment is well below the all-worker rate and has barely moved, which is the "low unemployment" story. Underneath it, long spells grew about twice as fast for white-collar workers (+31%) as for all workers (+14%), and white-collar workers now make up a larger share of the long-term unemployed than they did. So the headline rate does not capture the full strain on white-collar job seekers: unemployment is relatively low, but a larger share of the unemployed have been out of work 27 weeks or more. The BLS November release shows the same direction for all workers (1.9 million long-term unemployed, 28.0% of the unemployed, seasonally adjusted); the white-collar sectors in that release were quiet (financial activities -5,000, professional and business services and information little changed), though BLS industry figures count every occupation in the industry, not only white-collar jobs. We have not tested whether the white-collar and all-worker rises differ by more than sampling noise.</p>
 <p><strong>B. People who want a job but are not in the unemployment count.</strong> Official unemployment counts only people who searched in the last four weeks. People outside the labor force who tell the survey they want a job are not counted (BLS counts the subset who searched in the past year and could start work as "marginally attached", including "discouraged" workers). Occupation is not recorded for nearly all of them, so there is no white-collar split; the closest cut we have is people with a bachelor's degree or more, which is <strong>education, not occupation</strong>.</p>
 <div class="exhibit"><span class="ex-label">Exhibit 5</span><span class="ex-title">B. People who want a job but are not in the unemployment count</span><div class="tbl"><table>
 <colgroup>
@@ -424,13 +424,13 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 <ul>
 <li><strong>"Weaker than it looks, or just a lower speed limit?"</strong> Heather Long (Navy Federal Credit Union), CNBC: "a shocking jobs report" that "paints a much weaker picture of the job market in recent months." Lindsay Rosner (Goldman Sachs Asset Management): "a little disappointing." The labor-supply camp reads flat payrolls as not recessionary: Fortune cites net unauthorized immigration of about -55,000 a month in the second half of 2025 and an aging workforce; breakeven estimates of about -3,000 a month (Dallas Fed), about 20,000 (Bank of America) and about 50,000 (Oxford Economics); Bill Adams (Fifth Third) expects unemployment below 4% in 2027; Laura Ullrich (Indeed Hiring Lab): "Welcome to the new zero," stable for those with jobs, not for those looking. Capital Economics, per Fortune: the labor force shrank by 178,000.</li>
 <li><strong>Fed:</strong> a quarter-point rate increase at the Dec 8 to 9 meeting was priced at about 90% before the report and still widely expected after (CNBC, Yahoo); Torsten Slok (Apollo) says the report widens the split between the inflation and employment mandates. CPI was reported at 3.7% over 12 months through September, real wages are falling per Yahoo, and wages rose 3.0% over 12 months (BLS, section 1).</li>
-<li><strong>Hiring, not firing:</strong> Nicole Bachaud (ZipRecruiter): "Employers are pulling back, and workers are stepping aside." Daniel Zhao (Glassdoor): very slow growth with flat unemployment may become the norm. Jobless claims of 181,000, the lowest since May 1969, were cited in a search summary we could not confirm.</li>
+<li><strong>Hiring, not firing:</strong> Nicole Bachaud (ZipRecruiter): "Employers are pulling back, and workers are stepping aside." Daniel Zhao (Glassdoor): very slow growth with flat unemployment may become the norm.</li>
 </ul>
 <p><strong>What it implies for our report:</strong></p>
 <ol type="1">
-<li><strong>The labor-supply reading supports, not weakens, our framing.</strong> If the economy only needs about 0 to 50,000 jobs a month to keep unemployment flat, payrolls of -6,000 and an unemployment rate that fell to 4.0% mean <em>few people are newly losing jobs, and few are being hired</em>. That is the same pattern as sections 2, 3 and 43: unemployment is low, entry into unemployment is down, and the people who are unemployed stay out longer. November should not be described as a collapse; the title of this report ("Hiring stalled...") is consistent with the labor-supply reading.</li>
+<li><strong>The labor-supply reading supports, not weakens, our framing.</strong> If the economy only needs about 0 to 50,000 jobs a month to keep unemployment flat, payrolls of -6,000 and an unemployment rate that fell to 4.0% mean <em>few people are newly losing jobs, and few are being hired</em>. That is the same pattern as sections 2, 3 and 41: unemployment is low, entry into unemployment is down, and the people who are unemployed stay out longer. November should not be described as a collapse; the title of this report ("Hiring stalled...") is consistent with the labor-supply reading.</li>
 <li><strong>The AI link is not in the early commentary.</strong> Nobody read says the report shows AI displacement; the closest context is October's white-collar numbers, where early takes (Washington Post, Nov 7; Marketplace, Nov 6, both snippet-only) said professional and business services added 70,000 jobs and complicated the AI story. November revises that picture: BLS says professional and business services changed little, and the October gain is now smaller after revisions (+144,000 total jobs).</li>
-<li><strong>The Fed matters for job seekers more than AI does in the near term.</strong> An expected rate increase while hiring is flat raises the risk that slow hiring lasts longer; this is context for the "move people back to work quickly" argument, not something we measured.</li>
+<li><strong>Monetary policy is another near-term factor.</strong> An expected rate increase while hiring is flat raises the risk that slow hiring lasts longer; this is context for the "move people back to work quickly" argument, not something we measured, and we do not estimate its effect against AI's.</li>
 </ol>
 </section>
 </section>
@@ -575,13 +575,13 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 <li><strong>Degree holders look different:</strong> mothers with a bachelor's degree or more and a child under 6 are 75.3% employed (fathers 95.6%), a 20-point gap; 22.6% are outside the labor force, almost all of it family care (20.8 points).</li>
 </ol>
 <p><strong>What the CPS cannot show, so we do not claim it:</strong> how long a parent has been out; whether they want the same job, part-time or remote work; child-care cost or availability; whether a gap on a résumé lowers the chance of a callback; or how many are "returners" in the sense of having worked before. The CPS has no question on child care. We have not gathered outside research on child-care costs for this edition; if we cite any it will come from a primary source (Census, BLS, Department of Labor, Child Care Aware) with the figure and date.</p>
-<p><strong>What our postings show about the options for a returning parent [our calculation]:</strong> remote roles are 9.1% of white-collar postings nationally (4.1% in Louisville), pay is stated in about 20%, and a title search for returnship, returner and similar finds 9 of 646,715 live postings (section 7).</p>
-<p><strong>So what:</strong> if the goal is getting people back to work quickly, the largest group the unemployment statistics miss is parents of young children, and the barrier that the data can see is logistics and flexibility (hours, remote work, child care), not the labor market's demand for them. For a retraining or placement program this points to part-time and flexible schedules, short and fast formats, and employers that post pay and hours; it is not evidence that returning parents are failing to find jobs they apply for, which we cannot measure.</p>
+<p><strong>What our postings show about the options for a returning parent [our calculation]:</strong> remote roles are 9.1% of white-collar postings nationally , pay is stated in about 20%, and a title search for returnship, returner and similar finds 9 of 646,715 live postings (section 7).</p>
+<p><strong>So what:</strong> if the goal is getting people back to work quickly, parents of young children are an important group the unemployment statistics miss. The data show that family-care responsibilities go with staying outside the labor force; they do not show whether the underlying barrier is child care, scheduling, employer demand or something else. For a retraining or placement program this points to part-time and flexible schedules, short and fast formats, and employers that post pay and hours; it is not evidence that returning parents are failing to find jobs they apply for, which we cannot measure.</p>
 </section>
 <section class="level3" id="pay-under-low-hire-low-fire">
 <h3>9. Pay under low-hire, low-fire</h3>
-<p><strong>[official]</strong> unless marked; pages were read through summaries, so spot-check before publishing.</p>
-<div class="exhibit"><span class="ex-label">Exhibit 11</span><span class="ex-title">unless marked; pages were read through summaries, so spot-check before publishing</span><div class="tbl"><table class="txt">
+<p>Figures are from the named release unless marked <strong>[reported]</strong>.</p>
+<div class="exhibit"><span class="ex-label">Exhibit 11</span><span class="ex-title">Figures are from the named release unless marked</span><div class="tbl"><table class="txt">
 <colgroup>
 <col style="width: 50%"/>
 <col style="width: 50%"/>
@@ -598,24 +598,16 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 <td>total compensation +3.4%; wages and salaries +3.1%</td>
 </tr>
 <tr class="even">
-<td>ECI wages and salaries by group</td>
-<td>management, business and financial +3.1%; professional and related +3.5%; information +3.3%; finance and insurance +3.3%; professional and business services +2.8%; sales and related +1.8%</td>
-</tr>
-<tr class="odd">
 <td>Average hourly earnings, all private, Nov 2026 (BLS)</td>
 <td>+3.0% over 12 months, +0.2% in the month</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Same, by industry, Nov 2025 to Nov 2026 (our calculation from BLS dollar levels)</td>
 <td>professional and business services $44.92 to $46.23 (+2.9%); information $53.46 to $55.58 (+4.0%); financial activities $48.40 to $49.92 (+3.1%)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>ADP, base pay, Nov 2026</td>
 <td>job-stayers +3.0%, job-changers +4.8%; median change in professional and business services 3.3%, information 3.2%, financial activities 3.5%</td>
-</tr>
-<tr class="even">
-<td>2027 salary budgets</td>
-<td>Mercer (survey of 1,001 employers, July 2026): merit 3.2%, total increase 3.5%, highest in high tech 3.8% and banking 3.7% <strong>[official]</strong>; WTW 3.4% against 3.5% for 2026 and Payscale 3.5% against 3.4% <strong>[reported, search summaries]</strong></td>
 </tr>
 <tr class="odd">
 <td>Promotions</td>
@@ -623,7 +615,7 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 </tr>
 </tbody>
 </table></div></div>
-<p>What it shows: pay is rising steadily near 3% to 3.5%, not stagnating, and white-collar groups are at or slightly above the overall rate except professional and business services (2.8% in the ECI); the squeeze is more in promotions (down to 8.4% of workers) and in the smaller pool of people changing jobs than in raises. <strong>We cannot say whether real pay is rising:</strong> BLS did not collect October 2025 prices, so there is no published 12-month CPI or real-earnings change for October 2026; the November CPI is due Dec 10. Our own posted pay has no history yet (section 35).</p>
+<p>What it shows: pay is rising steadily near 3% to 3.5%, not stagnating; the squeeze is more in promotions (down to 8.4% of workers) and in the smaller pool of people changing jobs than in raises. <strong>We cannot say whether real pay is rising:</strong> BLS did not collect October 2025 prices, so there is no published 12-month CPI or real-earnings change for October 2026; the November CPI is due Dec 10. Our own posted pay has no history yet (section 35).</p>
 </section>
 </section>
 <section class="" id="c3"><div class="chapter-head"><div class="eyebrow">Chapter 03</div><h2 id="h-c3">Function, industry, place and seniority</h2></div>
@@ -697,7 +689,7 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 </tr>
 </tbody>
 </table></div></div>
-<p>What it shows: the biggest rise in long spells is in computer and math jobs (27.2% to 41.9%, 517 unemployed respondents) with business and financial and management next; arts, design and media has the highest unemployment rate (5.6%) but no rise in long spells; healthcare practitioners are the steadiest. Legal (60 respondents) is too small to read. None of these changes is tested against the conservative margin. Industry layoff announcements point to technology, insurance and fintech (section 4), consistent with the computer and finance functions; JOLTS shows layoffs up in information. No source separates AI from other causes.</p>
+<p>What it shows: the biggest rise in long spells is in computer and math jobs (27.2% to 41.9%, 517 unemployed respondents, so an early signal and not a precise estimate) with business and financial and management next; arts, design and media has the highest unemployment rate (5.6%) but no rise in long spells; healthcare practitioners are the steadiest. Legal (60 respondents) is too small to read. None of these changes is tested against the conservative margin. Industry layoff announcements point to technology, insurance and fintech (section 4), consistent with the computer and finance functions; JOLTS shows layoffs up in information. No source separates AI from other causes.</p>
 </section>
 <section class="level3" id="job-types-rising-and-falling-and-ai-skill-openings-what-the-trend-data-show">
 <h3>11. Job types rising and falling, and AI-skill openings: what the trend data show</h3>
@@ -976,8 +968,8 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 </section>
 <section class="level3" id="ai-spending-against-disruption">
 <h3>16. AI spending against disruption</h3>
-<p>Spending figures are <strong>[reported]</strong> from newsletters and aggregators, not read from earnings releases or 10-Qs; verify against filings before publishing. Oracle's quarter has not been reported (December).</p>
-<div class="exhibit"><span class="ex-label">Exhibit 17</span><span class="ex-title">Spending figures are  from newsletters and aggregators, not read from earnings releases or…</span><div class="tbl"><table>
+<p>Spending figures are <strong>[reported]</strong> from newsletters and aggregators, not from earnings releases or 10-Qs. Oracle's quarter has not been reported (December).</p>
+<div class="exhibit"><span class="ex-label">Exhibit 17</span><span class="ex-title">Spending figures are  from newsletters and aggregators, not from earnings releases or 10-Qs</span><div class="tbl"><table>
 <colgroup>
 <col style="width: 33%"/>
 <col style="width: 33%"/>
@@ -1013,7 +1005,7 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 </tr>
 </tbody>
 </table></div></div>
-<p>The four add up to about $200 billion in the quarter, against about $164 billion in the second quarter, and $720 to 740 billion of 2026 guidance. For 2027, named analysts relayed by search summaries put the five largest at about $1.2 trillion (Goldman Sachs) to $1.27 trillion (JPMorgan), up from about $770 to 800 billion in 2026; we did not open those pages. At the same companies, reported headcount actions in 2026 include Meta's layoff of about 8,000 roles (about 10%, April 23), with headcount at 66,775, down 15% from a year earlier, and Microsoft's voluntary retirement offer to about 7% of its US workforce <strong>[reported]</strong>; Challenger shows technology cuts of 178,450 so far this year (section 4). What it shows: AI spending is large and growing, and the companies spending it are also the ones cutting, but we found no study that ties the two, and we do not compute a spending-per-job figure from them. Payroll growth in the broader market is flat (section 1), not falling, so the disruption is not visible in the aggregate. We say nothing about whether the spending caused any cut.</p>
+<p>The four add up to about $200 billion in the quarter, against about $164 billion in the second quarter, and $720 to 740 billion of 2026 guidance. For 2027, named analysts relayed by search summaries put the five largest at about $1.2 trillion (Goldman Sachs) to $1.27 trillion (JPMorgan), up from about $770 to 800 billion in 2026; we did not open those pages. At the same companies, reported headcount actions in 2026 include Meta's layoff of about 8,000 roles (about 10%, announced April 23, notices from May 20), with headcount at 66,775, down 15% from a year earlier, and Microsoft's voluntary retirement offer to about 7% of its US workforce in April (about 9,000 people) and a larger buyout offer in late October (below) <strong>[reported]</strong>; Challenger shows technology cuts of 178,450 so far this year (section 4). What it shows: AI spending is large and growing, and the companies spending it are also the ones cutting, but we found no study that ties the two, and we do not compute a spending-per-job figure from them. Payroll growth in the broader market is flat (section 1), not falling, so the disruption is not visible in the aggregate. We say nothing about whether the spending caused any cut.</p>
 </section>
 <section class="level3" id="the-ai-pay-gap-in-the-white-collar-frame">
 <h3>17. The AI pay gap in the white-collar frame</h3>
@@ -1048,7 +1040,7 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 </tr>
 </tbody>
 </table></div></div>
-<p>What it shows: AI-skill postings pay 47% more on the raw medians, but about a third of that is what kind of job and employer names AI skills; in matched groups the gap is about 16%. That is consistent with the 17% to 20% like-for-like range in the weekly snapshots (section 35, a different matching and all occupations). Pay is stated pay, one posting in six, so it describes employers that publish pay. We do not say AI skills cause higher pay. .</p>
+<p>What it shows: AI-skill postings pay 47% more on the raw medians, but about two-thirds of that is what kind of job and employer names AI skills; in matched groups the gap is about 16%. That is consistent with the 17% to 20% like-for-like range in the weekly snapshots (section 35, a different matching and all occupations). Pay is stated pay, one posting in six, so it describes employers that publish pay. We do not say AI skills cause higher pay. <strong>How this differs from the October edition:</strong> October reported 22% across employers and 1% within the same employer, function and level. Those were medians of differences within function-and-level cells (22.1% across employers; +0.9% within the same employer), measured on a November 8 snapshot. This table instead compares the medians of all postings (47.2%, which mixes in what kind of jobs name AI skills) and then matches on level, occupation group and industry but not on employer (15.7%), so it is comparable to October's across-employer measure and not to its within-employer one. The posting index was also rebuilt in October. We have not re-run the within-employer comparison on this snapshot, so this edition does not test whether the premium follows the employer or the skill. .</p>
 </section>
 <section class="level3" id="bellwether-occupations-software-engineers-and-other-ai-exposed-jobs">
 <h3>18. Bellwether occupations: software engineers and other AI-exposed jobs</h3>
@@ -1065,6 +1057,197 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 </ol>
 <p><strong>Postings by group, white-collar frame, live postings, Dec 3, 2026 [our calculation]</strong> :</p>
 <div class="exhibit"><span class="ex-label">Exhibit 19</span><span class="ex-title">Postings by group, white-collar frame, live postings, Dec 3, 2026</span><div class="tbl"><table style="width:100%;">
+<colgroup>
+<col style="width: 16%"/>
+<col style="width: 16%"/>
+<col style="width: 16%"/>
+<col style="width: 16%"/>
+<col style="width: 16%"/>
+<col style="width: 16%"/>
+</colgroup>
+<thead>
+<tr class="header">
+<th>Group</th>
+<th>Live postings</th>
+<th>Entry or early-career</th>
+<th>Mention AI</th>
+<th>Name an AI skill group</th>
+<th>Median stated annual pay (postings with pay)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Software</td>
+<td>27,678</td>
+<td>30.0%</td>
+<td>50.4%</td>
+<td>29.9%</td>
+<td>$191,500 (6,341)</td>
+</tr>
+<tr class="even">
+<td>Data and analytics</td>
+<td>12,813</td>
+<td>33.5%</td>
+<td>46.3%</td>
+<td>30.1%</td>
+<td>$149,800 (2,486)</td>
+</tr>
+<tr class="odd">
+<td>Design (digital, graphic, industrial, animation)</td>
+<td>3,982</td>
+<td>44.5%</td>
+<td>39.5%</td>
+<td>24.0%</td>
+<td>$155,000 (1,024)</td>
+</tr>
+<tr class="even">
+<td>Writing, editing, PR, translation</td>
+<td>1,731</td>
+<td>58.9%</td>
+<td>21.4%</td>
+<td>10.5%</td>
+<td>$90,000 (306)</td>
+</tr>
+<tr class="odd">
+<td>Marketing and sales managers, market research</td>
+<td>46,473</td>
+<td>26.5%</td>
+<td>28.7%</td>
+<td>13.6%</td>
+<td>$144,500 (10,957)</td>
+</tr>
+<tr class="even">
+<td>Finance analysts and advisors</td>
+<td>9,817</td>
+<td>48.8%</td>
+<td>14.0%</td>
+<td>6.7%</td>
+<td>$105,000 (1,387)</td>
+</tr>
+<tr class="odd">
+<td>Human resources and training</td>
+<td>9,749</td>
+<td>51.8%</td>
+<td>19.3%</td>
+<td>8.5%</td>
+<td>$105,000 (2,130)</td>
+</tr>
+<tr class="even">
+<td>Accountants and tax preparers</td>
+<td>8,561</td>
+<td>53.1%</td>
+<td>9.2%</td>
+<td>4.1%</td>
+<td>$80,075 (1,544)</td>
+</tr>
+<tr class="odd">
+<td>Lawyers</td>
+<td>6,482</td>
+<td>15.2%</td>
+<td>15.6%</td>
+<td>6.0%</td>
+<td>$186,875 (1,050)</td>
+</tr>
+<tr class="even">
+<td>Paralegals and legal assistants</td>
+<td>3,143</td>
+<td>79.7%</td>
+<td>4.9%</td>
+<td>2.3%</td>
+<td>$79,882 (752)</td>
+</tr>
+<tr class="odd">
+<td><em>Contrast: registered nurses (thin coverage)</em></td>
+<td>544</td>
+<td>1.5%</td>
+<td>2.8%</td>
+<td>0.9%</td>
+<td>$120,861 (42)</td>
+</tr>
+<tr class="even">
+<td><em>All-jobs frame: office and administrative support (SOC 43)</em></td>
+<td>10,679</td>
+<td>73.7%</td>
+<td>8.8%</td>
+<td>3.2%</td>
+<td>$72,628 (1,222)</td>
+</tr>
+</tbody>
+</table></div></div>
+<p>Customer service representatives (43-4051) have only 234 postings in our index, so we do not read them. Occupation groupings are ours (SOC codes in the query file) and "marketing and sales managers, market research" includes sales managers.</p>
+<p><strong>Outcome series for the same groups [official and our calculation]:</strong></p>
+<div class="exhibit"><span class="ex-label">Exhibit 20</span><span class="ex-title">Outcome series for the same groups</span><div class="tbl"><table class="txt">
+<colgroup>
+<col style="width: 33%"/>
+<col style="width: 33%"/>
+<col style="width: 33%"/>
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>BLS employment, Nov 2025 to Nov 2026 (SA, all workers in the industry)</th>
+<th>CPS Jan to Sep 2026 vs 2025: occupation unemployment rate; share of the unemployed out 27+ weeks</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Software and computing</td>
+<td>Computer systems design -1.3% (2,381,500 to 2,351,100); data processing and hosting -5.4%; telecom -6.1%; information -3.8%</td>
+<td>Computer and math: 3.22% to 3.31%; <strong>27.2% to 41.9%</strong> (about 520 unemployed sampled)</td>
+</tr>
+<tr class="even">
+<td>Legal</td>
+<td>Legal services +1.9%</td>
+<td>Legal: 1.45% to 1.36%; long spells 11.2% to 36.8% but only about 60 sampled, <strong>unreliable</strong></td>
+</tr>
+<tr class="odd">
+<td>Design</td>
+<td>Specialized design services +2.7%</td>
+<td>Arts, design and media: 5.18% to 5.64%; 24.2% to 23.9%; employment -2.3%</td>
+</tr>
+<tr class="even">
+<td>Marketing</td>
+<td>Advertising and PR -1.2%; management and technical consulting +2.1%</td>
+<td>Business and financial 2.57% to 2.82%; 24.5% to 30.4%</td>
+</tr>
+<tr class="odd">
+<td>Accounting</td>
+<td>Accounting and payroll -0.4%</td>
+<td>(inside business and financial)</td>
+</tr>
+<tr class="even">
+<td>Insurance and finance</td>
+<td>Insurance carriers <strong>-2.6%</strong>; credit intermediation -1.8%; finance and insurance -1.5%; securities +2.3%</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>Office and administrative support</td>
+<td>not published at this level in our table</td>
+<td>3.83% to 3.84%; 24.2% to 27.3%; employment -0.4%</td>
+</tr>
+<tr class="even">
+<td>Contrast</td>
+<td>Health care +1.8%; total nonfarm +0.5%</td>
+<td>Healthcare practitioners 1.58% to 1.57%; 18.7% to 22.6%</td>
+</tr>
+</tbody>
+</table></div></div>
+<p>BLS percentages are our computation from Table B-1 levels (Nov 2025 against Nov 2026; both preliminary, SA). The CPS occupation employment changes have no published margin and several are inside normal sampling noise, so we show direction only.</p>
+<p><strong>What it shows, in order of how well it is supported:</strong></p>
+<ol type="1">
+<li><strong>Software is the canary for strain, not for replacement.</strong> Demand is still large (27,678 live software postings, half mention AI, median stated pay $191,500), but the outcome measures lean negative: computing-related industry employment is down (-1.3% in computer systems design, -5.4% in data processing and hosting) and, among unemployed computer and math workers, 41.9% have been out 27 weeks or more, up 15 points from 27.2%, the largest rise of any occupation group we can read reliably, on a sample of about 520 people. The unemployment <em>rate</em> in the group barely moved (3.22% to 3.31%) and employment in the group is up 1.5% in the CPS. The pattern is the same as for white-collar workers generally (section 2): not many more people out of work, but those who are take longer to get back in.</li>
+<li><strong>The occupations that are most entry-level and least AI-skill-asking are where exposure and skill demand are furthest apart:</strong> paralegals (79.7% entry, 2.3% name an AI skill), accountants (53.1%, 4.1%), human resources (51.8%, 8.5%), finance analysts (48.8%, 6.7%) and writers (58.9%, 10.5%). That is the October hypothesis (high exposure, few AI-skill postings, section 10) in sharper form. It says employers in these jobs are not yet asking for AI skills, which can mean the tasks change without anyone hiring for the skill, or that adoption comes later; the data cannot say which.</li>
+<li><strong>Postings that ask for AI skills pay more in the groups where they are common</strong> (software, data, design) and almost all of the high pay is in them; this is level, not change (section 17 for the like-for-like gap).</li>
+<li><strong>Insurance and information are the BLS industries losing jobs</strong> (insurance carriers -2.6%, information -3.8%, telecom -6.1%); lawyers' and designers' industries are not (legal +1.9%, specialized design +2.7%). If AI is displacing tasks, it is not yet visible as fewer jobs in legal or design.</li>
+<li><strong>We do not attribute any of this to AI.</strong> Each of these industries has other forces (interest rates, mergers, outsourcing, the 2022 to 2023 hiring boom).</li>
+</ol>
+<p><strong>So what:</strong> the useful canary is a small set of monthly readings: software postings and AI-skill share, the long-spell share for computer and math workers (quarterly pooled, because the monthly sample is small), BLS computing and information employment, and the entry-level share in paralegal, accounting and HR postings. A real displacement signal would be fewer entry-level postings and falling employment in the same occupations together; today we see long spells rising in software, entry-heavy occupations asking for few AI skills, and no matching fall in employment in legal or design.</p>
+</section>
+<section class="level3" id="software-engineers-the-big-hubs-against-everywhere-else">
+<h3>19. Software engineers: the big hubs against everywhere else</h3>
+<p><strong>Question:</strong> are software jobs in Silicon Valley, New York, Washington, Los Angeles and Boston a different market from the rest of the country, and do openings, layoffs and unemployment tell different stories? <strong>Short answer: openings differ clearly; layoffs are concentrated in the West Coast states but cannot be isolated to software; unemployment is too thin to say.</strong></p>
+<p><strong>Openings [our calculation]</strong>: live software postings (SOC 15-1251 to 15-1254: programmers, developers, testers, web developers), Dec 3, 2026, by the city on the posting :</p>
+<div class="exhibit"><span class="ex-label">Exhibit 21</span><span class="ex-title">Openings : live software postings (SOC 15-1251 to 15-1254</span><div class="tbl"><table style="width:100%;">
 <colgroup>
 <col style="width: 16%"/>
 <col style="width: 16%"/>
@@ -1161,7 +1344,7 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 <p>What it shows: <strong>the hubs are a different kind of software market.</strong> Silicon Valley and New York postings are about half senior, name an AI skill two to two and a half times as often as the rest of the country (46.0% and 39.4% against 19.3%), and state median pay of $200,000 to $230,000 against $150,000 elsewhere. The rest of the country posts more beginner roles (34.6% against 24% to 26% in the Bay Area, New York and Boston), and so does Seattle (42.5%). Washington and Los Angeles look more like the rest of the country than like Silicon Valley (entry 33% and 30%; AI skill 22%). These are shares of postings, not counts of jobs, and pay is stated on a minority of postings.</p>
 <p><strong>Layoffs [our calculation, WARN filings, Dec 1, 2025 to Dec 4, 2026, all industries and occupations]:</strong> California 818 filings and 109,625 workers; Washington 154 and 42,759; Texas 144 and 32,273; New York 236 and 19,835; Virginia 88 and 10,561; Maryland 125 and 8,949; Massachusetts 36 and 5,538; DC 18 and 3,229. WARN carries no occupation, so <strong>we cannot say how many of these were software engineers</strong>; the California and Washington totals include large technology employers but also everything else, and states differ in how completely notices are filed and published. Big-tech layoffs often cut a company's whole workforce across many sites, so WARN counts by state understate or overstate them; for Microsoft's buyouts (section 23) no WARN notice exists.</p>
 <p><strong>Unemployment [our calculation, CPS, computer and mathematical occupations, Jan to Sep 2025 against Jan to Oct 2026, not seasonally adjusted]:</strong></p>
-<div class="exhibit"><span class="ex-label">Exhibit 20</span><span class="ex-title">Unemployment</span><div class="tbl"><table>
+<div class="exhibit"><span class="ex-label">Exhibit 22</span><span class="ex-title">Unemployment</span><div class="tbl"><table>
 <colgroup>
 <col style="width: 25%"/>
 <col style="width: 25%"/>
@@ -1204,7 +1387,7 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 </tbody>
 </table></div></div>
 <p>What it shows: <strong>the direction is the same everywhere for long spells (up) and the unemployment rate rose in the East and West Coast hub states while it slipped elsewhere, but every sample is small (54 to 321 unemployed people) and none of these changes or gaps clears a conservative 90% margin of about ±13 points on the long-spell share.</strong> We therefore do not say hub software workers are doing worse than software workers elsewhere.</p>
-<p><strong>So what:</strong> the two markets are different in who is being hired (senior and AI-skilled in the hubs, more beginners and fewer AI-skill asks elsewhere), but openings and layoffs do not yet tell opposite stories: hub postings are still strong and pay the most, layoffs are heaviest in California and Washington, and unemployment data cannot separate the two. What would show a divergence: hub senior postings falling while non-hub entry postings hold (needs the December re-run on matched employers), and WARN notices that name occupations. Fair framing for a Louisville audience: software engineers outside the hubs are hired earlier in their careers, are asked for AI skills about half as often, and are paid a quarter to a third less than in New York and the Bay Area in stated ranges ($150,000 against $200,000 and $229,879); that is an opening for building AI fluency in local talent, not a sign of weakness.</p>
+<p><strong>So what:</strong> the two markets are different in who is being hired (senior and AI-skilled in the hubs, more beginners and fewer AI-skill asks elsewhere), but openings and layoffs do not yet tell opposite stories: hub postings are still strong and pay the most, layoffs are heaviest in California and Washington, and unemployment data cannot separate the two. What would show a divergence: hub senior postings falling while non-hub entry postings hold (needs the December re-run on matched employers), and WARN notices that name occupations. For employers and workforce boards outside the hubs, the point is structural: software engineers there are hired earlier in their careers, are asked for AI skills about half as often, and are paid less in stated ranges ($150,000 against $200,000 and $229,879), which leaves room to build AI fluency in local talent.</p>
 </section>
 <section class="level3" id="the-canary-data-we-track">
 <h3>20. The canary data we track</h3>
@@ -1213,11 +1396,11 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 </section>
 <section class="level3" id="is-the-ai-slowdown-having-an-effect-or-is-it-too-soon">
 <h3>21. Is the "AI slowdown" having an effect, or is it too soon?</h3>
-<p><strong>Too soon, and we have no direct measure; this is on the list to track.</strong> If the question is whether a slowdown in AI spending, in model progress or in AI hiring is showing up in jobs: our measures that would move first (the share of postings naming an AI skill, the data and AI function's share, the entry-level AI-skill share) have been flat for seven weeks (section 11), the data-center backlash and local moratoria (section 40) have no outcome data yet, and the BLS job-type changes in section 11 predate any slowdown we could date. We therefore do not claim a slowdown, or its absence, has any effect. We add it to "Hypotheses we will track" below with the measures that would test it.</p>
+<p><strong>Too soon, and we have no direct measure; this is on the list to track.</strong> If the question is whether a slowdown in AI spending, in model progress or in AI hiring is showing up in jobs: our measures that would move first (the share of postings naming an AI skill, the data and AI function's share, the entry-level AI-skill share) have been flat for seven weeks (section 11), the data-center backlash and local moratoria (section 39) have no outcome data yet, and the BLS job-type changes in section 11 predate any slowdown we could date. We therefore do not claim a slowdown, or its absence, has any effect. We add it to "Hypotheses we will track" below with the measures that would test it.</p>
 </section>
 <section class="level3" id="what-the-ai-companies-say">
 <h3>22. What the AI companies say</h3>
-<div class="exhibit"><span class="ex-label">Exhibit 21</span><span class="ex-title">22</span><div class="tbl"><table class="txt">
+<div class="exhibit"><span class="ex-label">Exhibit 23</span><span class="ex-title">22</span><div class="tbl"><table class="txt">
 <colgroup>
 <col style="width: 33%"/>
 <col style="width: 33%"/>
@@ -1276,7 +1459,7 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 <p>Evidence quality is mixed: most items below were seen only as search summaries, so treat them as reports of statements, not verified quotes, and none is data we produced.</p>
 <ul>
 <li><strong>Anthropic [measurement; Anthropic's own report, read in full]:</strong> "Working with AI" (Nov 23; Nathan Wilmers, Maxim Massenkoff and Peter McCrory; https://www.anthropic.com/research/working-with-ai): 66 interviews at 58 Anthropic enterprise customers, chosen for range across industry, size and AI use, <strong>not a random or representative sample</strong>, with value judgments mostly self-reported. What they found about jobs: "very few examples of domestic layoffs that were driven by AI automation"; people at five companies described pushing out employees who would not adopt AI and only two had seen AI fully eliminate a position; <strong>10 companies reported hiring more due to AI</strong> (mostly AI implementation and IT support); <strong>people at two-thirds of the companies reported reduced hiring due to AI</strong> ("We may not be firing, but we're not hiring"), a third of those by shrinking functions through attrition without backfilling and most by forgoing hires they would otherwise have made; <strong>nine companies cut contracted software developers, customer service representatives, legal counsel and back-office functions, many already offshored</strong> (one finance company downsized well over 100 offshore data and developer contractors; one document-review agent cut expected reviewer hiring by more than 90%), which the authors read as a possible early warning for the international business services industry; the six startups that gave an estimate said they would need about four times as many employees without AI. The authors also describe bottlenecks (review, uneven adoption) and that the highest-value uses involved reorganizing roles, and say plainly: "None of this is a guarantee against AI-induced job loss, and it will not replace a strong policy response in the event of substantial technological disruption." Other Anthropic economics posts we did not read: "How employment is changing at Anthropic," "The AI expectations gap" (Oct 16), AI for scientific discovery (207,000 research sessions). <strong>No new dated Dario Amodei statement on jobs was found since October</strong>; his 2025 forecast (half of entry-level white-collar jobs, 10 to 20% unemployment) is still what search returns, and we do not treat it as new.</li>
-<li><strong>Microsoft [reported company action and CEO remark, snippet-only]:</strong> buyouts offered to about 60,000 employees (Nov 9; about 27% of staff per one outlet; fewer than 5% expected to accept); Satya Nadella, asked whether this means AI layoffs (Nov 19): "I wish I could just sit here and say it'll all be the same. I cannot." This is a forecast and an action, not a measure of AI's effect.</li>
+<li><strong>Microsoft [reported company action and CEO remark, snippet-only]:</strong> buyouts offered to about 60,000 employees (announced Oct 26, about 27% of staff; the company pointed to 3% to 5% take-up at other firms); Satya Nadella, asked whether this means AI layoffs (Nov 19): "I wish I could just sit here and say it'll all be the same. I cannot." This is a forecast and an action, not a measure of AI's effect.</li>
 <li><strong>OpenAI [reported]:</strong> Sam Altman (Nov 2, snippet-only) said AI had gone from "mostly not as smart as our smartest scientist" to "mostly smarter than them" this year, a claim without a measure. OpenAI's jobs platform and certification pledge (10 million Americans by 2030) has no confirmed new launch data.</li>
 <li><strong>NVIDIA [snippet-only]:</strong> third-quarter fiscal 2027 results (Nov 17) reported as about $115.8 billion revenue with raised guidance, i.e., data-center spending still rising. Nothing found from Google DeepMind, Meta or xAI in the window that we could place by date.</li>
 <li><strong>What it adds up to:</strong> labs' own measurement (Anthropic) points to slower hiring more than layoffs, matching our findings and Burning Glass's (section 15); the loudest forecasts are older than October; and the <strong>new</strong> item is financial, not labor: earlier reports (April) that OpenAI missed revenue targets, with no confirmed new December report, while NVIDIA's results show data-center spending still rising. That is the "AI slowdown" question in section 21, and we have no measure of it in jobs yet.</li>
@@ -1287,37 +1470,37 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 <p>Camps below are our groupings, with the voice's own position where it differs. Every position is as reported; "label" is how well we could read the source.</p>
 <p><strong>Acceleration / optimist-leaning.</strong></p>
 <ul>
-<li><strong>All-In podcast</strong> (Chamath Palihapitiya, David Sacks, Jason Calacanis, David Friedberg): the May 29, 2026 episode's segments frame the job-loss story as a "narrative" that has "flipped" and include one on "making yourself valuable in the age of AI" <strong>[official, show notes only; no host quotes verified]</strong>. We found no verified 2026 individual jobs quote from Sacks; his Aug 2025 post, as reported, called job-loss predictions "overhyped as AGI itself" <strong>[reported, 2025]</strong>.</li>
+<li><strong>All-In podcast</strong> (Chamath Palihapitiya, David Sacks, Jason Calacanis, David Friedberg): the May 29, 2026 episode's segments frame the job-loss story as a "narrative" that has "flipped" and include one on "making yourself valuable in the age of AI" <strong>[commentary, show notes only; no host quotes verified]</strong>. We found no verified 2026 individual jobs quote from Sacks; his Aug 2025 post, as reported, called job-loss predictions "overhyped as AGI itself" <strong>[reported, 2025]</strong>.</li>
 <li><strong>Jensen Huang:</strong> job-loss fears are exaggerated; AI automates tasks and creates jobs; no new policy <strong>[reported]</strong>.</li>
-<li><strong>Marc Andreessen:</strong> "technology doesn't destroy jobs and never will" <strong>[official, as quoted by Carnegie, Apr 2026]</strong>; layoffs reflect overstaffing <strong>[reported]</strong>.</li>
-<li><strong>Tyler Cowen</strong> (May 22, 2026): AI "will not bring mass unemployment" but will change most jobs; it will "feel bad for a while" for those who lose; individuals should build human and interpersonal skills; no government program stated <strong>[official]</strong>.</li>
+<li><strong>Marc Andreessen:</strong> "technology doesn't destroy jobs and never will" <strong>[commentary, as quoted by Carnegie, Apr 2026]</strong>; layoffs reflect overstaffing <strong>[reported]</strong>.</li>
+<li><strong>Tyler Cowen</strong> (May 22, 2026): AI "will not bring mass unemployment" but will change most jobs; it will "feel bad for a while" for those who lose; individuals should build human and interpersonal skills; no government program stated <strong>[commentary]</strong>.</li>
 <li><strong>Reid Hoffman</strong> accepts a painful transition ("the intermediate transition is very painful," 2025) <strong>[reported]</strong>.</li>
 </ul>
 <p><strong>Warning / risk-focused.</strong></p>
 <ul>
-<li><strong>Ezra Klein</strong> (NYT column, May 2026): not an apocalypse, but moderate losses may be "the possibility we're least prepared for"; past retraining was often "some retraining options that don't work"; points to COVID-era income support as a precedent <strong>[official text]</strong>.</li>
-<li><strong>Derek Thompson</strong> (Plain English): Feb 2026 "America Isn't Ready for What AI Will Do to Jobs"; May 2026 episode with economist Alex Imas on "the case against the AI job apocalypse," so he now hosts both views <strong>[official]</strong>.</li>
-<li><strong>Sam Harris</strong> (Making Sense #479 with Vinod Khosla, Jun 4, 2026): topics include "the prospect of mass job displacement" and a "policy framework to redistribute AI's gains"; positions not verified <strong>[official, topic summary only]</strong>.</li>
+<li><strong>Ezra Klein</strong> (NYT column, May 2026): not an apocalypse, but moderate losses may be "the possibility we're least prepared for"; past retraining was often "some retraining options that don't work"; points to COVID-era income support as a precedent <strong>[commentary text]</strong>.</li>
+<li><strong>Derek Thompson</strong> (Plain English): Feb 2026 "America Isn't Ready for What AI Will Do to Jobs"; May 2026 episode with economist Alex Imas on "the case against the AI job apocalypse," so he now hosts both views <strong>[commentary]</strong>.</li>
+<li><strong>Sam Harris</strong> (Making Sense #479 with Vinod Khosla, Jun 4, 2026): topics include "the prospect of mass job displacement" and a "policy framework to redistribute AI's gains"; positions not verified <strong>[commentary, topic summary only]</strong>.</li>
 <li><strong>Dario Amodei, Geoffrey Hinton</strong> ("massive unemployment," Jan 2026, <strong>[reported]</strong>; rejects universal basic income as insufficient), <strong>Tristan Harris</strong> ("be way more worried about AI" than immigration, <strong>[reported, Fortune Feb 2026]</strong>), <strong>Bernie Sanders' office</strong> (32-hour week, robot tax; the "97 million jobs" figure came from asking ChatGPT, <strong>[weak]</strong>).</li>
 </ul>
 <p><strong>Skeptics and middle.</strong></p>
 <ul>
-<li><strong>Gary Marcus:</strong> AI "may be serving as a fig leaf" for layoffs driven by financial underperformance <strong>[reported]</strong>. <strong>Daron Acemoglu:</strong> steer AI toward pro-worker uses through tax, antitrust and education <strong>[weak]</strong>. <strong>Arvind Narayanan and Sayash Kapoor:</strong> AI-cited layoffs are often "a convenient excuse"; change will be slow <strong>[weak/reported]</strong>. <strong>Paul Krugman:</strong> technology has not produced mass unemployment <strong>[weak]</strong>. <strong>Kathryn Anne Edwards</strong> (Platformer, Jun 2, 2026): "some job loss, some job change, and some new jobs"; rebuild unemployment insurance, retraining in shortage fields, relocation help, no universal basic income <strong>[official]</strong>. <strong>Molly Kinder</strong> (Humane Tech podcast, Aug 13, 2026): "as long as that debate stays alive, nobody plans or takes action"; plan for a "messy middle" <strong>[official]</strong>.</li>
+<li><strong>Gary Marcus:</strong> AI "may be serving as a fig leaf" for layoffs driven by financial underperformance <strong>[reported]</strong>. <strong>Daron Acemoglu:</strong> steer AI toward pro-worker uses through tax, antitrust and education <strong>[weak]</strong>. <strong>Arvind Narayanan and Sayash Kapoor:</strong> AI-cited layoffs are often "a convenient excuse"; change will be slow <strong>[weak/reported]</strong>. <strong>Paul Krugman:</strong> technology has not produced mass unemployment <strong>[weak]</strong>. <strong>Kathryn Anne Edwards</strong> (Platformer, Jun 2, 2026): "some job loss, some job change, and some new jobs"; rebuild unemployment insurance, retraining in shortage fields, relocation help, no universal basic income <strong>[commentary]</strong>. <strong>Molly Kinder</strong> (Humane Tech podcast, Aug 13, 2026): "as long as that debate stays alive, nobody plans or takes action"; plan for a "messy middle" <strong>[commentary]</strong>.</li>
 </ul>
 <p><strong>What the public thinks.</strong> Pew (June 2026): 71% expect fewer jobs over 20 years, 64% in 2024; Quinnipiac (March 2026): 70%, 30% of employed adults worry about their own job, and white-collar (71%) and blue-collar (73%) workers are about equally pessimistic; Bentley-Gallup (May 2026): 79% expect fewer jobs in 10 years; Gallup workers (Feb 2026): 18% say their own job is likely eliminated within five years, up from 15% <strong>[official/reported]</strong>.</p>
-<p><strong>What the data show.</strong> Stanford (Aug 12, 2026): employment for ages 22 to 25 in the most AI-exposed occupations is about 19% below trend, through fewer hires, and "we do not see widespread, economy-wide job displacement"; descriptive, not causal <strong>[official]</strong>. Yale's Budget Lab and Brookings: "stability, rather than disruption" <strong>[official, Oct 2025]</strong>; New York Fed: "changing skill requirements" more than eliminating jobs <strong>[official]</strong>; Challenger: AI cited for 121,401 of 617,189 announced cuts in 2026 but 1,265 in October, which is what employers say <strong>[reported]</strong>.</p>
+<p><strong>What the data show.</strong> Stanford (Aug 12, 2026): employment for ages 22 to 25 in the most AI-exposed occupations is about 19% below trend, through fewer hires, and "we do not see widespread, economy-wide job displacement"; descriptive, not causal <strong>[official]</strong>. Yale's Budget Lab and Brookings: "stability, rather than disruption" <strong>[official, Oct 2025]</strong>; New York Fed: "changing skill requirements" more than eliminating jobs <strong>[official]</strong>; Challenger: AI cited for 142,393 of 692,510 announced cuts through November (20,992 in November against 1,265 in October), which is what employers say <strong>[official, employer-stated reasons]</strong>.</p>
 <p><strong>How the camps fare.</strong> Worry about jobs generally is high and about one's own job much lower; the "public is anxious" claim holds. "Fear is overblown" cannot be tested, since polls measure worry, not whether it is warranted. "No economy-wide disruption so far" is supported by Stanford, the New York Fed and Yale. "Entry-level jobs are at risk" is partly supported (Stanford's hiring gap), not as proof of cause. <strong>Our reading, not a finding:</strong> the debate is mostly about a future the data cannot yet test.</p>
 <p><strong>Writers and authors (not only podcasters).</strong></p>
 <ul>
 <li><strong>Nick Bostrom</strong> rejects the jobs-anxiety frame: his book <em>Deep Utopia</em> (2024) asks what gives life meaning in a "solved world" where AI does nearly everything better. In a 2024 interview he said shorter work weeks did not happen because "we just have chosen to buy more stuff." We found no 2025 or 2026 essay of his on AI and jobs and could not verify a reported October 2026 newspaper piece, so we do not cite one <strong>[reported, The Independent via AOL, Apr 20, 2024]</strong>.</li>
-<li><strong>Daniel Susskind</strong> (essay, Knight First Amendment Institute, Apr 7, 2025): "there is no economic law that says this outcome must be so," meaning we should not assume human work or high wages will necessarily remain; he takes public concern seriously and proposes no specific policy there <strong>[official]</strong>. A 2026 book is mentioned in a search snippet only <strong>[weak]</strong>.</li>
-<li><strong>Gary Marcus</strong> (Substack, Apr 1, 2026, "On employment, don't panic, yet"): productivity and return on AI investment "has so far been modest"; employers should use AI to support staff, not replace them <strong>[official]</strong>.</li>
-<li><strong>Ethan Mollick</strong> (One Useful Thing, Jun 30, 2026): "work is increasingly about assigning work to agents"; advice is to delegate multistep work, supervise it and build on existing expertise; the post does not address worker anxiety <strong>[official]</strong>.</li>
-<li><strong>Derek Thompson</strong> (newsletter, Feb 13, 2026): "it's hard to see any effect of AI at all" in the current labor market, while arguing America is not prepared <strong>[official, paywalled]</strong>.</li>
-<li><strong>Noah Smith</strong> (Noahpinion, Jul 20, 2025): "AI has not yet had a detectably negative effect on the job market"; notes that the average American is negative about the technology <strong>[official, paywalled, 2025]</strong>.</li>
+<li><strong>Daniel Susskind</strong> (essay, Knight First Amendment Institute, Apr 7, 2025): "there is no economic law that says this outcome must be so," meaning we should not assume human work or high wages will necessarily remain; he takes public concern seriously and proposes no specific policy there <strong>[commentary]</strong>. A 2026 book is mentioned in a search snippet only <strong>[weak]</strong>.</li>
+<li><strong>Gary Marcus</strong> (Substack, Apr 1, 2026, "On employment, don't panic, yet"): productivity and return on AI investment "has so far been modest"; employers should use AI to support staff, not replace them <strong>[commentary]</strong>.</li>
+<li><strong>Ethan Mollick</strong> (One Useful Thing, Jun 30, 2026): "work is increasingly about assigning work to agents"; advice is to delegate multistep work, supervise it and build on existing expertise; the post does not address worker anxiety <strong>[commentary]</strong>.</li>
+<li><strong>Derek Thompson</strong> (newsletter, Feb 13, 2026): "it's hard to see any effect of AI at all" in the current labor market, while arguing America is not prepared <strong>[commentary, paywalled]</strong>.</li>
+<li><strong>Noah Smith</strong> (Noahpinion, Jul 20, 2025): "AI has not yet had a detectably negative effect on the job market"; notes that the average American is negative about the technology <strong>[commentary, paywalled, 2025]</strong>.</li>
 <li><strong>Cory Doctorow</strong> (Pluralistic, Jan 5, 2026) argues AI is sold to executives as a way to remove workers who resist profit-maximizing <strong>[weak, summary only]</strong>. <strong>Matt Shumer</strong> (Feb 9, 2026, "Something Big Is Happening") wrote that AI does his own technical work and "your job could be next," which Fortune and Gary Marcus criticized as overstated <strong>[weak]</strong>.</li>
 <li><strong>Erik Brynjolfsson</strong> (Stanford, Aug 12, 2026) is a research paper, not an essay; see the data paragraph above.</li>
-<li>Carnegie Endowment's April 2026 roundup sorts writers into three views on the future of work (the excited, the alarmed, the patient) and is a useful map <strong>[official roundup]</strong>.</li>
+<li>Carnegie Endowment's April 2026 roundup sorts writers into three views on the future of work (the excited, the alarmed, the patient) and is a useful map <strong>[commentary roundup]</strong>.</li>
 <li>Could not verify a 2026 source for Harari, Martin Ford, Kevin Kelly, Kai-Fu Lee, Kurzweil, Ted Chiang, Jaron Lanier, Henry Farrell, Cal Newport, Yudkowsky and Soares, Karen Hao, Brian Merchant, Annie Lowrey, Scott Alexander or Zvi Mowshowitz; they are not described here.</li>
 </ul>
 <p>What writers add beyond podcasts: dated, checkable claims (Brynjolfsson's 19%, Klein's poll); arguments about measurement and framing (Marcus on layoff attribution; "descriptive, not causal"); concrete task-level advice for workers (supervise agents, build on expertise, human-connection work) with few public-policy programs; and a long-run question about meaning (Bostrom, Susskind) outside the near-term jobs data.</p>
@@ -1338,7 +1521,7 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 </section>
 <section class="level3" id="earlier-industry-transformations-what-is-and-is-not-comparable">
 <h3>26. Earlier industry transformations: what is and is not comparable</h3>
-<p>The user asked for the autoworker and steelworker comparison without overreaching. <strong>Well supported (research read at abstract level or secondary; none is AI-specific):</strong></p>
+<p>Comparisons with earlier industrial displacements, such as auto and steel, are useful for the cost of displacement and have clear limits. <strong>Well supported (none is AI-specific):</strong></p>
 <ul>
 <li><strong>Displaced workers lose earnings for years.</strong> Jacobson, LaLonde and Sullivan (American Economic Review, 1993; Pennsylvania workers displaced 1980 to 1986, high-tenure, from distressed firms): losses averaged about 25% of earnings a year even five years later. Davis and von Wachter (Brookings Papers, 2011): the 20-year earnings loss for high-tenure men was <strong>1.4 years</strong> of pre-displacement earnings when unemployment was below 6% at displacement and <strong>2.8 years</strong> when it was above 8%.</li>
 <li><strong>Local shocks leave long scars, mostly through leaving work.</strong> Autor, Dorn and Hanson (China shock): import competition explained about a quarter of US manufacturing's decline over 1990 to 2007; hit areas had lower employment-to-population ratios through 2019 (about 86% of net manufacturing job loss showed up as a lower overall employment rate), little out-migration, worse in areas with fewer college graduates.</li>
@@ -1351,7 +1534,7 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 <section class="level3" id="what-employers-are-posting-pay-benefits-remote-work-reposts-ai-and-contract-work-national">
 <h3>27. What employers are posting: pay, benefits, remote work, reposts, AI and contract work (national)</h3>
 <p><strong>Frame and source.</strong> Counted Nov 24, 2026 in our live postings index (postings not archived): 680,323 postings. The <strong>white-collar frame</strong> is the 375,045 postings whose occupation code (SOC) is in major groups 11 to 29, the closest match to the Census groups 1 and 2 the Employment Report uses; 258,060 postings (38%) carry no occupation code and are in neither frame. Another 47,218 coded postings are outside those groups and are shown only as labeled context. The index leans to professional jobs (89% of coded postings are white-collar) and 63% are direct employer listings, so these shares describe <strong>jobs in our index, not the whole job market</strong>. Entry-level is included: 102,122 white-collar postings (27%) are entry or early-career. <strong>[our calculation]</strong>, one pass over the live table; the share with a stated value is given each time because many fields are blank.</p>
-<div class="exhibit"><span class="ex-label">Exhibit 22</span><span class="ex-title">Frame and source</span><div class="tbl"><table>
+<div class="exhibit"><span class="ex-label">Exhibit 24</span><span class="ex-title">Frame and source</span><div class="tbl"><table>
 <colgroup>
 <col style="width: 33%"/>
 <col style="width: 33%"/>
@@ -1427,12 +1610,12 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 </tr>
 </tbody>
 </table></div></div>
-<p>What we do <strong>not</strong> say: the stated-pay figures cover one posting in five, so they describe employers that publish pay (many in states with pay-transparency laws). Contract is a posting label; we cannot tell 1099 from W-2 contract work, so the W-2 and 1099 split the spec calls for is <strong>not yet possible</strong>. A repost history is not proof of a ghost job; the ghost-risk rule is a separate classification, not run for this table. Postings that mention AI state higher pay (entry and early-career $140,375 vs $88,000; mid-level and senior $190,000 vs $130,360; manager and above $210,000 vs $145,450), but that gap mixes function, location and employer type and is <strong>not</strong> an AI pay premium; we do not say AI caused any pay outcome.</p>
+<p>What we do <strong>not</strong> say: the stated-pay figures cover one posting in five, so they describe employers that publish pay (many in states with pay-transparency laws). Contract is a posting label; we cannot tell 1099 from W-2 contract work, so a W-2 and 1099 split is <strong>not yet possible</strong>. A repost history is not proof of a ghost job; ghost-risk is a separate classification, not applied to this table. Postings that mention AI state higher pay (entry and early-career $140,375 vs $88,000; mid-level and senior $190,000 vs $130,360; manager and above $210,000 vs $145,450), but that gap mixes function, location and employer type and is <strong>not</strong> an AI pay premium; we do not say AI caused any pay outcome.</p>
 </section>
 <section class="level3" id="net-job-growth-against-industry-growth-national-white-collar-sectors">
 <h3>28. Net job growth against industry growth (national, white-collar sectors)</h3>
-<p><strong>[our calculation]</strong> from BLS Quarterly Census of Employment and Wages annual averages, private sector, whole US (the same files behind the new board pages). Total wages is a payroll measure, <strong>not</strong> industry output; BEA value added by industry needs a BEA API key we do not have, so <strong>real industry output is not in this chapter</strong>. The monthly BLS industry payroll series could not be pulled for November (the BLS API refused our request on its daily limit, the BLS download files and FRED are blocked from our environment); the monthly row below is the October 2026 figure as quoted in the October edition and the industry series still has to be refreshed from the Dec 4, 2026 BLS release: the release summary (section 1) gives November changes only for some sectors and no 12-month change by sector, so the table is not updated yet.</p>
-<div class="exhibit"><span class="ex-label">Exhibit 23</span><span class="ex-title">from BLS Quarterly Census of Employment and Wages annual averages, private sector, whole US…</span><div class="tbl"><table style="width:100%;">
+<p><strong>[our calculation]</strong> from BLS Quarterly Census of Employment and Wages annual averages, private sector, whole US . Total wages is a payroll measure, <strong>not</strong> industry output; BEA value added by industry needs a BEA API key we do not have, so <strong>real industry output is not in this chapter</strong>. The 12-month industry job changes in the second table use the BLS November 2026 release (Table B-1, seasonally adjusted, preliminary), computed from the published levels.</p>
+<div class="exhibit"><span class="ex-label">Exhibit 25</span><span class="ex-title">from BLS Quarterly Census of Employment and Wages annual averages, private sector, whole US…</span><div class="tbl"><table style="width:100%;">
 <colgroup>
 <col style="width: 14%"/>
 <col style="width: 14%"/>
@@ -1530,7 +1713,7 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 </table></div></div>
 <p>What it shows: in 2025 total payroll grew 7.4% in information and in finance while jobs fell 1.9% in information and rose 0.4% in finance; wages per job rose faster than headcount. Professional, scientific and technical services and management of companies lost a few jobs (-0.3%, -0.2%) while paying more per job. Pay is not adjusted for inflation. We do not say AI caused any of this. Local versions of this table for each workforce board are on the board pages, https://launchyournextchapter.com/workforce-boards.</p>
 <p><strong>Net job growth against industry growth, side by side.</strong> Two sources, two periods; read each column on its own.</p>
-<div class="exhibit"><span class="ex-label">Exhibit 24</span><span class="ex-title">Net job growth against industry growth, side by side</span><div class="tbl"><table>
+<div class="exhibit"><span class="ex-label">Exhibit 26</span><span class="ex-title">Net job growth against industry growth, side by side</span><div class="tbl"><table>
 <colgroup>
 <col style="width: 25%"/>
 <col style="width: 25%"/>
@@ -1541,63 +1724,63 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 <tr class="header">
 <th>Sector</th>
 <th>Jobs, calendar 2024 to 2025 (QCEW, private)</th>
-<th>Jobs, Oct 2025 to Oct 2026 (BLS payrolls, seasonally adjusted, preliminary; quoted from the October edition)</th>
+<th>Jobs, Nov 2025 to Nov 2026 (BLS payrolls, seasonally adjusted, preliminary)</th>
 <th>Total wages, 2024 to 2025 (QCEW, a payroll measure of industry growth, not output)</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>All private / total payrolls</td>
+<td>All private / total nonfarm</td>
 <td>+0.4%</td>
-<td>+0.6%</td>
+<td>+0.5% (+760,000)</td>
 <td>+4.7%</td>
 </tr>
 <tr class="even">
 <td>Information</td>
 <td>-1.9%</td>
-<td>-4.2% (-119,000)</td>
+<td>-3.8% (-109,000)</td>
 <td>+7.4%</td>
 </tr>
 <tr class="odd">
-<td>Finance and insurance / financial activities</td>
+<td>Finance and insurance / finance and insurance</td>
 <td>+0.4%</td>
-<td>-1.1% (-99,000)</td>
+<td>-1.5% (-98,100)</td>
 <td>+7.4%</td>
 </tr>
 <tr class="even">
-<td>Professional, scientific and technical / professional and business services</td>
+<td>Professional, scientific and technical</td>
 <td>-0.3%</td>
-<td>+1.2% (professional and business services, which also holds administrative support; +269,000 since the Oct 2025 low)</td>
+<td>+1.0%</td>
 <td>+5.3%</td>
 </tr>
 <tr class="odd">
 <td>Health care and social assistance</td>
 <td>+3.5%</td>
-<td>+2.2% (+519,000)</td>
+<td>+1.8% (+332,700)</td>
 <td>+6.5%</td>
 </tr>
 <tr class="even">
 <td>Construction</td>
 <td>+1.4%</td>
-<td>+1.5%</td>
+<td>not tabulated here</td>
 <td>+6.1%</td>
 </tr>
 <tr class="odd">
 <td>Manufacturing</td>
 <td>-1.2%</td>
-<td>+0.6%</td>
+<td>not tabulated here</td>
 <td>+3.4%</td>
 </tr>
 </tbody>
 </table></div></div>
-<p>How to read it: in information and finance, <strong>industry payroll kept growing (+7.4% in 2025 in both) while the number of jobs fell or stalled</strong>, and the latest year shows jobs still falling (information -4.2%, financial activities -1.1%). Total wages grew faster than headcount in every sector shown, mostly because pay per job rose, so a growing payroll does not by itself mean growing employment. Professional and business services is the one white-collar group whose jobs turned up over the latest year (+1.2%), after a flat 2025. The two job columns use different industry definitions (QCEW sectors vs BLS supersectors), periods and adjustments, so differences between them are not changes in the same measure. <strong>Output, from outside:</strong> the Burning Glass Institute and RAISE US report (section 15), citing BEA, gives real value added from the second quarter of 2023 to the second quarter of 2026: professional and business services +6%, finance and insurance +11%, information +29%, over a period when jobs in these industries fell about 700,000 <strong>[research; BEA itself not read, no API key]</strong>. <strong>Not shown:</strong> our own BEA value added series and our own hiring signal by industry, which we do not compare with employment because our postings cover white-collar occupations only while these jobs figures cover every occupation in the industry. We do not say AI caused any of these changes.</p>
+<p>How to read it: in information and finance, <strong>industry payroll kept growing (+7.4% in 2025 in both) while the number of jobs fell or stalled</strong>, and the latest year shows jobs still falling (information -3.8%, finance and insurance -1.5%). Total wages grew faster than headcount in every sector shown, mostly because pay per job rose, so a growing payroll does not by itself mean growing employment. Professional, scientific and technical services added jobs over the latest year (+1.0%), after a small loss in 2025. The two job columns use different industry definitions (QCEW sectors vs BLS supersectors), periods and adjustments, so differences between them are not changes in the same measure. <strong>Output, from outside:</strong> the Burning Glass Institute and RAISE US report (section 15), citing BEA, gives real value added from the second quarter of 2023 to the second quarter of 2026: professional and business services +6%, finance and insurance +11%, information +29%, over a period when jobs in these industries fell about 700,000 <strong>[research; BEA itself not read, no API key]</strong>. <strong>Not shown:</strong> our own BEA value added series and our own hiring signal by industry, which we do not compare with employment because our postings cover white-collar occupations only while these jobs figures cover every occupation in the industry. We do not say AI caused any of these changes.</p>
 <p><strong>Considered and not used:</strong> the "Remote Job Eligibility Index 2026" (WorkinVirtual, Aug 13, 2026). It counts fields on 112 listings from the publisher's own job board on one day, cites no government or labor-statistics source, offers only an aggregate CSV (the listing-level data cannot be checked), and the publisher sells job postings and access. Its own text warns it is a snapshot of its platform, not the remote-work market. It is neither a measure of jobs nor of industry growth, so it is left out of this chapter.</p>
 </section>
 <section class="level3" id="skills-and-emotional-intelligence-eq-in-postings-national">
 <h3>29. Skills and emotional intelligence (EQ) in postings (national)</h3>
 <p>Same frame as section 27: white-collar postings (SOC 11 to 29) in our live index, counted Nov 24, 2026. <strong>[our calculation]</strong>. Three separate measures, never combined:</p>
 <p><strong>A. Named skills (tagged vocabulary, all 375,045 postings).</strong> A skills list exists on 50.5% of postings that do not mention AI and 81.9% of those that do; postings with a list carry 3.3 skills on average without an AI mention and 4.9 with one. The vocabulary is mostly hard and technical skills, so it says little about EQ.</p>
-<div class="exhibit"><span class="ex-label">Exhibit 25</span><span class="ex-title">A. Named skills (tagged vocabulary, all 375,045 postings)</span><div class="tbl"><table>
+<div class="exhibit"><span class="ex-label">Exhibit 27</span><span class="ex-title">A. Named skills (tagged vocabulary, all 375,045 postings)</span><div class="tbl"><table>
 <colgroup>
 <col style="width: 25%"/>
 <col style="width: 25%"/>
@@ -1658,7 +1841,7 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 </tbody>
 </table></div></div>
 <p><strong>B. EQ and soft-skill words in posting text (a block sample of 15,044 white-collar postings).</strong> Keyword matches in the description, so a posting that says "excellent communication skills" counts. The sample is whole database blocks, not a strict random draw, and AI-mentioning postings (3,610) have longer text, which raises any keyword's hit rate.</p>
-<div class="exhibit"><span class="ex-label">Exhibit 26</span><span class="ex-title">B. EQ and soft-skill words in posting text (a block sample of 15,044 white-collar postings)</span><div class="tbl"><table>
+<div class="exhibit"><span class="ex-label">Exhibit 28</span><span class="ex-title">B. EQ and soft-skill words in posting text (a block sample of 15,044 white-collar postings)</span><div class="tbl"><table>
 <colgroup>
 <col style="width: 25%"/>
 <col style="width: 25%"/>
@@ -1727,12 +1910,11 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 <p>By level, any EQ language: entry and early-career 10.3%, mid-level and senior individual contributors 9.5%, manager and above 10.9%.</p>
 <p><strong>C. Postings that ask for EQ as a trait of the hire (our "values EQ" signal, all 375,045).</strong> 0.56% of postings without an AI mention (1,590 of 285,218) and 0.99% of those that mention AI (889 of 89,767). A narrow, strict signal; it counts far fewer postings than the keyword match in B.</p>
 <p>What it shows: EQ is named outright in about 1 white-collar posting in 200 and some interpersonal language appears in about 1 in 10, while communication and collaboration appear in roughly 4 in 10. Postings that mention AI ask more often for communication, collaboration and adaptability, and name empathy about 2.6 times as often, but they are also longer and more technical, so we do not read that as employers pairing AI with human skills on purpose. We say nothing about whether AI caused any change in what employers ask for.</p>
-<p><strong>Not run yet:</strong> a skills pivot map (skills moving from shrinking to growing roles) and "skills moving with AI" over time need a second monthly snapshot of the same measures; the value of EQ language is in section 36.</p>
 </section>
 <section class="level3" id="ai-mentions-without-ai-substance-the-ai-washing-check-national-postings">
 <h3>30. AI mentions without AI substance: the AI-washing check (national, postings)</h3>
 <p><strong>Definition (ours, a classification, not a finding about any employer).</strong> Of white-collar postings that mention AI, a posting is <strong>boilerplate-only</strong> when we extract no AI skill, no named AI tool and no AI skill group from it: AI appears (for example "we are an AI-powered company" or "uses AI") but the role is not asked to do anything with it that we can detect. It is a risk indicator of AI washing, not proof; our extractor can miss real AI work, and we name no employer. Same frame and date as section 27 (white-collar postings, SOC 11 to 29, live index, Nov 24, 2026). <strong>[our calculation]</strong>.</p>
-<div class="exhibit"><span class="ex-label">Exhibit 27</span><span class="ex-title">Definition (ours, a classification, not a finding about any employer)</span><div class="tbl"><table>
+<div class="exhibit"><span class="ex-label">Exhibit 29</span><span class="ex-title">Definition (ours, a classification, not a finding about any employer)</span><div class="tbl"><table>
 <colgroup>
 <col style="width: 33%"/>
 <col style="width: 33%"/>
@@ -1769,7 +1951,7 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 </tbody>
 </table></div></div>
 <p>Robustness: counting only postings where we read the full text (74,943 AI-mentioning postings), 46.6% are boilerplate-only; the rest were judged from an excerpt or a duplicate posting and are weaker.</p>
-<div class="exhibit"><span class="ex-label">Exhibit 28</span><span class="ex-title">30</span><div class="tbl"><table>
+<div class="exhibit"><span class="ex-label">Exhibit 30</span><span class="ex-title">30</span><div class="tbl"><table>
 <colgroup>
 <col style="width: 33%"/>
 <col style="width: 33%"/>
@@ -1846,12 +2028,11 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 </tbody>
 </table></div></div>
 <p>What it shows: about half of the white-collar postings that mention AI ask nothing specific about it, and that share is higher for entry-level and manager-and-above roles and for industrial and defense employers than for technology and finance, where the mentions more often come with a named tool or skill. Technology employers account for 49% of all AI mentions. Industry is the employer's sector, not the job's function. This is one snapshot: we cannot say whether the share is rising or falling, and we do not say AI caused any hiring, pay or layoff outcome.</p>
-<p><strong>Not run:</strong> the other sense of AI washing, employers attributing layoffs to AI. That needs each announcement read (our November layoffs table, section 14, does not record a stated reason), so it is left for the report's layoffs chapter.</p>
 </section>
 <section class="level3" id="pay-and-benefits-by-industry-national-postings">
 <h3>31. Pay and benefits by industry (national, postings)</h3>
 <p>Same frame as section 27, recounted Nov 24, 2026 (374,873 white-collar postings; the count moves as postings open and close). <strong>Industry is the employer's sector, not the job's function.</strong> <strong>[our calculation]</strong>. Pay is the midpoint of the stated annual range, so it covers only postings that state annual pay, and medians below are <strong>not</strong> pay gaps between industries: level, location and job function differ across them. Benefits are "mentioned in the posting", extracted from the text, not "offered by the employer"; postings with short text (many aggregator copies) show fewer.</p>
-<div class="exhibit"><span class="ex-label">Exhibit 29</span><span class="ex-title">Same frame as section 27, recounted Nov 24, 2026 (374,873 white-collar postings; the count…</span><div class="tbl"><table>
+<div class="exhibit"><span class="ex-label">Exhibit 31</span><span class="ex-title">Same frame as section 27, recounted Nov 24, 2026 (374,873 white-collar postings; the count…</span><div class="tbl"><table>
 <colgroup>
 <col style="width: 12%"/>
 <col style="width: 12%"/>
@@ -2043,7 +2224,7 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 <section class="level3" id="ghost-jobs-and-reposts-national-postings">
 <h3>32. Ghost jobs and reposts (national, postings)</h3>
 <p>Same frame as section 27 (374,873 white-collar postings, live index, Nov 24, 2026). <strong>[our calculation]</strong>. We say <strong>ghost risk</strong>, never "fake": we cannot see an employer's intent. The rule is our published one : <strong>likely</strong> = the same role at the same place was posted and closed two or more times before, or the posting has been open over 90 days without a recent employer confirmation (or with one prior repost); <strong>watch</strong> = one prior repost, or open 61 to 90 days (or over 90 days but still confirmed by the employer). Member flags are not counted here.</p>
-<div class="exhibit"><span class="ex-label">Exhibit 30</span><span class="ex-title">Same frame as section 27 (374,873 white-collar postings, live index, Nov 24, 2026)</span><div class="tbl"><table>
+<div class="exhibit"><span class="ex-label">Exhibit 32</span><span class="ex-title">Same frame as section 27 (374,873 white-collar postings, live index, Nov 24, 2026)</span><div class="tbl"><table>
 <colgroup>
 <col style="width: 33%"/>
 <col style="width: 33%"/>
@@ -2095,7 +2276,7 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 </tbody>
 </table></div></div>
 <p>Almost all "likely" postings (13,207 of 13,427) are likely because of repeated reposts, not age: only 1,638 postings in the live index are over 60 days old, so the age rule rarely fires.</p>
-<div class="exhibit"><span class="ex-label">Exhibit 31</span><span class="ex-title">Almost all "likely" postings (13,207 of 13,427) are likely because of repeated reposts, not age</span><div class="tbl"><table>
+<div class="exhibit"><span class="ex-label">Exhibit 33</span><span class="ex-title">Almost all "likely" postings (13,207 of 13,427) are likely because of repeated reposts, not age</span><div class="tbl"><table>
 <colgroup>
 <col style="width: 25%"/>
 <col style="width: 25%"/>
@@ -2222,7 +2403,7 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 <h3>33. Contract, interim, fractional and gig work (national, postings)</h3>
 <p>Same frame as section 27 (374,873 white-collar postings, live index, Nov 24, 2026). <strong>[our calculation]</strong>. Two measures, never added together: the <strong>employment type</strong> the posting states (a field), and <strong>words in the posting text</strong> (a 4% block sample of 14,976 postings, so counts are small and directional only).</p>
 <p><strong>A. Stated employment type (about 155,000 postings, 41%, state one).</strong></p>
-<div class="exhibit"><span class="ex-label">Exhibit 32</span><span class="ex-title">A. Stated employment type (about 155,000 postings, 41%, state one)</span><div class="tbl"><table>
+<div class="exhibit"><span class="ex-label">Exhibit 34</span><span class="ex-title">A. Stated employment type (about 155,000 postings, 41%, state one)</span><div class="tbl"><table>
 <colgroup>
 <col style="width: 25%"/>
 <col style="width: 25%"/>
@@ -2289,7 +2470,7 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 </tbody>
 </table></div></div>
 <p>Who posts them (stated type by source of the posting):</p>
-<div class="exhibit"><span class="ex-label">Exhibit 33</span><span class="ex-title">Who posts them (stated type by source of the posting)</span><div class="tbl"><table>
+<div class="exhibit"><span class="ex-label">Exhibit 35</span><span class="ex-title">Who posts them (stated type by source of the posting)</span><div class="tbl"><table>
 <colgroup>
 <col style="width: 25%"/>
 <col style="width: 25%"/>
@@ -2336,12 +2517,12 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 <p>By employer industry, contract, temporary, interim, fractional and per diem together as a share of all that industry's postings: professional services 2.6%, government 1.8%, media 1.8%, nonprofit 1.5%, healthcare 1.3%, technology 1.2%, life sciences 1.0%, education 0.9%, logistics 0.9%, energy 0.8%, financial services 0.7%, consumer 0.6%, real estate 0.6%, industrial 0.4%, aerospace and defense 0.2% (the 39,049 unlabeled postings: 2.4%).</p>
 <p><strong>B. Title words (all 374,873).</strong> "Contract" or "contractor" 1,756 (0.5%); consultant 2,948 (0.8%, an employee title as often as a contractor one, so not counted as contract work); part-time 496; interim 404; temporary 215; fractional 173; freelance 91.</p>
 <p><strong>C. Alternative-engagement language in the text (sample of 14,976).</strong> 1099 or independent contractor 0.3% (46 postings); freelance 0.3% (44); contract-to-hire or temp-to-hire 0.25% (37); a "contract position", "contract role" or similar phrase 0.4% (58); gig or project-based work 0.4% (57); fractional 0.1% (16); the word interim 0.5% (68, includes other uses such as an interim director). Any of these: 1.8% (269 postings). Of the 46 postings that mention 1099 or independent contractor, only 6 carry the stated type "contract"; 20 are typed full-time and 20 state no type, so <strong>the stated type undercounts contract-style work</strong>: 2.1% of full-time-typed postings use such language, as do 1.1% of those with no type stated.</p>
-<p>What it shows: contract, temporary, interim and fractional work is a small slice of white-collar postings in our index, about 1 in 85 by stated type and about 1 in 55 counting text, concentrated at search firms and aggregators, in professional services and government, and (interim and fractional) in manager-and-above roles. <strong>The W-2 versus 1099 split the spec asks for cannot be reported from this data</strong>: the stated type does not distinguish them, and a 1099 or independent-contractor phrase appears in too few postings (0.3% of the sample) to measure a split; we report that language as mentions, not as 1099 jobs. The marketplaces where much fractional, expert-network and AI-training gig work is posted are not crawled, so this understates gig work. Pay by engagement type was not run. This is one snapshot with no trend, and we do not say AI caused any change.</p>
+<p>What it shows: contract, temporary, interim and fractional work is a small slice of white-collar postings in our index, about 1 in 85 by stated type and about 1 in 55 counting text, concentrated at search firms and aggregators, in professional services and government, and (interim and fractional) in manager-and-above roles. <strong>A W-2 versus 1099 split cannot be reported from this data</strong>: the stated type does not distinguish them, and a 1099 or independent-contractor phrase appears in too few postings (0.3% of the sample) to measure a split; we report that language as mentions, not as 1099 jobs. The marketplaces where much fractional, expert-network and AI-training gig work is posted are not crawled, so this understates gig work. Pay by engagement type was not run. This is one snapshot with no trend, and we do not say AI caused any change.</p>
 </section>
 <section class="level3" id="hiring-while-firing-national-employers">
 <h3>34. Hiring while firing (national, employers)</h3>
-<p><strong>Question:</strong> do employers that filed or announced layoffs also have white-collar jobs open? <strong>[our calculation]</strong>. Layoff side: layoff notices dated Aug 26 to Nov 24, 2026 (90 days) that we matched to an employer record and that no one dismissed: 1,199 notices at 811 employers (state WARN filings and layoffs announced in the press, from our WARN collection and the layoff news we track). Hiring side: live white-collar postings (SOC 11 to 29) in our index on Nov 24 at the same employer record. No employer is named here. <strong>Limits:</strong> the match is by employer only, so it cannot tell whether the open jobs are in the teams or sites that lost people; a notice does not say which occupations were cut, so the "what is hired versus cut" comparison the spec asks for <strong>cannot be made</strong>, only what is being hired; an employer with no posting in our index may still be hiring (our index is white-collar professional jobs, and many WARN filers are hourly or industrial employers); and reported headcounts include press announcements we have not verified (one unverified reported figure of 50,000 is left out of section 14), so headcounts are shown only for scale.</p>
-<div class="exhibit"><span class="ex-label">Exhibit 34</span><span class="ex-title">34</span><div class="tbl"><table>
+<p><strong>Question:</strong> do employers that filed or announced layoffs also have white-collar jobs open? <strong>[our calculation]</strong>. Layoff side: layoff notices dated Aug 26 to Nov 24, 2026 (90 days) that we matched to an employer record and that no one dismissed: 1,199 notices at 811 employers (state WARN filings and layoffs announced in the press, from our WARN collection and the layoff news we track). Hiring side: live white-collar postings (SOC 11 to 29) in our index on Nov 24 at the same employer record. No employer is named here. <strong>Limits:</strong> the match is by employer only, so it cannot tell whether the open jobs are in the teams or sites that lost people; a notice does not say which occupations were cut, so a "what is hired versus cut" comparison <strong>cannot be made</strong>, only what is being hired; an employer with no posting in our index may still be hiring (our index is white-collar professional jobs, and many WARN filers are hourly or industrial employers); and reported headcounts include press announcements we have not verified (one unverified reported figure of 50,000 is left out of section 14), so headcounts are shown only for scale.</p>
+<div class="exhibit"><span class="ex-label">Exhibit 36</span><span class="ex-title">34</span><div class="tbl"><table>
 <colgroup>
 <col style="width: 33%"/>
 <col style="width: 33%"/>
@@ -2400,7 +2581,7 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 <h3>35. Monthly trend: what we can and cannot say yet (national)</h3>
 <p><strong>The honest answer first: the postings measures in sections 27 to 34 have no trend yet.</strong> Our live postings table was rebuilt in October 2026: 674,526 white-collar rows carry an October first-seen date, against about 1,000 a month before it, so there is no September or earlier panel to compare, and November is the first full month. The index also grew and was cleaned while it filled: 78% of postings first seen in October are archived now, so how long a posting stayed open reflects our crawler, not the market. Section 27 to 34 numbers are therefore one snapshot (Nov 24, 2026) and are not compared with any earlier month. <strong>To get a trend</strong> we re-run the saved queries on the same day each month and compare only employers present in both snapshots, and only for changes larger than the month-to-month swing; the first comparison is December against this November.</p>
 <p><strong>What does have history: weekly AI-market snapshots (all occupations in the index, so the all-jobs frame, labeled secondary).</strong> Seven weekly reads, Oct 25 to Dec 2, 2026 <strong>[our calculation]</strong>. The count of live postings in the index swung from 529,000 to 811,000 and back to 576,000 as crawls ran and were cleaned, so <strong>counts are not read; ratios are</strong>.</p>
-<div class="exhibit"><span class="ex-label">Exhibit 35</span><span class="ex-title">What does have history</span><div class="tbl"><table style="width:100%;">
+<div class="exhibit"><span class="ex-label">Exhibit 37</span><span class="ex-title">What does have history</span><div class="tbl"><table style="width:100%;">
 <colgroup>
 <col style="width: 14%"/>
 <col style="width: 14%"/>
@@ -2489,7 +2670,7 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 </table></div></div>
 <p>What it shows: the share of postings that name an AI skill has stayed between 8.9% and 10.1% and the share of entry-level postings between 27.0% and 29.3%, with no consistent direction; the raw pay gap for AI-skill postings stayed near 44% to 47%, and the like-for-like gap (same function, level and place) between 16.9% and 19.6%, drifting up from late October but on samples that change from 29 to 51 matched groups, so we call it unchanged within the snapshots' own noise. We have not set a noise threshold for these ratios; week-to-week moves under about one percentage point should be treated as unchanged. The share of entry-level postings that name an AI skill rose from 4.5% on Oct 25 to 5.1% to 5.6% in every snapshot from Nov 8 on, the one measure that moved and held; the first two snapshots were taken during a large crawl change.</p>
 <p><strong>Layoff notices by month (state WARN filings; press announcements shown separately).</strong> Filings are noticed, not occurred: late filings are added for several weeks, so the latest months are undercounts.</p>
-<div class="exhibit"><span class="ex-label">Exhibit 36</span><span class="ex-title">Layoff notices by month (state WARN filings; press announcements shown separately)</span><div class="tbl"><table>
+<div class="exhibit"><span class="ex-label">Exhibit 38</span><span class="ex-title">Layoff notices by month (state WARN filings; press announcements shown separately)</span><div class="tbl"><table>
 <colgroup>
 <col style="width: 20%"/>
 <col style="width: 20%"/>
@@ -2584,7 +2765,7 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 <section class="level3" id="the-value-of-eq-language-pay-with-and-without-it-national-postings">
 <h3>36. The value of EQ language: pay with and without it (national, postings)</h3>
 <p>Same frame as section 27 (white-collar postings, SOC 11 to 29, live Nov 24 to Dec 3, 2026). <strong>[our calculation]</strong>. Only postings that state a yearly pay between $20,000 and $1,000,000 count, using the midpoint of the range. About 1 posting in 6 states annual pay, so this is the pay-stating minority, not all postings. Two separate definitions of EQ language, never combined:</p>
-<div class="exhibit"><span class="ex-label">Exhibit 37</span><span class="ex-title">Same frame as section 27 (white-collar postings, SOC 11 to 29, live Nov 24 to Dec 3, 2026)</span><div class="tbl"><table>
+<div class="exhibit"><span class="ex-label">Exhibit 39</span><span class="ex-title">Same frame as section 27 (white-collar postings, SOC 11 to 29, live Nov 24 to Dec 3, 2026)</span><div class="tbl"><table>
 <colgroup>
 <col style="width: 20%"/>
 <col style="width: 20%"/>
@@ -2618,7 +2799,7 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 </tr>
 </tbody>
 </table></div></div>
-<p>What it shows: the strict EQ signal looks like an 11.5% pay premium on the raw numbers, but it disappears when we compare postings in the same function, level and industry (-1.1%), so the gap reflects what kinds of jobs ask for EQ, not a premium for the language. The broader text match shows +1.8% raw and +5.4% matched; the matched figure rests on 155 postings in 14 groups, we have not set a noise threshold, and it points the other way from definition A, so <strong>we do not report a pay premium for EQ language</strong>. EQ words in a posting are an employer's description of the role, not a measure of a candidate's skill, and many postings that do not use the words still want the skill. Not run: pay by type of EQ language, and any change over time (needs a second monthly snapshot). We say nothing about whether AI changed what employers pay for.</p>
+<p>What it shows: the strict EQ signal looks like an 11.5% pay premium on the raw numbers, but it disappears when we compare postings in the same function, level and industry (-1.1%), so the gap reflects what kinds of jobs ask for EQ, not a premium for the language. The broader text match shows +1.8% raw and +5.4% matched; the matched figure rests on 155 postings in 14 groups, we have not set a noise threshold, and it points the other way from definition A, so <strong>we do not report a pay premium for EQ language</strong>. EQ words in a posting are an employer's description of the role, not a measure of a candidate's skill, and many postings that do not use the words still want the skill. We do not yet have a change over time for this measure; it needs a second monthly snapshot. We say nothing about whether AI changed what employers pay for.</p>
 </section>
 <section class="level3" id="remote-and-hybrid">
 <h3>37. Remote and hybrid</h3>
@@ -2632,7 +2813,7 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 <p>Retraining money and programs split into two groups with different shapes. For each, "dollars" are commitments and "people" are targets or counts of training, unless an outcome is named. No sponsor has published an independent placement or wage result.</p>
 <section class="level4" id="for-white-collar-and-professional-workers">
 <h4>For white-collar and professional workers</h4>
-<div class="exhibit"><span class="ex-label">Exhibit 38</span><span class="ex-title">For white-collar and professional workers</span><div class="tbl"><table class="txt">
+<div class="exhibit"><span class="ex-label">Exhibit 40</span><span class="ex-title">For white-collar and professional workers</span><div class="tbl"><table class="txt">
 <colgroup>
 <col style="width: 20%"/>
 <col style="width: 20%"/>
@@ -2658,39 +2839,25 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 <td><strong>[official]</strong></td>
 </tr>
 <tr class="even">
-<td>Google.org, AI Opportunity Fund</td>
-<td>Grants to nonprofits (Goodwill, veterans' groups) for free AI skills training</td>
-<td>$75 million; goal 1 million-plus Americans (Apr 2024)</td>
-<td>No completions found</td>
-<td><strong>[official]</strong></td>
-</tr>
-<tr class="odd">
 <td>Anthropic, Academy</td>
 <td>Free courses, AI Fluency (about 8 hours across the three courses listed)</td>
 <td>Free</td>
 <td>None published</td>
 <td><strong>[official]</strong></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Anthropic, Economic Futures research fund (Jul 22, 2026)</td>
 <td>Funds outside research, including on retraining</td>
 <td>$200 million; grants mostly $5 million to $30 million. An earlier 2025 awards program was $10,000 to $50,000</td>
 <td>The post says "the evidence on retraining and job placement is mixed"</td>
 <td><strong>[official]</strong></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Anthropic, retraining evidence review (Aug 12, 2026)</td>
 <td>Meta-analysis of 56 randomized U.S. studies</td>
 <td>About 2 to 3 points more employment per person offered a slot; about $1,000 more a year; about $13,000 per trainee</td>
 <td>Independent benchmark; no white/blue split</td>
 <td><strong>[official]</strong></td>
-</tr>
-<tr class="even">
-<td>Meta</td>
-<td>We could not verify a white-collar retraining program with figures (search summaries only mention Meta Blueprint and Coursera certificates)</td>
-<td>None found</td>
-<td>None</td>
-<td><strong>[weak]</strong></td>
 </tr>
 <tr class="odd">
 <td>Microsoft, Elevate (Jul 2025)</td>
@@ -2711,164 +2878,38 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 <td>Funds workers and communities facing near-term job disruption</td>
 <td>$250 million initial (May 27, 2026); first initiatives "later in 2026"</td>
 <td>None</td>
-<td><strong>[reported]</strong></td>
+<td><strong>[official, company commitment]</strong></td>
 </tr>
 <tr class="even">
-<td>RAISE US (Gina Raimondo and Eric Holcomb)</td>
-<td>State pilots (Arkansas, Connecticut, Maryland, Utah): career navigation, retraining</td>
-<td>More than $500 million raised, goal $1 billion</td>
-<td>None</td>
-<td><strong>[reported]</strong></td>
-</tr>
-<tr class="odd">
 <td>Verizon, Reskilling and Career Transition Fund</td>
 <td>For its own former employees after a 13,000-plus job cut: AI coaching, General Assembly, Google certificate, Udemy, edX, outplacement</td>
 <td>$20 million</td>
 <td>None reported</td>
 <td><strong>[official]</strong></td>
 </tr>
-<tr class="even">
-<td>Amazon, Future Ready 2030 and Career Choice</td>
-<td>Professional credentials with Stanford Online, Purdue, WGU; AWS Skill Builder</td>
-<td>$2.5 billion (Oct 2025), goal 50 million; $1 billion Career Choice (Jun 2026)</td>
-<td>700,000-plus employees upskilled since 2019 (Amazon); another source says 599,000 U.S. employees</td>
-<td><strong>[official]/[weak]</strong></td>
-</tr>
-<tr class="odd">
-<td>Cisco, Networking Academy</td>
-<td>Free digital and AI skills</td>
-<td>Pledge: 1 million more U.S. learners over four years</td>
-<td>2.9 million U.S. participants; 92% went to jobs or further education (Cisco's own figure)</td>
-<td><strong>[official]</strong></td>
-</tr>
-<tr class="even">
-<td>IBM SkillsBuild; Salesforce Trailhead</td>
-<td>Free platforms</td>
-<td>IBM: 2 million AI learners by end of 2026; Salesforce: pledges</td>
-<td>None</td>
-<td><strong>[weak]</strong></td>
-</tr>
-<tr class="odd">
-<td>New York AI Jobs Institute (Oct 22, 2026)</td>
-<td>State-funded training run by a nonprofit</td>
-<td>$10 million public money; 40,000 New Yorkers by 2032</td>
-<td>None</td>
-<td><strong>[official]</strong></td>
-</tr>
-<tr class="even">
-<td>Per Scholas, Merit America, Year Up</td>
-<td>Early- and mid-career tech and professional tracks</td>
-<td>n/a</td>
-<td>Per Scholas: 85% graduation, 80% employed full-time within a year (its own); an independent trial found a 32% rise in second-year earnings that was not statistically significant over two years</td>
-<td><strong>[weak]</strong></td>
-</tr>
 </tbody>
 </table></div></div>
-<p>We found no state or federal program built specifically for laid-off professionals. A proposed National Workforce Transition Fund Act (Senate, July 2026) has not passed, as far as we found. We found no 2026 mid-career or white-collar retraining grants from Lumina, Gates, Walmart.org or Schmidt.</p>
+<p>We found no state or federal program built specifically for laid-off professionals in the sources we could verify.</p>
 </section>
 <section class="level4" id="for-blue-collar-and-trades-workers">
 <h4>For blue-collar and trades workers</h4>
-<div class="exhibit"><span class="ex-label">Exhibit 39</span><span class="ex-title">For blue-collar and trades workers</span><div class="tbl"><table class="txt">
-<colgroup>
-<col style="width: 20%"/>
-<col style="width: 20%"/>
-<col style="width: 20%"/>
-<col style="width: 20%"/>
-<col style="width: 20%"/>
-</colgroup>
-<thead>
-<tr class="header">
-<th>Sponsor and program</th>
-<th>What</th>
-<th>Dollars and people</th>
-<th>Outcome data</th>
-<th>Status</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>Meta, America's Workforce Academy (Jun 2026)</td>
-<td>Free, paid training for skilled trades on data-center projects in Louisiana, Ohio, Indiana and Texas; job guaranteed to graduates</td>
-<td>$115 million first year</td>
-<td>None; earlier Level-Up fiber program had 35,000 applications in seven days</td>
-<td><strong>[official]</strong></td>
-</tr>
-<tr class="even">
-<td>Google.org, skilled trades (Jun 11, 2026)</td>
-<td>Training with 14 unions and four trade associations</td>
-<td>$50 million from the AI Opportunity Fund; aim 300,000 workers in 20-plus states</td>
-<td>Goals only</td>
-<td><strong>[official]</strong></td>
-</tr>
-<tr class="odd">
-<td>Google.org, electrical training alliance</td>
-<td>100,000 electrical workers and 30,000 new apprentices</td>
-<td>$10 million initial grant (Reuters via search) versus $15.75 million (IBEW); not reconciled, both cited</td>
-<td>None</td>
-<td><strong>[reported]/[weak]</strong></td>
-</tr>
-<tr class="even">
-<td>Louisiana Delta Community College, with Meta</td>
-<td>Four-week data center fiber technician credentials</td>
-<td>Meta: $5 million in scholarships</td>
-<td>More than 100 graduates since January, all reported working; pay from about $16.25 an hour</td>
-<td><strong>[reported]</strong></td>
-</tr>
-<tr class="odd">
-<td>U.S. Department of Labor, Rapid Reskill Dislocated Worker Grants (Oct 19, 2026)</td>
-<td>For laid-off workers in manufacturing, aerospace, energy, construction (open to all dislocated workers)</td>
-<td>$95.5 million, 20 projects, 17 states</td>
-<td>Goal: paid work within six months</td>
-<td><strong>[reported]; DOL page not readable</strong></td>
-</tr>
-<tr class="even">
-<td>Federal workforce programs (WIOA, program year 2026)</td>
-<td>Occupation-neutral</td>
-<td>Dislocated Worker $1,396.4 million (Federal Register) versus $1,095.6 million (National Skills Coalition); Adult $875.6 million; Youth $948.1 million; apprenticeship grants about $285 million</td>
-<td>Program year 2024: 187,108 dislocated workers served, 37,119 trained, 69.0% employed two quarters later</td>
-<td><strong>[official]</strong></td>
-</tr>
-</tbody>
-</table></div></div>
-</section>
-<section class="level4" id="what-the-two-sets-show">
-<h4>What the two sets show</h4>
-<p>Trades money is specific: named states, partners, credentials and job guarantees, in programs of $50 million to $115 million. White-collar money is mostly broad pledges (billions, targets in the millions) spread across many purposes; the one program for laid-off professionals we found is Verizon's $20 million for its own former employees. Outcome evidence is thin for both and mostly self-reported. The independent benchmark (Anthropic's review of 56 randomized studies) does not split the groups. <strong>Our reading, not a finding:</strong> announced dollars are concentrated where the AI buildout needs trades, while the Census data below show white-collar workers are a larger share of employment and of the long-term unemployed.</p>
+<p>We could not verify blue-collar and trades retraining programs announced in the window (company pledges, Department of Labor grants, federal workforce funding) against primary releases, so this edition does not report them; the December edition will. #### What the two sets show For white-collar workers, the programs we could verify are mostly broad pledges and targets spread across many purposes; the one program for laid-off professionals is Verizon's $20 million for its own former employees. Outcome evidence is thin and mostly self-reported. The independent benchmark (Anthropic's review of 56 randomized studies) does not split the groups.</p>
 <hr/>
 </section>
 </section>
-<section class="level3" id="local-data-centers">
-<h3>39. Local data centers</h3>
-<p>Data centers are where AI spending meets a town's labor market, and the local picture is about construction and trades more than office work.</p>
+<section class="level3" id="new-since-nov-22-policy-and-regulation">
+<h3>39. New since Nov 22: policy and regulation</h3>
+<p>Nothing new at the federal level between Nov 15 and Dec 4. <strong>[reported]</strong> The items below are state laws and a federal bill that add AI to layoff notices; we did not read the statute text of Connecticut's law.</p>
 <ul>
-<li><strong>Jobs.</strong> Kansas City: Meta's Northland site (about $1 billion) about 1,500 construction jobs at peak and about 100 permanent; Nebius in Independence about 1,200 and about 130 <strong>[reported, KCUR, Mar 22, 2026]</strong>. A Brookings county study finds roughly 100 to 200 jobs in a typical affected county, wages unchanged and home prices up 2% to 5% <strong>[reported, May 2026]</strong>. No source gives a national white-collar versus blue-collar split.</li>
-<li><strong>Local fights.</strong> County pauses: Hill County, TX (May 12, 2026, one year), Otoe County, NE (May 2026), Montgomery County, MD (18 months, July 2026, one advocacy source <strong>[weak]</strong>). Reasons given: water, electricity prices, tax breaks. Economist/YouGov (Aug 28 to 31, 2026): 63% oppose a new data center in their community, 19% support <strong>[reported]</strong>. Virginia's sales-tax exemption costs about $1.9 billion a year and, per a newspaper summary of the state review, yields about 84 jobs per $1 million of exemption <strong>[reported; study not read]</strong>.</li>
-<li><strong>Retraining tied to data centers</strong> is in the blue-collar table above (Meta, Google.org, Louisiana Delta, Gateway Technical College in Racine, WI: 206 enrolled and 14 certificates earned by end of May <strong>[reported]</strong>).</li>
-<li><strong>What this shows.</strong> Retraining reaches technicians and tradespeople; permanent jobs are few; local opposition centers on water, power costs and tax breaks. It does not show any effect on white-collar employment: engineers, architects and project managers work ahead of construction and we have no count. We will track open postings for those roles.</li>
+<li>California SB 951 (signed September 2026, effective July 2027) adds AI to WARN notices and has the state publish quarterly summaries of technology-related displacement.</li>
+<li>Connecticut requires WARN notices to say whether AI or other technology contributed (effective Oct 1, 2026).</li>
+<li>Federal: the AI-Related Job Impacts Clarity Act (S. 3108, Warner and Hawley) would have companies report AI-related layoffs and hiring to the Department of Labor; no status change. We did not confirm a new white-collar-specific retraining fund from a company, foundation or government in the window.</li>
 </ul>
-<hr/>
-</section>
-<section class="level3" id="new-since-nov-22-policy-funding-and-data-center-backlash">
-<h3>40. New since Nov 22: policy, funding and data-center backlash</h3>
-<p><strong>Policy and regulation (nothing new at the federal level between Nov 15 and Dec 4) [reported].</strong></p>
-<ul>
-<li>Federal bills with no status change: AI-Related Job Impacts Clarity Act (S. 3108, Warner and Hawley), which would have companies report AI-related layoffs and hiring to the Department of Labor; AI Workforce PREPARE Act (S. 3339, Banks), adding an AI notice to WARN, in committee <strong>[weak: one source]</strong>. Sen. Wyden's Stability and Opportunity for Workers Act: up to two years of "transition wages" for displaced workers who retrain (a job at 75% or more of prior pay), tuition assistance and unemployment insurance changes (50% wage replacement, up to 52 extra weeks); no cost figure and no committee action reported (SHRM, Nov 20).</li>
-<li>State laws: California SB 951 (signed September 2026, effective July 2027) adds AI to WARN notices and has the state publish quarterly technological-displacement summaries; Connecticut Public Act 26-15 (effective Oct 1, 2026) requires WARN notices to say whether AI or other technology contributed; New York's WARN form added an AI checkbox in 2025 and reportedly no notice has used it in a year (all via a Yahoo News summary; statutes not read). Executive Order 14365 (Dec 11, 2025) set up a Department of Justice task force to challenge state AI laws. <strong>Funding for retraining (none new and AI-specific in the window).</strong> Department of Labor Reskill and Rapid Reskill grants of $95.5 million awarded Oct 19, 2026 for displaced workers in paid work such as apprenticeships (our Nov 22 research, from search-result summaries, describes 20 projects in 17 states for laid-off workers in manufacturing, aerospace, energy and construction, open to all dislocated workers, so mostly blue-collar; dol.gov refuses automated reads (403), so the release itself was not opened); Michigan $6.6 million federal dislocated-worker grant announced Nov 10, with AI-enabled career tools <strong>[official, page summary]</strong>. Proposals only: a $20 billion, five-year redeployment fund (Sperling and Leibenluft) and $10 billion over five years for Department of Labor grants (Equitable Growth). No white-collar-specific company or philanthropic fund was confirmed in the window. <strong>Data-center backlash.</strong> On Nov 3, 41 local data-center measures were on ballots in 10 states (Ohio 21, Illinois 7, Maine 4, Kansas 3) <strong>[reported, Ballotpedia pre-election page]</strong>. Reported outcomes: voters backed limits in nearly all, but the counts conflict (40 of 41 in one outlet, 58 of 59 decided this year in another), so we do not quote a total. Examples: Canterbury NH ban 83.6%, Nottingham NH moratorium 90.3%, Monterey Park CA ban 88.3%, Ottawa KS 10-year moratorium over 25 MW 71.85% <strong>[reported, early results]</strong>. An NBC exit poll reportedly found 76% opposed a data center where they live <strong>[weak: secondary]</strong>. On Nov 12 Sen. Hawley became the first Senate Republican to call for a national moratorium until ratepayer protections exist <strong>[reported]</strong>. New local moratoria and actions Nov 16 to 29 include Michigan City IN, Alpena Township MI, Chowan County NC (3 to 2), Union County TN (two years), Colchester CT (urged), South Orange NJ (ordinance expected Dec 14) and Providence RI (executive order); Rapid City SD's planning commission rejected a six-month moratorium 6 to 3 <strong>[reported, one tracker (SAVRN), single source]</strong>. This is the community-opposition side of section 39; it concerns power, water and prices, not white-collar jobs, and it adds nothing on white-collar employment. <strong>Research not used:</strong> two items with no traceable original (a Goldman note about young tech workers via an aggregator; a JPMorgan white-collar estimate via a Bangladeshi news site) and a PwC AI Jobs Barometer figure with an inconsistent date are not cited. We found no hedge-fund or investor labor view with a checkable claim in the window.</li>
-</ul>
-</section>
-<section class="level3" id="cities-trying-to-attract-professional-and-remote-workers">
-<h3>41. Cities trying to attract professional and remote workers</h3>
-<ul>
-<li><strong>Tulsa Remote</strong> (OK): $10,000 for remote workers who move and stay a year, privately funded. The program reports 3,972 members at the end of 2025 (May 2026 report) while an Oct 29, 2026 news story says "more than 3,500"; both are cited. Program-reported 80% two-year retention; one outside evaluation (Upjohn, model-based): 58% to 70% of movers would not have come without it, benefits to residents more than four times costs, with housing-price offsets <strong>[reported]</strong>.</li>
-<li><strong>Ascend West Virginia:</strong> $12,000 over two years; 700-plus participants, about 88,000 applications, 96% still in the state after two years (officials) <strong>[reported, Jul 24, 2026]</strong>. Choose Cumberland (MD): $20,000 for up to 10 people <strong>[reported]</strong>. Columbus (GA), Rochester (NY), Topeka (KS): no independent outcomes <strong>[weak]</strong>. Texas reports 314 corporate headquarters relocating there from 2015 to 2024, announcing 7,360 jobs <strong>[official]</strong>.</li>
-<li>We found no U.S. "AI hub" worker-attraction program with a published target and outcome.</li>
-</ul>
-<hr/>
 </section>
 <section class="level3" id="blue-collar-and-white-collar-people-trends-and-gaps">
-<h3>42. Blue-collar and white-collar: people, trends and gaps</h3>
+<h3>40. Blue-collar and white-collar: people, trends and gaps</h3>
 <ul>
-<li><strong>Census CPS, Jan to Sep 2026 against 2025, not seasonally adjusted [our calculation].</strong> White-collar: 71.4 million employed, about 44% of all employed (71.2 million); blue-collar: 32.9 million, about 20% (33.3 million). Unemployment: white-collar 2.63% (2.48%), blue-collar 4.95% (5.04%), all 4.32%. Share of the unemployed out 27 weeks or more: white-collar 28.5% (23.2%), blue-collar 22.7% (19.8%). Long-term unemployed: about 551,000 white-collar (420,000) and 389,000 blue-collar (349,000). We have not tested the gap between the groups' rises.</li>
+<li><strong>Census CPS, Jan to Sep 2026 against 2025, not seasonally adjusted [our calculation].</strong> White-collar: 71.4 million employed (71.2 million in 2025), about 44% of all employed; blue-collar: 32.9 million (33.3 million), about 20%. Unemployment: white-collar 2.63% (2.48%), blue-collar 4.95% (5.04%), all 4.32%. Share of the unemployed out 27 weeks or more, pooled counts (the 28.7% and 23.3% used elsewhere in this report average the monthly shares): white-collar 28.5% (23.2%), blue-collar 22.7% (19.8%). Long-term unemployed: about 551,000 white-collar (420,000) and 389,000 blue-collar (349,000). We have not tested the gap between the groups' rises.</li>
 <li><strong>BLS projections, 2025 to 2035 [official].</strong> Management +6.2%, median pay $126,520; business and financial +5.5%; computer and mathematical +7.3%; construction and extraction +5.1% ($59,540); production -0.4%; office and administrative support -4.0%; all occupations +3.5%.</li>
 <li><strong>What we could not find:</strong> dollars or outcomes per worker for either group, and any source on taxes paid or local spending by group. We do not state a contribution comparison.</li>
 </ul>
@@ -2878,9 +2919,9 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 <section class="" id="c7"><div class="chapter-head"><div class="eyebrow">Chapter 07</div><h2 id="h-c7">Checking last month’s view</h2></div>
 
 <section class="level3" id="checking-the-september-and-october-view-against-what-we-now-know">
-<h3>43. Checking the September and October view against what we now know</h3>
+<h3>41. Checking the September and October view against what we now know</h3>
 <p>Scored against the October edition and its early-warning notes, using data through Dec 4, 2026. "Held" means the number or direction still stands with new data.</p>
-<div class="exhibit"><span class="ex-label">Exhibit 40</span><span class="ex-title">Scored against the October edition and its early-warning notes, using data through Dec 4, 2026</span><div class="tbl"><table class="txt">
+<div class="exhibit"><span class="ex-label">Exhibit 41</span><span class="ex-title">Scored against the October edition and its early-warning notes, using data through Dec 4, 2026</span><div class="tbl"><table class="txt">
 <colgroup>
 <col style="width: 33%"/>
 <col style="width: 33%"/>
@@ -2937,18 +2978,6 @@ export const REPORT_BODY_HTML = `<header class="cover"><div class="cover-in">
 </tbody>
 </table></div></div>
 <p>We made no forecast of payrolls or of AI-driven job loss in October. The things that were wrong were the October headline's framing of the month and its implicit assumption that the improvement would last.</p>
-</section>
-</section>
-<section class="" id="c8"><div class="chapter-head"><div class="eyebrow">Appendix</div><h2 id="h-c8">Appendix</h2></div>
-
-<section class="level3" id="research-sources-we-track">
-<h3>44. Research sources we track</h3>
-<p>Checked each month.</p>
-<ul>
-<li><strong>Milken Institute</strong> (https://milkeninstitute.org): 2026 Milken Institute / Harris Poll Listening Project on AI and the workforce, released May 4, 2026 <strong>[reported]</strong>: 87% of business leaders rank AI workforce readiness among their top three priorities; 88% say no company can solve it alone; 41% of workers received no employer AI support in the past year; 69% believe AI can create more opportunity than it eliminates. Full report not opened. "Employer Strategies for Human-Centered AI" (Apr 20, 2026, Milken Employer Action Exchange) <strong>[official, partly read]</strong>: a review of 245+ sources; no figures in the readable part.</li>
-<li><strong>Whiteboard Advisors</strong> (https://whiteboardadvisors.com): education and workforce policy newsletters; no AI-and-jobs data found. A pointer to policy news (for example the Department of Education's Nov 4, 2026 final accreditation and transfer-credit rules), not a data source <strong>[official, listing only]</strong>.</li>
-<li><strong>National Association of Workforce Development Professionals (NAWDP)</strong> (https://www.nawdp.org). Pages read Nov 24 <strong>[official, listing level]</strong>: NAWDP publishes news, a podcast and legislative tracking, <strong>not</strong> surveys or datasets (none found on the pages read; the blog, podcast and priorities pages were not opened). Its value is what workforce staff are being told: DOL's AI Literacy Framework and Training and Employment Notice 07-25 (summarized Mar 18, 2026); Training and Employment Guidance Letter 04-26 on using WIOA Governor's Reserve funds for AI literacy, apprenticeship and performance; the House bill A Stronger Workforce for America Act of 2026 (H.R. 8210) to reauthorize WIOA, reported approved at committee markup (date and vote not on the page; unconfirmed); the Employer Directed Skills Act and Workforce Development Modernization Act (virtual one-stops). A Nov 4, 2025 NAWDP post says AI is reducing entry-level roles (<strong>[weak]</strong>, one post, no data). Podcast: "AI and the Future of Workforce Learning" (Nov 19, 2026), "Workforce in the Age of AI" (Mar 26, 2026).</li>
-</ul>
 </section>
 </section>
 </main></div></div>`

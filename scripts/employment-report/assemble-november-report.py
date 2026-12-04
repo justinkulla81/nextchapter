@@ -15,9 +15,8 @@ CHAPTERS = [
  ('Chapter 03 · Function, industry, place and seniority', [34, 40, 26, 27, 8]),
  ('Chapter 04 · AI and the workforce', [24, 25, 28, 38, 46, 5, 41, 3, 43, 4, 44, 45]),
  ('Chapter 05 · What employers are posting', [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 33]),
- ('Chapter 06 · Money, policy and places', [1, 2, 29, 6, 7]),
+ ('Chapter 06 · Money, policy and places', [1, 29, 7]),
  ('Chapter 07 · Checking last month’s view', [39]),
- ('Appendix', [9]),
 ]
 order = [n for _, ns in CHAPTERS for n in ns]
 newnum = {old: i + 1 for i, old in enumerate(order)}
@@ -70,10 +69,8 @@ for title, nums in CHAPTERS:
         s = d[n]
         head, _, body = s.partition('\n')
         h = re.sub(r'^## \d+\. ', '', head)
-        parts.append('### ' + str(newnum[n]) + '. ' + h + '\n' + body)
+        parts.append(clean(remap('### ' + str(newnum[n]) + '. ' + h + '\n' + body)))
 body = '\n'.join(parts)
-body = remap(body)
-body = clean(body)
 open(out, 'w').write(EXEC + body)
 print('wrote', out, len(body))
 print({k: v for k, v in newnum.items()})
