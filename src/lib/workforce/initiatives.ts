@@ -8,7 +8,7 @@ import { fileRfpContact } from '@/lib/crm/rfp-contacts'
 import { STATE_NAMES, countyKey } from '@/lib/workforce/places'
 import { boardCountyKeys } from '@/lib/workforce/board-area'
 import {
-  KIND_LABELS, MONEY_LABELS, RESEARCH_VERSION, initiativeKey, moneyLabel, parseResearch, sameInitiative, scoreInitiative, scoreWhy,
+  KIND_LABELS, MONEY_LABELS, RESEARCH_VERSION, initiativeKey, moneyLabel, parseResearch, salvageArray, sameInitiative, scoreInitiative, scoreWhy,
   type AreaContext, type AreaSignal, type Initiative, type InitiativeContact, type InitiativeKind, type MoneyKind, type OrgKind,
 } from './initiatives-core'
 
@@ -228,7 +228,9 @@ async function research(a: Area, prompt: string): Promise<{ initiatives: Initiat
     for (const b of res.content) {
       if (b.type === 'web_search_tool_result' && Array.isArray(b.content)) for (const r of b.content) seen.add(urlKey(r.url))
     }
-    text = res.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')
+    // A paused turn (pause_turn) continues the same answer, so its text adds to what came before; keeping only the last part cut
+    // the JSON in two and lost the area ("no usable reply", about one area a run, 2026-12-04).
+    text += res.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')
     stop = res.stop_reason
     if (stop === 'refusal') return { initiatives: [], signals: [], costUsd: cost, error: 'refused', dropped: 0 }
     if (stop === 'pause_turn') { messages.push({ role: 'assistant', content: res.content }); continue }
@@ -240,7 +242,12 @@ async function research(a: Area, prompt: string): Promise<{ initiatives: Initiat
   const signals = parsed.signals.filter((s) => seen.has(urlKey(s.url)))
   const dropped = parsed.initiatives.length - initiatives.length + parsed.signals.length - signals.length
   const empty = /"initiatives"\s*:\s*\[\s*\]/.test(text)
-  const error = stop === 'max_tokens' ? 'ran out of room; kept what parsed' : parsed.initiatives.length || empty ? null : `no usable reply: "${text.trim().slice(0, 160)}"`
+  // Say why an area came back empty: items without a name, sponsor, source link or summary are dropped by design, which is not a fault.
+  const written = salvageArray(text, 'initiatives').length
+  const error = stop === 'max_tokens' ? 'ran out of room; kept what parsed'
+    : parsed.initiatives.length || empty ? null
+      : written ? `${written} item${written === 1 ? '' : 's'} written, none with a name, sponsor, source link and summary`
+        : `no usable reply (${text.length} characters, stop ${stop}): "${text.trim().slice(0, 120)}…${text.trim().slice(-120)}"`
   return { initiatives, signals, costUsd: cost, error, dropped }
 }
 
