@@ -46,22 +46,38 @@ describe('workforce initiatives', () => {
   it('ranks reachable money and a named person in a mid-size, layoff-hit place above an awarded statewide program', () => {
     const now = new Date('2026-12-03')
     const person: InitiativeContact = { name: 'A B', title: 'Director', org: 'City', orgKind: 'GOVERNMENT', role: 'PROGRAM', email: 'ab@city.gov', phone: null, linkedinUrl: null, sourceUrl: null }
+    const area = { laborForce: 300_000, layoffs12mo: 2000, layoffEvents12mo: 12, layoffs90d: 400, dataCenters: 2, aiConcern: 1, now }
     const good = scoreInitiative({
       audience: 'WHITE_COLLAR', status: 'ACTIVE', level: 'LOCAL', sourceDate: new Date('2026-06-01'), contacts: [person], funders: [],
-      moneyKind: 'OPEN_APPLICATION', nextDeadline: new Date('2027-02-01'), servesDisplaced: true,
-    }, { laborForce: 300_000, layoffs12mo: 2000, dataCenters: 2, aiConcern: 1, now })
+      moneyKind: 'OPEN_APPLICATION', nextDeadline: new Date('2027-01-15'), servesDisplaced: true, dollars: 5_000_000,
+      name: 'Mayor\'s AI Upskilling Fund', sponsor: 'City of Springfield', summary: 'An online career navigation platform for laid-off workers.',
+    }, { ...area, sameSponsor: 1 })
     const weak = scoreInitiative({
       audience: 'BLUE_COLLAR', status: 'ACTIVE', level: 'STATE', sourceDate: null, contacts: [], funders: [],
       moneyKind: 'AWARDED', nextDeadline: null, servesDisplaced: false,
     }, { laborForce: 5_000_000, layoffs12mo: 0, dataCenters: 0, aiConcern: 0, now })
-    // One person with an email: 16 of 25 to reach (2026-12-04: more people add more).
-    expect(good.score).toBe(91)
-    expect(scoreInitiative({
-      audience: 'WHITE_COLLAR', status: 'ACTIVE', level: 'LOCAL', sourceDate: new Date('2026-06-01'), contacts: [person, { ...person, name: 'C D' }, { ...person, name: 'E F' }], funders: [],
-      moneyKind: 'OPEN_APPLICATION', nextDeadline: new Date('2027-02-01'), servesDisplaced: true,
-    }, { laborForce: 300_000, layoffs12mo: 2000, dataCenters: 2, aiConcern: 1, now }).score).toBe(97)
-    expect(good.parts.find((p) => p.label === 'Community size')?.why).toContain('mid-size')
+    expect(good.score).toBeGreaterThan(80)
     expect(weak.score).toBeLessThan(15)
+    const part = (label: string) => good.parts.find((p) => p.label === label)!
+    expect(part('Money we can reach').max).toBe(30)
+    expect(part('High-level support').points).toBe(5)
+    expect(part('Need for software').points).toBe(5)
+    expect(part('Same buyer again').points).toBe(3)
+    expect(part('Not too big').why).toContain('mid-size')
+    expect(part('Layoffs in the community').why).toContain('12 layoffs')
+    expect(good.parts.reduce((s, p) => s + p.max, 0)).toBe(100)
+  })
+
+  it('weighs funding most, then the size and number of layoffs in the community', () => {
+    const now = new Date('2026-12-03')
+    const base = { audience: 'WHITE_COLLAR' as const, status: 'ACTIVE' as const, level: 'LOCAL' as const, sourceDate: null, contacts: [], funders: [], nextDeadline: null, servesDisplaced: false }
+    const quiet = { laborForce: 300_000, layoffs12mo: 0, dataCenters: 0, aiConcern: 0, now }
+    const funded = scoreInitiative({ ...base, moneyKind: 'OPEN_APPLICATION', nextDeadline: new Date('2027-01-15'), dollars: 20_000_000 }, quiet).score
+    const unfunded = scoreInitiative({ ...base, moneyKind: 'NONE' }, quiet).score
+    expect(funded - unfunded).toBeGreaterThanOrEqual(28)
+    const hit = scoreInitiative({ ...base, moneyKind: 'NONE' }, { ...quiet, layoffs12mo: 10_000, layoffEvents12mo: 30 }).parts.find((p) => p.label === 'Layoffs in the community')!
+    const few = scoreInitiative({ ...base, moneyKind: 'NONE' }, { ...quiet, layoffs12mo: 200, layoffEvents12mo: 2 }).parts.find((p) => p.label === 'Layoffs in the community')!
+    expect(hit.points).toBeGreaterThan(few.points + 8)
   })
 
   it('a passed RFP with a named person and white-collar fit still counts as a subcontract to pitch', () => {
@@ -71,9 +87,8 @@ describe('workforce initiatives', () => {
     const passed = { audience: 'WHITE_COLLAR', status: 'ACTIVE', level: 'LOCAL', sourceDate: null, funders: [] as never[], moneyKind: 'PROCUREMENT', nextDeadline: new Date('2026-10-01'), servesDisplaced: false } as const
     const withPerson = scoreInitiative({ ...passed, contacts: [person] }, area).parts.find((p) => p.label === 'Money we can reach')!
     const nobody = scoreInitiative({ ...passed, contacts: [] }, area).parts.find((p) => p.label === 'Money we can reach')!
-    expect(withPerson.points).toBe(16)
+    expect(withPerson.points).toBeGreaterThan(nobody.points * 1.8)
     expect(withPerson.why).toContain('subcontractor')
-    expect(nobody.points).toBe(8)
   })
 
   it('the person to reach is whoever runs it with an email before a funder', () => {

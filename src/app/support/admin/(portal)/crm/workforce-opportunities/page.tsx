@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Workforce opportunities · CRM' }
 
 const LIMIT = 200
-const FILTERS = { all: 'Everything', money: 'Money we can reach', person: 'Someone to reach' } as const
+const FILTERS = { all: 'Everything', money: 'Money we can reach', person: 'Stakeholders to reach' } as const
 const SIZES = { all: 'Any size', mid: 'Small and mid-size', large: 'Large metros and statewide' } as const
 type Filter = keyof typeof FILTERS
 type Size = keyof typeof SIZES

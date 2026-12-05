@@ -250,54 +250,105 @@ export function sameInitiative(a: { name: string; state: string; sourceUrl: stri
 }
 
 export interface ScorePart { label: string; points: number; max: number; why: string }
-export interface AreaContext { laborForce: number | null; layoffs12mo: number; dataCenters: number; aiConcern: number; now?: Date }
+export interface AreaContext {
+  laborForce: number | null
+  /** People laid off in the community in 12 months (WARN notices at its boards, or the state's for a statewide initiative). */
+  layoffs12mo: number
+  /** How many layoffs (notices) that was, and people laid off in the last 90 days. */
+  layoffEvents12mo?: number
+  layoffs90d?: number
+  dataCenters: number
+  aiConcern: number
+  /** Other live initiatives from the same sponsor: the same buyer more than once. */
+  sameSponsor?: number
+  now?: Date
+}
 
 const GENERIC_EMAIL = /^(info|contact|hello|admin|office|support|team|jobs|careers|hr|grants|workforce|press|media)@/i
+/** High-level support: a mayor, governor, county or city leadership, or corporate leadership behind it. */
+const LEADERSHIP = /\b(mayor|governor|gov\.|lieutenant governor|county executive|county commission|board of supervisors|city council|city of|chief executive|ceo|president of|chamber of commerce)\b/i
+/** Need for software: the program delivers online, at scale or with a technology platform, or buys one. */
+const SOFTWARE = /\b(software|platform|online|virtual|digital|technology|tech-enabled|app\b|portal|tool|ai\b|artificial intelligence|data system|case management|career navigation|at scale|statewide system)/i
+
+/** 0 at lo, 1 at hi, on a log scale. */
+const logScale = (x: number, lo: number, hi: number) => (x <= lo ? 0 : x >= hi ? 1 : Math.log(x / lo) / Math.log(hi / lo))
+const r1 = (x: number) => Math.round(x * 10) / 10
 
 /**
- * The rank (0-100) and its parts, in words. Built for "which of these can the owner act on this week":
- *  reach a person (25, more for more people), money we can reach (25; a passed or awarded one with a named person counts as a subcontract), fit (20), local need (15), community size (10), timing (5). An ended initiative keeps
- *  a fifth of its points.
+ * The rank (0-100) and its parts, in words, on the owner's criteria for the best opportunity (2026-12-04, 2026-12-05): funding first
+ * (30: money we can reach, more for more of it); the amount and number of layoffs in the community (15); stakeholders we can
+ * contact (15); immediate need (10); fit (5); need for software (5); not too big or bureaucratic (5); high-level support (5);
+ * the same buyer more than once (5); market data (5). An ended initiative keeps a fifth of its points.
  */
-export function scoreInitiative(i: Pick<Initiative, 'audience' | 'status' | 'level' | 'sourceDate' | 'contacts' | 'funders' | 'moneyKind' | 'nextDeadline' | 'servesDisplaced'>, area: AreaContext): { score: number; parts: ScorePart[] } {
+export function scoreInitiative(
+  i: Pick<Initiative, 'audience' | 'status' | 'level' | 'sourceDate' | 'contacts' | 'funders' | 'moneyKind' | 'nextDeadline' | 'servesDisplaced'>
+    & Partial<Pick<Initiative, 'name' | 'sponsor' | 'summary' | 'dollars'>>,
+  area: AreaContext,
+): { score: number; parts: ScorePart[] } {
   const now = area.now ?? new Date()
   const parts: ScorePart[] = []
-  // Reach a person: the best one (own email 16, phone or LinkedIn 12, a name 8), 3 more for each other named person (up to 6),
-  // 3 when a funder is named. More than one person is another way in (owner, 2026-12-04).
+  const text = `${i.name ?? ''} ${i.sponsor ?? ''} ${i.summary ?? ''}`
+  const days = i.nextDeadline ? (i.nextDeadline.getTime() - now.getTime()) / 86_400_000 : null
+  const future = days != null && days > 0
+
+  // ── Funding (30): what kind of money we can reach (22) and how much of it (8). A passed deadline or money already awarded is
+  //    still worth a pitch when we can name someone and it is white-collar work: the winner may need a subcontractor. ──
   const people = i.contacts.filter((c) => c.role !== 'FUNDER')
   const best = people.find((c) => c.email && !GENERIC_EMAIL.test(c.email)) ?? people.find((c) => c.phone || c.linkedinUrl) ?? people[0]
-  let reach = !best ? 0 : best.email && !GENERIC_EMAIL.test(best.email) ? 16 : best.phone || best.linkedinUrl ? 12 : 8
-  reach += Math.min(6, 3 * Math.max(0, people.length - 1))
-  if (i.contacts.some((c) => c.role === 'FUNDER')) reach += 3
-  const others = Math.max(0, people.length - 1)
-  parts.push({ label: 'Someone to reach', points: Math.min(25, reach), max: 25, why: best ? `${best.name}${best.title ? `, ${best.title}` : ''}${best.email ? ' (email)' : best.phone ? ' (phone)' : best.linkedinUrl ? ' (LinkedIn)' : ' (name only)'}${others ? ` + ${others} more` : ''}${i.contacts.some((c) => c.role === 'FUNDER') ? ' · funder named' : ''}` : 'nobody named yet' })
-  // Money we can reach.
-  const future = i.nextDeadline && i.nextDeadline.getTime() > now.getTime()
-  // A passed deadline or money already awarded is still worth a pitch when we can name someone and it is white-collar work: the
-  // winner may need a subcontractor (owner, 2026-12-04). Then it counts like money spent through a partner.
   const subcontract = !!best && i.audience !== 'BLUE_COLLAR'
   const passedOrAwarded = ((i.moneyKind === 'OPEN_APPLICATION' || i.moneyKind === 'PROCUREMENT') && i.nextDeadline && !future) || i.moneyKind === 'AWARDED'
-  const money = passedOrAwarded
-    ? (subcontract ? 16 : i.moneyKind === 'AWARDED' ? 4 : 8)
+  const kindFrac = passedOrAwarded
+    ? (subcontract ? 0.65 : i.moneyKind === 'AWARDED' ? 0.15 : 0.3)
     : i.moneyKind === 'OPEN_APPLICATION' || i.moneyKind === 'PROCUREMENT'
-      ? (future ? 25 : 20)
-      : { PARTNER_SPEND: 16, BUDGET: 10, NONE: 0 }[i.moneyKind as 'PARTNER_SPEND' | 'BUDGET' | 'NONE']
-  parts.push({ label: 'Money we can reach', points: money, max: 25, why: `${MONEY_LABELS[i.moneyKind]}${i.nextDeadline ? `, deadline ${i.nextDeadline.toISOString().slice(0, 10)}${future ? '' : ' (passed)'}` : ''}${passedOrAwarded && subcontract ? ' · pitch the winner as a subcontractor' : ''}` })
-  // Fit.
-  const fit = Math.min(20, { WHITE_COLLAR: 16, BOTH: 10, BLUE_COLLAR: 2 }[i.audience] + (i.servesDisplaced ? 4 : 0))
-  parts.push({ label: 'Fit with NextChapter', points: fit, max: 20, why: `${i.audience === 'WHITE_COLLAR' ? 'white-collar' : i.audience === 'BOTH' ? 'white- and blue-collar' : 'blue-collar only'}${i.servesDisplaced ? ', serves laid-off or displaced workers' : ''}` })
-  // Local need.
-  const rate = area.laborForce ? (area.layoffs12mo / area.laborForce) * 10_000 : 0
-  const need = (area.layoffs12mo <= 0 ? 0 : rate >= 50 ? 9 : rate >= 15 ? 6 : 3) + (area.dataCenters > 0 ? 3 : 0) + (area.aiConcern > 0 ? 3 : 0)
-  parts.push({ label: 'Local need', points: need, max: 15, why: [area.layoffs12mo > 0 ? `${area.layoffs12mo.toLocaleString('en-US')} jobs cut in 12 months${area.laborForce ? ` (${Math.round(rate)} per 10,000 workers)` : ''}` : 'no layoffs on file', area.dataCenters > 0 ? `${area.dataCenters} data-center ${area.dataCenters === 1 ? 'project' : 'projects'}` : null, area.aiConcern > 0 ? 'local worry about AI' : null].filter(Boolean).join(' · ') })
-  // Community size: mid-size communities first; a statewide program is the hardest to get into.
-  const lf = area.laborForce
-  const size = i.level === 'STATE' ? 2 : lf == null ? 5 : lf < 20_000 ? 6 : lf <= 500_000 ? 10 : lf <= 1_500_000 ? 6 : 3
-  parts.push({ label: 'Community size', points: size, max: 10, why: i.level === 'STATE' ? 'statewide' : lf == null ? 'size unknown' : `${lf.toLocaleString('en-US')} workers${lf <= 500_000 && lf >= 20_000 ? ' (mid-size)' : lf > 1_500_000 ? ' (large metro)' : lf < 20_000 ? ' (small)' : ''}` })
-  // Timing.
+      ? (future ? 1 : 0.8)
+      : { PARTNER_SPEND: 0.65, BUDGET: 0.4, NONE: 0 }[i.moneyKind as 'PARTNER_SPEND' | 'BUDGET' | 'NONE']
+  const amountFrac = i.moneyKind === 'NONE' ? 0 : i.dollars ? logScale(i.dollars, 50_000, 20_000_000) : 0.3
+  parts.push({ label: 'Money we can reach', points: r1(22 * kindFrac + 8 * amountFrac), max: 30,
+    why: `${MONEY_LABELS[i.moneyKind]}${i.dollars ? `, ${moneyLabel(i.dollars)}` : ''}${i.nextDeadline ? `, deadline ${i.nextDeadline.toISOString().slice(0, 10)}${future ? '' : ' (passed)'}` : ''}${passedOrAwarded && subcontract ? ' · pitch the winner as a subcontractor' : ''}` })
+
+  // ── Layoffs in the community (15): how many people (8), per worker (4), and how many layoffs (3). ──
+  const rate = area.laborForce ? (area.layoffs12mo / area.laborForce) * 10_000 : null
+  const events = area.layoffEvents12mo ?? 0
+  const layoffPts = 8 * logScale(area.layoffs12mo, 50, 10_000) + 4 * (rate == null ? 0.5 * logScale(area.layoffs12mo, 50, 10_000) : logScale(rate, 3, 60)) + 3 * logScale(events, 1, 25)
+  parts.push({ label: 'Layoffs in the community', points: r1(layoffPts), max: 15,
+    why: area.layoffs12mo > 0 ? `${area.layoffs12mo.toLocaleString('en-US')} jobs cut in 12 months${events ? ` in ${events} ${events === 1 ? 'layoff' : 'layoffs'}` : ''}${rate != null ? ` (${Math.round(rate)} per 10,000 workers)` : ''}` : 'no layoffs on file' })
+
+  // ── Stakeholders we can contact (15): the best one (own email 9, phone or LinkedIn 7, a name 4), 2 for each other named person
+  //    (up to 4), 2 when a funder is named. ──
+  let reach = !best ? 0 : best.email && !GENERIC_EMAIL.test(best.email) ? 9 : best.phone || best.linkedinUrl ? 7 : 4
+  reach += Math.min(4, 2 * Math.max(0, people.length - 1))
+  if (i.contacts.some((c) => c.role === 'FUNDER')) reach += 2
+  const others = Math.max(0, people.length - 1)
+  parts.push({ label: 'Stakeholders to reach', points: Math.min(15, reach), max: 15,
+    why: best ? `${best.name}${best.title ? `, ${best.title}` : ''}${best.email ? ' (email)' : best.phone ? ' (phone)' : best.linkedinUrl ? ' (LinkedIn)' : ' (name only)'}${others ? ` + ${others} more` : ''}${i.contacts.some((c) => c.role === 'FUNDER') ? ' · funder named' : ''}` : 'nobody named yet' })
+
+  // ── Immediate need (10): a deadline coming up (5), layoffs in the last 90 days (3), live and recent (2). ──
   const months = i.sourceDate ? (now.getTime() - i.sourceDate.getTime()) / (30.4 * 86_400_000) : null
-  const timing = i.status === 'ENDED' ? 0 : months != null && months <= 12 ? 5 : months != null && months <= 24 ? 3 : 1
-  parts.push({ label: 'Timing', points: timing, max: 5, why: `${i.status.toLowerCase()}${months != null ? `, source ${Math.max(0, Math.round(months))} months old` : ''}` })
+  const deadlinePts = future ? (days! <= 60 ? 5 : days! <= 120 ? 3 : 1.5) : 0
+  const recentLayoffPts = 3 * logScale(area.layoffs90d ?? 0, 25, 2_000)
+  const livePts = i.status === 'ENDED' ? 0 : months != null && months <= 12 ? 2 : months != null && months <= 24 ? 1 : 0.5
+  parts.push({ label: 'Immediate need', points: r1(deadlinePts + recentLayoffPts + livePts), max: 10,
+    why: [future ? `deadline in ${Math.round(days!)} days` : null, (area.layoffs90d ?? 0) > 0 ? `${(area.layoffs90d ?? 0).toLocaleString('en-US')} laid off in 90 days` : null, `${i.status.toLowerCase()}${months != null ? `, source ${Math.max(0, Math.round(months))} months old` : ''}`].filter(Boolean).join(' · ') })
+
+  // ── Fit (5) and need for software (5). ──
+  const fit = Math.min(5, { WHITE_COLLAR: 4, BOTH: 2.5, BLUE_COLLAR: 0.5 }[i.audience] + (i.servesDisplaced ? 1 : 0))
+  parts.push({ label: 'Fit with NextChapter', points: fit, max: 5, why: `${i.audience === 'WHITE_COLLAR' ? 'white-collar' : i.audience === 'BOTH' ? 'white- and blue-collar' : 'blue-collar only'}${i.servesDisplaced ? ', serves laid-off or displaced workers' : ''}` })
+  const software = SOFTWARE.test(text)
+  parts.push({ label: 'Need for software', points: software ? 5 : i.audience === 'BLUE_COLLAR' ? 0 : 1.5, max: 5, why: software ? 'delivers or buys online tools' : 'no technology named' })
+
+  // ── Not too big or bureaucratic (5): mid-size communities first; a statewide program is the hardest to get into. ──
+  const lf = area.laborForce
+  const size = i.level === 'STATE' ? 1 : i.level === 'EMPLOYER' ? 4 : lf == null ? 2.5 : lf < 20_000 ? 3 : lf <= 500_000 ? 5 : lf <= 1_500_000 ? 3 : 1.5
+  parts.push({ label: 'Not too big', points: size, max: 5, why: i.level === 'STATE' ? 'statewide' : i.level === 'EMPLOYER' ? 'an employer' : lf == null ? 'size unknown' : `${lf.toLocaleString('en-US')} workers${lf <= 500_000 && lf >= 20_000 ? ' (mid-size)' : lf > 1_500_000 ? ' (large metro)' : lf < 20_000 ? ' (small)' : ''}` })
+
+  // ── High-level support (5), the same buyer more than once (5), market data (5). ──
+  const leader = LEADERSHIP.exec(text)?.[0]
+  parts.push({ label: 'High-level support', points: leader ? 5 : 0, max: 5, why: leader ? `backed by ${leader.toLowerCase()}` : 'no leader named' })
+  const same = area.sameSponsor ?? 0
+  parts.push({ label: 'Same buyer again', points: same >= 2 ? 5 : same === 1 ? 3 : 0, max: 5, why: same ? `${same + 1} initiatives from ${i.sponsor ?? 'this sponsor'}` : 'one initiative' })
+  const market = (area.aiConcern > 0 ? 2.5 : 0) + (area.dataCenters > 0 ? 1.5 : 0) + (rate != null && rate >= 30 ? 1 : 0)
+  parts.push({ label: 'Market data', points: market, max: 5, why: [area.aiConcern > 0 ? 'local worry about AI' : null, area.dataCenters > 0 ? `${area.dataCenters} data-center ${area.dataCenters === 1 ? 'project' : 'projects'}` : null, rate != null && rate >= 30 ? 'layoff rate well above normal' : null].filter(Boolean).join(' · ') || 'nothing on file' })
+
   return { score: totalScore(parts, i.status), parts }
 }
 

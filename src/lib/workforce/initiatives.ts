@@ -10,8 +10,8 @@ import { writePitches } from '@/lib/crm/recompute-scores'
 import { STATE_NAMES, countyKey } from '@/lib/workforce/places'
 import { boardCountyKeys } from '@/lib/workforce/board-area'
 import {
-  KIND_LABELS, MONEY_LABELS, RESEARCH_VERSION, initiativeKey, moneyLabel, parseResearch, salvageArray, cleanJsonText, sameInitiative, scoreInitiative, scoreWhy, totalScore,
-  type AreaContext, type AreaSignal, type Initiative, type InitiativeContact, type InitiativeKind, type MoneyKind, type OrgKind, type ScorePart,
+  KIND_LABELS, MONEY_LABELS, RESEARCH_VERSION, initiativeKey, moneyLabel, parseResearch, salvageArray, cleanJsonText, sameInitiative, scoreInitiative, scoreWhy,
+  type AreaContext, type AreaSignal, type Initiative, type InitiativeContact, type InitiativeKind, type MoneyKind, type OrgKind,
 } from './initiatives-core'
 
 // Local workforce initiatives (owner, 2026-12-03): mayor's and governor's initiatives, local employers' retraining, white-collar
@@ -553,22 +553,65 @@ export async function initiativesForBoard(board: { id: string; state: string }) 
 
 // ── Re-ranking stored initiatives ──────────────────────────────────────────────────────────────────────────────────────────────
 
-const AREA_PARTS = new Set(['Local need', 'Community size'])
+/**
+ * The area figures each live initiative is scored on, read fresh each night: people laid off and how many layoffs (WARN notices by
+ * notice date, as the research step counts them) in 12 months and in 90 days at its boards, or its state's for a statewide one;
+ * local signals (data centers, worry about AI); the state's workers for a statewide one; and how many other live initiatives share
+ * its sponsor. Grouped queries only: ~560 board rows, ~50 state rows, ~1.3k signal groups, ~50 labor rows.
+ */
+async function initiativeAreas(rows: { id: string; level: string; state: string; boardIds: string[]; communityLaborForce: number | null; sponsor: string }[], now: Date) {
+  const y = new Date(now.getTime() - 365 * 86_400_000), q = new Date(now.getTime() - 90 * 86_400_000)
+  type L = { k: string; people: number | null; events: number; recent: number | null }
+  const byBoard = new Map((await prisma.$queryRaw<L[]>`
+    select "workforceBoardId" as k, sum(employees)::int as people, count(*)::int as events,
+      sum(employees) filter (where "noticeDate" >= ${q})::int as recent
+    from "WarnNotice" where "workforceBoardId" is not null and "dismissedAt" is null and "noticeDate" >= ${y} group by 1`).map((r) => [r.k, r]))
+  const byState = new Map((await prisma.$queryRaw<L[]>`
+    select state as k, sum(employees)::int as people, count(*)::int as events,
+      sum(employees) filter (where "noticeDate" >= ${q})::int as recent
+    from "WarnNotice" where state is not null and "dismissedAt" is null and "noticeDate" >= ${y} group by 1`).map((r) => [r.k, r]))
+  type S = { k: string; kind: string; n: number }
+  const sigBoard = await prisma.$queryRaw<S[]>`select "boardId" as k, kind, count(*)::int as n from "WorkforceAreaSignal" where "boardId" is not null group by 1, 2`
+  const sigState = await prisma.$queryRaw<S[]>`select state as k, kind, count(*)::int as n from "WorkforceAreaSignal" group by 1, 2`
+  const sig = (list: S[]) => { const m = new Map<string, { ai: number; dc: number }>(); for (const r of list) { const v = m.get(r.k) ?? { ai: 0, dc: 0 }; if (r.kind === 'AI_CONCERN') v.ai += r.n; if (r.kind === 'DATA_CENTER') v.dc += r.n; m.set(r.k, v) } return m }
+  const sb = sig(sigBoard), ss = sig(sigState)
+  const stateWorkers = new Map((await prisma.$queryRaw<{ k: string; lf: number | null }[]>`select state as k, sum("laborForce")::int as lf from "CountyLabor" group by 1`).map((r) => [r.k, r.lf]))
+  const sponsors = new Map<string, number>()
+  for (const r of rows) { const k = normalizeOrgName(r.sponsor); if (k) sponsors.set(k, (sponsors.get(k) ?? 0) + 1) }
+
+  return (r: (typeof rows)[number]): AreaContext => {
+    const statewide = r.level === 'STATE' || r.boardIds.length === 0
+    const ls = statewide ? [byState.get(r.state)].filter((x): x is L => !!x) : r.boardIds.map((b) => byBoard.get(b)).filter((x): x is L => !!x)
+    const sg = statewide ? [ss.get(r.state)].filter(Boolean) : r.boardIds.map((b) => sb.get(b)).filter(Boolean)
+    return {
+      laborForce: statewide ? stateWorkers.get(r.state) ?? null : r.communityLaborForce,
+      layoffs12mo: ls.reduce((s, x) => s + (x.people ?? 0), 0),
+      layoffEvents12mo: ls.reduce((s, x) => s + x.events, 0),
+      layoffs90d: ls.reduce((s, x) => s + (x.recent ?? 0), 0),
+      dataCenters: sg.reduce((s, x) => s + x!.dc, 0),
+      aiConcern: sg.reduce((s, x) => s + x!.ai, 0),
+      sameSponsor: Math.max(0, (sponsors.get(normalizeOrgName(r.sponsor)) ?? 1) - 1),
+      now,
+    }
+  }
+}
 
 /**
- * Re-ranks every live initiative from what is stored, so a scoring change reaches all of them without new research: the parts that
- * need the area's figures (local need, community size) keep their stored points, the rest are worked out again. Also writes the
- * rank and the pitch (what we sell, what stands in the way) on each one's lead. Nightly, from the crm-scores cron.
- * Data: ~1k rows with their contacts and summary, ~3 MB a run.
+ * Re-ranks every live initiative from what is stored and the area figures read fresh (initiativeAreas), so a scoring change or a
+ * new layoff reaches all of them without new research. Also writes the rank and the pitch (what we sell, what stands in the way)
+ * on each one's lead. Nightly, from the crm-scores cron. Data: ~1k rows with their contacts and summary plus the grouped area
+ * figures, ~3 MB a run.
  */
 export async function rescoreStoredInitiatives(now = new Date()): Promise<{ rescored: number }> {
   const rows = await prisma.workforceInitiative.findMany({
     where: { supersededAt: null, mergedIntoId: null },
     select: {
       id: true, audience: true, status: true, level: true, sourceDate: true, contacts: true, funders: true, moneyKind: true,
-      nextDeadline: true, servesDisplaced: true, scoreParts: true, summary: true, name: true, sponsor: true, pitch: true, crmOpportunityId: true,
+      nextDeadline: true, servesDisplaced: true, summary: true, name: true, sponsor: true, pitch: true, crmOpportunityId: true,
+      dollars: true, state: true, boardIds: true, communityLaborForce: true,
     },
   })
+  const areaFor = await initiativeAreas(rows, now)
   const pitches: { id: string; offers: string[]; constraints: string[] }[] = []
   let rescored = 0
   for (const r of rows) {
@@ -577,11 +620,9 @@ export async function rescoreStoredInitiatives(now = new Date()): Promise<{ resc
       audience: r.audience, status: r.status, level: r.level, sourceDate: r.sourceDate, contacts,
       funders: (Array.isArray(r.funders) ? r.funders : []) as unknown as Initiative['funders'],
       moneyKind: (r.moneyKind ?? 'NONE'), nextDeadline: r.nextDeadline, servesDisplaced: r.servesDisplaced,
-    } as Pick<Initiative, 'audience' | 'status' | 'level' | 'sourceDate' | 'contacts' | 'funders' | 'moneyKind' | 'nextDeadline' | 'servesDisplaced'>
-    const fresh = scoreInitiative(i, { laborForce: null, layoffs12mo: 0, dataCenters: 0, aiConcern: 0, now }).parts
-    const stored = (Array.isArray(r.scoreParts) ? r.scoreParts : []) as unknown as ScorePart[]
-    const parts = fresh.map((p) => (AREA_PARTS.has(p.label) ? stored.find((x) => x.label === p.label) ?? p : p))
-    const score = totalScore(parts, r.status)
+      name: r.name, sponsor: r.sponsor, summary: r.summary, dollars: r.dollars == null ? null : Number(r.dollars),
+    } as Parameters<typeof scoreInitiative>[0]
+    const { parts, score } = scoreInitiative(i, areaFor(r))
     const why = scoreWhy(parts)
     await prisma.workforceInitiative.update({ where: { id: r.id }, data: { score, scoreWhy: why, scoreParts: parts as unknown as Prisma.InputJsonValue } })
     if (r.crmOpportunityId) {
