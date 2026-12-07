@@ -676,6 +676,10 @@ export async function cleanupExpiredDemos(now = new Date()) {
 
 // Fresh sample data for an existing workforce demo, keeping its address
 // (a demo already sent to a prospect keeps working). Region data is kept.
+/** Bumped when the workforce demo generator changes what a staff-built demo should show: a demo seeded by an older version is
+ *  reseeded on its next public link visit (../higher-ed/demo-fill.ts). 2: the Louisville story for the Dec 7, 2026 meeting. */
+export const WORKFORCE_DEMO_SEED_VERSION = 2
+
 export async function reseedWorkforceDemo(slug: string, now = new Date()) {
   const inst = await prisma.institution.findFirst({ where: { slug, isDemo: true, isSampleData: true, orgType: { not: 'COLLEGE' } }, select: { id: true, name: true, enabledFeatures: true } })
   if (!inst) return { error: 'Not a workforce demo.' }
@@ -705,5 +709,8 @@ export async function reseedWorkforceDemo(slug: string, now = new Date()) {
   await prisma.candidateProfile.deleteMany({ where: { userId: { startsWith: demoUserPrefix(slug) }, isSampleData: true } })
   await prisma.employerProfile.deleteMany({ where: { userId: { startsWith: demoUserPrefix(slug) }, isSampleData: true } })
   await seedWorkforceDemo({ institutionId: id, slug, seed: `${slug}:${now.toISOString().slice(0, 10)}`, now, localTowns, name: inst.name })
+  const features = (inst.enabledFeatures ?? {}) as Record<string, unknown>
+  const demo = (features.demo ?? {}) as Record<string, unknown>
+  await prisma.institution.update({ where: { id }, data: { enabledFeatures: { ...features, demo: { ...demo, seedVersion: WORKFORCE_DEMO_SEED_VERSION } } as Prisma.InputJsonValue } })
   return { ok: true }
 }
