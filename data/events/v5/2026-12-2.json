@@ -1,0 +1,781 @@
+[
+ {
+  "id": "global-pet-expo",
+  "name": "Global Pet Expo",
+  "organizer": "American Pet Products Association (APPA) and Pet Industry Distributors Association (PIDA)",
+  "url": "https://globalpetexpo.org/",
+  "kind": "TRADE_SHOW",
+  "format": "IN_PERSON",
+  "startDate": "2027-03-17",
+  "endDate": "2027-03-19",
+  "datesConfirmed": true,
+  "typicalMonth": "March",
+  "city": "Orlando",
+  "state": "FL",
+  "country": "US",
+  "industries": [
+   "Consumer Packaged Goods"
+  ],
+  "functions": [],
+  "seniorities": [],
+  "importance": 2,
+  "whyAttend": "The pet industry's largest trade show: brand managers, product developers and founders meet 1,200+ exhibitors and retail and distribution buyers.",
+  "access": "MIXED",
+  "costLow": null,
+  "costHigh": 2500,
+  "costNote": "Industry Visitor badge listed at $2,500 (Thu-Fri show days); qualified buyers can get a free badge but free badges are limited and approval is at show management's discretion. Show is at the Orange County Convention Center per official search result; venue not on the fetched page.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": "https://globalpetexpo.org/2027-start-up-general-interest",
+  "speakingDeadline": null,
+  "speakingNote": "Start-Up Pavilion applications are first-come, first-served; no public speaker call found.",
+  "cheaperWays": "Free buyer badge for qualified retail buyers; Wednesday discounted badge tied to APPA membership; Start-Up Pavilion for new brands.",
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": "Food and beverage brands",
+  "roles": [
+   "brand manager",
+   "product developer",
+   "pet brand founder"
+  ],
+  "journeys": [
+   "GROWING",
+   "ENTREPRENEUR"
+  ]
+ },
+ {
+  "id": "superzoo",
+  "name": "SuperZoo",
+  "organizer": "WPA (World Pet Association)",
+  "url": "https://www.superzoo.org/",
+  "kind": "TRADE_SHOW",
+  "format": "IN_PERSON",
+  "startDate": "2027-08-11",
+  "endDate": "2027-08-13",
+  "datesConfirmed": true,
+  "typicalMonth": "August",
+  "city": "Las Vegas",
+  "state": "NV",
+  "country": "US",
+  "industries": [
+   "Consumer Packaged Goods"
+  ],
+  "functions": [],
+  "seniorities": [],
+  "importance": 2,
+  "whyAttend": "Pet-industry brand owners, buyers, retailers and distributors in one hall, with education sessions on Aug 10-11.",
+  "access": "PAID",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "2027 registration opens early 2027 and prices are not published yet; attendees must meet qualification rules; $35 onsite fee.",
+  "speaking": "OPEN_CFP",
+  "speakingUrl": "https://www.superzoo.org/education/call-for-speakers/",
+  "speakingDeadline": null,
+  "speakingNote": "Call for Speakers page exists; deadline not confirmed.",
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official domain search",
+  "segments": "Food and beverage brands",
+  "roles": [
+   "brand manager",
+   "product developer",
+   "pet brand founder"
+  ],
+  "journeys": [
+   "GROWING",
+   "ENTREPRENEUR"
+  ]
+ },
+ {
+  "id": "world-of-coffee-new-orleans",
+  "name": "World of Coffee New Orleans",
+  "organizer": "Specialty Coffee Association",
+  "url": "https://usa.worldofcoffee.org/",
+  "kind": "TRADE_SHOW",
+  "format": "IN_PERSON",
+  "startDate": "2027-04-09",
+  "endDate": "2027-04-11",
+  "datesConfirmed": true,
+  "typicalMonth": "April",
+  "city": "New Orleans",
+  "state": "LA",
+  "country": "US",
+  "industries": [
+   "Consumer Packaged Goods",
+   "Hospitality, Travel & Food Service"
+  ],
+  "functions": [],
+  "seniorities": [],
+  "importance": 2,
+  "whyAttend": "North America's specialty coffee gathering: roasters, coffee brand founders, buyers and green-coffee professionals plus the World Coffee Roasting Championship.",
+  "access": "PAID",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Attendee registration opens January 2027; 2027 badge prices not published (1-day and 3-day badges; workshops cost extra).",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": "Food and beverage brands",
+  "roles": [
+   "beverage founder",
+   "brand manager",
+   "coffee roaster"
+  ],
+  "journeys": [
+   "GROWING",
+   "ENTREPRENEUR"
+  ]
+ },
+ {
+  "id": "independent-lodging-congress-west",
+  "name": "INDIECongress West (Independent Lodging Congress)",
+  "organizer": "Independent Lodging Congress",
+  "url": "https://ilcongress.com/event/san-diego-congress-west/",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": "2027-03-08",
+  "endDate": "2027-03-10",
+  "datesConfirmed": true,
+  "typicalMonth": "March",
+  "city": "San Diego",
+  "state": "CA",
+  "country": "US",
+  "industries": [
+   "Hospitality, Travel & Food Service"
+  ],
+  "functions": [],
+  "seniorities": [],
+  "importance": 3,
+  "whyAttend": "Owners, operators, developers, investors and creatives of independent hotels; strong for hotel distribution and technology partners.",
+  "access": "PAID",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Passes are sold on the ticketing site; prices not shown on the event page. Venue Paradise Point Resort & Spa.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": "Speakers not yet announced; no public call found.",
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": "Hospitality technology",
+  "roles": [
+   "hotel distribution manager",
+   "hospitality technologist",
+   "hotel owner-operator"
+  ],
+  "journeys": [
+   "GROWING",
+   "ENTREPRENEUR"
+  ]
+ },
+ {
+  "id": "create-future-of-foodservice",
+  "name": "CREATE: The Future of Foodservice",
+  "organizer": "Nation's Restaurant News",
+  "url": "https://www.nrn.com/create-future-foodservice/inside-look-create-future-foodservice",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": "2027-08-02",
+  "endDate": "2027-08-04",
+  "datesConfirmed": true,
+  "typicalMonth": "August",
+  "city": "Carlsbad",
+  "state": "CA",
+  "country": "US",
+  "industries": [
+   "Hospitality, Travel & Food Service"
+  ],
+  "functions": [],
+  "seniorities": [],
+  "importance": 3,
+  "whyAttend": "Emerging restaurant brand founders, executives and investors, with an Investment Summit and one-on-one investor meetings.",
+  "access": "PAID",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Pricing not confirmed. Dates and Omni La Costa venue from a domain-restricted search of create/NRN pages; the CREATE home page did not resolve when fetched.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": false,
+  "verified": false,
+  "checkedAt": "2026-12-07",
+  "source": "official domain search",
+  "segments": "Hospitality technology",
+  "roles": [
+   "restaurant founder",
+   "restaurant executive"
+  ],
+  "journeys": [
+   "ENTREPRENEUR",
+   "GROWING"
+  ]
+ },
+ {
+  "id": "mhi-spring-summit",
+  "name": "MHI Spring Summit",
+  "organizer": "MHI",
+  "url": "https://www.mhi.org/events",
+  "kind": "SUMMIT",
+  "format": "IN_PERSON",
+  "startDate": "2027-05-16",
+  "endDate": "2027-05-19",
+  "datesConfirmed": true,
+  "typicalMonth": "May",
+  "city": "Charlotte",
+  "state": "NC",
+  "country": "US",
+  "industries": [
+   "Manufacturing & Industrial",
+   "Transportation & Logistics"
+  ],
+  "functions": [
+   "Operations"
+  ],
+  "seniorities": [
+   "SENIOR",
+   "EXECUTIVE"
+  ],
+  "importance": 3,
+  "whyAttend": "Material handling and supply chain executives from MHI member companies, with keynotes and industry-group meetings.",
+  "access": "INVITE",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "MHI members only; join MHI (mhi.org) to attend. Pricing not published.",
+  "speaking": "BY_INVITE",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": "Membership in MHI is the way in.",
+  "applyUrl": "https://www.mhi.org/",
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official domain search",
+  "segments": "Warehousing and fulfillment",
+  "roles": [
+   "supply chain planner",
+   "operations executive",
+   "warehouse automation leader"
+  ],
+  "journeys": [
+   "GROWING",
+   "PROMOTION"
+  ]
+ },
+ {
+  "id": "werc-experience-promat",
+  "name": "WERC Experience at ProMat 2027",
+  "organizer": "WERC (Warehousing Education and Research Council)",
+  "url": "https://werc.org/page/werc-experience",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": "2027-04-19",
+  "endDate": "2027-04-21",
+  "datesConfirmed": true,
+  "typicalMonth": "April",
+  "city": "Chicago",
+  "state": "IL",
+  "country": "US",
+  "industries": [
+   "Transportation & Logistics",
+   "Manufacturing & Industrial"
+  ],
+  "functions": [
+   "Operations"
+  ],
+  "seniorities": [],
+  "importance": 2,
+  "whyAttend": "Warehouse and distribution operations leaders gather with WERC members during ProMat for education and peer benchmarking.",
+  "access": "FREE",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Registration listed as no cost; details to be posted January 2027.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official domain search",
+  "segments": "Warehousing and fulfillment",
+  "roles": [
+   "warehouse operations manager",
+   "fulfillment director",
+   "distribution center manager"
+  ],
+  "journeys": [
+   "GROWING",
+   "PROMOTION"
+  ]
+ },
+ {
+  "id": "ieee-aerospace-conference",
+  "name": "IEEE Aerospace Conference",
+  "organizer": "IEEE AESS with AIAA and PHM Society",
+  "url": "https://aeroconf.org/key-dates",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": "2027-03-06",
+  "endDate": "2027-03-13",
+  "datesConfirmed": true,
+  "typicalMonth": "March",
+  "city": "Big Sky",
+  "state": "MT",
+  "country": "US",
+  "industries": [
+   "Aerospace & Defense"
+  ],
+  "functions": [
+   "Engineering"
+  ],
+  "seniorities": [],
+  "importance": 2,
+  "whyAttend": "Week-long technical conference where space systems engineers, mission designers and managers present and meet across NASA, industry and academia.",
+  "access": "PAID",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Registration opened Sept 30, 2026; fee amounts are on a separate Registration Fees page not read; a student discount FAQ exists.",
+  "speaking": "OPEN_CFP",
+  "speakingUrl": "https://aeroconf.org/key-dates",
+  "speakingDeadline": "2027-01-08",
+  "speakingNote": "Abstract and paper deadlines for 2027 have passed except final paper due Jan 8, 2027; 2028 call will follow.",
+  "cheaperWays": "Student discounts exist per site (amounts not read).",
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": "Space industry",
+  "roles": [
+   "space systems engineer",
+   "mission designer",
+   "launch operations manager"
+  ],
+  "journeys": [
+   "GROWING",
+   "PROMOTION"
+  ]
+ },
+ {
+  "id": "amos-conference",
+  "name": "AMOS Conference (Advanced Maui Optical and Space Surveillance Technologies)",
+  "organizer": null,
+  "url": "https://amostech.com/attendee-faq/",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": "2027-09-14",
+  "endDate": "2027-09-17",
+  "datesConfirmed": true,
+  "typicalMonth": "September",
+  "city": "Wailea (Maui)",
+  "state": "HI",
+  "country": "US",
+  "industries": [
+   "Aerospace & Defense"
+  ],
+  "functions": [
+   "Engineering"
+  ],
+  "seniorities": [],
+  "importance": 2,
+  "whyAttend": "The leading space domain awareness and space surveillance meeting: government, military, industry and academic engineers and operators.",
+  "access": "PAID",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "2027 pricing not published; EMER-GEN young-professional program runs Sept 12-14 with a special rate for ages 18-35. Organizer name not confirmed on fetched page.",
+  "speaking": "OPEN_CFP",
+  "speakingUrl": "https://amostech.com/cfp/",
+  "speakingDeadline": "2027-03-01",
+  "speakingNote": "Call for papers opens January 2027; abstract deadline March 1 per search result.",
+  "cheaperWays": "EMER-GEN special rate for young professionals aged 18-35.",
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": "Space industry",
+  "roles": [
+   "space systems engineer",
+   "space domain awareness analyst",
+   "launch operations manager"
+  ],
+  "journeys": [
+   "GROWING",
+   "STUDENT_NEW_GRAD"
+  ]
+ },
+ {
+  "id": "dtech-data-center-leadership-summit",
+  "name": "Data Center Leadership Summit at DTECH",
+  "organizer": "Clarion Events (presented by Itron)",
+  "url": "https://www.distributech.com/data-center-summit",
+  "kind": "SUMMIT",
+  "format": "IN_PERSON",
+  "startDate": "2027-03-04",
+  "endDate": "2027-03-04",
+  "datesConfirmed": true,
+  "typicalMonth": "March",
+  "city": "Atlanta",
+  "state": "GA",
+  "country": "US",
+  "industries": [
+   "Energy & Utilities"
+  ],
+  "functions": [
+   "Engineering"
+  ],
+  "seniorities": [
+   "MID",
+   "SENIOR",
+   "EXECUTIVE"
+  ],
+  "importance": 2,
+  "whyAttend": "Utility large-load teams, data center developers, hyperscaler energy leads and grid operators meet on power for data centers.",
+  "access": "PAID",
+  "costLow": 399,
+  "costHigh": 399,
+  "costNote": "$399 add-on; requires a DTECH Exhibition Pass or All-Access Pass (DTECH runs Mar 1-4 at the Georgia World Congress Center).",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": "Data centers and power demand",
+  "roles": [
+   "data center developer",
+   "critical power engineer",
+   "utility large-load planner"
+  ],
+  "journeys": [
+   "GROWING",
+   "PROMOTION"
+  ]
+ },
+ {
+  "id": "data-center-power-exchange",
+  "name": "Data Center POWER eXchange (DPX)",
+  "organizer": "POWER magazine (Access Intelligence)",
+  "url": "https://www.powermag.com/event/data-center-power-exchange-2026/become-a-sponsor/",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": "2027-09-07",
+  "endDate": "2027-09-10",
+  "datesConfirmed": true,
+  "typicalMonth": "September",
+  "city": "Washington",
+  "state": "DC",
+  "country": "US",
+  "industries": [
+   "Energy & Utilities"
+  ],
+  "functions": [],
+  "seniorities": [
+   "SENIOR",
+   "EXECUTIVE"
+  ],
+  "importance": 3,
+  "whyAttend": "Single-track program for data center owners, utilities, developers and engineering firms on powering AI-era data centers; 72% VP level or higher per the site.",
+  "access": "PAID",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Pricing not shown on page read. Page header still says 2026 but lists Sept 7-10, 2027 at the Omni Shoreham.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": "Curated single-track program; speaker process not stated.",
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": "Data centers and power demand",
+  "roles": [
+   "data center developer",
+   "critical power engineer"
+  ],
+  "journeys": [
+   "GROWING"
+  ]
+ },
+ {
+  "id": "mitchell-spacepower-security-forum",
+  "name": "Mitchell Institute Spacepower Security Forum",
+  "organizer": "Mitchell Institute for Aerospace Studies",
+  "url": "https://www.mitchellaerospacepower.org/events/2026-spacepower-security-forum/",
+  "kind": "SUMMIT",
+  "format": "IN_PERSON",
+  "startDate": null,
+  "endDate": null,
+  "datesConfirmed": false,
+  "typicalMonth": null,
+  "city": null,
+  "state": null,
+  "country": "US",
+  "industries": [
+   "Aerospace & Defense"
+  ],
+  "functions": [],
+  "seniorities": [
+   "SENIOR",
+   "EXECUTIVE"
+  ],
+  "importance": 3,
+  "whyAttend": "Policy-level space forum with military, government and industry leaders.",
+  "access": "UNKNOWN",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "2026 edition was April 1, 2026 (4th annual); no 2027 date posted. City not confirmed.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": false,
+  "verified": false,
+  "checkedAt": null,
+  "source": "official domain search",
+  "segments": "Space industry",
+  "roles": [
+   "space policy analyst"
+  ],
+  "journeys": [
+   "GROWING"
+  ]
+ },
+ {
+  "id": "uptime-network-americas-spring",
+  "name": "Uptime Network Americas Spring Conference",
+  "organizer": "Uptime Institute",
+  "url": "https://uptimeinstitute.com/ui-network/network-calendar",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": null,
+  "endDate": null,
+  "datesConfirmed": false,
+  "typicalMonth": "March",
+  "city": null,
+  "state": null,
+  "country": "US",
+  "industries": [
+   "Energy & Utilities"
+  ],
+  "functions": [
+   "Engineering"
+  ],
+  "seniorities": [],
+  "importance": 3,
+  "whyAttend": "Member conference for data center operators and critical-infrastructure engineers; 2026 edition was March 17-18 in Dallas.",
+  "access": "INVITE",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Listed on Uptime's site as a 2027 event but no 2027 dates or city found; Uptime Network membership required (see network calendar).",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": null,
+  "applyUrl": "https://uptimeinstitute.com/ui-network/network-calendar",
+  "applyDeadline": null,
+  "published": false,
+  "verified": false,
+  "checkedAt": null,
+  "source": "official domain search",
+  "segments": "Data centers and power demand",
+  "roles": [
+   "critical power engineer",
+   "data center operator"
+  ],
+  "journeys": [
+   "GROWING"
+  ]
+ },
+ {
+  "id": "kinexions-north-america",
+  "name": "Kinexions North America",
+  "organizer": "Kinaxis",
+  "url": "https://www.kinaxis.com/en/events",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": null,
+  "endDate": null,
+  "datesConfirmed": false,
+  "typicalMonth": "June",
+  "city": "Las Vegas",
+  "state": "NV",
+  "country": "US",
+  "industries": [
+   "Manufacturing & Industrial",
+   "Transportation & Logistics"
+  ],
+  "functions": [
+   "Operations"
+  ],
+  "seniorities": [],
+  "importance": 3,
+  "whyAttend": "Kinaxis user conference for supply chain planners and leaders; 2026 edition was June 1-3 in Las Vegas.",
+  "access": "PAID",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "No 2027 dates announced on kinaxis.com yet.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": false,
+  "verified": false,
+  "checkedAt": null,
+  "source": "official domain search",
+  "segments": "Supply chain and procurement",
+  "roles": [
+   "supply chain planner"
+  ],
+  "journeys": [
+   "GROWING"
+  ]
+ },
+ {
+  "id": "sig-global-executive-summit",
+  "name": "SIG Global Executive Summit",
+  "organizer": "Sourcing Industry Group",
+  "url": "https://futureofsourcing.com/",
+  "kind": "SUMMIT",
+  "format": "IN_PERSON",
+  "startDate": null,
+  "endDate": null,
+  "datesConfirmed": false,
+  "typicalMonth": "October",
+  "city": null,
+  "state": null,
+  "country": "US",
+  "industries": [
+   "Manufacturing & Industrial"
+  ],
+  "functions": [
+   "Operations"
+  ],
+  "seniorities": [
+   "SENIOR",
+   "EXECUTIVE"
+  ],
+  "importance": 3,
+  "whyAttend": "Procurement and sourcing leaders (CPO and VP level) peer summit; 2026 edition was Oct 25-28 in Chicago.",
+  "access": "APPLY",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "2027 dates not found on an official page; other 2027 SIG regional dates seen only on third-party or Cvent listings. Domain futureofsourcing.com not opened directly.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": false,
+  "verified": false,
+  "checkedAt": null,
+  "source": "official domain search",
+  "segments": "Supply chain and procurement",
+  "roles": [
+   "procurement director",
+   "chief procurement officer"
+  ],
+  "journeys": [
+   "GROWING",
+   "PROMOTION"
+  ]
+ },
+ {
+  "id": "mhi-annual-conference",
+  "name": "MHI Annual Conference",
+  "organizer": "MHI",
+  "url": "https://www.mhi.org/",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": "2027-10-10",
+  "endDate": "2027-10-13",
+  "datesConfirmed": false,
+  "typicalMonth": "September",
+  "city": "Orlando",
+  "state": "FL",
+  "country": "US",
+  "industries": [
+   "Manufacturing & Industrial",
+   "Transportation & Logistics"
+  ],
+  "functions": [
+   "Operations"
+  ],
+  "seniorities": [
+   "SENIOR",
+   "EXECUTIVE"
+  ],
+  "importance": 3,
+  "whyAttend": "MHI member executives from material handling and supply chain companies.",
+  "access": "INVITE",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Dates seen only on og.mhi.org calendar mirror (JW Marriott Grande Lakes); not confirmed on mhi.org. 2026 edition was Sept 27-30, Palm Springs. Member-only; join MHI.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": null,
+  "applyUrl": "https://www.mhi.org/",
+  "applyDeadline": null,
+  "published": false,
+  "verified": false,
+  "checkedAt": null,
+  "source": "official domain search",
+  "segments": "Warehousing and fulfillment",
+  "roles": [
+   "supply chain executive"
+  ],
+  "journeys": [
+   "GROWING"
+  ]
+ }
+]
