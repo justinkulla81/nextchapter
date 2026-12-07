@@ -8,6 +8,7 @@ import { memberAudiences, memberCards, serviceSettingsFrom } from '@/lib/higher-
 import { myEnrollments } from '@/lib/higher-ed/programs'
 import { Button } from '@/components/ui/button'
 import { CareerStatusCard } from './CareerStatusCard'
+import { ChrisHome, isChris } from './screens-demo-chris'
 
 // Home in a workforce program's participant preview (drawn in the candidate site's frame, src/components/higher-ed/SiteFrames.tsx),
 // built to the candidate page contract (docs/candidate-redesign.md): one headline, one primary action, three sections.
@@ -24,6 +25,8 @@ const dayFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric'
 const startWord = (d: Date) => `${new Date(d).getTime() > Date.now() ? 'starts' : 'started'} ${dayFmt.format(new Date(d))}`
 
 export async function WorkforcePreviewHome({ ctx, base }: { ctx: WorkspaceContext; base: string }) {
+  // The demo's featured participant: his own week and every community's help (owner, 2026-12-07).
+  if (isChris(ctx)) return <ChrisHome ctx={ctx} base={base} />
   const inst = ctx.institution
   const brand = inst.programBrandName ?? inst.name
   const now = new Date()

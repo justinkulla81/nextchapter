@@ -162,6 +162,15 @@ export const WORKSPACES: WorkspaceConfig[] = [
       { key: 'giveback', label: 'Give back', comingIn: null, modules: ['volunteer', 'giveBack', 'askAlumni'], orgKind: 'college' },
       { key: 'coaching', label: 'Coaching', comingIn: null },
       { key: 'privacy', label: 'Privacy', comingIn: null },
+      // A workforce demo's featured participant (Chris) shows his own search, page by page (owner, 2026-12-07;
+      // src/components/higher-ed/screens-demo-chris.tsx). Demo only: a real participant's search lives in their own account.
+      { key: 'strategy', label: 'Search strategy', comingIn: null, demoOnly: true, orgKind: 'workforce' },
+      { key: 'week', label: 'Your week', comingIn: null, demoOnly: true, orgKind: 'workforce' },
+      { key: 'jobsforyou', label: 'Jobs for you', comingIn: null, demoOnly: true, orgKind: 'workforce' },
+      { key: 'agent', label: 'Search agent', comingIn: null, demoOnly: true, orgKind: 'workforce' },
+      { key: 'people', label: 'People', comingIn: null, demoOnly: true, orgKind: 'workforce' },
+      { key: 'benefits', label: 'From your communities', comingIn: null, demoOnly: true, orgKind: 'workforce' },
+      { key: 'wioa', label: 'Training funds (WIOA)', comingIn: null, demoOnly: true, orgKind: 'workforce' },
     ],
   },
   {
@@ -373,6 +382,9 @@ export const WORKSPACES: WorkspaceConfig[] = [
       { key: 'attract', label: 'Attract', comingIn: null, demoOnly: true, group: 'People' },
       { key: 'benefits', label: 'Benefits', comingIn: null, demoOnly: true, group: 'People' },
       { key: 'wioa', label: 'WIOA participants', comingIn: null, group: 'People', from: { workspace: 'workforce', tab: 'home' } },
+      // WIOA intake before the first meeting, and a coach's view of a shared search (owner, 2026-12-07; demo screens).
+      { key: 'intake', label: 'WIOA intake', comingIn: null, group: 'People', demoOnly: true, from: { workspace: 'workforce', tab: 'intake' } },
+      { key: 'coach', label: 'Coach view', comingIn: null, group: 'People', demoOnly: true },
       { key: 'companies', label: 'Member companies', comingIn: null, group: 'Employers' },
       { key: 'clients', label: 'Corporate clients', comingIn: null, group: 'Employers', from: { workspace: 'execed', tab: 'clients' } },
       { key: 'upskill', label: 'Upskilling', comingIn: null, demoOnly: true, group: 'Employers' },
@@ -497,6 +509,7 @@ export const WORKSPACES: WorkspaceConfig[] = [
       { key: 'home', label: 'WIOA participants', comingIn: null },
       { key: 'rapid', label: 'Rapid response', comingIn: null },
       { key: 'etpl', label: 'Eligible-provider listing', comingIn: null },
+      { key: 'intake', label: 'WIOA intake', comingIn: null, demoOnly: true },
     ],
   },
   {

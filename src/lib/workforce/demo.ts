@@ -441,7 +441,8 @@ async function seedWorkforceDemo(args: { institutionId: string; slug: string; se
   // Joined: a sample candidate each, at a stage of their search; the oldest
   // layoff has the most people landed.
   const joined = people.filter((p) => p.joined)
-  const sharesDossier = (i: number) => !landedOf.has(i) && rand(seed, i, 21) < 0.35
+  // Chris shares his Dossier with hiring companies, so a member company's Hiring view shows him (owner, 2026-12-07).
+  const sharesDossier = (i: number) => i === featured || (!landedOf.has(i) && rand(seed, i, 21) < 0.35)
   const landedOf = new Set(
     joined
       .filter((p) => (p.l === 0 ? rand(seed, p.i, 7) < 0.55 : p.l === 1 ? rand(seed, p.i, 7) < 0.25 : rand(seed, p.i, 7) < 0.05))
@@ -681,7 +682,7 @@ export async function cleanupExpiredDemos(now = new Date()) {
 // (a demo already sent to a prospect keeps working). Region data is kept.
 /** Bumped when the workforce demo generator changes what a staff-built demo should show: a demo seeded by an older version is
  *  reseeded on its next public link visit (../higher-ed/demo-fill.ts). 2: the Louisville story for the Dec 7, 2026 meeting. */
-export const WORKFORCE_DEMO_SEED_VERSION = 2
+export const WORKFORCE_DEMO_SEED_VERSION = 3
 
 export async function reseedWorkforceDemo(slug: string, now = new Date()) {
   const inst = await prisma.institution.findFirst({ where: { slug, isDemo: true, isSampleData: true, orgType: { not: 'COLLEGE' } }, select: { id: true, name: true, enabledFeatures: true } })

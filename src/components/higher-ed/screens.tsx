@@ -4,6 +4,7 @@
 // entry render a "coming in HE-xx" panel from COMING_DESCRIPTIONS.
 
 import { suggestRelated } from '@/lib/org-claims/related-suggest'
+import { ChrisAgent, ChrisBenefits, ChrisCoachPanel, ChrisJobs, ChrisLearnPlan, ChrisPeople, ChrisStrategy, ChrisWeek, ChrisWioa, CoachView, WioaIntakeQueue, isChris } from './screens-demo-chris'
 import { suggestionLine } from '@/lib/org-claims/related-suggest-rules'
 import { PortalNumbers } from '@/components/partners/PortalHome'
 import { ConnectSections, ConsentHistory, MonthlyEmailPanel, StaffConnect } from './screens-connect'
@@ -1070,6 +1071,8 @@ async function CareerCoaching(props: ScreenProps) {
 // Candidate › Coaching: members choose and book coaches in the NextChapter
 // candidate portal; this points them there and shows their college's coaches.
 async function CandidateCoaching({ ctx }: ScreenProps) {
+  // A workforce demo's featured participant already has a coach: show the relationship, not the chooser (owner, 2026-12-07).
+  if (isChris(ctx)) return <ChrisCoachPanel slug={ctx.institution.slug} />
   const award = ctx.memberId ? await memberAward(ctx.memberId) : null
   const coaches = await prisma.coach.findMany({
     where: { institutionId: ctx.institution.id },
@@ -1748,10 +1751,13 @@ async function CandidateMentoring(props: ScreenProps) {
 }
 async function CandidateLearn(props: ScreenProps) {
   const mods = await loadModules(props.ctx.institution.id)
+  const workforce = orgKindOf(props.ctx.institution.orgType) === 'workforce'
   return (
     <div className="space-y-10">
+      {isChris(props.ctx) && <ChrisLearnPlan />}
       <SkillsBridgeSection {...props} />
-      <ResearchAndPatents {...props} />
+      {/* Research and patents are a university's; a workforce program has none to show (an empty panel in the demo, 2026-12-07). */}
+      {!workforce && <ResearchAndPatents {...props} />}
       <LearnSections {...props} />
       {mods.programs && <CandidatePrograms {...props} />}
     </div>
@@ -1859,6 +1865,16 @@ export const WORKSPACE_SCREENS: Record<string, ComponentType<ScreenProps>> = {
   'admin:branding': AdminBranding,
   'admin:roster': AdminRoster,
   'candidate:privacy': CandidatePrivacyAll,
+  'candidate:strategy': ChrisStrategy,
+  'candidate:week': ChrisWeek,
+  'candidate:jobsforyou': ChrisJobs,
+  'candidate:agent': ChrisAgent,
+  'candidate:people': ChrisPeople,
+  'candidate:benefits': ChrisBenefits,
+  'candidate:wioa': ChrisWioa,
+  'hub:coach': CoachView,
+  'hub:intake': WioaIntakeQueue,
+  'workforce:intake': WioaIntakeQueue,
   'admin:services': AdminServicesAll,
   'admin:users': SettingsStaff,
   'admin:activity': AdminActivity,
