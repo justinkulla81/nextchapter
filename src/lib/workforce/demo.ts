@@ -72,7 +72,7 @@ const PROFILES: Record<string, { fn: string; level: string; industry: string; ye
   'Project Manager': { fn: 'Project management', level: 'Manager', industry: 'Professional Services & Consulting', years: 9, kw: ['Project management', 'Agile', 'Scrum', 'Change management'] },
   'Account Executive': { fn: 'Sales', level: 'IC', industry: 'Technology & Software', years: 7, kw: ['Salesforce', 'Sales', 'Negotiation', 'Business development'] },
   'Data Analyst': { fn: 'Data', level: 'IC', industry: 'Financial Services & Banking', years: 5, kw: ['SQL', 'Python', 'Tableau', 'Power BI', 'Excel'] },
-  'IT Support Manager': { fn: 'Technology', level: 'Manager', industry: 'Insurance', years: 10, kw: ['IT service management', 'Help desk', 'People management', 'ServiceNow', 'Vendor management', 'ITIL', 'Microsoft 365'] },
+  'IT Support Manager': { fn: 'Operations', level: 'Manager', industry: 'Insurance', years: 10, kw: ['IT service management', 'Help desk', 'People management', 'ServiceNow', 'Vendor management', 'ITIL', 'Microsoft 365'] },
   'Plant Controller': { fn: 'Finance', level: 'Director', industry: 'Manufacturing & Industrial', years: 18, kw: ['GAAP', 'CPA', 'SAP', 'Budgeting', 'Forecasting'] },
 }
 const ELSEWHERE = [
@@ -478,6 +478,9 @@ async function seedWorkforceDemo(args: { institutionId: string; slug: string; se
         biggestBarriers: BARRIERS.filter((_, j) => rand(seed, p.i, 40 + j) < 0.25),
         metroArea: localTowns[0].city,
         primaryFunction: PROFILES[p.title]?.fn ?? null,
+        // Chris, the featured participant, is weighing a modest move from IT support leadership into customer success, so the
+        // Learn tab's skills bridge shows a pivot (owner, 2026-12-07). Function names match what postings use (targetFunction).
+        targetFunction: p.i === featured ? 'Customer Success' : null,
         highestLevelReached: PROFILES[p.title]?.level ?? null,
         industryBucket: PROFILES[p.title]?.industry ?? null,
         yearsExperience: PROFILES[p.title]?.years ?? null,
