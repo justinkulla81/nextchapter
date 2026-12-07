@@ -182,7 +182,7 @@ export const COMMUNITIES = [
     name: 'University of Louisville',
     kind: 'Your university',
     items: [
-      { what: 'Career services for alumni', detail: 'Advising and résumé reviews' },
+      { what: 'Career help for alumni', detail: 'Business and engineering career centers help alumni at any stage; the University Career Center for two years after graduation' },
       { what: 'Alumni who take your call', detail: '4 alumni in customer success at companies on your list' },
       { what: 'Continuing education', detail: 'Short courses in project management and data' },
     ],
