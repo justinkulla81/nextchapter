@@ -18,7 +18,8 @@ export const BELLARMINE_TENANT: DemoTenant = {
   programBrandName: 'Bellarmine NextChapter',
   // Bellarmine Scarlet, HEX #752936 (Pantone 195), from Bellarmine's color specification as its brand guide states it (Dec 2026).
   accentColor: '#752936',
-  logoUrl: null,
+  // Bellarmine's shield in Scarlet (PMS 195), from Bellarmine's brand standards page (Dec 2026); owner asked for it.
+  logoUrl: 'https://www.bellarmine.edu/_migrated-binaries/sf-images/default-source/marketing/shield-195-final-2024-01.png',
   domains: ['bellarmine.edu'],
   // "An alumni network of over 27,000 graduates" (Bellarmine Alumni, Connect with Us, Dec 2026).
   alumniCount: 27_000,

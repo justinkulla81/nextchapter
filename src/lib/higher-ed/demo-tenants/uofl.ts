@@ -21,7 +21,8 @@ export const UOFL_TENANT: DemoTenant = {
   programBrandName: 'UofL NextChapter',
   // Cardinal Red, web #AD0000 (UofL Brand Identity & Visual Standards, brand.louisville.edu/visual/color, Dec 2026).
   accentColor: '#AD0000',
-  logoUrl: null,
+  // UofL's monogram, white on Cardinal Red, from UofL's brand site (brand.louisville.edu, Dec 2026); owner asked for it.
+  logoUrl: 'https://brand.louisville.edu/sites/g/files/xudnps631/files/styles/small_450/public/2026-02/UL_Ligature_whiteonred-RGB.webp',
   domains: ['louisville.edu'],
   // Living alumni: 172,857 (UofL Office of Academic Planning and Accountability, Just the Facts 2025).
   alumniCount: 172_857,
