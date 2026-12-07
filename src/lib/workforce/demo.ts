@@ -681,7 +681,7 @@ export async function cleanupExpiredDemos(now = new Date()) {
 // Fresh sample data for an existing workforce demo, keeping its address
 // (a demo already sent to a prospect keeps working). Region data is kept.
 /** Bumped when the workforce demo generator changes what a staff-built demo should show: a demo seeded by an older version is
- *  reseeded on its next public link visit (../higher-ed/demo-fill.ts). 2: the Louisville story for the Dec 7, 2026 meeting. */
+ *  reseeded on its next public link visit (../higher-ed/demo-fill.ts). 2: the Louisville story for the Dec 7, 2026 meeting. 3: Chris shares his Dossier (the employer Hiring view). */
 export const WORKFORCE_DEMO_SEED_VERSION = 3
 
 export async function reseedWorkforceDemo(slug: string, now = new Date()) {
