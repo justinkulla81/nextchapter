@@ -1,5 +1,5 @@
 {
- "builtAt": "2026-11-02T14:42:06.978Z",
+ "builtAt": "2026-12-07T14:14:46.885Z",
  "rows": [
   {
    "id": "aaae-annual-conference",
@@ -2524,7 +2524,6 @@
     "Finance"
    ],
    "segments": [
-    "Governmental and nonprofit accounting",
     "Treasury and corporate finance",
     "Federal civilian agencies",
     "State government",
@@ -4785,7 +4784,11 @@
     "CAREER_CHANGE"
    ],
    "programFormats": [],
-   "seniorities": [],
+   "seniorities": [
+    "EARLY",
+    "MID",
+    "SENIOR"
+   ],
    "importance": 1,
    "whyAttend": "Records and information governance professionals in one hall; the 2026 edition starts days after today.",
    "access": "PAID",
@@ -16563,7 +16566,6 @@
     "Finance"
    ],
    "segments": [
-    "Governmental and nonprofit accounting",
     "State government"
    ],
    "roles": [
@@ -17860,14 +17862,20 @@
    ],
    "roles": [
     "employment lawyer",
-    "employee relations lead"
+    "employee relations lead",
+    "employment law attorney",
+    "labor relations specialist"
    ],
    "journeys": [
     "GROWING",
-    "PROMOTION"
+    "PROMOTION",
+    "CAREER_CHANGE"
    ],
    "programFormats": [],
-   "seniorities": [],
+   "seniorities": [
+    "MID",
+    "SENIOR"
+   ],
    "importance": 1,
    "whyAttend": "Plaintiff-side employment lawyers.",
    "access": "PAID",
@@ -18310,9 +18318,17 @@
     "Marketing",
     "Data & Analytics"
    ],
-   "segments": [],
-   "roles": [],
-   "journeys": [],
+   "segments": [
+    "Fundraising and development"
+   ],
+   "roles": [
+    "fundraiser",
+    "development director",
+    "donor database manager"
+   ],
+   "journeys": [
+    "CAREER_CHANGE"
+   ],
    "programFormats": [],
    "seniorities": [
     "EARLY",
@@ -27522,6 +27538,60 @@
    "adminNote": null
   },
   {
+   "id": "acsa-leadership-summit",
+   "name": "ACSA Leadership Summit",
+   "organizer": "Association of California School Administrators",
+   "url": "https://www.acsa.org/conferences",
+   "kind": "CONFERENCE",
+   "format": "IN_PERSON",
+   "startDate": "2027-11-03",
+   "endDate": "2027-11-06",
+   "datesConfirmed": true,
+   "typicalMonth": "November",
+   "city": "Sacramento",
+   "state": "CA",
+   "country": "US",
+   "industries": [
+    "Education & EdTech"
+   ],
+   "functions": [],
+   "segments": [
+    "K-12 school leadership"
+   ],
+   "roles": [
+    "principal",
+    "assistant principal",
+    "superintendent"
+   ],
+   "journeys": [
+    "PROMOTION"
+   ],
+   "programFormats": [],
+   "seniorities": [
+    "MID",
+    "SENIOR",
+    "EXECUTIVE"
+   ],
+   "importance": 2,
+   "whyAttend": "California principals, assistant principals and district leaders in one room; 2.5-day event for all educational leaders.",
+   "access": "PAID",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "Price not listed on the conferences page.",
+   "speaking": "LIKELY",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": "Page links a Calls for Presenters form; no deadline found.",
+   "cheaperWays": null,
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
+   "source": "official site",
+   "adminNote": null
+  },
+  {
    "id": "act-iac-emerging-technology-innovation-conference",
    "name": "ACT-IAC Emerging Technology & Innovation Conference",
    "organizer": "ACT-IAC",
@@ -28714,6 +28784,58 @@
    "published": true,
    "checkedAt": "2026-10-23",
    "source": "official domain search",
+   "adminNote": null
+  },
+  {
+   "id": "ahia-annual-conference",
+   "name": "AHIA Annual Conference",
+   "organizer": "Association of Healthcare Internal Auditors",
+   "url": "https://ahia.org/",
+   "kind": "CONFERENCE",
+   "format": "IN_PERSON",
+   "startDate": "2027-09-13",
+   "endDate": "2027-09-15",
+   "datesConfirmed": true,
+   "typicalMonth": "September",
+   "city": "Baltimore",
+   "state": "MD",
+   "country": "US",
+   "industries": [
+    "Accounting & Audit",
+    "Healthcare & Hospital Systems"
+   ],
+   "functions": [
+    "Finance",
+    "Legal"
+   ],
+   "segments": [],
+   "roles": [
+    "internal auditor",
+    "chief audit executive"
+   ],
+   "journeys": [
+    "PROMOTION",
+    "EXPLORING_MOVE"
+   ],
+   "programFormats": [],
+   "seniorities": [],
+   "importance": 2,
+   "whyAttend": "Healthcare internal audit and compliance leaders from hospital systems and payers; regional roundtables for audit leaders also run in Tampa (Feb 17) and Nashville (Apr 22).",
+   "access": "PAID",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "Pricing and venue not on the homepage; 46th annual conference.",
+   "speaking": "LIKELY",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": "Regional conferences (Tampa Feb 17, Nashville Apr 22, 2027) are one-day alternatives.",
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
+   "source": "official site",
    "adminNote": null
   },
   {
@@ -30268,6 +30390,57 @@
    "adminNote": null
   },
   {
+   "id": "amos-conference",
+   "name": "AMOS Conference (Advanced Maui Optical and Space Surveillance Technologies)",
+   "organizer": null,
+   "url": "https://amostech.com/attendee-faq/",
+   "kind": "CONFERENCE",
+   "format": "IN_PERSON",
+   "startDate": "2027-09-14",
+   "endDate": "2027-09-17",
+   "datesConfirmed": true,
+   "typicalMonth": "September",
+   "city": "Wailea (Maui)",
+   "state": "HI",
+   "country": "US",
+   "industries": [
+    "Aerospace & Defense"
+   ],
+   "functions": [
+    "Engineering"
+   ],
+   "segments": [],
+   "roles": [
+    "space systems engineer",
+    "space domain awareness analyst",
+    "launch operations manager"
+   ],
+   "journeys": [
+    "GROWING",
+    "STUDENT_NEW_GRAD"
+   ],
+   "programFormats": [],
+   "seniorities": [],
+   "importance": 2,
+   "whyAttend": "The leading space domain awareness and space surveillance meeting: government, military, industry and academic engineers and operators.",
+   "access": "PAID",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "2027 pricing not published; EMER-GEN young-professional program runs Sept 12-14 with a special rate for ages 18-35. Organizer name not confirmed on fetched page.",
+   "speaking": "OPEN_CFP",
+   "speakingUrl": "https://amostech.com/cfp/",
+   "speakingDeadline": "2027-03-01",
+   "speakingNote": "Call for papers opens January 2027; abstract deadline March 1 per search result.",
+   "cheaperWays": "EMER-GEN special rate for young professionals aged 18-35.",
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
+   "source": "official site",
+   "adminNote": null
+  },
+  {
    "id": "amp-annual-meeting",
    "name": "AMP Annual Meeting & Expo",
    "organizer": "Association for Molecular Pathology",
@@ -30928,6 +31101,55 @@
    "verified": true,
    "published": true,
    "checkedAt": "2026-10-23",
+   "source": "official site",
+   "adminNote": null
+  },
+  {
+   "id": "aphl-annual-conference",
+   "name": "APHL Annual Conference",
+   "organizer": "Association of Public Health Laboratories",
+   "url": "https://aphl.org/events-communities/event-calendar/event-detail/aphl-2027-annual-conference",
+   "kind": "CONFERENCE",
+   "format": "IN_PERSON",
+   "startDate": "2027-05-17",
+   "endDate": "2027-05-20",
+   "datesConfirmed": true,
+   "typicalMonth": "May",
+   "city": "Anaheim",
+   "state": "CA",
+   "country": "US",
+   "industries": [
+    "Healthcare & Hospital Systems"
+   ],
+   "functions": [
+    "Operations"
+   ],
+   "segments": [],
+   "roles": [
+    "public health director",
+    "epidemiologist"
+   ],
+   "journeys": [
+    "EXPLORING_MOVE"
+   ],
+   "programFormats": [],
+   "seniorities": [],
+   "importance": 2,
+   "whyAttend": "Public health laboratory leaders, scientists and partners.",
+   "access": "PAID",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "Fees listed as varying; registration details coming winter 2026. Venue: Anaheim Marriott.",
+   "speaking": "LIKELY",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": null,
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
    "source": "official site",
    "adminNote": null
   },
@@ -37994,6 +38216,58 @@
    "adminNote": null
   },
   {
+   "id": "connected-america",
+   "name": "Connected America",
+   "organizer": "Total Telecom (Terrapinn)",
+   "url": "https://www.terrapinn.com/conference/connected-america/index.stm",
+   "kind": "CONFERENCE",
+   "format": "IN_PERSON",
+   "startDate": null,
+   "endDate": null,
+   "datesConfirmed": false,
+   "typicalMonth": "July",
+   "city": "Houston",
+   "state": "TX",
+   "country": "US",
+   "industries": [
+    "Telecommunications"
+   ],
+   "functions": [
+    "Executive Leadership",
+    "Operations"
+   ],
+   "segments": [],
+   "roles": [
+    "broadband executive"
+   ],
+   "journeys": [
+    "PROMOTION"
+   ],
+   "programFormats": [],
+   "seniorities": [
+    "SENIOR",
+    "EXECUTIVE"
+   ],
+   "importance": 2,
+   "whyAttend": "Broadband providers and policymakers; co-located in 2027 with Broadband Communities Summit at the George R. Brown Convention Center.",
+   "access": "MIXED",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "Free buyer-program tickets for qualifying attendees; others pay a delegate fee not read. Sources show July 20-22, 2027 but the page and FAQ disagree on day layout.",
+   "speaking": "LIKELY",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": "Free buyer-program tickets for qualifying attendees.",
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
+   "source": "official domain search",
+   "adminNote": null
+  },
+  {
    "id": "connected-claims-usa",
    "name": "Connected Claims USA",
    "organizer": "Reuters Events",
@@ -39230,6 +39504,61 @@
    "adminNote": null
   },
   {
+   "id": "dtech-data-center-leadership-summit",
+   "name": "Data Center Leadership Summit at DTECH",
+   "organizer": "Clarion Events (presented by Itron)",
+   "url": "https://www.distributech.com/data-center-summit",
+   "kind": "SUMMIT",
+   "format": "IN_PERSON",
+   "startDate": "2027-03-04",
+   "endDate": "2027-03-04",
+   "datesConfirmed": true,
+   "typicalMonth": "March",
+   "city": "Atlanta",
+   "state": "GA",
+   "country": "US",
+   "industries": [
+    "Energy & Utilities"
+   ],
+   "functions": [
+    "Engineering"
+   ],
+   "segments": [],
+   "roles": [
+    "data center developer",
+    "critical power engineer",
+    "utility large-load planner"
+   ],
+   "journeys": [
+    "GROWING",
+    "PROMOTION"
+   ],
+   "programFormats": [],
+   "seniorities": [
+    "MID",
+    "SENIOR",
+    "EXECUTIVE"
+   ],
+   "importance": 2,
+   "whyAttend": "Utility large-load teams, data center developers, hyperscaler energy leads and grid operators meet on power for data centers.",
+   "access": "PAID",
+   "costLow": 399,
+   "costHigh": 399,
+   "costNote": "$399 add-on; requires a DTECH Exhibition Pass or All-Access Pass (DTECH runs Mar 1-4 at the Georgia World Congress Center).",
+   "speaking": "LIKELY",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": null,
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
+   "source": "official site",
+   "adminNote": null
+  },
+  {
    "id": "data-center-world-power",
    "name": "Data Center World Power",
    "organizer": "Informa / AFCOM",
@@ -39323,6 +39652,60 @@
    "published": true,
    "checkedAt": "2026-10-23",
    "source": "official site",
+   "adminNote": null
+  },
+  {
+   "id": "datos-financial-crime-cybersecurity-forum",
+   "name": "Datos Insights Financial Crime and Cybersecurity Forum",
+   "organizer": "Datos Insights",
+   "url": "https://datos-insights.com/events/",
+   "kind": "CONFERENCE",
+   "format": "IN_PERSON",
+   "startDate": "2027-08-31",
+   "endDate": "2027-09-01",
+   "datesConfirmed": true,
+   "typicalMonth": "September",
+   "city": "Charlotte",
+   "state": "NC",
+   "country": "US",
+   "industries": [
+    "Financial Services & Banking"
+   ],
+   "functions": [
+    "Legal",
+    "Operations"
+   ],
+   "segments": [],
+   "roles": [
+    "compliance officer",
+    "aml analyst",
+    "risk manager"
+   ],
+   "journeys": [
+    "PROMOTION"
+   ],
+   "programFormats": [],
+   "seniorities": [
+    "SENIOR",
+    "EXECUTIVE"
+   ],
+   "importance": 2,
+   "whyAttend": "Financial-crime, fraud and cyber executives from banks and insurers; the 2025 edition drew 500+ attendees.",
+   "access": "APPLY",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "2027 registration not open (interest list only). 2026 rules limited attendance to senior-level executives at financial institutions and insurers; 2027 rules may differ. Venue reported as the Westin Charlotte.",
+   "speaking": "LIKELY",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": null,
+   "applyUrl": "https://datos-insights.com/events/",
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
+   "source": "official domain search",
    "adminNote": null
   },
   {
@@ -45014,14 +45397,19 @@
    ],
    "roles": [
     "fundraiser",
-    "development director"
+    "development director",
+    "major gifts officer"
    ],
    "journeys": [
     "GROWING",
     "CAREER_CHANGE"
    ],
    "programFormats": [],
-   "seniorities": [],
+   "seniorities": [
+    "EARLY",
+    "MID",
+    "SENIOR"
+   ],
    "importance": 2,
    "whyAttend": "Fundraisers and nonprofit staff at all levels; open to non-customers, 100+ sessions.",
    "access": "PAID",
@@ -45238,6 +45626,55 @@
    "published": true,
    "checkedAt": "2026-10-23",
    "source": "official domain search",
+   "adminNote": null
+  },
+  {
+   "id": "global-pet-expo",
+   "name": "Global Pet Expo",
+   "organizer": "American Pet Products Association (APPA) and Pet Industry Distributors Association (PIDA)",
+   "url": "https://globalpetexpo.org/",
+   "kind": "TRADE_SHOW",
+   "format": "IN_PERSON",
+   "startDate": "2027-03-17",
+   "endDate": "2027-03-19",
+   "datesConfirmed": true,
+   "typicalMonth": "March",
+   "city": "Orlando",
+   "state": "FL",
+   "country": "US",
+   "industries": [
+    "Consumer Packaged Goods"
+   ],
+   "functions": [],
+   "segments": [],
+   "roles": [
+    "brand manager",
+    "product developer",
+    "pet brand founder"
+   ],
+   "journeys": [
+    "GROWING",
+    "ENTREPRENEUR"
+   ],
+   "programFormats": [],
+   "seniorities": [],
+   "importance": 2,
+   "whyAttend": "The pet industry's largest trade show: brand managers, product developers and founders meet 1,200+ exhibitors and retail and distribution buyers.",
+   "access": "MIXED",
+   "costLow": null,
+   "costHigh": 2500,
+   "costNote": "Industry Visitor badge listed at $2,500 (Thu-Fri show days); qualified buyers can get a free badge but free badges are limited and approval is at show management's discretion. Show is at the Orange County Convention Center per official search result; venue not on the fetched page.",
+   "speaking": "UNKNOWN",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": "Start-Up Pavilion applications are first-come, first-served; no public speaker call found.",
+   "cheaperWays": "Free buyer badge for qualified retail buyers; Wednesday discounted badge tied to APPA membership; Start-Up Pavilion for new brands.",
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
+   "source": "official site",
    "adminNote": null
   },
   {
@@ -47531,7 +47968,6 @@
     "Operations"
    ],
    "segments": [
-    "Governmental and nonprofit accounting",
     "City and county government"
    ],
    "roles": [
@@ -47818,6 +48254,57 @@
    "published": true,
    "checkedAt": "2026-10-23",
    "source": "official domain search",
+   "adminNote": null
+  },
+  {
+   "id": "ieee-aerospace-conference",
+   "name": "IEEE Aerospace Conference",
+   "organizer": "IEEE AESS with AIAA and PHM Society",
+   "url": "https://aeroconf.org/key-dates",
+   "kind": "CONFERENCE",
+   "format": "IN_PERSON",
+   "startDate": "2027-03-06",
+   "endDate": "2027-03-13",
+   "datesConfirmed": true,
+   "typicalMonth": "March",
+   "city": "Big Sky",
+   "state": "MT",
+   "country": "US",
+   "industries": [
+    "Aerospace & Defense"
+   ],
+   "functions": [
+    "Engineering"
+   ],
+   "segments": [],
+   "roles": [
+    "space systems engineer",
+    "mission designer",
+    "launch operations manager"
+   ],
+   "journeys": [
+    "GROWING",
+    "PROMOTION"
+   ],
+   "programFormats": [],
+   "seniorities": [],
+   "importance": 2,
+   "whyAttend": "Week-long technical conference where space systems engineers, mission designers and managers present and meet across NASA, industry and academia.",
+   "access": "PAID",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "Registration opened Sept 30, 2026; fee amounts are on a separate Registration Fees page not read; a student discount FAQ exists.",
+   "speaking": "OPEN_CFP",
+   "speakingUrl": "https://aeroconf.org/key-dates",
+   "speakingDeadline": "2027-01-08",
+   "speakingNote": "Abstract and paper deadlines for 2027 have passed except final paper due Jan 8, 2027; 2028 call will follow.",
+   "cheaperWays": "Student discounts exist per site (amounts not read).",
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
+   "source": "official site",
    "adminNote": null
   },
   {
@@ -52521,6 +53008,56 @@
    "adminNote": null
   },
   {
+   "id": "md-m-east",
+   "name": "MD&M East",
+   "organizer": "Informa Markets",
+   "url": "https://www.mdmeast.com/",
+   "kind": "TRADE_SHOW",
+   "format": "IN_PERSON",
+   "startDate": "2027-05-19",
+   "endDate": "2027-05-20",
+   "datesConfirmed": true,
+   "typicalMonth": "May",
+   "city": "New York",
+   "state": "NY",
+   "country": "US",
+   "industries": [
+    "Medical Devices"
+   ],
+   "functions": [
+    "Engineering"
+   ],
+   "segments": [],
+   "roles": [
+    "biomedical engineer",
+    "device r&d lead"
+   ],
+   "journeys": [
+    "EXPLORING_MOVE",
+    "CAREER_CHANGE"
+   ],
+   "programFormats": [],
+   "seniorities": [],
+   "importance": 2,
+   "whyAttend": "Device engineers and R&D leads meeting suppliers at medtech design and manufacturing's East Coast show (Pfizer, Stryker, J&J attend).",
+   "access": "FREE",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "Expo stated as free; conference pass prices not listed. Venue: Javits Center.",
+   "speaking": "OPEN_CFP",
+   "speakingUrl": "https://www.mdmeast.com/",
+   "speakingDeadline": null,
+   "speakingNote": "Call for Speakers link on site; deadline not stated.",
+   "cheaperWays": "Free expo pass.",
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
+   "source": "official site",
+   "adminNote": null
+  },
+  {
    "id": "md-and-m-midwest",
    "name": "MD&M Midwest",
    "organizer": "Informa Markets",
@@ -54895,7 +55432,6 @@
     "Operations"
    ],
    "segments": [
-    "Governmental and nonprofit accounting",
     "Higher education administration",
     "Treasury and corporate finance"
    ],
@@ -54950,9 +55486,7 @@
    "functions": [
     "Finance"
    ],
-   "segments": [
-    "Governmental and nonprofit accounting"
-   ],
+   "segments": [],
    "roles": [
     "nonprofit finance director",
     "government accountant"
@@ -56077,9 +56611,7 @@
    "functions": [
     "Finance"
    ],
-   "segments": [
-    "Governmental and nonprofit accounting"
-   ],
+   "segments": [],
    "roles": [
     "government accountant"
    ],
@@ -59405,9 +59937,7 @@
    "functions": [
     "Finance"
    ],
-   "segments": [
-    "Governmental and nonprofit accounting"
-   ],
+   "segments": [],
    "roles": [
     "nonprofit finance director"
    ],
@@ -59799,9 +60329,7 @@
    "functions": [
     "Finance"
    ],
-   "segments": [
-    "Governmental and nonprofit accounting"
-   ],
+   "segments": [],
    "roles": [
     "government accountant"
    ],
@@ -59847,7 +60375,9 @@
    "industries": [
     "Education & EdTech"
    ],
-   "functions": [],
+   "functions": [
+    "Executive Leadership"
+   ],
    "segments": [
     "K-12 school leadership"
    ],
@@ -59855,7 +60385,9 @@
     "superintendent",
     "school business official"
    ],
-   "journeys": [],
+   "journeys": [
+    "PROMOTION"
+   ],
    "programFormats": [],
    "seniorities": [
     "SENIOR",
@@ -69836,6 +70368,55 @@
    "adminNote": null
   },
   {
+   "id": "superzoo",
+   "name": "SuperZoo",
+   "organizer": "WPA (World Pet Association)",
+   "url": "https://www.superzoo.org/",
+   "kind": "TRADE_SHOW",
+   "format": "IN_PERSON",
+   "startDate": "2027-08-11",
+   "endDate": "2027-08-13",
+   "datesConfirmed": true,
+   "typicalMonth": "August",
+   "city": "Las Vegas",
+   "state": "NV",
+   "country": "US",
+   "industries": [
+    "Consumer Packaged Goods"
+   ],
+   "functions": [],
+   "segments": [],
+   "roles": [
+    "brand manager",
+    "product developer",
+    "pet brand founder"
+   ],
+   "journeys": [
+    "GROWING",
+    "ENTREPRENEUR"
+   ],
+   "programFormats": [],
+   "seniorities": [],
+   "importance": 2,
+   "whyAttend": "Pet-industry brand owners, buyers, retailers and distributors in one hall, with education sessions on Aug 10-11.",
+   "access": "PAID",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "2027 registration opens early 2027 and prices are not published yet; attendees must meet qualification rules; $35 onsite fee.",
+   "speaking": "OPEN_CFP",
+   "speakingUrl": "https://www.superzoo.org/education/call-for-speakers/",
+   "speakingDeadline": null,
+   "speakingNote": "Call for Speakers page exists; deadline not confirmed.",
+   "cheaperWays": null,
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
+   "source": "official domain search",
+   "adminNote": null
+  },
+  {
    "id": "supplyside-global",
    "name": "SupplySide Global",
    "organizer": "Informa Markets",
@@ -70229,13 +70810,17 @@
    ],
    "roles": [
     "superintendent",
-    "principal"
+    "principal",
+    "school business official"
    ],
-   "journeys": [],
+   "journeys": [
+    "PROMOTION"
+   ],
    "programFormats": [],
    "seniorities": [
     "SENIOR",
-    "EXECUTIVE"
+    "EXECUTIVE",
+    "MID"
    ],
    "importance": 2,
    "whyAttend": "Largest state superintendent meeting in the country; Principals' Institute runs alongside.",
@@ -72486,6 +73071,60 @@
    "adminNote": null
   },
   {
+   "id": "ulc-annual-leadership-forum",
+   "name": "ULC Annual Leadership Forum",
+   "organizer": "Urban Libraries Council",
+   "url": "https://www.urbanlibraries.org/ulcevents",
+   "kind": "CONFERENCE",
+   "format": "IN_PERSON",
+   "startDate": "2027-10-06",
+   "endDate": "2027-10-08",
+   "datesConfirmed": true,
+   "typicalMonth": "October",
+   "city": "Miami",
+   "state": "FL",
+   "country": "US",
+   "industries": [
+    "Media & Entertainment"
+   ],
+   "functions": [
+    "Executive Leadership"
+   ],
+   "segments": [
+    "Libraries and information science"
+   ],
+   "roles": [
+    "library director",
+    "librarian"
+   ],
+   "journeys": [
+    "PROMOTION"
+   ],
+   "programFormats": [],
+   "seniorities": [
+    "SENIOR",
+    "EXECUTIVE"
+   ],
+   "importance": 2,
+   "whyAttend": "Directors and senior leaders of large North American public libraries meet to trade strategy.",
+   "access": "MIXED",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "Price and eligibility not published on the events page; registration through the ULC Member Hub.",
+   "speaking": "BY_INVITE",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": "Forum programming is set by ULC; no public call found.",
+   "cheaperWays": null,
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
+   "source": "official site",
+   "adminNote": null
+  },
+  {
    "id": "uli-spring-meeting",
    "name": "ULI Spring Meeting",
    "organizer": "Urban Land Institute",
@@ -74192,6 +74831,58 @@
    "adminNote": null
   },
   {
+   "id": "werc-experience-promat",
+   "name": "WERC Experience at ProMat 2027",
+   "organizer": "WERC (Warehousing Education and Research Council)",
+   "url": "https://werc.org/page/werc-experience",
+   "kind": "CONFERENCE",
+   "format": "IN_PERSON",
+   "startDate": "2027-04-19",
+   "endDate": "2027-04-21",
+   "datesConfirmed": true,
+   "typicalMonth": "April",
+   "city": "Chicago",
+   "state": "IL",
+   "country": "US",
+   "industries": [
+    "Transportation & Logistics",
+    "Manufacturing & Industrial"
+   ],
+   "functions": [
+    "Operations"
+   ],
+   "segments": [],
+   "roles": [
+    "warehouse operations manager",
+    "fulfillment director",
+    "distribution center manager"
+   ],
+   "journeys": [
+    "GROWING",
+    "PROMOTION"
+   ],
+   "programFormats": [],
+   "seniorities": [],
+   "importance": 2,
+   "whyAttend": "Warehouse and distribution operations leaders gather with WERC members during ProMat for education and peer benchmarking.",
+   "access": "FREE",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "Registration listed as no cost; details to be posted January 2027.",
+   "speaking": "LIKELY",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": null,
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
+   "source": "official domain search",
+   "adminNote": null
+  },
+  {
    "id": "wff-leadership-conference",
    "name": "WFF Leadership Conference",
    "organizer": "Women's Foodservice Forum",
@@ -75138,6 +75829,56 @@
    "published": true,
    "checkedAt": "2026-10-23",
    "source": "official site + press",
+   "adminNote": null
+  },
+  {
+   "id": "world-of-coffee-new-orleans",
+   "name": "World of Coffee New Orleans",
+   "organizer": "Specialty Coffee Association",
+   "url": "https://usa.worldofcoffee.org/",
+   "kind": "TRADE_SHOW",
+   "format": "IN_PERSON",
+   "startDate": "2027-04-09",
+   "endDate": "2027-04-11",
+   "datesConfirmed": true,
+   "typicalMonth": "April",
+   "city": "New Orleans",
+   "state": "LA",
+   "country": "US",
+   "industries": [
+    "Consumer Packaged Goods",
+    "Hospitality, Travel & Food Service"
+   ],
+   "functions": [],
+   "segments": [],
+   "roles": [
+    "beverage founder",
+    "brand manager",
+    "coffee roaster"
+   ],
+   "journeys": [
+    "GROWING",
+    "ENTREPRENEUR"
+   ],
+   "programFormats": [],
+   "seniorities": [],
+   "importance": 2,
+   "whyAttend": "North America's specialty coffee gathering: roasters, coffee brand founders, buyers and green-coffee professionals plus the World Coffee Roasting Championship.",
+   "access": "PAID",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "Attendee registration opens January 2027; 2027 badge prices not published (1-day and 3-day badges; workshops cost extra).",
+   "speaking": "UNKNOWN",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": null,
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
+   "source": "official site",
    "adminNote": null
   },
   {
@@ -76639,6 +77380,59 @@
    "adminNote": null
   },
   {
+   "id": "acsa-superintendents-symposium",
+   "name": "ACSA Superintendents' Symposium",
+   "organizer": "Association of California School Administrators",
+   "url": "https://www.acsa.org/conferences",
+   "kind": "SUMMIT",
+   "format": "IN_PERSON",
+   "startDate": "2027-01-27",
+   "endDate": "2027-01-29",
+   "datesConfirmed": true,
+   "typicalMonth": "January",
+   "city": "Monterey",
+   "state": "CA",
+   "country": "US",
+   "industries": [
+    "Education & EdTech"
+   ],
+   "functions": [
+    "Executive Leadership"
+   ],
+   "segments": [
+    "K-12 school leadership"
+   ],
+   "roles": [
+    "superintendent"
+   ],
+   "journeys": [
+    "PROMOTION"
+   ],
+   "programFormats": [],
+   "seniorities": [
+    "SENIOR",
+    "EXECUTIVE"
+   ],
+   "importance": 3,
+   "whyAttend": "New and experienced California superintendents compare notes over 2.5 days.",
+   "access": "PAID",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "Price not listed on the conferences page.",
+   "speaking": "LIKELY",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": null,
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
+   "source": "official site",
+   "adminNote": null
+  },
+  {
    "id": "act-international-conference",
    "name": "ACT International Conference",
    "organizer": "Association for Commuter Transportation",
@@ -77163,9 +77957,7 @@
    "functions": [
     "Finance"
    ],
-   "segments": [
-    "Governmental and nonprofit accounting"
-   ],
+   "segments": [],
    "roles": [
     "government accountant"
    ],
@@ -77820,8 +78612,7 @@
     "Finance"
    ],
    "segments": [
-    "Public accounting",
-    "Governmental and nonprofit accounting"
+    "Public accounting"
    ],
    "roles": [
     "audit senior",
@@ -77873,8 +78664,7 @@
     "Finance"
    ],
    "segments": [
-    "Public accounting",
-    "Governmental and nonprofit accounting"
+    "Public accounting"
    ],
    "roles": [
     "cpa",
@@ -78451,6 +79241,57 @@
    "published": true,
    "checkedAt": "2026-10-23",
    "source": "official domain search",
+   "adminNote": null
+  },
+  {
+   "id": "aml-fincrime-tech-forum-usa",
+   "name": "AML & FinCrime Tech Forum USA",
+   "organizer": "FinTech Global",
+   "url": "https://fintech.global/aml-tech-forum-usa/",
+   "kind": "CONFERENCE",
+   "format": "IN_PERSON",
+   "startDate": "2027-03-02",
+   "endDate": "2027-03-02",
+   "datesConfirmed": true,
+   "typicalMonth": "March",
+   "city": "New York",
+   "state": "NY",
+   "country": "US",
+   "industries": [
+    "Financial Services & Banking"
+   ],
+   "functions": [
+    "Legal",
+    "Operations"
+   ],
+   "segments": [],
+   "roles": [
+    "compliance officer",
+    "aml analyst"
+   ],
+   "journeys": [
+    "EXPLORING_MOVE",
+    "PROMOTION"
+   ],
+   "programFormats": [],
+   "seniorities": [],
+   "importance": 3,
+   "whyAttend": "Compliance, AML, KYC, sanctions and fraud professionals, including senior leaders, from banks and fintechs.",
+   "access": "PAID",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "Ticket prices not published on the page; a super early-bird rate is mentioned. Venue: Ease 605, 3rd Avenue, New York.",
+   "speaking": "LIKELY",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": "No call for speakers on the page; speaker list to be announced.",
+   "cheaperWays": null,
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
+   "source": "official site",
    "adminNote": null
   },
   {
@@ -79078,9 +79919,7 @@
    "functions": [
     "Finance"
    ],
-   "segments": [
-    "Governmental and nonprofit accounting"
-   ],
+   "segments": [],
    "roles": [
     "government accountant"
    ],
@@ -79201,6 +80040,56 @@
    "published": true,
    "checkedAt": "2026-10-23",
    "source": "official domain search",
+   "adminNote": null
+  },
+  {
+   "id": "aphl-id-lab-con",
+   "name": "APHL ID Lab Con",
+   "organizer": "Association of Public Health Laboratories",
+   "url": "https://aphl.org/events-communities/event-calendar/event-detail/aphl-2027-id-lab-con",
+   "kind": "CONFERENCE",
+   "format": "IN_PERSON",
+   "startDate": "2027-03-15",
+   "endDate": "2027-03-18",
+   "datesConfirmed": true,
+   "typicalMonth": "March",
+   "city": "Atlanta",
+   "state": "GA",
+   "country": "US",
+   "industries": [
+    "Healthcare & Hospital Systems"
+   ],
+   "functions": [
+    "Operations"
+   ],
+   "segments": [],
+   "roles": [
+    "epidemiologist",
+    "public health director"
+   ],
+   "journeys": [
+    "EXPLORING_MOVE",
+    "STUDENT_NEW_GRAD"
+   ],
+   "programFormats": [],
+   "seniorities": [],
+   "importance": 3,
+   "whyAttend": "Public health laboratorians, epidemiologists and diagnostics makers working on infectious disease.",
+   "access": "PAID",
+   "costLow": 750,
+   "costHigh": 800,
+   "costNote": "Full conference $750 early (to Feb 19, 2027), $800 after; one day $400; student $200. Venue: Hyatt Regency Atlanta.",
+   "speaking": "OPEN_CFP",
+   "speakingUrl": "https://aphl.org/events-communities/event-calendar/event-detail/aphl-2027-id-lab-con",
+   "speakingDeadline": "2026-10-09",
+   "speakingNote": "Abstract deadline Oct 9, 2026 has passed; presenters cover own travel.",
+   "cheaperWays": "Student rate $200.",
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
+   "source": "official site",
    "adminNote": null
   },
   {
@@ -79656,6 +80545,60 @@
    "adminNote": null
   },
   {
+   "id": "arl-association-meeting",
+   "name": "ARL Association Meeting (joint with CARL)",
+   "organizer": "Association of Research Libraries",
+   "url": "https://www.arl.org/event/association-meeting-spring-2027/",
+   "kind": "CONFERENCE",
+   "format": "IN_PERSON",
+   "startDate": "2027-05-03",
+   "endDate": "2027-05-05",
+   "datesConfirmed": true,
+   "typicalMonth": "May",
+   "city": "Calgary",
+   "state": "AB",
+   "country": "CA",
+   "industries": [
+    "Media & Entertainment",
+    "Education & EdTech"
+   ],
+   "functions": [
+    "Executive Leadership"
+   ],
+   "segments": [
+    "Libraries and information science"
+   ],
+   "roles": [
+    "library director",
+    "dean of libraries"
+   ],
+   "journeys": [
+    "PROMOTION"
+   ],
+   "programFormats": [],
+   "seniorities": [
+    "EXECUTIVE"
+   ],
+   "importance": 3,
+   "whyAttend": "Deans and directors of North America's research libraries meet in person twice a year.",
+   "access": "INVITE",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "Invitation only for ARL member representatives; Fairmont Palliser Calgary.",
+   "speaking": "BY_INVITE",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": null,
+   "applyUrl": "https://www.arl.org/future-membership-meetings/",
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
+   "source": "official domain search",
+   "adminNote": null
+  },
+  {
    "id": "arsa-annual-conference",
    "name": "ARSA Annual Conference",
    "organizer": "Aeronautical Repair Station Association",
@@ -79874,7 +80817,6 @@
     "Finance"
    ],
    "segments": [
-    "Governmental and nonprofit accounting",
     "K-12 school leadership"
    ],
    "roles": [
@@ -80057,6 +80999,59 @@
    "published": true,
    "checkedAt": "2026-10-23",
    "source": "official domain search",
+   "adminNote": null
+  },
+  {
+   "id": "aspph-annual-meeting",
+   "name": "ASPPH Annual Meeting",
+   "organizer": "Association of Schools and Programs of Public Health",
+   "url": "https://aspph.org/events/annual-meeting/",
+   "kind": "CONFERENCE",
+   "format": "IN_PERSON",
+   "startDate": "2027-03-17",
+   "endDate": "2027-03-19",
+   "datesConfirmed": true,
+   "typicalMonth": "March",
+   "city": "Baltimore",
+   "state": "MD",
+   "country": "US",
+   "industries": [
+    "Healthcare & Hospital Systems"
+   ],
+   "functions": [
+    "Executive Leadership"
+   ],
+   "segments": [],
+   "roles": [
+    "public health director",
+    "epidemiologist"
+   ],
+   "journeys": [
+    "NEXT_ACT",
+    "PROMOTION"
+   ],
+   "programFormats": [],
+   "seniorities": [
+    "SENIOR",
+    "EXECUTIVE"
+   ],
+   "importance": 3,
+   "whyAttend": "Public health school and program leaders, researchers and administrators.",
+   "access": "PAID",
+   "costLow": 200,
+   "costHigh": 700,
+   "costNote": "Member $500/$550/$600 (early/regular/late); non-member $600/$650/$700; student/retiree $200. Venue: Baltimore Marriott Waterfront.",
+   "speaking": "LIKELY",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": "Student/retiree rate $200.",
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
+   "source": "official site",
    "adminNote": null
   },
   {
@@ -80405,6 +81400,62 @@
    "verified": true,
    "published": true,
    "checkedAt": "2026-10-23",
+   "source": "official domain search",
+   "adminNote": null
+  },
+  {
+   "id": "awi-training-institute",
+   "name": "AWI Training Institute for Workplace Investigators (Denver)",
+   "organizer": "Association of Workplace Investigators",
+   "url": "https://www.awi.org/page/training-institute",
+   "kind": "WORKSHOP",
+   "format": "IN_PERSON",
+   "startDate": "2027-05-03",
+   "endDate": "2027-05-07",
+   "datesConfirmed": true,
+   "typicalMonth": "May",
+   "city": "Denver",
+   "state": "CO",
+   "country": "US",
+   "industries": [
+    "Staffing & Human Capital",
+    "Legal Services"
+   ],
+   "functions": [
+    "Human Resources",
+    "Legal"
+   ],
+   "segments": [
+    "Employment law and labor relations"
+   ],
+   "roles": [
+    "employee relations lead",
+    "workplace investigator"
+   ],
+   "journeys": [
+    "CAREER_CHANGE"
+   ],
+   "programFormats": [],
+   "seniorities": [
+    "MID",
+    "SENIOR"
+   ],
+   "importance": 3,
+   "whyAttend": "Employee relations investigators and employment lawyers train together for five days.",
+   "access": "PAID",
+   "costLow": 3800,
+   "costHigh": 4100,
+   "costNote": "Tuition: member $3,800, non-member $4,100; later pages mention San Francisco, Portland and virtual editions.",
+   "speaking": "NONE",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": null,
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
    "source": "official domain search",
    "adminNote": null
   },
@@ -81198,7 +82249,6 @@
     "Finance"
    ],
    "segments": [
-    "Governmental and nonprofit accounting",
     "University advancement and fundraising"
    ],
    "roles": [
@@ -81570,6 +82620,54 @@
    "adminNote": null
   },
   {
+   "id": "cla-privacy-ai-summit",
+   "name": "California Lawyers Association Annual Privacy + AI Summit",
+   "organizer": "California Lawyers Association",
+   "url": "https://calawyers.org/event/2027-annual-privacy-ai-summit/",
+   "kind": "SUMMIT",
+   "format": "IN_PERSON",
+   "startDate": "2027-02-18",
+   "endDate": "2027-02-19",
+   "datesConfirmed": true,
+   "typicalMonth": "February",
+   "city": "Los Angeles",
+   "state": "CA",
+   "country": "US",
+   "industries": [
+    "Legal Services"
+   ],
+   "functions": [
+    "Legal"
+   ],
+   "segments": [],
+   "roles": [
+    "privacy counsel"
+   ],
+   "journeys": [
+    "EXPLORING_MOVE"
+   ],
+   "programFormats": [],
+   "seniorities": [],
+   "importance": 3,
+   "whyAttend": "Privacy and AI counsel from firms, in-house teams and government.",
+   "access": "PAID",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "Prices not shown on the page; registration form shows $0.00 placeholder. Venue: UCLA Luskin Conference Center.",
+   "speaking": "LIKELY",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": "No formal call; speakers being finalized.",
+   "cheaperWays": null,
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
+   "source": "official site",
+   "adminNote": null
+  },
+  {
    "id": "cmta-annual-conference",
    "name": "California Municipal Treasurers Association Annual Conference",
    "organizer": "California Municipal Treasurers Association",
@@ -81868,6 +82966,59 @@
    "verified": true,
    "published": true,
    "checkedAt": "2026-10-23",
+   "source": "official domain search",
+   "adminNote": null
+  },
+  {
+   "id": "case-major-gift-strategies",
+   "name": "CASE Major Gift Strategies",
+   "organizer": "CASE",
+   "url": "https://www.case.org/conferences-training/case-major-gift-strategies-spring-session-2027",
+   "kind": "WORKSHOP",
+   "format": "IN_PERSON",
+   "startDate": null,
+   "endDate": null,
+   "datesConfirmed": false,
+   "typicalMonth": "April",
+   "city": null,
+   "state": null,
+   "country": "US",
+   "industries": [
+    "Education & EdTech",
+    "Non-profit & Social Impact"
+   ],
+   "functions": [],
+   "segments": [
+    "Fundraising and development"
+   ],
+   "roles": [
+    "major gifts officer",
+    "development director"
+   ],
+   "journeys": [
+    "PROMOTION"
+   ],
+   "programFormats": [],
+   "seniorities": [
+    "MID",
+    "SENIOR"
+   ],
+   "importance": 3,
+   "whyAttend": "Education fundraisers learn major-gift practice; spring session pricing is listed for 2027.",
+   "access": "PAID",
+   "costLow": 1335,
+   "costHigh": 1870,
+   "costNote": "Early-bird member $1,335, non-member $1,870 (ends Mar 3, 2027) per search snippet; page returned 403, so not opened.",
+   "speaking": "LIKELY",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": null,
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": false,
+   "published": false,
+   "checkedAt": null,
    "source": "official domain search",
    "adminNote": null
   },
@@ -82610,6 +83761,61 @@
    "adminNote": null
   },
   {
+   "id": "cni-membership-meeting",
+   "name": "CNI Spring Membership Meeting",
+   "organizer": "Coalition for Networked Information",
+   "url": "https://www.cni.org/events/membership-meetings/future-meetings",
+   "kind": "CONFERENCE",
+   "format": "IN_PERSON",
+   "startDate": "2027-04-05",
+   "endDate": "2027-04-06",
+   "datesConfirmed": true,
+   "typicalMonth": "April",
+   "city": "Seattle",
+   "state": "WA",
+   "country": "US",
+   "industries": [
+    "Media & Entertainment",
+    "Education & EdTech"
+   ],
+   "functions": [],
+   "segments": [
+    "Libraries and information science"
+   ],
+   "roles": [
+    "librarian",
+    "archivist",
+    "digital librarian"
+   ],
+   "journeys": [
+    "EXPLORING_MOVE"
+   ],
+   "programFormats": [],
+   "seniorities": [
+    "MID",
+    "SENIOR",
+    "EXECUTIVE"
+   ],
+   "importance": 3,
+   "whyAttend": "Library, archive and IT leaders at research institutions discuss digital collections, data and scholarly infrastructure.",
+   "access": "INVITE",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "Attendance is included in member dues; each member institution may send up to two representatives (CNI membership FAQ).",
+   "speaking": "BY_INVITE",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": "Project briefings are by CNI program; no public call checked.",
+   "cheaperWays": null,
+   "applyUrl": "https://www.cni.org/about-cni/membership/join-cni-form",
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
+   "source": "official domain search",
+   "adminNote": null
+  },
+  {
    "id": "collective-impact-action-summit",
    "name": "Collective Impact Action Summit",
    "organizer": "Collective Impact Forum",
@@ -82707,6 +83913,59 @@
    "verified": true,
    "published": true,
    "checkedAt": "2026-10-23",
+   "source": "official site",
+   "adminNote": null
+  },
+  {
+   "id": "colorado-charter-schools-annual-conference",
+   "name": "Colorado Charter Schools Annual Conference",
+   "organizer": "Colorado League of Charter Schools",
+   "url": "https://coloradoleague.org/events/annual-conference-2027/attend.html",
+   "kind": "CONFERENCE",
+   "format": "IN_PERSON",
+   "startDate": "2027-03-03",
+   "endDate": "2027-03-05",
+   "datesConfirmed": true,
+   "typicalMonth": "March",
+   "city": "Aurora",
+   "state": "CO",
+   "country": "US",
+   "industries": [
+    "Education & EdTech"
+   ],
+   "functions": [],
+   "segments": [
+    "Charter, private and independent schools"
+   ],
+   "roles": [
+    "charter school leader",
+    "head of school"
+   ],
+   "journeys": [
+    "PROMOTION"
+   ],
+   "programFormats": [],
+   "seniorities": [
+    "MID",
+    "SENIOR",
+    "EXECUTIVE"
+   ],
+   "importance": 3,
+   "whyAttend": "Colorado's charter leaders, board members and operators; the venue is the Gaylord Rockies.",
+   "access": "PAID",
+   "costLow": 495,
+   "costHigh": 595,
+   "costNote": "Members $495, non-members $595 (pricing stated as available through December). Another page lists March 4-5.",
+   "speaking": "LIKELY",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": "Workshop proposal deadline has passed.",
+   "cheaperWays": "Up to two complimentary registrations for Great Schools Colorado subgrantees, Pipeline participants and Colorado authorizers.",
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
    "source": "official site",
    "adminNote": null
   },
@@ -82859,6 +84118,61 @@
    "verified": true,
    "published": true,
    "checkedAt": "2026-10-23",
+   "source": "official domain search",
+   "adminNote": null
+  },
+  {
+   "id": "compliance-week-leading-edge-ai-governance",
+   "name": "Compliance Week The Leading Edge: AI at Speed, Governance That Keeps Up",
+   "organizer": "Compliance Week",
+   "url": "https://www.complianceweek.com/events/",
+   "kind": "CONFERENCE",
+   "format": "IN_PERSON",
+   "startDate": "2027-03-10",
+   "endDate": "2027-03-10",
+   "datesConfirmed": true,
+   "typicalMonth": "March",
+   "city": "New York",
+   "state": "NY",
+   "country": "US",
+   "industries": [
+    "Accounting & Audit",
+    "Legal Services",
+    "Financial Services & Banking"
+   ],
+   "functions": [
+    "Legal",
+    "Finance"
+   ],
+   "segments": [],
+   "roles": [
+    "chief audit executive",
+    "internal auditor"
+   ],
+   "journeys": [
+    "PROMOTION"
+   ],
+   "programFormats": [],
+   "seniorities": [
+    "SENIOR",
+    "EXECUTIVE"
+   ],
+   "importance": 3,
+   "whyAttend": "Compliance, risk, legal and audit leaders working on AI governance programs.",
+   "access": "PAID",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "Price not published in search result; members get discounted rates. Venue: Yale Club of New York City.",
+   "speaking": "LIKELY",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": "Compliance Week members receive discounted registration.",
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
    "source": "official domain search",
    "adminNote": null
   },
@@ -83409,6 +84723,54 @@
    "adminNote": null
   },
   {
+   "id": "create-future-of-foodservice",
+   "name": "CREATE: The Future of Foodservice",
+   "organizer": "Nation's Restaurant News",
+   "url": "https://www.nrn.com/create-future-foodservice/inside-look-create-future-foodservice",
+   "kind": "CONFERENCE",
+   "format": "IN_PERSON",
+   "startDate": "2027-08-02",
+   "endDate": "2027-08-04",
+   "datesConfirmed": true,
+   "typicalMonth": "August",
+   "city": "Carlsbad",
+   "state": "CA",
+   "country": "US",
+   "industries": [
+    "Hospitality, Travel & Food Service"
+   ],
+   "functions": [],
+   "segments": [],
+   "roles": [
+    "restaurant founder",
+    "restaurant executive"
+   ],
+   "journeys": [
+    "ENTREPRENEUR",
+    "GROWING"
+   ],
+   "programFormats": [],
+   "seniorities": [],
+   "importance": 3,
+   "whyAttend": "Emerging restaurant brand founders, executives and investors, with an Investment Summit and one-on-one investor meetings.",
+   "access": "PAID",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "Pricing not confirmed. Dates and Omni La Costa venue from a domain-restricted search of create/NRN pages; the CREATE home page did not resolve when fetched.",
+   "speaking": "LIKELY",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": null,
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": false,
+   "published": false,
+   "checkedAt": null,
+   "source": "official domain search",
+   "adminNote": null
+  },
+  {
    "id": "csg-national-conference",
    "name": "CSG National Conference",
    "organizer": "Council of State Governments",
@@ -83558,6 +84920,59 @@
    "verified": true,
    "published": true,
    "checkedAt": "2026-10-23",
+   "source": "official site",
+   "adminNote": null
+  },
+  {
+   "id": "cto-craft-con-new-york",
+   "name": "CTO Craft Con New York",
+   "organizer": "CTO Craft",
+   "url": "https://ctocraft.com/event/cto-craft-con-new-york/",
+   "kind": "CONFERENCE",
+   "format": "IN_PERSON",
+   "startDate": "2027-10-19",
+   "endDate": "2027-10-20",
+   "datesConfirmed": true,
+   "typicalMonth": "October",
+   "city": "New York",
+   "state": "NY",
+   "country": "US",
+   "industries": [
+    "Technology & Software"
+   ],
+   "functions": [
+    "Engineering",
+    "Executive Leadership"
+   ],
+   "segments": [],
+   "roles": [
+    "cto",
+    "vp engineering"
+   ],
+   "journeys": [
+    "PROMOTION"
+   ],
+   "programFormats": [],
+   "seniorities": [
+    "SENIOR",
+    "EXECUTIVE"
+   ],
+   "importance": 3,
+   "whyAttend": "Technology leaders and CTOs trading practical lessons with peers.",
+   "access": "PAID",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "Venue and price not yet published; register interest for first access to tickets.",
+   "speaking": "LIKELY",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": null,
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
    "source": "official site",
    "adminNote": null
   },
@@ -84170,6 +85585,56 @@
    "adminNote": null
   },
   {
+   "id": "data-center-power-exchange",
+   "name": "Data Center POWER eXchange (DPX)",
+   "organizer": "POWER magazine (Access Intelligence)",
+   "url": "https://www.powermag.com/event/data-center-power-exchange-2026/become-a-sponsor/",
+   "kind": "CONFERENCE",
+   "format": "IN_PERSON",
+   "startDate": "2027-09-07",
+   "endDate": "2027-09-10",
+   "datesConfirmed": true,
+   "typicalMonth": "September",
+   "city": "Washington",
+   "state": "DC",
+   "country": "US",
+   "industries": [
+    "Energy & Utilities"
+   ],
+   "functions": [],
+   "segments": [],
+   "roles": [
+    "data center developer",
+    "critical power engineer"
+   ],
+   "journeys": [
+    "GROWING"
+   ],
+   "programFormats": [],
+   "seniorities": [
+    "SENIOR",
+    "EXECUTIVE"
+   ],
+   "importance": 3,
+   "whyAttend": "Single-track program for data center owners, utilities, developers and engineering firms on powering AI-era data centers; 72% VP level or higher per the site.",
+   "access": "PAID",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "Pricing not shown on page read. Page header still says 2026 but lists Sept 7-10, 2027 at the Omni Shoreham.",
+   "speaking": "LIKELY",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": "Curated single-track program; speaker process not stated.",
+   "cheaperWays": null,
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
+   "source": "official site",
+   "adminNote": null
+  },
+  {
    "id": "data-summit-dbta",
    "name": "Data Summit",
    "organizer": "Database Trends and Applications (Information Today)",
@@ -84772,6 +86237,59 @@
    "adminNote": null
   },
   {
+   "id": "dx-annual",
+   "name": "DX Annual San Francisco",
+   "organizer": "DX",
+   "url": "https://getdx.com/dxannual/san-francisco/",
+   "kind": "SUMMIT",
+   "format": "IN_PERSON",
+   "startDate": "2027-05-06",
+   "endDate": "2027-05-06",
+   "datesConfirmed": true,
+   "typicalMonth": "May",
+   "city": "San Francisco",
+   "state": "CA",
+   "country": "US",
+   "industries": [
+    "Technology & Software"
+   ],
+   "functions": [
+    "Engineering"
+   ],
+   "segments": [],
+   "roles": [
+    "cto",
+    "vp engineering",
+    "engineering manager"
+   ],
+   "journeys": [
+    "PROMOTION"
+   ],
+   "programFormats": [],
+   "seniorities": [
+    "SENIOR",
+    "EXECUTIVE"
+   ],
+   "importance": 3,
+   "whyAttend": "Senior engineering leaders (CTOs and VPs of Engineering are about a quarter) running developer productivity and AI enablement; ~500 attended in 2026.",
+   "access": "INVITE",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "Invite-only, curated attendance; price not listed. Use the Notify me form on the page. London edition Sept 23, 2027.",
+   "speaking": "OPEN_CFP",
+   "speakingUrl": "https://appv2.sessionboard.com/submit/dx-annual-2027/81a1177d-ddf5-4937-9f46-07cbd4dc653f",
+   "speakingDeadline": "2026-12-20",
+   "speakingNote": "Practitioner-led sessions.",
+   "cheaperWays": null,
+   "applyUrl": "https://getdx.com/dxannual/san-francisco/",
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
+   "source": "official site",
+   "adminNote": null
+  },
+  {
    "id": "eab-advancement-roundtable",
    "name": "EAB Advancement Roundtable",
    "organizer": "EAB",
@@ -85215,6 +86733,57 @@
    "published": true,
    "checkedAt": "2026-10-23",
    "source": "official site",
+   "adminNote": null
+  },
+  {
+   "id": "ema-annual-conference",
+   "name": "EMA Annual Conference (E3n)",
+   "organizer": "Enrollment Management Association",
+   "url": "https://www.enrollment.org/",
+   "kind": "CONFERENCE",
+   "format": "IN_PERSON",
+   "startDate": null,
+   "endDate": null,
+   "datesConfirmed": false,
+   "typicalMonth": "September",
+   "city": null,
+   "state": null,
+   "country": "US",
+   "industries": [
+    "Education & EdTech"
+   ],
+   "functions": [],
+   "segments": [
+    "Charter, private and independent schools"
+   ],
+   "roles": [
+    "independent school admissions director"
+   ],
+   "journeys": [
+    "PROMOTION"
+   ],
+   "programFormats": [],
+   "seniorities": [
+    "MID",
+    "SENIOR"
+   ],
+   "importance": 3,
+   "whyAttend": "Admission and enrollment leaders at independent schools; the 2026 edition drew 1,300+ colleagues.",
+   "access": "PAID",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "2027 dates, city and price not found on the official site; EMA/ERB merged into E3n.",
+   "speaking": "LIKELY",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": null,
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": false,
+   "published": false,
+   "checkedAt": null,
+   "source": "official domain search",
    "adminNote": null
   },
   {
@@ -86371,9 +87940,7 @@
    "functions": [
     "Finance"
    ],
-   "segments": [
-    "Governmental and nonprofit accounting"
-   ],
+   "segments": [],
    "roles": [
     "government accountant"
    ],
@@ -86444,6 +88011,57 @@
    "verified": true,
    "published": true,
    "checkedAt": "2026-11-02",
+   "source": "official domain search",
+   "adminNote": null
+  },
+  {
+   "id": "fba-regional-fiber-connect",
+   "name": "Fiber Broadband Association Regional Fiber Connect Workshops",
+   "organizer": "Fiber Broadband Association",
+   "url": "https://fiberbroadband.org/regional-fiber-connect-workshop-series/",
+   "kind": "WORKSHOP",
+   "format": "IN_PERSON",
+   "startDate": null,
+   "endDate": null,
+   "datesConfirmed": false,
+   "typicalMonth": null,
+   "city": null,
+   "state": null,
+   "country": "US",
+   "industries": [
+    "Telecommunications"
+   ],
+   "functions": [
+    "Engineering",
+    "Operations"
+   ],
+   "segments": [],
+   "roles": [
+    "fiber network engineer",
+    "broadband executive"
+   ],
+   "journeys": [
+    "EXPLORING_MOVE",
+    "CAREER_CHANGE"
+   ],
+   "programFormats": [],
+   "seniorities": [],
+   "importance": 3,
+   "whyAttend": "Fiber network engineers, builders and broadband executives, with a Policy Lab and workforce session at each stop.",
+   "access": "PAID",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "2027 stops per FBA release: Washington DC Feb 1-2, Portland ME Apr 19-20, Madison WI Jul 12-13, Ft. Collins CO Aug 23-24, Eugene OR Sep 20-21, New Orleans Oct 25-26, Austin TX Nov 17-18 (plus Toronto Mar 22-23). The series page shows some single-day dates that differ, so dates are not confirmed; pri",
+   "speaking": "LIKELY",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": null,
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": false,
+   "checkedAt": "2026-12-07",
    "source": "official domain search",
    "adminNote": null
   },
@@ -87046,6 +88664,55 @@
    "adminNote": null
   },
   {
+   "id": "fordham-ai-risk-forecast-conference",
+   "name": "Fordham Law AI Risk Forecast Conference",
+   "organizer": "Fordham University School of Law",
+   "url": "https://www.fordham.edu/school-of-law/executive-education/certificate-programs/ai-risk-forecast-conference/",
+   "kind": "CONFERENCE",
+   "format": "IN_PERSON",
+   "startDate": "2027-03-19",
+   "endDate": "2027-03-19",
+   "datesConfirmed": true,
+   "typicalMonth": "March",
+   "city": "New York",
+   "state": "NY",
+   "country": "US",
+   "industries": [
+    "Legal Services"
+   ],
+   "functions": [
+    "Legal"
+   ],
+   "segments": [],
+   "roles": [
+    "privacy counsel",
+    "ethics and compliance officer"
+   ],
+   "journeys": [
+    "PROMOTION"
+   ],
+   "programFormats": [],
+   "seniorities": [],
+   "importance": 3,
+   "whyAttend": "In-house legal and compliance professionals tracking AI and emerging-technology risk.",
+   "access": "PAID",
+   "costLow": 799,
+   "costHigh": 799,
+   "costNote": "Standard $799; early bird $699 ended Oct 31, 2026. Venue: Skadden Conference Center, Fordham Law, Lincoln Center.",
+   "speaking": "LIKELY",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": null,
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
+   "source": "official domain search",
+   "adminNote": null
+  },
+  {
    "id": "penn-state-forest-landowners-conference",
    "name": "Forest Landowners Conference",
    "organizer": "Penn State James C. Finley Center for Private Forests",
@@ -87239,6 +88906,53 @@
    "adminNote": null
   },
   {
+   "id": "franchise-expo-charlotte",
+   "name": "Franchise Expo Charlotte",
+   "organizer": "MFV Expositions",
+   "url": "https://www.franchiseexpo.com/charlotte",
+   "kind": "TRADE_SHOW",
+   "format": "IN_PERSON",
+   "startDate": null,
+   "endDate": null,
+   "datesConfirmed": false,
+   "typicalMonth": "April",
+   "city": "Concord",
+   "state": "NC",
+   "country": "US",
+   "industries": [],
+   "functions": [],
+   "segments": [
+    "Franchise ownership"
+   ],
+   "roles": [
+    "franchise buyer",
+    "franchisee"
+   ],
+   "journeys": [
+    "ENTREPRENEUR"
+   ],
+   "programFormats": [],
+   "seniorities": [],
+   "importance": 3,
+   "whyAttend": "Franchise buyers meet brands; last confirmed edition April 4-5, 2025.",
+   "access": "PAID",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "No 2027 dates found; organizer page listed TBD.",
+   "speaking": "UNKNOWN",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": null,
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": false,
+   "published": false,
+   "checkedAt": null,
+   "source": "official domain search",
+   "adminNote": null
+  },
+  {
    "id": "franchise-expo-cincinnati",
    "name": "Franchise Expo Cincinnati",
    "organizer": "MFV Expositions",
@@ -87283,6 +88997,56 @@
    "verified": true,
    "published": true,
    "checkedAt": "2026-10-23",
+   "source": "official site",
+   "adminNote": null
+  },
+  {
+   "id": "franchise-expo-dallas",
+   "name": "Franchise Expo Dallas",
+   "organizer": "MFV Expositions",
+   "url": "https://www.franchiseexpo.com/",
+   "kind": "TRADE_SHOW",
+   "format": "IN_PERSON",
+   "startDate": "2027-11-05",
+   "endDate": "2027-11-06",
+   "datesConfirmed": true,
+   "typicalMonth": "November",
+   "city": "Irving",
+   "state": "TX",
+   "country": "US",
+   "industries": [],
+   "functions": [],
+   "segments": [
+    "Franchise ownership"
+   ],
+   "roles": [
+    "franchise buyer",
+    "franchisee",
+    "franchise consultant"
+   ],
+   "journeys": [
+    "ENTREPRENEUR",
+    "LAID_OFF",
+    "CAREER_CHANGE"
+   ],
+   "programFormats": [],
+   "seniorities": [],
+   "importance": 3,
+   "whyAttend": "Prospective franchise buyers meet dozens of franchisors face to face.",
+   "access": "PAID",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "Admission price not published on the homepage.",
+   "speaking": "UNKNOWN",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": null,
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
    "source": "official site",
    "adminNote": null
   },
@@ -87379,6 +89143,58 @@
    "verified": true,
    "published": true,
    "checkedAt": "2026-10-23",
+   "source": "official site",
+   "adminNote": null
+  },
+  {
+   "id": "franchise-growth-marketing-conference",
+   "name": "Franchise Growth and Marketing Conference (FGMC)",
+   "organizer": "International Franchise Association",
+   "url": "https://www.franchise.org/franchise-growth-marketing-conference/",
+   "kind": "CONFERENCE",
+   "format": "IN_PERSON",
+   "startDate": "2027-06-15",
+   "endDate": "2027-06-17",
+   "datesConfirmed": true,
+   "typicalMonth": "June",
+   "city": "Atlanta",
+   "state": "GA",
+   "country": "US",
+   "industries": [],
+   "functions": [
+    "Marketing"
+   ],
+   "segments": [
+    "Franchise ownership"
+   ],
+   "roles": [
+    "franchise consultant"
+   ],
+   "journeys": [
+    "FRACTIONAL"
+   ],
+   "programFormats": [],
+   "seniorities": [
+    "MID",
+    "SENIOR",
+    "EXECUTIVE"
+   ],
+   "importance": 3,
+   "whyAttend": "Franchisor marketing chiefs and brand teams; useful for franchise consultants and suppliers.",
+   "access": "PAID",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "Fees not listed; an IFA search snippet gave June 21-23, so the date conflict needs a check. InterContinental Buckhead.",
+   "speaking": "LIKELY",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": null,
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
    "source": "official site",
    "adminNote": null
   },
@@ -88511,7 +90327,6 @@
     "Finance"
    ],
    "segments": [
-    "Governmental and nonprofit accounting",
     "Fundraising and development",
     "Grantmaking and foundations"
    ],
@@ -89977,6 +91792,57 @@
    "adminNote": null
   },
   {
+   "id": "icba-bsa-aml-institute",
+   "name": "ICBA BSA/AML Institute",
+   "organizer": "ICBA Education",
+   "url": "https://www.icba.org/p/bsa/aml-institute-3",
+   "kind": "WORKSHOP",
+   "format": "VIRTUAL",
+   "startDate": "2027-04-13",
+   "endDate": "2027-04-15",
+   "datesConfirmed": true,
+   "typicalMonth": "April",
+   "city": null,
+   "state": null,
+   "country": "US",
+   "industries": [
+    "Financial Services & Banking"
+   ],
+   "functions": [
+    "Legal",
+    "Operations"
+   ],
+   "segments": [],
+   "roles": [
+    "compliance officer",
+    "aml analyst"
+   ],
+   "journeys": [
+    "CAREER_CHANGE",
+    "PROMOTION"
+   ],
+   "programFormats": [],
+   "seniorities": [],
+   "importance": 3,
+   "whyAttend": "BSA/AML, compliance, fraud and risk officers at community banks, with a CBAP certification path.",
+   "access": "PAID",
+   "costLow": 1899,
+   "costHigh": 2999,
+   "costNote": "Member $1,899; non-member $2,399; non-banker $2,999; exam fee $500 member / $675 other. Page shows livestream format, no venue.",
+   "speaking": "NONE",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": null,
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
+   "source": "official site",
+   "adminNote": null
+  },
+  {
    "id": "icmi-contact-center-expo",
    "name": "ICMI Contact Center Expo",
    "organizer": "ICMI",
@@ -90433,6 +92299,55 @@
    "adminNote": null
   },
   {
+   "id": "independent-lodging-congress-west",
+   "name": "INDIECongress West (Independent Lodging Congress)",
+   "organizer": "Independent Lodging Congress",
+   "url": "https://ilcongress.com/event/san-diego-congress-west/",
+   "kind": "CONFERENCE",
+   "format": "IN_PERSON",
+   "startDate": "2027-03-08",
+   "endDate": "2027-03-10",
+   "datesConfirmed": true,
+   "typicalMonth": "March",
+   "city": "San Diego",
+   "state": "CA",
+   "country": "US",
+   "industries": [
+    "Hospitality, Travel & Food Service"
+   ],
+   "functions": [],
+   "segments": [],
+   "roles": [
+    "hotel distribution manager",
+    "hospitality technologist",
+    "hotel owner-operator"
+   ],
+   "journeys": [
+    "GROWING",
+    "ENTREPRENEUR"
+   ],
+   "programFormats": [],
+   "seniorities": [],
+   "importance": 3,
+   "whyAttend": "Owners, operators, developers, investors and creatives of independent hotels; strong for hotel distribution and technology partners.",
+   "access": "PAID",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "Passes are sold on the ticketing site; prices not shown on the event page. Venue Paradise Point Resort & Spa.",
+   "speaking": "LIKELY",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": "Speakers not yet announced; no public call found.",
+   "cheaperWays": null,
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
+   "source": "official site",
+   "adminNote": null
+  },
+  {
    "id": "p2pi-instore-ignite",
    "name": "InStore Ignite",
    "organizer": "Path to Purchase Institute",
@@ -90882,6 +92797,58 @@
    "published": true,
    "checkedAt": "2026-10-23",
    "source": "official domain search",
+   "adminNote": null
+  },
+  {
+   "id": "isacs-heads-conference",
+   "name": "ISACS Heads Conference",
+   "organizer": "Independent Schools Association of the Central States",
+   "url": "https://www.isacs.org/professionallearning/headsconference",
+   "kind": "CONFERENCE",
+   "format": "IN_PERSON",
+   "startDate": "2027-01-28",
+   "endDate": "2027-01-29",
+   "datesConfirmed": true,
+   "typicalMonth": "January",
+   "city": "Chicago",
+   "state": "IL",
+   "country": "US",
+   "industries": [
+    "Education & EdTech"
+   ],
+   "functions": [
+    "Executive Leadership"
+   ],
+   "segments": [
+    "Charter, private and independent schools"
+   ],
+   "roles": [
+    "head of school"
+   ],
+   "journeys": [
+    "PROMOTION"
+   ],
+   "programFormats": [],
+   "seniorities": [
+    "EXECUTIVE"
+   ],
+   "importance": 3,
+   "whyAttend": "Current and incoming heads of Midwest independent schools talk shop at the Swissotel.",
+   "access": "INVITE",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "For heads of ISACS member schools only; member fee $750 early (by Jan 8), $780 regular, late fees after Jan 20.",
+   "speaking": "BY_INVITE",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": "Keynotes and presenters already announced.",
+   "cheaperWays": null,
+   "applyUrl": "https://www.isacs.org/professionallearning/headsconference",
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
+   "source": "official site",
    "adminNote": null
   },
   {
@@ -91550,6 +93517,55 @@
    "published": true,
    "checkedAt": "2026-10-25",
    "source": "official site",
+   "adminNote": null
+  },
+  {
+   "id": "kinexions-north-america",
+   "name": "Kinexions North America",
+   "organizer": "Kinaxis",
+   "url": "https://www.kinaxis.com/en/events",
+   "kind": "CONFERENCE",
+   "format": "IN_PERSON",
+   "startDate": null,
+   "endDate": null,
+   "datesConfirmed": false,
+   "typicalMonth": "June",
+   "city": "Las Vegas",
+   "state": "NV",
+   "country": "US",
+   "industries": [
+    "Manufacturing & Industrial",
+    "Transportation & Logistics"
+   ],
+   "functions": [
+    "Operations"
+   ],
+   "segments": [],
+   "roles": [
+    "supply chain planner"
+   ],
+   "journeys": [
+    "GROWING"
+   ],
+   "programFormats": [],
+   "seniorities": [],
+   "importance": 3,
+   "whyAttend": "Kinaxis user conference for supply chain planners and leaders; 2026 edition was June 1-3 in Las Vegas.",
+   "access": "PAID",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "No 2027 dates announced on kinaxis.com yet.",
+   "speaking": "LIKELY",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": null,
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": false,
+   "published": false,
+   "checkedAt": null,
+   "source": "official domain search",
    "adminNote": null
   },
   {
@@ -93350,6 +95366,55 @@
    "adminNote": null
   },
   {
+   "id": "medevice-boston",
+   "name": "MEDevice Boston",
+   "organizer": "Informa Markets (MD+DI)",
+   "url": "https://www.mddionline.com/events/medevice-boston",
+   "kind": "TRADE_SHOW",
+   "format": "IN_PERSON",
+   "startDate": "2027-05-11",
+   "endDate": "2027-05-12",
+   "datesConfirmed": false,
+   "typicalMonth": "May",
+   "city": "Boston",
+   "state": "MA",
+   "country": "US",
+   "industries": [
+    "Medical Devices"
+   ],
+   "functions": [
+    "Engineering"
+   ],
+   "segments": [],
+   "roles": [
+    "biomedical engineer",
+    "device r&d lead"
+   ],
+   "journeys": [
+    "EXPLORING_MOVE"
+   ],
+   "programFormats": [],
+   "seniorities": [],
+   "importance": 3,
+   "whyAttend": "Device engineers, OEMs and start-ups meeting suppliers in Boston.",
+   "access": "PAID",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "Search result of official page reports May 11-12, 2027 at the Thomas M. Menino Convention & Exhibition Center, but the page returned 403 and the 2026 edition was in August, so dates are held unconfirmed.",
+   "speaking": "UNKNOWN",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": null,
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": false,
+   "published": false,
+   "checkedAt": null,
+   "source": "official domain search",
+   "adminNote": null
+  },
+  {
    "id": "medevice-silicon-valley",
    "name": "MEDevice Silicon Valley",
    "organizer": "Informa Markets",
@@ -93606,6 +95671,113 @@
    "verified": true,
    "published": true,
    "checkedAt": "2026-10-23",
+   "source": "official domain search",
+   "adminNote": null
+  },
+  {
+   "id": "mhi-annual-conference",
+   "name": "MHI Annual Conference",
+   "organizer": "MHI",
+   "url": "https://www.mhi.org/",
+   "kind": "CONFERENCE",
+   "format": "IN_PERSON",
+   "startDate": "2027-10-10",
+   "endDate": "2027-10-13",
+   "datesConfirmed": false,
+   "typicalMonth": "September",
+   "city": "Orlando",
+   "state": "FL",
+   "country": "US",
+   "industries": [
+    "Manufacturing & Industrial",
+    "Transportation & Logistics"
+   ],
+   "functions": [
+    "Operations"
+   ],
+   "segments": [],
+   "roles": [
+    "supply chain executive"
+   ],
+   "journeys": [
+    "GROWING"
+   ],
+   "programFormats": [],
+   "seniorities": [
+    "SENIOR",
+    "EXECUTIVE"
+   ],
+   "importance": 3,
+   "whyAttend": "MHI member executives from material handling and supply chain companies.",
+   "access": "INVITE",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "Dates seen only on og.mhi.org calendar mirror (JW Marriott Grande Lakes); not confirmed on mhi.org. 2026 edition was Sept 27-30, Palm Springs. Member-only; join MHI.",
+   "speaking": "LIKELY",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": null,
+   "applyUrl": "https://www.mhi.org/",
+   "applyDeadline": null,
+   "verified": false,
+   "published": false,
+   "checkedAt": null,
+   "source": "official domain search",
+   "adminNote": null
+  },
+  {
+   "id": "mhi-spring-summit",
+   "name": "MHI Spring Summit",
+   "organizer": "MHI",
+   "url": "https://www.mhi.org/events",
+   "kind": "SUMMIT",
+   "format": "IN_PERSON",
+   "startDate": "2027-05-16",
+   "endDate": "2027-05-19",
+   "datesConfirmed": true,
+   "typicalMonth": "May",
+   "city": "Charlotte",
+   "state": "NC",
+   "country": "US",
+   "industries": [
+    "Manufacturing & Industrial",
+    "Transportation & Logistics"
+   ],
+   "functions": [
+    "Operations"
+   ],
+   "segments": [],
+   "roles": [
+    "supply chain planner",
+    "operations executive",
+    "warehouse automation leader"
+   ],
+   "journeys": [
+    "GROWING",
+    "PROMOTION"
+   ],
+   "programFormats": [],
+   "seniorities": [
+    "SENIOR",
+    "EXECUTIVE"
+   ],
+   "importance": 3,
+   "whyAttend": "Material handling and supply chain executives from MHI member companies, with keynotes and industry-group meetings.",
+   "access": "INVITE",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "MHI members only; join MHI (mhi.org) to attend. Pricing not published.",
+   "speaking": "BY_INVITE",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": "Membership in MHI is the way in.",
+   "applyUrl": "https://www.mhi.org/",
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
    "source": "official domain search",
    "adminNote": null
   },
@@ -94113,6 +96285,55 @@
    "published": true,
    "checkedAt": "2026-10-23",
    "source": "official site",
+   "adminNote": null
+  },
+  {
+   "id": "mitchell-spacepower-security-forum",
+   "name": "Mitchell Institute Spacepower Security Forum",
+   "organizer": "Mitchell Institute for Aerospace Studies",
+   "url": "https://www.mitchellaerospacepower.org/events/2026-spacepower-security-forum/",
+   "kind": "SUMMIT",
+   "format": "IN_PERSON",
+   "startDate": null,
+   "endDate": null,
+   "datesConfirmed": false,
+   "typicalMonth": null,
+   "city": null,
+   "state": null,
+   "country": "US",
+   "industries": [
+    "Aerospace & Defense"
+   ],
+   "functions": [],
+   "segments": [],
+   "roles": [
+    "space policy analyst"
+   ],
+   "journeys": [
+    "GROWING"
+   ],
+   "programFormats": [],
+   "seniorities": [
+    "SENIOR",
+    "EXECUTIVE"
+   ],
+   "importance": 3,
+   "whyAttend": "Policy-level space forum with military, government and industry leaders.",
+   "access": "PAID",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "2026 edition was April 1, 2026 (4th annual); no 2027 date posted. City not confirmed.",
+   "speaking": "LIKELY",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": null,
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": false,
+   "published": false,
+   "checkedAt": null,
+   "source": "official domain search",
    "adminNote": null
   },
   {
@@ -94868,7 +97089,6 @@
    ],
    "functions": [],
    "segments": [
-    "Governmental and nonprofit accounting",
     "City and county government",
     "Election administration and public records",
     "Workforce development boards"
@@ -96054,9 +98274,7 @@
    "functions": [
     "Finance"
    ],
-   "segments": [
-    "Governmental and nonprofit accounting"
-   ],
+   "segments": [],
    "roles": [
     "government accountant"
    ],
@@ -96104,7 +98322,6 @@
     "Finance"
    ],
    "segments": [
-    "Governmental and nonprofit accounting",
     "State government"
    ],
    "roles": [
@@ -96343,6 +98560,55 @@
    "verified": true,
    "published": true,
    "checkedAt": "2026-10-23",
+   "source": "official site",
+   "adminNote": null
+  },
+  {
+   "id": "national-conference-on-tobacco-or-health",
+   "name": "National Conference on Tobacco or Health",
+   "organizer": "National Network of Public Health Institutes (NNPHI)",
+   "url": "https://nnphi.org/events/2027-national-conference-on-tobacco-or-health-nctoh/",
+   "kind": "CONFERENCE",
+   "format": "IN_PERSON",
+   "startDate": "2027-06-29",
+   "endDate": "2027-07-01",
+   "datesConfirmed": true,
+   "typicalMonth": "June",
+   "city": "San Diego",
+   "state": "CA",
+   "country": "US",
+   "industries": [
+    "Healthcare & Hospital Systems"
+   ],
+   "functions": [
+    "Operations"
+   ],
+   "segments": [],
+   "roles": [
+    "public health director",
+    "epidemiologist"
+   ],
+   "journeys": [
+    "EXPLORING_MOVE"
+   ],
+   "programFormats": [],
+   "seniorities": [],
+   "importance": 3,
+   "whyAttend": "Tobacco-control and public health practitioners, government program staff and scientists.",
+   "access": "PAID",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "Early-bird rates through Jan 31, 2027; prices not listed on the page.",
+   "speaking": "LIKELY",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": "Abstract call closed Sept 25, 2026.",
+   "cheaperWays": null,
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
    "source": "official site",
    "adminNote": null
   },
@@ -98188,7 +100454,11 @@
     "CAREER_CHANGE"
    ],
    "programFormats": [],
-   "seniorities": [],
+   "seniorities": [
+    "MID",
+    "SENIOR",
+    "EXECUTIVE"
+   ],
    "importance": 3,
    "whyAttend": "Public-sector labor relations.",
    "access": "PAID",
@@ -105211,6 +107481,59 @@
    "adminNote": null
   },
   {
+   "id": "sig-global-executive-summit",
+   "name": "SIG Global Executive Summit",
+   "organizer": "Sourcing Industry Group",
+   "url": "https://futureofsourcing.com/",
+   "kind": "SUMMIT",
+   "format": "IN_PERSON",
+   "startDate": null,
+   "endDate": null,
+   "datesConfirmed": false,
+   "typicalMonth": "October",
+   "city": null,
+   "state": null,
+   "country": "US",
+   "industries": [
+    "Manufacturing & Industrial"
+   ],
+   "functions": [
+    "Operations"
+   ],
+   "segments": [],
+   "roles": [
+    "procurement director",
+    "chief procurement officer"
+   ],
+   "journeys": [
+    "GROWING",
+    "PROMOTION"
+   ],
+   "programFormats": [],
+   "seniorities": [
+    "SENIOR",
+    "EXECUTIVE"
+   ],
+   "importance": 3,
+   "whyAttend": "Procurement and sourcing leaders (CPO and VP level) peer summit; 2026 edition was Oct 25-28 in Chicago.",
+   "access": "APPLY",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "2027 dates not found on an official page; other 2027 SIG regional dates seen only on third-party or Cvent listings. Domain futureofsourcing.com not opened directly.",
+   "speaking": "LIKELY",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": null,
+   "applyUrl": null,
+   "applyDeadline": null,
+   "verified": false,
+   "published": false,
+   "checkedAt": null,
+   "source": "official domain search",
+   "adminNote": null
+  },
+  {
    "id": "sim-national-conference",
    "name": "SIM National Conference",
    "organizer": "Society for Information Management",
@@ -106405,9 +108728,7 @@
    "functions": [
     "Finance"
    ],
-   "segments": [
-    "Governmental and nonprofit accounting"
-   ],
+   "segments": [],
    "roles": [
     "government accountant"
    ],
@@ -108390,7 +110711,6 @@
     "Finance"
    ],
    "segments": [
-    "Governmental and nonprofit accounting",
     "Election administration and public records"
    ],
    "roles": [
@@ -108798,6 +111118,58 @@
    "adminNote": null
   },
   {
+   "id": "ulc-ceo-roundtable",
+   "name": "ULC CEO Roundtable",
+   "organizer": "Urban Libraries Council",
+   "url": "https://www.urbanlibraries.org/ulcevents",
+   "kind": "SUMMIT",
+   "format": "IN_PERSON",
+   "startDate": "2027-05-02",
+   "endDate": "2027-05-04",
+   "datesConfirmed": true,
+   "typicalMonth": "May",
+   "city": "San Francisco",
+   "state": "CA",
+   "country": "US",
+   "industries": [
+    "Media & Entertainment"
+   ],
+   "functions": [
+    "Executive Leadership"
+   ],
+   "segments": [
+    "Libraries and information science"
+   ],
+   "roles": [
+    "library director"
+   ],
+   "journeys": [
+    "PROMOTION"
+   ],
+   "programFormats": [],
+   "seniorities": [
+    "EXECUTIVE"
+   ],
+   "importance": 3,
+   "whyAttend": "A small peer forum for chief executives of urban public library systems.",
+   "access": "INVITE",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "Eligibility and price not published on the events page; registration through the ULC Member Hub.",
+   "speaking": "BY_INVITE",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": null,
+   "applyUrl": "https://www.urbanlibraries.org/ulcevents",
+   "applyDeadline": null,
+   "verified": true,
+   "published": true,
+   "checkedAt": "2026-12-07",
+   "source": "official site",
+   "adminNote": null
+  },
+  {
    "id": "unm-business-and-economic-summit",
    "name": "UNM Business and Economic Summit",
    "organizer": "UNM Rainforest Innovations",
@@ -108843,6 +111215,55 @@
    "published": false,
    "checkedAt": null,
    "source": "search lead (official domain not fully opened)",
+   "adminNote": null
+  },
+  {
+   "id": "uptime-network-americas-spring",
+   "name": "Uptime Network Americas Spring Conference",
+   "organizer": "Uptime Institute",
+   "url": "https://uptimeinstitute.com/ui-network/network-calendar",
+   "kind": "CONFERENCE",
+   "format": "IN_PERSON",
+   "startDate": null,
+   "endDate": null,
+   "datesConfirmed": false,
+   "typicalMonth": "March",
+   "city": null,
+   "state": null,
+   "country": "US",
+   "industries": [
+    "Energy & Utilities"
+   ],
+   "functions": [
+    "Engineering"
+   ],
+   "segments": [],
+   "roles": [
+    "critical power engineer",
+    "data center operator"
+   ],
+   "journeys": [
+    "GROWING"
+   ],
+   "programFormats": [],
+   "seniorities": [],
+   "importance": 3,
+   "whyAttend": "Member conference for data center operators and critical-infrastructure engineers; 2026 edition was March 17-18 in Dallas.",
+   "access": "INVITE",
+   "costLow": null,
+   "costHigh": null,
+   "costNote": "Listed on Uptime's site as a 2027 event but no 2027 dates or city found; Uptime Network membership required (see network calendar).",
+   "speaking": "LIKELY",
+   "speakingUrl": null,
+   "speakingDeadline": null,
+   "speakingNote": null,
+   "cheaperWays": null,
+   "applyUrl": "https://uptimeinstitute.com/ui-network/network-calendar",
+   "applyDeadline": null,
+   "verified": false,
+   "published": false,
+   "checkedAt": null,
+   "source": "official domain search",
    "adminNote": null
   },
   {

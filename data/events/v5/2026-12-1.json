@@ -1,0 +1,837 @@
+[
+ {
+  "id": "aml-fincrime-tech-forum-usa",
+  "name": "AML & FinCrime Tech Forum USA",
+  "organizer": "FinTech Global",
+  "url": "https://fintech.global/aml-tech-forum-usa/",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": "2027-03-02",
+  "endDate": "2027-03-02",
+  "datesConfirmed": true,
+  "typicalMonth": "March",
+  "city": "New York",
+  "state": "NY",
+  "country": "US",
+  "industries": [
+   "Financial Services & Banking"
+  ],
+  "functions": [
+   "Legal",
+   "Operations"
+  ],
+  "seniorities": [],
+  "importance": 3,
+  "whyAttend": "Compliance, AML, KYC, sanctions and fraud professionals, including senior leaders, from banks and fintechs.",
+  "access": "PAID",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Ticket prices not published on the page; a super early-bird rate is mentioned. Venue: Ease 605, 3rd Avenue, New York.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": "No call for speakers on the page; speaker list to be announced.",
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": "Compliance, AML and risk",
+  "roles": [
+   "compliance officer",
+   "AML analyst"
+  ],
+  "journeys": [
+   "EXPLORING_MOVE",
+   "PROMOTION"
+  ]
+ },
+ {
+  "id": "datos-financial-crime-cybersecurity-forum",
+  "name": "Datos Insights Financial Crime and Cybersecurity Forum",
+  "organizer": "Datos Insights",
+  "url": "https://datos-insights.com/events/",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": "2027-08-31",
+  "endDate": "2027-09-01",
+  "datesConfirmed": true,
+  "typicalMonth": "September",
+  "city": "Charlotte",
+  "state": "NC",
+  "country": "US",
+  "industries": [
+   "Financial Services & Banking"
+  ],
+  "functions": [
+   "Legal",
+   "Operations"
+  ],
+  "seniorities": [
+   "SENIOR",
+   "EXECUTIVE"
+  ],
+  "importance": 2,
+  "whyAttend": "Financial-crime, fraud and cyber executives from banks and insurers; the 2025 edition drew 500+ attendees.",
+  "access": "APPLY",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "2027 registration not open (interest list only). 2026 rules limited attendance to senior-level executives at financial institutions and insurers; 2027 rules may differ. Venue reported as the Westin Charlotte.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": null,
+  "applyUrl": "https://datos-insights.com/events/",
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official domain search",
+  "segments": "Compliance, AML and risk",
+  "roles": [
+   "compliance officer",
+   "AML analyst",
+   "risk manager"
+  ],
+  "journeys": [
+   "PROMOTION"
+  ]
+ },
+ {
+  "id": "icba-bsa-aml-institute",
+  "name": "ICBA BSA/AML Institute",
+  "organizer": "ICBA Education",
+  "url": "https://www.icba.org/p/bsa/aml-institute-3",
+  "kind": "WORKSHOP",
+  "format": "VIRTUAL",
+  "startDate": "2027-04-13",
+  "endDate": "2027-04-15",
+  "datesConfirmed": true,
+  "typicalMonth": "April",
+  "city": null,
+  "state": null,
+  "country": "US",
+  "industries": [
+   "Financial Services & Banking"
+  ],
+  "functions": [
+   "Legal",
+   "Operations"
+  ],
+  "seniorities": [],
+  "importance": 3,
+  "whyAttend": "BSA/AML, compliance, fraud and risk officers at community banks, with a CBAP certification path.",
+  "access": "PAID",
+  "costLow": 1899,
+  "costHigh": 2999,
+  "costNote": "Member $1,899; non-member $2,399; non-banker $2,999; exam fee $500 member / $675 other. Page shows livestream format, no venue.",
+  "speaking": "NONE",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": "Compliance, AML and risk",
+  "roles": [
+   "compliance officer",
+   "AML analyst"
+  ],
+  "journeys": [
+   "CAREER_CHANGE",
+   "PROMOTION"
+  ]
+ },
+ {
+  "id": "ahia-annual-conference",
+  "name": "AHIA Annual Conference",
+  "organizer": "Association of Healthcare Internal Auditors",
+  "url": "https://ahia.org/",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": "2027-09-13",
+  "endDate": "2027-09-15",
+  "datesConfirmed": true,
+  "typicalMonth": "September",
+  "city": "Baltimore",
+  "state": "MD",
+  "country": "US",
+  "industries": [
+   "Accounting & Audit",
+   "Healthcare & Hospital Systems"
+  ],
+  "functions": [
+   "Finance",
+   "Legal"
+  ],
+  "seniorities": [],
+  "importance": 2,
+  "whyAttend": "Healthcare internal audit and compliance leaders from hospital systems and payers; regional roundtables for audit leaders also run in Tampa (Feb 17) and Nashville (Apr 22).",
+  "access": "PAID",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Pricing and venue not on the homepage; 46th annual conference.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": "Regional conferences (Tampa Feb 17, Nashville Apr 22, 2027) are one-day alternatives.",
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": "Internal audit and risk",
+  "roles": [
+   "internal auditor",
+   "chief audit executive"
+  ],
+  "journeys": [
+   "PROMOTION",
+   "EXPLORING_MOVE"
+  ]
+ },
+ {
+  "id": "compliance-week-leading-edge-ai-governance",
+  "name": "Compliance Week The Leading Edge: AI at Speed, Governance That Keeps Up",
+  "organizer": "Compliance Week",
+  "url": "https://www.complianceweek.com/events/",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": "2027-03-10",
+  "endDate": "2027-03-10",
+  "datesConfirmed": true,
+  "typicalMonth": "March",
+  "city": "New York",
+  "state": "NY",
+  "country": "US",
+  "industries": [
+   "Accounting & Audit",
+   "Legal Services",
+   "Financial Services & Banking"
+  ],
+  "functions": [
+   "Legal",
+   "Finance"
+  ],
+  "seniorities": [
+   "SENIOR",
+   "EXECUTIVE"
+  ],
+  "importance": 3,
+  "whyAttend": "Compliance, risk, legal and audit leaders working on AI governance programs.",
+  "access": "PAID",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Price not published in search result; members get discounted rates. Venue: Yale Club of New York City.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": "Compliance Week members receive discounted registration.",
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official domain search",
+  "segments": "Internal audit and risk",
+  "roles": [
+   "chief audit executive",
+   "internal auditor"
+  ],
+  "journeys": [
+   "PROMOTION"
+  ]
+ },
+ {
+  "id": "cla-privacy-ai-summit",
+  "name": "California Lawyers Association Annual Privacy + AI Summit",
+  "organizer": "California Lawyers Association",
+  "url": "https://calawyers.org/event/2027-annual-privacy-ai-summit/",
+  "kind": "SUMMIT",
+  "format": "IN_PERSON",
+  "startDate": "2027-02-18",
+  "endDate": "2027-02-19",
+  "datesConfirmed": true,
+  "typicalMonth": "February",
+  "city": "Los Angeles",
+  "state": "CA",
+  "country": "US",
+  "industries": [
+   "Legal Services"
+  ],
+  "functions": [
+   "Legal"
+  ],
+  "seniorities": [],
+  "importance": 3,
+  "whyAttend": "Privacy and AI counsel from firms, in-house teams and government.",
+  "access": "PAID",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Prices not shown on the page; registration form shows $0.00 placeholder. Venue: UCLA Luskin Conference Center.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": "No formal call; speakers being finalized.",
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": "Privacy, compliance and ethics",
+  "roles": [
+   "privacy counsel"
+  ],
+  "journeys": [
+   "EXPLORING_MOVE"
+  ]
+ },
+ {
+  "id": "fordham-ai-risk-forecast-conference",
+  "name": "Fordham Law AI Risk Forecast Conference",
+  "organizer": "Fordham University School of Law",
+  "url": "https://www.fordham.edu/school-of-law/executive-education/certificate-programs/ai-risk-forecast-conference/",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": "2027-03-19",
+  "endDate": "2027-03-19",
+  "datesConfirmed": true,
+  "typicalMonth": "March",
+  "city": "New York",
+  "state": "NY",
+  "country": "US",
+  "industries": [
+   "Legal Services"
+  ],
+  "functions": [
+   "Legal"
+  ],
+  "seniorities": [],
+  "importance": 3,
+  "whyAttend": "In-house legal and compliance professionals tracking AI and emerging-technology risk.",
+  "access": "PAID",
+  "costLow": 799,
+  "costHigh": 799,
+  "costNote": "Standard $799; early bird $699 ended Oct 31, 2026. Venue: Skadden Conference Center, Fordham Law, Lincoln Center.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official domain search",
+  "segments": "Privacy, compliance and ethics",
+  "roles": [
+   "privacy counsel",
+   "ethics and compliance officer"
+  ],
+  "journeys": [
+   "PROMOTION"
+  ]
+ },
+ {
+  "id": "dx-annual",
+  "name": "DX Annual San Francisco",
+  "organizer": "DX",
+  "url": "https://getdx.com/dxannual/san-francisco/",
+  "kind": "SUMMIT",
+  "format": "IN_PERSON",
+  "startDate": "2027-05-06",
+  "endDate": "2027-05-06",
+  "datesConfirmed": true,
+  "typicalMonth": "May",
+  "city": "San Francisco",
+  "state": "CA",
+  "country": "US",
+  "industries": [
+   "Technology & Software"
+  ],
+  "functions": [
+   "Engineering"
+  ],
+  "seniorities": [
+   "SENIOR",
+   "EXECUTIVE"
+  ],
+  "importance": 3,
+  "whyAttend": "Senior engineering leaders (CTOs and VPs of Engineering are about a quarter) running developer productivity and AI enablement; ~500 attended in 2026.",
+  "access": "INVITE",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Invite-only, curated attendance; price not listed. Use the Notify me form on the page. London edition Sept 23, 2027.",
+  "speaking": "OPEN_CFP",
+  "speakingUrl": "https://appv2.sessionboard.com/submit/dx-annual-2027/81a1177d-ddf5-4937-9f46-07cbd4dc653f",
+  "speakingDeadline": "2026-12-20",
+  "speakingNote": "Practitioner-led sessions.",
+  "cheaperWays": null,
+  "applyUrl": "https://getdx.com/dxannual/san-francisco/",
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": "Software engineering leadership",
+  "roles": [
+   "cto",
+   "vp engineering",
+   "engineering manager"
+  ],
+  "journeys": [
+   "PROMOTION"
+  ]
+ },
+ {
+  "id": "cto-craft-con-new-york",
+  "name": "CTO Craft Con New York",
+  "organizer": "CTO Craft",
+  "url": "https://ctocraft.com/event/cto-craft-con-new-york/",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": "2027-10-19",
+  "endDate": "2027-10-20",
+  "datesConfirmed": true,
+  "typicalMonth": "October",
+  "city": "New York",
+  "state": "NY",
+  "country": "US",
+  "industries": [
+   "Technology & Software"
+  ],
+  "functions": [
+   "Engineering",
+   "Executive Leadership"
+  ],
+  "seniorities": [
+   "SENIOR",
+   "EXECUTIVE"
+  ],
+  "importance": 3,
+  "whyAttend": "Technology leaders and CTOs trading practical lessons with peers.",
+  "access": "PAID",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Venue and price not yet published; register interest for first access to tickets.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": "Software engineering leadership",
+  "roles": [
+   "cto",
+   "vp engineering"
+  ],
+  "journeys": [
+   "PROMOTION"
+  ]
+ },
+ {
+  "id": "fba-regional-fiber-connect",
+  "name": "Fiber Broadband Association Regional Fiber Connect Workshops",
+  "organizer": "Fiber Broadband Association",
+  "url": "https://fiberbroadband.org/regional-fiber-connect-workshop-series/",
+  "kind": "WORKSHOP",
+  "format": "IN_PERSON",
+  "startDate": null,
+  "endDate": null,
+  "datesConfirmed": false,
+  "typicalMonth": null,
+  "city": null,
+  "state": null,
+  "country": "US",
+  "industries": [
+   "Telecommunications"
+  ],
+  "functions": [
+   "Engineering",
+   "Operations"
+  ],
+  "seniorities": [],
+  "importance": 3,
+  "whyAttend": "Fiber network engineers, builders and broadband executives, with a Policy Lab and workforce session at each stop.",
+  "access": "PAID",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "2027 stops per FBA release: Washington DC Feb 1-2, Portland ME Apr 19-20, Madison WI Jul 12-13, Ft. Collins CO Aug 23-24, Eugene OR Sep 20-21, New Orleans Oct 25-26, Austin TX Nov 17-18 (plus Toronto Mar 22-23). The series page shows some single-day dates that differ, so dates are not confirmed; prices not read.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official domain search",
+  "segments": "Broadband and fiber",
+  "roles": [
+   "fiber network engineer",
+   "broadband executive"
+  ],
+  "journeys": [
+   "EXPLORING_MOVE",
+   "CAREER_CHANGE"
+  ]
+ },
+ {
+  "id": "connected-america",
+  "name": "Connected America",
+  "organizer": "Total Telecom (Terrapinn)",
+  "url": "https://www.terrapinn.com/conference/connected-america/index.stm",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": null,
+  "endDate": null,
+  "datesConfirmed": false,
+  "typicalMonth": "July",
+  "city": "Houston",
+  "state": "TX",
+  "country": "US",
+  "industries": [
+   "Telecommunications"
+  ],
+  "functions": [
+   "Executive Leadership",
+   "Operations"
+  ],
+  "seniorities": [
+   "SENIOR",
+   "EXECUTIVE"
+  ],
+  "importance": 2,
+  "whyAttend": "Broadband providers and policymakers; co-located in 2027 with Broadband Communities Summit at the George R. Brown Convention Center.",
+  "access": "MIXED",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Free buyer-program tickets for qualifying attendees; others pay a delegate fee not read. Sources show July 20-22, 2027 but the page and FAQ disagree on day layout.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": "Free buyer-program tickets for qualifying attendees.",
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official domain search",
+  "segments": "Broadband and fiber",
+  "roles": [
+   "broadband executive"
+  ],
+  "journeys": [
+   "PROMOTION"
+  ]
+ },
+ {
+  "id": "aphl-annual-conference",
+  "name": "APHL Annual Conference",
+  "organizer": "Association of Public Health Laboratories",
+  "url": "https://aphl.org/events-communities/event-calendar/event-detail/aphl-2027-annual-conference",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": "2027-05-17",
+  "endDate": "2027-05-20",
+  "datesConfirmed": true,
+  "typicalMonth": "May",
+  "city": "Anaheim",
+  "state": "CA",
+  "country": "US",
+  "industries": [
+   "Healthcare & Hospital Systems"
+  ],
+  "functions": [
+   "Operations"
+  ],
+  "seniorities": [],
+  "importance": 2,
+  "whyAttend": "Public health laboratory leaders, scientists and partners.",
+  "access": "PAID",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Fees listed as varying; registration details coming winter 2026. Venue: Anaheim Marriott.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": "Public health",
+  "roles": [
+   "public health director",
+   "epidemiologist"
+  ],
+  "journeys": [
+   "EXPLORING_MOVE"
+  ]
+ },
+ {
+  "id": "aphl-id-lab-con",
+  "name": "APHL ID Lab Con",
+  "organizer": "Association of Public Health Laboratories",
+  "url": "https://aphl.org/events-communities/event-calendar/event-detail/aphl-2027-id-lab-con",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": "2027-03-15",
+  "endDate": "2027-03-18",
+  "datesConfirmed": true,
+  "typicalMonth": "March",
+  "city": "Atlanta",
+  "state": "GA",
+  "country": "US",
+  "industries": [
+   "Healthcare & Hospital Systems"
+  ],
+  "functions": [
+   "Operations"
+  ],
+  "seniorities": [],
+  "importance": 3,
+  "whyAttend": "Public health laboratorians, epidemiologists and diagnostics makers working on infectious disease.",
+  "access": "PAID",
+  "costLow": 750,
+  "costHigh": 800,
+  "costNote": "Full conference $750 early (to Feb 19, 2027), $800 after; one day $400; student $200. Venue: Hyatt Regency Atlanta.",
+  "speaking": "OPEN_CFP",
+  "speakingUrl": "https://aphl.org/events-communities/event-calendar/event-detail/aphl-2027-id-lab-con",
+  "speakingDeadline": "2026-10-09",
+  "speakingNote": "Abstract deadline Oct 9, 2026 has passed; presenters cover own travel.",
+  "cheaperWays": "Student rate $200.",
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": "Public health",
+  "roles": [
+   "epidemiologist",
+   "public health director"
+  ],
+  "journeys": [
+   "EXPLORING_MOVE",
+   "STUDENT_NEW_GRAD"
+  ]
+ },
+ {
+  "id": "aspph-annual-meeting",
+  "name": "ASPPH Annual Meeting",
+  "organizer": "Association of Schools and Programs of Public Health",
+  "url": "https://aspph.org/events/annual-meeting/",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": "2027-03-17",
+  "endDate": "2027-03-19",
+  "datesConfirmed": true,
+  "typicalMonth": "March",
+  "city": "Baltimore",
+  "state": "MD",
+  "country": "US",
+  "industries": [
+   "Healthcare & Hospital Systems"
+  ],
+  "functions": [
+   "Executive Leadership"
+  ],
+  "seniorities": [
+   "SENIOR",
+   "EXECUTIVE"
+  ],
+  "importance": 3,
+  "whyAttend": "Public health school and program leaders, researchers and administrators.",
+  "access": "PAID",
+  "costLow": 200,
+  "costHigh": 700,
+  "costNote": "Member $500/$550/$600 (early/regular/late); non-member $600/$650/$700; student/retiree $200. Venue: Baltimore Marriott Waterfront.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": "Student/retiree rate $200.",
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": "Public health",
+  "roles": [
+   "public health director",
+   "epidemiologist"
+  ],
+  "journeys": [
+   "NEXT_ACT",
+   "PROMOTION"
+  ]
+ },
+ {
+  "id": "national-conference-on-tobacco-or-health",
+  "name": "National Conference on Tobacco or Health",
+  "organizer": "National Network of Public Health Institutes (NNPHI)",
+  "url": "https://nnphi.org/events/2027-national-conference-on-tobacco-or-health-nctoh/",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": "2027-06-29",
+  "endDate": "2027-07-01",
+  "datesConfirmed": true,
+  "typicalMonth": "June",
+  "city": "San Diego",
+  "state": "CA",
+  "country": "US",
+  "industries": [
+   "Healthcare & Hospital Systems"
+  ],
+  "functions": [
+   "Operations"
+  ],
+  "seniorities": [],
+  "importance": 3,
+  "whyAttend": "Tobacco-control and public health practitioners, government program staff and scientists.",
+  "access": "PAID",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Early-bird rates through Jan 31, 2027; prices not listed on the page.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": "2026-09-25",
+  "speakingNote": "Abstract call closed Sept 25, 2026.",
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": "Public health",
+  "roles": [
+   "public health director",
+   "epidemiologist"
+  ],
+  "journeys": [
+   "EXPLORING_MOVE"
+  ]
+ },
+ {
+  "id": "md-m-east",
+  "name": "MD&M East",
+  "organizer": "Informa Markets",
+  "url": "https://www.mdmeast.com/",
+  "kind": "TRADE_SHOW",
+  "format": "IN_PERSON",
+  "startDate": "2027-05-19",
+  "endDate": "2027-05-20",
+  "datesConfirmed": true,
+  "typicalMonth": "May",
+  "city": "New York",
+  "state": "NY",
+  "country": "US",
+  "industries": [
+   "Medical Devices"
+  ],
+  "functions": [
+   "Engineering"
+  ],
+  "seniorities": [],
+  "importance": 2,
+  "whyAttend": "Device engineers and R&D leads meeting suppliers at medtech design and manufacturing's East Coast show (Pfizer, Stryker, J&J attend).",
+  "access": "FREE",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Expo stated as free; conference pass prices not listed. Venue: Javits Center.",
+  "speaking": "OPEN_CFP",
+  "speakingUrl": "https://www.mdmeast.com/",
+  "speakingDeadline": null,
+  "speakingNote": "Call for Speakers link on site; deadline not stated.",
+  "cheaperWays": "Free expo pass.",
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": "Device engineering and R&D",
+  "roles": [
+   "biomedical engineer",
+   "device r&d lead"
+  ],
+  "journeys": [
+   "EXPLORING_MOVE",
+   "CAREER_CHANGE"
+  ]
+ },
+ {
+  "id": "medevice-boston",
+  "name": "MEDevice Boston",
+  "organizer": "Informa Markets (MD+DI)",
+  "url": "https://www.mddionline.com/events/medevice-boston",
+  "kind": "TRADE_SHOW",
+  "format": "IN_PERSON",
+  "startDate": "2027-05-11",
+  "endDate": "2027-05-12",
+  "datesConfirmed": false,
+  "typicalMonth": "May",
+  "city": "Boston",
+  "state": "MA",
+  "country": "US",
+  "industries": [
+   "Medical Devices"
+  ],
+  "functions": [
+   "Engineering"
+  ],
+  "seniorities": [],
+  "importance": 3,
+  "whyAttend": "Device engineers, OEMs and start-ups meeting suppliers in Boston.",
+  "access": "PAID",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Search result of official page reports May 11-12, 2027 at the Thomas M. Menino Convention & Exhibition Center, but the page returned 403 and the 2026 edition was in August, so dates are held unconfirmed.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": false,
+  "verified": false,
+  "checkedAt": null,
+  "source": "official domain search",
+  "segments": "Device engineering and R&D",
+  "roles": [
+   "biomedical engineer",
+   "device r&d lead"
+  ],
+  "journeys": [
+   "EXPLORING_MOVE"
+  ]
+ }
+]
