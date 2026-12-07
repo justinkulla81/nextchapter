@@ -12,6 +12,8 @@ import type { InstitutionProfile } from './profile'
 import type { ServiceSetting } from './services'
 import { WASHJEFF_TENANT } from './demo-tenants/washjeff'
 import { CMU_TENANT } from './demo-tenants/cmu'
+import { UOFL_TENANT } from './demo-tenants/uofl'
+import { BELLARMINE_TENANT } from './demo-tenants/bellarmine'
 
 export type DemoTenant = {
   slug: string
@@ -34,6 +36,11 @@ export type DemoTenant = {
    */
   alumniEmployers?: string[]
   majors: string[]
+  /**
+   * The county (as WARN filings name it, e.g. 'Jefferson') whose most recent filing the demo's layoff alert uses, when one
+   * was filed in the last 150 days; else the state's most recent. A college's home county reads as local in a demo.
+   */
+  layoffCounty?: string
   memberCount?: number
   // How many of the members are current students (classes graduating this year onward). Default: about one in eight.
   studentCount?: number
@@ -106,4 +113,6 @@ export const DEMO_TENANTS: Record<string, DemoTenant> = {
   [DEMO_COLLEGE.slug]: DEMO_COLLEGE,
   [WASHJEFF_TENANT.slug]: WASHJEFF_TENANT,
   [CMU_TENANT.slug]: CMU_TENANT,
+  [UOFL_TENANT.slug]: UOFL_TENANT,
+  [BELLARMINE_TENANT.slug]: BELLARMINE_TENANT,
 }

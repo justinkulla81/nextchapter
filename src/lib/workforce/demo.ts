@@ -8,7 +8,7 @@
 // companies, participants, their searches and hires. Demo orgs never email
 // anyone (sendCampaign skips isDemo), and public demos expire after 30 days.
 
-import { seedHubSamples } from '@/lib/workforce/demo-hubs'
+import { nextGovernorsReserveDue, partnerNameFor, seedHubSamples } from '@/lib/workforce/demo-hubs'
 import { demoTrainingOfferings } from './demo-training'
 import 'server-only'
 import { createHash, randomBytes } from 'crypto'
@@ -72,6 +72,7 @@ const PROFILES: Record<string, { fn: string; level: string; industry: string; ye
   'Project Manager': { fn: 'Project management', level: 'Manager', industry: 'Professional Services & Consulting', years: 9, kw: ['Project management', 'Agile', 'Scrum', 'Change management'] },
   'Account Executive': { fn: 'Sales', level: 'IC', industry: 'Technology & Software', years: 7, kw: ['Salesforce', 'Sales', 'Negotiation', 'Business development'] },
   'Data Analyst': { fn: 'Data', level: 'IC', industry: 'Financial Services & Banking', years: 5, kw: ['SQL', 'Python', 'Tableau', 'Power BI', 'Excel'] },
+  'IT Support Manager': { fn: 'Technology', level: 'Manager', industry: 'Insurance', years: 10, kw: ['IT service management', 'Help desk', 'People management', 'ServiceNow', 'Vendor management', 'ITIL', 'Microsoft 365'] },
   'Plant Controller': { fn: 'Finance', level: 'Director', industry: 'Manufacturing & Industrial', years: 18, kw: ['GAAP', 'CPA', 'SAP', 'Budgeting', 'Forecasting'] },
 }
 const ELSEWHERE = [
@@ -286,10 +287,12 @@ async function seedWorkforceDemo(args: { institutionId: string; slug: string; se
   })
 
   // Three layoffs with seats; the newest still open.
+  // The newest is the demo's story (owner, 2026-12-06): Keystone Mutual Insurance cutting 120 salaried jobs, the kind of
+  // office layoff that files no WARN notice, with Chris, its IT support leader, among them (the featured participant).
   const layoffSpecs = [
     { company: 0, seats: 80, daysAgo: 70, open: false },
     { company: 4, seats: 60, daysAgo: 38, open: true },
-    { company: 2, seats: 40, daysAgo: 12, open: true },
+    { company: 3, seats: 120, daysAgo: 6, open: true },
   ]
   const layoffs = await Promise.all(
     layoffSpecs.map((l) =>
@@ -314,9 +317,11 @@ async function seedWorkforceDemo(args: { institutionId: string; slug: string; se
 
   // Funding being pursued, and how far each layoff response has got, so the Funding and Reports areas have something to read.
   const ky = localTowns[0]?.state === 'KY'
+  const louisville = localTowns[0]?.city.toLowerCase() === 'louisville'
+  const hubRegion = { louisville, orgName: args.name }
   const apps = await Promise.all(
     [
-      { name: ky ? 'Governor’s Reserve Fund' : 'State workforce innovation grant', funder: ky ? 'Kentucky Education and Labor Cabinet' : 'State workforce agency', status: 'DRAFTING', due: 10, req: 250000, aw: null, mreq: 50000, mcom: 30000, partners: ['Workforce board', 'Partner college', ...employerEps.map((e) => e.name)] },
+      { name: ky ? 'Governor’s Reserve Fund' : 'State workforce innovation grant', funder: ky ? 'Kentucky Education and Labor Cabinet' : 'State workforce agency', status: 'DRAFTING', due: ky ? Math.max(1, Math.round((nextGovernorsReserveDue(now).getTime() - now.getTime()) / DAY)) : 10, req: 250000, aw: null, mreq: 50000, mcom: 30000, partners: ['Workforce board', 'Partner college', ...employerEps.map((e) => e.name)] },
       { name: ky ? 'Talent Recruitment Grant' : 'Talent attraction grant', funder: ky ? 'Kentucky Cabinet for Economic Development' : 'State economic development agency', status: 'CONSIDERING', due: null, req: 500000, aw: null, mreq: 125000, mcom: 0, partners: ['Neighboring counties'] },
       { name: 'National Dislocated Worker Grant', funder: 'U.S. Department of Labor, through the state', status: 'SUBMITTED', due: null, req: 800000, aw: null, mreq: null, mcom: null, partners: ['State workforce agency'] },
     ].map((a) =>
@@ -357,13 +362,23 @@ async function seedWorkforceDemo(args: { institutionId: string; slug: string; se
   await prisma.ecosystemPartner.createMany({
     data: [
       ...companies.slice(0, 5).map((c, i) => ({ institutionId, name: c.name, kind: 'EMPLOYER', source: 'MEMBER_COMPANY', refId: c.id, status: i === 0 ? 'CONFIRMED' : i === 1 ? 'INVITED' : 'UNINVITED', inviteToken: i <= 1 ? randomBytes(24).toString('base64url') : null, invitedAt: i <= 1 ? new Date(now.getTime() - 12 * DAY) : null, commitments: i === 0 ? ['HIRING', 'OPENINGS', 'MENTORS'] : [], claimedAt: i === 0 ? new Date(now.getTime() - 6 * DAY) : null, claimName: i === 0 ? 'HR team' : null, claimEmail: i === 0 ? 'talent@example.com' : null, createdBy: 'demo', isSampleData: true })),
-      { institutionId, name: 'A partner college', kind: 'COLLEGE', source: 'MANUAL', refId: null, status: 'CLAIMED', inviteToken: randomBytes(24).toString('base64url'), invitedAt: new Date(now.getTime() - 9 * DAY), claimName: 'Dana Whitfield', claimTitle: 'Director of Workforce Partnerships', claimEmail: 'dwhitfield@example.edu', claimNote: 'We can open cohort seats each term.', commitments: ['SEATS', 'SPACE'], claimedAt: new Date(now.getTime() - 3 * DAY), createdBy: 'demo', isSampleData: true },
-      { institutionId, name: 'A second college', kind: 'COLLEGE', source: 'MANUAL', refId: null, status: 'UNINVITED', createdBy: 'demo', isSampleData: true },
+      // In a Louisville demo the colleges are the region's real ones, invited only: no claim, note or commitment in their name
+      // (owner, 2026-12-06; see demo-hubs.ts LOUISVILLE_NAMES).
+      ...(louisville
+        ? [
+            { institutionId, name: partnerNameFor('A partner college', hubRegion).name, kind: 'COLLEGE', source: 'MANUAL', refId: null, status: 'INVITED', inviteToken: randomBytes(24).toString('base64url'), invitedAt: new Date(now.getTime() - 9 * DAY), createdBy: 'demo', isSampleData: true },
+            { institutionId, name: 'University of Louisville', kind: 'COLLEGE', source: 'MANUAL', refId: null, status: 'INVITED', inviteToken: randomBytes(24).toString('base64url'), invitedAt: new Date(now.getTime() - 9 * DAY), createdBy: 'demo', isSampleData: true },
+            { institutionId, name: 'Bellarmine University', kind: 'COLLEGE', source: 'MANUAL', refId: null, status: 'UNINVITED', createdBy: 'demo', isSampleData: true },
+          ]
+        : [
+            { institutionId, name: 'A partner college', kind: 'COLLEGE', source: 'MANUAL', refId: null, status: 'CLAIMED', inviteToken: randomBytes(24).toString('base64url'), invitedAt: new Date(now.getTime() - 9 * DAY), claimName: 'Dana Whitfield', claimTitle: 'Director of Workforce Partnerships', claimEmail: 'dwhitfield@example.edu', claimNote: 'We can open cohort seats each term.', commitments: ['SEATS', 'SPACE'], claimedAt: new Date(now.getTime() - 3 * DAY), createdBy: 'demo', isSampleData: true },
+            { institutionId, name: 'A second college', kind: 'COLLEGE', source: 'MANUAL', refId: null, status: 'UNINVITED', createdBy: 'demo', isSampleData: true },
+          ]),
     ],
   })
 
   // The Education Hub catalog and the Workforce Hub's partners and match, so each hub has something to read.
-  await seedHubSamples(institutionId, apps.map((a) => a.id)).catch((e) => console.error('demo hub samples failed', e))
+  await seedHubSamples(institutionId, apps.map((a) => a.id), hubRegion).catch((e) => console.error('demo hub samples failed', e))
 
   // A view shared with the confirmed partner, so the partner preview (Shared with you) has something to open.
   const confirmedPartner = await prisma.ecosystemPartner.findFirst({ where: { institutionId, status: 'CONFIRMED' }, orderBy: { createdAt: 'asc' }, select: { id: true, name: true } })
@@ -410,7 +425,8 @@ async function seedWorkforceDemo(args: { institutionId: string; slug: string; se
     return null
   }
   const TOTAL = N + EXTRAS.reduce((a, e) => a + e.n, 0)
-  const featured = 3
+  // The featured participant (what the demo's participant view opens) is in the newest layoff: Chris, an IT support manager.
+  const featured = 115
   const memberId = (i: number) => (i === featured ? `${slug}_member_featured` : `${slug}_m_${String(i).padStart(3, '0')}`)
   const candId = (i: number) => `${slug}_cand_${String(i).padStart(3, '0')}`
   const people = Array.from({ length: TOTAL }, (_, i) => {
@@ -419,8 +435,8 @@ async function seedWorkforceDemo(args: { institutionId: string; slug: string; se
     const spec = l >= 0 ? layoffSpecs[l] : null
     const joinedAt = spec ? new Date(now.getTime() - (spec.daysAgo - 2 - Math.floor(rand(seed, i, 2) * Math.min(spec.daysAgo - 3, 20))) * DAY) : new Date(now.getTime() - Math.floor(rand(seed, i, 2) * 90) * DAY)
     const joined = i === featured || !!extra || rand(seed, i, 3) < 0.72
-    const title = extra?.kind === 'grad' ? 'Recent graduate' : pick(TITLES, seed, i, 6)
-    return { i, l, extra, joined, joinedAt, first: pick(FIRST, seed, i, 4), last: pick(LAST, seed, i, 5), title }
+    const title = i === featured ? 'IT Support Manager' : extra?.kind === 'grad' ? 'Recent graduate' : pick(TITLES, seed, i, 6)
+    return { i, l, extra, joined, joinedAt, first: i === featured ? 'Chris' : pick(FIRST, seed, i, 4), last: pick(LAST, seed, i, 5), title }
   })
   // Joined: a sample candidate each, at a stage of their search; the oldest
   // layoff has the most people landed.
