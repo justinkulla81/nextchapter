@@ -252,16 +252,19 @@ export const WIOA_QUEUE = [
 
 export type ChrisJob = { id: string; title: string; company: string; level: string | null; min: number | null; max: number | null; lane: 1 | 2; fit: string; gap: string | null }
 
+// The database filter is a loose substring match ("it manager" also matches "Credit Manager"); the regexes below decide.
 const LANE1 = ['it support', 'it service', 'service desk', 'help desk', 'helpdesk', 'desktop support', 'it operations', 'it manager', 'technical support']
 const LANE2 = ['customer success', 'client success', 'implementation', 'customer onboarding', 'client services manager', 'customer experience manager']
+const LANE1_RE = /\b(it|i\.t\.)\s+(support|service|services|operations|manager|director|lead|supervisor)\b|\bservice desk\b|\bhelp ?desk\b|\bdesktop support\b|\btechnical support (manager|lead|supervisor)\b/i
+const LANE2_RE = /\bcustomer success\b|\bclient success\b|\bimplementation (manager|lead|consultant|specialist)\b|\bcustomer onboarding\b|\bclient services manager\b|\bcustomer experience manager\b/i
 const HIGH = new Set(['C_SUITE', 'EVP_SVP', 'VP'])
 
-// Real postings near the demo's city that fit Chris's two lanes: one bounded read (at most 40 narrow rows, no descriptions)
-// per city, shared across instances for six hours. About 40 × 250 B = 10 KB a load, four loads a day per city.
+// Real postings near the demo's city that fit Chris's two lanes: one bounded read (at most 80 narrow rows, no descriptions)
+// per city, shared across instances for six hours. About 80 × 250 B = 20 KB a load, four loads a day per city.
 export const chrisJobs = memoTtl(
   6 * 3_600_000,
   (city: string, state: string) => `${city}|${state}`,
-  (city: string, state: string) => sharedLoad(`demo-chris-jobs:v1:${city.toLowerCase()}|${state.toLowerCase()}`, 6 * 3600, () => loadChrisJobs(city, state)),
+  (city: string, state: string) => sharedLoad(`demo-chris-jobs:v2:${city.toLowerCase()}|${state.toLowerCase()}`, 6 * 3600, () => loadChrisJobs(city, state)),
 )
 
 async function loadChrisJobs(city: string, state: string): Promise<ChrisJob[]> {
@@ -278,7 +281,7 @@ async function loadChrisJobs(city: string, state: string): Promise<ChrisJob[]> {
       ],
     },
     orderBy: { createdAt: 'desc' },
-    take: 40,
+    take: 80,
     select: { id: true, title: true, companyName: true, level: true, salaryMin: true, salaryMax: true },
   })
   const seen = new Set<string>()
@@ -288,7 +291,8 @@ async function loadChrisJobs(city: string, state: string): Promise<ChrisJob[]> {
     if (seen.has(key)) continue
     seen.add(key)
     const t = r.title.toLowerCase()
-    const lane: 1 | 2 = LANE1.some((k) => t.includes(k)) ? 1 : 2
+    const lane: 1 | 2 | 0 = LANE1_RE.test(r.title) ? 1 : LANE2_RE.test(r.title) ? 2 : 0
+    if (!lane) continue
     const high = (r.level && HIGH.has(r.level)) || /\b(director|vp|vice president|head of)\b/.test(t)
     const fit = high
       ? 'Stretch: asks for a level above yours'
