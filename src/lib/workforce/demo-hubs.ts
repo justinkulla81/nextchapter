@@ -36,7 +36,7 @@ const COHORTS = [
 ] as const
 
 const GROUPS = [
-  { name: 'Workforce coordination council', purpose: 'Meets monthly to line up funding, referrals and what we say to employers.', members: ['Regional economic development partner', 'Regional workforce board', 'American Job Center', 'Metro chamber of commerce', 'Community nonprofit'], posts: ['Next meeting Dec 9. The Reserve Fund application is due Dec 2: please confirm your match by Friday.', 'Thank you all for the layoff response last month. Three more notices came in this week; the job center will lead outreach.'] },
+  { name: 'Workforce coordination council', purpose: 'Meets monthly to line up funding, referrals and what we say to employers.', members: ['Regional economic development partner', 'Regional workforce board', 'American Job Center', 'Metro chamber of commerce', 'Community nonprofit'], posts: ['Next meeting Dec 9. The Reserve Fund application is due {reserveDue}: please confirm your match by Friday.', 'Thank you all for the layoff response last month. Three more notices came in this week; the job center will lead outreach.'] },
   { name: 'Funders table', purpose: 'Foundations and chambers that bring match to our applications.', members: ['Community foundation', 'Metro chamber of commerce'], posts: ['Draft budget for the Talent Recruitment Grant is in the shared folder.'] },
 ] as const
 
@@ -54,8 +54,47 @@ const COMMITMENTS: { app: number; partnerName: string; partnerKind: string; role
   { app: 2, partnerName: 'American Job Center', partnerKind: 'JOB_CENTER', role: 'EVIDENCE', status: 'COMMITTED', amount: null, note: 'Letter of support' },
 ]
 
+// Louisville demos (One Louisville, KentuckianaWorks) name the region's real organizations as partners, for the Dec 7, 2026
+// talent meeting (owner, 2026-12-06). A real organization only ever appears as invited or asked: no confirmed commitment,
+// dollar amount, answer or quote is put in its name. Money and answers stay with the generic partners (the community
+// foundation, the nonprofit). An organization is never its own partner (the One Louisville demo keeps a generic EDO).
+const LOUISVILLE_NAMES: Record<string, string> = {
+  'Regional workforce board': 'KentuckianaWorks',
+  'American Job Center': 'Kentucky Career Center (Louisville)',
+  'Metro chamber of commerce': 'Kentucky Chamber Workforce Center',
+  'Regional economic development partner': 'One Louisville',
+  'A partner college': 'Jefferson Community and Technical College',
+}
+/** Extra real Louisville partners, invited only. */
+const LOUISVILLE_EXTRA = [{ name: 'Young Professionals Association of Louisville (YPAL)', kind: 'NONPROFIT' }] as const
+
+export type HubRegion = { louisville: boolean; orgName: string }
+
+/** The name a generic sample partner goes by in this demo, and whether it is a real organization. */
+export function partnerNameFor(generic: string, region?: HubRegion): { name: string; real: boolean } {
+  const real = region?.louisville ? LOUISVILLE_NAMES[generic] : undefined
+  if (!real || real.toLowerCase() === region?.orgName.trim().toLowerCase()) return { name: generic, real: false }
+  return { name: real, real: true }
+}
+
+/** The Kentucky Governor's Reserve Fund deadline: applications are due the first Wednesday of each month (ELC application,
+ *  rev. Aug 2026). The next one on or after `now`'s day, as a date at noon UTC. */
+export function nextGovernorsReserveDue(now: Date): Date {
+  const firstWed = (y: number, m: number) => {
+    const d = new Date(Date.UTC(y, m, 1, 12))
+    d.setUTCDate(1 + ((3 - d.getUTCDay() + 7) % 7))
+    return d
+  }
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 12)
+  const thisMonth = firstWed(now.getUTCFullYear(), now.getUTCMonth())
+  return thisMonth.getTime() >= today ? thisMonth : firstWed(now.getUTCFullYear(), now.getUTCMonth() + 1)
+}
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const shortDate = (d: Date) => `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`
+
 /** Fills an existing or new workforce demo's Education Hub and Workforce Hub. `appIds` are its funding applications, oldest first. */
-export async function seedHubSamples(institutionId: string, appIds: string[]) {
+export async function seedHubSamples(institutionId: string, appIds: string[], region?: HubRegion) {
+  const named = (generic: string) => partnerNameFor(generic, region)
   await prisma.fundingPartnerCommitment.deleteMany({ where: { institutionId, createdBy: 'demo' } })
   await prisma.trainingOffering.deleteMany({ where: { institutionId, createdBy: 'demo' } })
   await prisma.trainingOffering.createMany({
@@ -63,10 +102,18 @@ export async function seedHubSamples(institutionId: string, appIds: string[]) {
   })
   const have = new Set((await prisma.ecosystemPartner.findMany({ where: { institutionId }, take: 300, select: { name: true } })).map((p) => p.name))
   const now = Date.now()
-  const fresh = PARTNERS.filter((p) => !have.has(p.name))
+  // A real organization is shown as invited, with no commitments (see LOUISVILLE_NAMES).
+  const partners = [
+    ...PARTNERS.map((p) => {
+      const n = named(p.name)
+      return n.real ? { name: n.name, kind: p.kind as string, status: 'INVITED', commitments: [] as string[] } : { name: p.name, kind: p.kind as string, status: p.status as string, commitments: [...p.commitments] }
+    }),
+    ...(region?.louisville ? LOUISVILLE_EXTRA.map((p) => ({ name: p.name as string, kind: p.kind as string, status: 'INVITED', commitments: [] as string[] })) : []),
+  ]
+  const fresh = partners.filter((p) => !have.has(p.name))
   if (fresh.length) {
     await prisma.ecosystemPartner.createMany({
-      data: fresh.map((p) => ({ institutionId, name: p.name, kind: p.kind, source: 'MANUAL', status: p.status, commitments: [...p.commitments], invitedAt: p.status === 'UNINVITED' ? null : new Date(now - 10 * 86_400_000), decidedAt: p.status === 'CONFIRMED' ? new Date(now - 5 * 86_400_000) : null, createdBy: 'demo', isSampleData: true })),
+      data: fresh.map((p) => ({ institutionId, name: p.name, kind: p.kind, source: 'MANUAL', status: p.status, commitments: p.commitments, invitedAt: p.status === 'UNINVITED' ? null : new Date(now - 10 * 86_400_000), decidedAt: p.status === 'CONFIRMED' ? new Date(now - 5 * 86_400_000) : null, createdBy: 'demo', isSampleData: true })),
     })
   }
   // Three referrals to partners (about needs, not people), in each state, so Referrals has something to read.
@@ -78,7 +125,10 @@ export async function seedHubSamples(institutionId: string, appIds: string[]) {
     { partner: 'Regional workforce board', title: 'Fund seats in the Lean Six Sigma cohort for people out 26 weeks or more', cohortName: 'Out of work 26 weeks or more', offeringTitle: 'Lean Six Sigma for operations leaders', people: 20, due: 30, status: 'SENT', answerNote: null, answeredDays: 0, agoDays: 1 },
     { partner: 'Community nonprofit', title: 'Career coaching for long-term unemployed professionals', cohortName: null, offeringTitle: null, people: null, due: null, status: 'DECLINED', answerNote: 'Our coaches are booked until spring. We can take a referral in March.', answeredDays: 4, agoDays: 8 },
   ]
-  for (const r of refs) {
+  for (const raw of refs) {
+    const n = named(raw.partner)
+    // A real organization's referral waits for its answer: no reply is written in its name.
+    const r = n.real ? { ...raw, partner: n.name, status: 'SENT', answerNote: null, answeredDays: 0 } : raw
     const partnerId = pid.get(r.partner)
     if (!partnerId) continue
     await prisma.partnerReferral.create({ data: { institutionId, partnerId, title: r.title, cohortName: r.cohortName, offeringTitle: r.offeringTitle, people: r.people, dueDate: r.due ? new Date(now + r.due * day) : null, status: r.status, answerNote: r.answerNote, answeredAt: r.answeredDays ? new Date(now - r.answeredDays * day) : null, createdBy: 'demo', createdAt: new Date(now - r.agoDays * day) } })
@@ -94,15 +144,24 @@ export async function seedHubSamples(institutionId: string, appIds: string[]) {
   await prisma.partnerGroup.deleteMany({ where: { institutionId, createdBy: 'demo' } })
   const byName = new Map((await prisma.ecosystemPartner.findMany({ where: { institutionId }, take: 300, select: { id: true, name: true } })).map((p) => [p.name, p.id]))
   for (const g of GROUPS) {
-    const memberIds = g.members.flatMap((n) => (byName.get(n) ? [byName.get(n) as string] : []))
+    const memberIds = g.members.flatMap((m) => {
+      const id = byName.get(named(m).name)
+      return id ? [id] : []
+    })
     await prisma.partnerGroup.create({
       data: {
         institutionId, name: g.name, purpose: g.purpose, createdBy: 'demo',
         members: { create: memberIds.map((partnerId) => ({ partnerId })) },
-        posts: { create: g.posts.map((body, i) => ({ body, createdBy: 'demo', authorLabel: 'Your organization', createdAt: new Date(now - (i + 1) * 3 * 86_400_000) })) },
+        posts: { create: g.posts.map((text, i) => ({ body: text.replace('{reserveDue}', shortDate(nextGovernorsReserveDue(new Date(now)))), createdBy: 'demo', authorLabel: 'Your organization', createdAt: new Date(now - (i + 1) * 3 * 86_400_000) })) },
       },
     })
   }
-  const rows = COMMITMENTS.flatMap((c) => (appIds[c.app] ? [{ institutionId, applicationId: appIds[c.app], partnerName: c.partnerName, partnerKind: c.partnerKind, role: c.role, status: c.status, amount: c.amount, note: c.note, createdBy: 'demo' }] : []))
+  const rows = COMMITMENTS.flatMap((c) => {
+    if (!appIds[c.app]) return []
+    const n = named(c.partnerName)
+    // A real organization is only asked: no committed status, amount or note in its name.
+    const status = n.real ? 'ASKED' : c.status
+    return [{ institutionId, applicationId: appIds[c.app], partnerName: n.name, partnerKind: c.partnerKind, role: c.role, status, amount: n.real ? null : c.amount, note: n.real ? null : c.note, createdBy: 'demo' }]
+  })
   if (rows.length) await prisma.fundingPartnerCommitment.createMany({ data: rows })
 }

@@ -7,6 +7,7 @@ import { DEMO_TENANTS } from './demo-tenants'
 import { resetDemoInstitution } from './demo-seed'
 import { seedDemoContent } from '@/lib/institution/admin'
 import { captureServerEvent } from '@/lib/posthog/server'
+import { reseedWorkforceDemo } from '@/lib/workforce/demo'
 
 export async function fillDemoIfEmpty(slug: string, source: 'nightly_placeholder' | 'public_link'): Promise<boolean> {
   const tenant = DEMO_TENANTS[slug]
@@ -28,4 +29,23 @@ export async function fillDemoIfEmpty(slug: string, source: 'nightly_placeholder
   await seedDemoContent(result.institutionId, 'demo-placeholder')
   captureServerEvent('cron', 'institution_demo_reset', { institutionId: result.institutionId, slug, members: result.members, source })
   return true
+}
+
+/** A workforce or economic development demo of sample data with no people yet (emptied to take a new version of the demo
+ *  generator): seed it now on the public link, as the nightly job would, so the link never opens an empty portal. One caller
+ *  at a time: the advisory lock is held by an open transaction while the seed runs. */
+export async function fillWorkforceDemoIfEmpty(slug: string): Promise<boolean> {
+  const empty = await prisma.institution.findFirst({ where: { slug, isDemo: true, isSampleData: true, orgType: { not: 'COLLEGE' }, members: { none: {} } }, select: { id: true } })
+  if (!empty) return false
+  const ok = await prisma.$transaction(
+    async (tx) => {
+      const [lock] = await tx.$queryRaw<{ ok: boolean }[]>`select pg_try_advisory_xact_lock(hashtext(${`demo-fill:${slug}`})) as ok`
+      if (!lock?.ok) return false
+      const r = await reseedWorkforceDemo(slug)
+      return 'ok' in r
+    },
+    { timeout: 280_000, maxWait: 20_000 },
+  )
+  if (ok) captureServerEvent('cron', 'institution_demo_reset', { institutionId: empty.id, slug, source: 'public_link', kind: 'workforce' })
+  return ok
 }
