@@ -98,7 +98,7 @@ export default async function WorkspacePage({
       return (
         <div className="space-y-6">
           {header}
-          <ParticipantSiteFrame base={base} tabs={frameTabs} active={active.key} firstName={member?.firstName ?? null} groupName={groupName}>
+          <ParticipantSiteFrame base={base} tabs={frameTabs} active={active.key} firstName={member?.firstName ?? null} groupName={groupName} brand={{ name: ctx.institution.name, logoUrl: ctx.institution.logoUrl }}>
             {screen}
           </ParticipantSiteFrame>
         </div>
