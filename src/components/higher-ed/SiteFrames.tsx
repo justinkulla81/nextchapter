@@ -31,6 +31,7 @@ export function ParticipantSiteFrame({
   active,
   firstName,
   groupName,
+  brand,
   children,
 }: {
   base: string
@@ -38,6 +39,8 @@ export function ParticipantSiteFrame({
   active: string
   firstName: string | null
   groupName: string
+  /** The program's own name and logo: the participant's account carries the organization that provides it (owner, 2026-12-07). */
+  brand?: { name: string; logoUrl: string | null }
   children: ReactNode
 }) {
   const open = new Set(tabs.map((t) => t.key))
@@ -51,7 +54,20 @@ export function ParticipantSiteFrame({
       </p>
       <div className="theme-candidate theme-redesign overflow-hidden rounded-2xl border border-border bg-white text-ink shadow-sm lg:grid lg:grid-cols-[15rem_1fr]">
         <aside className="border-b border-border bg-white px-4 py-5 lg:border-r lg:border-b-0">
-          <p className="px-2 pb-4 text-xl font-bold text-ink">NextChapter</p>
+          {brand ? (
+            <div className="flex items-center gap-2.5 px-2 pb-4">
+              {brand.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- organization logos are arbitrary hosted URLs
+                <img src={brand.logoUrl} alt="" className="size-9 shrink-0 rounded-md object-contain" />
+              ) : null}
+              <div className="min-w-0">
+                <p className="truncate text-lg font-bold leading-tight text-ink">{brand.name}</p>
+                <p className="text-xs font-medium text-muted-foreground">with NextChapter</p>
+              </div>
+            </div>
+          ) : (
+            <p className="px-2 pb-4 text-xl font-bold text-ink">NextChapter</p>
+          )}
           <nav aria-label="Participant menu" className="flex flex-wrap gap-1 lg:block lg:space-y-1">
             {places.map((p) => {
               const Icon = p.icon
