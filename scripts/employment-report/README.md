@@ -135,8 +135,10 @@ to it when they differ (October 2026: ADP private payrolls +86,000, professional
 **Articles the owner sends to news@ are read for every edition (owner rule, 2026-12-08).** The news@ sweep marks articles that are
 useful evidence for the report (`ResearchLibraryItem.forReport`). Before drafting, run `npm run report:articles -- --month <YYYY-MM>`:
 it writes `data/employment-report/<YYYY-MM>/owner-articles.md` with every marked article not yet used, plus news@ articles nobody could
-route (paywalled pages, failed routing), which need a human read. Read each one; cite it (outlet and date) where it adds a fact, figure
-or development, or note in the edition log why it was left out. Once the edition is drafted, run it again with `--mark-used` so the next
+route (paywalled pages, failed routing), which need a human read. Read each one, but include it only when it earns its place (owner,
+2026-12-08): a compelling, credible figure our own data lacks, or an anecdote or development that supports or sharpens a finding the
+edition already makes. Never include one just because it was sent. Cite what is used (outlet and date); for the rest, one line in the
+edition log on why it was left out (restates our data, thin, opinion, weak source). Once the edition is drafted, run it again with `--mark-used` so the next
 edition does not list them again. Tell the owner in the reply which of their articles the edition used.
 
 **Grants, policies, retraining money and initiatives we find go into the CRM, and the owner is told what was added.** Owner rule

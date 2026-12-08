@@ -219,8 +219,10 @@ Retraining is always split blue-collar from white-collar, and where two sources 
 
 Owner rule (2026-12-08). The owner emails articles to `news@launchyournextchapter.com` for a reason. Every White Collar Employment
 Report edition starts by running `npm run report:articles -- --month <YYYY-MM>` and reading every article it lists (marked for the
-report, or unrouted and needing a human read). Cite each one where it adds a fact or figure, or say why it was left out; then run it with
-`--mark-used`. Tell the owner which of their articles the edition used. Steps: `scripts/employment-report/README.md`.
+report, or unrouted and needing a human read). Reading every one is required; including one is not. Use an article only when it earns its
+place: a compelling, credible figure the report's own data lacks, or an anecdote or development that supports or sharpens a finding the
+edition already makes. Leave out anything that only restates what the report shows, is thin, opinion, or a weak source, and note in the
+edition log why in one line. Then run it with `--mark-used`. Tell the owner which of their articles the edition used. Steps: `scripts/employment-report/README.md`.
 
 ## RFP, grant and bid contacts go into the CRM as people
 
