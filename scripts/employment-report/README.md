@@ -132,6 +132,13 @@ to it when they differ (October 2026: ADP private payrolls +86,000, professional
 +4.7%; BLS payrolls +165,000, professional and business services +70,000). A consent request to ADP is drafted at
 `data/employment-report/indicators/adp-license-request-draft.md` (not sent).
 
+**Articles the owner sends to news@ are read for every edition (owner rule, 2026-12-08).** The news@ sweep marks articles that are
+useful evidence for the report (`ResearchLibraryItem.forReport`). Before drafting, run `npm run report:articles -- --month <YYYY-MM>`:
+it writes `data/employment-report/<YYYY-MM>/owner-articles.md` with every marked article not yet used, plus news@ articles nobody could
+route (paywalled pages, failed routing), which need a human read. Read each one; cite it (outlet and date) where it adds a fact, figure
+or development, or note in the edition log why it was left out. Once the edition is drafted, run it again with `--mark-used` so the next
+edition does not list them again. Tell the owner in the reply which of their articles the edition used.
+
 **Grants, policies, retraining money and initiatives we find go into the CRM, and the owner is told what was added.** Owner rule
 (2026-11-22). Whenever research for a report turns up a grant, policy, retraining program or funding initiative (a company or
 foundation pledge, a state or federal program, a college or union program), do three things: (1) make sure its sponsor or issuer is a

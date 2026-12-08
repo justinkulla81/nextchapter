@@ -192,6 +192,8 @@ async function fileOne(url: string, pasted: string | null, note: string | null, 
         status: live ? 'reviewed' : 'new',
         needsReview: !route.relevant || route.confidenceScore < 0.6,
         suggestedAction: used,
+        // Political stories still count for the report: only News and the weekly email leave them out.
+        forReport: route.report,
         digestAudiences: audiences,
         ...(route.website
           ? {
