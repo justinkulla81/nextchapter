@@ -69,8 +69,10 @@ async function main() {
   const md = [
     `# Articles the owner sent for the ${month} edition`,
     '',
-    'Read every article below while drafting. Use each one where it adds a fact, figure or development (cite it with',
-    'the outlet and date), or note in the edition log why it was left out. Run with --mark-used once the edition is drafted.',
+    'Read every article below while drafting, but include one only when it earns its place: a compelling, credible figure our',
+    'own data lacks, or an anecdote or development that supports or sharpens a finding the edition already makes. Never include',
+    'one just because it was sent. Cite what is used (outlet and date); note in the edition log in one line why each other one',
+    'was left out. Run with --mark-used once the edition is drafted.',
     '',
     `## Marked for the report (${forReport.length})`,
     '',
