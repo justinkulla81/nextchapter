@@ -225,6 +225,14 @@ readers in `scripts/crm/`). A named person only (not "Challenge Team" or an offi
 The RFP goes on their notes, never as an activity (an activity counts as a touch). Their address is unverified and the mailing
 rules still apply; no Hunter credit is spent on them. A new RFP source must call it.
 
+## University decks: the value proposition
+
+Owner direction (2026-12-08). Every university or college deck makes this argument after the mission and founder slides,
+before the market data: people say higher ed is broken because of the cost, but really it is the value; the upfront part
+is amazing, but people go to college to get a job, not just the first one, a degree that gets them jobs throughout their
+career; that promise is breaking with AI; NextChapter fixes it. The slides, wording and sourced figures are in
+`docs/marketing/university-deck-value-proposition.md`. Refresh the figures from the latest White Collar Employment Report.
+
 ## Onboarding flow
 
 The onboarding order is decided and final: `docs/onboarding-flow.md`. Any
