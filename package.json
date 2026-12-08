@@ -81,6 +81,7 @@
     "report:ai-layoffs": "tsx --env-file=.env.local scripts/employment-report/ai-layoffs-monthly.ts",
     "report:early-warning": "node --env-file=.env.local scripts/employment-report/refresh-early-warning.mjs",
     "report:news": "tsx --env-file=.env.local scripts/employment-report/add-news-item.ts",
+    "report:articles": "tsx --env-file=.env.local scripts/employment-report/report-articles.ts",
     "report:indexnow": "tsx --env-file=.env.local scripts/employment-report/indexnow.ts",
     "seed:he-demo": "node --env-file=.env.local --conditions=react-server --import tsx scripts/higher-ed/seed-demo.ts",
     "verify:he02": "node --env-file=.env.local --conditions=react-server --import tsx scripts/higher-ed/verify-he02.ts",

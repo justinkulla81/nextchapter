@@ -6855,6 +6855,12 @@ model ResearchLibraryItem {
   credibilityTier String?
 
   suggestedAction           String? @db.Text
+  // Sent to news@ and judged useful evidence for the monthly White Collar
+  // Employment Report. `npm run report:articles` lists the month's rows so the
+  // person drafting the edition reads and cites them; reportUsedAt marks the
+  // edition that took them in (prisma/manual/research-item-for-report.sql).
+  forReport                 Boolean   @default(false)
+  reportUsedAt              DateTime?
   // PERSONA_RESEARCH items that appear to contradict an existing locked
   // product decision get flagged prominently and separately, never folded
   // quietly into a routine digest entry.
@@ -6921,6 +6927,8 @@ model ResearchLibraryItem {
   @@index([sentAt])
   @@index([newsPublishedAt])
   @@index([newsArticleDate])
+
+  @@index([forReport, createdAt])
 }
 
 // One company-owned Gmail inbox (research@...), connected via OAuth by an

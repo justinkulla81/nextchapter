@@ -215,6 +215,13 @@ people, source URL and date, VERIFIED or TO VERIFY), file the named program cont
 `scripts/employment-report/README.md` (section "Grants, policies, retraining money and initiatives we find go into the CRM").
 Retraining is always split blue-collar from white-collar, and where two sources disagree on a figure both are cited.
 
+## Articles sent to news@ go into the monthly report
+
+Owner rule (2026-12-08). The owner emails articles to `news@launchyournextchapter.com` for a reason. Every White Collar Employment
+Report edition starts by running `npm run report:articles -- --month <YYYY-MM>` and reading every article it lists (marked for the
+report, or unrouted and needing a human read). Cite each one where it adds a fact or figure, or say why it was left out; then run it with
+`--mark-used`. Tell the owner which of their articles the edition used. Steps: `scripts/employment-report/README.md`.
+
 ## RFP, grant and bid contacts go into the CRM as people
 
 Owner rule (2026-12-02). Every RFP, grant, solicitation or bid we find has its named contact filed in the CRM as a person, with the
