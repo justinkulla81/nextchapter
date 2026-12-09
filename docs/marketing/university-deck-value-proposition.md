@@ -22,6 +22,25 @@ University, December 2026 (Slides artifact https://claude.ai/artifact/FfbeT1qNjn
 | The promise of a degree | People go to college to get a job. Not just the first one. | 4 years (the degree, the upfront part) beside 40 years (the career and its moments: first job, new field, layoff, first management role, promotion, own company, back to learn). |
 | The promise is breaking | AI is breaking that promise, at every stage of a career | Three numbers: the first job (Stanford, ages 22 to 25 in the most AI-exposed jobs), the jobs after (Challenger AI-attributed cuts), the way back (BLS average weeks out of work). Sources on the slide. |
 | NextChapter fixes it | A degree that keeps getting alumni jobs, for forty years | Every job, not just the first; what to learn next; who will take their call. |
+| For Admissions | [The school] already promises the four years. Now it can stand behind the forty. | See "The admissions slide" below. |
+
+## The admissions slide (owner direction, 2026-12-09)
+
+Every university or college deck also makes the admissions case, right after "NextChapter fixes it": lifetime career
+check-ins and career support are a reason for a family to choose the school, because they keep the 4 → 40 promise.
+First built in NextChapter · Hanover College (Slides artifact https://claude.ai/artifact/GX71Up8Pw1tTemejNjELeC).
+
+- **Headline:** tie it to a promise the school already makes, if it has one (Hanover: "Hanover already promises the
+  four years. Now it can stand behind the forty." from its four-year graduation guarantee).
+- **Left, what families hear today:** the school's own published outcomes, as the school states them (placement rate,
+  starting salary, graduation guarantee), with the school's outcomes page as the source.
+- **Right, what they could also hear:** a career portal for life: a yearly check-in, a plan and coaching in any search,
+  the program for the gap, alumni who take their call, at 25, 40 and 55.
+- **Why now, three numbers:** fewer 18-year-olds (WICHE: U.S. high school graduates peaked in 2025, −13% nationally by
+  2041; use the school's own state figure, Indiana −10%), families weighing value, and AI and the first job (Stanford).
+- **Do not insult the school.** Figures that can read as criticism stay off the slide and go in the speaker notes as
+  background for the presenter: sticker and net price, an enrollment dip, a placement rate's knowledge rate, College
+  Scorecard earnings that sit below the school's own salary figure. Never compare the school's outcomes to a rival's.
 
 The market-data slides (headlines, where the job market is, why now, who we serve, the person behind the numbers)
 follow as the evidence. Refresh every figure from the latest NextChapter White Collar Employment Report before a

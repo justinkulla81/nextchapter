@@ -240,7 +240,9 @@ Owner direction (2026-12-08). Every university or college deck makes this argume
 before the market data: people say higher ed is broken because of the cost, but really it is the value; the upfront part
 is amazing, but people go to college to get a job, not just the first one, a degree that gets them jobs throughout their
 career; that promise is breaking with AI; NextChapter fixes it. The slides, wording and sourced figures are in
-`docs/marketing/university-deck-value-proposition.md`. Refresh the figures from the latest White Collar Employment Report.
+`docs/marketing/university-deck-value-proposition.md`. Refresh the figures from the latest White Collar Employment Report. Right after that, the deck makes the admissions case (owner, 2026-12-09): lifetime career check-ins and
+support are a reason to choose the school and keep the 4 → 40 promise, using the school's own published outcomes; figures that
+could read as criticism (cost, an enrollment dip) go in speaker notes, never on the slide. Same file, "The admissions slide".
 
 ## Onboarding flow
 
