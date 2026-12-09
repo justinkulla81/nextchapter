@@ -1,0 +1,263 @@
+{
+ "window": "Jan-Sep 2025 vs Jan-Sep 2026, pooled",
+ "rates": [
+  {
+   "group": "Unemployment rate, All workers, men",
+   "share_2025": 4.4,
+   "share_2026": 4.4,
+   "change_pts": 0.0,
+   "moe90": 0.2,
+   "clears": false
+  },
+  {
+   "group": "Unemployment rate, All workers, women",
+   "share_2025": 4.2,
+   "share_2026": 4.2,
+   "change_pts": 0.0,
+   "moe90": 0.2,
+   "clears": false
+  },
+  {
+   "group": "Unemployment rate, White-collar, men",
+   "share_2025": 2.5,
+   "share_2026": 2.6,
+   "change_pts": 0.1,
+   "moe90": 0.3,
+   "clears": false
+  },
+  {
+   "group": "Unemployment rate, White-collar, women",
+   "share_2025": 2.4,
+   "share_2026": 2.7,
+   "change_pts": 0.2,
+   "moe90": 0.3,
+   "clears": false
+  }
+ ],
+ "exit": [
+  {
+   "group": "Monthly chance of being outside the labor force next month, all unemployed, men",
+   "share_2025": 22.0,
+   "share_2026": 22.2,
+   "change_pts": 0.2,
+   "moe90": 3.0,
+   "clears": false,
+   "n_2026": 5175
+  },
+  {
+   "group": "Monthly chance of being outside the labor force next month, all unemployed, women",
+   "share_2025": 27.3,
+   "share_2026": 26.3,
+   "change_pts": -1.0,
+   "moe90": 3.4,
+   "clears": false,
+   "n_2026": 4350
+  },
+  {
+   "group": "Monthly chance of being outside the labor force next month, unemployed 27+ weeks, men",
+   "share_2025": 24.9,
+   "share_2026": 25.2,
+   "change_pts": 0.3,
+   "moe90": 6.3,
+   "clears": false,
+   "n_2026": 1347
+  },
+  {
+   "group": "Monthly chance of being outside the labor force next month, unemployed 27+ weeks, women",
+   "share_2025": 28.4,
+   "share_2026": 29.1,
+   "change_pts": 0.7,
+   "moe90": 7.6,
+   "clears": false,
+   "n_2026": 1027
+  },
+  {
+   "group": "Share outside the labor force, ages 25-54, men",
+   "share_2025": 10.6,
+   "share_2026": 10.5,
+   "change_pts": -0.1,
+   "moe90": 0.4,
+   "clears": false
+  },
+  {
+   "group": "Share outside the labor force, ages 25-54, women",
+   "share_2025": 22.3,
+   "share_2026": 22.0,
+   "change_pts": -0.3,
+   "moe90": 0.5,
+   "clears": false
+  }
+ ],
+ "age": [
+  {
+   "group": "Long-spell share, All workers, under 35, men",
+   "share_2025": 19.9,
+   "share_2026": 25.4,
+   "change_pts": 5.5,
+   "moe90": 3.3,
+   "clears": true,
+   "n_2026": 4218
+  },
+  {
+   "group": "Long-spell share, All workers, under 35, women",
+   "share_2025": 18.7,
+   "share_2026": 20.3,
+   "change_pts": 1.6,
+   "moe90": 3.5,
+   "clears": false,
+   "n_2026": 3378
+  },
+  {
+   "group": "Long-spell share, All workers, 35 to 54, men",
+   "share_2025": 27.9,
+   "share_2026": 28.6,
+   "change_pts": 0.7,
+   "moe90": 4.5,
+   "clears": false,
+   "n_2026": 2642
+  },
+  {
+   "group": "Long-spell share, All workers, 35 to 54, women",
+   "share_2025": 24.9,
+   "share_2026": 29.4,
+   "change_pts": 4.5,
+   "moe90": 4.6,
+   "clears": false,
+   "n_2026": 2511
+  },
+  {
+   "group": "Long-spell share, All workers, 55 to 64, men",
+   "share_2025": 27.4,
+   "share_2026": 30.7,
+   "change_pts": 3.2,
+   "moe90": 7.3,
+   "clears": false,
+   "n_2026": 1060
+  },
+  {
+   "group": "Long-spell share, All workers, 55 to 64, women",
+   "share_2025": 21.4,
+   "share_2026": 30.3,
+   "change_pts": 8.9,
+   "moe90": 7.5,
+   "clears": true,
+   "n_2026": 868
+  },
+  {
+   "group": "Long-spell share, White-collar, under 35, men",
+   "share_2025": 19.0,
+   "share_2026": 26.7,
+   "change_pts": 7.7,
+   "moe90": 8.5,
+   "clears": false,
+   "n_2026": 637
+  },
+  {
+   "group": "Long-spell share, White-collar, under 35, women",
+   "share_2025": 15.7,
+   "share_2026": 16.4,
+   "change_pts": 0.7,
+   "moe90": 7.0,
+   "clears": false,
+   "n_2026": 741
+  },
+  {
+   "group": "Long-spell share, White-collar, 35 to 54, men",
+   "share_2025": 28.0,
+   "share_2026": 32.1,
+   "change_pts": 4.1,
+   "moe90": 8.5,
+   "clears": false,
+   "n_2026": 758
+  },
+  {
+   "group": "Long-spell share, White-collar, 35 to 54, women",
+   "share_2025": 22.2,
+   "share_2026": 28.5,
+   "change_pts": 6.3,
+   "moe90": 7.2,
+   "clears": false,
+   "n_2026": 974
+  },
+  {
+   "group": "Long-spell share, White-collar, 55 to 64, men",
+   "share_2025": 30.8,
+   "share_2026": 42.2,
+   "change_pts": 11.4,
+   "moe90": 12.7,
+   "clears": false,
+   "n_2026": 400
+  },
+  {
+   "group": "Long-spell share, White-collar, 55 to 64, women",
+   "share_2025": 22.9,
+   "share_2026": 35.6,
+   "change_pts": 12.7,
+   "moe90": 12.0,
+   "clears": true,
+   "n_2026": 368
+  }
+ ],
+ "gaps": [
+  {
+   "label": "Long-spell share, All workers, under 35: 2026 women minus men",
+   "gap_pts": -5.1,
+   "moe90": 3.5,
+   "clears": true
+  },
+  {
+   "label": "Long-spell share, All workers, 35 to 54: 2026 women minus men",
+   "gap_pts": 0.8,
+   "moe90": 4.7,
+   "clears": false
+  },
+  {
+   "label": "Long-spell share, All workers, 55 to 64: 2026 women minus men",
+   "gap_pts": -0.4,
+   "moe90": 7.8,
+   "clears": false
+  },
+  {
+   "label": "Long-spell share, White-collar, under 35: 2026 women minus men",
+   "gap_pts": -10.3,
+   "moe90": 8.2,
+   "clears": true
+  },
+  {
+   "label": "Long-spell share, White-collar, 35 to 54: 2026 women minus men",
+   "gap_pts": -3.6,
+   "moe90": 8.2,
+   "clears": false
+  },
+  {
+   "label": "Long-spell share, White-collar, 55 to 64: 2026 women minus men",
+   "gap_pts": -6.6,
+   "moe90": 12.9,
+   "clears": false
+  },
+  {
+   "label": "Monthly chance of being outside the labor force next month, all unemployed: 2025 women minus men (uses 2026 sample size)",
+   "gap_pts": 5.3,
+   "moe90": 3.3,
+   "clears": true
+  },
+  {
+   "label": "Monthly chance of being outside the labor force next month, all unemployed: 2026 women minus men (uses 2026 sample size)",
+   "gap_pts": 4.1,
+   "moe90": 3.2,
+   "clears": true
+  },
+  {
+   "label": "Monthly chance of being outside the labor force next month, unemployed 27+ weeks: 2025 women minus men (uses 2026 sample size)",
+   "gap_pts": 3.5,
+   "moe90": 6.8,
+   "clears": false
+  },
+  {
+   "label": "Monthly chance of being outside the labor force next month, unemployed 27+ weeks: 2026 women minus men (uses 2026 sample size)",
+   "gap_pts": 3.9,
+   "moe90": 6.8,
+   "clears": false
+  }
+ ]
+}
