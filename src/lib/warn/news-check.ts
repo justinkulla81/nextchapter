@@ -11,6 +11,8 @@ import { findLayoffContacts } from './layoff-contacts-run'
 import { getOrCreateCompany } from '@/lib/companies/company-lookup'
 import { discoverAtsBoards } from '@/lib/market/ats-discovery'
 import { isTrustedPublisher, newsOutgrowsFiling, singleSourceQualifies } from './news-trust'
+import { articleDate, findRepeat, isStaleArticle, readRumorOrDenial } from './news-vetting'
+import { normalizeOrgName } from '@/lib/text/org-name-match'
 
 /**
  * The searches are Bing News RSS: free, no key. What they cost is cron time,
@@ -73,6 +75,12 @@ export interface NewsCheckResult {
   added: { company: string; employees: number | null; publishers: number; contacts: number; unconfirmed?: boolean }[]
   covered: number
   waiting: number
+  /** Headlines skipped because they report a rumour or a denial, not a layoff. */
+  rumors: number
+  /** Open mentions left out because the article itself is older than the coverage window. */
+  stale: number
+  /** Layoffs not filed because the same employer and headcount is already on file (an old cut reported again). */
+  repeats: number
   /** Contact lookups made (one small model call each) and people found across them. */
   lookups: number
   contacts: number
@@ -162,7 +170,7 @@ async function trackJobBoard(company: string): Promise<void> {
 export const runLayoffNewsCheck = (opts: { fast?: boolean } = {}) => withAlertRun(() => newsCheck(opts))
 
 async function newsCheck(opts: { fast?: boolean }): Promise<NewsCheckResult> {
-  const result: NewsCheckResult = { headlines: 0, mentions: 0, added: [], covered: 0, waiting: 0, lookups: 0, contacts: 0 }
+  const result: NewsCheckResult = { headlines: 0, mentions: 0, added: [], covered: 0, waiting: 0, rumors: 0, stale: 0, repeats: 0, lookups: 0, contacts: 0 }
 
   // 1. Search, a few at a time under a time budget, then read the headlines
   // and keep the ones that name a layoff.
@@ -204,12 +212,18 @@ async function newsCheck(opts: { fast?: boolean }): Promise<NewsCheckResult> {
       result.headlines++
       const layoff = readLayoffHeadline(a.title)
       if (!layoff) continue
+      // A rumour or a denial is not a layoff, and not layoff news on the company's page either.
+      if (readRumorOrDenial(a.title, a.description)) {
+        result.rumors++
+        continue
+      }
       const created = await prisma.layoffNewsMention.upsert({
         where: { url: a.url },
         update: {},
         create: {
           companyKey: layoff.companyKey, company: layoff.company, headline: a.title.slice(0, 300),
-          url: a.url, publisher: a.source, employees: layoff.employees, publishedAt: a.publishedAt,
+          // The article's own date, not the day a feed re-indexed it: an old story stored as new is filed as new.
+          url: a.url, publisher: a.source, employees: layoff.employees, publishedAt: articleDate(a),
         },
         select: { createdAt: true },
       })
@@ -219,10 +233,20 @@ async function newsCheck(opts: { fast?: boolean }): Promise<NewsCheckResult> {
 
   // 2. Triangulate the open mentions of the last week, company by company.
   const since = new Date(Date.now() - WINDOW_DAYS * 86_400_000)
-  const open = await prisma.layoffNewsMention.findMany({
+  const stored = await prisma.layoffNewsMention.findMany({
     where: { noticeId: null, OR: [{ publishedAt: { gte: since } }, { publishedAt: null, createdAt: { gte: since } }] },
     orderBy: { publishedAt: 'asc' },
   })
+  // Read again here, so a mention stored before these checks existed (or by another path) is held to them too: its own
+  // date from its address, and no rumour or denial.
+  const open = stored
+    .map((m) => ({ ...m, publishedAt: articleDate(m) }))
+    .filter((m) => {
+      if (isStaleArticle(m.publishedAt)) { result.stale++; return false }
+      if (readRumorOrDenial(m.headline)) { result.rumors++; return false }
+      return true
+    })
+    .sort((a, b) => (a.publishedAt ?? a.createdAt).getTime() - (b.publishedAt ?? b.createdAt).getTime())
   const byCompany = new Map<string, typeof open>()
   for (const m of open) {
     const key = [...byCompany.keys()].find((k) => sameEmployer(k, m.companyKey)) ?? m.companyKey
@@ -233,6 +257,12 @@ async function newsCheck(opts: { fast?: boolean }): Promise<NewsCheckResult> {
     where: { dismissedAt: null, noticeDate: { gte: new Date(Date.now() - (COVERED_DAYS + WINDOW_DAYS) * 86_400_000) } },
     select: { id: true, normalizedEmployer: true, noticeDate: true, employees: true, promotedOrgId: true, source: true },
   })
+  // Every notice with a given headcount, at any date and dismissed or not, read once per headcount and only for a layoff
+  // about to be filed (a few a run; the most common headcount has ~230 rows of three short columns).
+  const readSameCount = (employees: number) => prisma.warnNotice.findMany({
+    where: { employees }, select: { id: true, normalizedEmployer: true, companyId: true, employees: true }, take: 1000,
+  })
+  const sameCount = new Map<number, Awaited<ReturnType<typeof readSameCount>>>()
 
   for (const [key, mentions] of byCompany) {
     const publishers = new Set(mentions.map((m) => publisherKey(m.publisher)).filter(Boolean))
@@ -245,7 +275,18 @@ async function newsCheck(opts: { fast?: boolean }): Promise<NewsCheckResult> {
     for (const n of counts) tally.set(n, (tally.get(n) ?? 0) + 1)
     const employees = [...tally.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0] ?? null
 
-    const near = recent.filter((n) => sameEmployer(n.normalizedEmployer, key)
+    // The name as most headlines wrote it.
+    // Headlines sometimes yield a description instead of a name ("N.J. bank", "San Francisco HQ"). Only a name that reads as an
+    // employer is filed; a story with none stays open, so a later headline that names the company can still file it.
+    const names = new Map<string, number>()
+    for (const m of mentions) if (looksLikeEmployer(m.company)) names.set(m.company, (names.get(m.company) ?? 0) + 1)
+    const company = [...names.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+    // The group's key can be a headline's stray words ("is amazon" from "Is Amazon cutting...?", "amazon has decided"); the
+    // chosen name's key is the employer, so a notice filed under either is found, and a new one is filed under the name's.
+    const companyKey = company ? normalizeOrgName(company) || key : key
+    const keys = companyKey === key ? [key] : [key, companyKey]
+
+    const near = recent.filter((n) => keys.some((k) => sameEmployer(n.normalizedEmployer, k))
       && n.noticeDate && Math.abs(n.noticeDate.getTime() - when.getTime()) <= COVERED_DAYS * 86_400_000)
     let covering: (typeof near)[number] | undefined = near.find((n) => n.source === 'MANUAL_ANNOUNCEMENT') ?? near[0]
     // A state filing covers one site or division. Reports of a company-wide cut many times its size, from two outlets or a
@@ -273,29 +314,34 @@ async function newsCheck(opts: { fast?: boolean }): Promise<NewsCheckResult> {
     // filed marked unconfirmed, so a person sees them the day they break.
     const confirmed = publishers.size >= 2
     if (!confirmed) {
-      const inCrm = (await prisma.crmOrganization.count({ where: { canonicalNameNormalized: key } })) > 0
+      const inCrm = (await prisma.crmOrganization.count({ where: { canonicalNameNormalized: { in: keys } } })) > 0
       if (!singleSourceQualifies(first.publisher, inCrm)) {
         result.waiting++
         continue
       }
     }
 
-    // The name as most headlines wrote it.
-    // Headlines sometimes yield a description instead of a name ("N.J. bank", "San Francisco HQ"). Only a name that reads as an
-    // employer is filed; a story with none stays open, so a later headline that names the company can still file it.
-    const names = new Map<string, number>()
-    for (const m of mentions) if (looksLikeEmployer(m.company)) names.set(m.company, (names.get(m.company) ?? 0) + 1)
-    if (names.size === 0) {
+    if (!company) {
       result.waiting++
       continue
     }
-    const company = [...names.entries()].sort((a, b) => b[1] - a[1])[0][0]
 
     // The share of staff, from the first headline that gives one.
     const percent = mentions.map((m) => readPercent(m.headline)).find((p) => p != null) ?? null
     // The same company match a state filing gets, so the layoff is findable by
     // company and not only by name. A failure leaves it unmatched, never blocks it.
     const match = await matchOrCreateCompanyForEmployer(company).catch(() => null)
+    // The same employer and headcount already on file, at any date: an old cut in new coverage (Amazon's October 2025
+    // 14,000 came back as a December 2026 layoff). Link the mentions to it, so they are done, and file nothing.
+    if (employees != null) {
+      if (!sameCount.has(employees)) sameCount.set(employees, await readSameCount(employees))
+      const repeat = findRepeat(sameCount.get(employees)!, { keys, companyId: match?.companyId ?? null, employees })
+      if (repeat) {
+        result.repeats++
+        await prisma.layoffNewsMention.updateMany({ where: { id: { in: mentions.map((m) => m.id) } }, data: { noticeId: repeat.id } })
+        continue
+      }
+    }
     const event = readWorkforceEvent(first.headline)
     const notice = await prisma.warnNotice.create({
       data: {
@@ -305,7 +351,7 @@ async function newsCheck(opts: { fast?: boolean }): Promise<NewsCheckResult> {
           ...(match.candidates ? { companyMatchCandidates: match.candidates } : {}),
         } : {}),
         employer: company,
-        normalizedEmployer: key,
+        normalizedEmployer: companyKey,
         division: firstDivision(mentions.map((m) => m.headline)),
         // An HQ or office move is not a layoff: it is filed as a lead, but the public layoff feed waits for a person (found 2026-11-13).
         rssPublishedAt: event === 'relocation' ? null : new Date(),
@@ -324,7 +370,7 @@ async function newsCheck(opts: { fast?: boolean }): Promise<NewsCheckResult> {
     await trackJobBoard(company)
     const contacts = await lookUpContacts(company, employees, when, null, mentions.map((m) => m.url), result)
     await alertNewLayoff({
-      noticeId: notice.id, employer: company, normalizedEmployer: key, employees, percent,
+      noticeId: notice.id, employer: company, normalizedEmployer: companyKey, employees, percent,
       kind: 'news', confirmed, sourceUrl: first.url, contactsFound: contacts,
     })
     result.added.push({ company, employees, publishers: publishers.size, contacts, ...(confirmed ? {} : { unconfirmed: true }) })
