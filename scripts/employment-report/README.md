@@ -233,3 +233,12 @@ Published around **December 3** (the 2027 edition came out December 2026; the Fu
 December 2028). Every December, check https://www.weforum.org/reports/ for a new Future of Jobs Report. If there is one, read the key findings, the jobs outlook (growing and
 declining jobs, net AI effect), the skills and job-transition chapters, and the United States profile; compare with the previous edition's notes in `data/employment-report/<YYYY-MM>/wef-future-of-jobs-*.md`;
 file new notes in the edition folder; label it **[research] employer expectations, not outcomes**; and keep it separate from our measured US data. The 2027 notes: `data/employment-report/2026-12/wef-future-of-jobs-2027.md`.
+
+## Monthly series by sex (every edition)
+
+Owner request (2026-12-09): track sex over time. `nc_cps_sex_series.py` writes `public/reports/wc-sex-series.csv` (Jan 2024 on; one row per month x window x frame x sex): unemployment rate,
+share of the unemployed out 27+ weeks, the share of unemployed people outside the labor force the next month, and women/men 25-54 outside the labor force, all workers and white-collar, with 90% conservative margins.
+Monthly white-collar cells are small, so read window 3 (the latest three months pooled); October 2025 was not collected and is skipped.
+Each edition, with the new month's public file in the same folder as the earlier ones (keep the two prior months):
+`python3 scripts/employment-report/nc_cps_sex_series.py DIR public/reports/wc-sex-series.csv` (it adds only new months), then update the "Men and women" paragraph in the seniority section with the new window, its margins and any change that clears them.
+
