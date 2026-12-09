@@ -226,3 +226,10 @@ New ideas are watched, not asserted. Each edition appends the latest value and i
 ## `nc_cps_hidden_unemployment.py` — long spells and people who want a job
 
 Monthly long-term unemployed (all and white-collar), and people outside the labor force who want a job (`PRWNTJOB` 1), discouraged (`PRDISC` 1), with bachelor's-or-more (`PEEDUCA` >= 43) as the stand-in where occupation is missing. Counts divide the composite weight by 10,000. `python3 -I scripts/employment-report/nc_cps_hidden_unemployment.py DIR out.json` with `janYY.csv` ... files in DIR.
+
+## Yearly check: World Economic Forum Future of Jobs Report
+
+Published around **December 3** (the 2027 edition came out December 2026; the Future of Jobs Survey runs **every two years**, so the next report is expected about
+December 2028). Every December, check https://www.weforum.org/reports/ for a new Future of Jobs Report. If there is one, read the key findings, the jobs outlook (growing and
+declining jobs, net AI effect), the skills and job-transition chapters, and the United States profile; compare with the previous edition's notes in `data/employment-report/<YYYY-MM>/wef-future-of-jobs-*.md`;
+file new notes in the edition folder; label it **[research] employer expectations, not outcomes**; and keep it separate from our measured US data. The 2027 notes: `data/employment-report/2026-12/wef-future-of-jobs-2027.md`.
