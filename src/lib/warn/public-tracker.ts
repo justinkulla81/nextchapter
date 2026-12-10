@@ -3,7 +3,7 @@ import { memoTtl, sharedLoad } from '@/lib/db/heavy'
 import { LAYOFF_TRACKER_TAG } from '@/lib/warn/layoff-cache-tags'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
-import { employerSlug } from './layoff-pages'
+import { dismissedNoticeIds, employerSlug } from './layoff-pages'
 import { MERGE_WINDOW_DAYS, mergeReported, reportedKind, type LooseNotice, type MergedLayoff } from './tracker-merge'
 import { sameEmployer } from './news-headline'
 import { normalizeIndustryBucket } from '@/lib/constants/industry-buckets'
@@ -109,11 +109,14 @@ async function addPressSources(state: (TrackerRow & { nkey?: string; noticeAt?: 
   const rows = shown.filter((r) => r.origin === 'state' && byKey.get(r.key)?.nkey)
   if (!rows.length) return
   const keys = [...new Set(rows.map((r) => byKey.get(r.key)!.nkey!))]
-  const mentions = await prisma.layoffNewsMention.findMany({
+  const read = await prisma.layoffNewsMention.findMany({
     where: { companyKey: { in: keys }, publishedAt: { not: null, gte: new Date(Date.now() - 400 * DAY_MS) } },
-    select: { companyKey: true, publisher: true, url: true, publishedAt: true },
+    select: { companyKey: true, publisher: true, url: true, publishedAt: true, noticeId: true },
     orderBy: { publishedAt: 'desc' },
   })
+  // News filed under a dismissed notice is not about a layoff (a headquarters move), so it is not a source for a filing either.
+  const dismissed = await dismissedNoticeIds(read.map((m) => m.noticeId))
+  const mentions = read.filter((m) => !m.noticeId || !dismissed.has(m.noticeId))
   for (const r of rows) {
     const src = byKey.get(r.key)!
     const at = src.noticeAt!.getTime()
