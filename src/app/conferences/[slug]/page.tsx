@@ -2,7 +2,7 @@ import { fitDescription } from '@/lib/seo/templates'
 import { LinkToUs } from '@/components/seo/LinkToUs'
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { redirect } from 'next/navigation'
 import { Chips, ConferenceList, FactGrid, H2, JoinBand, LINK, Section, TopicShell, functionChip, industryChip } from '@/components/topics/blocks'
 import { TrackedLink } from '@/components/marketing/TrackedLink'
 import { canonical } from '@/lib/seo/canonical'
@@ -82,7 +82,8 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 export default async function ConferencePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const d = await load(slug)
-  if (!d) notFound()
+  // A conference taken off the catalog (or an unknown slug) sends the visitor to the conference list, not a 404.
+  if (!d) redirect('/conferences')
   const { conf: c, editions, opportunities, employers, speakers, association, related, jobs, primaryIndustry, organizerConfs, fieldFacts, host } = d
   const path = conferencePath(c.id)
   const upcoming = hasUpcomingDates(c)
