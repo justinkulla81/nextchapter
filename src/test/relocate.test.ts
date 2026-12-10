@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import placeCounty from '@/lib/workforce/data/place-county.json'
 import { RELOCATE_PROGRAMS } from '@/lib/relocate/programs'
-import { costLabel, moneyLabel, moneyOf, percentileScores, rankPlaces, similarMetros, sizeLabel, type RelocateArea } from '@/lib/relocate/score'
+import { costLabel, moneyLabel, moneyOf, moneyScore, percentileScores, rankPlaces, similarMetros, sizeLabel, type RelocateArea } from '@/lib/relocate/score'
 import { countyOfProgram, pickByTitle, summarizePlaceMatch } from '@/lib/relocate/match'
 import { matchResumeToJob } from '@/lib/tools/resume-job-match'
 
@@ -24,7 +24,7 @@ describe('the program list', () => {
   })
   it('lists no closed program', () => {
     // Closed programs are left off the list; their slugs would 404 if they came back by mistake.
-    for (const s of ['louisville-ky', 'buffalo-ny', 'the-shoals-al', 'johnson-city-tn', 'ruston-la']) expect(RELOCATE_PROGRAMS.some((p) => p.slug === s)).toBe(false)
+    for (const s of ['buffalo-ny', 'the-shoals-al', 'johnson-city-tn', 'ruston-la']) expect(RELOCATE_PROGRAMS.some((p) => p.slug === s)).toBe(false)
   })
 })
 
@@ -48,6 +48,22 @@ describe('scoring', () => {
     const missing = ranked.find((r) => r.program.slug === programs[2].slug)!
     expect(missing.parts.find((p) => p.key === 'cost')).toMatchObject({ known: false, score: 50 })
     for (const r of ranked) expect(r.score).toBeGreaterThanOrEqual(0)
+  })
+  it('puts money on a fixed scale: any money beats none, $15,000 tops it out', () => {
+    expect(moneyScore(0)).toBe(0)
+    expect(moneyScore(1000)).toBe(44)
+    expect(moneyScore(15_000)).toBe(100)
+    expect(moneyScore(25_000)).toBe(100)
+    expect(moneyLabel({ cash: null, value: null })).toBe('No cash: recruiting newcomers')
+  })
+  it('ranks a paying place above a recruiting-only one when the rest is equal', () => {
+    const pay = { ...RELOCATE_PROGRAMS[0], slug: 'pay', cash: 5000, value: null, status: 'open' as const }
+    const talent = { ...RELOCATE_PROGRAMS[0], slug: 'talent', cash: null, value: null, status: 'active' as const }
+    const ranked = rankPlaces({ builtAt: '2026-12-01T00:00:00Z', areas: [area('pay'), area('talent')] }, [talent, pay])
+    expect(ranked.map((r) => r.program.slug)).toEqual(['pay', 'talent'])
+  })
+  it('lists places that recruit without cash, such as Louisville', () => {
+    expect(RELOCATE_PROGRAMS.find((p) => p.slug === 'louisville-ky')).toMatchObject({ cash: null, value: null, status: 'active' })
   })
   it('works with no snapshot at all', () => {
     expect(rankPlaces(null)).toHaveLength(RELOCATE_PROGRAMS.length)

@@ -6,7 +6,7 @@ import { PublicSiteHeader, PublicSiteFooter } from '@/components/marketing/Publi
 import { TrackedLink } from '@/components/marketing/TrackedLink'
 import { RelocateResumeBox } from '@/components/relocate/RelocateResumeBox'
 import { functionLabelFor } from '@/lib/jobs/job-functions'
-import { RELOCATE_PROGRAMS, STATUS_LABEL, TRACK_LABEL, programBySlug } from '@/lib/relocate/programs'
+import { RELOCATE_PROGRAMS, STATUS_LABEL, TRACK_LABEL, paysToMove, programBySlug } from '@/lib/relocate/programs'
 import { LIST_PATH, costLabel, moneyLabel, placePath, rankPlaces, sizeLabel } from '@/lib/relocate/score'
 import { getRelocateSnapshot } from '@/lib/relocate/store'
 import { breadcrumbJsonLd } from '@/lib/seo/jsonld'
@@ -29,8 +29,8 @@ const LINK = 'text-brand underline underline-offset-4'
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = programBySlug((await params).place)
   if (!p) return {}
-  const title = `Move to ${p.place}, ${p.st}: ${moneyLabel(p)} from ${p.program}`
-  const description = `${p.program} pays people to move to ${p.place}, ${p.st}: ${p.pays}. Who qualifies, the jobs open there, the cost of living, and how your résumé fits.`
+  const title = paysToMove(p) ? `Move to ${p.place}, ${p.st}: ${moneyLabel(p)} from ${p.program}` : `Move to ${p.place}, ${p.st}: ${p.program} helps newcomers`
+  const description = `${p.program} ${paysToMove(p) ? 'pays people to move to' : 'recruits people to'} ${p.place}, ${p.st}: ${p.pays}. Who it is for, the jobs open there, the cost of living, and how your résumé fits.`
   return { title: titleMeta(title), description, alternates: { canonical: placePath(p.slug) }, openGraph: { title, description, url: `${SITE_URL}${placePath(p.slug)}`, type: 'article' } }
 }
 
@@ -61,9 +61,9 @@ export default async function RelocatePlacePage({ params }: Props) {
             <span className="text-foreground">{name}</span>
           </nav>
 
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-navy sm:text-4xl">Move to {name}: {moneyLabel(p)}</h1>
+          <h1 className="mt-4 text-3xl font-bold tracking-tight text-navy sm:text-4xl">Move to {name}: {paysToMove(p) ? moneyLabel(p) : `${p.program} helps newcomers`}</h1>
           <p className="mt-2 max-w-3xl text-base">
-            {p.program} pays people to move here: {p.pays}. {name} ranks #{me.rank} of {ranked.length} places that pay people to move, with a score of {me.score} out of 100
+            {p.program} {paysToMove(p) ? 'pays people to move here' : 'recruits people to move here'}: {p.pays}. {name} ranks #{me.rank} of {ranked.length} places that want people to move there, with a score of {me.score} out of 100
             {a ? `, and has ${nf(a.openings)} open jobs we track in the ${a.areaKind === 'metro' ? 'metro area' : 'county'}` : ''}.
           </p>
 
@@ -75,7 +75,7 @@ export default async function RelocatePlacePage({ params }: Props) {
             <section aria-labelledby="offer" className="rounded-xl border border-border bg-white p-5">
               <h2 id="offer" className="text-xl font-semibold text-navy">The offer</h2>
               <dl className="mt-3 space-y-2 text-sm">
-                <div><dt className="font-medium text-navy">What it pays</dt><dd>{p.pays}</dd></div>
+                <div><dt className="font-medium text-navy">{paysToMove(p) ? 'What it pays' : 'What it offers'}</dt><dd>{p.pays}</dd></div>
                 <div><dt className="font-medium text-navy">Who it is for</dt><dd>{p.tracks.map((t) => TRACK_LABEL[t]).join(', ')}. {p.eligibility}</dd></div>
                 {p.sponsor && <div><dt className="font-medium text-navy">Run by</dt><dd>{p.sponsor}</dd></div>}
                 <div><dt className="font-medium text-navy">Status</dt><dd>{STATUS_LABEL[p.status]} when we checked on {new Date(`${p.checked}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}. Amounts and rules change; check the program page before you plan.</dd></div>
