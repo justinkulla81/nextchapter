@@ -1,0 +1,214 @@
+// Pure parts of the competitor job board reader (competitor-boards.ts): reading a board's public sitemap and pages, and telling
+// which job system an employer's job really comes from. No database or network here, so the rules are tested on saved pages.
+//
+// The boards are Findem's regional boards (built on Getro), Cavuno's and JBoard's. Each board copies its employers' jobs from
+// their own career sites; we count the board (how big it is, how many employers) and read each employer's jobs from its own
+// system, never from the competitor's copy (employer discovery rule, CLAUDE.md).
+
+export type BoardPlatform = 'GETRO' | 'CAVUNO' | 'JBOARD'
+export const BOARD_PLATFORMS: BoardPlatform[] = ['GETRO', 'CAVUNO', 'JBOARD']
+export const PLATFORM_LABEL: Record<BoardPlatform, string> = { GETRO: 'Getro (Findem)', CAVUNO: 'Cavuno', JBOARD: 'JBoard' }
+
+export interface BoardEmployerListing { slug: string; name: string | null; jobUrls: string[] }
+
+/** A board's root (https://host, no path), or null when the text is not a web address. */
+export function boardRoot(input: string): string | null {
+  const raw = input.trim()
+  if (!raw) return null
+  try {
+    const u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`)
+    if (!u.hostname.includes('.')) return null
+    return `https://${u.hostname.toLowerCase()}`
+  } catch {
+    return null
+  }
+}
+
+/** Every <loc> in a sitemap or sitemap index. */
+export function sitemapLocs(xml: string): string[] {
+  const out: string[] = []
+  const re = /<loc>\s*([^<\s]+)\s*<\/loc>/gi
+  let m: RegExpExecArray | null
+  while ((m = re.exec(xml))) out.push(m[1].replace(/&amp;/g, '&'))
+  return out
+}
+
+/** The JSON a Next.js page embeds in its __NEXT_DATA__ script, or null. */
+export function nextData(html: string): Record<string, unknown> | null {
+  const m = /<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/.exec(html)
+  if (!m) return null
+  try {
+    return JSON.parse(m[1]) as Record<string, unknown>
+  } catch {
+    return null
+  }
+}
+
+type GetroState = {
+  jobs?: { total?: number; found?: unknown[]; currentJob?: GetroJob | null }
+  companies?: { total?: number }
+}
+type GetroJob = { url?: string; title?: string; organization?: { name?: string; domain?: string; slug?: string } }
+
+function getroState(html: string): GetroState | null {
+  const d = nextData(html) as { props?: { pageProps?: { initialState?: GetroState } } } | null
+  return d?.props?.pageProps?.initialState ?? null
+}
+
+/** Getro: the number of open jobs the board's /jobs page reports. */
+export function getroJobTotal(html: string): number | null {
+  const t = getroState(html)?.jobs?.total
+  return typeof t === 'number' ? t : null
+}
+
+/**
+ * Getro and Cavuno: the employers and their job pages, from the board's (job) sitemap. Employer pages are /companies/<slug>, job pages
+ * /companies/<slug>/jobs/<id-title>. Names are not in the sitemap; they come from a job page (getroJobPage).
+ */
+export function getroSitemapEmployers(xml: string, root: string): BoardEmployerListing[] {
+  const bySlug = new Map<string, BoardEmployerListing>()
+  for (const loc of sitemapLocs(xml)) {
+    if (!loc.toLowerCase().startsWith(root)) continue
+    const m = /^\/companies\/([^/?#]+)(?:\/jobs\/([^/?#]+))?\/?$/.exec(loc.slice(root.length))
+    if (!m) continue
+    const slug = decodeURIComponent(m[1])
+    const e = bySlug.get(slug) ?? { slug, name: null, jobUrls: [] }
+    if (m[2]) e.jobUrls.push(loc)
+    bySlug.set(slug, e)
+  }
+  return [...bySlug.values()]
+}
+
+/** Getro: the original link of a job (the employer's own posting) and the employer's name, from the board's job page. */
+export function getroJobPage(html: string): { applyUrl: string | null; employer: string | null; domain: string | null } | null {
+  const job = getroState(html)?.jobs?.currentJob
+  if (!job) return null
+  return { applyUrl: job.url ?? null, employer: job.organization?.name ?? null, domain: job.organization?.domain ?? null }
+}
+
+/** Sitemap indexes (Cavuno, JBoard, large Getro boards): the child sitemaps that list job (and Getro company) pages. */
+export function jobSitemapsFromIndex(platform: BoardPlatform, xml: string): string[] {
+  const locs = sitemapLocs(xml)
+  if (platform === 'CAVUNO') return locs.filter((l) => /\/sitemap\/jobs-details\.xml$/.test(l))
+  if (platform === 'JBOARD') return locs.filter((l) => /\/sitemap-jobs-\d+\.xml$/.test(l))
+  // Large Getro boards split the sitemap: sitemap_main, sitemap_companies, sitemap_jobs1..N.
+  if (platform === 'GETRO') return locs.filter((l) => /\/sitemap_(companies|jobs\d*)\.xml$/.test(l))
+  return []
+}
+
+/** JBoard: the job pages (/jobs/<id-title>) a job sitemap lists. */
+export function jboardJobUrls(xml: string, root: string): string[] {
+  return sitemapLocs(xml).filter((l) => l.toLowerCase().startsWith(root) && /^\/jobs\/\d+[^/]*\/?$/.test(l.slice(root.length)))
+}
+
+/** The hiring organization's name from a page's JSON-LD JobPosting, or null. */
+export function jsonLdEmployer(html: string): string | null {
+  const re = /<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g
+  let m: RegExpExecArray | null
+  while ((m = re.exec(html))) {
+    try {
+      const d = JSON.parse(m[1]) as unknown
+      for (const item of Array.isArray(d) ? d : [d]) {
+        const o = item as { '@type'?: string; hiringOrganization?: { name?: string } }
+        if (o?.['@type'] === 'JobPosting' && o.hiringOrganization?.name) return o.hiringOrganization.name.trim()
+      }
+    } catch { /* not JSON */ }
+  }
+  return null
+}
+
+const unescapeJson = (s: string) => { try { return JSON.parse(`"${s}"`) as string } catch { return s } }
+
+/** Cavuno: the job's Apply link (the employer's own posting) and the employer, from the board's job page. */
+export function cavunoJobPage(html: string): { applyUrl: string | null; employer: string | null; domain: string | null } | null {
+  const apply = /applicationUrl:"((?:[^"\\]|\\.)*)"/.exec(html)?.[1]
+  const employer = jsonLdEmployer(html)
+  if (!apply && !employer) return null
+  return { applyUrl: apply ? unescapeJson(apply) : null, employer, domain: null }
+}
+
+/** JBoard: the job's apply_to link (in window.job, before related jobs' links) and the employer, from the board's job page. */
+export function jboardJobPage(html: string): { applyUrl: string | null; employer: string | null; domain: string | null } | null {
+  const at = html.indexOf('window.job')
+  const apply = at >= 0 ? /"apply_to":"((?:[^"\\]|\\.)*)"/.exec(html.slice(at))?.[1] : undefined
+  const employer = jsonLdEmployer(html)
+  if (!apply && !employer) return null
+  return { applyUrl: apply ? unescapeJson(apply) : null, employer, domain: null }
+}
+
+/** A slug for an employer known only by name (JBoard). */
+export function slugify(name: string): string {
+  return name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'unknown'
+}
+
+/** A readable name from a board slug ("health-alliance-plan-2" → "Health Alliance Plan"), until a job page gives the real one. */
+export function nameFromSlug(slug: string): string {
+  return slug.replace(/-\d+$/, '').split('-').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ')
+}
+
+export type JobSystem = 'workday' | 'greenhouse' | 'lever' | 'ashby' | 'smartrecruiters' | 'ukg' | 'oracle' | 'icims' | 'other'
+
+/** Systems the competitor-board employer feed can read (competitor-board-employer-feed.ts). */
+export const READABLE_SYSTEMS: JobSystem[] = ['workday', 'greenhouse', 'lever', 'ashby', 'smartrecruiters', 'ukg', 'oracle']
+
+/**
+ * Which job system a job link is on, and the key of the employer's board there:
+ *   workday          '<tenant>.<wdN>|<site>'        greenhouse/lever/ashby  '<token>'
+ *   smartrecruiters  '<CompanyIdentifier>'          ukg                     '<host>|<TENANT>|<guid>'
+ *   oracle           '<host>|<siteNumber>'          icims / other           '<host>'
+ * Null for something that is not a web address.
+ */
+export function identifyJobSystem(link: string | null | undefined): { system: JobSystem; key: string } | null {
+  if (!link) return null
+  let u: URL
+  try {
+    u = new URL(link.trim())
+  } catch {
+    return null
+  }
+  const host = u.hostname.toLowerCase()
+  const parts = u.pathname.split('/').filter(Boolean)
+  let m: RegExpExecArray | null
+  if ((m = /^([a-z0-9-]+)\.(wd\d+)\.myworkdayjobs\.com$/.exec(host))) {
+    // /<locale>/<site>/job/... or /<site>/job/...
+    const site = /^[a-z]{2}-[A-Z]{2}$/.test(parts[0] ?? '') ? parts[1] : parts[0]
+    return site ? { system: 'workday', key: `${m[1]}.${m[2]}|${site}` } : { system: 'other', key: host }
+  }
+  if (/(^|\.)greenhouse\.io$/.test(host)) {
+    const forParam = u.searchParams.get('for')
+    const token = forParam ?? (parts[0] === 'embed' ? null : parts[0])
+    return token ? { system: 'greenhouse', key: token.toLowerCase() } : { system: 'other', key: host }
+  }
+  if (host === 'jobs.lever.co' || host === 'jobs.eu.lever.co') return parts[0] ? { system: 'lever', key: parts[0].toLowerCase() } : { system: 'other', key: host }
+  if (host === 'jobs.ashbyhq.com') return parts[0] ? { system: 'ashby', key: decodeURIComponent(parts[0]) } : { system: 'other', key: host }
+  if (host === 'jobs.smartrecruiters.com' || host === 'careers.smartrecruiters.com') {
+    const id = parts[0] === 'oneclick-ui' ? null : parts[0]
+    return id ? { system: 'smartrecruiters', key: id } : { system: 'other', key: host }
+  }
+  if (/^recruiting\d*\.ultipro\.com$/.test(host)) {
+    const jb = parts.findIndex((p) => p.toLowerCase() === 'jobboard')
+    return jb === 1 && parts[2] ? { system: 'ukg', key: `${host}|${parts[0]}|${parts[2]}` } : { system: 'other', key: host }
+  }
+  if (host.endsWith('.oraclecloud.com')) {
+    const i = parts.indexOf('sites')
+    return i >= 0 && parts[i + 1] ? { system: 'oracle', key: `${host}|${parts[i + 1]}` } : { system: 'other', key: host }
+  }
+  if (host.endsWith('.icims.com')) return { system: 'icims', key: host }
+  return { system: 'other', key: host }
+}
+
+/** US states the board covers, from two-letter codes in free text ("MI, OH"). Anything else is dropped. */
+export function parseStates(text: string): string[] {
+  const out = new Set<string>()
+  for (const raw of text.split(/[,;/\s]+/)) {
+    const t = raw.trim().toUpperCase()
+    if (US_STATES.has(t)) out.add(t)
+  }
+  return [...out].sort()
+}
+
+const US_STATES = new Set([
+  'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FL', 'GA', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD', 'MA',
+  'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX',
+  'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY',
+])

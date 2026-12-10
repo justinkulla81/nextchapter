@@ -12238,8 +12238,75 @@ model ProductCompetitor {
   siteHash         String?
   siteLogos        String[]                   @default([])
   siteReadAt       DateTime?
+  jobBoards        CompetitorJobBoard[]
 
   @@index([lastReviewedAt])
+}
+
+/// A job board a competitor runs for a customer (a chamber, an economic development group), read weekly by
+/// src/lib/vision/competitor-boards.ts: its job and employer counts (part 1), and each employer's own job system, which the
+/// competitor-board employer feed reads onto our board (part 2). prisma/manual/2026-12-10-competitor-job-boards.sql.
+model CompetitorJobBoard {
+  id            String            @id @default(cuid())
+  competitorId  String
+  competitor    ProductCompetitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+  /// GETRO | CAVUNO | JBOARD
+  platform      String
+  organization  String
+  /// The board's root, https://host (no trailing slash).
+  url           String            @unique
+  /// US states the board covers (two-letter). The employer feed keeps only jobs in these states.
+  states        String[]          @default([])
+  crmOrgId      String?
+  /// ACTIVE | UNREADABLE (the last read failed; checkError says why)
+  status        String            @default("ACTIVE")
+  jobCount      Int?
+  employerCount Int?
+  checkedAt     DateTime?
+  checkError    String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  counts    CompetitorJobBoardCount[]
+  employers CompetitorBoardEmployer[]
+
+  @@index([competitorId])
+}
+
+/// One row per read of a competitor board, so the page can show growth.
+model CompetitorJobBoardCount {
+  id            String             @id @default(cuid())
+  boardId       String
+  board         CompetitorJobBoard @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  checkedAt     DateTime           @default(now())
+  jobCount      Int
+  employerCount Int
+
+  @@index([boardId, checkedAt])
+}
+
+/// An employer listed on a competitor board, and the job system its jobs really come from (read from one of its jobs'
+/// original links). system: workday | greenhouse | lever | ashby | smartrecruiters | ukg | oracle | icims | other | none.
+/// systemKey identifies the employer's board on that system (see identifyJobSystem in competitor-boards-core.ts).
+model CompetitorBoardEmployer {
+  id           String             @id @default(cuid())
+  boardId      String
+  board        CompetitorJobBoard @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  /// The employer's slug on the competitor board.
+  slug         String
+  name         String
+  jobCount     Int                @default(0)
+  sampleJobUrl String?
+  applyUrl     String?
+  system       String?
+  systemKey    String?
+  companyId    String?
+  checkedAt    DateTime?
+  firstSeenAt  DateTime           @default(now())
+  lastSeenAt   DateTime           @default(now())
+
+  @@unique([boardId, slug])
+  @@index([system])
 }
 
 /// One cell of the matrix: does this competitor have this feature.

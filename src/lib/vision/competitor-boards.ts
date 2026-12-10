@@ -1,0 +1,266 @@
+import 'server-only'
+import { prisma } from '@/lib/prisma'
+import { fetchText } from '@/lib/jobs/gov-feed-core'
+import { normalizeOrgName } from '@/lib/text/org-name-match'
+import { captureServerEvent } from '@/lib/posthog/server'
+import {
+  boardRoot, cavunoJobPage, getroJobPage, getroJobTotal, getroSitemapEmployers, identifyJobSystem, jboardJobPage, jboardJobUrls,
+  jobSitemapsFromIndex, nameFromSlug, slugify, type BoardEmployerListing, type BoardPlatform,
+} from './competitor-boards-core'
+
+// Competitor job boards, read weekly (competitor-boards cron, in bundle-wednesday):
+//  1. Each board's size: open jobs and employers, from its public pages and sitemaps (2-3 requests a board; one per job sitemap
+//     on JBoard), kept as a count row
+//     so the page shows growth.
+//  2. Each employer's own job system, from the original link of one of its jobs on the board (1 request an employer, again
+//     only every 30 days). The competitor-board employer feed then reads those systems directly.
+// Requests are identified (NextChapter Research user agent) and spaced a second apart per board (Getro's robots.txt asks for a
+// one-second crawl delay, and so does JBoard's). Database: the board rows (tens), their employers (hundreds, ~300 B each) and one count row a board.
+
+const PAGE_TIMEOUT_MS = 20_000
+const CRAWL_DELAY_MS = 1_000
+const RECHECK_EMPLOYER_MS = 30 * 86_400_000
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+/** Child sitemaps read in one run (each lists up to ~3,000 jobs). A board past this is counted as at least this many. */
+const MAX_JBOARD_SITEMAPS = 60
+
+/** employers: from the sitemap (Getro, Cavuno). JBoard sitemaps do not name employers: jobUrls are sampled for them instead. */
+interface BoardRead { jobCount: number; employers: BoardEmployerListing[]; jobUrls?: string[] }
+
+/** The board's size and employers, or a reason it could not be read. */
+async function readBoard(platform: BoardPlatform, root: string): Promise<BoardRead | { error: string }> {
+  if (platform === 'GETRO') {
+    const jobsHtml = await fetchText(`${root}/jobs`, PAGE_TIMEOUT_MS)
+    const jobCount = jobsHtml ? getroJobTotal(jobsHtml) : null
+    await sleep(CRAWL_DELAY_MS)
+    let xml = await fetchText(`${root}/sitemap.xml`, PAGE_TIMEOUT_MS)
+    if (jobCount == null) return { error: jobsHtml ? 'The board page did not carry a job count' : 'The board did not load' }
+    // Boards on a getro.com address publish no sitemap: their size is still read, their employers are not.
+    if (!xml) return { jobCount, employers: [] }
+    if (xml.includes('<sitemapindex')) {
+      const parts: string[] = []
+      for (const child of jobSitemapsFromIndex('GETRO', xml).slice(0, MAX_JBOARD_SITEMAPS)) {
+        await sleep(CRAWL_DELAY_MS)
+        const part = await fetchText(child, PAGE_TIMEOUT_MS)
+        if (!part) return { error: `A sitemap did not load (${child})` }
+        parts.push(part)
+      }
+      xml = parts.join('\n')
+    }
+    return { jobCount, employers: getroSitemapEmployers(xml, root) }
+  }
+  const index = await fetchText(`${root}/sitemap.xml`, PAGE_TIMEOUT_MS)
+  if (!index) return { error: 'The board\'s sitemap did not load' }
+  const children = jobSitemapsFromIndex(platform, index).slice(0, MAX_JBOARD_SITEMAPS)
+  if (children.length === 0) return { error: `The sitemap lists no job pages (is this a ${platform === 'CAVUNO' ? 'Cavuno' : 'JBoard'} board?)` }
+  const employers = new Map<string, BoardEmployerListing>()
+  const jobUrls: string[] = []
+  for (const child of children) {
+    await sleep(CRAWL_DELAY_MS)
+    const xml = await fetchText(child, PAGE_TIMEOUT_MS)
+    if (!xml) return { error: `A job sitemap did not load (${child})` }
+    if (platform === 'CAVUNO') {
+      for (const e of getroSitemapEmployers(xml, root)) {
+        const had = employers.get(e.slug)
+        if (had) had.jobUrls.push(...e.jobUrls)
+        else employers.set(e.slug, e)
+      }
+    } else {
+      jobUrls.push(...jboardJobUrls(xml, root))
+    }
+  }
+  if (platform === 'CAVUNO') {
+    const list = [...employers.values()]
+    return { jobCount: list.reduce((n, e) => n + e.jobUrls.length, 0), employers: list }
+  }
+  return { jobCount: jobUrls.length, employers: [], jobUrls }
+}
+
+/** The original link and employer name of one job page on the board. */
+async function readJobPage(platform: BoardPlatform, url: string) {
+  const html = await fetchText(url, PAGE_TIMEOUT_MS)
+  if (!html) return null
+  return platform === 'GETRO' ? getroJobPage(html) : platform === 'CAVUNO' ? cavunoJobPage(html) : jboardJobPage(html)
+}
+
+/**
+ * JBoard: employers come from a sample of job pages (its sitemaps name only jobs). Each run reads up to `limit` jobs at random,
+ * so the employer list fills in over the weeks; an employer's jobCount is how many of the sampled jobs were its.
+ */
+async function sampleJboardEmployers(boardId: string, jobUrls: string[], limit: number, deadline: number): Promise<number> {
+  const picked = [...jobUrls].sort(() => Math.random() - 0.5).slice(0, limit)
+  const seen = new Map<string, { name: string; jobs: number; url: string; applyUrl: string | null }>()
+  for (const url of picked) {
+    if (Date.now() > deadline) break
+    await sleep(CRAWL_DELAY_MS)
+    const page = await readJobPage('JBOARD', url)
+    if (!page?.employer) continue
+    const slug = slugify(page.employer)
+    const e = seen.get(slug) ?? { name: page.employer, jobs: 0, url, applyUrl: page.applyUrl }
+    e.jobs++
+    seen.set(slug, e)
+  }
+  const now = new Date()
+  for (const [slug, e] of seen) {
+    const sys = identifyJobSystem(e.applyUrl)
+    const company = await prisma.company.findUnique({ where: { canonicalNameNormalized: normalizeOrgName(e.name) }, select: { id: true } })
+    const data = {
+      name: e.name, jobCount: e.jobs, sampleJobUrl: e.url, applyUrl: e.applyUrl, system: sys?.system ?? 'none', systemKey: sys?.key ?? null,
+      companyId: company?.id ?? null, checkedAt: now, lastSeenAt: now,
+    }
+    await prisma.competitorBoardEmployer.upsert({ where: { boardId_slug: { boardId, slug } }, create: { boardId, slug, ...data }, update: data })
+  }
+  return seen.size
+}
+
+export interface BoardRefreshResult { boardId: string; url: string; ok: boolean; jobCount?: number; employers?: number; identified: number; error?: string }
+
+/** Reads one board (part 1) and identifies up to `identifyLimit` of its employers' job systems (part 2). Never throws. */
+export async function refreshCompetitorBoard(boardId: string, opts: { identifyLimit?: number; deadline?: number } = {}): Promise<BoardRefreshResult> {
+  const board = await prisma.competitorJobBoard.findUnique({ where: { id: boardId }, select: { id: true, url: true, platform: true, competitorId: true } })
+  if (!board) return { boardId, url: '', ok: false, identified: 0, error: 'No such board' }
+  const platform = board.platform as BoardPlatform
+  const now = new Date()
+  const res: BoardRefreshResult = { boardId, url: board.url, ok: false, identified: 0 }
+  try {
+    const read = await readBoard(platform, board.url)
+    if ('error' in read) {
+      await prisma.competitorJobBoard.update({ where: { id: board.id }, data: { status: 'UNREADABLE', checkError: read.error, checkedAt: now } })
+      return { ...res, error: read.error }
+    }
+    if (platform === 'JBOARD') {
+      const identified = await sampleJboardEmployers(board.id, read.jobUrls ?? [], opts.identifyLimit ?? 40, opts.deadline ?? Date.now() + 120_000)
+      // Employers seen in a sample in the last 90 days.
+      const employerCount = await prisma.competitorBoardEmployer.count({ where: { boardId: board.id, lastSeenAt: { gt: new Date(now.getTime() - 90 * 86_400_000) } } })
+      await prisma.$transaction([
+        prisma.competitorJobBoard.update({ where: { id: board.id }, data: { status: 'ACTIVE', checkError: null, checkedAt: now, jobCount: read.jobCount, employerCount } }),
+        prisma.competitorJobBoardCount.create({ data: { boardId: board.id, checkedAt: now, jobCount: read.jobCount, employerCount } }),
+      ])
+      captureServerEvent('cron', 'competitor_board_read', { boardId: board.id, competitorId: board.competitorId, platform, jobCount: read.jobCount, employers: employerCount, identified })
+      return { ...res, ok: true, jobCount: read.jobCount, employers: employerCount, identified }
+    }
+    const withJobs = read.employers.filter((e) => e.jobUrls.length > 0)
+    await prisma.$transaction([
+      prisma.competitorJobBoard.update({
+        where: { id: board.id },
+        data: { status: 'ACTIVE', checkError: null, checkedAt: now, jobCount: read.jobCount, employerCount: read.employers.length },
+      }),
+      prisma.competitorJobBoardCount.create({ data: { boardId: board.id, checkedAt: now, jobCount: read.jobCount, employerCount: read.employers.length } }),
+    ])
+    // Employers: upsert each listing (name stays as the job page gave it once known); one not listed any more drops to 0 jobs.
+    const known = await prisma.competitorBoardEmployer.findMany({ where: { boardId: board.id }, select: { slug: true } })
+    const knownSlugs = new Set(known.map((k) => k.slug))
+    for (const e of read.employers) {
+      const data = { jobCount: e.jobUrls.length, sampleJobUrl: e.jobUrls[0] ?? null, lastSeenAt: now }
+      if (knownSlugs.has(e.slug)) {
+        await prisma.competitorBoardEmployer.update({ where: { boardId_slug: { boardId: board.id, slug: e.slug } }, data })
+      } else {
+        await prisma.competitorBoardEmployer.create({ data: { boardId: board.id, slug: e.slug, name: e.name ?? nameFromSlug(e.slug), ...data } })
+      }
+    }
+    const listed = new Set(read.employers.map((e) => e.slug))
+    const dropped = [...knownSlugs].filter((s) => !listed.has(s))
+    if (dropped.length) await prisma.competitorBoardEmployer.updateMany({ where: { boardId: board.id, slug: { in: dropped } }, data: { jobCount: 0 } })
+    res.ok = true
+    res.jobCount = read.jobCount
+    res.employers = read.employers.length
+    res.identified = await identifyEmployers(board.id, platform, opts.identifyLimit ?? 40, opts.deadline ?? Date.now() + 120_000)
+    captureServerEvent('cron', 'competitor_board_read', {
+      boardId: board.id, competitorId: board.competitorId, platform, jobCount: read.jobCount, employers: read.employers.length,
+      employersWithJobs: withJobs.length, identified: res.identified,
+    })
+    return res
+  } catch (e) {
+    const error = e instanceof Error ? e.message : String(e)
+    console.error('competitor board read failed', board.url, e)
+    return { ...res, error }
+  }
+}
+
+/** Part 2: for employers with jobs whose system is unknown or 30 days old, read one job page and record its original system. */
+async function identifyEmployers(boardId: string, platform: BoardPlatform, limit: number, deadline: number): Promise<number> {
+  if (limit <= 0) return 0
+  const stale = new Date(Date.now() - RECHECK_EMPLOYER_MS)
+  const todo = await prisma.competitorBoardEmployer.findMany({
+    where: { boardId, jobCount: { gt: 0 }, sampleJobUrl: { not: null }, OR: [{ checkedAt: null }, { checkedAt: { lt: stale } }] },
+    select: { id: true, name: true, sampleJobUrl: true },
+    orderBy: { jobCount: 'desc' },
+    take: limit,
+  })
+  let done = 0
+  for (const e of todo) {
+    if (Date.now() > deadline) break
+    await sleep(CRAWL_DELAY_MS)
+    const page = await readJobPage(platform, e.sampleJobUrl!)
+    const name = page?.employer?.trim() || e.name
+    const sys = identifyJobSystem(page?.applyUrl)
+    const company = await prisma.company.findUnique({ where: { canonicalNameNormalized: normalizeOrgName(name) }, select: { id: true } })
+    await prisma.competitorBoardEmployer.update({
+      where: { id: e.id },
+      data: {
+        name, applyUrl: page?.applyUrl ?? null, system: sys?.system ?? (page ? 'none' : null), systemKey: sys?.key ?? null,
+        companyId: company?.id ?? null, checkedAt: new Date(),
+      },
+    })
+    done++
+  }
+  return done
+}
+
+export interface CompetitorBoardsRunResult { boards: number; read: number; failed: number; identified: number; results: BoardRefreshResult[] }
+
+/**
+ * The weekly run. Pass 1 reads every board's size, four at a time (each a different host); JBoard boards sample 10 jobs for
+ * employers as they go. Pass 2 traces Getro and Cavuno employers to their own job systems, 15 a board per round, until the time
+ * budget is spent; boards read longest ago go first, so a run that stops early picks up there next week.
+ */
+export async function refreshAllCompetitorBoards(budgetMs = 200_000): Promise<CompetitorBoardsRunResult> {
+  const deadline = Date.now() + budgetMs
+  const boards = await prisma.competitorJobBoard.findMany({ select: { id: true, platform: true }, orderBy: { checkedAt: { sort: 'asc', nulls: 'first' } } })
+  const results: BoardRefreshResult[] = []
+  let next = 0
+  const worker = async () => {
+    while (next < boards.length && Date.now() < deadline - 15_000) {
+      const b = boards[next++]
+      results.push(await refreshCompetitorBoard(b.id, { identifyLimit: b.platform === 'JBOARD' ? 10 : 0, deadline }))
+    }
+  }
+  await Promise.all(Array.from({ length: 4 }, worker))
+  const traceable = results.filter((r) => r.ok && boards.find((b) => b.id === r.boardId)?.platform !== 'JBOARD')
+  let i = 0
+  const tracer = async () => {
+    while (i < traceable.length && Date.now() < deadline - 5_000) {
+      const r = traceable[i++]
+      const platform = boards.find((b) => b.id === r.boardId)!.platform as BoardPlatform
+      r.identified += await identifyEmployers(r.boardId, platform, 15, deadline)
+    }
+  }
+  await Promise.all(Array.from({ length: 4 }, tracer))
+  return {
+    boards: boards.length,
+    read: results.filter((r) => r.ok).length,
+    failed: results.filter((r) => !r.ok).length,
+    identified: results.reduce((n, r) => n + r.identified, 0),
+    results,
+  }
+}
+
+/** Adds a board (or returns the one already there) and reads it at once. */
+export async function addCompetitorBoard(input: {
+  competitorId: string; platform: BoardPlatform; organization: string; url: string; states: string[]
+}): Promise<{ ok: true; boardId: string; created: boolean; read: BoardRefreshResult } | { ok: false; error: string }> {
+  const root = boardRoot(input.url)
+  if (!root) return { ok: false, error: 'That board address is not a web address. Paste the board link, for example https://jobs.example.org.' }
+  if (!input.organization.trim()) return { ok: false, error: 'Add the organization that runs the board.' }
+  const competitor = await prisma.productCompetitor.findUnique({ where: { id: input.competitorId }, select: { id: true } })
+  if (!competitor) return { ok: false, error: 'Choose the competitor whose software runs the board.' }
+  const existing = await prisma.competitorJobBoard.findUnique({ where: { url: root }, select: { id: true } })
+  const board = existing ?? await prisma.competitorJobBoard.create({
+    data: { competitorId: input.competitorId, platform: input.platform, organization: input.organization.trim(), url: root, states: input.states },
+    select: { id: true },
+  })
+  const read = await refreshCompetitorBoard(board.id, { identifyLimit: 15, deadline: Date.now() + 45_000 })
+  return { ok: true, boardId: board.id, created: !existing, read }
+}
