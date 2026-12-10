@@ -23,6 +23,11 @@ const titleStems = (title: string) => tokenize(title).filter((w) => w.length >= 
  * out, so a nurse's résumé is not scored against software jobs.
  */
 export function pickByTitle<J extends { title: string }>(resume: string, jobs: J[], n: number): J[] {
+  return fitted(resume, jobs).slice(0, n).map((x) => x.j)
+}
+
+/** Each opening whose title shares a working word with the résumé, best fit first (ties keep the input order). */
+function fitted<J extends { title: string }>(resume: string, jobs: J[]) {
   const have = new Set(tokenize(resume).map(stem))
   return jobs
     .map((j, i) => {
@@ -32,8 +37,23 @@ export function pickByTitle<J extends { title: string }>(resume: string, jobs: J
     })
     .filter((x) => x.hit > 0)
     .sort((a, b) => b.fit - a.fit || b.hit - a.hit || a.i - b.i)
-    .slice(0, n)
-    .map((x) => x.j)
+}
+
+/**
+ * The list page's "open to relocating" check compares one résumé with openings in every place: the best-fitting titles, at most
+ * `perPlace` from any one place, so a big metro's hundreds of openings do not crowd out the small towns.
+ */
+export function pickAcrossPlaces<J extends { title: string; slug: string }>(resume: string, jobs: J[], perPlace: number, n: number): J[] {
+  const taken = new Map<string, number>()
+  const out: J[] = []
+  for (const { j } of fitted(resume, jobs)) {
+    const k = taken.get(j.slug) ?? 0
+    if (k >= perPlace) continue
+    taken.set(j.slug, k + 1)
+    out.push(j)
+    if (out.length >= n) break
+  }
+  return out
 }
 
 export interface PlaceMatch {
@@ -56,4 +76,48 @@ export function summarizePlaceMatch(looked: number, scored: { job: { id: string;
     matches: top.map((s) => ({ jobId: s.job.id, title: s.job.title, company: s.job.company, city: s.job.city, score: s.result.score, band: s.result.band, bandLabel: s.result.bandLabel })),
     gaps: [...count.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 6).map(([t]) => t),
   }
+}
+
+export interface AnyPlaceMatch {
+  /** Openings looked through, across every place on the list. */
+  looked: number
+  /** The places with an opening the résumé fits, best first: each with its best score and its closest openings. */
+  places: { slug: string; best: number; band: JobMatchResult['band']; matches: PlaceMatch['matches'] }[]
+  gaps: string[]
+}
+
+/** The places a résumé fits best, by each place's best-scoring opening; at most `n` places and two openings a place. */
+export function summarizeAnyPlace(looked: number, scored: { slug: string; job: { id: string; title: string; company: string; city: string | null }; result: JobMatchResult }[], n = 5): AnyPlaceMatch {
+  const bySlug = new Map<string, typeof scored>()
+  for (const s of scored) bySlug.set(s.slug, [...(bySlug.get(s.slug) ?? []), s])
+  const places = [...bySlug.entries()]
+    .map(([slug, list]) => {
+      const top = [...list].sort((a, b) => b.result.score - a.result.score).slice(0, 2)
+      return { slug, best: top[0].result.score, band: top[0].result.band, matches: summarizePlaceMatch(list.length, top).matches }
+    })
+    .sort((a, b) => b.best - a.best || a.slug.localeCompare(b.slug))
+    .slice(0, n)
+  const shown = new Set(places.map((p) => p.slug))
+  return { looked, places, gaps: summarizePlaceMatch(looked, scored.filter((s) => shown.has(s.slug))).gaps }
+}
+
+/**
+ * Every place's area cities ("ST|city" -> slug), each city given to one place: the place whose own county it is in, else the first
+ * place whose metro it is in.
+ */
+export function areaCityOwners(programs: Pick<RelocateProgram, 'slug' | 'st' | 'city' | 'fips'>[], placeCounty: Record<string, string>, metros: { counties: string[] }[]): Map<string, string> {
+  const own = new Map<string, string>()
+  const area = new Map<string, string>()
+  for (const p of programs) {
+    const fips = countyOfProgram(p, placeCounty)
+    if (!fips) continue
+    if (!own.has(fips)) own.set(fips, p.slug)
+    for (const c of metros.find((m) => m.counties.includes(fips))?.counties ?? [fips]) if (!area.has(c)) area.set(c, p.slug)
+  }
+  const out = new Map<string, string>()
+  for (const [k, f] of Object.entries(placeCounty)) {
+    const slug = own.get(f) ?? area.get(f)
+    if (slug) out.set(k, slug)
+  }
+  return out
 }

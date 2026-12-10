@@ -18,8 +18,8 @@ import { loadMetros } from '@/lib/workforce/metro-compare-data'
 import { countyKey, placeKey, placeKeys } from '@/lib/workforce/places'
 import { KNOWLEDGE_SECTORS } from '@/lib/workforce/sector'
 import { RELOCATE_PROGRAMS, type RelocateProgram } from '@/lib/relocate/programs'
-import { countyOfProgram } from '@/lib/relocate/match'
-import { LIST_PATH, RELOCATE_METHOD, placePath, similarMetros, type RelocateArea, type RelocateSnapshot, type SimilarInput } from '@/lib/relocate/score'
+import { areaCityOwners, countyOfProgram } from '@/lib/relocate/match'
+import { LIST_PATH, RELOCATE_METHOD, placePath, similarMetros, type RelocateArea, type RelocateSnapshot, type RelocateTitles, type SimilarInput } from '@/lib/relocate/score'
 
 // Builds the cities-that-pay-you-to-move snapshot and stores it as one BoardFigure row ("relocate-places"). Runs monthly in the
 // rankings cron (run b) and by hand (?group=relocate); pages read the stored row and never run these reads.
@@ -76,6 +76,20 @@ async function loadJobRows(states: string[]): Promise<JobRow[]> {
     FROM "ExclusiveJobPosting"
     WHERE ${PUBLIC_JOB_STATIC_SQL} AND ${PUBLIC_JOB_LIVE_SQL} AND "locationState" = ANY(${states}) AND "locationCity" IS NOT NULL
     GROUP BY 1, 2, 3`)
+}
+
+/**
+ * The newest 20 openings in each city of the areas (titles only), for the list page's résumé check. Once per build: ~600 cities
+ * with openings × up to 20 rows × ~120 B, about 1.5 MB.
+ */
+async function loadTitleRows(states: string[], cities: string[]) {
+  return prisma.$queryRaw<{ st: string; ckey: string; id: string; title: string; company: string; city: string | null }[]>(Prisma.sql`
+    SELECT st, ckey, id, title, company, city FROM (
+      SELECT "locationState" AS st, lower("locationCity") AS ckey, id, title, "companyName" AS company, "locationCity" AS city,
+             row_number() OVER (PARTITION BY "locationState", lower("locationCity") ORDER BY "createdAt" DESC) AS rn
+      FROM "ExclusiveJobPosting"
+      WHERE ${PUBLIC_JOB_STATIC_SQL} AND ${PUBLIC_JOB_LIVE_SQL} AND "locationState" = ANY(${states}) AND lower("locationCity") = ANY(${cities})
+    ) x WHERE rn <= 20 ORDER BY rn`)
 }
 
 /** Whether the stored snapshot is missing or was built with an older method: one tiny read (the method field only). */
@@ -185,6 +199,22 @@ export async function buildRelocatePlaces(now = new Date()): Promise<{ areas: nu
 
   const snapshot: RelocateSnapshot = { builtAt: now.toISOString(), method: RELOCATE_METHOD, areas }
   await writeBoardFigure(RELOCATE_FIGURE_KEY, snapshot)
+
+  // The titles for the list page's résumé check: up to 60 a place, taken a round at a time across its cities (newest first in each).
+  try {
+    const owners = areaCityOwners(RELOCATE_PROGRAMS, placeCounty, metros)
+    const keys = [...owners.keys()]
+    const titleRows = await loadTitleRows([...new Set(keys.map((k) => k.split('|')[0]))], [...new Set(keys.map((k) => k.split('|')[1]))])
+    const bySlug: RelocateTitles['bySlug'] = {}
+    for (const r of titleRows) {
+      const slug = owners.get(`${r.st}|${r.ckey}`)
+      if (slug) (bySlug[slug] ??= []).push({ id: r.id, title: r.title, company: r.company, city: r.city })
+    }
+    for (const slug of Object.keys(bySlug)) bySlug[slug] = bySlug[slug].slice(0, 60)
+    await writeBoardFigure('relocate-titles', { builtAt: now.toISOString(), bySlug } satisfies RelocateTitles)
+  } catch (e) {
+    console.error('relocate titles build failed:', e instanceof Error ? e.message : e)
+  }
   try {
     revalidatePath(LIST_PATH)
     for (const a of areas) revalidatePath(placePath(a.slug))

@@ -21,7 +21,7 @@ export const H2 = 'text-2xl font-bold tracking-tight text-navy'
 export const LINK = 'text-brand underline underline-offset-4'
 
 /** The frame for the programmatic public pages (workforce, higher education by state, rapid response, tools). */
-export function SeoPage({ trail, h1, lede, jsonLd, children, stateSlug, look = 'plain', capture, hero, calm, boxFirst, brand, ask, squiggle, situations, claimHref }: {
+export function SeoPage({ trail, h1, lede, jsonLd, children, stateSlug, look = 'plain', capture, hero, calm, boxFirst, brand, ask, squiggle, situations, claimHref, box }: {
   trail: { name: string; path: string }[]
   h1: string
   lede: ReactNode
@@ -49,6 +49,8 @@ export function SeoPage({ trail, h1, lede, jsonLd, children, stateSlug, look = '
   situations?: SituationAsk
   /** An organization page that can be claimed: the organization box's button goes to this claim page (owner, 2026-11-18). */
   claimHref?: string
+  /** The page's own registration ask in place of the next-step box (the relocation list's "open to relocating" box): still one ask. */
+  box?: ReactNode
 }) {
   const st = stateBrandFromSlug(stateSlug)
   const pullBase = pullContext(trail)
@@ -95,9 +97,9 @@ export function SeoPage({ trail, h1, lede, jsonLd, children, stateSlug, look = '
               situations={situations}
             />
           )}
-          {(boxFirst || st) && (capture ? <PageCaptureTop capture={capture} situations={situations} /> : !st && <PullCtaTop {...pull} ask={ask} situations={situations} />)}
+          {(boxFirst || st) && (box ?? (capture ? <PageCaptureTop capture={capture} situations={situations} /> : !st && <PullCtaTop {...pull} ask={ask} situations={situations} />))}
           {body}
-          {!boxFirst && !st && (capture ? <PageCaptureTop capture={capture} situations={situations} /> : <PullCtaTop {...pull} ask={ask} situations={situations} />)}
+          {!boxFirst && !st && (box ?? (capture ? <PageCaptureTop capture={capture} situations={situations} /> : <PullCtaTop {...pull} ask={ask} situations={situations} />))}
           {capture && <PageCaptureOwner capture={capture} />}
           {bottom}
         </div>

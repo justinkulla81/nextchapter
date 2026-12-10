@@ -39,7 +39,10 @@ export interface RelocateArea {
 }
 
 /** Bump when the build changes what it stores: the hourly rankings-refresh cron rebuilds a snapshot with an older method. */
-export const RELOCATE_METHOD = '2026-12-10c'
+/** Each place's newest openings (up to 60), for the list page's résumé check: stored as BoardFigure "relocate-titles". */
+export interface RelocateTitles { builtAt: string; bySlug: Record<string, { id: string; title: string; company: string; city: string | null }[]> }
+
+export const RELOCATE_METHOD = '2026-12-10d'
 
 export interface RelocateSnapshot { builtAt: string; method?: string; areas: RelocateArea[] }
 
@@ -53,10 +56,10 @@ export const WEIGHTS: Record<ScorePart['key'], { label: string; weight: number; 
   cost: { label: 'Cost of living', weight: 15, what: 'Local prices against the national average (BEA regional price parity; the state figure outside metro areas). Lower is better.' },
   flex: { label: 'Remote and hybrid jobs', weight: 10, what: 'Share of the area\'s open jobs that are remote or hybrid.' },
   market: { label: 'Job market', weight: 10, what: 'Estimated unemployment rate for professional jobs. Lower is better.' },
-  status: { label: 'Program open now', weight: 10, what: 'Open (or, for a talent program, recruiting now) scores full marks, a waitlist half, a program whose page did not say it is open a quarter.' },
+  status: { label: 'Program open now', weight: 10, what: 'Open (or, for a talent program, recruiting now) scores full marks, a waitlist half, a program whose page did not say it is open a quarter, a closed one nothing.' },
 }
 
-const STATUS_SCORE: Record<ProgramStatus, number> = { open: 100, active: 100, waitlist: 50, unconfirmed: 25 }
+const STATUS_SCORE: Record<ProgramStatus, number> = { open: 100, active: 100, waitlist: 50, unconfirmed: 25, closed: 0 }
 
 /** Money on a fixed scale, not a percentile, so every paying place stays clearly above every place that pays nothing. */
 export const moneyScore = (money: number): number => (money <= 0 ? 0 : Math.round(40 + 60 * Math.min(1, money / 15_000)))
