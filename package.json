@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "relocate:build": "node --env-file=.env.local --conditions=react-server --import tsx scripts/relocate/build-snapshot.ts",
     "seo:keyword-map": "tsx scripts/seo/keyword-map-md.ts",
     "seo:check-sitemap": "node scripts/check-sitemap-indexable.mjs",
     "mailing:auto-assign": "node --env-file=.env.local --conditions=react-server --import tsx scripts/mailing/auto-assign.ts",

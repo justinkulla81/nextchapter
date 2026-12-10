@@ -4,8 +4,10 @@ import { archiveMonths } from '@/lib/rankings/awards'
 import { skillPageSlugs } from '@/lib/rankings/skill-pages'
 import { readRankingIndex } from '@/lib/rankings/store'
 import { topicSlug } from '@/lib/rankings/topics'
+import { RELOCATE_PROGRAMS } from '@/lib/relocate/programs'
+import { LIST_PATH, placePath } from '@/lib/relocate/score'
 
-// /rankings/sitemap.xml: the hub, the archive and each month in it, each ranking's own address, and each older edition at its dated address. The newest
+// /rankings/sitemap.xml: the hub, the archive and each month in it, each ranking's own address, the cities-that-pay-you-to-move pages, and each older edition at its dated address. The newest
 // edition's dated address is not listed: it redirects to the ranking's own address.
 export const dynamic = 'force-dynamic'
 
@@ -22,6 +24,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     urls.push({ url: `${SITE_URL}/rankings/archive`, lastModified: `${months[0]}-01`, changeFrequency: 'monthly', priority: 0.5 })
     for (const ed of months) urls.push({ url: `${SITE_URL}/rankings/archive/${ed}`, lastModified: `${ed}-01`, changeFrequency: ed === months[0] ? 'monthly' : 'never', priority: 0.5 })
   }
+  // The cities-that-pay-you-to-move list and its place pages (src/lib/relocate).
+  urls.push({ url: `${SITE_URL}${LIST_PATH}`, changeFrequency: 'monthly', priority: 0.8 })
+  for (const p of RELOCATE_PROGRAMS) urls.push({ url: `${SITE_URL}${placePath(p.slug)}`, changeFrequency: 'monthly', priority: 0.6 })
   for (const slug of await skillPageSlugs().catch(() => [])) urls.push({ url: `${SITE_URL}/ai-skills/${slug}`, changeFrequency: 'monthly', priority: 0.5 })
   return urls
 }

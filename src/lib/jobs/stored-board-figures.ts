@@ -16,6 +16,7 @@ export type BoardFigureKey =
   | 'job-type-summaries'
   | `job-title:${string}`
   | 'ranking-index'
+  | 'relocate-places'
   | 'ranking-places'
   | 'ranking-method'
   | 'degree-fields'

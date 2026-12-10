@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest'
+import placeCounty from '@/lib/workforce/data/place-county.json'
+import { RELOCATE_PROGRAMS } from '@/lib/relocate/programs'
+import { costLabel, moneyLabel, moneyOf, percentileScores, rankPlaces, similarMetros, sizeLabel, type RelocateArea } from '@/lib/relocate/score'
+import { countyOfProgram, pickByTitle, summarizePlaceMatch } from '@/lib/relocate/match'
+import { matchResumeToJob } from '@/lib/tools/resume-job-match'
+
+const area = (slug: string, over: Partial<RelocateArea> = {}): RelocateArea => ({
+  slug, areaName: 'Test metro area', areaKind: 'metro', population: 500_000, populationChangePct: 1, openings: 1000, flexShare: 0.2,
+  topJobs: [], topIndustries: [], payMed: 80_000, rpp: 95, costBasis: 'metro', home: 250_000, rent: 1200, wcUnemp: 3, similar: [], board: null, placeHref: null,
+  ...over,
+})
+
+describe('the program list', () => {
+  it('has unique slugs and only places we can put on the map', () => {
+    const slugs = RELOCATE_PROGRAMS.map((p) => p.slug)
+    expect(new Set(slugs).size).toBe(slugs.length)
+    for (const p of RELOCATE_PROGRAMS) {
+      expect(countyOfProgram(p, placeCounty as Record<string, string>), p.slug).toMatch(/^\d{5}$/)
+      expect(p.slug).toMatch(/^[a-z0-9-]+$/)
+      expect(p.url).toMatch(/^https:\/\//)
+      expect(p.checked).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    }
+  })
+  it('lists no closed program', () => {
+    // Closed programs are left off the list; their slugs would 404 if they came back by mistake.
+    for (const s of ['louisville-ky', 'buffalo-ny', 'the-shoals-al', 'johnson-city-tn', 'ruston-la']) expect(RELOCATE_PROGRAMS.some((p) => p.slug === s)).toBe(false)
+  })
+})
+
+describe('scoring', () => {
+  it('ranks percentiles best-first and keeps unknowns unknown', () => {
+    expect(percentileScores([10, 20, 30])).toEqual([0, 50, 100])
+    expect(percentileScores([10, 20, 30], true)).toEqual([100, 50, 0])
+    expect(percentileScores([10, null, 30])).toEqual([0, null, 100])
+  })
+  it('counts perks-only packages at half their value', () => {
+    expect(moneyOf({ cash: 5000, value: 9000 })).toBe(5000)
+    expect(moneyOf({ cash: null, value: 8000 })).toBe(4000)
+    expect(moneyOf({ cash: null, value: null })).toBe(0)
+    expect(moneyLabel({ cash: null, value: 7500 })).toBe('$7,500 in perks')
+  })
+  it('ranks every program, with a missing area scoring the middle on its unknown parts', () => {
+    const programs = RELOCATE_PROGRAMS.slice(0, 3)
+    const ranked = rankPlaces({ builtAt: '2026-12-01T00:00:00Z', areas: [area(programs[0].slug, { rpp: 80, openings: 5000 }), area(programs[1].slug, { rpp: 120, openings: 10 })] }, programs)
+    expect(ranked).toHaveLength(3)
+    expect(ranked.map((r) => r.rank)).toEqual([1, 2, 3])
+    const missing = ranked.find((r) => r.program.slug === programs[2].slug)!
+    expect(missing.parts.find((p) => p.key === 'cost')).toMatchObject({ known: false, score: 50 })
+    for (const r of ranked) expect(r.score).toBeGreaterThanOrEqual(0)
+  })
+  it('works with no snapshot at all', () => {
+    expect(rankPlaces(null)).toHaveLength(RELOCATE_PROGRAMS.length)
+  })
+  it('labels size and cost in words', () => {
+    expect(sizeLabel({ areaKind: 'metro', population: 2_000_000 })).toBe('Large metro')
+    expect(sizeLabel({ areaKind: 'county', population: 20_000 })).toBe('Small town or rural county')
+    expect(costLabel(88.4)).toBe('12% below US')
+    expect(costLabel(null)).toBe('Not known')
+  })
+  it('finds the most similar metros, size first', () => {
+    const all = [
+      { cbsa: '1', name: 'Big', population: 5_000_000, rpp: 110, wcShare: 0.2, payMed: 100_000 },
+      { cbsa: '2', name: 'Mid A', population: 600_000, rpp: 92, wcShare: 0.1, payMed: 70_000 },
+      { cbsa: '3', name: 'Mid B', population: 700_000, rpp: 94, wcShare: 0.11, payMed: 72_000 },
+      { cbsa: '4', name: 'Small', population: 60_000, rpp: 85, wcShare: 0.05, payMed: 55_000 },
+    ]
+    expect(similarMetros({ cbsa: '2', population: 600_000, rpp: 92, wcShare: 0.1, payMed: 70_000 }, all, 2)).toEqual(['Mid B', 'Small'])
+  })
+})
+
+describe('the résumé check', () => {
+  const resume = 'Senior data analyst. Built SQL and Python reporting in Tableau for finance teams; forecasting and budgeting; stakeholder presentations. '.repeat(4)
+  it('compares a résumé only with openings whose titles it speaks to', () => {
+    const jobs = [{ title: 'Registered Nurse - ICU' }, { title: 'Data Analyst' }, { title: 'Senior Financial Analyst' }, { title: 'Forklift Operator' }]
+    expect(pickByTitle(resume, jobs, 5).map((j) => j.title)).toEqual(['Data Analyst', 'Senior Financial Analyst'])
+  })
+  it('sums up the closest matches and the gaps they share', () => {
+    const posting = 'Data Analyst\nRequirements\nSQL, Python, Tableau and Snowflake. Experience with dbt and Looker.\n' + 'We build reporting for finance teams. '.repeat(10)
+    const scored = [{ job: { id: 'a', title: 'Data Analyst', company: 'Acme', city: 'Tulsa' }, result: matchResumeToJob(resume, posting) }]
+    const s = summarizePlaceMatch(120, scored)
+    expect(s.looked).toBe(120)
+    expect(s.matches[0]).toMatchObject({ jobId: 'a', company: 'Acme' })
+    expect(s.gaps).toContain('snowflake')
+  })
+})
