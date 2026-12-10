@@ -1,0 +1,287 @@
+sector|employer|county|source
+gov|Henry County Fiscal Court|Henry|P
+gov|Meade County Fiscal Court|Meade|P
+gov|Nelson County Fiscal Court|Nelson|P
+gov|Spencer County Fiscal Court|Spencer|P
+gov|Harrison County (IN) Government|Harrison|P;H
+gov|Town of Clarksville (IN)|Clark|P
+gov|City of Charlestown (IN)|Clark|P
+gov|Town of Sellersburg (IN)|Clark|P
+gov|Town of Corydon (IN)|Harrison|P
+gov|City of Radcliff|Hardin|P
+gov|City of Shepherdsville|Bullitt|P
+gov|City of Mount Washington|Bullitt|P
+gov|City of Bardstown|Nelson|P
+gov|City of Shelbyville|Shelby|P
+gov|City of La Grange|Oldham|P
+gov|City of Jeffersontown|Jefferson|P
+gov|City of St. Matthews|Jefferson|P
+gov|City of Shively|Jefferson|P
+gov|City of Lyndon|Jefferson|P
+gov|City of Vine Grove|Hardin|P
+gov|City of Brandenburg|Meade|P
+gov|City of Taylorsville|Spencer|P
+gov|Louisville Metro Housing Authority|Jefferson|P
+gov|Transit Authority of River City (TARC)|Jefferson|P
+gov|Jefferson County Attorney's Office|Jefferson|P
+gov|Jefferson County Clerk's Office|Jefferson|P
+gov|Jefferson County Sheriff's Office|Jefferson|P
+gov|Jefferson County PVA|Jefferson|P
+gov|Kentucky Court of Justice (Jefferson Circuit and District Courts)|Jefferson|P
+gov|Louisville Water Company|Jefferson|P
+gov|Bardstown Independent Schools|Nelson|P
+gov|Anchorage Independent Schools|Jefferson|P
+gov|Eminence Independent Schools|Henry|P
+gov|Fort Knox Community Schools (DoDEA)|Hardin|P
+gov|Clarksville Community Schools (IN)|Clark|P
+gov|North Harrison Community School Corporation|Harrison|P;H
+gov|Lanesville Community School Corporation|Harrison|P
+gov|Kentucky School for the Blind|Jefferson|P
+gov|Simmons College of Kentucky|Jefferson|P
+gov|Louisville Presbyterian Theological Seminary|Jefferson|P
+gov|Southern Baptist Theological Seminary|Jefferson|P;B
+gov|Kentucky Department of Juvenile Justice (Louisville and Hardin facilities)|Jefferson|P
+gov|Kentucky Cabinet for Health and Family Services (Louisville and Hardin offices)|Jefferson|P
+gov|Kentucky Transportation Cabinet District 5|Jefferson|P
+gov|Kentucky Career Center (Louisville and Lincoln Trail)|Jefferson|P
+gov|Central State Hospital|Jefferson|P;K
+gov|Indiana Department of Child Services (Clark and Floyd offices)|Clark|P
+gov|Indiana Department of Correction (Clark County)|Clark|P
+gov|Social Security Administration (Louisville)|Jefferson|P
+gov|Internal Revenue Service (Louisville)|Jefferson|P
+gov|Federal Aviation Administration (Louisville SDF TRACON)|Jefferson|P
+gov|Transportation Security Administration (Louisville airport)|Jefferson|P
+gov|U.S. District Court, Western District of Kentucky|Jefferson|P
+gov|U.S. Probation and Pretrial Services, Western District of Kentucky|Jefferson|P
+gov|Federal Bureau of Investigation (Louisville field office)|Jefferson|P
+gov|U.S. Army Human Resources Command (Fort Knox)|Hardin|P;B
+gov|U.S. Army Cadet Command (Fort Knox)|Hardin|P
+gov|U.S. Army Recruiting Command (Fort Knox)|Hardin|P
+gov|Ireland Army Health Clinic (Fort Knox)|Hardin|P;K
+gov|Fort Knox Civilian Personnel Advisory Center (Army civilian jobs)|Hardin|P
+gov|U.S. Department of Veterans Affairs Regional Office (Louisville)|Jefferson|P
+gov|U.S. Department of Agriculture Rural Development (Kentucky office)|Jefferson|P
+gov|Kentucky Air National Guard (123rd Airlift Wing)|Jefferson|P
+gov|Kentucky Army National Guard (Louisville and Fort Knox units)|Jefferson|P
+hc|Baptist Health Hardin|Hardin|K
+hc|Baptist Health La Grange|Oldham|K
+hc|Baptist Health Floyd|Floyd|K;H
+hc|UofL Health - Shelbyville Hospital|Shelby|K
+hc|UofL Health - Frazier Rehabilitation Institute|Jefferson|K
+hc|UofL Health - Peace Hospital|Jefferson|K
+hc|Encompass Health Rehabilitation Hospital (Louisville area)|Jefferson|K
+hc|PAM Health Rehabilitation Hospital of Greater Indiana|Floyd|K;H
+hc|LifeSpring Health Systems|Clark|K
+hc|Centerstone Kentucky|Jefferson|K
+hc|Park DuValle Community Health Centers|Jefferson|K;B
+hc|Volunteers of America Mid-States|Jefferson|K;B
+hc|Kaiser Home Support Services|Floyd|H
+hc|Green Valley Care Center|Floyd|H
+hc|Indian Creek Healthcare Center|Harrison|H
+hc|Rivers Edge Rehabilitation and Healthcare Center|Jefferson|B
+hc|Chestnut Ridge Health and Rehabilitation|Jefferson|B
+hc|Hill Valley Healthcare|Jefferson|B
+hc|Sevita|Jefferson|B
+hc|Universal Health Services (Louisville area behavioral hospitals)|Clark|B
+hc|Crothall Healthcare|Jefferson|B
+hc|CommuniCare Health Services|Floyd|B
+hc|Cornerstone Healthcare Group|Jefferson|B
+hc|Volare Health|Jefferson|B
+hc|Network for Hope|Jefferson|B
+hc|UnitedHealth Group (Optum, Louisville)|Jefferson|B
+hc|Blue Cross and Blue Shield (Louisville offices)|Jefferson|B
+hc|Abbott (Louisville)|Jefferson|B
+hc|Boston Scientific|Jefferson|B
+hc|Eurofins|Jefferson|B
+hc|Pharmacord|Clark|H
+hc|DaVita (Louisville area dialysis centers)|Jefferson|K
+hc|Fresenius Kidney Care (Louisville area)|Jefferson|K
+hc|Amedisys (Louisville area)|Jefferson|K
+hc|Maxim Healthcare Services (Louisville)|Jefferson|K
+hc|Labcorp (Louisville area)|Jefferson|K
+hc|Quest Diagnostics (Louisville area)|Jefferson|K
+hc|Walgreens (Louisville area pharmacies)|Jefferson|K
+hc|Kentucky Organ Donor Affiliates|Jefferson|K
+hc|American Red Cross (Kentucky region blood services)|Jefferson|K
+hc|Dismas Charities|Jefferson|B
+priv|Pharmacord|Clark|H
+priv|Shoe Sensation|Clark|H
+priv|DirecTV (Jeffersonville)|Clark|H
+priv|National Distributors Leasing|Clark|H
+priv|Koetter Woodworking|Clark|H
+priv|Proterial Cable America|Floyd|H
+priv|NYX (New Albany)|Floyd|H
+priv|MAC Construction & Excavating|Floyd|H
+priv|ICON Metal Forming|Harrison|H
+priv|Fred Smith Store Fixtures|Harrison|H
+priv|Blue River Services|Harrison|H
+priv|PwC|Jefferson|B
+priv|KPMG|Jefferson|B
+priv|EY|Jefferson|B
+priv|ShipMonk|Jefferson|B
+priv|Midea America|Jefferson|B
+priv|ADP|Jefferson|B
+priv|Schulte Hospitality Group|Jefferson|B
+priv|Compass Group|Jefferson|B
+priv|Infleqtion|Jefferson|B
+priv|Maximus|Jefferson|B
+priv|Creative Realities|Jefferson|B
+priv|Dayton Freight Lines|Clark|B
+priv|HDR|Jefferson|B
+priv|Dean Dorton|Jefferson|B
+priv|Sysco|Clark|B
+priv|Schneider Electric|Jefferson|B
+priv|Enfra|Jefferson|B
+priv|German American Bank|Jefferson|B
+priv|Hearst Television (WLKY)|Jefferson|B
+priv|AIG|Clark|B
+priv|Reynolds Consumer Products|Jefferson|B
+priv|Cherry Bekaert|Jefferson|B
+priv|JPMorgan Chase|Jefferson|B
+priv|Vogt Power International|Jefferson|B
+priv|AJS Hotels|Jefferson|B
+priv|Airlines Reporting Corporation (ARC)|Jefferson|B
+priv|SSW Advanced Technologies|Hardin|B
+priv|First Class Air Support|Jefferson|B
+priv|OHM Advisors|Clark|B
+priv|Cornerstone Engineering|Jefferson|B
+priv|Baker Group|Clark|B
+priv|Global Payments|Clark|B
+priv|USI Insurance Services|Jefferson|B
+priv|Toyota Automated Logistics|Jefferson|B
+priv|Dorman Products|Jefferson|B
+priv|First Merchants Bank|Clark|B
+priv|Michelin|Jefferson|B
+priv|CDM Smith|Jefferson|B
+priv|The Chemours Company|Jefferson|B
+priv|TurnPoint Services|Jefferson|B
+priv|Chewy|Hardin|B
+priv|Charter Communications (Spectrum)|Jefferson|B
+priv|Hood Container|Jefferson|B
+priv|WSP|Jefferson|B
+priv|Hazen and Sawyer|Jefferson|B
+priv|Air Hydro Power|Jefferson|B
+priv|Aramark|Jefferson|B
+priv|Total Quality Logistics|Jefferson|B
+priv|Galt House Hotel|Jefferson|B
+priv|Brown and Caldwell|Jefferson|B
+priv|Stoll Keenon Ogden|Jefferson|B
+priv|Frost Brown Todd|Jefferson|B
+priv|AES (Louisville)|Jefferson|B
+priv|Harding, Shymanski & Company|Jefferson|B
+priv|Equifax|Jefferson|B
+priv|Snap-on|Jefferson|B
+priv|Rogers Group|Jefferson|B
+priv|Qualus|Jefferson|B
+priv|American Heart Association|Jefferson|B
+priv|Rand Worldwide|Jefferson|B
+priv|Relativity|Jefferson|B
+priv|DHL Supply Chain|Clark|B
+priv|PACCAR|Jefferson|B
+priv|Optiv|Jefferson|B
+priv|Bass Pro Shops|Clark|B
+priv|Monroe Shine|Floyd|B
+priv|Fortinet|Jefferson|B
+priv|Conagra Brands|Jefferson|B
+priv|MasTec|Jefferson|B
+priv|Newcomb Oil|Nelson|B
+priv|Cengage Group|Jefferson|B
+priv|Kiewit|Jefferson|B
+priv|Cintas|Jefferson|B
+priv|Jack Henry & Associates|Jefferson|B
+priv|Jacobs|Jefferson|B
+priv|Illinois Tool Works (ITW)|Jefferson|B
+priv|Ferrero North America|Jefferson|B
+priv|Izzio Artisan Bakery|Jefferson|B
+priv|Talis Group|Clark|B
+priv|Sortation Labs|Jefferson|B
+priv|Big Sandy Superstore|Clark|B
+priv|Hoosier Energy|Harrison|B
+priv|Five Below|Hardin|B
+priv|Nordstrom|Jefferson|B
+priv|At Home|Clark|B
+priv|Havertys|Jefferson|B
+priv|Michaels|Clark|B
+priv|Wawa|Jefferson|B
+priv|Sports Facilities Companies|Hardin|B
+priv|Stock Yards Bank & Trust|Jefferson|B
+priv|Truist|Jefferson|B
+priv|Fifth Third Bank|Jefferson|B
+priv|U.S. Bank|Jefferson|B
+priv|PNC|Jefferson|B
+priv|Equus Workforce Solutions|Jefferson|B
+priv|Turner Construction|Jefferson|K
+priv|Messer Construction|Jefferson|K
+priv|Whiting-Turner|Jefferson|K
+priv|Brasfield & Gorrie|Jefferson|K
+priv|Republic Services (Louisville)|Jefferson|K
+priv|Rumpke|Jefferson|K
+priv|FedEx (Louisville)|Jefferson|K
+priv|Meijer|Jefferson|K
+priv|Costco|Jefferson|K
+priv|Sam's Club|Jefferson|K
+priv|Dollar General|Jefferson|K
+priv|Starbucks|Jefferson|K
+priv|McDonald's (Louisville franchisees)|Jefferson|K
+priv|Chick-fil-A (Louisville franchisees)|Jefferson|K
+priv|Panera Bread|Jefferson|K
+priv|Olive Garden (Darden)|Jefferson|K
+priv|Long John Silver's|Jefferson|K
+priv|Genscape (Wood Mackenzie)|Jefferson|K
+gov|Jeffersontown Fire Protection District|Jefferson|P
+gov|Okolona Fire Protection District|Jefferson|P
+gov|Pleasure Ridge Park Fire Protection District|Jefferson|P
+gov|Lyndon Fire Protection District|Jefferson|P
+gov|Anchorage Middletown Fire & EMS|Jefferson|P
+gov|Fern Creek Fire Protection District|Jefferson|P
+gov|St. Matthews Fire Protection District|Jefferson|P
+gov|Highview Fire Protection District|Jefferson|P
+gov|Buechel Fire Protection District|Jefferson|P
+gov|Lake Dreamland Fire Protection District|Jefferson|P
+gov|Harrods Creek Fire Protection District|Jefferson|P
+gov|Zoneton Fire Protection District|Bullitt|P
+gov|Bullitt County Public Library|Bullitt|P
+gov|Hardin County Public Library|Hardin|P
+gov|Oldham County Public Library|Oldham|P
+gov|Shelby County Public Library|Shelby|P
+gov|Nelson County Public Library|Nelson|P
+gov|Meade County Public Library|Meade|P
+gov|Spencer County Public Library|Spencer|P
+gov|Henry County Public Library|Henry|P
+gov|Jeffersonville Township Public Library|Clark|P
+gov|New Albany-Floyd County Public Library|Floyd|P
+gov|Harrison County Public Library (IN)|Harrison|P
+gov|Hardin County Water District No. 2|Hardin|P
+gov|Oldham County Water District|Oldham|P
+gov|Bullitt County Sheriff's Office|Bullitt|P
+gov|Hardin County Sheriff's Office|Hardin|P
+gov|Oldham County Sheriff's Office|Oldham|P
+gov|Shelby County Sheriff's Office|Shelby|P
+gov|Clark County (IN) Sheriff's Office|Clark|P
+gov|Floyd County (IN) Sheriff's Department|Floyd|P
+gov|New Albany Housing Authority|Floyd|P
+gov|Jeffersonville Housing Authority|Clark|P
+gov|Lincoln Trail District Health Department|Hardin|P
+gov|North Central District Health Department|Shelby|P
+gov|Bullitt County Health Department|Bullitt|P
+gov|Clark County (IN) Health Department|Clark|P
+gov|Floyd County (IN) Health Department|Floyd|P
+gov|Lincoln Trail Area Development District|Hardin|P
+gov|Kentuckiana Regional Planning and Development Agency (KIPDA)|Jefferson|P
+gov|KentuckianaWorks|Jefferson|P
+gov|Lincoln Trail Workforce Development Board|Hardin|P
+gov|Region 10 Workforce Board (Indiana)|Clark|P
+priv|Nolin Rural Electric Cooperative|Hardin|K
+priv|Salt River Electric|Nelson|K
+priv|Meade County Rural Electric Cooperative|Meade|K
+priv|Shelby Energy Cooperative|Shelby|K
+priv|Harrison REMC|Harrison|K
+priv|Clark County REMC|Clark|K
+priv|Indiana American Water (Southern Indiana)|Clark|K
+priv|Saint Xavier High School|Jefferson|K
+priv|Trinity High School|Jefferson|K
+priv|Sacred Heart Schools|Jefferson|K
+priv|Assumption High School|Jefferson|K
+priv|Louisville Collegiate School|Jefferson|K
+priv|Kentucky Country Day School|Jefferson|K
+priv|Christian Academy of Louisville|Jefferson|K

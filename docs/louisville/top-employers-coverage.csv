@@ -1,17 +1,17 @@
 section,employer,county,source of the large-employer claim,is_chamber_member,our live postings (region),our live postings (anywhere),career site URL,job system,their regional open count,status
-top employers,UPS,Jefferson,W;G;M,yes,2,8,,,,covered
-top employers,Norton Healthcare,Jefferson,W;G;M;N,no,35,39,https://nortonhealthcare.com/careers/,jibe,,covered
+top employers,UPS,Jefferson,W;G;M,yes,2,8,,phenom,,"added (phenom reader, 2026-12-10)"
+top employers,Norton Healthcare,Jefferson,W;G;M;N,no,35,39,https://nortonhealthcare.com/careers/,jibe,,"added (jibe reader, 2026-12-10)"
 top employers,UofL Health,Jefferson,W;M,yes,2,3,https://careers.uoflhealth.org/jobs,"workday, icims",481,added
 top employers,Ford Motor Company (Louisville Assembly and Kentucky Truck),Jefferson,W;G;N,no,24,938,https://www.careers.ford.com/en,"oracle, eightfold, radancy_mcloud",50,added
 top employers,Humana,Jefferson,W;G;N;M,yes,123,584,https://careers.humana.com/us/en,"workday, phenom",98,added
 top employers,Baptist Health,Jefferson,W;M;N,no,28,60,https://www.baptisthealth.com/careers,workday,915,added
 top employers,Jefferson County Public Schools,Jefferson,G;M;N,yes,5,5,https://www.jefferson.kyschools.us/page/work-with-us,applitrack,,covered
-top employers,Kroger,Jefferson,W;M,yes,0,28,https://www.krogerfamilycareers.com/en/sites/CX_2001,,,unreadable (site did not answer)
+top employers,Kroger,Jefferson,W;M,yes,0,28,https://www.krogerfamilycareers.com/en/sites/CX_2001,oracle,,"added (oracle, 40 miles around Louisville, 2026-12-10; 0 of 212 regional jobs pass the screen today)"
 top employers,GE Appliances,Jefferson,W;N,no,48,54,https://careers.geappliances.com/pages/manufacturing-jobs,workday,76,added
 top employers,Louisville Metro Government,Jefferson,W;G,no,0,4,,,,unreadable (site answered 403)
-top employers,University of Louisville,Jefferson,W;M;N,yes,6,55,https://cardinalcareers-csm.symplicity.com/,,,covered
+top employers,University of Louisville,Jefferson,W;M;N,yes,6,55,https://cardinalcareers-csm.symplicity.com/,workday,,"covered (workday: the government Workday feed reads it, without the town; the regional feed reads it too from 2026-12-10)"
 top employers,Commonwealth of Kentucky,Jefferson,N;K,no,6,56,https://kypersonnelcabinet.csod.com/ux/ats/careersite/49/home?c=kypersonnelcabinet,csod,,covered
-top employers,Amazon,Bullitt;Clark;Jefferson,N;K,no,19,7777,https://atoz.amazon/en-us/jobs/#origurl=https%3A%2F%2Fwww.amazon.jobs%2F,,,covered
+top employers,Amazon,Bullitt;Clark;Jefferson,N;K,no,19,7777,https://atoz.amazon/en-us/jobs/#origurl=https%3A%2F%2Fwww.amazon.jobs%2F,amazon.jobs,,"added (amazon.jobs reader, 2026-12-10)"
 top employers,Brown-Forman,Jefferson,W;N,no,5,17,https://careers.brown-forman.com,workday,12,added
 top employers,Elevance Health (Anthem),Jefferson,W;M;N,yes,8,47,https://careers.elevancehealth.com,workday,26,added
 top employers,ScionHealth,Jefferson,W;N,no,9,58,https://jobs.scionhealth.com,"taleo, radancy_mcloud",,covered
@@ -36,9 +36,9 @@ top employers,Jefferson Community and Technical College,Jefferson,M,yes,0,0,http
 top employers,Bellarmine University,Jefferson,M;N,yes,2,2,https://www.bellarmine.edu/career-center/index.php,,,covered
 top employers,Spalding University,Jefferson,M,yes,0,0,https://spalding.edu/careers/,paycom,,unreadable (paycom: no reader in our feeds yet)
 top employers,Sullivan University,Jefferson,M,yes,0,0,https://www.sullivan.edu/careers,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
-top employers,Southern Baptist Theological Seminary,Jefferson,N,no,3,3,https://inside.sbts.edu/human-resources/employment/,breezy,19 of 19,covered
+top employers,Southern Baptist Theological Seminary,Jefferson,N,no,3,3,https://inside.sbts.edu/human-resources/employment/,breezy,19 of 19,"added (breezy reader, 2026-12-10; 0 regional jobs pass the screen today)"
 top employers,Indiana University Southeast,Floyd,M,yes,1,18,https://southeast.iu.edu/academics/explore-careers/index.html,,,covered
-top employers,Ivy Tech Community College,Clark,M;N,yes,4,47,https://www.ivytech.edu/careers/,workday,,covered
+top employers,Ivy Tech Community College,Clark,M;N,yes,4,47,https://www.ivytech.edu/careers/,workday,,"added (workday, Sellersburg, 2026-12-10; 0 regional jobs pass the screen today)"
 top employers,Kentucky Community and Technical College System,Jefferson,M,yes,0,1,https://careers.kctcs.edu,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
 top employers,Oldham County Schools,Oldham,K,no,0,0,,,,unreadable (site answered 403)
 top employers,Bullitt County Public Schools,Bullitt,K,no,0,0,,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
@@ -55,13 +55,13 @@ top employers,South Harrison Community Schools,Harrison,K,no,0,0,https://www.shc
 top employers,West Clark Community Schools,Clark,K,no,0,0,,,,unreadable (site did not answer)
 top employers,Baptist Health Hardin,Hardin,K,no,14,30,https://www.baptisthealth.com/careers,workday,915,added
 top employers,Baptist Health Floyd,Floyd,K,yes,14,30,https://www.baptisthealth.com/careers,workday,915,added
-top employers,Norton Clark Hospital,Clark,K,yes,0,0,https://nortonhealthcare.com/careers/,jibe,,unreadable (jibe: no reader in our feeds yet)
+top employers,Norton Clark Hospital,Clark,K,yes,0,0,https://nortonhealthcare.com/careers/,jibe,,"added (jibe reader, 2026-12-10; Norton Healthcare board)"
 top employers,Flaget Memorial Hospital (CommonSpirit),Nelson,K,no,0,169,https://www.commonspirit.careers/,"icims, radancy_mcloud",,unreadable (icims: no reader in our feeds yet)
 top employers,Harrison County Hospital,Harrison,K,no,0,0,https://www.hchin.org/careers/,applicantpro,,unreadable (applicantpro: no reader in our feeds yet)
 top employers,Hosparus Health,Jefferson,M,yes,0,0,https://hosparushealth.org/careers/,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
 top employers,Seven Counties Services,Jefferson,M;N,yes,2,6,https://sevencounties.org/careers/,workday,130,added
 top employers,Signature HealthCARE,Jefferson,M;N,yes,9,18,https://www.signaturehealthcarejobs.com/jobs/,"icims, jibe",,covered
-top employers,Trilogy Health Services,Clark;Jefferson,M;N,yes,15,27,https://jobs.trilogyhs.com,"icims, jibe",,covered
+top employers,Trilogy Health Services,Clark;Jefferson,M;N,yes,15,27,https://jobs.trilogyhs.com,"icims, jibe",,"added (jibe reader, 2026-12-10)"
 top employers,Atria Senior Living,Jefferson,K,no,0,0,https://www.atriacareers.com/careers/,icims,,unreadable (icims: no reader in our feeds yet)
 top employers,PharMerica,Jefferson,K,no,2,18,https://pharmerica.com/careers/,icims,,covered
 top employers,Passport by Molina Healthcare,Jefferson,M,yes,0,184,https://careers.molinahealthcare.com,"oracle, radancy_mcloud",1,added
@@ -124,10 +124,10 @@ top employers,Kentucky Venues,Jefferson,M,yes,0,0,https://kyvenues.com/careers,,
 top employers,Thorntons,Jefferson,M,yes,0,0,https://www.mythorntons.com/careers/,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
 top employers,Walmart,Jefferson;Clark;Hardin,K;N,no,4,649,https://careers.walmart.com/us/en/home,avature,,covered
 top employers,Meijer,Jefferson;Floyd;Clark,N,no,2,172,https://jobs.meijer.com,workday,,covered
-top employers,Lowe's,Jefferson,K,no,0,351,https://talent.lowes.com/us/en,phenom,,unreadable (phenom: no reader in our feeds yet)
+top employers,Lowe's,Jefferson,K,no,0,351,https://talent.lowes.com/us/en,phenom,,"added (phenom reader, 2026-12-10; 0 regional jobs pass the screen today)"
 top employers,The Home Depot,Jefferson,K,no,0,375,https://careers.homedepot.com,"workday, brassring, radancy_mcloud",,not checked (workday board found; not yet searched for local jobs)
-top employers,Target,Jefferson,K,no,0,83,https://corporate.target.com/careers,workday,,not checked (workday board found; not yet searched for local jobs)
-top employers,CVS Health,Jefferson,K,no,0,1313,https://jobs.cvshealth.com/us/en/home,phenom,,unreadable (phenom: no reader in our feeds yet)
+top employers,Target,Jefferson,K,no,0,83,https://corporate.target.com/careers,workday,,"added (workday, 2026-12-10; 0 regional jobs pass the screen today)"
+top employers,CVS Health,Jefferson,K,no,0,1313,https://jobs.cvshealth.com/us/en/home,"phenom, workday",,"added (workday, 2026-12-10)"
 top employers,Walgreens,Jefferson,K,no,2,72,https://jobs.walgreens.com/en,"brassring, radancy_mcloud",,covered
 top employers,Publix,Jefferson,M,yes,0,0,https://jobs.publix.com,brassring,,unreadable (brassring: no reader in our feeds yet)
 top employers,Costco,Jefferson,K,no,0,0,https://careers.costco.com,"icims, jibe",,unreadable (icims: no reader in our feeds yet)
@@ -295,6 +295,212 @@ top employers,Hoosier Energy,Harrison,N,no,2,2,https://hoosierenergy.com/careers
 top employers,AEP,Floyd,N,no,2,4,https://www.aep.com/careers/,workday,,covered
 top employers,Duke Energy (Indiana),Clark,K,no,1,78,,,,covered
 top employers,Sitel / Foundever,Jefferson,K,no,0,0,https://jobs.foundever.com,successfactors,,unreadable (successfactors: no reader in our feeds yet)
+top 500 (added 2026-12-10),Henry County Fiscal Court,Henry,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Meade County Fiscal Court,Meade,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Nelson County Fiscal Court,Nelson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Spencer County Fiscal Court,Spencer,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Harrison County (IN) Government,Harrison,P;H (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Town of Clarksville (IN),Clark,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),City of Charlestown (IN),Clark,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Town of Sellersburg (IN),Clark,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Town of Corydon (IN),Harrison,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),City of Radcliff,Hardin,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),City of Shepherdsville,Bullitt,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),City of Mount Washington,Bullitt,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),City of Bardstown,Nelson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),City of Shelbyville,Shelby,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),City of La Grange,Oldham,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),City of Jeffersontown,Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),City of St. Matthews,Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),City of Shively,Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),City of Lyndon,Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),City of Vine Grove,Hardin,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),City of Brandenburg,Meade,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),City of Taylorsville,Spencer,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Louisville Metro Housing Authority,Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Transit Authority of River City (TARC),Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Jefferson County Attorney's Office,Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Jefferson County Clerk's Office,Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Jefferson County Sheriff's Office,Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Jefferson County PVA,Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Kentucky Court of Justice (Jefferson Circuit and District Courts),Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Bardstown Independent Schools,Nelson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Anchorage Independent Schools,Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Eminence Independent Schools,Henry,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Clarksville Community Schools (IN),Clark,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),North Harrison Community School Corporation,Harrison,P;H (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Lanesville Community School Corporation,Harrison,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Kentucky School for the Blind,Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Simmons College of Kentucky,Jefferson,P (government),yes,,,,,,not checked
+top 500 (added 2026-12-10),Louisville Presbyterian Theological Seminary,Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Kentucky Department of Juvenile Justice (Louisville and Hardin facilities),Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Kentucky Cabinet for Health and Family Services (Louisville and Hardin offices),Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Kentucky Transportation Cabinet District 5,Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Kentucky Career Center (Louisville and Lincoln Trail),Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Central State Hospital,Jefferson,P;K (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Indiana Department of Child Services (Clark and Floyd offices),Clark,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Indiana Department of Correction (Clark County),Clark,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Social Security Administration (Louisville),Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Internal Revenue Service (Louisville),Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Federal Aviation Administration (Louisville SDF TRACON),Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Transportation Security Administration (Louisville airport),Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),"U.S. District Court, Western District of Kentucky",Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),"U.S. Probation and Pretrial Services, Western District of Kentucky",Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Federal Bureau of Investigation (Louisville field office),Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),U.S. Army Human Resources Command (Fort Knox),Hardin,P;B (government),no,,,,,,not checked
+top 500 (added 2026-12-10),U.S. Army Cadet Command (Fort Knox),Hardin,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),U.S. Army Recruiting Command (Fort Knox),Hardin,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Ireland Army Health Clinic (Fort Knox),Hardin,P;K (government),no,,,,,,not checked
+top 500 (added 2026-12-10),U.S. Department of Veterans Affairs Regional Office (Louisville),Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),U.S. Department of Agriculture Rural Development (Kentucky office),Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Kentucky Army National Guard (Louisville and Fort Knox units),Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),PAM Health Rehabilitation Hospital of Greater Indiana,Floyd,K;H (healthcare),no,,,,,,not checked
+top 500 (added 2026-12-10),LifeSpring Health Systems,Clark,K (healthcare),no,,,,,,not checked
+top 500 (added 2026-12-10),Centerstone Kentucky,Jefferson,K (healthcare),no,,,,,,not checked
+top 500 (added 2026-12-10),Kaiser Home Support Services,Floyd,H (healthcare),no,,,,,,not checked
+top 500 (added 2026-12-10),Green Valley Care Center,Floyd,H (healthcare),no,,,,,,not checked
+top 500 (added 2026-12-10),Indian Creek Healthcare Center,Harrison,H (healthcare),no,,,,,,not checked
+top 500 (added 2026-12-10),Rivers Edge Rehabilitation and Healthcare Center,Jefferson,B (healthcare),no,,,,,,not checked
+top 500 (added 2026-12-10),Chestnut Ridge Health and Rehabilitation,Jefferson,B (healthcare),no,,,,,,not checked
+top 500 (added 2026-12-10),Hill Valley Healthcare,Jefferson,B (healthcare),no,,,,,,not checked
+top 500 (added 2026-12-10),Crothall Healthcare,Jefferson,B (healthcare),no,,,,,,not checked
+top 500 (added 2026-12-10),CommuniCare Health Services,Floyd,B (healthcare),no,,,,,,not checked
+top 500 (added 2026-12-10),Cornerstone Healthcare Group,Jefferson,B (healthcare),no,,,,,,not checked
+top 500 (added 2026-12-10),Volare Health,Jefferson,B (healthcare),no,,,,,,not checked
+top 500 (added 2026-12-10),Network for Hope,Jefferson,B (healthcare),no,,,,,,not checked
+top 500 (added 2026-12-10),Blue Cross and Blue Shield (Louisville offices),Jefferson,B (healthcare),no,,,,,,not checked
+top 500 (added 2026-12-10),Abbott (Louisville),Jefferson,B (healthcare),no,,,,,,not checked
+top 500 (added 2026-12-10),Eurofins,Jefferson,B (healthcare),no,,,,,,not checked
+top 500 (added 2026-12-10),Pharmacord,Clark,H (healthcare),no,,,,,,not checked
+top 500 (added 2026-12-10),DaVita (Louisville area dialysis centers),Jefferson,K (healthcare),no,,,,,,not checked
+top 500 (added 2026-12-10),Fresenius Kidney Care (Louisville area),Jefferson,K (healthcare),no,,,,,,not checked
+top 500 (added 2026-12-10),Amedisys (Louisville area),Jefferson,K (healthcare),no,,,,,,not checked
+top 500 (added 2026-12-10),Maxim Healthcare Services (Louisville),Jefferson,K (healthcare),no,,,,,,not checked
+top 500 (added 2026-12-10),Labcorp (Louisville area),Jefferson,K (healthcare),no,,,,,,not checked
+top 500 (added 2026-12-10),Quest Diagnostics (Louisville area),Jefferson,K (healthcare),no,,,,,,not checked
+top 500 (added 2026-12-10),Kentucky Organ Donor Affiliates,Jefferson,K (healthcare),no,,,,,,not checked
+top 500 (added 2026-12-10),American Red Cross (Kentucky region blood services),Jefferson,K (healthcare),no,,,,,,not checked
+top 500 (added 2026-12-10),Dismas Charities,Jefferson,B (healthcare),yes,,,,,,not checked
+top 500 (added 2026-12-10),Shoe Sensation,Clark,H (private),no,,,,,,not checked
+top 500 (added 2026-12-10),DirecTV (Jeffersonville),Clark,H (private),no,,,,,,not checked
+top 500 (added 2026-12-10),National Distributors Leasing,Clark,H (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Koetter Woodworking,Clark,H (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Proterial Cable America,Floyd,H (private),no,,,,,,not checked
+top 500 (added 2026-12-10),NYX (New Albany),Floyd,H (private),no,,,,,,not checked
+top 500 (added 2026-12-10),MAC Construction & Excavating,Floyd,H (private),no,,,,,,not checked
+top 500 (added 2026-12-10),ICON Metal Forming,Harrison,H (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Fred Smith Store Fixtures,Harrison,H (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Blue River Services,Harrison,H (private),no,,,,,,not checked
+top 500 (added 2026-12-10),AIG,Clark,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),AJS Hotels,Jefferson,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Airlines Reporting Corporation (ARC),Jefferson,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),SSW Advanced Technologies,Hardin,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),First Class Air Support,Jefferson,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),OHM Advisors,Clark,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Cornerstone Engineering,Jefferson,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Baker Group,Clark,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),First Merchants Bank,Clark,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Michelin,Jefferson,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),CDM Smith,Jefferson,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),TurnPoint Services,Jefferson,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Hazen and Sawyer,Jefferson,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Air Hydro Power,Jefferson,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Total Quality Logistics,Jefferson,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Brown and Caldwell,Jefferson,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),AES (Louisville),Jefferson,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),"Harding, Shymanski & Company",Jefferson,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Rogers Group,Jefferson,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),American Heart Association,Jefferson,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Rand Worldwide,Jefferson,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Relativity,Jefferson,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),DHL Supply Chain,Clark,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Optiv,Jefferson,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Monroe Shine,Floyd,B (private),yes,,,,,,not checked
+top 500 (added 2026-12-10),Fortinet,Jefferson,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),MasTec,Jefferson,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Newcomb Oil,Nelson,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Cintas,Jefferson,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Jacobs,Jefferson,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Illinois Tool Works (ITW),Jefferson,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Izzio Artisan Bakery,Jefferson,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Talis Group,Clark,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Sortation Labs,Jefferson,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Big Sandy Superstore,Clark,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Five Below,Hardin,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),At Home,Clark,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Havertys,Jefferson,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Michaels,Clark,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Sports Facilities Companies,Hardin,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Equus Workforce Solutions,Jefferson,B (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Turner Construction,Jefferson,K (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Messer Construction,Jefferson,K (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Whiting-Turner,Jefferson,K (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Brasfield & Gorrie,Jefferson,K (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Rumpke,Jefferson,K (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Sam's Club,Jefferson,K (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Dollar General,Jefferson,K (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Starbucks,Jefferson,K (private),no,,,,,,not checked
+top 500 (added 2026-12-10),McDonald's (Louisville franchisees),Jefferson,K (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Chick-fil-A (Louisville franchisees),Jefferson,K (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Panera Bread,Jefferson,K (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Olive Garden (Darden),Jefferson,K (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Genscape (Wood Mackenzie),Jefferson,K (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Jeffersontown Fire Protection District,Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Okolona Fire Protection District,Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Pleasure Ridge Park Fire Protection District,Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Lyndon Fire Protection District,Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Anchorage Middletown Fire & EMS,Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Fern Creek Fire Protection District,Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),St. Matthews Fire Protection District,Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Highview Fire Protection District,Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Buechel Fire Protection District,Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Lake Dreamland Fire Protection District,Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Harrods Creek Fire Protection District,Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Zoneton Fire Protection District,Bullitt,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Bullitt County Public Library,Bullitt,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Hardin County Public Library,Hardin,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Oldham County Public Library,Oldham,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Shelby County Public Library,Shelby,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Nelson County Public Library,Nelson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Meade County Public Library,Meade,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Spencer County Public Library,Spencer,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Henry County Public Library,Henry,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Jeffersonville Township Public Library,Clark,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),New Albany-Floyd County Public Library,Floyd,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Harrison County Public Library (IN),Harrison,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Hardin County Water District No. 2,Hardin,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Oldham County Water District,Oldham,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Bullitt County Sheriff's Office,Bullitt,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Hardin County Sheriff's Office,Hardin,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Oldham County Sheriff's Office,Oldham,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Shelby County Sheriff's Office,Shelby,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Clark County (IN) Sheriff's Office,Clark,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Floyd County (IN) Sheriff's Department,Floyd,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),New Albany Housing Authority,Floyd,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Jeffersonville Housing Authority,Clark,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Lincoln Trail District Health Department,Hardin,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),North Central District Health Department,Shelby,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Bullitt County Health Department,Bullitt,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Clark County (IN) Health Department,Clark,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Floyd County (IN) Health Department,Floyd,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Lincoln Trail Area Development District,Hardin,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Kentuckiana Regional Planning and Development Agency (KIPDA),Jefferson,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),KentuckianaWorks,Jefferson,P (government),yes,,,,,,not checked
+top 500 (added 2026-12-10),Lincoln Trail Workforce Development Board,Hardin,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Region 10 Workforce Board (Indiana),Clark,P (government),no,,,,,,not checked
+top 500 (added 2026-12-10),Nolin Rural Electric Cooperative,Hardin,K (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Salt River Electric,Nelson,K (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Meade County Rural Electric Cooperative,Meade,K (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Shelby Energy Cooperative,Shelby,K (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Harrison REMC,Harrison,K (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Clark County REMC,Clark,K (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Indiana American Water (Southern Indiana),Clark,K (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Saint Xavier High School,Jefferson,K (private),yes,,,,,,not checked
+top 500 (added 2026-12-10),Trinity High School,Jefferson,K (private),yes,,,,,,not checked
+top 500 (added 2026-12-10),Sacred Heart Schools,Jefferson,K (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Assumption High School,Jefferson,K (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Louisville Collegiate School,Jefferson,K (private),yes,,,,,,not checked
+top 500 (added 2026-12-10),Christian Academy of Louisville,Jefferson,K (private),no,,,,,,not checked
 chamber members,JPMorganChase,Jefferson,One Louisville member; large employer list,yes,10,3425,https://www.jpmorganchase.com/careers,oracle,,covered
 chamber members,U.S. Bank,Jefferson,One Louisville member; large employer list,yes,3,884,https://careers.usbank.com/global/en,"workday, phenom",10,added
 chamber members,Truist,Jefferson,One Louisville member; large employer list,yes,3,746,https://careers.truist.com/us/en,"workday, phenom",15,added
