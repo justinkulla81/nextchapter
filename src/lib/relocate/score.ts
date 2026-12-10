@@ -39,7 +39,7 @@ export interface RelocateArea {
 }
 
 /** Bump when the build changes what it stores: the hourly rankings-refresh cron rebuilds a snapshot with an older method. */
-export const RELOCATE_METHOD = '2026-12-10b'
+export const RELOCATE_METHOD = '2026-12-10c'
 
 export interface RelocateSnapshot { builtAt: string; method?: string; areas: RelocateArea[] }
 
@@ -160,11 +160,11 @@ export function costLabel(rpp: number | null): string {
   return d === 0 ? 'US average' : `${Math.abs(d)}% ${d < 0 ? 'below' : 'above'} US`
 }
 
-/** "$10,000 cash", "$7,500 in perks", "No cash: recruiting newcomers". */
+/** "$10,000 cash", "$7,500 in perks", "Recruiting newcomers". */
 export function moneyLabel(p: Pick<RelocateProgram, 'cash' | 'value'>): string {
   if (p.cash != null) return `$${p.cash.toLocaleString('en-US')}${p.cash === 0 ? '' : ' cash'}`
   if (p.value != null) return `$${p.value.toLocaleString('en-US')} in perks`
-  return 'No cash: recruiting newcomers'
+  return 'Recruiting newcomers'
 }
 
 export const LIST_SLUG = 'cities-that-pay-you-to-move'

@@ -24,7 +24,12 @@ describe('the program list', () => {
   })
   it('lists no closed program', () => {
     // Closed programs are left off the list; their slugs would 404 if they came back by mistake.
-    for (const s of ['buffalo-ny', 'the-shoals-al', 'johnson-city-tn', 'ruston-la']) expect(RELOCATE_PROGRAMS.some((p) => p.slug === s)).toBe(false)
+    for (const s of ['the-shoals-al', 'johnson-city-tn', 'ruston-la']) expect(RELOCATE_PROGRAMS.some((p) => p.slug === s)).toBe(false)
+    // Buffalo's $5,000 Move to Buffalo grant closed; Buffalo is listed for Be in Buffalo, which pays nothing.
+    expect(RELOCATE_PROGRAMS.find((p) => p.slug === 'buffalo-ny')?.cash ?? null).toBeNull()
+  })
+  it('has no duplicate slugs', () => {
+    expect(new Set(RELOCATE_PROGRAMS.map((p) => p.slug)).size).toBe(RELOCATE_PROGRAMS.length)
   })
 })
 
@@ -54,7 +59,7 @@ describe('scoring', () => {
     expect(moneyScore(1000)).toBe(44)
     expect(moneyScore(15_000)).toBe(100)
     expect(moneyScore(25_000)).toBe(100)
-    expect(moneyLabel({ cash: null, value: null })).toBe('No cash: recruiting newcomers')
+    expect(moneyLabel({ cash: null, value: null })).toBe('Recruiting newcomers')
   })
   it('ranks a paying place above a recruiting-only one when the rest is equal', () => {
     const pay = { ...RELOCATE_PROGRAMS[0], slug: 'pay', cash: 5000, value: null, status: 'open' as const }
