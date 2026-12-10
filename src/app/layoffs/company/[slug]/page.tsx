@@ -191,8 +191,9 @@ const H2 = 'text-2xl font-bold tracking-tight text-navy'
 
 export default async function CompanyLayoffsPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  // An employer we listed by mistake and that asked to be taken down gets no layoff page, not even "nothing on record".
-  if (NO_LAYOFF_PAGE.has(slug)) permanentRedirect('/layoffs')
+  // An employer we listed by mistake and that asked to be taken down gets no layoff page, not even "nothing on record", and is
+  // sent to the homepage, not the layoff tracker (owner, 2026-12-10).
+  if (NO_LAYOFF_PAGE.has(slug)) permanentRedirect('/')
   const page = await loadPage(slug)
   // A page is built on the first request and kept a day, and that holds for a 404 too, so an employer asked for before its
   // announcement was filed stays missing until the next deploy. Do not try to opt this branch out of the cache with
