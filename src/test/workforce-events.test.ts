@@ -12,7 +12,8 @@ describe('workforce events beyond a plain layoff', () => {
     ['Intel launches voluntary separation program', 'Intel', 'buyout'],
     ['Starbucks to close its Seattle office', 'Starbucks', 'closure'],
     ['Fortis Games shuts down, up to 440 workers affected', 'Fortis Games', 'closure'],
-    ['Boeing to relocate headquarters to Arlington', 'Boeing', 'relocation'],
+    // A move counts only when jobs go with it or are lost; a bare headquarters move is not a layoff (EiDLexit, 2026-12-10).
+    ['Boeing to relocate headquarters to Arlington, moving 400 jobs', 'Boeing', 'relocation'],
     ['Kroger merger could cut 3,000 jobs', 'Kroger', 'merger'],
     ['Salesforce cuts 4,000 jobs as AI takes over support', 'Salesforce', 'ai_displacement'],
     ['Disney lays off 300 employees', 'Disney', 'layoff'],
@@ -39,7 +40,8 @@ describe('workforce events beyond a plain layoff', () => {
     expect(readCollar('Qantas to cut 850 jobs')).toBe('unknown')
   })
   it('reads the company out of a headline with a sector word or place in front of it, and drops what is not a company', () => {
-    expect(co('Insurer FM will move HQ to Providence tower, close Johnston office')).toBe('FM')
+    expect(co('Insurer FM will move HQ to Providence tower, cutting 200 jobs')).toBe('FM')
+    expect(co('Insurer FM will move HQ to Providence tower, close Johnston office')).toBeNull()
     expect(co('Cambridge-based HubSpot announces 660 layoffs amid restructuring')).toBe('HubSpot')
     expect(co('Mobile publisher Fortis Games shuts down, up to 440 workers affected')).toBe('Fortis Games')
     expect(co('BT has cut nearly 12,000 jobs in a year, but why could more redundancies follow?')).toBe('BT')

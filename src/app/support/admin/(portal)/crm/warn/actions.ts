@@ -11,7 +11,7 @@ import { normalizeOrgName } from '@/lib/text/org-name-match'
 import { syncChroContactToCrm } from '@/lib/crm/chro-sync'
 import { readDivision } from '@/lib/warn/division'
 import { pingLayoffFeeds } from '@/lib/syndication/indexnow-layoffs'
-import { publishLayoffsNow } from '@/lib/syndication/layoff-publish-now'
+import { publishLayoffsNow, refreshLayoffRecord } from '@/lib/syndication/layoff-publish-now'
 
 const BASE = '/support/admin/crm/warn'
 
@@ -43,6 +43,8 @@ export async function dismissNotices(formData: FormData): Promise<{ message: str
     data: { dismissedAt: new Date(), dismissReason: reason },
   })
   captureServerEvent(admin.email ?? 'admin', 'warn_notices_dismissed', { count: r.count, reason })
+  // A dismissed layoff comes off the public pages and the feed now, not when the cached record expires.
+  if (r.count > 0) refreshLayoffRecord()
   revalidatePath(BASE)
   return { message: `Dismissed ${r.count}. They will not come back on the next sync.` }
 }

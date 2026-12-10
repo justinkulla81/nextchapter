@@ -13,6 +13,7 @@ import { buildLayoffGuide } from '@/lib/warn/layoff-guide'
 import { filingFacts, guidePrograms } from '@/lib/warn/layoff-guide-programs'
 import { NoFilingPage } from '@/components/layoffs/NoFilingPage'
 import { getKnownEmployer } from '@/lib/warn/known-employer'
+import { NO_LAYOFF_PAGE } from '@/lib/warn/no-layoff-page'
 import { offeredCompanyIds } from '@/lib/seo/employer-pages'
 import { CiteThisData } from '@/components/layoffs/CiteThisData'
 import { LatestFilings, filingDateLabel } from '@/components/layoffs/LatestFilings'
@@ -154,6 +155,7 @@ function severanceFaq(name: string, states: string[]): { q: string; a: string }[
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
+  if (NO_LAYOFF_PAGE.has(slug)) return {}
   const page = await loadPage(slug)
   if (!page) {
     const known = await getKnownEmployer(slug)
@@ -189,6 +191,8 @@ const H2 = 'text-2xl font-bold tracking-tight text-navy'
 
 export default async function CompanyLayoffsPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
+  // An employer we listed by mistake and that asked to be taken down gets no layoff page, not even "nothing on record".
+  if (NO_LAYOFF_PAGE.has(slug)) permanentRedirect('/layoffs')
   const page = await loadPage(slug)
   // A page is built on the first request and kept a day, and that holds for a 404 too, so an employer asked for before its
   // announcement was filed stays missing until the next deploy. Do not try to opt this branch out of the cache with
