@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { posthog } from '@/lib/posthog/client'
 import { cn } from '@/lib/utils'
 import { costLabel } from '@/lib/relocate/score'
+import type { ProgramStatus } from '@/lib/relocate/programs'
 
 // The sortable cities-that-pay-you-to-move table. The server renders it in score order, so search engines and readers without
 // JavaScript get the full ranked list; a column header re-sorts it in the browser.
@@ -20,9 +21,11 @@ export interface RelocateRow {
   population: number | null
   program: string
   status: string
-  statusKey: 'open' | 'waitlist' | 'active' | 'unconfirmed'
+  statusKey: ProgramStatus
   money: number
   moneyLabel: string
+  /** Every perk the program lists; a no-cash program's offer as one line. */
+  perks: string[]
   who: string
   openings: number | null
   per1k: number | null
@@ -45,7 +48,7 @@ const COLS: { key: Key; label: string; numeric: boolean; lowFirst?: boolean }[] 
 ]
 
 const nf = (n: number) => n.toLocaleString('en-US')
-const STATUS_STYLE = { open: 'bg-green-50 text-green-800', active: 'bg-blue-50 text-blue-900', waitlist: 'bg-amber-50 text-amber-900', unconfirmed: 'bg-off-white text-muted-foreground' } as const
+const STATUS_STYLE = { open: 'bg-green-50 text-green-800', active: 'bg-blue-50 text-blue-900', waitlist: 'bg-amber-50 text-amber-900', unconfirmed: 'bg-off-white text-muted-foreground', closed: 'bg-red-50 text-red-800' } as const
 
 export function RelocateTable({ rows }: { rows: RelocateRow[] }) {
   const [sort, setSort] = useState<{ key: Key; dir: 'asc' | 'desc' }>({ key: 'score', dir: 'desc' })
@@ -113,7 +116,15 @@ export function RelocateTable({ rows }: { rows: RelocateRow[] }) {
                 <span className={cn('mt-1 inline-block rounded-full px-2 py-0.5 text-xs', STATUS_STYLE[r.statusKey])}>{r.status}</span>
               </td>
               <td className="px-3 py-3 text-lg font-semibold tabular-nums text-navy">{r.score}</td>
-              <td className="px-3 py-3 font-medium tabular-nums text-navy">{r.moneyLabel}</td>
+              <td className="min-w-44 px-3 py-3">
+                <span className="font-medium tabular-nums text-navy">{r.moneyLabel}</span>
+                {r.perks.length > 0 && (
+                  <details className="mt-1 text-xs" onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open) posthog.capture('relocate_perks_opened', { slug: r.slug, perks: r.perks.length }) }}>
+                    <summary className="cursor-pointer text-brand underline underline-offset-2">{r.perks.length === 1 ? 'What it offers' : `All ${r.perks.length} perks`}</summary>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-muted-foreground">{r.perks.map((k) => <li key={k}>{k}</li>)}</ul>
+                  </details>
+                )}
+              </td>
               <td className="min-w-36 px-3 py-3">{r.who}</td>
               <td className="px-3 py-3 tabular-nums">
                 {r.openings != null ? nf(r.openings) : 'Not yet counted'}

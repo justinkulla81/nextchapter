@@ -39,6 +39,8 @@ export interface LeadEmailContext {
   match?: { score: number; bandLabel: string; missing: string[] } | null
   /** A résumé dropped on a layoff company page: the employer it named. */
   layoffCompany?: string | null
+  /** A résumé dropped on the cities-that-pay-you-to-move list (any: open to relocating) or a place's page: the places it fit best. */
+  relocate?: { places: string[]; any: boolean; topScore: number | null } | null
 }
 
 export interface LeadEmailJob {
@@ -90,6 +92,30 @@ export function leadEmailContent(variant: LeadVariant, step: LeadStep, c: LeadEm
       choicesPrompt: undefined,
       ctaLabel: 'Open my free account',
       afterJobs: 'Your free account ranks every open job by how well you fit, so you read the ones you match first.',
+    }
+  }
+
+  // A résumé dropped on the cities-that-pay-you-to-move list or a place's page (src/lib/relocate/resume-actions.ts).
+  if (c.relocate && variant === 'waitlist' && step === 'welcome') {
+    const where = c.relocate.places.length ? c.relocate.places.join('; ') : null
+    return {
+      ...base,
+      subject: c.relocate.any ? 'Your résumé is in: the places you fit' : `Your résumé is in: your move to ${c.relocate.places[0] ?? 'a new city'}`,
+      headline: 'Your résumé is in',
+      paragraphs: [
+        hello(c),
+        c.relocate.any
+          ? where
+            ? `You told us you would consider relocating. The places where your résumé fits open jobs best: ${where}.`
+            : 'You told us you would consider relocating. We have your résumé and will match it as new jobs open in the places on our list.'
+          : `You are thinking of moving to ${where}. We have your résumé${c.relocate.topScore ? `, and your closest match there is ${c.relocate.topScore}%` : ''}.`,
+        'Open your free account and every open job comes back ranked by how well you fit, with what to add for the ones you nearly fit.',
+        FREE,
+      ],
+      benefits: BENEFITS,
+      choices: undefined,
+      choicesPrompt: undefined,
+      ctaLabel: 'See the jobs I fit',
     }
   }
 

@@ -63,7 +63,7 @@ export default async function RelocatePlacePage({ params }: Props) {
 
           <h1 className="mt-4 text-3xl font-bold tracking-tight text-navy sm:text-4xl">Move to {name}: {paysToMove(p) ? moneyLabel(p) : `${p.program} helps newcomers`}</h1>
           <p className="mt-2 max-w-3xl text-base">
-            {p.program} {paysToMove(p) ? 'pays people to move here' : 'recruits people to move here'}: {p.pays}. {name} ranks #{me.rank} of {ranked.length} places that want people to move there, with a score of {me.score} out of 100
+            {p.program} {p.status === 'closed' ? 'has paid people to move here and is closed to new applicants for now' : paysToMove(p) ? 'pays people to move here' : 'recruits people to move here'}: {p.pays}. {name} ranks #{me.rank} of {ranked.length} places that want people to move there, with a score of {me.score} out of 100
             {a ? `, and has ${nf(a.openings)} open jobs we track in the ${a.areaKind === 'metro' ? 'metro area' : 'county'}` : ''}.
           </p>
 
@@ -76,6 +76,12 @@ export default async function RelocatePlacePage({ params }: Props) {
               <h2 id="offer" className="text-xl font-semibold text-navy">The offer</h2>
               <dl className="mt-3 space-y-2 text-sm">
                 <div><dt className="font-medium text-navy">{paysToMove(p) ? 'What it pays' : 'What it offers'}</dt><dd>{p.pays}</dd></div>
+                {p.perks && p.perks.length > 0 && (
+                  <div>
+                    <dt className="font-medium text-navy">Every perk on the program page ({p.perks.length})</dt>
+                    <dd><ul className="mt-1 list-disc space-y-0.5 pl-5">{p.perks.map((k) => <li key={k}>{k}</li>)}</ul></dd>
+                  </div>
+                )}
                 <div><dt className="font-medium text-navy">Who it is for</dt><dd>{p.tracks.map((t) => TRACK_LABEL[t]).join(', ')}. {p.eligibility}</dd></div>
                 {p.sponsor && <div><dt className="font-medium text-navy">Run by</dt><dd>{p.sponsor}</dd></div>}
                 <div><dt className="font-medium text-navy">Status</dt><dd>{STATUS_LABEL[p.status]} when we checked on {new Date(`${p.checked}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}. Amounts and rules change; check the program page before you plan.</dd></div>

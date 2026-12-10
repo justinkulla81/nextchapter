@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import placeCounty from '@/lib/workforce/data/place-county.json'
 import { RELOCATE_PROGRAMS } from '@/lib/relocate/programs'
 import { costLabel, moneyLabel, moneyOf, moneyScore, percentileScores, rankPlaces, similarMetros, sizeLabel, type RelocateArea } from '@/lib/relocate/score'
-import { countyOfProgram, pickByTitle, summarizePlaceMatch } from '@/lib/relocate/match'
+import { countyOfProgram, pickAcrossPlaces, pickByTitle, summarizeAnyPlace, summarizePlaceMatch } from '@/lib/relocate/match'
 import { matchResumeToJob } from '@/lib/tools/resume-job-match'
 
 const area = (slug: string, over: Partial<RelocateArea> = {}): RelocateArea => ({
@@ -103,5 +103,43 @@ describe('the résumé check', () => {
     expect(s.looked).toBe(120)
     expect(s.matches[0]).toMatchObject({ jobId: 'a', company: 'Acme' })
     expect(s.gaps).toContain('snowflake')
+  })
+})
+
+describe('the open-to-relocating check across the list', () => {
+  it('takes at most a few openings from any one place, so a big metro does not crowd out small towns', () => {
+    const jobs = [
+      ...Array.from({ length: 10 }, (_, i) => ({ slug: 'big', id: `b${i}`, title: 'Data analyst' })),
+      { slug: 'small', id: 's1', title: 'Data analyst' },
+      { slug: 'other', id: 'o1', title: 'Registered nurse' },
+    ]
+    const picked = pickAcrossPlaces('I am a data analyst who works in SQL', jobs, 3, 30)
+    expect(picked.filter((j) => j.slug === 'big')).toHaveLength(3)
+    expect(picked.map((j) => j.id)).toContain('s1')
+    expect(picked.map((j) => j.id)).not.toContain('o1')
+  })
+  it('ranks places by their best opening and keeps two openings a place', () => {
+    const resume = 'Data analyst. SQL, Python, Tableau dashboards, Excel, statistics, reporting to leadership.'
+    const job = (id: string) => ({ id, title: 'Data analyst', company: 'Acme', city: 'Town' })
+    const scored = [
+      { slug: 'a', job: job('a1'), result: matchResumeToJob(resume, 'Data analyst. Requires SQL, Python, Tableau, Excel and statistics.') },
+      { slug: 'a', job: job('a2'), result: matchResumeToJob(resume, 'Data analyst. Requires SQL and Kubernetes, Terraform, Golang.') },
+      { slug: 'a', job: job('a3'), result: matchResumeToJob(resume, 'Data analyst. Requires Kubernetes, Terraform, Golang, Rust.') },
+      { slug: 'b', job: job('b1'), result: matchResumeToJob(resume, 'Data analyst. Requires Kubernetes, Terraform, Golang, Rust, Scala.') },
+    ]
+    const out = summarizeAnyPlace(100, scored)
+    expect(out.looked).toBe(100)
+    expect(out.places[0].slug).toBe('a')
+    expect(out.places[0].matches).toHaveLength(2)
+    expect(out.places[0].best).toBeGreaterThanOrEqual(out.places[1].best)
+  })
+})
+
+describe('perks', () => {
+  it('a paying program lists its perks, and closed programs stay on the list', () => {
+    const tulsa = RELOCATE_PROGRAMS.find((p) => p.slug === 'tulsa-ok')!
+    expect(tulsa.perks?.length).toBeGreaterThan(3)
+    for (const p of RELOCATE_PROGRAMS) for (const k of p.perks ?? []) expect(k.length, p.slug).toBeLessThan(140)
+    expect(RELOCATE_PROGRAMS.find((p) => p.slug === 'jasper-in')?.status).toBe('closed')
   })
 })
