@@ -64,7 +64,7 @@ export default async function CitiesThatPayYouToMove() {
       hero={RANKINGS_HERO}
       trail={[{ name: 'Rankings', path: '/rankings' }, { name: 'Cities that pay you to move', path: LIST_PATH }]}
       h1="Cities that pay you to move, and cities recruiting newcomers"
-      lede={<>{paying.length} places in the US pay people to move there, {open} of them taking applications now, and {recruiting} more run a public program to recruit newcomers without cash: a relocation concierge, a local job board, people to show you around. We rank each one on the money (which counts most) and on what you would find when you got there: open jobs, cost of living, remote work and the local job market.{snapshot ? ` Job figures from ${monthYear(snapshot.builtAt)}.` : ''}</>}
+      lede={<>{paying.length} places in the US pay people to move there, {open} of them taking applications now, and {recruiting} more run a public program to recruit newcomers without a set cash payment: a relocation concierge, a local job board, people to show you around. We rank each one on the money (which counts most) and on what you would find when you got there: open jobs, cost of living, remote work and the local job market.{snapshot ? ` Job figures from ${monthYear(snapshot.builtAt)}.` : ''}</>}
       jsonLd={[{
         '@context': 'https://schema.org', '@type': 'ItemList', name: TITLE, url: `${SITE_URL}${LIST_PATH}`, numberOfItems: ranked.length,
         itemListElement: ranked.map((r) => ({ '@type': 'ListItem', position: r.rank, name: `${r.program.place}, ${r.program.st}`, url: `${SITE_URL}${placePath(r.program.slug)}` })),
