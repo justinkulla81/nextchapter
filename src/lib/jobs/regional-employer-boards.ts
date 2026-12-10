@@ -1,0 +1,134 @@
+// The region and the employer job boards read by the weekly regional employer feed (regional-employer-feed.ts).
+//
+// Region: the Louisville area as One Louisville's Live in Lou board defines it, 9 Kentucky counties (Bullitt, Hardin, Henry,
+// Jefferson, Meade, Nelson, Oldham, Shelby, Spencer) and 3 Indiana counties (Clark, Floyd, Harrison). A job counts when its
+// location names one of the region's towns with the right state.
+//
+// Boards: the region's large private employers (and a few public bodies no other feed reads) whose own job system was found
+// from their careers page (docs/louisville/top-employers-coverage.csv, scripts/louisville/probe_sites.py), 2026-12-10.
+// A national employer's Workday board is read with searchText 'Louisville' so a run lists only its local jobs.
+// Add a board by adding a line.
+import type { WorkdayBoard } from '@/lib/jobs/gov-workday-core'
+import type { UkgBoard } from '@/lib/jobs/gov-ukg-core'
+import type { OracleBoard } from '@/lib/jobs/gov-oracle-core'
+
+export interface RegionalBoard { employer: string; place: string }
+
+const KY_TOWNS = [
+  'louisville', 'jeffersontown', 'st matthews', 'saint matthews', 'shively', 'lyndon', 'middletown', 'prospect', 'anchorage',
+  'shepherdsville', 'mount washington', 'mt washington', 'hillview', 'lebanon junction', 'elizabethtown', 'radcliff',
+  'vine grove', 'fort knox', 'ft knox', 'bardstown', 'la grange', 'lagrange', 'crestwood', 'pewee valley', 'shelbyville',
+  'simpsonville', 'taylorsville', 'brandenburg', 'muldraugh', 'new castle', 'eminence', 'fairdale', 'okolona', 'fern creek',
+  'valley station', 'pleasureville', 'campbellsburg', 'goshen', 'buckner', 'sonora', 'upton', 'bloomfield', 'boston',
+  'new haven', 'coxs creek', 'west point', 'glendale', 'cecilia', 'rineyville', 'ekron', 'payneville', 'mount eden',
+  'fisherville', 'smithfield', 'douglass hills', 'hurstbourne', 'indian hills',
+]
+const IN_TOWNS = [
+  'jeffersonville', 'clarksville', 'sellersburg', 'charlestown', 'new albany', 'floyds knobs', 'georgetown', 'corydon',
+  'henryville', 'borden', 'lanesville', 'elizabeth', 'utica', 'memphis', 'greenville', 'palmyra', 'new salisbury', 'mauckport',
+  'laconia', 'ramsey', 'depauw', 'marysville', 'otisco', 'galena', 'starlight',
+]
+const word = (towns: string[]) => new RegExp(`\\b(${towns.map((t) => t.replace(/ /g, '\\s')).join('|')})\\b`)
+const KY_TOWN = word(KY_TOWNS)
+const IN_TOWN = word(IN_TOWNS)
+// Other states that have a Louisville (Colorado, Ohio, Georgia, Mississippi, Nebraska, Tennessee, Illinois).
+const OTHER_LOUISVILLE = /\b(co|colorado|oh|ohio|ga|georgia|ms|mississippi|ne|nebraska|tn|tennessee|il|illinois)\b/
+
+const SPELLING: Record<string, string> = {
+  'st matthews': 'St. Matthews', 'saint matthews': 'St. Matthews', 'mt washington': 'Mount Washington', 'ft knox': 'Fort Knox',
+  lagrange: 'La Grange', 'coxs creek': "Cox's Creek",
+}
+const titleCase = (t: string) => SPELLING[t] ?? t.replace(/\b[a-z]/g, (c) => c.toUpperCase())
+
+/**
+ * The region town and state a job location names ("Louisville, KY", "USA-KY-Louisville", "New Albany, Indiana"), or null when
+ * it names none. Stored as the row's locationCity and locationState, which the place pages and region counts read.
+ */
+export function regionPlace(location: string | null | undefined): { city: string; state: 'KY' | 'IN' } | null {
+  const s = (location ?? '').toLowerCase().replace(/[.,'’\-_/|()]/g, ' ').replace(/\s+/g, ' ')
+  if (!s.trim()) return null
+  const ky = /\b(ky|kentucky)\b/.test(s)
+  const town = ky ? KY_TOWN.exec(s) : null
+  if (town) return { city: titleCase(town[1].replace(/\s+/g, ' ')), state: 'KY' }
+  if (/\blouisville\b/.test(s) && !OTHER_LOUISVILLE.test(s)) return { city: 'Louisville', state: 'KY' }
+  const inTown = /\b(in|indiana)\b/.test(s) ? IN_TOWN.exec(s) : null
+  if (inTown) return { city: titleCase(inTown[1].replace(/\s+/g, ' ')), state: 'IN' }
+  return null
+}
+
+/** True when a job location names a town in the Louisville region. */
+export const inRegion = (location: string | null | undefined): boolean => regionPlace(location) !== null
+
+const LOU = 'Louisville, KY'
+const local = (host: string, site: string, employer: string, place = LOU): WorkdayBoard & RegionalBoard => ({ host, site, employer, place })
+// A national board's place is 'United States': a job whose own location cannot be read is then never taken as local.
+const national = (host: string, site: string, employer: string, searchText = 'Louisville'): WorkdayBoard & RegionalBoard => ({ host, site, employer, place: 'United States', searchText })
+
+export const REGIONAL_WORKDAY_BOARDS: (WorkdayBoard & RegionalBoard)[] = [
+  // Headquartered or mostly in the region: the whole board is read and each job's location checked.
+  local('haier.wd3', 'GE_Appliances', 'GE Appliances'),
+  local('uoflhealth.wd1', 'UofLHealthCareers', 'UofL Health'),
+  local('bhs.wd1', 'careers', 'Baptist Health'),
+  local('bf.wd5', 'USA_Canada', 'Brown-Forman'),
+  national('texasroadhouse.wd12', 'externaljobboard', 'Texas Roadhouse'),
+  local('sevencounties.wd5', 'SevenCountiesCareers', 'Seven Counties Services'),
+  // National boards, read for their Louisville jobs.
+  national('humana.wd5', 'Humana_External_Career_Site', 'Humana'),
+  national('papajohns.wd1', 'PapaJohnsCareers', "Papa John's"),
+  national('elevancehealth.wd1', 'ANT', 'Elevance Health'),
+  national('waystar.wd1', 'Waystar', 'Waystar'),
+  national('fifththird.wd5', '53careers', 'Fifth Third Bank'),
+  national('pnc.wd5', 'External', 'PNC'),
+  national('truist.wd1', 'Careers', 'Truist'),
+  national('usbank.wd1', 'US_Bank_Careers', 'U.S. Bank'),
+  national('mmc.wd1', 'MMC', 'Marsh McLennan'),
+  national('ceritypartners.wd12', 'ceritypartnerscareers', 'Cerity Partners'),
+  national('hilbgroup.wd5', 'HG-Careers', 'The Hilb Group'),
+  national('mckesson.wd3', 'External_Careers', 'McKesson'),
+  national('roche.wd3', 'ROG-A2O-GENE', 'Genentech'),
+  national('amgen.wd1', 'Careers', 'Amgen'),
+  national('valeris.wd108', 'Valeris', 'Valeris'),
+  national('packsize.wd108', 'Packsize_Careers', 'Packsize'),
+  national('marmon.wd501', 'Marmon_Careers', 'Marmon'),
+  national('stvinc.wd5', 'stv', 'STV'),
+  national('danaher.wd1', 'DanaherJobs', 'Danaher'),
+  national('stryker.wd1', 'StrykerCareers', 'Stryker'),
+  national('jci.wd5', 'JCI', 'Johnson Controls'),
+  national('tranetechnologies.wd12', 'Trane_Technologies_Careers', 'Trane Technologies'),
+  national('sbdinc.wd1', 'Stanley_Black_Decker_Career_Site', 'Stanley Black & Decker'),
+  national('diageo.wd3', 'Diageo_Careers', 'Diageo'),
+  national('bacardi.wd3', 'Jobs_Bacardi', 'Bacardi'),
+  national('gfs.wd5', 'usjobs-gen-gfs', 'Gordon Food Service'),
+  national('ryder.wd5', 'RyderCareers', 'Ryder'),
+  national('iheartmedia.wd5', 'External_iHM', 'iHeartMedia'),
+  national('outfrontmedia.wd1', 'outfrontmedia', 'OUTFRONT Media'),
+  national('canadiansolar.wd5', 'CanadianSolar', 'Canadian Solar', 'Jeffersonville'),
+]
+
+export const REGIONAL_UKG_BOARDS: (UkgBoard & RegionalBoard)[] = [
+  { host: 'recruiting.ultipro.com', tenant: 'REP1009RBTCO', guid: '14c95af9-22e9-47a9-a87a-9700767f54b6', employer: 'Republic Bank', place: LOU },
+  { host: 'recruiting.ultipro.com', tenant: 'COM1019CTDI1', guid: 'ab728dae-48cf-43af-8869-6b591e5d9495', employer: 'CTDI', place: LOU },
+  { host: 'recruiting.ultipro.com', tenant: 'LNF1000LNF', guid: '663d4f38-ed08-480f-9a15-5c85b567a2b7', employer: 'L&N Federal Credit Union', place: LOU },
+  { host: 'recruiting.ultipro.com', tenant: 'LOU1003LRAA', guid: '7fd6618d-75fe-4b72-8219-9e54ff93777e', employer: 'Louisville Regional Airport Authority', place: LOU },
+  { host: 'recruiting.ultipro.com', tenant: 'GRA1017GRYT', guid: 'ae441110-89bd-444d-8ad2-b76c7b9db7a9', employer: 'Gray Media', place: LOU },
+  { host: 'recruiting2.ultipro.com', tenant: 'HIG1010HIGG', guid: '445d7d1d-5db5-4658-8aa2-80a47743a0c0', employer: 'Higginbotham', place: LOU },
+  { host: 'recruiting.ultipro.com', tenant: 'PAR1025PNATB', guid: '78198a68-8e94-4f76-b970-3a27214b2ee3', employer: 'Park National Bank', place: LOU },
+  { host: 'recruiting.ultipro.com', tenant: 'ENT1009ECIL', guid: '1b4be54c-315b-446b-8e3d-1d8f4a7814a3', employer: 'The Cordish Companies', place: LOU },
+]
+
+export const REGIONAL_ORACLE_BOARDS: (OracleBoard & RegionalBoard)[] = [
+  { host: 'efds.fa.em5.oraclecloud.com', site: 'CX_1', employer: 'Ford Motor Company', place: LOU },
+  { host: 'hcun.fa.us2.oraclecloud.com', site: 'CX_1', employer: 'Metalsa', place: 'Elizabethtown, KY' },
+  { host: 'ibrojb.fa.ocs.oraclecloud.com', site: 'CX_1', employer: 'Louisville Water Company', place: LOU },
+  { host: 'hckd.fa.us2.oraclecloud.com', site: 'CX_1', employer: 'Molina Healthcare', place: LOU },
+  { host: 'fa-evdq-saasfaprod1.fa.ocs.oraclecloud.com', site: 'CX_2001', employer: 'Computershare', place: LOU },
+]
+
+export const REGIONAL_GREENHOUSE_BOARDS: (RegionalBoard & { token: string })[] = [
+  { token: 'aec', employer: 'Air Equipment Company', place: LOU },
+  { token: 'foundationriskpartners', employer: 'Foundation Risk Partners', place: LOU },
+]
+
+export const REGIONAL_ASHBY_BOARDS: (RegionalBoard & { token: string })[] = [
+  { token: 'mariner-careers', employer: 'Mariner Wealth Advisors', place: LOU },
+]

@@ -30,7 +30,7 @@ export async function runBoardFeed<B>(adapter: BoardAdapter<B>, opts: { listBudg
   const started = Date.now()
   const now = new Date()
   const expiresAt = new Date(now.getTime() + THIRTY_DAYS_MS)
-  const src = { addedBy: adapter.addedBy, sourceName: adapter.sourceName }
+  const src = { addedBy: adapter.addedBy, sourceName: adapter.sourceName, sourceCategory: adapter.sourceCategory }
   const boards = adapter.boards
   const res: BoardFeedResult = { boards: boards.length, boardsRead: 0, openJobs: 0, confirmed: 0, archived: 0, candidates: 0, fetched: 0, created: 0, skippedByScreen: 0, stoppedAtBudget: false }
 
@@ -44,12 +44,13 @@ export async function runBoardFeed<B>(adapter: BoardAdapter<B>, opts: { listBudg
       if (!complete) continue
       res.boardsRead += 1
       const prefix = adapter.prefix(board)
-      const existing = await prisma.exclusiveJobPosting.findMany({
-        where: { url: { gte: prefix, lt: prefix + '￿' }, addedBy: adapter.addedBy },
-        select: { id: true, url: true, archivedAt: true },
+      const onBoard = await prisma.exclusiveJobPosting.findMany({
+        where: { url: { gte: prefix, lt: prefix + '￿' }, ...(adapter.knownFromAnySource ? {} : { addedBy: adapter.addedBy }) },
+        select: { id: true, url: true, archivedAt: true, addedBy: true },
       })
+      const existing = onBoard.filter((e) => e.addedBy === adapter.addedBy)
       const listed = new Set(posts.map((p) => adapter.urlOf(board, p)))
-      const known = new Set(existing.map((e) => e.url))
+      const known = new Set(onBoard.map((e) => e.url))
       const stay = existing.filter((e) => !e.archivedAt && listed.has(e.url)).map((e) => e.id)
       const gone = existing.filter((e) => !e.archivedAt && !listed.has(e.url)).map((e) => e.id)
       for (let i = 0; i < stay.length; i += 1000) {
