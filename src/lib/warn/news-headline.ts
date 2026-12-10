@@ -187,7 +187,12 @@ export function readLayoffHeadline(headline: string): HeadlineLayoff | null {
   if (/\b(?:box office|representative office|embassy|consulate)\b/i.test(h)) return null
   // A running list of layoffs ('Fierce Biotech Layoff Tracker 2026') is a page about many companies, not one company's layoff.
   if (/\blayoffs? trackers?\b|\btracker\b.*\blayoffs?\b/i.test(h)) return null
-  const weak = strong || buyout ? null : h.match(RELOCATION) ?? h.match(CLOSURE)
+  // A move is a workforce event only when the headline says jobs or people go with it or are lost: "EiDLexit Moves Headquarters to
+  // Houston" names a headquarters, not a layoff, and was filed and published as one (company complained, 2026-12-10). The office and
+  // headquarters words that let a closure through do not count for a move.
+  const relocation = strong || buyout ? null : h.match(RELOCATION)
+  if (relocation && !JOB_LOSS.test(h)) return null
+  const weak = strong || buyout ? null : relocation ?? h.match(CLOSURE)
   if (weak && !PEOPLE_AFFECTED.test(h)) return null
   const m = strong ?? buyout ?? weak
   const raw = (m?.groups?.co ?? m?.groups?.tco?.replace(/\s+(?:teams?|staff|workforce|employees|workers)$/i, ''))?.trim()
@@ -204,6 +209,8 @@ export function readLayoffHeadline(headline: string): HeadlineLayoff | null {
 
 /** Words that say people lose or change jobs, or a corporate workplace (not a road, a plant's output or a product) is affected. */
 const PEOPLE_AFFECTED = /\b(?:jobs?|workers?|employees?|staff(?:ers)?|workforce|layoffs?|laid off|redundan\w+|headcount|positions|roles|severance|job (?:losses|cuts)|offices?|headquarters|hq|head office|law firm)\b/i
+/** Words that say people's jobs are cut or go with a move; a place word (office, headquarters) is not one. */
+const JOB_LOSS = /\b(?:jobs?|workers?|employees?|staff(?:ers)?|workforce|layoffs?|laid off|lay(?:s|ing)? off|redundan\w+|headcount|positions|roles|severance|job (?:losses|cuts))\b/i
 
 /**
  * Whether a headline points at white-collar work (Census groups 1 and 2), blue-collar work, or neither. Most headlines say neither, so
@@ -227,7 +234,8 @@ export const workforceEventLabel = (e: WorkforceEvent): string => EVENT_LABEL[e]
 /** The most specific event a headline names; a plain layoff when it names none of the others. */
 export function readWorkforceEvent(headline: string): WorkforceEvent {
   if (/buy-?outs?|voluntary (?:separation|departure|exit|retirement)|early[- ]retirement/i.test(headline)) return 'buyout'
-  if (/\b(?:relocat\w*|moving (?:its )?(?:corporate |global )?(?:headquarters|hq|offices?))\b/i.test(headline)) return 'relocation'
+  // "Moves", "move", "moved" as well as "moving": "EiDLexit Moves Headquarters to Houston" was read as a plain layoff (2026-12-10).
+  if (/\b(?:relocat\w*|mov(?:e|es|ed|ing) (?:its |their |the )?(?:corporate |global |world |u\.s\. |us )?(?:headquarters|hq|head office|offices?))\b/i.test(headline)) return 'relocation'
   if (/\b(?:clos(?:e|es|ing|ure|ures)|shut(?:s|ting)? down|shutter\w*|wind(?:s|ing)? down|cease(?:s)? operations|shutdown)\b/i.test(headline)) return 'closure'
   if (/\b(?:merger|acquisition|takeover|combination)\b/i.test(headline)) return 'merger'
   if (/\bredundan(?:t|cies|cy)\b/i.test(headline)) return 'redundancy'
