@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { LinkToUs } from '@/components/seo/LinkToUs'
-import { notFound } from 'next/navigation'
+import { redirect } from 'next/navigation'
 import { Chips, ConferenceList, FactGrid, JoinBand, Section, TopicShell, functionChip, industryChip } from '@/components/topics/blocks'
 import { canonical } from '@/lib/seo/canonical'
 import { SITE_URL } from '@/lib/seo/facts'
@@ -29,7 +29,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function AssociationPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const d = await loadAssociation(slug)
-  if (!d) notFound()
+  if (!d) {
+    // No page (an unknown slug, or an organizer that fell below the conference bar): send the visitor to the nearest real page, not a 404.
+    const { associationFallbackPath } = await import('@/lib/seo/topic-data')
+    redirect(await associationFallbackPath(slug))
+  }
   const { a, confs, industries, functions, facts } = d
   const path = `/associations/${slug}`
   const kind = LOOKS_LIKE_ASSOCIATION.test(a.name) ? 'association' : 'organizer'
