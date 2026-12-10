@@ -1,5 +1,8 @@
-// Places that pay people to move there: cash relocation grants and remote-worker incentives run by a city, county, region or its
-// economic development group. Curated by hand from the benefits research (data/benefits/relocation.md, city_*.md), each row read
+// Places that want people to move there. Two kinds: places that pay (cash relocation grants and remote-worker incentives run by a
+// city, county, region or its economic development group) and places that recruit newcomers without cash: a named, public
+// talent-attraction program (a relocation concierge, a local job board, ambassadors, a boomerang campaign), such as Louisville's
+// Live in Lou (owner decision 2026-12-10: public interest in newcomers puts a place on the list; money ranks it higher). A program
+// with no cash and no perks value is the second kind. Curated by hand from the benefits research (data/benefits/relocation.md, city_*.md), each row read
 // on the program's own page or its MakeMyMove listing. Closed programs are left out; a program whose page did not say it is open
 // is "unconfirmed" and the page says so. Employer sign-on bonuses (nurses, police, teachers) and plain down-payment help for
 // first-time buyers are not talent attraction and are not listed. Pure data: no database.
@@ -7,9 +10,10 @@
 // A place is found on the map by its city (`city`, the place-county lookup); a county-wide program names its county seat.
 // The area a place is measured on is its metro area when the county is in one, else the county itself.
 
-export type ProgramStatus = 'open' | 'waitlist' | 'unconfirmed'
+/** open, waitlist: a paying program taking applications or full. active: a talent program recruiting now. */
+export type ProgramStatus = 'open' | 'waitlist' | 'active' | 'unconfirmed'
 /** Who the money is for: remote workers who keep their job, people taking a local job, people moving back, veterans, founders. */
-export type Track = 'remote' | 'local_job' | 'boomerang' | 'military'
+export type Track = 'remote' | 'local_job' | 'boomerang' | 'military' | 'everyone'
 
 export interface RelocateProgram {
   /** The page address under /rankings/cities-that-pay-you-to-move/. */
@@ -105,9 +109,14 @@ export const RELOCATE_PROGRAMS: RelocateProgram[] = [
   { slug: 'farrell-pa', place: 'Farrell', st: 'PA', city: 'farrell', fips: '42085', program: 'Work Remote in Farrell', sponsor: null, cash: 5_000, value: 7_350, pays: '$5,000 cash in two payments plus six months of coworking', tracks: ['remote'], eligibility: 'Remote workers moving to Farrell.', status: 'open', url: 'https://www.makemymove.com/get-paid/more', checked: OCT },
   { slug: 'ketchikan-ak', place: 'Ketchikan', st: 'AK', city: 'ketchikan', program: 'Choose Ketchikan', sponsor: null, cash: 2_000, value: 2_000, pays: 'About $2,000, cash included; 15 places a year', tracks: ['remote'], eligibility: 'Remote workers; rolling applications with a video interview.', status: 'open', url: 'https://www.makemymove.com/get-paid/more', checked: OCT },
   { slug: 'honolulu-hi', place: 'Honolulu', st: 'HI', city: 'honolulu', program: 'Move to Honolulu', sponsor: null, cash: null, value: 2_500, pays: 'Perks worth about $2,500 (no cash)', tracks: ['remote'], eligibility: '18+, living in the continental US, working remotely, staying 30+ days.', status: 'unconfirmed', url: MMM('hawaii'), checked: OCT },
+  // ---- Places that recruit newcomers without cash (owner decision 2026-12-10) ----
+  { slug: 'louisville-ky', place: 'Louisville', st: 'KY', city: 'louisville', program: 'Live in Lou', sponsor: 'Greater Louisville Partnership (formerly Greater Louisville Inc.)', cash: null, value: null, pays: 'No cash: a local-only job board, guides and an events calendar for newcomers, volunteer "City Champs" who answer newcomers\' questions, and a campaign to bring former residents back', tracks: ['everyone', 'boomerang'], eligibility: 'Anyone thinking of moving to Greater Louisville; the region aims to add 41,000 working-age people by 2030.', status: 'active', url: 'https://www.liveinlou.com/', checked: '2026-12-10' },
 ]
 
-export const TRACK_LABEL: Record<Track, string> = { remote: 'Remote workers', local_job: 'Local job', boomerang: 'Moving back', military: 'Veterans' }
-export const STATUS_LABEL: Record<ProgramStatus, string> = { open: 'Open', waitlist: 'Waitlist', unconfirmed: 'Not confirmed open' }
+export const TRACK_LABEL: Record<Track, string> = { remote: 'Remote workers', local_job: 'Local job', boomerang: 'Moving back', military: 'Veterans', everyone: 'Anyone moving' }
+export const STATUS_LABEL: Record<ProgramStatus, string> = { open: 'Open', waitlist: 'Waitlist', active: 'Recruiting now', unconfirmed: 'Not confirmed open' }
+
+/** A place that pays (cash or a perks package), as against one that recruits newcomers without money. */
+export const paysToMove = (p: Pick<RelocateProgram, 'cash' | 'value'>) => p.cash != null || p.value != null
 
 export const programBySlug = (slug: string) => RELOCATE_PROGRAMS.find((p) => p.slug === slug) ?? null

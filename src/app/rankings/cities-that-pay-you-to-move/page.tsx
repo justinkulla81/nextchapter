@@ -4,7 +4,7 @@ import { SeoPage, H2, LINK } from '@/components/seo/SeoPage'
 import { RelocateTable, type RelocateRow } from '@/components/relocate/RelocateTable'
 import { RANKINGS_HERO } from '@/lib/rankings/art'
 import { functionLabelFor } from '@/lib/jobs/job-functions'
-import { RELOCATE_PROGRAMS, STATUS_LABEL, TRACK_LABEL } from '@/lib/relocate/programs'
+import { RELOCATE_PROGRAMS, STATUS_LABEL, TRACK_LABEL, paysToMove } from '@/lib/relocate/programs'
 import { LIST_PATH, WEIGHTS, moneyLabel, moneyOf, placePath, rankPlaces, sizeLabel } from '@/lib/relocate/score'
 import { getRelocateSnapshot } from '@/lib/relocate/store'
 import { SITE_URL } from '@/lib/seo/facts'
@@ -12,8 +12,8 @@ import { titleMeta } from '@/lib/seo/title'
 
 export const revalidate = 21600 // 6 hours: the snapshot changes monthly
 
-const TITLE = 'Cities that pay you to move: relocation incentives ranked'
-const DESC = `${RELOCATE_PROGRAMS.length} US cities, towns and regions that pay people to move there, ranked on the money, open jobs, cost of living, remote work and the local job market.`
+const TITLE = 'Cities that pay you to move, and cities recruiting newcomers, ranked'
+const DESC = `${RELOCATE_PROGRAMS.filter(paysToMove).length} US places that pay people to move there and ${RELOCATE_PROGRAMS.filter((p) => !paysToMove(p)).length} that recruit newcomers in other ways, ranked on the money, open jobs, cost of living, remote work and the local job market.`
 
 export const metadata: Metadata = {
   title: titleMeta(TITLE),
@@ -50,10 +50,12 @@ export default async function CitiesThatPayYouToMove() {
     rpp: area?.rpp ?? null,
     similar: (area?.similar ?? []).slice(0, 2).join('; '),
   }))
-  const open = RELOCATE_PROGRAMS.filter((p) => p.status === 'open').length
+  const paying = RELOCATE_PROGRAMS.filter(paysToMove)
+  const open = paying.filter((p) => p.status === 'open').length
+  const recruiting = RELOCATE_PROGRAMS.length - paying.length
   const top = ranked[0]
   const biggest = [...RELOCATE_PROGRAMS].sort((a, b) => moneyOf(b) - moneyOf(a))[0]
-  const remote = RELOCATE_PROGRAMS.filter((p) => p.tracks.includes('remote')).length
+  const remote = paying.filter((p) => p.tracks.includes('remote')).length
   return (
     <SeoPage
       look="scene"
@@ -61,8 +63,8 @@ export default async function CitiesThatPayYouToMove() {
       boxFirst
       hero={RANKINGS_HERO}
       trail={[{ name: 'Rankings', path: '/rankings' }, { name: 'Cities that pay you to move', path: LIST_PATH }]}
-      h1="Cities that pay you to move"
-      lede={<>{RELOCATE_PROGRAMS.length} places in the US pay people to move there, {open} of them taking applications now. We rank each one on the money and on what you would find when you got there: open jobs, cost of living, remote work and the local job market.{snapshot ? ` Job figures from ${monthYear(snapshot.builtAt)}.` : ''}</>}
+      h1="Cities that pay you to move, and cities recruiting newcomers"
+      lede={<>{paying.length} places in the US pay people to move there, {open} of them taking applications now, and {recruiting} more run a public program to recruit newcomers without cash: a relocation concierge, a local job board, people to show you around. We rank each one on the money (which counts most) and on what you would find when you got there: open jobs, cost of living, remote work and the local job market.{snapshot ? ` Job figures from ${monthYear(snapshot.builtAt)}.` : ''}</>}
       jsonLd={[{
         '@context': 'https://schema.org', '@type': 'ItemList', name: TITLE, url: `${SITE_URL}${LIST_PATH}`, numberOfItems: ranked.length,
         itemListElement: ranked.map((r) => ({ '@type': 'ListItem', position: r.rank, name: `${r.program.place}, ${r.program.st}`, url: `${SITE_URL}${placePath(r.program.slug)}` })),
@@ -72,7 +74,7 @@ export default async function CitiesThatPayYouToMove() {
         <h2 id="list" className={H2}>The ranking</h2>
         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
           {top ? <>{top.program.place}, {top.program.st} ranks first with a score of {top.score} out of 100. </> : null}
-          The most money: {biggest.place}, {biggest.st} ({moneyLabel(biggest)}). {remote} of the programs are for people who keep a remote job; the rest pay people who take a local job, move back home or leave the military. Open a place to see how your résumé fits its open jobs.
+          The most money: {biggest.place}, {biggest.st} ({moneyLabel(biggest)}). {remote} of the paying programs are for people who keep a remote job; the rest pay people who take a local job, move back home or leave the military. Sort by money to move to see the paying places first. Open a place to see how your résumé fits its open jobs.
         </p>
         <RelocateTable rows={rows} />
       </section>
@@ -84,7 +86,7 @@ export default async function CitiesThatPayYouToMove() {
           {Object.values(WEIGHTS).map((w) => <li key={w.label}><span className="font-medium text-navy">{w.label} ({w.weight}%).</span> {w.what}</li>)}
         </ul>
         <p className="mt-3 max-w-3xl text-sm">A place is measured as its metro area where it has one, else as its county. Open jobs are the openings we verify on employer career sites, rebuilt every month. Industries are private-sector jobs from the Bureau of Labor Statistics (QCEW); population from the Census Bureau; prices from the Bureau of Economic Analysis. &ldquo;Similar to&rdquo; names the metro areas closest in size, prices, pay and the share of professional jobs.</p>
-        <p className="mt-3 max-w-3xl text-sm">Programs change their amounts and close without notice. We list a program as open only where its own page said so when we checked; &ldquo;not confirmed open&rdquo; means its page did not say. Check the program&rsquo;s page before you plan a move. Employer signing bonuses and first-time home buyer help are not on this list. State programs are counted in <Link href="/rankings/states-with-the-most-relocation-incentives" className={LINK}>states with the most relocation incentives</Link>.</p>
+        <p className="mt-3 max-w-3xl text-sm">Programs change their amounts and close without notice. We list a program as open only where its own page said so when we checked; &ldquo;not confirmed open&rdquo; means its page did not say. Check the program&rsquo;s page before you plan a move. A place that pays nothing is listed when it runs a named, public program to recruit people from elsewhere. Employer signing bonuses and first-time home buyer help are not on this list. State programs are counted in <Link href="/rankings/states-with-the-most-relocation-incentives" className={LINK}>states with the most relocation incentives</Link>.</p>
       </section>
     </SeoPage>
   )

@@ -39,7 +39,7 @@ export interface RelocateArea {
 }
 
 /** Bump when the build changes what it stores: the hourly rankings-refresh cron rebuilds a snapshot with an older method. */
-export const RELOCATE_METHOD = '2026-12-10'
+export const RELOCATE_METHOD = '2026-12-10b'
 
 export interface RelocateSnapshot { builtAt: string; method?: string; areas: RelocateArea[] }
 
@@ -48,15 +48,18 @@ export interface ScorePart { key: 'money' | 'jobs' | 'cost' | 'flex' | 'market' 
 export interface RankedPlace { rank: number; program: RelocateProgram; area: RelocateArea | null; score: number; parts: ScorePart[]; openingsPer1k: number | null }
 
 export const WEIGHTS: Record<ScorePart['key'], { label: string; weight: number; what: string }> = {
-  money: { label: 'Money to move', weight: 30, what: 'Cash paid to the person; a package paid only in perks counts at half its value.' },
+  money: { label: 'Money to move', weight: 35, what: 'Cash paid to the person, on a fixed scale: any money scores at least 40, rising to 100 at $15,000 or more; a package paid only in perks counts at half its value; a place that recruits newcomers without money scores 0 here.' },
   jobs: { label: 'Open jobs', weight: 20, what: 'Open jobs we track in the area per 1,000 residents.' },
-  cost: { label: 'Cost of living', weight: 20, what: 'Local prices against the national average (BEA regional price parity; the state figure outside metro areas). Lower is better.' },
+  cost: { label: 'Cost of living', weight: 15, what: 'Local prices against the national average (BEA regional price parity; the state figure outside metro areas). Lower is better.' },
   flex: { label: 'Remote and hybrid jobs', weight: 10, what: 'Share of the area\'s open jobs that are remote or hybrid.' },
   market: { label: 'Job market', weight: 10, what: 'Estimated unemployment rate for professional jobs. Lower is better.' },
-  status: { label: 'Program open now', weight: 10, what: 'Open scores full marks, a waitlist half, a program whose page did not say it is open a quarter.' },
+  status: { label: 'Program open now', weight: 10, what: 'Open (or, for a talent program, recruiting now) scores full marks, a waitlist half, a program whose page did not say it is open a quarter.' },
 }
 
-const STATUS_SCORE: Record<ProgramStatus, number> = { open: 100, waitlist: 50, unconfirmed: 25 }
+const STATUS_SCORE: Record<ProgramStatus, number> = { open: 100, active: 100, waitlist: 50, unconfirmed: 25 }
+
+/** Money on a fixed scale, not a percentile, so every paying place stays clearly above every place that pays nothing. */
+export const moneyScore = (money: number): number => (money <= 0 ? 0 : Math.round(40 + 60 * Math.min(1, money / 15_000)))
 
 /** The money a program is worth for ranking: its cash, else half the value of a perks-only package. */
 export const moneyOf = (p: Pick<RelocateProgram, 'cash' | 'value'>): number => p.cash ?? (p.value != null ? p.value / 2 : 0)
@@ -83,7 +86,7 @@ export function rankPlaces(snapshot: RelocateSnapshot | null, programs: Relocate
   const areaOf = new Map((snapshot?.areas ?? []).map((a) => [a.slug, a]))
   const rows = programs.map((program) => ({ program, area: areaOf.get(program.slug) ?? null }))
   const raw: Record<ScorePart['key'], (number | null)[]> = {
-    money: percentileScores(rows.map((r) => moneyOf(r.program))),
+    money: rows.map((r) => moneyScore(moneyOf(r.program))),
     jobs: percentileScores(rows.map((r) => openingsPer1k(r.area))),
     cost: percentileScores(rows.map((r) => r.area?.rpp ?? null), true),
     flex: percentileScores(rows.map((r) => r.area?.flexShare ?? null)),
@@ -157,11 +160,11 @@ export function costLabel(rpp: number | null): string {
   return d === 0 ? 'US average' : `${Math.abs(d)}% ${d < 0 ? 'below' : 'above'} US`
 }
 
-/** "$10,000 cash", "$7,500 in perks", "Amount not stated". */
+/** "$10,000 cash", "$7,500 in perks", "No cash: recruiting newcomers". */
 export function moneyLabel(p: Pick<RelocateProgram, 'cash' | 'value'>): string {
   if (p.cash != null) return `$${p.cash.toLocaleString('en-US')}${p.cash === 0 ? '' : ' cash'}`
   if (p.value != null) return `$${p.value.toLocaleString('en-US')} in perks`
-  return 'Amount not stated'
+  return 'No cash: recruiting newcomers'
 }
 
 export const LIST_SLUG = 'cities-that-pay-you-to-move'

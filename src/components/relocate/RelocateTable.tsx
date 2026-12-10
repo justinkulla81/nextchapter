@@ -20,7 +20,7 @@ export interface RelocateRow {
   population: number | null
   program: string
   status: string
-  statusKey: 'open' | 'waitlist' | 'unconfirmed'
+  statusKey: 'open' | 'waitlist' | 'active' | 'unconfirmed'
   money: number
   moneyLabel: string
   who: string
@@ -45,7 +45,7 @@ const COLS: { key: Key; label: string; numeric: boolean; lowFirst?: boolean }[] 
 ]
 
 const nf = (n: number) => n.toLocaleString('en-US')
-const STATUS_STYLE = { open: 'bg-green-50 text-green-800', waitlist: 'bg-amber-50 text-amber-900', unconfirmed: 'bg-off-white text-muted-foreground' } as const
+const STATUS_STYLE = { open: 'bg-green-50 text-green-800', active: 'bg-blue-50 text-blue-900', waitlist: 'bg-amber-50 text-amber-900', unconfirmed: 'bg-off-white text-muted-foreground' } as const
 
 export function RelocateTable({ rows }: { rows: RelocateRow[] }) {
   const [sort, setSort] = useState<{ key: Key; dir: 'asc' | 'desc' }>({ key: 'score', dir: 'desc' })
