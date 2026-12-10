@@ -12479,6 +12479,52 @@ model WarnNotice {
   @@index([workforceBoardId, noticeDate])
   @@index([companyId])
   @@index([companyMatchStatus])
+  /// The WARN webhooks read notices fetched since each subscription's cursor (src/lib/warn/webhooks.ts).
+  @@index([fetchedAt])
+}
+
+/// An organization's webhook for new WARN notices in its region (src/lib/warn/webhooks.ts). Each new notice in `areas` is POSTed
+/// to `url`, signed with HMAC-SHA256 using `secret` (shown to the admin once, kept to sign). SQL: prisma/manual/warn-webhooks.sql.
+model WarnWebhookSubscription {
+  id            String                @id @default(cuid())
+  institutionId String
+  institution   Institution           @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  url           String
+  secret        String
+  /// [{ state: "KY", counties: ["jefferson"] }]: county keys; an empty list is the whole state.
+  areas         Json
+  active        Boolean               @default(true)
+  /// Notices fetched after this are new to this webhook; moved forward as they are queued.
+  cursorAt      DateTime              @default(now())
+  createdBy     String?
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  deliveries    WarnWebhookDelivery[]
+
+  @@index([institutionId])
+  @@index([active])
+}
+
+/// One POST to a WarnWebhookSubscription: the new notices (or a test), tried up to 5 times with backoff by the hourly
+/// warn-webhooks job. status: PENDING (waiting for its next attempt), DELIVERED, FAILED (attempts used up).
+model WarnWebhookDelivery {
+  id             String                  @id @default(cuid())
+  subscriptionId String
+  subscription   WarnWebhookSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  event          String
+  noticeIds      String[]                @default([])
+  /// The JSON body, kept so every attempt sends the same thing.
+  body           String
+  status         String                  @default("PENDING")
+  attempts       Int                     @default(0)
+  nextAttemptAt  DateTime?               @default(now())
+  lastStatusCode Int?
+  lastError      String?
+  deliveredAt    DateTime?
+  createdAt      DateTime                @default(now())
+
+  @@index([subscriptionId, createdAt])
+  @@index([status, nextAttemptAt])
 }
 
 enum WarnCompanyMatchStatus {
@@ -13190,6 +13236,7 @@ model Institution {
   dataRequests         DataRequest[]
   classNotes           ClassNote[]
   jobSearchCircles     JobSearchCircle[]
+  warnWebhooks         WarnWebhookSubscription[]
 }
 
 // Same shape as OutplacementOrgUser, but one row per (person, role): a

@@ -19,6 +19,7 @@ import { formatDate } from '@/lib/crm/labels'
 import { correctFutureDates } from '@/lib/warn/filed-date'
 import { costLines } from '@/lib/warn/layoff-cost'
 import { setAnnouncementRss } from './actions'
+import { WarnExportForm } from '@/components/warn/WarnExportForm'
 
 export const maxDuration = 60
 
@@ -226,6 +227,10 @@ export default async function WarnReviewPage({
             <WarnMonthlyBarChart bars={monthlyBuckets} />
           </div>
         </div>
+      </AdminCollapsibleSection>
+
+      <AdminCollapsibleSection title="Export by region" summary="CSV or JSON for any states, counties and dates">
+        <WarnExportForm endpoint="/api/admin/warn/export" defaultStates={state || ''} />
       </AdminCollapsibleSection>
 
       <AdminCollapsibleSection title="State stats" summary={`${counts.length} states on file`}>

@@ -10,6 +10,7 @@ import { recordInstitutionAudit } from '@/lib/higher-ed/partner-audit'
 import { blockedExport, lockedReason } from '@/lib/plans/entitlements'
 import type { WorkspaceContext } from '@/lib/higher-ed/access'
 import { loadProgramsMarket } from '@/lib/higher-ed/programs-market-data'
+import { handleWarnExport, orgRegion } from '@/lib/warn/region-export'
 
 const UPDATES_COLUMNS = ['external_id', 'email', 'employer', 'title', 'start_date', 'in_transition', 'do_not_solicit', 'prospect_flag', 'engagement_tier', 'last_active', 'email_status'] as const
 const ETPL_COLUMNS = ['program', 'cip_code', 'credential_type', 'credential', 'hours', 'cost', 'modality', 'prerequisites', 'enrolled', 'completed', 'completion_rate', 'credential_rate', 'placement_rate_180d'] as const
@@ -60,6 +61,17 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     return new NextResponse(JSON.stringify(data, null, 2), {
       headers: { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="${slug}-${kind}-${stamp}.json"`, 'Cache-Control': 'no-store' },
     })
+  }
+
+  // Layoff data: WARN notices in the organization's region (Admin › Layoff data feed), CSV or JSON. Public records, so a
+  // read-only seat can download them too. Without a region set, any states the admin types.
+  if (kind === 'warn-notices') {
+    const ctx = await requireWorkspace(slug, 'admin')
+    if (ctx.units?.length) return NextResponse.json({ error: 'Ask your organization admin: this is a whole-organization download.' }, { status: 403 })
+    const region = await orgRegion(ctx.institution.id)
+    const res = await handleWarnExport({ params: _request.nextUrl.searchParams, allowed: region.length ? region : null, distinctId: ctx.userId, orgId: ctx.institution.id, fileBase: `${slug}-warn-notices` })
+    if (res.ok) await recordInstitutionAudit(ctx, 'export.warn_notices', { type: 'export', detail: { rows: Number(res.headers.get('X-Row-Count') ?? 0) } })
+    return res
   }
 
   if (kind === 'updates') {
