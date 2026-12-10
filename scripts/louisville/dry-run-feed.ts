@@ -11,7 +11,7 @@ async function main() {
     for (const b of a.boards) {
       if (employer && !b.employer.toLowerCase().includes(employer.toLowerCase())) continue
       const { posts, complete } = await a.list(b, Date.now() + 90_000)
-      const worth = posts.filter((p) => a.worth(p.title))
+      const worth = posts.filter((p) => a.worth(p.title, b))
       console.log(JSON.stringify({ system: name, employer: b.employer, local: posts.length, worth: worth.length, complete, sample: worth.slice(0, 3).map((p) => p.title), urls: process.env.URLS ? worth.map((p) => a.urlOf(b, p)) : undefined }))
     }
   }

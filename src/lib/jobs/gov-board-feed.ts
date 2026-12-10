@@ -61,7 +61,7 @@ export async function runBoardFeed<B>(adapter: BoardAdapter<B>, opts: { listBudg
       }
       res.confirmed += stay.length
       res.archived += gone.length
-      for (const post of posts) if (!known.has(adapter.urlOf(board, post)) && adapter.worth(post.title)) todo.push({ board, post })
+      for (const post of posts) if (!known.has(adapter.urlOf(board, post)) && adapter.worth(post.title, board)) todo.push({ board, post })
     }
   }
   await Promise.all(Array.from({ length: 4 }, boardWorker))
@@ -77,7 +77,7 @@ export async function runBoardFeed<B>(adapter: BoardAdapter<B>, opts: { listBudg
       const posting = await adapter.detail(board, post)
       if (!posting) continue
       res.fetched += 1
-      const v = judge(posting, now)
+      const v = (adapter.judge ?? judge)(posting, now)
       if (!v.keep) { res.skippedByScreen += 1; continue }
       kept.push({ url: adapter.urlOf(board, post), posting, level: v.level, location: v.location })
     }

@@ -20,6 +20,8 @@ export interface RegionalBoard {
   place: string
   /** Every job on the board is in the region, though its list names campuses or buildings rather than towns (a university). */
   allLocal?: boolean
+  /** A public body's board: titles are first read with the government feeds' title list (regional-screen.ts). */
+  public?: boolean
 }
 
 const KY_TOWNS = [
@@ -114,8 +116,8 @@ export const REGIONAL_WORKDAY_BOARDS: (WorkdayBoard & RegionalBoard)[] = [
   national('canadiansolar.wd5', 'CanadianSolar', 'Canadian Solar', 'Jeffersonville'),
   // Second round (2026-12-10): the region's university (its list names campuses, not towns), a college campus, and national
   // retailer and a pharmacy chain with many local stores and offices.
-  { ...local('uofl.wd1', 'UofLCareerSite', 'University of Louisville'), allLocal: true },
-  national('ivytech.wd1', 'Ivy_Tech_Careers', 'Ivy Tech Community College', 'Sellersburg'),
+  { ...local('uofl.wd1', 'UofLCareerSite', 'University of Louisville'), allLocal: true, public: true },
+  { ...national('ivytech.wd1', 'Ivy_Tech_Careers', 'Ivy Tech Community College', 'Sellersburg'), public: true },
   national('cvshealth.wd1', 'CVS_Health_Careers', 'CVS Health'),
   national('target.wd5', 'targetcareers', 'Target'),
 ]
@@ -124,7 +126,7 @@ export const REGIONAL_UKG_BOARDS: (UkgBoard & RegionalBoard)[] = [
   { host: 'recruiting.ultipro.com', tenant: 'REP1009RBTCO', guid: '14c95af9-22e9-47a9-a87a-9700767f54b6', employer: 'Republic Bank', place: LOU },
   { host: 'recruiting.ultipro.com', tenant: 'COM1019CTDI1', guid: 'ab728dae-48cf-43af-8869-6b591e5d9495', employer: 'CTDI', place: LOU },
   { host: 'recruiting.ultipro.com', tenant: 'LNF1000LNF', guid: '663d4f38-ed08-480f-9a15-5c85b567a2b7', employer: 'L&N Federal Credit Union', place: LOU },
-  { host: 'recruiting.ultipro.com', tenant: 'LOU1003LRAA', guid: '7fd6618d-75fe-4b72-8219-9e54ff93777e', employer: 'Louisville Regional Airport Authority', place: LOU },
+  { host: 'recruiting.ultipro.com', tenant: 'LOU1003LRAA', guid: '7fd6618d-75fe-4b72-8219-9e54ff93777e', employer: 'Louisville Regional Airport Authority', place: LOU, public: true },
   { host: 'recruiting.ultipro.com', tenant: 'GRA1017GRYT', guid: 'ae441110-89bd-444d-8ad2-b76c7b9db7a9', employer: 'Gray Media', place: LOU },
   { host: 'recruiting2.ultipro.com', tenant: 'HIG1010HIGG', guid: '445d7d1d-5db5-4658-8aa2-80a47743a0c0', employer: 'Higginbotham', place: LOU },
   { host: 'recruiting.ultipro.com', tenant: 'PAR1025PNATB', guid: '78198a68-8e94-4f76-b970-3a27214b2ee3', employer: 'Park National Bank', place: LOU },
@@ -134,7 +136,7 @@ export const REGIONAL_UKG_BOARDS: (UkgBoard & RegionalBoard)[] = [
 export const REGIONAL_ORACLE_BOARDS: (OracleBoard & RegionalBoard)[] = [
   { host: 'efds.fa.em5.oraclecloud.com', site: 'CX_1', employer: 'Ford Motor Company', place: LOU },
   { host: 'hcun.fa.us2.oraclecloud.com', site: 'CX_1', employer: 'Metalsa', place: 'Elizabethtown, KY' },
-  { host: 'ibrojb.fa.ocs.oraclecloud.com', site: 'CX_1', employer: 'Louisville Water Company', place: LOU },
+  { host: 'ibrojb.fa.ocs.oraclecloud.com', site: 'CX_1', employer: 'Louisville Water Company', place: LOU, public: true },
   { host: 'hckd.fa.us2.oraclecloud.com', site: 'CX_1', employer: 'Molina Healthcare', place: LOU },
   { host: 'fa-evdq-saasfaprod1.fa.ocs.oraclecloud.com', site: 'CX_2001', employer: 'Computershare', place: LOU },
   // Kroger's national board, read within 40 miles of downtown Louisville (its Louisville division office and stores). Site CX
@@ -185,5 +187,5 @@ export const REGIONAL_BAMBOOHR_BOARDS: (SlugBoard & RegionalBoard)[] = [
   { slug: 'malonesolutions', employer: 'Malone Solutions', place: LOU },
   { slug: 'idainc', employer: 'ID&A, Inc.', place: LOU },
   { slug: 'solidlight', employer: 'Solid Light', place: LOU },
-  { slug: 'cityofjeff', employer: 'City of Jeffersonville', place: 'Jeffersonville, IN', category: 'public_sector' },
+  { slug: 'cityofjeff', employer: 'City of Jeffersonville', place: 'Jeffersonville, IN', category: 'public_sector', public: true },
 ]

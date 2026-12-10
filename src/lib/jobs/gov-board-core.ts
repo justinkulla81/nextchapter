@@ -1,4 +1,4 @@
-import type { FeedPosting } from '@/lib/jobs/gov-feed-core'
+import type { FeedPosting, judge } from '@/lib/jobs/gov-feed-core'
 
 // What a government job system needs to provide to the weekly board feed (gov-board-feed.ts): Workday, Oracle Recruiting
 // Cloud and any other system with a public job list and job detail. No database access.
@@ -23,6 +23,8 @@ export interface BoardAdapter<B> {
   /** Every open job of the board; complete is false when the list could not be read to the end. */
   list: (b: B, deadline: number) => Promise<{ posts: BoardPost[]; complete: boolean }>
   detail: (b: B, post: BoardPost) => Promise<FeedPosting | null>
-  /** Titles worth fetching. */
-  worth: (title: string) => boolean
+  /** Titles worth fetching (the board is passed for adapters whose boards differ, e.g. public and private). */
+  worth: (title: string, board: B) => boolean
+  /** The screen a fetched job passes; default the feeds' judge (gov-feed-core). */
+  judge?: typeof judge
 }
