@@ -45,6 +45,8 @@ export interface FeedPosting {
   salaryMax: number | null
   /** When the posting closes, if the source says; the board row expires then. */
   closesAt?: Date | null
+  /** The job's town, when the feed knows it for sure; stored as locationCity, with `state` as locationState. */
+  city?: string | null
 }
 
 type Address = { addressLocality?: string; addressRegion?: string }
@@ -91,6 +93,8 @@ export interface FeedSource {
   sourceName: string
   /** True when the job is taken from the employer's own job system; false for an aggregator's copy. Default true. */
   direct?: boolean
+  /** Stored on the row. Default 'public_sector'; a private employer's own board is 'employer'. */
+  sourceCategory?: string
 }
 
 export interface KeptJob {
@@ -127,7 +131,7 @@ export function boardRow(k: KeptJob, src: FeedSource, now: Date, expiresAt: Date
     description: fullDescriptionOf(p.description),
     skills: skillsFrom(p.title, p.description),
     level: k.level,
-    sourceCategory: 'public_sector',
+    sourceCategory: src.sourceCategory ?? 'public_sector',
     postingType: src.direct === false ? null : 'direct',
     directListing: src.direct !== false,
     source: 'ats_feed',
@@ -141,6 +145,7 @@ export function boardRow(k: KeptJob, src: FeedSource, now: Date, expiresAt: Date
     paySource: paid ? 'posted' : null,
     employmentType: p.employmentType,
     locationStates: p.state ? [p.state] : [],
+    ...(p.city && p.state ? { locationCity: p.city, locationState: p.state } : {}),
     postedAt: p.postedAt,
     expiresAt,
     lastConfirmedAt: now,

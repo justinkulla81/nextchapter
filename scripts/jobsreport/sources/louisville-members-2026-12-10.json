@@ -1,0 +1,12 @@
+[
+  {"name": "breezy-southern-seminary", "adapter": "breezy", "slug": "southern-seminary", "type": "direct_ats", "employer": "Southern Baptist Theological Seminary", "boardTotal": 19, "regional": 19},
+  {"name": "bamboohr-malonesolutions", "adapter": "bamboohr", "slug": "malonesolutions", "type": "direct_ats", "employer": "Malone Solutions", "boardTotal": 23, "regional": 9},
+  {"name": "breezy-ats-automation", "adapter": "breezy", "slug": "ats-automation", "type": "direct_ats", "employer": "ATS Integrated Solutions", "boardTotal": 36, "regional": 7},
+  {"name": "bamboohr-cityofjeff", "adapter": "bamboohr", "slug": "cityofjeff", "type": "public_sector", "employer": "City of Jeffersonville", "boardTotal": 4, "regional": 4},
+  {"name": "breezy-hidden-talent", "adapter": "breezy", "slug": "hidden-talent", "type": "direct_ats", "employer": "Hidden Talent", "boardTotal": 5, "regional": 4},
+  {"name": "bamboohr-idainc", "adapter": "bamboohr", "slug": "idainc", "type": "direct_ats", "employer": "ID&A, Inc.", "boardTotal": 4, "regional": 3},
+  {"name": "breezy-cornbread-hemp", "adapter": "breezy", "slug": "cornbread-hemp", "type": "direct_ats", "employer": "Cornbread Hemp", "boardTotal": 2, "regional": 2},
+  {"name": "bamboohr-solidlight", "adapter": "bamboohr", "slug": "solidlight", "type": "direct_ats", "employer": "Solid Light", "boardTotal": 1, "regional": 1},
+  {"name": "breezy-climavision", "adapter": "breezy", "slug": "climavision", "type": "direct_ats", "employer": "Climavision", "boardTotal": 5, "regional": 0},
+  {"name": "breezy-blessings-in-a-backpack", "adapter": "breezy", "slug": "blessings-in-a-backpack", "type": "direct_ats", "employer": "Blessings in a Backpack", "boardTotal": 3, "regional": 0}
+]

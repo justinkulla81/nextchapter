@@ -9,6 +9,13 @@ export interface BoardAdapter<B> {
   /** Stored on the row: who added it. Never 'ncrawl'. */
   addedBy: string
   sourceName: string
+  /** Stored on the row; default 'public_sector'. */
+  sourceCategory?: string
+  /**
+   * When true, a job already on the board under any source (an ncrawl import of the same url) counts as known, so its
+   * detail is not fetched again. Rows are still confirmed and archived only for this adapter's own rows.
+   */
+  knownFromAnySource?: boolean
   boards: B[]
   /** Rows of this board start with this url prefix. */
   prefix: (b: B) => string

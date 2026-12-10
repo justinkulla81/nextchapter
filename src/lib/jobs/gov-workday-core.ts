@@ -15,6 +15,8 @@ export interface WorkdayBoard {
   site: string
   employer: string
   place: string
+  /** Optional search text sent with the list request (a city), so a national board is read only for its local jobs. */
+  searchText?: string
 }
 
 export interface WorkdayListing { title: string; externalPath: string; locationsText: string }
@@ -47,7 +49,7 @@ export async function listBoard(b: WorkdayBoard, deadline: number): Promise<{ po
     if (Date.now() > deadline) return { posts, complete: false }
     let page = null as { total?: number; jobPostings?: WorkdayListing[] } | null
     for (let attempt = 0; attempt < 2 && !page; attempt++) {
-      page = (await request(api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ appliedFacets: {}, limit: 20, offset, searchText: '' }) }, 20_000)) as typeof page
+      page = (await request(api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ appliedFacets: {}, limit: 20, offset, searchText: b.searchText ?? '' }) }, 20_000)) as typeof page
     }
     if (!page) return { posts, complete: false }
     if (total === null) total = page.total ?? 0 // Workday reports the total on the first page only
