@@ -147,6 +147,8 @@ export const CATEGORIES = [
   { key: 'networking', label: 'Networking & mentoring' },
   { key: 'job_search_tools', label: 'Resume, tracking & interview tools' },
   { key: 'job_data', label: 'Employee & job data' },
+  { key: 'layoff_data', label: 'Layoff & WARN data' },
+  { key: 'regional_job_boards', label: 'Regional & chamber job boards' },
   { key: 'early_career', label: 'Early career & entry level' },
   { key: 'retraining', label: 'Retraining & bootcamps' },
   { key: 'older_workers', label: 'Older workers & returners' },
