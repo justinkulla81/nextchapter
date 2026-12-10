@@ -6,13 +6,21 @@
 //
 // Boards: the region's large private employers (and a few public bodies no other feed reads) whose own job system was found
 // from their careers page (docs/louisville/top-employers-coverage.csv, scripts/louisville/probe_sites.py), 2026-12-10.
-// A national employer's Workday board is read with searchText 'Louisville' so a run lists only its local jobs.
-// Add a board by adding a line.
+// A national employer's Workday board is read with searchText 'Louisville', an Oracle board within a radius, a Jibe board
+// around a place and a Phenom board by state, so a run lists only (or mostly) local jobs. Job addresses are written the
+// way each career site links them, which is also how the crawler stores them, so a job already imported is not fetched
+// again. Add a board by adding a line.
 import type { WorkdayBoard } from '@/lib/jobs/gov-workday-core'
 import type { UkgBoard } from '@/lib/jobs/gov-ukg-core'
 import type { OracleBoard } from '@/lib/jobs/gov-oracle-core'
+import type { AmazonBoard, JibeBoard, PhenomBoard, SlugBoard } from '@/lib/jobs/regional-ats-core'
 
-export interface RegionalBoard { employer: string; place: string }
+export interface RegionalBoard {
+  employer: string
+  place: string
+  /** Every job on the board is in the region, though its list names campuses or buildings rather than towns (a university). */
+  allLocal?: boolean
+}
 
 const KY_TOWNS = [
   'louisville', 'jeffersontown', 'st matthews', 'saint matthews', 'shively', 'lyndon', 'middletown', 'prospect', 'anchorage',
@@ -60,6 +68,7 @@ export function regionPlace(location: string | null | undefined): { city: string
 export const inRegion = (location: string | null | undefined): boolean => regionPlace(location) !== null
 
 const LOU = 'Louisville, KY'
+const LOUISVILLE_40_MILES = { lat: 38.2527, lng: -85.7585, miles: 40 }
 const local = (host: string, site: string, employer: string, place = LOU): WorkdayBoard & RegionalBoard => ({ host, site, employer, place })
 // A national board's place is 'United States': a job whose own location cannot be read is then never taken as local.
 const national = (host: string, site: string, employer: string, searchText = 'Louisville'): WorkdayBoard & RegionalBoard => ({ host, site, employer, place: 'United States', searchText })
@@ -103,6 +112,12 @@ export const REGIONAL_WORKDAY_BOARDS: (WorkdayBoard & RegionalBoard)[] = [
   national('iheartmedia.wd5', 'External_iHM', 'iHeartMedia'),
   national('outfrontmedia.wd1', 'outfrontmedia', 'OUTFRONT Media'),
   national('canadiansolar.wd5', 'CanadianSolar', 'Canadian Solar', 'Jeffersonville'),
+  // Second round (2026-12-10): the region's university (its list names campuses, not towns), a college campus, and national
+  // retailer and a pharmacy chain with many local stores and offices.
+  { ...local('uofl.wd1', 'UofLCareerSite', 'University of Louisville'), allLocal: true },
+  national('ivytech.wd1', 'Ivy_Tech_Careers', 'Ivy Tech Community College', 'Sellersburg'),
+  national('cvshealth.wd1', 'CVS_Health_Careers', 'CVS Health'),
+  national('target.wd5', 'targetcareers', 'Target'),
 ]
 
 export const REGIONAL_UKG_BOARDS: (UkgBoard & RegionalBoard)[] = [
@@ -122,6 +137,9 @@ export const REGIONAL_ORACLE_BOARDS: (OracleBoard & RegionalBoard)[] = [
   { host: 'ibrojb.fa.ocs.oraclecloud.com', site: 'CX_1', employer: 'Louisville Water Company', place: LOU },
   { host: 'hckd.fa.us2.oraclecloud.com', site: 'CX_1', employer: 'Molina Healthcare', place: LOU },
   { host: 'fa-evdq-saasfaprod1.fa.ocs.oraclecloud.com', site: 'CX_2001', employer: 'Computershare', place: LOU },
+  // Kroger's national board, read within 40 miles of downtown Louisville (its Louisville division office and stores). Site CX
+  // is the one its career site links to (and the crawler stores).
+  { host: 'eluq.fa.us2.oraclecloud.com', site: 'CX', employer: 'Kroger', place: LOU, near: LOUISVILLE_40_MILES },
 ]
 
 export const REGIONAL_GREENHOUSE_BOARDS: (RegionalBoard & { token: string })[] = [
@@ -131,4 +149,41 @@ export const REGIONAL_GREENHOUSE_BOARDS: (RegionalBoard & { token: string })[] =
 
 export const REGIONAL_ASHBY_BOARDS: (RegionalBoard & { token: string })[] = [
   { token: 'mariner-careers', employer: 'Mariner Wealth Advisors', place: LOU },
+]
+
+// Jibe (iCIMS's career sites). Norton Healthcare's board is all local; Trilogy's is national, read around Louisville.
+export const REGIONAL_JIBE_BOARDS: (JibeBoard & RegionalBoard)[] = [
+  { host: 'www.nortonhealthcarecareers.com', employer: 'Norton Healthcare', place: LOU },
+  { host: 'jobs.trilogyhs.com', employer: 'Trilogy Health Services', place: LOU, near: LOU },
+]
+
+// Phenom career sites, read by state (Kentucky, Indiana) and kept to the region's towns.
+export const REGIONAL_PHENOM_BOARDS: (PhenomBoard & RegionalBoard)[] = [
+  { host: 'www.jobs-ups.com', path: 'us/en', lang: 'en_us', country: 'us', link: 'seq-title', employer: 'UPS', place: LOU },
+  { host: 'talent.lowes.com', path: 'us/en', lang: 'en_us', country: 'us', link: 'id', employer: "Lowe's", place: LOU },
+]
+
+// Amazon's own job search, by town (its corporate, operations-management and data-center jobs; hourly warehouse hiring is
+// on a separate site).
+export const REGIONAL_AMAZON_BOARDS: (AmazonBoard & RegionalBoard)[] = [
+  {
+    employer: 'Amazon', place: LOU,
+    cities: ['Louisville', 'Shepherdsville', 'Jeffersonville', 'Clarksville', 'New Albany', 'Sellersburg', 'Charlestown', 'Elizabethtown', 'Shelbyville', 'Bardstown', 'Radcliff'],
+  },
+]
+
+// The chamber's smaller members on Breezy and BambooHR (scripts/jobsreport/sources/louisville-members-2026-12-10.json).
+export const REGIONAL_BREEZY_BOARDS: (SlugBoard & RegionalBoard)[] = [
+  { slug: 'southern-seminary', employer: 'Southern Baptist Theological Seminary', place: LOU },
+  { slug: 'ats-automation', employer: 'ATS Integrated Solutions', place: LOU },
+  { slug: 'hidden-talent', employer: 'Hidden Talent', place: LOU },
+  { slug: 'cornbread-hemp', employer: 'Cornbread Hemp', place: LOU },
+  { slug: 'climavision', employer: 'Climavision', place: LOU },
+  { slug: 'blessings-in-a-backpack', employer: 'Blessings in a Backpack', place: LOU },
+]
+export const REGIONAL_BAMBOOHR_BOARDS: (SlugBoard & RegionalBoard)[] = [
+  { slug: 'malonesolutions', employer: 'Malone Solutions', place: LOU },
+  { slug: 'idainc', employer: 'ID&A, Inc.', place: LOU },
+  { slug: 'solidlight', employer: 'Solid Light', place: LOU },
+  { slug: 'cityofjeff', employer: 'City of Jeffersonville', place: 'Jeffersonville, IN', category: 'public_sector' },
 ]
