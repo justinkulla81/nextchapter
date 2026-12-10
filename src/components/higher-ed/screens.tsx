@@ -50,6 +50,7 @@ import { unitMemberWhere, visibleIdsForInstitution } from '@/lib/plans/visible-m
 import { memberJourney } from '@/lib/higher-ed/member-journey'
 import { FirstFiveYearsCard, isRecentGrad } from './FirstFiveYearsCard'
 import { AdminConnections } from './screens-connections'
+import { AdminLayoffData } from './screens-layoff-data'
 import { AdminPublicPage } from '@/components/public-page/screens-public-page'
 import { listPartnerAudit } from '@/lib/partners/audit'
 import { PartnerActivity } from '@/components/partners/PartnerActivity'
@@ -1888,10 +1889,12 @@ export const WORKSPACE_SCREENS: Record<string, ComponentType<ScreenProps>> = {
   'admin:units': AdminUnits,
   'admin:connections': AdminConnections,
   'admin:publicpage': AdminPublicPage,
+  'admin:layoffdata': AdminLayoffData,
   // A workforce organization's Admin pages that moved (owner, 2026-11-18); a college keeps them in Admin.
   'wfhub:publicpage': AdminPublicPage,
   'wfhub:branding': AdminBranding,
   'wfhub:board': AdminBoard,
+  'wfhub:layoffdata': AdminLayoffData,
   'partnerhub:related': AdminRelatedOrgs,
   'execed:bridge': StaffSkillsBridge,
   'career:bridge': StaffSkillsBridge,

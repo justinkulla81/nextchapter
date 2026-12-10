@@ -359,6 +359,9 @@ export const WORKSPACES: WorkspaceConfig[] = [
       { key: 'publicpage', label: 'Public page', comingIn: null, group: 'Public pages', from: { workspace: 'admin', tab: 'publicpage' } },
       { key: 'branding', label: 'Branding', comingIn: null, group: 'Public pages', from: { workspace: 'admin', tab: 'branding' } },
       { key: 'board', label: 'Board report', comingIn: null, group: 'Board', from: { workspace: 'admin', tab: 'board' } },
+
+      // Admins only (through `from`): WARN notices for the region as a download and as webhooks.
+      { key: 'layoffdata', label: 'Layoff data feed', comingIn: null, group: 'Layoff data', from: { workspace: 'admin', tab: 'layoffdata' } },
     ],
   },
   {
@@ -491,6 +494,8 @@ export const WORKSPACES: WorkspaceConfig[] = [
       { key: 'impact', label: 'Impact by office', comingIn: null, orgKind: 'college' },
       { key: 'board', label: 'Board report', comingIn: null, orgKind: 'college', institutionOnly: true },
       { key: 'privacy', label: 'Privacy requests', comingIn: null, institutionOnly: true },
+      // WARN notices for the organization's region: CSV/JSON download and webhooks (src/lib/warn/region-export.ts, webhooks.ts).
+      { key: 'layoffdata', label: 'Layoff data feed', comingIn: null, orgKind: 'college', institutionOnly: true },
     ],
   },
   {
@@ -783,6 +788,7 @@ export const MOVED_TABS: Partial<Record<WorkspaceKey, Record<string, { workspace
     branding: { workspace: 'wfhub', tab: 'branding', orgKind: 'workforce' },
     publicpage: { workspace: 'wfhub', tab: 'publicpage', orgKind: 'workforce' },
     board: { workspace: 'wfhub', tab: 'board', orgKind: 'workforce' },
+    layoffdata: { workspace: 'wfhub', tab: 'layoffdata', orgKind: 'workforce' },
     related: { workspace: 'partnerhub', tab: 'related', orgKind: 'workforce' },
   },
 }
