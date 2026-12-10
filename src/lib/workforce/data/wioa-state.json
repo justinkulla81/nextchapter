@@ -1,0 +1,2045 @@
+{
+ "programYearAllotments": "PY2026",
+ "programYearPerformance": "PY2024",
+ "sources": {
+  "allotments": "https://www.federalregister.gov/documents/2026/04/28/2026-08199 (91 FR 22854, Tables A-C; PDF https://public-inspection.federalregister.gov/2026-08199.pdf)",
+  "allotmentsPY2025": "Same notice, PY2025 comparison column (matches TEGL 11-24: https://www.dol.gov/agencies/eta/advisories/tegl-no-11-24)",
+  "performance": "https://www.dol.gov/sites/dolgov/files/ETA/Performance/pdfs/PY2024/Annual%20Web%20Contents/PY2024_Accessible_File.xlsx (sheet 'Performance', from https://www.dol.gov/agencies/eta/performance/results/national)"
+ },
+ "notes": "Performance = PY2024 (July 1 2024-June 30 2025) Statewide Performance Report actuals; 'negotiated' = state targets in the same file. emp2/emp4/cred are shares 0-1; earn2 = median quarterly earnings in dollars, 2nd quarter after exit. served/exited = total participants served/exited in PY2024.",
+ "states": {
+  "AK": {
+   "allot": {
+    "adult": 2597185,
+    "dw": 4771493,
+    "youth": 2798386
+   },
+   "allotPY2025": {
+    "youth": 3076467,
+    "adult": 2911706,
+    "dw": 5287961
+   },
+   "adult": {
+    "emp2": 0.873,
+    "emp4": 0.897,
+    "earn2": 14498,
+    "cred": 0.689,
+    "served": 715,
+    "exited": 522,
+    "negotiated": {
+     "emp2": 0.8,
+     "emp4": 0.805,
+     "earn2": 11500,
+     "cred": 0.695
+    }
+   },
+   "dw": {
+    "emp2": 0.905,
+    "emp4": 0.875,
+    "earn2": 17452,
+    "cred": 0.536,
+    "served": 326,
+    "exited": 211,
+    "negotiated": {
+     "emp2": 0.88,
+     "emp4": 0.83,
+     "earn2": 13500,
+     "cred": 0.622
+    }
+   }
+  },
+  "AL": {
+   "allot": {
+    "adult": 8898722,
+    "dw": 10017589,
+    "youth": 9191727
+   },
+   "allotPY2025": {
+    "youth": 8374633,
+    "adult": 8187967,
+    "dw": 11101897
+   },
+   "adult": {
+    "emp2": 0.909,
+    "emp4": 0.905,
+    "earn2": 11758,
+    "cred": 0.793,
+    "served": 5996,
+    "exited": 6077,
+    "negotiated": {
+     "emp2": 0.856,
+     "emp4": 0.852,
+     "earn2": 8252,
+     "cred": 0.728
+    }
+   },
+   "dw": {
+    "emp2": 0.92,
+    "emp4": 0.9,
+    "earn2": 10454,
+    "cred": 0.881,
+    "served": 109,
+    "exited": 84,
+    "negotiated": {
+     "emp2": 0.778,
+     "emp4": 0.822,
+     "earn2": 8799,
+     "cred": 0.782
+    }
+   }
+  },
+  "AR": {
+   "allot": {
+    "adult": 5958432,
+    "dw": 4083588,
+    "youth": 6212277
+   },
+   "allotPY2025": {
+    "youth": 6199664,
+    "adult": 6024321,
+    "dw": 4069250
+   },
+   "adult": {
+    "emp2": 0.791,
+    "emp4": 0.781,
+    "earn2": 7750,
+    "cred": 0.738,
+    "served": 674,
+    "exited": 435,
+    "negotiated": {
+     "emp2": 0.81,
+     "emp4": 0.79,
+     "earn2": 7750,
+     "cred": 0.73
+    }
+   },
+   "dw": {
+    "emp2": 0.771,
+    "emp4": 0.777,
+    "earn2": 7140,
+    "cred": 0.84,
+    "served": 100,
+    "exited": 64,
+    "negotiated": {
+     "emp2": 0.83,
+     "emp4": 0.83,
+     "earn2": 9200,
+     "cred": 0.75
+    }
+   }
+  },
+  "AZ": {
+   "allot": {
+    "adult": 17859619,
+    "dw": 22991090,
+    "youth": 19267846
+   },
+   "allotPY2025": {
+    "youth": 20629527,
+    "adult": 19520972,
+    "dw": 25479655
+   },
+   "adult": {
+    "emp2": 0.717,
+    "emp4": 0.677,
+    "earn2": 9192,
+    "cred": 0.726,
+    "served": 5661,
+    "exited": 4873,
+    "negotiated": {
+     "emp2": 0.729,
+     "emp4": 0.685,
+     "earn2": 9100,
+     "cred": 0.73
+    }
+   },
+   "dw": {
+    "emp2": 0.815,
+    "emp4": 0.758,
+    "earn2": 9923,
+    "cred": 0.725,
+    "served": 759,
+    "exited": 642,
+    "negotiated": {
+     "emp2": 0.775,
+     "emp4": 0.735,
+     "earn2": 9600,
+     "cred": 0.74
+    }
+   }
+  },
+  "CA": {
+   "allot": {
+    "adult": 149671359,
+    "dw": 259233111,
+    "youth": 156286824
+   },
+   "allotPY2025": {
+    "youth": 168549346,
+    "adult": 163337664,
+    "dw": 206023191
+   },
+   "adult": {
+    "emp2": 0.677,
+    "emp4": 0.665,
+    "earn2": 8771,
+    "cred": 0.728,
+    "served": 43016,
+    "exited": 31574,
+    "negotiated": {
+     "emp2": 0.675,
+     "emp4": 0.655,
+     "earn2": 7800,
+     "cred": 0.66
+    }
+   },
+   "dw": {
+    "emp2": 0.706,
+    "emp4": 0.7,
+    "earn2": 10850,
+    "cred": 0.78,
+    "served": 12881,
+    "exited": 8676,
+    "negotiated": {
+     "emp2": 0.71,
+     "emp4": 0.71,
+     "earn2": 9500,
+     "cred": 0.715
+    }
+   }
+  },
+  "CO": {
+   "allot": {
+    "adult": 13078681,
+    "dw": 11440799,
+    "youth": 14503373
+   },
+   "allotPY2025": {
+    "youth": 11038571,
+    "adult": 10150973,
+    "dw": 12679156
+   },
+   "adult": {
+    "emp2": 0.703,
+    "emp4": 0.696,
+    "earn2": 9685,
+    "cred": 0.801,
+    "served": 2525,
+    "exited": 2442,
+    "negotiated": {
+     "emp2": 0.76,
+     "emp4": 0.75,
+     "earn2": 9100,
+     "cred": 0.75
+    }
+   },
+   "dw": {
+    "emp2": 0.713,
+    "emp4": 0.712,
+    "earn2": 12190,
+    "cred": 0.787,
+    "served": 1134,
+    "exited": 1046,
+    "negotiated": {
+     "emp2": 0.76,
+     "emp4": 0.785,
+     "earn2": 11681,
+     "cred": 0.79
+    }
+   }
+  },
+  "CT": {
+   "allot": {
+    "adult": 8193370,
+    "dw": 9586255,
+    "youth": 9213572
+   },
+   "allotPY2025": {
+    "youth": 10129143,
+    "adult": 9185592,
+    "dw": 10623875
+   },
+   "adult": {
+    "emp2": 0.786,
+    "emp4": 0.752,
+    "earn2": 8775,
+    "cred": 0.727,
+    "served": 2335,
+    "exited": 1189,
+    "negotiated": {
+     "emp2": 0.705,
+     "emp4": 0.675,
+     "earn2": 6500,
+     "cred": 0.62
+    }
+   },
+   "dw": {
+    "emp2": 0.77,
+    "emp4": 0.794,
+    "earn2": 11452,
+    "cred": 0.748,
+    "served": 675,
+    "exited": 354,
+    "negotiated": {
+     "emp2": 0.76,
+     "emp4": 0.74,
+     "earn2": 9500,
+     "cred": 0.67
+    }
+   }
+  },
+  "DC": {
+   "allot": {
+    "adult": 3390908,
+    "dw": 9817202,
+    "youth": 3797571
+   },
+   "allotPY2025": {
+    "youth": 4047766,
+    "adult": 3683180,
+    "dw": 10879820
+   },
+   "adult": {
+    "emp2": 0.626,
+    "emp4": 0.646,
+    "earn2": 9880,
+    "cred": 0.55,
+    "served": 807,
+    "exited": 602,
+    "negotiated": {
+     "emp2": 0.7,
+     "emp4": 0.72,
+     "earn2": 9500,
+     "cred": 0.59
+    }
+   },
+   "dw": {
+    "emp2": 0.756,
+    "emp4": 0.692,
+    "earn2": 12154,
+    "cred": 0.577,
+    "served": 168,
+    "exited": 81,
+    "negotiated": {
+     "emp2": 0.75,
+     "emp4": 0.75,
+     "earn2": 11500,
+     "cred": 0.57
+    }
+   }
+  },
+  "DE": {
+   "allot": {
+    "adult": 2726465,
+    "dw": 2043776,
+    "youth": 2864495
+   },
+   "allotPY2025": {
+    "youth": 3149146,
+    "adult": 3056641,
+    "dw": 2264995
+   },
+   "adult": {
+    "emp2": 0.807,
+    "emp4": 0.802,
+    "earn2": 9225,
+    "cred": 0.711,
+    "served": 454,
+    "exited": 171,
+    "negotiated": {
+     "emp2": 0.78,
+     "emp4": 0.75,
+     "earn2": 7800,
+     "cred": 0.64
+    }
+   },
+   "dw": {
+    "emp2": 0.857,
+    "emp4": 0.718,
+    "earn2": 13442,
+    "cred": 0.595,
+    "served": 123,
+    "exited": 46,
+    "negotiated": {
+     "emp2": 0.72,
+     "emp4": 0.75,
+     "earn2": 9800,
+     "cred": 0.655
+    }
+   }
+  },
+  "FL": {
+   "allot": {
+    "adult": 44375942,
+    "dw": 33647722,
+    "youth": 42561138
+   },
+   "allotPY2025": {
+    "youth": 36051150,
+    "adult": 38614664,
+    "dw": 37289765
+   },
+   "adult": {
+    "emp2": 0.846,
+    "emp4": 0.835,
+    "earn2": 9960,
+    "cred": 0.801,
+    "served": 8405,
+    "exited": 4965,
+    "negotiated": {
+     "emp2": 0.863,
+     "emp4": 0.735,
+     "earn2": 10120,
+     "cred": 0.752
+    }
+   },
+   "dw": {
+    "emp2": 0.839,
+    "emp4": 0.837,
+    "earn2": 11040,
+    "cred": 0.833,
+    "served": 989,
+    "exited": 626,
+    "negotiated": {
+     "emp2": 0.85,
+     "emp4": 0.802,
+     "earn2": 10575,
+     "cred": 0.827
+    }
+   }
+  },
+  "GA": {
+   "allot": {
+    "adult": 15745416,
+    "dw": 21689949,
+    "youth": 16599321
+   },
+   "allotPY2025": {
+    "youth": 15575092,
+    "adult": 14980465,
+    "dw": 24037678
+   },
+   "adult": {
+    "emp2": 0.827,
+    "emp4": 0.813,
+    "earn2": 9289,
+    "cred": 0.744,
+    "served": 3993,
+    "exited": 2090,
+    "negotiated": {
+     "emp2": 0.828,
+     "emp4": 0.795,
+     "earn2": 8923,
+     "cred": 0.756
+    }
+   },
+   "dw": {
+    "emp2": 0.83,
+    "emp4": 0.82,
+    "earn2": 11918,
+    "cred": 0.763,
+    "served": 940,
+    "exited": 457,
+    "negotiated": {
+     "emp2": 0.82,
+     "emp4": 0.8,
+     "earn2": 10149,
+     "cred": 0.76
+    }
+   }
+  },
+  "HI": {
+   "allot": {
+    "adult": 2749171,
+    "dw": 2057604,
+    "youth": 2750992
+   },
+   "allotPY2025": {
+    "youth": 3024364,
+    "adult": 3082097,
+    "dw": 2280320
+   },
+   "adult": {
+    "emp2": 0.704,
+    "emp4": 0.753,
+    "earn2": 7858,
+    "cred": 0.56,
+    "served": 900,
+    "exited": 548,
+    "negotiated": {
+     "emp2": 0.725,
+     "emp4": 0.74,
+     "earn2": 7500,
+     "cred": 0.504
+    }
+   },
+   "dw": {
+    "emp2": 0.719,
+    "emp4": 0.809,
+    "earn2": 10330,
+    "cred": 0.267,
+    "served": 197,
+    "exited": 125,
+    "negotiated": {
+     "emp2": 0.72,
+     "emp4": 0.775,
+     "earn2": 9500,
+     "cred": 0.505
+    }
+   }
+  },
+  "IA": {
+   "allot": {
+    "adult": 4260746,
+    "dw": 4750456,
+    "youth": 5938091
+   },
+   "allotPY2025": {
+    "youth": 4733939,
+    "adult": 3306963,
+    "dw": 4826678
+   },
+   "adult": {
+    "emp2": 0.8,
+    "emp4": 0.749,
+    "earn2": 8650,
+    "cred": 0.769,
+    "served": 802,
+    "exited": 397,
+    "negotiated": {
+     "emp2": 0.775,
+     "emp4": 0.76,
+     "earn2": 7000,
+     "cred": 0.71
+    }
+   },
+   "dw": {
+    "emp2": 0.876,
+    "emp4": 0.865,
+    "earn2": 9763,
+    "cred": 0.823,
+    "served": 327,
+    "exited": 179,
+    "negotiated": {
+     "emp2": 0.825,
+     "emp4": 0.84,
+     "earn2": 10500,
+     "cred": 0.72
+    }
+   }
+  },
+  "ID": {
+   "allot": {
+    "adult": 3480799,
+    "dw": 2573679,
+    "youth": 3966623
+   },
+   "allotPY2025": {
+    "youth": 3053834,
+    "adult": 2863713,
+    "dw": 2349731
+   },
+   "adult": {
+    "emp2": 0.658,
+    "emp4": 0.686,
+    "earn2": 7871,
+    "cred": 0.8,
+    "served": 807,
+    "exited": 624,
+    "negotiated": {
+     "emp2": 0.801,
+     "emp4": 0.798,
+     "earn2": 7650,
+     "cred": 0.7
+    }
+   },
+   "dw": {
+    "emp2": 0.827,
+    "emp4": 0.775,
+    "earn2": 10472,
+    "cred": 0.585,
+    "served": 257,
+    "exited": 160,
+    "negotiated": {
+     "emp2": 0.801,
+     "emp4": 0.801,
+     "earn2": 8450,
+     "cred": 0.698
+    }
+   }
+  },
+  "IL": {
+   "allot": {
+    "adult": 43854610,
+    "dw": 68974760,
+    "youth": 46874502
+   },
+   "allotPY2025": {
+    "youth": 51532517,
+    "adult": 49165427,
+    "dw": 76440615
+   },
+   "adult": {
+    "emp2": 0.798,
+    "emp4": 0.788,
+    "earn2": 10402,
+    "cred": 0.762,
+    "served": 8331,
+    "exited": 4544,
+    "negotiated": {
+     "emp2": 0.765,
+     "emp4": 0.775,
+     "earn2": 9000,
+     "cred": 0.74
+    }
+   },
+   "dw": {
+    "emp2": 0.813,
+    "emp4": 0.809,
+    "earn2": 11468,
+    "cred": 0.741,
+    "served": 5094,
+    "exited": 2974,
+    "negotiated": {
+     "emp2": 0.795,
+     "emp4": 0.8,
+     "earn2": 11800,
+     "cred": 0.73
+    }
+   }
+  },
+  "IN": {
+   "allot": {
+    "adult": 15974117,
+    "dw": 10029749,
+    "youth": 18151132
+   },
+   "allotPY2025": {
+    "youth": 16020894,
+    "adult": 14202901,
+    "dw": 11115373
+   },
+   "adult": {
+    "emp2": 0.786,
+    "emp4": 0.784,
+    "earn2": 8840,
+    "cred": 0.721,
+    "served": 4365,
+    "exited": 3883,
+    "negotiated": {
+     "emp2": 0.79,
+     "emp4": 0.795,
+     "earn2": 7700,
+     "cred": 0.728
+    }
+   },
+   "dw": {
+    "emp2": 0.748,
+    "emp4": 0.766,
+    "earn2": 10096,
+    "cred": 0.707,
+    "served": 1676,
+    "exited": 1589,
+    "negotiated": {
+     "emp2": 0.764,
+     "emp4": 0.76,
+     "earn2": 8219,
+     "cred": 0.736
+    }
+   }
+  },
+  "KS": {
+   "allot": {
+    "adult": 4031429,
+    "dw": 4354664,
+    "youth": 5481110
+   },
+   "allotPY2025": {
+    "youth": 4171693,
+    "adult": 3128980,
+    "dw": 4826014
+   },
+   "adult": {
+    "emp2": 0.717,
+    "emp4": 0.702,
+    "earn2": 8196,
+    "cred": 0.714,
+    "served": 2300,
+    "exited": 1952,
+    "negotiated": {
+     "emp2": 0.79,
+     "emp4": 0.785,
+     "earn2": 8600,
+     "cred": 0.765
+    }
+   },
+   "dw": {
+    "emp2": 0.83,
+    "emp4": 0.861,
+    "earn2": 14829,
+    "cred": 0.867,
+    "served": 305,
+    "exited": 232,
+    "negotiated": {
+     "emp2": 0.86,
+     "emp4": 0.87,
+     "earn2": 12000,
+     "cred": 0.869
+    }
+   }
+  },
+  "KY": {
+   "allot": {
+    "adult": 17096663,
+    "dw": 13730098,
+    "youth": 17779204
+   },
+   "allotPY2025": {
+    "youth": 16711538,
+    "adult": 16299905,
+    "dw": 10534326
+   },
+   "adult": {
+    "emp2": 0.761,
+    "emp4": 0.758,
+    "earn2": 7800,
+    "cred": 0.787,
+    "served": 4287,
+    "exited": 3380,
+    "negotiated": {
+     "emp2": 0.76,
+     "emp4": 0.77,
+     "earn2": 8722,
+     "cred": 0.73
+    }
+   },
+   "dw": {
+    "emp2": 0.863,
+    "emp4": 0.889,
+    "earn2": 11970,
+    "cred": 0.804,
+    "served": 324,
+    "exited": 230,
+    "negotiated": {
+     "emp2": 0.79,
+     "emp4": 0.79,
+     "earn2": 9951,
+     "cred": 0.73
+    }
+   }
+  },
+  "LA": {
+   "allot": {
+    "adult": 14700737,
+    "dw": 11891269,
+    "youth": 15079497
+   },
+   "allotPY2025": {
+    "youth": 13943764,
+    "adult": 13800624,
+    "dw": 13178385
+   },
+   "adult": {
+    "emp2": 0.734,
+    "emp4": 0.725,
+    "earn2": 7763,
+    "cred": 0.85,
+    "served": 2314,
+    "exited": 1776,
+    "negotiated": {
+     "emp2": 0.735,
+     "emp4": 0.732,
+     "earn2": 7950,
+     "cred": 0.77
+    }
+   },
+   "dw": {
+    "emp2": 0.74,
+    "emp4": 0.689,
+    "earn2": 9994,
+    "cred": 0.887,
+    "served": 470,
+    "exited": 382,
+    "negotiated": {
+     "emp2": 0.735,
+     "emp4": 0.73,
+     "earn2": 8750,
+     "cred": 0.84
+    }
+   }
+  },
+  "MA": {
+   "allot": {
+    "adult": 18836344,
+    "dw": 17787057,
+    "youth": 22212048
+   },
+   "allotPY2025": {
+    "youth": 16905672,
+    "adult": 14619763,
+    "dw": 17871146
+   },
+   "adult": {
+    "emp2": 0.688,
+    "emp4": 0.702,
+    "earn2": 8180,
+    "cred": 0.601,
+    "served": 1745,
+    "exited": 1133,
+    "negotiated": {
+     "emp2": 0.735,
+     "emp4": 0.75,
+     "earn2": 7900,
+     "cred": 0.68
+    }
+   },
+   "dw": {
+    "emp2": 0.762,
+    "emp4": 0.76,
+    "earn2": 13538,
+    "cred": 0.654,
+    "served": 1849,
+    "exited": 1251,
+    "negotiated": {
+     "emp2": 0.78,
+     "emp4": 0.81,
+     "earn2": 12000,
+     "cred": 0.7
+    }
+   }
+  },
+  "MD": {
+   "allot": {
+    "adult": 12575287,
+    "dw": 12164540,
+    "youth": 13185853
+   },
+   "allotPY2025": {
+    "youth": 14496158,
+    "adult": 14098161,
+    "dw": 13481234
+   },
+   "adult": {
+    "emp2": 0.769,
+    "emp4": 0.795,
+    "earn2": 9540,
+    "cred": 0.647,
+    "served": 2198,
+    "exited": 1413,
+    "negotiated": {
+     "emp2": 0.8,
+     "emp4": 0.77,
+     "earn2": 8400,
+     "cred": 0.62
+    }
+   },
+   "dw": {
+    "emp2": 0.767,
+    "emp4": 0.777,
+    "earn2": 10608,
+    "cred": 0.634,
+    "served": 807,
+    "exited": 501,
+    "negotiated": {
+     "emp2": 0.8,
+     "emp4": 0.795,
+     "earn2": 9700,
+     "cred": 0.63
+    }
+   }
+  },
+  "ME": {
+   "allot": {
+    "adult": 2183228,
+    "dw": 1646347,
+    "youth": 2414374
+   },
+   "allotPY2025": {
+    "youth": 2301532,
+    "adult": 2202857,
+    "dw": 1824548
+   },
+   "adult": {
+    "emp2": 0.685,
+    "emp4": 0.651,
+    "earn2": 8347,
+    "cred": 0.599,
+    "served": 752,
+    "exited": 426,
+    "negotiated": {
+     "emp2": 0.71,
+     "emp4": 0.69,
+     "earn2": 7300,
+     "cred": 0.64
+    }
+   },
+   "dw": {
+    "emp2": 0.726,
+    "emp4": 0.818,
+    "earn2": 11346,
+    "cred": 0.759,
+    "served": 157,
+    "exited": 90,
+    "negotiated": {
+     "emp2": 0.75,
+     "emp4": 0.76,
+     "earn2": 8500,
+     "cred": 0.67
+    }
+   }
+  },
+  "MI": {
+   "allot": {
+    "adult": 36760047,
+    "dw": 32542155,
+    "youth": 39722382
+   },
+   "allotPY2025": {
+    "youth": 30600102,
+    "adult": 28712786,
+    "dw": 24967752
+   },
+   "adult": {
+    "emp2": 0.833,
+    "emp4": 0.808,
+    "earn2": 9784,
+    "cred": 0.838,
+    "served": 9496,
+    "exited": 5364,
+    "negotiated": {
+     "emp2": 0.85,
+     "emp4": 0.84,
+     "earn2": 8500,
+     "cred": 0.835
+    }
+   },
+   "dw": {
+    "emp2": 0.898,
+    "emp4": 0.856,
+    "earn2": 10950,
+    "cred": 0.85,
+    "served": 1907,
+    "exited": 988,
+    "negotiated": {
+     "emp2": 0.88,
+     "emp4": 0.865,
+     "earn2": 9100,
+     "cred": 0.83
+    }
+   }
+  },
+  "MN": {
+   "allot": {
+    "adult": 6964044,
+    "dw": 7644784,
+    "youth": 8746210
+   },
+   "allotPY2025": {
+    "youth": 7719711,
+    "adult": 6580946,
+    "dw": 7689386
+   },
+   "adult": {
+    "emp2": 0.727,
+    "emp4": 0.733,
+    "earn2": 10363,
+    "cred": 0.775,
+    "served": 1671,
+    "exited": 927,
+    "negotiated": {
+     "emp2": 0.756,
+     "emp4": 0.735,
+     "earn2": 8986,
+     "cred": 0.74
+    }
+   },
+   "dw": {
+    "emp2": 0.813,
+    "emp4": 0.783,
+    "earn2": 14471,
+    "cred": 0.847,
+    "served": 1320,
+    "exited": 813,
+    "negotiated": {
+     "emp2": 0.81,
+     "emp4": 0.8,
+     "earn2": 12309,
+     "cred": 0.797
+    }
+   }
+  },
+  "MO": {
+   "allot": {
+    "adult": 13345683,
+    "dw": 7960501,
+    "youth": 14428367
+   },
+   "allotPY2025": {
+    "youth": 11547823,
+    "adult": 10789714,
+    "dw": 8822149
+   },
+   "adult": {
+    "emp2": 0.735,
+    "emp4": 0.734,
+    "earn2": 8045,
+    "cred": 0.639,
+    "served": 2740,
+    "exited": 2471,
+    "negotiated": {
+     "emp2": 0.77,
+     "emp4": 0.765,
+     "earn2": 8200,
+     "cred": 0.665
+    }
+   },
+   "dw": {
+    "emp2": 0.799,
+    "emp4": 0.804,
+    "earn2": 9256,
+    "cred": 0.769,
+    "served": 558,
+    "exited": 430,
+    "negotiated": {
+     "emp2": 0.77,
+     "emp4": 0.765,
+     "earn2": 9000,
+     "cred": 0.72
+    }
+   }
+  },
+  "MS": {
+   "allot": {
+    "adult": 6629587,
+    "dw": 9676635,
+    "youth": 6998965
+   },
+   "allotPY2025": {
+    "youth": 7694466,
+    "adult": 7432434,
+    "dw": 10724038
+   },
+   "adult": {
+    "emp2": 0.874,
+    "emp4": 0.882,
+    "earn2": 8358,
+    "cred": 0.771,
+    "served": 5463,
+    "exited": 2548,
+    "negotiated": {
+     "emp2": 0.8,
+     "emp4": 0.795,
+     "earn2": 8276,
+     "cred": 0.64
+    }
+   },
+   "dw": {
+    "emp2": 0.813,
+    "emp4": 0.809,
+    "earn2": 7546,
+    "cred": 0.802,
+    "served": 4819,
+    "exited": 3046,
+    "negotiated": {
+     "emp2": 0.788,
+     "emp4": 0.793,
+     "earn2": 6868,
+     "cred": 0.7
+    }
+   }
+  },
+  "MT": {
+   "allot": {
+    "adult": 2183228,
+    "dw": 1165660,
+    "youth": 2326108
+   },
+   "allotPY2025": {
+    "youth": 2301532,
+    "adult": 2202857,
+    "dw": 1291832
+   },
+   "adult": {
+    "emp2": 0.722,
+    "emp4": 0.729,
+    "earn2": 11076,
+    "cred": 0.596,
+    "served": 399,
+    "exited": 216,
+    "negotiated": {
+     "emp2": 0.71,
+     "emp4": 0.69,
+     "earn2": 7350,
+     "cred": 0.53
+    }
+   },
+   "dw": {
+    "emp2": 0.747,
+    "emp4": 0.841,
+    "earn2": 11880,
+    "cred": 0.645,
+    "served": 584,
+    "exited": 390,
+    "negotiated": {
+     "emp2": 0.75,
+     "emp4": 0.73,
+     "earn2": 10800,
+     "cred": 0.57
+    }
+   }
+  },
+  "NC": {
+   "allot": {
+    "adult": 21936734,
+    "dw": 17088359,
+    "youth": 23260666
+   },
+   "allotPY2025": {
+    "youth": 24203148,
+    "adult": 23188433,
+    "dw": 18938010
+   },
+   "adult": {
+    "emp2": 0.818,
+    "emp4": 0.802,
+    "earn2": 8445,
+    "cred": 0.649,
+    "served": 3476,
+    "exited": 2167,
+    "negotiated": {
+     "emp2": 0.8,
+     "emp4": 0.795,
+     "earn2": 8276,
+     "cred": 0.64
+    }
+   },
+   "dw": {
+    "emp2": 0.736,
+    "emp4": 0.724,
+    "earn2": 9569,
+    "cred": 0.654,
+    "served": 964,
+    "exited": 768,
+    "negotiated": {
+     "emp2": 0.745,
+     "emp4": 0.73,
+     "earn2": 8595,
+     "cred": 0.66
+    }
+   }
+  },
+  "ND": {
+   "allot": {
+    "adult": 2183228,
+    "dw": 868922,
+    "youth": 2326108
+   },
+   "allotPY2025": {
+    "youth": 2301532,
+    "adult": 2202857,
+    "dw": 962974
+   },
+   "adult": {
+    "emp2": 0.822,
+    "emp4": 0.799,
+    "earn2": 9843,
+    "cred": 0.67,
+    "served": 414,
+    "exited": 315,
+    "negotiated": {
+     "emp2": 0.8,
+     "emp4": 0.748,
+     "earn2": 10000,
+     "cred": 0.71
+    }
+   },
+   "dw": {
+    "emp2": 0.8,
+    "emp4": 1.0,
+    "earn2": 17100,
+    "cred": 1.0,
+    "served": 5,
+    "exited": 6,
+    "negotiated": {
+     "emp2": 0.841,
+     "emp4": 0.848,
+     "earn2": 14000,
+     "cred": 0.836
+    }
+   }
+  },
+  "NE": {
+   "allot": {
+    "adult": 2492306,
+    "dw": 2143201,
+    "youth": 3373156
+   },
+   "allotPY2025": {
+    "youth": 2777724,
+    "adult": 2202857,
+    "dw": 1644357
+   },
+   "adult": {
+    "emp2": 0.807,
+    "emp4": 0.816,
+    "earn2": 8430,
+    "cred": 0.722,
+    "served": 594,
+    "exited": 429,
+    "negotiated": {
+     "emp2": 0.78,
+     "emp4": 0.77,
+     "earn2": 8200,
+     "cred": 0.69
+    }
+   },
+   "dw": {
+    "emp2": 0.836,
+    "emp4": 0.876,
+    "earn2": 12312,
+    "cred": 0.676,
+    "served": 125,
+    "exited": 107,
+    "negotiated": {
+     "emp2": 0.85,
+     "emp4": 0.86,
+     "earn2": 9200,
+     "cred": 0.7
+    }
+   }
+  },
+  "NH": {
+   "allot": {
+    "adult": 2183228,
+    "dw": 1837029,
+    "youth": 2326108
+   },
+   "allotPY2025": {
+    "youth": 2301532,
+    "adult": 2202857,
+    "dw": 1720155
+   },
+   "adult": {
+    "emp2": 0.829,
+    "emp4": 0.805,
+    "earn2": 10590,
+    "cred": 0.752,
+    "served": 392,
+    "exited": 428,
+    "negotiated": {
+     "emp2": 0.785,
+     "emp4": 0.75,
+     "earn2": 8500,
+     "cred": 0.74
+    }
+   },
+   "dw": {
+    "emp2": 0.851,
+    "emp4": 0.856,
+    "earn2": 12837,
+    "cred": 0.86,
+    "served": 539,
+    "exited": 419,
+    "negotiated": {
+     "emp2": 0.84,
+     "emp4": 0.745,
+     "earn2": 10000,
+     "cred": 0.695
+    }
+   }
+  },
+  "NJ": {
+   "allot": {
+    "adult": 27095187,
+    "dw": 37855387,
+    "youth": 28090743
+   },
+   "allotPY2025": {
+    "youth": 30882177,
+    "adult": 30376429,
+    "dw": 41952869
+   },
+   "adult": {
+    "emp2": 0.612,
+    "emp4": 0.634,
+    "earn2": 8260,
+    "cred": 0.597,
+    "served": 3764,
+    "exited": 1885,
+    "negotiated": {
+     "emp2": 0.68,
+     "emp4": 0.66,
+     "earn2": 7000,
+     "cred": 0.635
+    }
+   },
+   "dw": {
+    "emp2": 0.665,
+    "emp4": 0.678,
+    "earn2": 10796,
+    "cred": 0.671,
+    "served": 9674,
+    "exited": 1960,
+    "negotiated": {
+     "emp2": 0.64,
+     "emp4": 0.683,
+     "earn2": 9200,
+     "cred": 0.71
+    }
+   }
+  },
+  "NM": {
+   "allot": {
+    "adult": 6185280,
+    "dw": 14486290,
+    "youth": 6337170
+   },
+   "allotPY2025": {
+    "youth": 6966908,
+    "adult": 6764694,
+    "dw": 16054292
+   },
+   "adult": {
+    "emp2": 0.796,
+    "emp4": 0.798,
+    "earn2": 9889,
+    "cred": 0.656,
+    "served": 1717,
+    "exited": 1281,
+    "negotiated": {
+     "emp2": 0.81,
+     "emp4": 0.8,
+     "earn2": 9600,
+     "cred": 0.7
+    }
+   },
+   "dw": {
+    "emp2": 0.788,
+    "emp4": 0.738,
+    "earn2": 9424,
+    "cred": 0.667,
+    "served": 673,
+    "exited": 493,
+    "negotiated": {
+     "emp2": 0.735,
+     "emp4": 0.735,
+     "earn2": 8898,
+     "cred": 0.685
+    }
+   }
+  },
+  "NV": {
+   "allot": {
+    "adult": 12904060,
+    "dw": 20975219,
+    "youth": 13198383
+   },
+   "allotPY2025": {
+    "youth": 13780336,
+    "adult": 13619140,
+    "dw": 23245585
+   },
+   "adult": {
+    "emp2": 0.754,
+    "emp4": 0.748,
+    "earn2": 7800,
+    "cred": 0.781,
+    "served": 2813,
+    "exited": 1725,
+    "negotiated": {
+     "emp2": 0.76,
+     "emp4": 0.73,
+     "earn2": 7500,
+     "cred": 0.77
+    }
+   },
+   "dw": {
+    "emp2": 0.805,
+    "emp4": 0.82,
+    "earn2": 9776,
+    "cred": 0.743,
+    "served": 245,
+    "exited": 136,
+    "negotiated": {
+     "emp2": 0.791,
+     "emp4": 0.792,
+     "earn2": 9000,
+     "cred": 0.825
+    }
+   }
+  },
+  "NY": {
+   "allot": {
+    "adult": 56570341,
+    "dw": 82612574,
+    "youth": 58745749
+   },
+   "allotPY2025": {
+    "youth": 64583434,
+    "adult": 63421041,
+    "dw": 91554591
+   },
+   "adult": {
+    "emp2": 0.613,
+    "emp4": 0.655,
+    "earn2": 7913,
+    "cred": 0.702,
+    "served": 40942,
+    "exited": 36794,
+    "negotiated": {
+     "emp2": 0.655,
+     "emp4": 0.645,
+     "earn2": 7800,
+     "cred": 0.57
+    }
+   },
+   "dw": {
+    "emp2": 0.656,
+    "emp4": 0.683,
+    "earn2": 9654,
+    "cred": 0.716,
+    "served": 105781,
+    "exited": 88129,
+    "negotiated": {
+     "emp2": 0.635,
+     "emp4": 0.645,
+     "earn2": 7750,
+     "cred": 0.55
+    }
+   }
+  },
+  "OH": {
+   "allot": {
+    "adult": 37932499,
+    "dw": 31942748,
+    "youth": 41069654
+   },
+   "allotPY2025": {
+    "youth": 35253325,
+    "adult": 32932150,
+    "dw": 24507861
+   },
+   "adult": {
+    "emp2": 0.755,
+    "emp4": 0.737,
+    "earn2": 8425,
+    "cred": 0.86,
+    "served": 11681,
+    "exited": 8014,
+    "negotiated": {
+     "emp2": 0.77,
+     "emp4": 0.75,
+     "earn2": 7750,
+     "cred": 0.72
+    }
+   },
+   "dw": {
+    "emp2": 0.744,
+    "emp4": 0.758,
+    "earn2": 10752,
+    "cred": 0.861,
+    "served": 1910,
+    "exited": 1344,
+    "negotiated": {
+     "emp2": 0.775,
+     "emp4": 0.77,
+     "earn2": 9500,
+     "cred": 0.74
+    }
+   }
+  },
+  "OK": {
+   "allot": {
+    "adult": 5958523,
+    "dw": 4890953,
+    "youth": 6577045
+   },
+   "allotPY2025": {
+    "youth": 7230619,
+    "adult": 6680103,
+    "dw": 5021271
+   },
+   "adult": null,
+   "dw": null,
+   "performanceFallbackPY2023": {
+    "source": "https://www.dol.gov/sites/dolgov/files/ETA/Performance/pdfs/PY2023/PY2023%20Annual%20Report%20Accessible%20File.xlsx",
+    "adult": {
+     "emp2": 0.748,
+     "emp4": 0.734,
+     "earn2": 7993,
+     "cred": 0.752,
+     "served": 2631,
+     "exited": 1606
+    },
+    "dw": {
+     "emp2": 0.831,
+     "emp4": 0.801,
+     "earn2": 10300,
+     "cred": 0.813,
+     "served": 248,
+     "exited": 193
+    }
+   }
+  },
+  "OR": {
+   "allot": {
+    "adult": 12022152,
+    "dw": 11039689,
+    "youth": 12638428
+   },
+   "allotPY2025": {
+    "youth": 11043514,
+    "adult": 10839402,
+    "dw": 8470128
+   },
+   "adult": {
+    "emp2": 0.72,
+    "emp4": 0.695,
+    "earn2": 9563,
+    "cred": 0.742,
+    "served": 3402,
+    "exited": 2680,
+    "negotiated": {
+     "emp2": 0.694,
+     "emp4": 0.678,
+     "earn2": 8500,
+     "cred": 0.731
+    }
+   },
+   "dw": {
+    "emp2": 0.713,
+    "emp4": 0.691,
+    "earn2": 9503,
+    "cred": 0.708,
+    "served": 1189,
+    "exited": 971,
+    "negotiated": {
+     "emp2": 0.68,
+     "emp4": 0.661,
+     "earn2": 8200,
+     "cred": 0.663
+    }
+   }
+  },
+  "PA": {
+   "allot": {
+    "adult": 32389182,
+    "dw": 42433815,
+    "youth": 35207443
+   },
+   "allotPY2025": {
+    "youth": 38706078,
+    "adult": 36311530,
+    "dw": 47026868
+   },
+   "adult": {
+    "emp2": 0.762,
+    "emp4": 0.732,
+    "earn2": 8210,
+    "cred": 0.692,
+    "served": 9140,
+    "exited": 6314,
+    "negotiated": {
+     "emp2": 0.77,
+     "emp4": 0.75,
+     "earn2": 8000,
+     "cred": 0.71
+    }
+   },
+   "dw": {
+    "emp2": 0.829,
+    "emp4": 0.808,
+    "earn2": 10648,
+    "cred": 0.771,
+    "served": 3401,
+    "exited": 2363,
+    "negotiated": {
+     "emp2": 0.805,
+     "emp4": 0.805,
+     "earn2": 10000,
+     "cred": 0.74
+    }
+   }
+  },
+  "RI": {
+   "allot": {
+    "adult": 3190544,
+    "dw": 2735625,
+    "youth": 3837570
+   },
+   "allotPY2025": {
+    "youth": 2920789,
+    "adult": 2476330,
+    "dw": 2807738
+   },
+   "adult": {
+    "emp2": 0.853,
+    "emp4": 0.855,
+    "earn2": 8786,
+    "cred": 0.76,
+    "served": 292,
+    "exited": 228,
+    "negotiated": {
+     "emp2": 0.825,
+     "emp4": 0.805,
+     "earn2": 7500,
+     "cred": 0.59
+    }
+   },
+   "dw": {
+    "emp2": 0.859,
+    "emp4": 0.887,
+    "earn2": 11451,
+    "cred": 0.728,
+    "served": 349,
+    "exited": 270,
+    "negotiated": {
+     "emp2": 0.86,
+     "emp4": 0.845,
+     "earn2": 9500,
+     "cred": 0.715
+    }
+   }
+  },
+  "SC": {
+   "allot": {
+    "adult": 12649383,
+    "dw": 8543660,
+    "youth": 13291043
+   },
+   "allotPY2025": {
+    "youth": 10115862,
+    "adult": 9817775,
+    "dw": 9468429
+   },
+   "adult": {
+    "emp2": 0.791,
+    "emp4": 0.786,
+    "earn2": 8455,
+    "cred": 0.767,
+    "served": 2873,
+    "exited": 2240,
+    "negotiated": {
+     "emp2": 0.791,
+     "emp4": 0.783,
+     "earn2": 6900,
+     "cred": 0.675
+    }
+   },
+   "dw": {
+    "emp2": 0.799,
+    "emp4": 0.843,
+    "earn2": 10183,
+    "cred": 0.849,
+    "served": 441,
+    "exited": 321,
+    "negotiated": {
+     "emp2": 0.816,
+     "emp4": 0.809,
+     "earn2": 8550,
+     "cred": 0.691
+    }
+   }
+  },
+  "SD": {
+   "allot": {
+    "adult": 2183228,
+    "dw": 941430,
+    "youth": 2326108
+   },
+   "allotPY2025": {
+    "youth": 2301532,
+    "adult": 2202857,
+    "dw": 1043331
+   },
+   "adult": {
+    "emp2": 0.661,
+    "emp4": 0.671,
+    "earn2": 5637,
+    "cred": 0.689,
+    "served": 992,
+    "exited": 804,
+    "negotiated": {
+     "emp2": 0.725,
+     "emp4": 0.72,
+     "earn2": 7400,
+     "cred": 0.699
+    }
+   },
+   "dw": {
+    "emp2": 0.718,
+    "emp4": 0.702,
+    "earn2": 9342,
+    "cred": 0.811,
+    "served": 971,
+    "exited": 716,
+    "negotiated": {
+     "emp2": 0.73,
+     "emp4": 0.73,
+     "earn2": 9000,
+     "cred": 0.69
+    }
+   }
+  },
+  "TN": {
+   "allot": {
+    "adult": 14358588,
+    "dw": 10510537,
+    "youth": 14757608
+   },
+   "allotPY2025": {
+    "youth": 13145214,
+    "adult": 12988349,
+    "dw": 11648202
+   },
+   "adult": {
+    "emp2": 0.801,
+    "emp4": 0.807,
+    "earn2": 8242,
+    "cred": 0.705,
+    "served": 6976,
+    "exited": 3291,
+    "negotiated": {
+     "emp2": 0.82,
+     "emp4": 0.815,
+     "earn2": 7982,
+     "cred": 0.724
+    }
+   },
+   "dw": {
+    "emp2": 0.837,
+    "emp4": 0.835,
+    "earn2": 9612,
+    "cred": 0.732,
+    "served": 1482,
+    "exited": 933,
+    "negotiated": {
+     "emp2": 0.844,
+     "emp4": 0.837,
+     "earn2": 8699,
+     "cred": 0.699
+    }
+   }
+  },
+  "TX": {
+   "allot": {
+    "adult": 77453240,
+    "dw": 60810359,
+    "youth": 83028726
+   },
+   "allotPY2025": {
+    "youth": 86093073,
+    "adult": 81731170,
+    "dw": 67392496
+   },
+   "adult": {
+    "emp2": 0.784,
+    "emp4": 0.768,
+    "earn2": 8061,
+    "cred": 0.664,
+    "served": 12945,
+    "exited": 10028,
+    "negotiated": {
+     "emp2": 0.759,
+     "emp4": 0.764,
+     "earn2": 8468,
+     "cred": 0.729
+    }
+   },
+   "dw": {
+    "emp2": 0.781,
+    "emp4": 0.799,
+    "earn2": 10802,
+    "cred": 0.743,
+    "served": 5458,
+    "exited": 4153,
+    "negotiated": {
+     "emp2": 0.756,
+     "emp4": 0.779,
+     "earn2": 10886,
+     "cred": 0.803
+    }
+   }
+  },
+  "UT": {
+   "allot": {
+    "adult": 3795012,
+    "dw": 4422155,
+    "youth": 5005182
+   },
+   "allotPY2025": {
+    "youth": 4194972,
+    "adult": 3108341,
+    "dw": 3775941
+   },
+   "adult": {
+    "emp2": 0.721,
+    "emp4": 0.713,
+    "earn2": 8922,
+    "cred": 0.741,
+    "served": 1813,
+    "exited": 1038,
+    "negotiated": {
+     "emp2": 0.743,
+     "emp4": 0.752,
+     "earn2": 8800,
+     "cred": 0.72
+    }
+   },
+   "dw": {
+    "emp2": 0.822,
+    "emp4": 0.792,
+    "earn2": 12249,
+    "cred": 0.769,
+    "served": 1109,
+    "exited": 628,
+    "negotiated": {
+     "emp2": 0.813,
+     "emp4": 0.82,
+     "earn2": 12243,
+     "cred": 0.69
+    }
+   }
+  },
+  "VA": {
+   "allot": {
+    "adult": 11508422,
+    "dw": 12992936,
+    "youth": 12893863
+   },
+   "allotPY2025": {
+    "youth": 11703814,
+    "adult": 11024882,
+    "dw": 11528671
+   },
+   "adult": {
+    "emp2": 0.83,
+    "emp4": 0.823,
+    "earn2": 9025,
+    "cred": 0.735,
+    "served": 2927,
+    "exited": 2178,
+    "negotiated": {
+     "emp2": 0.82,
+     "emp4": 0.8,
+     "earn2": 7500,
+     "cred": 0.75
+    }
+   },
+   "dw": {
+    "emp2": 0.853,
+    "emp4": 0.852,
+    "earn2": 10063,
+    "cred": 0.681,
+    "served": 457,
+    "exited": 280,
+    "negotiated": {
+     "emp2": 0.86,
+     "emp4": 0.84,
+     "earn2": 9500,
+     "cred": 0.725
+    }
+   }
+  },
+  "VT": {
+   "allot": {
+    "adult": 2183228,
+    "dw": 727769,
+    "youth": 2326108
+   },
+   "allotPY2025": {
+    "youth": 2301532,
+    "adult": 2202857,
+    "dw": 806543
+   },
+   "adult": {
+    "emp2": 0.725,
+    "emp4": 0.723,
+    "earn2": 9389,
+    "cred": 0.643,
+    "served": 332,
+    "exited": 176,
+    "negotiated": {
+     "emp2": 0.7,
+     "emp4": 0.645,
+     "earn2": 7750,
+     "cred": 0.66
+    }
+   },
+   "dw": {
+    "emp2": 0.75,
+    "emp4": 0.929,
+    "earn2": 14052,
+    "cred": 0.8,
+    "served": 28,
+    "exited": 16,
+    "negotiated": {
+     "emp2": 0.76,
+     "emp4": 0.81,
+     "earn2": 9350,
+     "cred": 0.76
+    }
+   }
+  },
+  "WA": {
+   "allot": {
+    "adult": 17545084,
+    "dw": 23165315,
+    "youth": 18520912
+   },
+   "allotPY2025": {
+    "youth": 20361373,
+    "adult": 19669803,
+    "dw": 25672738
+   },
+   "adult": {
+    "emp2": 0.677,
+    "emp4": 0.685,
+    "earn2": 11381,
+    "cred": 0.748,
+    "served": 8477,
+    "exited": 7270,
+    "negotiated": {
+     "emp2": 0.646,
+     "emp4": 0.65,
+     "earn2": 9500,
+     "cred": 0.701
+    }
+   },
+   "dw": {
+    "emp2": 0.71,
+    "emp4": 0.703,
+    "earn2": 11757,
+    "cred": 0.744,
+    "served": 3847,
+    "exited": 2882,
+    "negotiated": {
+     "emp2": 0.67,
+     "emp4": 0.678,
+     "earn2": 10800,
+     "cred": 0.74
+    }
+   }
+  },
+  "WI": {
+   "allot": {
+    "adult": 7411760,
+    "dw": 7988502,
+    "youth": 9051847
+   },
+   "allotPY2025": {
+    "youth": 8942740,
+    "adult": 7451034,
+    "dw": 8853181
+   },
+   "adult": {
+    "emp2": 0.742,
+    "emp4": 0.762,
+    "earn2": 8399,
+    "cred": 0.656,
+    "served": 2475,
+    "exited": 1848,
+    "negotiated": {
+     "emp2": 0.76,
+     "emp4": 0.75,
+     "earn2": 8200,
+     "cred": 0.67
+    }
+   },
+   "dw": {
+    "emp2": 0.793,
+    "emp4": 0.757,
+    "earn2": 11162,
+    "cred": 0.702,
+    "served": 1194,
+    "exited": 805,
+    "negotiated": {
+     "emp2": 0.8,
+     "emp4": 0.82,
+     "earn2": 10000,
+     "cred": 0.68
+    }
+   }
+  },
+  "WV": {
+   "allot": {
+    "adult": 4673517,
+    "dw": 7325747,
+    "youth": 4805210
+   },
+   "allotPY2025": {
+    "youth": 5282714,
+    "adult": 5239482,
+    "dw": 8118689
+   },
+   "adult": {
+    "emp2": 0.784,
+    "emp4": 0.763,
+    "earn2": 8600,
+    "cred": 0.757,
+    "served": 1416,
+    "exited": 1196,
+    "negotiated": {
+     "emp2": 0.73,
+     "emp4": 0.71,
+     "earn2": 7000,
+     "cred": 0.79
+    }
+   },
+   "dw": {
+    "emp2": 0.838,
+    "emp4": 0.847,
+    "earn2": 12114,
+    "cred": 0.846,
+    "served": 488,
+    "exited": 410,
+    "negotiated": {
+     "emp2": 0.79,
+     "emp4": 0.83,
+     "earn2": 10500,
+     "cred": 0.83
+    }
+   }
+  },
+  "WY": {
+   "allot": {
+    "adult": 2183228,
+    "dw": 738972,
+    "youth": 2326108
+   },
+   "allotPY2025": {
+    "youth": 2301532,
+    "adult": 2202857,
+    "dw": 818959
+   },
+   "adult": {
+    "emp2": 0.743,
+    "emp4": 0.652,
+    "earn2": 19643,
+    "cred": 0.677,
+    "served": 296,
+    "exited": 176,
+    "negotiated": {
+     "emp2": 0.754,
+     "emp4": 0.78,
+     "earn2": 8200,
+     "cred": 0.734
+    }
+   },
+   "dw": {
+    "emp2": 0.776,
+    "emp4": 0.692,
+    "earn2": 18336,
+    "cred": 0.727,
+    "served": 102,
+    "exited": 56,
+    "negotiated": {
+     "emp2": 0.872,
+     "emp4": 0.838,
+     "earn2": 13000,
+     "cred": 0.761
+    }
+   }
+  }
+ }
+}

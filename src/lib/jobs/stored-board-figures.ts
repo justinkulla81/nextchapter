@@ -18,6 +18,7 @@ export type BoardFigureKey =
   | 'ranking-index'
   | 'relocate-places'
   | 'relocate-titles'
+  | 'metro-stats'
   | 'ranking-places'
   | 'ranking-method'
   | 'degree-fields'

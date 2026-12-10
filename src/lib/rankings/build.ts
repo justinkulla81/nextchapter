@@ -5,7 +5,7 @@ import { costsFor } from '@/lib/market/area-costs'
 import { getStateCities, getStateCityPlaces, getStateCounties, placeUrl } from '@/lib/places/places'
 import { placeKey, placeKeys } from '@/lib/workforce/places'
 import { loadCountyContext } from '@/lib/workforce/county-context-data'
-import { readBoardFigure } from '@/lib/jobs/stored-board-figures'
+import { readBoardFigure, writeBoardFigure } from '@/lib/jobs/stored-board-figures'
 import type { JobAggregate } from '@/lib/places/places'
 import { prisma } from '@/lib/prisma'
 import { ALL_STATE_CODES, stateSlug } from '@/lib/seo/states'
@@ -161,6 +161,8 @@ export async function buildRankings(group: BuildGroup = 'places', now = new Date
       wages,
       growthOverride: new Map(Object.entries(ctGrowth.metros as unknown as Record<string, [number, number]>)),
     })
+    // Every metro's figures, for the workforce portal's peer comparison (src/lib/workforce/peer-compare.ts): one row, ~0.4 MB.
+    await writeBoardFigure('metro-stats', { builtAt, edition, metros: stats }).catch((e) => console.error('[rankings] metro-stats', e))
     // A metro links to its first-named city's place page, else to its most populous county's page.
     const states = [...new Set(stats.map((m) => m.st).filter(Boolean))]
     const info = await placeInfo(states)

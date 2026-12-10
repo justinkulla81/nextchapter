@@ -61,6 +61,8 @@ export type InstitutionProfile = {
   news?: { headline: string; outlet: string; date: string; url: string; summary: string }[]
   // Academic Affairs › Peers: the colleges (IPEDS unit ids) its team chose to be compared with; empty = suggested peers.
   peerUnitids?: string[]
+  /** Talent Hub › Compare with peers: the metros (CBSA codes) the organization chose to compare itself with; empty means the suggested peers. */
+  metroPeers?: string[]
 }
 
 export function readProfile(json: unknown): InstitutionProfile {
