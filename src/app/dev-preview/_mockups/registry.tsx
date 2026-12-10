@@ -52,6 +52,7 @@ import { PortalLiveRecruiter, PortalLiveWorkforce, PortalLiveCoachHome } from '.
 import { PortalLookEmployer, PortalLookHigherEd, PortalLookWorkforce, PortalLookRecruiter, PortalLookCoach } from './portal-look'
 import { PublicNavPreview } from './public-nav'
 import { BoardBidsLive, CompetitorWinsLive } from './bids-live'
+import { WorkforcePeerCompare } from './workforce-peer-compare'
 import { PartnerInvite, PartnerYourPeople, PartnerMoving, PartnerMovingAsk, PartnerMovingWorth } from './partner'
 import { CoachSessionPrep, CoachSessionNotes } from './coach-session'
 import { CoachWhatCandidateSees } from './coach-candidate'
@@ -351,6 +352,7 @@ export const MOCKUPS: Mockup[] = [
   { path: 'portals/headers', place: 'Portals', title: 'Portal top bars: employer, higher education, workforce, recruiter, coach', replaces: 'the one navy top bar on every non-candidate portal (PartnerTopBar)', Component: PortalHeaders },
   { path: 'jobs/simple', place: 'Jobs', title: 'Find a job, simplified: one next move, then the jobs', replaces: '/dashboard/find-my-job (Jobs view)', Component: FindSimple },
   { path: 'jobs/looking-for', place: 'Jobs', title: 'Find a job: full-time or fractional choice', replaces: '/dashboard/find-my-job (Jobs view)', Component: FindLookingFor },
+  { path: 'workforce/peer-compare', place: 'Workforce portal', title: 'Talent Hub › Compare with peers (sample metro figures)', replaces: 'new tab; adds a Market tab, removes nothing', Component: WorkforcePeerCompare },
   { path: 'admin/board-bids-live', place: 'Admin', title: 'CRM funding: workforce board bids (live rows)', replaces: 'new', Component: BoardBidsLive as unknown as ComponentType },
   { path: 'admin/competitor-wins-live', place: 'Admin', title: 'CRM funding: competitor federal wins (live rows)', replaces: 'new', Component: CompetitorWinsLive as unknown as ComponentType },
   { path: 'onboarding/light-account-ready', place: 'Onboarding', title: 'Light account: "Your account is ready" (from an email)', replaces: 'new', Component: LightAccountReady },

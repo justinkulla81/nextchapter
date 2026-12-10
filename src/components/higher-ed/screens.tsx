@@ -17,6 +17,7 @@ import { HubAttract, HubBenefits, HubGrants, HubJobs, HubLearning, HubPipeline, 
 import { HubApplications, HubReport } from './screens-hub-flow'
 import { HubSkillsGaps, HubTalent } from './screens-hub-skills'
 import { HubNetwork } from './screens-hub-network'
+import { HubCompare } from './screens-hub-compare'
 import { PartnerOverview, PartnerShared } from './screens-partner'
 import { HubEmployerJobs, HubGroupJobs, HubRegionJobs } from './screens-hub-jobs'
 import { HubPartnerViews } from './screens-hub-partners'
@@ -1953,6 +1954,7 @@ export const WORKSPACE_SCREENS: Record<string, ComponentType<ScreenProps>> = {
   'partnerview:overview': PartnerOverview,
   'partnerview:shared': PartnerShared,
   'hub:region': Region,
+  'hub:compare': HubCompare,
   'employer:overview': CompanyOverview,
   'employer:support': CompanySupport,
   'employer:training': CompanyTraining,

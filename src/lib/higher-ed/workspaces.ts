@@ -403,6 +403,8 @@ export const WORKSPACES: WorkspaceConfig[] = [
       { key: 'jobs', label: 'Jobs and skills', comingIn: null, demoOnly: true, group: 'Market' },
       { key: 'skillsgap', label: 'Skills gaps', comingIn: null, group: 'Market' },
       { key: 'talent', label: 'Talent snapshot', comingIn: null, group: 'Market' },
+      // The metro against metros like it, with who controls each figure, peer alerts and related grants (owner, 2026-12-10).
+      { key: 'compare', label: 'Compare with peers', comingIn: null, group: 'Market' },
       { key: 'report', label: 'Outcomes report', comingIn: null, group: 'Reports' },
       { key: 'local', label: 'Kept in region', comingIn: null, group: 'Reports' },
     ],

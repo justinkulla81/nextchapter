@@ -17,7 +17,8 @@ export const RANKING_METHOD: Record<BuildGroup, string> = {
   // 2026-11-17h: 200,000 residents and 200 openings (250,000 and 250 gave 95).
   // 2026-11-17i: openings 15% (70% market depth); growth 8, family 4, community 3, diversity 4. Waco led at 200,000.
   // 2026-11-17j: titles in searchers' words ("best places to live and work for professionals", "best cities for ...").
-  metro: '2026-11-17j',
+  // 2026-12-10: also stores every metro's figures ('metro-stats') for the workforce portal's peer comparison.
+  metro: '2026-12-10',
   skills: 'v0',
   workforce: 'v0',
   college: 'v0',
