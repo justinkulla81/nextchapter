@@ -8,10 +8,9 @@ import { getClientIp } from '@/lib/http/client-ip'
 import { allowByIp, allowByTarget, DAY_MS, HOUR_MS, RATE_LIMITED_MESSAGE } from '@/lib/security/rate-limit'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { isUndeliverableAddress } from '@/lib/email/resend-client'
-import { validateUpload } from '@/lib/uploads/validate-upload'
-import { extractResumeText } from '@/lib/resume/extract-text'
+import { readResume } from '@/lib/leads/read-resume'
 import { getPublicJob } from '@/lib/jobs/public-job-page-server'
-import { matchResumeToJob, JOB_MIN_CHARS, RESUME_MIN_CHARS, TEXT_MAX_CHARS, type JobMatchResult } from '@/lib/tools/resume-job-match'
+import { matchResumeToJob, JOB_MIN_CHARS, TEXT_MAX_CHARS, type JobMatchResult } from '@/lib/tools/resume-job-match'
 import { notifyNewLead } from '@/lib/leads/notify-new-lead'
 import { addToSavedJobsCookie, SAVED_JOBS_COOKIE, SAVED_JOBS_MAX_AGE_SECONDS } from '@/lib/leads/claim-saved-jobs'
 import { lifecycleEmailsOn } from '@/lib/leads/lifecycle/config'
@@ -37,26 +36,14 @@ export type ScoreState = { error?: string; result?: ResumeMatchSummary } | undef
 export type SaveMatchState = { error?: string; saved?: boolean; email?: string; result?: ResumeMatchSummary } | undefined
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const MAX_FILE_SIZE = 10 * 1024 * 1024
 const PLACEMENTS = ['job_top', 'apply_gate', 'layoff', 'exit'] as const
 type Placement = (typeof PLACEMENTS)[number]
 const GENERIC_ERROR = 'Something went wrong. Try again in a minute.'
-const UNREADABLE = 'We could not read the text in that file. Try the Word version, or a PDF saved from Word or Google Docs (a scanned page has no text to read).'
 
 const text = (formData: FormData, k: string, max: number) => ((formData.get(k) as string | null) ?? '').trim().slice(0, max)
 const placementOf = (formData: FormData): Placement => {
   const p = text(formData, 'placement', 20)
   return (PLACEMENTS as readonly string[]).includes(p) ? (p as Placement) : 'job_top'
-}
-
-async function readResume(file: File | null): Promise<{ text: string; ext: string; contentType: string } | { error: string }> {
-  if (!file || file.size === 0) return { error: 'Choose your résumé: a PDF or Word (.docx) file.' }
-  const check = await validateUpload(file, 'resume', MAX_FILE_SIZE)
-  if (!check.ok) return { error: check.error }
-  const read = await extractResumeText(file, check.ext === 'pdf' ? 'pdf' : 'docx')
-  const body = (read.text ?? '').replace(/\s+/g, ' ').trim().slice(0, TEXT_MAX_CHARS)
-  if (body.length < RESUME_MIN_CHARS) return { error: UNREADABLE }
-  return { text: body, ext: check.ext, contentType: check.contentType }
 }
 
 async function jobFor(jobId: string) {

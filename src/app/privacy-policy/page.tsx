@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/privacy-policy' },
 }
 
-const EFFECTIVE_DATE = 'November 16, 2026'
+const EFFECTIVE_DATE = 'December 10, 2026'
 
 export default function PrivacyPolicyPage() {
   return (
@@ -281,6 +281,13 @@ export default function PrivacyPolicyPage() {
               We never share your résumé, your activity or your grade. You can turn it off at any
               time, and we stop sharing from then on. While Confidential Search Mode is on, we do not
               share your name with any board.
+            </li>
+            <li>
+              <strong>With the workforce board of a place you are thinking of moving to</strong> — only if you
+              tick &quot;Share my résumé with&quot; that board on one of our relocation pages. It is unticked by
+              default. When you tick it, we may share the résumé you uploaded there and your email address with that
+              one board, so it can connect you with local employers. To stop, email us and we will not share it from
+              then on.
             </li>
             <li>
               <strong>With service providers</strong> who process data on our behalf under contract
