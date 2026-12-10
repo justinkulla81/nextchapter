@@ -16,5 +16,125 @@
   "patch": {
    "url": "https://www.iaemconference.org/"
   }
+ },
+ {
+  "id": "texas-bankers-association-annual-convention",
+  "patch": {
+   "url": "https://www.texasbankers.com/event/convention/"
+  }
+ },
+ {
+  "id": "iafc-fire-rescue-international",
+  "patch": {
+   "url": "https://www.iafc.org/event/fire-rescueinternational2027/"
+  }
+ },
+ {
+  "id": "nerha-fall-conference",
+  "patch": {
+   "url": "https://nerha.org/events/2027-annual-fall-conference"
+  }
+ },
+ {
+  "id": "ohima-annual-meeting-and-trade-show",
+  "patch": {
+   "url": "https://ohima.memberclicks.net/save-the-date"
+  }
+ },
+ {
+  "id": "midwest-leadership-summit",
+  "patch": {
+   "url": "https://centralexchange.org/midwest-leadership-summit/"
+  }
+ },
+ {
+  "id": "msma-annual-convention",
+  "patch": {
+   "url": "https://www.msma.org/convention"
+  }
+ },
+ {
+  "id": "gfx-government-fleet-expo",
+  "patch": {
+   "url": "https://www.governmentfleetexpo.com/"
+  }
+ },
+ {
+  "id": "aba-winter-institute",
+  "patch": {
+   "url": "https://www.bookweb.org/aba-events"
+  }
+ },
+ {
+  "id": "points-of-light-conference",
+  "patch": {
+   "url": "https://www.pointsoflight.org/points-of-light-conference"
+  }
+ },
+ {
+  "id": "iddba-show",
+  "patch": {
+   "url": "https://www.iddba.org/iddba-show"
+  }
+ },
+ {
+  "id": "revopsaf-usa",
+  "patch": {
+   "url": "https://revopsaf.revopscoop.com/2027-revopsaf-us-conference"
+  }
+ },
+ {
+  "id": "ocp-global-summit",
+  "patch": {
+   "url": "https://www.opencompute.org/events/ocp-summit/2027-ocp-global-summit/"
+  }
+ },
+ {
+  "id": "nigp-forum",
+  "patch": {
+   "url": "https://www.nigp.org/events/annual-forum-and-products-exposition"
+  }
+ },
+ {
+  "id": "hlth-europe",
+  "patch": {
+   "url": "https://hlth.com/events/europe"
+  }
+ },
+ {
+  "id": "ivmf-v-wise",
+  "patch": {
+   "url": "https://ivmf.syracuse.edu/programs/entrepreneurship/vwise"
+  }
+ },
+ {
+  "id": "ai-for-public-good-conference",
+  "patch": {
+   "url": "https://ai.unc.edu/"
+  }
+ },
+ {
+  "id": "cwa-meeting-of-the-minds",
+  "patch": {
+   "url": "https://www.calworkforce.org/meeting-of-the-minds"
+  }
+ },
+ {
+  "id": "comc-career-development-conference",
+  "patch": {
+   "url": "https://www.depts.ttu.edu/comc/events/"
+  }
+ },
+ {
+  "id": "kvh-women-in-business-summit",
+  "patch": {
+   "url": "https://www.thekvh.com/"
+  }
+ },
+ {
+  "id": "soa-refocus-conference",
+  "patch": {
+   "url": "https://www.refocusconference.com/"
+  }
  }
 ]
