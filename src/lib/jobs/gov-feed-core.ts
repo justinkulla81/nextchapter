@@ -1,5 +1,6 @@
 import { screenImportedJob } from '@/lib/jobs/import-screen'
 import { fullDescriptionOf, skillsFrom } from '@/lib/jobs/posting-text'
+import { feedPlace } from '@/lib/jobs/feed-place'
 
 // Shared by the government job feeds (NEOGOV, K12JobSpot, USAJOBS): fetching, JobPosting parsing, the board's import
 // screen and the shape of a job-board row. No database access here, so the same code can be run by a script.
@@ -123,6 +124,8 @@ export function judge(posting: FeedPosting, now: Date): { keep: true; level: str
 export function boardRow(k: KeptJob, src: FeedSource, now: Date, expiresAt: Date) {
   const p = k.posting
   const paid = p.salaryMin != null
+  // The feed's own town when it knows it for sure; else the town its location names, when that is a known place.
+  const place = p.city && p.state ? { city: p.city, state: p.state } : feedPlace(k.location ?? p.location)
   return {
     title: p.title,
     companyName: p.employer,
@@ -145,7 +148,7 @@ export function boardRow(k: KeptJob, src: FeedSource, now: Date, expiresAt: Date
     paySource: paid ? 'posted' : null,
     employmentType: p.employmentType,
     locationStates: p.state ? [p.state] : [],
-    ...(p.city && p.state ? { locationCity: p.city, locationState: p.state } : {}),
+    ...(place ? { locationCity: place.city, locationState: place.state } : {}),
     postedAt: p.postedAt,
     expiresAt,
     lastConfirmedAt: now,

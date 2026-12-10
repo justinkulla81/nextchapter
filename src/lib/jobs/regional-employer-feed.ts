@@ -2,12 +2,13 @@ import 'server-only'
 import { runBoardFeed, type BoardFeedResult } from '@/lib/jobs/gov-board-feed'
 import type { BoardAdapter } from '@/lib/jobs/gov-board-core'
 import { decodeEntities, htmlToText, USER_AGENT, type FeedPosting } from '@/lib/jobs/gov-feed-core'
-import { boardPrefix, fetchDetail, jobUrl, listBoard, worthFetching, yearlyPayFrom, type WorkdayBoard, type WorkdayListing } from '@/lib/jobs/gov-workday-core'
+import { boardPrefix, fetchDetail, jobUrl, listBoard, yearlyPayFrom, type WorkdayBoard, type WorkdayListing } from '@/lib/jobs/gov-workday-core'
 import {
   amazonPosting, amazonUrl, bambooDetail, bambooLocation, bambooUrl, breezyDetail, breezyLocations, breezyUrl, jibeLocation, jibePosting, jibeUrl,
   listAmazon, listBamboo, listBreezy, listJibe, listPhenom, phenomDetail, phenomUrl,
   type AmazonBoard, type AmazonJob, type BambooJob, type BreezyJob, type JibeBoard, type JibeJob, type PhenomBoard, type PhenomJob, type SlugBoard,
 } from '@/lib/jobs/regional-ats-core'
+import { regionalJudge, regionalWorthPrivate, regionalWorthPublic } from '@/lib/jobs/regional-screen'
 import { statesFromLocation } from '@/lib/pay/market-pay'
 import { detailUkg, listUkg, ukgLocation, ukgUrl, type UkgBoard } from '@/lib/jobs/gov-ukg-core'
 import { detailOracle, listOracle, oracleUrl, type OracleBoard } from '@/lib/jobs/gov-oracle-core'
@@ -37,6 +38,12 @@ import {
 // ~150 bytes a row) and company links for new jobs; writes are the new rows and re-confirmations.
 
 const ADDED_BY = 'regional_employer_feed'
+
+// Titles worth fetching, and the screen a fetched job passes (regional-screen.ts, owner approved 2026-12-10): a private
+// employer's board uses the import screen; a public body's board also the government feeds' title list; both let in the
+// region's full-time clinical and misread professional titles.
+const regionalWorth = (title: string, b: RegionalBoard): boolean => (b.public ? regionalWorthPublic(title) : regionalWorthPrivate(title))
+const screens = { worth: regionalWorth, judge: regionalJudge }
 
 async function getJson(url: string, timeoutMs = 20_000): Promise<unknown | null> {
   const controller = new AbortController()
@@ -96,7 +103,7 @@ export const regionalWorkdayAdapter: BoardAdapter<WorkdayBoard & RegionalBoard> 
     if (inRegion(listing.locationsText)) return d
     return inRegion(d.location) && (b.searchText || d.location !== b.place) ? d : null
   },
-  worth: worthFetching,
+  ...screens,
 }
 
 type GhJob = { title: string; absolute_url: string; location?: { name?: string }; content?: string; updated_at?: string }
@@ -118,7 +125,7 @@ export const regionalGreenhouseAdapter: BoardAdapter<RegionalBoard & { token: st
     const j = p.data as GhJob
     return posting(b.employer, j.title, j.location?.name ?? b.place, j.content ?? '', j.updated_at)
   },
-  worth: worthFetching,
+  ...screens,
 }
 
 // UKG and Oracle: the list carries each job's first (UKG) or primary (Oracle) location, the same one the detail uses.
@@ -135,7 +142,7 @@ export const regionalUkgAdapter: BoardAdapter<UkgBoard & RegionalBoard> = {
     return { posts: posts.filter((p) => inRegion(ukgLocation(p.data as Parameters<typeof ukgLocation>[0]))), complete }
   },
   detail: detailUkg,
-  worth: worthFetching,
+  ...screens,
 }
 
 export const regionalOracleAdapter: BoardAdapter<OracleBoard & RegionalBoard> = {
@@ -151,7 +158,7 @@ export const regionalOracleAdapter: BoardAdapter<OracleBoard & RegionalBoard> = 
     return { posts: posts.filter((p) => inRegion((p.data as { PrimaryLocation?: string }).PrimaryLocation)), complete }
   },
   detail: detailOracle,
-  worth: worthFetching,
+  ...screens,
 }
 
 type AshbyJob = { id: string; title: string; location?: string; descriptionHtml?: string; publishedAt?: string; employmentType?: string; jobUrl?: string }
@@ -173,7 +180,7 @@ export const regionalAshbyAdapter: BoardAdapter<RegionalBoard & { token: string 
     const j = p.data as AshbyJob
     return posting(b.employer, j.title, j.location ?? b.place, j.descriptionHtml ?? '', j.publishedAt, j.employmentType)
   },
-  worth: worthFetching,
+  ...screens,
 }
 
 /** Keeps only jobs whose detail names a region town, and stamps that town and state on the posting (locationCity, locationState). */
@@ -202,7 +209,7 @@ export const regionalJibeAdapter: BoardAdapter<JibeBoard & RegionalBoard> = {
     return { posts: posts.filter((p) => inRegion(jibeLocation(p.data as JibeJob))), complete }
   },
   detail: async (b, p) => jibePosting(b, p.data as JibeJob),
-  worth: worthFetching,
+  ...screens,
 }
 
 // Phenom (UPS, Lowe's): the list is read by state and kept to the region's towns; the job page has the text.
@@ -216,7 +223,7 @@ export const regionalPhenomAdapter: BoardAdapter<PhenomBoard & RegionalBoard> = 
   urlOf: (b, p) => phenomUrl(b, p.key),
   list: (b, deadline) => listPhenom(b, deadline, inRegion),
   detail: (b, p) => phenomDetail(b, p.key, p.data as PhenomJob),
-  worth: worthFetching,
+  ...screens,
 }
 
 export const regionalAmazonAdapter: BoardAdapter<AmazonBoard & RegionalBoard> = {
@@ -229,7 +236,7 @@ export const regionalAmazonAdapter: BoardAdapter<AmazonBoard & RegionalBoard> = 
   urlOf: (_b, p) => amazonUrl(p.key),
   list: (b, deadline) => listAmazon(b, deadline, inRegion),
   detail: async (b, p) => amazonPosting(b, p.data as AmazonJob),
-  worth: worthFetching,
+  ...screens,
 }
 
 /** Breezy and BambooHR boards of one source category (an employer's, or a public body's). */
@@ -250,7 +257,7 @@ function breezyAdapter(boards: (SlugBoard & RegionalBoard)[], sourceCategory: st
       const j = p.data as BreezyJob
       return breezyDetail(b, j, breezyLocations(j).find(inRegion) ?? b.place)
     },
-    worth: worthFetching,
+    ...screens,
   }
 }
 function bambooAdapter(boards: (SlugBoard & RegionalBoard)[], sourceCategory: string): BoardAdapter<SlugBoard & RegionalBoard> {
@@ -267,7 +274,7 @@ function bambooAdapter(boards: (SlugBoard & RegionalBoard)[], sourceCategory: st
       return { posts: posts.filter((p) => inRegion(bambooLocation(p.data as BambooJob))), complete }
     },
     detail: (b, p) => bambooDetail(b, p.data as BambooJob),
-    worth: worthFetching,
+    ...screens,
   }
 }
 const ofCategory = (boards: (SlugBoard & RegionalBoard)[], category: string) => boards.filter((b) => (b.category ?? 'employer') === category)
@@ -296,7 +303,7 @@ export async function runRegionalEmployerFeed(): Promise<RegionalEmployerFeedRes
     runBoardFeed(withRegionPlace(regionalBambooAdapter), { listBudgetMs: 15_000, totalBudgetMs: 45_000, maxNew: 100 }),
     runBoardFeed(withRegionPlace(regionalBambooPublicAdapter), { listBudgetMs: 15_000, totalBudgetMs: 45_000, maxNew: 50 }),
   ])
-  const workday = await runBoardFeed(withRegionPlace(regionalWorkdayAdapter), { listBudgetMs: 90_000, totalBudgetMs: 150_000, maxNew: 400 })
+  const workday = await runBoardFeed(withRegionPlace(regionalWorkdayAdapter), { listBudgetMs: 90_000, totalBudgetMs: 150_000, maxNew: 900 })
   return { workday, ukg, oracle, greenhouse, ashby, jibe, phenom, amazon, breezy, bamboohr, bamboohrPublic }
 }
 
