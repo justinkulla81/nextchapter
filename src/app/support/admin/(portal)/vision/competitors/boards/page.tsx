@@ -11,7 +11,8 @@ export const maxDuration = 60
 
 const SYSTEM_LABEL: Record<string, string> = {
   workday: 'Workday', greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', smartrecruiters: 'SmartRecruiters', ukg: 'UKG',
-  oracle: 'Oracle', icims: 'iCIMS (not read yet)', other: 'Own career site (not read yet)', none: 'No link on the job',
+  oracle: 'Oracle', icims: 'iCIMS', csod: 'Cornerstone', careersite: 'Own career site', other: 'Other system (not read yet)',
+  none: 'No link on the job',
 }
 
 const n = (x: number | null | undefined) => (x == null ? '—' : x.toLocaleString('en-US'))
@@ -22,7 +23,7 @@ export default async function CompetitorBoardsPage() {
     orderBy: [{ jobCount: { sort: 'desc', nulls: 'last' } }],
     select: {
       id: true, platform: true, organization: true, url: true, states: true, status: true, jobCount: true, employerCount: true,
-      checkedAt: true, checkError: true,
+      checkedAt: true, checkError: true, discoveredFrom: true, discoveredAt: true, ourJobCount: true, ourEmployerJobCount: true, ourCountedAt: true,
       competitor: { select: { name: true } },
       counts: { orderBy: { checkedAt: 'desc' }, take: 2, select: { jobCount: true } },
       employers: {
@@ -43,7 +44,9 @@ export default async function CompetitorBoardsPage() {
         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
           Boards that Findem (Getro), Cavuno and JBoard run for chambers and economic development groups. Every Wednesday each board is
           read for its size, and each employer on it is traced to its own job system, which we then read for the jobs in the board&apos;s
-          states. We never copy the competitor&apos;s listings.
+          states. We never copy the competitor&apos;s listings. Every Sunday the websites of the economic development groups, workforce
+          boards and chambers in our directories are searched for new boards (each site once a month); a board found is added here and
+          read on the next Wednesday.
         </p>
       </div>
 
@@ -68,6 +71,12 @@ export default async function CompetitorBoardsPage() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="font-medium">{b.organization}</p>
+                      {b.discoveredFrom && (
+                        <p className="text-xs text-muted-foreground">
+                          Found by the monthly search{b.discoveredAt ? ` on ${formatDate(b.discoveredAt)}` : ''}, linked from{' '}
+                          <a href={b.discoveredFrom} target="_blank" rel="noreferrer" className="underline">{b.discoveredFrom.replace('https://', '')}</a>
+                        </p>
+                      )}
                       <p className="text-sm text-muted-foreground">
                         {PLATFORM_LABEL[b.platform as BoardPlatform] ?? b.platform} · {b.states.join(', ') || 'no states'} ·{' '}
                         <a href={b.url} target="_blank" rel="noreferrer" className="underline">{b.url.replace('https://', '')}</a>
@@ -89,6 +98,15 @@ export default async function CompetitorBoardsPage() {
                       <div><dt className="text-muted-foreground">Employers traced to their own system</dt><dd className="font-medium">{n(traced)} ({n(read)} we read)</dd></div>
                       <div><dt className="text-muted-foreground">Last read</dt><dd className="font-medium">{b.checkedAt ? formatDate(b.checkedAt) : 'Not yet'}</dd></div>
                     </dl>
+                  )}
+                  {b.ourJobCount != null && (
+                    <p className="mt-3 text-sm">
+                      <span className="font-medium">Next to ours:</span> NextChapter carries {n(b.ourJobCount)} open jobs in{' '}
+                      {b.states.length ? b.states.join(', ') : 'the US'}{b.states.length ? ' (the whole state; their board covers its region)' : ''}
+                      {b.ourEmployerJobCount ? <>, {n(b.ourEmployerJobCount)} of them from employers on their board</> : null}.
+                      {b.jobCount != null && b.jobCount > b.ourJobCount && <span className="text-amber-700 dark:text-amber-300"> Their board lists more than we carry there.</span>}
+                      {b.ourCountedAt && <span className="text-muted-foreground"> Counted {formatDate(b.ourCountedAt)}.</span>}
+                    </p>
                   )}
                   {b.employers.length > 0 && (
                     <details className="mt-3">

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 vi.mock('server-only', () => ({}))
 vi.mock('@/lib/prisma', () => ({ prisma: {} }))
-import { groupEmployerBoards } from '@/lib/jobs/competitor-board-employer-feed'
+import { groupEmployerBoards, inStates } from '@/lib/jobs/competitor-board-employer-feed'
 
 describe('groupEmployerBoards', () => {
   it('reads each employer board once, with the states of every competitor board that lists it', () => {
@@ -14,12 +14,37 @@ describe('groupEmployerBoards', () => {
       { name: 'No states', system: 'lever', systemKey: 'nostates', states: [] },
       { name: 'University', system: 'other', systemKey: 'careers.umich.edu', states: ['MI'] },
       { name: 'Untraced', system: null, systemKey: null, states: ['MI'] },
+      { name: 'Kleinfelder', system: 'icims', systemKey: 'careers-kleinfelder.icims.com', states: ['CA'] },
+      { name: 'Parkland', system: 'csod', systemKey: 'parkland.csod.com|parkland|18', states: ['TX'] },
+      { name: 'CHOA', system: 'careersite', systemKey: 'careers.choa.org', states: ['GA'] },
     ])
     expect(g.smartrecruiters).toEqual([{ token: 'HenryFordHealth1', employer: 'Henry Ford Health', place: 'United States', states: ['MI', 'OH'] }])
     expect(g.workday).toEqual([{ host: 'acme.wd5', site: 'External', employer: 'Acme', place: 'United States', states: ['OH'] }])
     expect(g.ukg[0]).toMatchObject({ host: 'recruiting.ultipro.com', tenant: 'BNK1', guid: 'guid-1' })
     expect(g.oracle[0]).toMatchObject({ host: 'x.fa.us2.oraclecloud.com', site: 'CX_1' })
-    expect(g.lever).toEqual([])
+    expect(g.lever).toEqual([{ token: 'nostates', employer: 'No states', place: 'United States', states: ['US'] }])
     expect(g.greenhouse).toEqual([])
+    expect(g.icims).toEqual([{ host: 'careers-kleinfelder.icims.com', employer: 'Kleinfelder', place: 'United States', states: ['CA'] }])
+    expect(g.csod[0]).toMatchObject({ host: 'parkland.csod.com', corp: 'parkland', siteId: 18 })
+    expect(g.careersite[0]).toMatchObject({ host: 'careers.choa.org', states: ['GA'] })
+  })
+})
+
+describe('national boards', () => {
+  it('makes an employer on a national board national, whatever other boards list it', () => {
+    const g = groupEmployerBoards([
+      { name: 'Acme', system: 'greenhouse', systemKey: 'acme', states: ['OH'] },
+      { name: 'Acme', system: 'greenhouse', systemKey: 'acme', states: [] },
+      { name: 'Acme', system: 'greenhouse', systemKey: 'acme', states: ['MI'] },
+    ])
+    expect(g.greenhouse).toEqual([{ token: 'acme', employer: 'Acme', place: 'United States', states: ['US'] }])
+  })
+  it('keeps any US job for a national employer and only local jobs otherwise', () => {
+    expect(inStates('Denver, CO', ['US'])).toBe(true)
+    expect(inStates('Remote - US', ['US'])).toBe(true)
+    expect(inStates('United States', ['US'])).toBe(true)
+    expect(inStates('London, United Kingdom', ['US'])).toBe(false)
+    expect(inStates('Denver, CO', ['MI'])).toBe(false)
+    expect(inStates('Detroit, MI', ['MI', 'OH'])).toBe(true)
   })
 })

@@ -6,13 +6,19 @@ import { decodeEntities, htmlToText, USER_AGENT, type FeedPosting } from '@/lib/
 import { boardPrefix, fetchDetail, jobUrl, listBoard, worthFetching, yearlyPayFrom, type WorkdayBoard, type WorkdayListing } from '@/lib/jobs/gov-workday-core'
 import { detailUkg, listUkg, ukgLocation, ukgUrl, type UkgBoard } from '@/lib/jobs/gov-ukg-core'
 import { detailOracle, listOracle, oracleUrl, type OracleBoard } from '@/lib/jobs/gov-oracle-core'
+import { csodUrl, detailCsod, listCsod, type CsodBoard } from '@/lib/jobs/gov-csod-core'
+import { fetchText, parseJobPostingLd } from '@/lib/jobs/gov-feed-core'
+import {
+  careerSiteJobUrls, icimsPageCount, icimsPlace, parseIcimsList, parseRobots, robotsAllows, sitemapChildren, type IcimsListing,
+} from '@/lib/jobs/employer-site-core'
 import { statesFromLocation } from '@/lib/pay/market-pay'
-import type { JobSystem } from '@/lib/vision/competitor-boards-core'
+import { READABLE_SYSTEMS, type JobSystem } from '@/lib/vision/competitor-boards-core'
 
 // Weekly (competitor-boards cron, after the board read). The employers listed on competitors' job boards (Findem/Getro, Cavuno,
 // JBoard; competitor-boards.ts), read from each employer's OWN job system, never from the competitor's copy. A job is kept only
 // when it is located in a state the competitor board covers, so a national employer on a Michigan chamber board brings its
-// Michigan jobs, not all of them. Same import screen and title filter as every other feed (runBoardFeed, worthFetching).
+// Michigan jobs, not all of them. A national board (no states) covers the whole country: its employers' jobs anywhere in the
+// US are kept (NATIONAL below), still through the same import screen and title filter as every other feed (runBoardFeed, worthFetching).
 //
 // Database per run: one read of the identified employers (a few hundred rows, ~200 B each), then per employer board one url-prefix
 // range read of our rows (id, url, archivedAt, addedBy, ~150 B a row), and the new rows written.
@@ -21,7 +27,15 @@ const ADDED_BY = 'competitor_board_feed'
 
 type Local = { employer: string; place: string; states: string[] }
 
-const inStates = (location: string | null | undefined, states: string[]) => statesFromLocation(location).states.some((s) => states.includes(s))
+/** The states value of an employer listed on a national board (one with no states): any US state counts. */
+export const NATIONAL = 'US'
+
+export const inStates = (location: string | null | undefined, states: string[]) => {
+  const found = statesFromLocation(location).states
+  if (!states.includes(NATIONAL)) return found.some((s) => states.includes(s))
+  // National: a US state, or the country itself ("Remote - US", "United States").
+  return found.length > 0 || /\b(?:US|USA)\b/.test(location ?? '') || /\bunited states\b/i.test(location ?? '')
+}
 
 async function getJson(url: string, timeoutMs = 20_000): Promise<unknown | null> {
   try {
@@ -180,6 +194,152 @@ const oracle = (boards: (OracleBoard & Local)[]): BoardAdapter<OracleBoard & Loc
   detail: detailOracle,
 })
 
+type CsodReqLite = { locations?: { city?: string; state?: string }[] }
+const csod = (boards: (CsodBoard & Local)[]): BoardAdapter<CsodBoard & Local> => localOnly({
+  ...base,
+  sourceName: 'Cornerstone',
+  boards,
+  prefix: (b) => `https://${b.host}/ux/ats/careersite/${b.siteId}/home/requisition/`,
+  urlOf: (b, p) => csodUrl(b, p.key),
+  list: async (b, deadline) => {
+    const { posts, complete } = await listCsod(b, deadline)
+    const near = posts.filter((p) => (p.data as CsodReqLite).locations?.some((l) => inStates([l.city, l.state].filter(Boolean).join(', '), b.states)))
+    return { posts: near, complete }
+  },
+  // detailCsod takes the first location; a job listed in several places is stamped with the first one in the board's states.
+  detail: async (b, p) => {
+    const r = p.data as CsodReqLite
+    const local = r.locations?.find((l) => inStates([l.city, l.state].filter(Boolean).join(', '), b.states))
+    const d = await detailCsod(b, local ? { ...p, data: { ...(p.data as object), locations: [local] } } : p)
+    return d
+  },
+})
+
+// Polite fetching for employer sites read page by page (iCIMS, career sites): at most one request per host at a time, spaced by
+// the site's robots.txt crawl delay (1 second when it sets none, never more than 10; a site asking for more is not read).
+const nextSlot = new Map<string, number>()
+async function politeFetch(url: string, delayMs: number): Promise<string | null> {
+  const host = new URL(url).hostname
+  for (;;) {
+    const at = nextSlot.get(host) ?? 0
+    const now = Date.now()
+    if (now >= at) { nextSlot.set(host, now + delayMs); break }
+    await new Promise((r) => setTimeout(r, at - now))
+  }
+  return fetchText(url, 20_000)
+}
+
+const robotsCache = new Map<string, ReturnType<typeof parseRobots> | null>()
+async function robotsFor(host: string) {
+  if (!robotsCache.has(host)) {
+    const txt = await fetchText(`https://${host}/robots.txt`, 15_000)
+    robotsCache.set(host, txt == null ? parseRobots('') : parseRobots(txt))
+  }
+  return robotsCache.get(host)!
+}
+const delayFor = (r: ReturnType<typeof parseRobots>) => Math.max(1, r.crawlDelaySec ?? 1) * 1000
+const MAX_CRAWL_DELAY_SEC = 10
+
+/** With the job's own place in the board's states (iCIMS gives "US-CO-Denver"), from the list. */
+type IcimsPost = IcimsListing & { place: string | null }
+export const icims = (boards: (Local & { host: string })[]): BoardAdapter<Local & { host: string }> => localOnly({
+  ...base,
+  sourceName: 'iCIMS',
+  boards,
+  prefix: (b) => `https://${b.host}/jobs/`,
+  urlOf: (b, p) => `https://${b.host}/jobs/${p.key}/job`,
+  list: async (b, deadline) => {
+    const robots = await robotsFor(b.host)
+    if (!robotsAllows(robots, '/jobs/search') || (robots.crawlDelaySec ?? 0) > MAX_CRAWL_DELAY_SEC) return { posts: [], complete: false }
+    const posts: { key: string; title: string; data: IcimsPost }[] = []
+    let pages = 1
+    for (let pr = 0; pr < pages && pr < 60; pr++) {
+      if (Date.now() > deadline) return { posts, complete: false }
+      const html = await politeFetch(`https://${b.host}/jobs/search?pr=${pr}&in_iframe=1`, delayFor(robots))
+      if (!html) return { posts, complete: false }
+      if (pr === 0) pages = icimsPageCount(html)
+      for (const j of parseIcimsList(html, b.host)) {
+        const places = j.locations.map(icimsPlace)
+        const place = places.find((p) => inStates(p, b.states)) ?? null
+        // No location on the card (older layouts): the job page decides.
+        if (place || places.length === 0) posts.push({ key: j.id, title: j.title, data: { ...j, place } })
+      }
+    }
+    return { posts, complete: true }
+  },
+  detail: async (b, p) => {
+    const j = p.data as IcimsPost
+    const robots = await robotsFor(b.host)
+    const html = await politeFetch(`https://${b.host}/jobs/${j.id}/job?in_iframe=1`, delayFor(robots))
+    const d = html ? parseJobPostingLd(html) : null
+    if (!d) return null
+    const location = j.place ?? d.location
+    return { ...d, employer: b.employer, location, state: statesFromLocation(location).states[0] ?? null }
+  },
+})
+
+// Career-site jobs already found to be outside the board's states, or not a fit, are not fetched again for 30 days
+// (CompetitorFeedSkip). The list carries no location, so without this each run would re-read the same pages.
+const SKIP_FOR_MS = 30 * 86_400_000
+const titleFromPath = (url: string) => {
+  const last = new URL(url).pathname.split('/').filter(Boolean).pop() ?? ''
+  return /[a-z]{3,}/i.test(last) && !/^\d+$/.test(last) ? decodeURIComponent(last).replace(/[-_]+/g, ' ').trim() : ''
+}
+async function skippedUrls(prefix: string): Promise<Set<string>> {
+  const rows = await prisma.competitorFeedSkip.findMany({
+    where: { url: { gte: prefix, lt: prefix + '\uffff' }, seenAt: { gt: new Date(Date.now() - SKIP_FOR_MS) } },
+    select: { url: true },
+  })
+  return new Set(rows.map((r) => r.url))
+}
+async function skip(url: string, reason: string) {
+  await prisma.competitorFeedSkip.upsert({ where: { url }, create: { url, reason }, update: { reason, seenAt: new Date() } }).catch(() => {})
+}
+
+const MAX_SITEMAPS = 20
+export const careerSite = (boards: (Local & { host: string })[]): BoardAdapter<Local & { host: string }> => ({
+  ...base,
+  sourceName: 'Career site',
+  boards,
+  prefix: (b) => `https://${b.host}/`,
+  urlOf: (_b, p) => p.key,
+  list: async (b, deadline) => {
+    const robots = await robotsFor(b.host)
+    if (robots.disallowAll || (robots.crawlDelaySec ?? 0) > MAX_CRAWL_DELAY_SEC) return { posts: [], complete: false }
+    const delay = delayFor(robots)
+    const roots = robots.sitemaps.filter((u) => { try { return new URL(u).hostname.toLowerCase() === b.host } catch { return false } })
+    const queue = roots.length ? roots.map((u) => u.replace(/^http:/, 'https:')) : [`https://${b.host}/sitemap.xml`]
+    const urls = new Set<string>()
+    let read = 0
+    while (queue.length && read < MAX_SITEMAPS) {
+      if (Date.now() > deadline) return { posts: [], complete: false }
+      const xml = await politeFetch(queue.shift()!, delay)
+      read++
+      if (!xml) continue
+      const kids = sitemapChildren(xml)
+      if (kids.length) queue.push(...kids.filter((k) => { try { return new URL(k).hostname.toLowerCase() === b.host } catch { return false } }))
+      else careerSiteJobUrls(xml, b.host).forEach((u) => urls.add(u))
+    }
+    if (urls.size === 0) return { posts: [], complete: false }
+    const skipped = await skippedUrls(`https://${b.host}/`)
+    const posts = [...urls]
+      .filter((u) => !skipped.has(u) && robotsAllows(robots, new URL(u).pathname))
+      .map((u) => ({ key: u, title: titleFromPath(u) }))
+    return { posts, complete: true }
+  },
+  detail: async (b, p) => {
+    const robots = await robotsFor(b.host)
+    const html = await politeFetch(p.key, delayFor(robots))
+    const d = html ? parseJobPostingLd(html) : null
+    if (!d) { await skip(p.key, 'no_job_data'); return null }
+    if (!worthFetching(d.title)) { await skip(p.key, 'title'); return null }
+    if (!inStates(d.location, b.states)) { await skip(p.key, 'outside_states'); return null }
+    return { ...d, employer: b.employer, state: d.state ?? statesFromLocation(d.location).states[0] ?? null }
+  },
+  // A sitemap without titles: an empty title is fetched and judged on the page.
+  worth: (title) => title === '' || worthFetching(title),
+})
+
 export interface EmployerBoardsBySystem {
   workday: (WorkdayBoard & Local)[]
   greenhouse: (Local & { token: string })[]
@@ -188,6 +348,9 @@ export interface EmployerBoardsBySystem {
   smartrecruiters: (Local & { token: string })[]
   ukg: (UkgBoard & Local)[]
   oracle: (OracleBoard & Local)[]
+  csod: (CsodBoard & Local)[]
+  icims: (Local & { host: string })[]
+  careersite: (Local & { host: string })[]
 }
 
 /**
@@ -197,15 +360,17 @@ export interface EmployerBoardsBySystem {
 export function groupEmployerBoards(rows: { name: string; system: string | null; systemKey: string | null; states: string[] }[]): EmployerBoardsBySystem {
   const merged = new Map<string, { system: JobSystem; key: string; name: string; states: Set<string> }>()
   for (const r of rows) {
-    if (!r.system || !r.systemKey || r.states.length === 0) continue
+    if (!r.system || !r.systemKey) continue
     const id = `${r.system}|${r.systemKey}`
     const m = merged.get(id) ?? { system: r.system as JobSystem, key: r.systemKey, name: r.name, states: new Set<string>() }
-    r.states.forEach((s) => m.states.add(s))
+    // A national board (no states) makes the employer national; national takes in every state, so the rest are dropped.
+    if (r.states.length === 0 || m.states.has(NATIONAL)) m.states = new Set([NATIONAL])
+    else r.states.forEach((s) => m.states.add(s))
     merged.set(id, m)
   }
-  const out: EmployerBoardsBySystem = { workday: [], greenhouse: [], lever: [], ashby: [], smartrecruiters: [], ukg: [], oracle: [] }
+  const out: EmployerBoardsBySystem = { workday: [], greenhouse: [], lever: [], ashby: [], smartrecruiters: [], ukg: [], oracle: [], csod: [], icims: [], careersite: [] }
   for (const m of merged.values()) {
-    const states = [...m.states].sort()
+    const states = m.states.has(NATIONAL) ? [NATIONAL] : [...m.states].sort()
     const local: Local = { employer: m.name, place: 'United States', states }
     const k = m.key.split('|')
     switch (m.system) {
@@ -216,6 +381,9 @@ export function groupEmployerBoards(rows: { name: string; system: string | null;
       case 'smartrecruiters': out.smartrecruiters.push({ token: m.key, ...local }); break
       case 'ukg': if (k.length === 3) out.ukg.push({ host: k[0], tenant: k[1], guid: k[2], ...local }); break
       case 'oracle': if (k.length === 2) out.oracle.push({ host: k[0], site: k[1], ...local }); break
+      case 'csod': if (k.length === 3 && /^\d+$/.test(k[2])) out.csod.push({ host: k[0], corp: k[1], siteId: Number(k[2]), ...local }); break
+      case 'icims': out.icims.push({ host: m.key, ...local }); break
+      case 'careersite': out.careersite.push({ host: m.key, ...local }); break
       default: break
     }
   }
@@ -224,23 +392,30 @@ export function groupEmployerBoards(rows: { name: string; system: string | null;
 
 export type CompetitorEmployerFeedResult = Record<keyof EmployerBoardsBySystem, BoardFeedResult>
 
-/** Reads every identified employer's own job system (about 4 minutes at most). */
+/** Reads every identified employer's own job system (about 6 minutes at most). */
 export async function runCompetitorBoardEmployerFeed(): Promise<CompetitorEmployerFeedResult> {
   const rows = await prisma.competitorBoardEmployer.findMany({
-    where: { jobCount: { gt: 0 }, system: { in: ['workday', 'greenhouse', 'lever', 'ashby', 'smartrecruiters', 'ukg', 'oracle'] } },
+    where: { jobCount: { gt: 0 }, system: { in: READABLE_SYSTEMS } },
     select: { name: true, system: true, systemKey: true, board: { select: { states: true } } },
     take: 5000,
   })
+  await prisma.competitorFeedSkip.deleteMany({ where: { seenAt: { lt: new Date(Date.now() - SKIP_FOR_MS) } } })
   const g = groupEmployerBoards(rows.map((r) => ({ name: r.name, system: r.system, systemKey: r.systemKey, states: r.board.states })))
   const small = { listBudgetMs: 40_000, totalBudgetMs: 70_000, maxNew: 200 }
-  const [greenhouseR, leverR, ashbyR, smartR, ukgR, oracleR] = await Promise.all([
+  const [greenhouseR, leverR, ashbyR, smartR, ukgR, oracleR, csodR] = await Promise.all([
     runBoardFeed(greenhouse(g.greenhouse), small),
     runBoardFeed(lever(g.lever), small),
     runBoardFeed(ashby(g.ashby), small),
     runBoardFeed(smartRecruiters(g.smartrecruiters), { ...small, listBudgetMs: 60_000, totalBudgetMs: 90_000, maxNew: 300 }),
     runBoardFeed(ukg(g.ukg), small),
     runBoardFeed(oracle(g.oracle), small),
+    runBoardFeed(csod(g.csod), small),
+  ])
+  // Page-by-page sites next, side by side (each host is spaced by its own crawl delay), then Workday with the rest of the time.
+  const [icimsR, careerSiteR] = await Promise.all([
+    runBoardFeed(icims(g.icims), { listBudgetMs: 70_000, totalBudgetMs: 110_000, maxNew: 250 }),
+    runBoardFeed(careerSite(g.careersite), { listBudgetMs: 60_000, totalBudgetMs: 110_000, maxNew: 300 }),
   ])
   const workdayR = await runBoardFeed(workday(g.workday), { listBudgetMs: 70_000, totalBudgetMs: 120_000, maxNew: 400 })
-  return { workday: workdayR, greenhouse: greenhouseR, lever: leverR, ashby: ashbyR, smartrecruiters: smartR, ukg: ukgR, oracle: oracleR }
+  return { workday: workdayR, greenhouse: greenhouseR, lever: leverR, ashby: ashbyR, smartrecruiters: smartR, ukg: ukgR, oracle: oracleR, csod: csodR, icims: icimsR, careersite: careerSiteR }
 }
