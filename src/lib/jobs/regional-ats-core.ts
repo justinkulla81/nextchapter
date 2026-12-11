@@ -97,6 +97,8 @@ export interface PhenomBoard extends RegionalBoardBase {
   country: string // e.g. us
   /** How the site's own job links are written: by job id (/job/JR-123), or by sequence number and title (/job/UPB...US/Title). */
   link: 'id' | 'seq-title'
+  /** The states the list is read by (default Kentucky and Indiana, the Louisville region's). */
+  states?: string[]
 }
 export type PhenomJob = { jobId: string; jobSeqNo?: string; title: string; cityStateCountry?: string; city?: string; state?: string; location?: string }
 /** A job's key: its path after /job/, written as the site links it. */
@@ -112,7 +114,7 @@ const PHENOM_STATES = ['Kentucky', 'Indiana']
 export async function listPhenom(b: PhenomBoard, deadline: number, keep: (location: string) => boolean): Promise<{ posts: BoardPost[]; complete: boolean }> {
   const posts: BoardPost[] = []
   const seen = new Set<string>()
-  for (const state of PHENOM_STATES) {
+  for (const state of b.states ?? PHENOM_STATES) {
     for (let from = 0; from < 3000; from += 50) {
       if (Date.now() > deadline) return { posts, complete: false }
       const body = {
