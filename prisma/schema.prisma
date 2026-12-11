@@ -12246,6 +12246,24 @@ model ProductCompetitor {
 /// A job board a competitor runs for a customer (a chamber, an economic development group), read weekly by
 /// src/lib/vision/competitor-boards.ts: its job and employer counts (part 1), and each employer's own job system, which the
 /// competitor-board employer feed reads onto our board (part 2). prisma/manual/2026-12-10-competitor-job-boards.sql.
+/// One organization website the competitor board search checked (competitor-board-discovery.ts): an economic development group,
+/// workforce board, chamber or community jobs program from our directories. Rechecked every 30 days.
+model CompetitorBoardProbe {
+  /// The site's host without www.
+  site       String    @id
+  /// LocalPartnerOrg | WorkforceBoard | CrmOrganization
+  sourceKind String
+  sourceId   String
+  name       String
+  state      String?
+  checkedAt  DateTime
+  /// GETRO | CAVUNO | JBOARD when a board was found
+  platform   String?
+  boardUrl   String?
+
+  @@index([checkedAt])
+}
+
 model CompetitorJobBoard {
   id            String            @id @default(cuid())
   competitorId  String
@@ -12258,6 +12276,20 @@ model CompetitorJobBoard {
   /// US states the board covers (two-letter). The employer feed keeps only jobs in these states.
   states        String[]          @default([])
   crmOrgId      String?
+  /// The "Workforce opportunities" opportunity to switch this organization's board to us (competitor-board-crm.ts).
+  crmOpportunityId String?
+  /// A community organization we could win (a chamber, an economic development group, a regional council). False for a national
+  /// niche board (an industry or association board), which is tracked but not filed in the CRM.
+  isProspect    Boolean           @default(true)
+  /// Set when the monthly search found the board (competitor-board-discovery.ts): the organization website that led to it.
+  /// Null for a board added by hand.
+  discoveredFrom String?
+  discoveredAt   DateTime?
+  /// The comparison for the pitch (compareBoardsWithOurJobs, weekly): live jobs NextChapter carries in the board's states (the whole
+  /// country for a national board), and how many of them are from employers listed on the board.
+  ourJobCount         Int?
+  ourEmployerJobCount Int?
+  ourCountedAt        DateTime?
   /// ACTIVE | UNREADABLE (the last read failed; checkError says why)
   status        String            @default("ACTIVE")
   jobCount      Int?
@@ -12271,6 +12303,16 @@ model CompetitorJobBoard {
   employers CompetitorBoardEmployer[]
 
   @@index([competitorId])
+}
+
+/// A career-site job page the competitor-board employer feed read and did not keep (outside the board's states, not a fit, or no
+/// JobPosting data), so it is not fetched again for 30 days. Rows older than that are cleared by the feed.
+model CompetitorFeedSkip {
+  url    String   @id
+  reason String
+  seenAt DateTime @default(now())
+
+  @@index([seenAt])
 }
 
 /// One row per read of a competitor board, so the page can show growth.

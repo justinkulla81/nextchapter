@@ -146,19 +146,29 @@ export function nameFromSlug(slug: string): string {
   return slug.replace(/-\d+$/, '').split('-').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ')
 }
 
-export type JobSystem = 'workday' | 'greenhouse' | 'lever' | 'ashby' | 'smartrecruiters' | 'ukg' | 'oracle' | 'icims' | 'other'
+export type JobSystem =
+  | 'workday' | 'greenhouse' | 'lever' | 'ashby' | 'smartrecruiters' | 'ukg' | 'oracle' | 'icims' | 'csod' | 'careersite' | 'other'
 
 /** Systems the competitor-board employer feed can read (competitor-board-employer-feed.ts). */
-export const READABLE_SYSTEMS: JobSystem[] = ['workday', 'greenhouse', 'lever', 'ashby', 'smartrecruiters', 'ukg', 'oracle']
+export const READABLE_SYSTEMS: JobSystem[] = ['workday', 'greenhouse', 'lever', 'ashby', 'smartrecruiters', 'ukg', 'oracle', 'icims', 'csod', 'careersite']
+
+/**
+ * Hosts that are not an employer's own career site: aggregators, social sites and the competitor platforms themselves. A job
+ * linking there is 'other' (not read), never 'careersite'.
+ */
+const NOT_A_CAREER_SITE = /(^|\.)(linkedin\.com|indeed\.com|glassdoor\.com|ziprecruiter\.com|monster\.com|careerbuilder\.com|simplyhired\.com|getro\.com|cavuno\.(com|app)|jboard\.io|google\.com|facebook\.com|hireology\.com|jobs\.net|usajobs\.gov|talent\.com|snagajob\.com|adzuna\.com)$/
 
 /**
  * Which job system a job link is on, and the key of the employer's board there:
  *   workday          '<tenant>.<wdN>|<site>'        greenhouse/lever/ashby  '<token>'
  *   smartrecruiters  '<CompanyIdentifier>'          ukg                     '<host>|<TENANT>|<guid>'
- *   oracle           '<host>|<siteNumber>'          icims / other           '<host>'
+ *   oracle           '<host>|<siteNumber>'          csod                    '<host>|<corp>|<siteId>'
+ *   icims / careersite / other   '<host>'
+ * careersite: any other host that could be the employer's own career site (read through its sitemap and the schema.org
+ * JobPosting data on each job page). `boardHosts` are the competitor boards' own hosts, never a career site.
  * Null for something that is not a web address.
  */
-export function identifyJobSystem(link: string | null | undefined): { system: JobSystem; key: string } | null {
+export function identifyJobSystem(link: string | null | undefined, boardHosts: string[] = []): { system: JobSystem; key: string } | null {
   if (!link) return null
   let u: URL
   try {
@@ -193,8 +203,21 @@ export function identifyJobSystem(link: string | null | undefined): { system: Jo
     const i = parts.indexOf('sites')
     return i >= 0 && parts[i + 1] ? { system: 'oracle', key: `${host}|${parts[i + 1]}` } : { system: 'other', key: host }
   }
+  // Workday's other career-site address: https://wd5.myworkdaysite.com/[<locale>/]recruiting/<tenant>/<site>/job/...
+  if ((m = /^(wd\d+)\.myworkdaysite\.com$/.exec(host))) {
+    const i = parts.indexOf('recruiting')
+    return i >= 0 && parts[i + 1] && parts[i + 2] ? { system: 'workday', key: `${parts[i + 1]}.${m[1]}|${parts[i + 2]}` } : { system: 'other', key: host }
+  }
   if (host.endsWith('.icims.com')) return { system: 'icims', key: host }
-  return { system: 'other', key: host }
+  if (host.endsWith('.csod.com')) {
+    const i = parts.indexOf('careersite')
+    const corp = u.searchParams.get('c') ?? host.split('.')[0]
+    return i >= 0 && /^\d+$/.test(parts[i + 1] ?? '') ? { system: 'csod', key: `${host}|${corp}|${parts[i + 1]}` } : { system: 'other', key: host }
+  }
+  if (NOT_A_CAREER_SITE.test(host) || boardHosts.some((b) => host === b || host.endsWith(`.${b}`))) return { system: 'other', key: host }
+  // Other job systems with no reader yet (Taleo, ADP, Paycom, Dayforce, Paycor, NEOGOV ...) stay 'other' with their host.
+  if (/(^|\.)(taleo\.net|adp\.com|paycomonline\.net|paycomonline\.com|dayforcehcm\.com|paycor\.com|governmentjobs\.com|paylocity\.com|applicantpro\.com|bamboohr\.com|jobvite\.com|applytojob\.com|workable\.com|successfactors\.(com|eu)|isolvedhire\.com|schoolspring\.com|redroverk12\.com|frontlineeducation\.com|applitrack\.com|peopleadmin\.com|ultipro\.com|ukg\.net)$/.test(host)) return { system: 'other', key: host }
+  return { system: 'careersite', key: host }
 }
 
 /** US states the board covers, from two-letter codes in free text ("MI, OH"). Anything else is dropped. */
@@ -212,3 +235,21 @@ const US_STATES = new Set([
   'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX',
   'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY',
 ])
+
+/**
+ * A board's comparison with our jobs: the live jobs we carry in its states (every state for a national board, one with no
+ * states), and those from the employers listed on it. Pure; the counts come from two grouped queries (compareBoardsWithOurJobs).
+ */
+export function boardComparison(
+  states: string[],
+  jobsByState: Map<string, number>,
+  boardCompanyIds: Set<string>,
+  jobsByCompanyState: { companyId: string; state: string; count: number }[],
+): { ourJobCount: number; ourEmployerJobCount: number } {
+  const inBoard = (st: string) => states.length === 0 || states.includes(st)
+  let ourJobCount = 0
+  for (const [st, c] of jobsByState) if (inBoard(st)) ourJobCount += c
+  let ourEmployerJobCount = 0
+  for (const r of jobsByCompanyState) if (boardCompanyIds.has(r.companyId) && inBoard(r.state)) ourEmployerJobCount += r.count
+  return { ourJobCount, ourEmployerJobCount }
+}

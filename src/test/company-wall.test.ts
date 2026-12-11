@@ -196,6 +196,7 @@ describe('no indirect route from CRM data to a candidate', () => {
     'src/lib/bid-evaluator/store.ts': "admin-only RFP and grant evaluator (imported only by the pages under support/admin/crm/funding): lists open grant opportunities from the CRM grants pipeline for the owner to evaluate; returns nothing to a candidate",
     'src/lib/bids/crm-filing.ts': 'admin bid-finder tooling: imported only by the board-bids and competitor-awards crons; files bids and competitor wins on CRM organizations',
     'src/lib/vision/competitor-sync.ts': 'admin competitor tooling: imported only by the admin Competitors actions, the competitor-watch cron and the bid-finder filing',
+    'src/lib/vision/competitor-board-crm.ts': 'admin competitor tooling: imported only by the competitor-boards cron and the admin competitor boards page; files the organizations running competitors\' job boards as CRM opportunities; returns nothing to a candidate',
     'src/lib/workforce/college-crm.ts': 'admin workforce tooling',
     'src/lib/workforce/board-intro-data.ts': 'admin workforce tooling: imported only by the admin workforce-board page (behind requireAdmin); finds the director\'s CRM person to build the first email and its tracked link; returns nothing to a candidate',
     'src/lib/workforce/college-rank.ts': 'admin workforce tooling',
