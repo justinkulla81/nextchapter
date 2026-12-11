@@ -14,7 +14,7 @@ import { regionAreas, readProfile } from '@/lib/higher-ed/profile'
 import type { MetroStat } from '@/lib/rankings/metro-places'
 import wioaFile from './data/wioa-state.json'
 import {
-  benefitTopic, isBenefitRelated, pickPeers, validPeers,
+  mostlyInside, benefitTopic, isBenefitRelated, pickPeers, validPeers,
   type PeerArea, type PeerInitiative, type PeerSignal, type TopicKey, type WioaState,
 } from './peer-compare'
 
@@ -99,7 +99,9 @@ const loadAreas = memoTtl(60 * 60_000, (cbsas: string[]) => cbsas.join(','), asy
   const nameOf = new Map<string, { st: string; key: string }>()
   for (const st of states) for (const c of await getStateCounties(st).catch(() => [])) nameOf.set(c.fips, { st, key: countyKey(c.name) })
 
-  const metroBoards = new Map(stats.map((m) => [m.cbsa, boards.filter((b) => (boardFips.get(b.id) ?? []).some((f) => m.counties.includes(f))).map((b) => b.id)]))
+  // A board belongs to a metro when at least half its counties are in it: a board that reaches one metro county from a wide rural
+  // area (Memphis's DeSoto County from northern Mississippi) would otherwise bring that whole area's projects with it.
+  const metroBoards = new Map(stats.map((m) => [m.cbsa, boards.filter((b) => mostlyInside(boardFips.get(b.id) ?? [], new Set(m.counties))).map((b) => b.id)]))
   const allBoards = [...new Set([...metroBoards.values()].flat())]
   const signals = allBoards.length
     ? await prisma.workforceAreaSignal.findMany({ where: { boardId: { in: allBoards }, kind: 'DATA_CENTER' }, select: { boardId: true, title: true, url: true, eventDate: true, foundAt: true }, orderBy: { foundAt: 'desc' }, take: 400 })
@@ -109,7 +111,11 @@ const loadAreas = memoTtl(60 * 60_000, (cbsas: string[]) => cbsas.join(','), asy
     const bs = new Set(metroBoards.get(stat.cbsa) ?? [])
     const counties = new Set(stat.counties.map((f) => nameOf.get(f)).filter(Boolean).map((x) => `${x!.st}|${x!.key}`))
     const mine = inits.filter((i) =>
-      i.level === 'STATE' ? i.state === stat.st : i.boardIds.some((b) => bs.has(b)) || i.counties.some((c) => counties.has(`${i.state}|${countyKey(c)}`)),
+      i.level === 'STATE'
+        ? i.state === stat.st
+        : i.counties.length
+          ? mostlyInside(i.counties.map((c) => `${i.state}|${countyKey(c)}`), counties)
+          : i.boardIds.some((b) => bs.has(b)),
     )
     const initiatives: PeerInitiative[] = mine.map((i) => ({
       id: i.id, name: i.name, kind: i.kind, level: i.level, state: i.state, dollars: i.dollars == null ? null : Number(i.dollars), people: i.people,
