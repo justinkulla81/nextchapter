@@ -46,6 +46,13 @@ export interface PeerArea {
   wioa: WioaState | null
 }
 
+/** True when at least half of the keys (and at least one) are in the set. */
+export function mostlyInside(keys: string[], inside: Set<string>): boolean {
+  if (!keys.length) return false
+  const hit = keys.filter((k) => inside.has(k)).length
+  return hit > 0 && hit * 2 >= keys.length
+}
+
 export const LOCAL_KINDS = new Set(['MAYOR', 'TALENT_ATTRACTION', 'WHITE_COLLAR_RETRAINING', 'EMPLOYER_RETRAINING', 'OTHER'])
 const RETRAIN_KINDS = new Set(['WHITE_COLLAR_RETRAINING', 'EMPLOYER_RETRAINING'])
 
@@ -275,7 +282,7 @@ export function newAtPeers(peers: PeerArea[], since: Date, limit = 8): { peer: s
   const t = since.getTime()
   const out: { peer: string; item: PeerInitiative | PeerSignal; kind: 'initiative' | 'dataCenter'; dollars: number; at: number }[] = []
   for (const p of peers) {
-    for (const i of p.initiatives) if (Date.parse(i.foundAt) >= t) out.push({ peer: short(p.stat), item: i, kind: 'initiative', dollars: i.dollars ?? 0, at: Date.parse(i.foundAt) })
+    for (const i of p.initiatives) if (Date.parse(i.foundAt) >= t) out.push({ peer: i.level === 'STATE' ? `${i.state} (state)` : short(p.stat), item: i, kind: 'initiative', dollars: i.dollars ?? 0, at: Date.parse(i.foundAt) })
     for (const s of p.dataCenters) if (Date.parse(s.foundAt) >= t) out.push({ peer: short(p.stat), item: s, kind: 'dataCenter', dollars: 0, at: Date.parse(s.foundAt) })
   }
   const seen = new Set<string>()

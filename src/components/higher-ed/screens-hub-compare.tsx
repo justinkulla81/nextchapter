@@ -194,7 +194,7 @@ export function PeerCompareView({ data, slug, orgType, institutionId, readOnly }
           {t.key === 'reinvest' && (
             <>
               {(() => {
-                const big = peers.flatMap((p) => p.initiatives.filter((i) => i.level !== 'STATE' && i.dollars).map((i) => ({ ...i, metro: shortName(p.stat) }))).sort((a, b) => (b.dollars ?? 0) - (a.dollars ?? 0)).slice(0, 6)
+                const big = peers.flatMap((p) => p.initiatives.filter((i) => i.level !== 'STATE' && i.dollars).map((i) => ({ ...i, metro: shortName(p.stat) }))).filter((i, n, all) => all.findIndex((x) => x.id === i.id) === n).sort((a, b) => (b.dollars ?? 0) - (a.dollars ?? 0)).slice(0, 6)
                 return big.length ? (
                   <div className="space-y-1">
                     <h3 className="text-sm font-medium">The largest local investments at your peers</h3>

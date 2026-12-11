@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MetroStat } from '@/lib/rankings/metro-places'
-import { MEASURES, actionsFor, benefitTopic, compareRows, isBenefitRelated, newAtPeers, pickPeers, validPeers, type PeerArea } from '@/lib/workforce/peer-compare'
+import { mostlyInside, MEASURES, actionsFor, benefitTopic, compareRows, isBenefitRelated, newAtPeers, pickPeers, validPeers, type PeerArea } from '@/lib/workforce/peer-compare'
 
 const stat = (cbsa: string, over: Partial<MetroStat> = {}): MetroStat => ({
   cbsa, name: `City${cbsa}`, states: 'KY', st: 'KY', fullName: `City${cbsa}, KY`, counties: [cbsa], population: 1_000_000, wcWorkers: 300_000, openings: 3000,
@@ -71,5 +71,12 @@ describe('peer compare', () => {
     expect(isBenefitRelated('Bridge Inspection Equipment')).toBe(false)
     expect(benefitTopic('Rural Broadband Deployment')).toBe('business')
     expect(benefitTopic('Registered Apprenticeship Expansion')).toBe('retraining')
+  })
+
+  it('places a board or initiative in a metro only when most of its counties are there', () => {
+    const metro = new Set(['a', 'b', 'c'])
+    expect(mostlyInside(['a', 'b', 'x'], metro)).toBe(true)
+    expect(mostlyInside(['a', 'x', 'y', 'z'], metro)).toBe(false)
+    expect(mostlyInside([], metro)).toBe(false)
   })
 })
