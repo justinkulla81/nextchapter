@@ -240,5 +240,100 @@
   "id": "iafc-fire-rescue-international",
   "action": "drop",
   "reason": "Audience is mainly farm, trades, driving, food-service, retail-floor or protective-service work, not white-collar roles (owner, 2026-12-10)."
+ },
+ {
+  "id": "eco-ag-conference",
+  "action": "drop",
+  "reason": "Audience is mainly farm, trades, vehicle, print-floor or venue-operations work, not white-collar roles (owner, 2026-12-10)."
+ },
+ {
+  "id": "beltwide-cotton-conferences",
+  "action": "drop",
+  "reason": "Audience is mainly farm, trades, vehicle, print-floor or venue-operations work, not white-collar roles (owner, 2026-12-10)."
+ },
+ {
+  "id": "commodity-classic",
+  "action": "drop",
+  "reason": "Audience is mainly farm, trades, vehicle, print-floor or venue-operations work, not white-collar roles (owner, 2026-12-10)."
+ },
+ {
+  "id": "penn-state-forest-landowners-conference",
+  "action": "drop",
+  "reason": "Audience is mainly farm, trades, vehicle, print-floor or venue-operations work, not white-collar roles (owner, 2026-12-10)."
+ },
+ {
+  "id": "isa-annual-international-conference",
+  "action": "drop",
+  "reason": "Audience is mainly farm, trades, vehicle, print-floor or venue-operations work, not white-collar roles (owner, 2026-12-10)."
+ },
+ {
+  "id": "tci-expo",
+  "action": "drop",
+  "reason": "Audience is mainly farm, trades, vehicle, print-floor or venue-operations work, not white-collar roles (owner, 2026-12-10)."
+ },
+ {
+  "id": "mariculture-conference-of-alaska",
+  "action": "drop",
+  "reason": "Audience is mainly farm, trades, vehicle, print-floor or venue-operations work, not white-collar roles (owner, 2026-12-10)."
+ },
+ {
+  "id": "pacific-marine-expo",
+  "action": "drop",
+  "reason": "Audience is mainly farm, trades, vehicle, print-floor or venue-operations work, not white-collar roles (owner, 2026-12-10)."
+ },
+ {
+  "id": "amusement-expo-international",
+  "action": "drop",
+  "reason": "Audience is mainly farm, trades, vehicle, print-floor or venue-operations work, not white-collar roles (owner, 2026-12-10)."
+ },
+ {
+  "id": "the-nama-show",
+  "action": "drop",
+  "reason": "Audience is mainly farm, trades, vehicle, print-floor or venue-operations work, not white-collar roles (owner, 2026-12-10)."
+ },
+ {
+  "id": "world-of-coffee-new-orleans",
+  "action": "drop",
+  "reason": "Audience is mainly farm, trades, vehicle, print-floor or venue-operations work, not white-collar roles (owner, 2026-12-10)."
+ },
+ {
+  "id": "wwa-symposium-trade-show",
+  "action": "drop",
+  "reason": "Audience is mainly farm, trades, vehicle, print-floor or venue-operations work, not white-collar roles (owner, 2026-12-10)."
+ },
+ {
+  "id": "summer-fancy-food-show",
+  "action": "drop",
+  "reason": "Audience is mainly farm, trades, vehicle, print-floor or venue-operations work, not white-collar roles (owner, 2026-12-10)."
+ },
+ {
+  "id": "sema-show",
+  "action": "drop",
+  "reason": "Audience is mainly farm, trades, vehicle, print-floor or venue-operations work, not white-collar roles (owner, 2026-12-10)."
+ },
+ {
+  "id": "aapex",
+  "action": "drop",
+  "reason": "Audience is mainly farm, trades, vehicle, print-floor or venue-operations work, not white-collar roles (owner, 2026-12-10)."
+ },
+ {
+  "id": "detroit-auto-show",
+  "action": "drop",
+  "reason": "Audience is mainly farm, trades, vehicle, print-floor or venue-operations work, not white-collar roles (owner, 2026-12-10)."
+ },
+ {
+  "id": "conexpo-con-agg",
+  "action": "drop",
+  "reason": "Audience is mainly farm, trades, vehicle, print-floor or venue-operations work, not white-collar roles (owner, 2026-12-10)."
+ },
+ {
+  "id": "loupe-americas",
+  "action": "drop",
+  "reason": "Audience is mainly farm, trades, vehicle, print-floor or venue-operations work, not white-collar roles (owner, 2026-12-10)."
+ },
+ {
+  "id": "fta-forum-infoflex",
+  "action": "drop",
+  "reason": "Audience is mainly farm, trades, vehicle, print-floor or venue-operations work, not white-collar roles (owner, 2026-12-10)."
  }
 ]
