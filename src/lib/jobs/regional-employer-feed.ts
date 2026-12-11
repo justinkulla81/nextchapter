@@ -4,9 +4,10 @@ import type { BoardAdapter } from '@/lib/jobs/gov-board-core'
 import { decodeEntities, htmlToText, USER_AGENT, type FeedPosting } from '@/lib/jobs/gov-feed-core'
 import { boardPrefix, fetchDetail, jobUrl, listBoard, yearlyPayFrom, type WorkdayBoard, type WorkdayListing } from '@/lib/jobs/gov-workday-core'
 import {
+  adpDetail, adpLocations, adpUrl, listAdp, type AdpBoard, type AdpJob,
   amazonPosting, amazonUrl, bambooDetail, bambooLocation, bambooUrl, breezyDetail, breezyLocations, breezyUrl, jibeLocation, jibePosting, jibeUrl,
-  listAmazon, listBamboo, listBreezy, listJibe, listPhenom, phenomDetail, phenomUrl,
-  type AmazonBoard, type AmazonJob, type BambooJob, type BreezyJob, type JibeBoard, type JibeJob, type PhenomBoard, type PhenomJob, type SlugBoard,
+  listAmazon, listBamboo, listBreezy, listJibe, listNeogovPlace, listPhenom, neogovDetail, neogovUrl, NEOGOV_JOB_PREFIX, phenomDetail, phenomUrl,
+  type AmazonBoard, type AmazonJob, type BambooJob, type BreezyJob, type JibeBoard, type JibeJob, type NeogovJob, type NeogovPlaceBoard, type PhenomBoard, type PhenomJob, type SlugBoard,
 } from '@/lib/jobs/regional-ats-core'
 import { regionalJudge, regionalWorthPrivate, regionalWorthPublic } from '@/lib/jobs/regional-screen'
 import { statesFromLocation } from '@/lib/pay/market-pay'
@@ -14,13 +15,16 @@ import { detailUkg, listUkg, ukgLocation, ukgUrl, type UkgBoard } from '@/lib/jo
 import { detailOracle, listOracle, oracleUrl, type OracleBoard } from '@/lib/jobs/gov-oracle-core'
 import {
   inRegion,
+  neogovPlace,
   regionPlace,
+  REGIONAL_ADP_BOARDS,
   REGIONAL_AMAZON_BOARDS,
   REGIONAL_ASHBY_BOARDS,
   REGIONAL_BAMBOOHR_BOARDS,
   REGIONAL_BREEZY_BOARDS,
   REGIONAL_GREENHOUSE_BOARDS,
   REGIONAL_JIBE_BOARDS,
+  REGIONAL_NEOGOV_BOARDS,
   REGIONAL_PHENOM_BOARDS,
   REGIONAL_ORACLE_BOARDS,
   REGIONAL_UKG_BOARDS,
@@ -29,7 +33,7 @@ import {
 } from '@/lib/jobs/regional-employer-boards'
 
 // Weekly (in bundle-gov-jobs-2). The open jobs of a region's large employers, read from each employer's own job system
-// (Workday, UKG, Oracle Recruiting, Greenhouse, Ashby, Jibe, Phenom, Amazon, Breezy, BambooHR), kept to the jobs located in
+// (Workday, UKG, Oracle Recruiting, Greenhouse, Ashby, Jibe, Phenom, Amazon, Breezy, BambooHR, ADP Workforce Now, NEOGOV), kept to the jobs located in
 // the region (regional-employer-boards.ts), through the same import screen as every other feed. Started for the One
 // Louisville pilot (2026-12-10).
 //
@@ -41,7 +45,7 @@ const ADDED_BY = 'regional_employer_feed'
 
 // Titles worth fetching, and the screen a fetched job passes (regional-screen.ts, owner approved 2026-12-10): a private
 // employer's board uses the import screen; a public body's board also the government feeds' title list; both let in the
-// region's full-time clinical and misread professional titles.
+// region's full-time clinical, teaching and misread professional titles.
 const regionalWorth = (title: string, b: RegionalBoard): boolean => (b.public ? regionalWorthPublic(title) : regionalWorthPrivate(title))
 const screens = { worth: regionalWorth, judge: regionalJudge }
 
@@ -282,16 +286,62 @@ export const regionalBreezyAdapter = breezyAdapter(ofCategory(REGIONAL_BREEZY_BO
 export const regionalBambooAdapter = bambooAdapter(ofCategory(REGIONAL_BAMBOOHR_BOARDS, 'employer'), 'employer')
 export const regionalBambooPublicAdapter = bambooAdapter(ofCategory(REGIONAL_BAMBOOHR_BOARDS, 'public_sector'), 'public_sector')
 
+// NEOGOV by place (Louisville Metro, MSD, the County Attorney): the search lists jobs within 50 miles; only those in a region
+// town are kept, and that town is the posting's place (Metro's jobs name a ZIP code, not a town).
+export const regionalNeogovAdapter: BoardAdapter<NeogovPlaceBoard & RegionalBoard> = {
+  addedBy: ADDED_BY,
+  sourceName: 'NEOGOV',
+  sourceCategory: 'public_sector',
+  knownFromAnySource: true,
+  boards: REGIONAL_NEOGOV_BOARDS,
+  prefix: () => NEOGOV_JOB_PREFIX,
+  urlOf: (_b, p) => neogovUrl(p.key),
+  list: async (b, deadline) => {
+    const { posts, complete } = await listNeogovPlace(b, deadline)
+    return { posts: posts.filter((p) => neogovPlace((p.data as NeogovJob).location) && !/part[_ -]?time/i.test((p.data as NeogovJob).schedule)), complete }
+  },
+  detail: (b, p) => {
+    const place = neogovPlace((p.data as NeogovJob).location)
+    return place ? neogovDetail(b, p, `${place.city}, ${place.state}`) : Promise.resolve(null)
+  },
+  ...screens,
+}
+
+// ADP Workforce Now (TARC, Central Bank, Stoll Keenon Ogden and others): the list names each job's towns; the text is read per job.
+function adpAdapter(boards: (AdpBoard & RegionalBoard)[], sourceCategory: string): BoardAdapter<AdpBoard & RegionalBoard> {
+  return {
+    addedBy: ADDED_BY,
+    sourceName: 'ADP Workforce Now',
+    sourceCategory,
+    knownFromAnySource: true,
+    boards,
+    prefix: (b) => adpUrl(b, ''),
+    urlOf: (b, p) => adpUrl(b, p.key),
+    list: async (b, deadline) => {
+      const { posts, complete } = await listAdp(b, deadline)
+      return { posts: posts.filter((p) => adpLocations(p.data as AdpJob).some(inRegion)), complete }
+    },
+    detail: (b, p) => {
+      const j = p.data as AdpJob
+      return adpDetail(b, j, adpLocations(j).find(inRegion) ?? b.place)
+    },
+    ...screens,
+  }
+}
+export const regionalAdpAdapter = adpAdapter(REGIONAL_ADP_BOARDS.filter((b) => b.category !== 'public_sector'), 'employer')
+export const regionalAdpPublicAdapter = adpAdapter(REGIONAL_ADP_BOARDS.filter((b) => b.category === 'public_sector'), 'public_sector')
+
 export interface RegionalEmployerFeedResult {
   workday: BoardFeedResult; ukg: BoardFeedResult; oracle: BoardFeedResult; greenhouse: BoardFeedResult; ashby: BoardFeedResult
   jibe: BoardFeedResult; phenom: BoardFeedResult; amazon: BoardFeedResult; breezy: BoardFeedResult; bamboohr: BoardFeedResult; bamboohrPublic: BoardFeedResult
+  neogov: BoardFeedResult; adp: BoardFeedResult; adpPublic: BoardFeedResult
 }
 
 export async function runRegionalEmployerFeed(): Promise<RegionalEmployerFeedResult> {
   // The other systems side by side first (Jibe waits 5 s between pages, as its robots.txt asks), then Workday with the rest
   // of the budget (about 4 minutes in all).
   const small = { listBudgetMs: 20_000, totalBudgetMs: 25_000, maxNew: 100 }
-  const [ukg, oracle, greenhouse, ashby, jibe, phenom, amazon, breezy, bamboohr, bamboohrPublic] = await Promise.all([
+  const [ukg, oracle, greenhouse, ashby, jibe, phenom, amazon, breezy, bamboohr, bamboohrPublic, neogov, adp, adpPublic] = await Promise.all([
     runBoardFeed(withRegionPlace(regionalUkgAdapter), { listBudgetMs: 40_000, totalBudgetMs: 70_000, maxNew: 200 }),
     runBoardFeed(withRegionPlace(regionalOracleAdapter), { listBudgetMs: 40_000, totalBudgetMs: 70_000, maxNew: 200 }),
     runBoardFeed(withRegionPlace(regionalGreenhouseAdapter), small),
@@ -302,9 +352,12 @@ export async function runRegionalEmployerFeed(): Promise<RegionalEmployerFeedRes
     runBoardFeed(withRegionPlace(regionalBreezyAdapter), { listBudgetMs: 15_000, totalBudgetMs: 45_000, maxNew: 100 }),
     runBoardFeed(withRegionPlace(regionalBambooAdapter), { listBudgetMs: 15_000, totalBudgetMs: 45_000, maxNew: 100 }),
     runBoardFeed(withRegionPlace(regionalBambooPublicAdapter), { listBudgetMs: 15_000, totalBudgetMs: 45_000, maxNew: 50 }),
+    runBoardFeed(withRegionPlace(regionalNeogovAdapter), { listBudgetMs: 30_000, totalBudgetMs: 60_000, maxNew: 100 }),
+    runBoardFeed(withRegionPlace(regionalAdpAdapter), { listBudgetMs: 30_000, totalBudgetMs: 60_000, maxNew: 100 }),
+    runBoardFeed(withRegionPlace(regionalAdpPublicAdapter), { listBudgetMs: 15_000, totalBudgetMs: 30_000, maxNew: 30 }),
   ])
   const workday = await runBoardFeed(withRegionPlace(regionalWorkdayAdapter), { listBudgetMs: 90_000, totalBudgetMs: 150_000, maxNew: 900 })
-  return { workday, ukg, oracle, greenhouse, ashby, jibe, phenom, amazon, breezy, bamboohr, bamboohrPublic }
+  return { workday, ukg, oracle, greenhouse, ashby, jibe, phenom, amazon, breezy, bamboohr, bamboohrPublic, neogov, adp, adpPublic }
 }
 
 /** Every regional adapter by system name, for the dry-run scripts. */
@@ -319,5 +372,8 @@ export const REGIONAL_ADAPTERS = {
   breezy: regionalBreezyAdapter,
   bamboohr: regionalBambooAdapter,
   bamboohrPublic: regionalBambooPublicAdapter,
+  neogov: regionalNeogovAdapter,
+  adp: regionalAdpAdapter,
+  adpPublic: regionalAdpPublicAdapter,
   workday: regionalWorkdayAdapter,
 } as unknown as Record<string, BoardAdapter<RegionalBoard>>

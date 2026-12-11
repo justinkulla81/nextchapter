@@ -55,7 +55,8 @@ type Address = { addressLocality?: string; addressRegion?: string }
 /** The JobPosting JSON-LD block of a job page, as a posting; null when the page has none. */
 export function parseJobPostingLd(page: string): FeedPosting | null {
   let posting: Record<string, unknown> | null = null
-  for (const m of page.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)) {
+  // NEOGOV writes the type with an encoded plus ("application/ld&#x2B;json") since about 2026-11-16.
+  for (const m of page.matchAll(/<script[^>]*type="application\/ld(?:\+|&#x2B;|&#43;)json"[^>]*>([\s\S]*?)<\/script>/gi)) {
     try {
       const d = JSON.parse(m[1])
       const found = (Array.isArray(d) ? d : [d]).find((x) => x && typeof x === 'object' && x['@type'] === 'JobPosting')
