@@ -335,5 +335,65 @@
   "id": "fta-forum-infoflex",
   "action": "drop",
   "reason": "Audience is mainly farm, trades, vehicle, print-floor or venue-operations work, not white-collar roles (owner, 2026-12-10)."
+ },
+ {
+  "id": "tsia-world",
+  "action": "drop",
+  "reason": "Event page 404 and no current edition found on the organizer's site (checked 2026-12-10); owner chose to hide."
+ },
+ {
+  "id": "super-dug",
+  "action": "drop",
+  "reason": "Event page 404 and no current edition found on the organizer's site (checked 2026-12-10); owner chose to hide."
+ },
+ {
+  "id": "sifma-aml-financial-crimes-conference",
+  "action": "drop",
+  "reason": "Event page 404 and no current edition found on the organizer's site (checked 2026-12-10); owner chose to hide."
+ },
+ {
+  "id": "stanford-search-fund-ceo-conference",
+  "action": "drop",
+  "reason": "Event page 404 and no current edition found on the organizer's site (checked 2026-12-10); owner chose to hide."
+ },
+ {
+  "id": "pension-bridge-the-annual",
+  "action": "drop",
+  "reason": "Event page 404 and no current edition found on the organizer's site (checked 2026-12-10); owner chose to hide."
+ },
+ {
+  "id": "nice-conference-and-expo",
+  "action": "drop",
+  "reason": "Event page 404 and no current edition found on the organizer's site (checked 2026-12-10); owner chose to hide."
+ },
+ {
+  "id": "asbo-annual-conference",
+  "action": "drop",
+  "reason": "Event page 404 and no current edition found on the organizer's site (checked 2026-12-10); owner chose to hide."
+ },
+ {
+  "id": "securities-enforcement-forum-dc",
+  "action": "drop",
+  "reason": "Event page 404 and no current edition found on the organizer's site (checked 2026-12-10); owner chose to hide."
+ },
+ {
+  "id": "silicon-slopes-summit",
+  "action": "drop",
+  "reason": "Event page 404 and no current edition found on the organizer's site (checked 2026-12-10); owner chose to hide."
+ },
+ {
+  "id": "americas-credit-unions-lending-council-conference",
+  "action": "drop",
+  "reason": "Event page 404 and no current edition found on the organizer's site (checked 2026-12-10); owner chose to hide."
+ },
+ {
+  "id": "legal-geek-north-america",
+  "action": "drop",
+  "reason": "Event page 404 and no current edition found on the organizer's site (checked 2026-12-10); owner chose to hide."
+ },
+ {
+  "id": "sim-national-conference",
+  "action": "drop",
+  "reason": "Event page 404 and no current edition found on the organizer's site (checked 2026-12-10); owner chose to hide."
  }
 ]
