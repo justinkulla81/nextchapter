@@ -61,7 +61,7 @@ export async function runBoardFeed<B>(adapter: BoardAdapter<B>, opts: { listBudg
       }
       res.confirmed += stay.length
       res.archived += gone.length
-      for (const post of posts) if (!known.has(adapter.urlOf(board, post)) && adapter.worth(post.title, board)) todo.push({ board, post })
+      for (const post of posts) if (!known.has(adapter.urlOf(board, post)) && adapter.worth(post.title, board, post)) todo.push({ board, post })
     }
   }
   await Promise.all(Array.from({ length: 4 }, boardWorker))

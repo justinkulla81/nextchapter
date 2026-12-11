@@ -230,3 +230,96 @@ export async function bambooDetail(b: SlugBoard, j: BambooJob): Promise<FeedPost
   const location = [o.location?.city, o.location?.state].filter(Boolean).join(', ') || bambooLocation(j)
   return regionalPosting(b.employer, j.jobOpeningName, location, o.description ?? '', o.datePosted, o.employmentStatusLabel ?? j.employmentStatusLabel)
 }
+
+// NEOGOV (governmentjobs.com) by place: the site's own job search for a town and radius (Louisville Metro, MSD, the
+// Jefferson County Attorney and every other public body on NEOGOV near it), ten jobs a page with id, title slug, employer,
+// location and schedule. The job page carries schema.org JobPosting data. Job urls are the same as the national sitemap's
+// (neogov-feed.ts), so a job either feed already holds is not fetched again. The owner chose to read NEOGOV (2026-11-13).
+export interface NeogovPlaceBoard extends RegionalBoardBase { location: string; miles: number }
+export type NeogovJob = { id: string; slug: string; title: string; employer: string; location: string; schedule: string }
+export const NEOGOV_JOB_PREFIX = 'https://www.governmentjobs.com/jobs/'
+export const neogovUrl = (key: string) => `${NEOGOV_JOB_PREFIX}${key}`
+
+const attr = (tag: string, name: string) => decodeEntities(new RegExp(`${name}="([^"]*)"`).exec(tag)?.[1] ?? '').trim()
+
+export function parseNeogovSearch(html: string): NeogovJob[] {
+  const out: NeogovJob[] = []
+  for (const item of html.split(/<li class="job-item"/).slice(1)) {
+    const tag = item.slice(0, item.indexOf('>'))
+    const href = /href="\/jobs\/([0-9]+-[0-9]+)\/([^"?]+)"/.exec(item)
+    if (!href) continue
+    const text = (cls: string) => decodeEntities((new RegExp(`class="[^"]*${cls}[^"]*">([^<]*)<`).exec(item)?.[1] ?? '').replace(/\s+/g, ' ')).trim()
+    const info = /<div class="primaryInfo">\s*([^<]*?)\s*<\/div>/.exec(item.slice(item.indexOf('job-location')))?.[1] ?? ''
+    out.push({ id: href[1], slug: href[2], title: attr(tag, 'data-job-title'), employer: attr(tag, 'data-job-employer') || text('job-organization'), location: text('job-location'), schedule: decodeEntities(info).replace(/\s+/g, ' ').trim() })
+  }
+  return out
+}
+
+export async function listNeogovPlace(b: NeogovPlaceBoard, deadline: number): Promise<{ posts: BoardPost[]; complete: boolean }> {
+  const posts: BoardPost[] = []
+  for (let page = 1; page <= 60; page++) {
+    if (Date.now() > deadline) return { posts, complete: false }
+    const html = await getText(`https://www.governmentjobs.com/jobs?location=${encodeURIComponent(b.location)}&distance=${b.miles}&page=${page}`)
+    if (html === null) return { posts, complete: false }
+    const jobs = parseNeogovSearch(html)
+    if (jobs.length === 0) return { posts, complete: true }
+    for (const j of jobs) posts.push({ key: `${j.id}/${j.slug}`, title: j.title, data: j })
+    await sleep(1000)
+  }
+  return { posts, complete: false }
+}
+
+export async function neogovDetail(b: NeogovPlaceBoard, post: BoardPost, place: string): Promise<FeedPosting | null> {
+  const page = await getText(neogovUrl(post.key))
+  const p = page ? parseJobPostingLd(page) : null
+  if (!p) return null
+  const j = post.data as NeogovJob
+  const type = p.employmentType ?? (/part[_ -]?time/i.test(j.schedule) ? 'part_time' : /full[_ -]?time/i.test(j.schedule) ? 'full_time' : null)
+  return { ...p, employer: p.employer || j.employer || b.employer, location: place, employmentType: type }
+}
+
+// ADP Workforce Now's public career center (workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html?cid=...),
+// the page employers link from their own career sites. Its JSON list and job text need no login. The host serves no
+// robots.txt (the address redirects to ADP's login page), so no path is disallowed. Job urls are the career center's own,
+// in the form the crawler stores (cid, ccId, lang, jobId).
+export interface AdpBoard extends RegionalBoardBase { cid: string; ccId?: string }
+export type AdpJob = {
+  itemID: string
+  requisitionTitle?: string
+  postDate?: string
+  requisitionLocations?: { address?: { cityName?: string; countrySubdivisionLevel1?: { codeValue?: string } }; nameCode?: { shortName?: string } }[]
+  workLevelCode?: { shortName?: string }
+  customFieldGroup?: { stringFields?: { nameCode?: { codeValue?: string }; stringValue?: string }[] }
+  requisitionDescription?: string
+}
+const ADP_API = 'https://workforcenow.adp.com/mascsr/default/careercenter/public/events/staffing/v1/job-requisitions'
+const adpQuery = (b: AdpBoard) => `cid=${b.cid}&ccId=${b.ccId ?? '19000101_000001'}&lang=en_US&locale=en_US`
+export const adpUrl = (b: AdpBoard, jobId: string) =>
+  `https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html?cid=${b.cid}&ccId=${b.ccId ?? '19000101_000001'}&lang=en_US${jobId ? `&jobId=${jobId}` : ''}`
+export const adpExternalId = (j: AdpJob) => j.customFieldGroup?.stringFields?.find((f) => f.nameCode?.codeValue === 'ExternalJobID')?.stringValue ?? null
+/** Every location a job names ("Louisville, KY"). */
+export const adpLocations = (j: AdpJob): string[] =>
+  (j.requisitionLocations ?? []).map((l) => [l.address?.cityName, l.address?.countrySubdivisionLevel1?.codeValue].filter(Boolean).join(', ') || l.nameCode?.shortName || '').filter(Boolean)
+
+export async function listAdp(b: AdpBoard, deadline: number): Promise<{ posts: BoardPost[]; complete: boolean }> {
+  const posts: BoardPost[] = []
+  for (let skip = 0; skip < 5000; skip += 100) {
+    if (Date.now() > deadline) return { posts, complete: false }
+    const d = (await getJson(`${ADP_API}?${adpQuery(b)}&$top=100&$skip=${skip}`)) as { jobRequisitions?: AdpJob[]; meta?: { totalNumber?: number } } | null
+    if (!d) return { posts, complete: false }
+    const rows = d.jobRequisitions ?? []
+    for (const j of rows) {
+      const id = adpExternalId(j)
+      if (id && j.requisitionTitle) posts.push({ key: id, title: j.requisitionTitle, data: j })
+    }
+    if (rows.length < 100 || skip + 100 >= (d.meta?.totalNumber ?? 0)) return { posts, complete: true }
+    await sleep(500)
+  }
+  return { posts, complete: false }
+}
+
+export async function adpDetail(b: AdpBoard, j: AdpJob, location: string): Promise<FeedPosting | null> {
+  const d = (await getJson(`${ADP_API}/${encodeURIComponent(j.itemID)}?${adpQuery(b)}`)) as AdpJob | null
+  if (!d?.requisitionTitle) return null
+  return regionalPosting(b.employer, d.requisitionTitle, location, d.requisitionDescription ?? '', d.postDate ?? j.postDate, d.workLevelCode?.shortName ?? j.workLevelCode?.shortName)
+}

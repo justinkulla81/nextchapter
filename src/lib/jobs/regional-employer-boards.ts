@@ -13,7 +13,7 @@
 import type { WorkdayBoard } from '@/lib/jobs/gov-workday-core'
 import type { UkgBoard } from '@/lib/jobs/gov-ukg-core'
 import type { OracleBoard } from '@/lib/jobs/gov-oracle-core'
-import type { AmazonBoard, JibeBoard, PhenomBoard, SlugBoard } from '@/lib/jobs/regional-ats-core'
+import type { AdpBoard, AmazonBoard, JibeBoard, NeogovPlaceBoard, PhenomBoard, SlugBoard } from '@/lib/jobs/regional-ats-core'
 
 export interface RegionalBoard {
   employer: string
@@ -183,6 +183,43 @@ export const REGIONAL_BREEZY_BOARDS: (SlugBoard & RegionalBoard)[] = [
   { slug: 'climavision', employer: 'Climavision', place: LOU },
   { slug: 'blessings-in-a-backpack', employer: 'Blessings in a Backpack', place: LOU },
 ]
+// ADP Workforce Now career centers (the cid each employer's own careers page links to; read 2026-12-11).
+export const REGIONAL_ADP_BOARDS: (AdpBoard & RegionalBoard & { category?: 'employer' | 'public_sector' })[] = [
+  { cid: '2ca14ff3-4ad4-47ec-b192-091bca370182', employer: 'TARC (Transit Authority of River City)', place: LOU, category: 'public_sector', public: true },
+  { cid: 'a2fc4820-0674-41f8-829c-55b35a4fe5ee', employer: 'Central Bank', place: LOU },
+  { cid: 'e8804b7c-19cf-4247-b8e9-3def3dfb7301', employer: 'Stoll Keenon Ogden', place: LOU },
+  { cid: '733d09c0-84e6-4cc6-a899-2248c66b3751', employer: 'Zeon Chemicals', place: LOU },
+  { cid: 'd54315ba-0112-426f-98d8-8208c1c7cf6b', employer: 'Hood Container', place: LOU },
+  { cid: 'd85ad31e-8369-4536-a491-d0acf1c5972f', employer: 'Creative Realities', place: LOU },
+  { cid: '16c73aad-d909-4f4d-8ed3-2548ec1139b9', employer: 'Peoples Bank', place: LOU },
+  { cid: '52eef239-6b4b-42ad-837c-7cabc8fb590d', employer: 'Traditional Bank', place: LOU },
+  { cid: '11609411-c701-42ea-9d7e-101b41241efa', employer: 'Liberty Federal Credit Union', place: LOU },
+  { cid: '8afa370b-4b0a-4b16-b342-33da8df5c89e', employer: 'South Central Bank', place: LOU },
+  { cid: '7a358090-87fa-4b88-894c-c8241573392d', employer: 'American Lung Association', place: LOU },
+  { cid: '5be8856c-31cf-42ba-be10-ce0c3f6e0c3d', employer: 'C2 Strategic Communications', place: LOU },
+  { cid: '1435cf22-2afa-4fd7-819b-e555e9015adf', ccId: '9201340677834_2', employer: 'Cambria Hotel Louisville Downtown-Whiskey Row', place: LOU },
+  { cid: 'dd96f22c-c5ff-4269-8be6-d267c05875a7', employer: 'Grade A Auto Parts', place: LOU },
+  { cid: '4e06dc38-f591-48c6-9e79-ba9fb5865fd1', employer: "Jeff Ruby's Steakhouse", place: LOU },
+  { cid: '352166a0-9488-49e6-a66b-6767a5db45a3', employer: 'Korrect Optical', place: LOU },
+  { cid: '441ca0ab-91a8-4ac4-b299-29a4e1e539d4', employer: 'Louisville Apartment Association', place: LOU },
+  { cid: '8c6702bc-5a45-465e-ae8f-8859cd7ae6de', employer: 'Louisville Kings (UFL)', place: LOU },
+]
+
+// NEOGOV's own search near Louisville and Elizabethtown (2026-12-11: Louisville Metro Government, the Metropolitan Sewer
+// District and the Jefferson County Attorney post there; Louisville Water, TARC, the PVA, the County Clerk and the outer
+// counties' and cities' governments have no NEOGOV page). A job outside the region's towns is left out by neogovPlace.
+export const REGIONAL_NEOGOV_BOARDS: (NeogovPlaceBoard & RegionalBoard)[] = [
+  { employer: 'Louisville area public employers (NEOGOV)', place: LOU, location: 'Louisville, KY', miles: 50, public: true },
+]
+
+/**
+ * A NEOGOV job's region town: the town its location names, or Louisville for a Louisville ZIP code (402xx), which is how
+ * Louisville Metro's jobs give their place ("KY 40202, KY").
+ */
+export function neogovPlace(location: string): { city: string; state: 'KY' | 'IN' } | null {
+  return regionPlace(location) ?? (/\bKY\b/i.test(location) && /\b402\d\d\b/.test(location) ? { city: 'Louisville', state: 'KY' } : null)
+}
+
 export const REGIONAL_BAMBOOHR_BOARDS: (SlugBoard & RegionalBoard)[] = [
   { slug: 'malonesolutions', employer: 'Malone Solutions', place: LOU },
   { slug: 'idainc', employer: 'ID&A, Inc.', place: LOU },
