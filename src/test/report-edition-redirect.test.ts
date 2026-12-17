@@ -1,3 +1,4 @@
+// @ts-expect-error Next ships this compiled copy without type declarations
 import { pathToRegexp } from 'next/dist/compiled/path-to-regexp'
 import { describe, expect, it } from 'vitest'
 
@@ -6,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 describe('unpublished report editions', async () => {
   const config = (await import('../../next.config')).default
   const rule = ((await config.redirects?.()) ?? []).find((r) => r.source.startsWith('/reports/:edition('))
-  const matches = (p: string) => pathToRegexp(rule!.source, [], { strict: true, sensitive: false, delimiter: '/' }).test(p)
+  const matches = (p: string): boolean => pathToRegexp(rule!.source, [], { strict: true, sensitive: false, delimiter: '/' }).test(p)
 
   it('redirects a month that was never published', () => {
     expect(rule?.destination).toBe('/reports/latest')
