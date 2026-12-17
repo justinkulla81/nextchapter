@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { readdirSync } from "node:fs";
 import renamedFirms from "./src/lib/search-firms/renamed-firms.json";
 import { STATE_NAMES } from "./src/lib/workforce/places";
 import { MAJOR, EXTRA_CITY_STATES } from "./src/lib/places/major-cities-data";
@@ -15,6 +16,12 @@ const REPORT_NAME = "white-collar-employment-report";
 const REPORT_CUTOFFS = Array.from({ length: REPORT_NAME.length - 4 }, (_, i) => REPORT_NAME.slice(0, i + 5)).join("|");
 // Every cut-off of a published edition's month ("o" ... "october"), for links cut inside the month.
 const MONTH_CUTOFFS = [...new Set(["october", "september"].flatMap((m) => Array.from({ length: m.length }, (_, i) => m.slice(0, i + 1))))].join("|");
+
+// A month and year that has no edition ("...-june-2026", before the report started, or one not yet out) goes to the newest
+// edition instead of a 404. Published editions are read from the route folders, so a new edition is never redirected away.
+const MONTHS = "january|february|march|april|may|june|july|august|september|october|november|december";
+const PUBLISHED_EDITIONS = readdirSync("src/app/reports").filter((d) => d.startsWith(`${REPORT_NAME}-`)).map((d) => d.slice(REPORT_NAME.length + 1));
+const UNPUBLISHED_EDITION = `${REPORT_NAME}-(?!(?:${PUBLISHED_EDITIONS.join("|")})$)(?:${MONTHS})-\\d{4}`;
 
 const nextConfig: NextConfig = {
   // The email handwriting route reads this font from disk at request time, so the build has to ship it with the function.
@@ -347,6 +354,11 @@ const nextConfig: NextConfig = {
         source: '/reports/white-collar-employment-report-:month(october|september)-',
         destination: '/reports/latest',
         permanent: true,
+      },
+      {
+        source: `/reports/:edition(${UNPUBLISHED_EDITION})`,
+        destination: '/reports/latest',
+        permanent: false,
       },
       {
         source: '/crucible/:path*',
