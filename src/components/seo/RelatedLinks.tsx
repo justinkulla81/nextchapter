@@ -13,7 +13,7 @@ export function RelatedLinks({ path, className = 'mt-12' }: { path: string; clas
       <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm">
         {links.map((l) => (
           <li key={l.href}>
-            <Link href={l.href} className="text-brand underline underline-offset-4">{l.label}</Link>
+            <Link prefetch={false} href={l.href} className="text-brand underline underline-offset-4">{l.label}</Link>
           </li>
         ))}
       </ul>
@@ -23,7 +23,7 @@ export function RelatedLinks({ path, className = 'mt-12' }: { path: string; clas
           <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm">
             {templates.map((t) => (
               <li key={t.slug}>
-                <Link href={`/templates/${t.slug}`} className="text-brand underline underline-offset-4">{t.name}</Link>
+                <Link prefetch={false} href={`/templates/${t.slug}`} className="text-brand underline underline-offset-4">{t.name}</Link>
               </li>
             ))}
           </ul>

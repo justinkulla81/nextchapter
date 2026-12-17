@@ -45,7 +45,7 @@ export default async function JobTypePage({ params }: { params: Promise<{ type: 
     >
       <Section id="jobs" title={`Newest ${d.type.noun} jobs`} note="Verified against the employer’s own career site within the last week.">
         <JobList jobs={d.jobs} total={d.total} source={`type:${type}`} />
-        <p className="mt-3 text-sm"><Link href="/jobs" className={LINK}>Search all jobs</Link></p>
+        <p className="mt-3 text-sm"><Link prefetch={false} href="/jobs" className={LINK}>Search all jobs</Link></p>
       </Section>
       {d.titles.length > 0 && (
         <Section id="titles" title={`Most common ${d.type.noun} job titles`}>

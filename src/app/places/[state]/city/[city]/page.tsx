@@ -111,7 +111,7 @@ export default async function CityPlacePage({ params }: { params: Promise<{ stat
 
       <PlaceLinks id="nearby" title={d.county ? `More cities in ${d.county.name}` : `More ${name} cities`}
         links={d.nearby.map((x) => ({ href: placeUrl.city(state, x.slug), label: x.name, note: x.jobs ? `${x.jobs.toLocaleString()} jobs` : undefined }))} />
-      <p className="mt-4 text-sm"><Link href={placeUrl.state(state)} className={LINK}>All of {name}</Link></p>
+      <p className="mt-4 text-sm"><Link prefetch={false} href={placeUrl.state(state)} className={LINK}>All of {name}</Link></p>
 
 
       <p className="mt-10 max-w-3xl text-sm text-muted-foreground">

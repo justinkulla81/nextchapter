@@ -25,7 +25,7 @@ function Row({ e, links }: { e: LocalEventRow; links: Map<string, string> }) {
             return (
               <span key={`${h.kind}${h.id}${h.role}`}>
                 {i > 0 && ' · '}{h.role === 'SPONSOR' ? 'Sponsored by ' : h.role === 'EMPLOYER' ? 'Hiring: ' : h.role === 'PARTNER' ? 'With ' : `${HOST_LABEL[h.kind] ?? 'Host'}: `}
-                {to ? <TrackedLink href={to} event="local_event_clicked" properties={{ eventId: e.id, kind: e.kind, track: e.track, state: e.state, target: 'host', hostKind: h.kind }} className="text-brand underline underline-offset-2">{h.name}</TrackedLink> : h.name}
+                {to ? <TrackedLink prefetch={false} href={to} event="local_event_clicked" properties={{ eventId: e.id, kind: e.kind, track: e.track, state: e.state, target: 'host', hostKind: h.kind }} className="text-brand underline underline-offset-2">{h.name}</TrackedLink> : h.name}
               </span>
             )
           })}

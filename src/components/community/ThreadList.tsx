@@ -27,7 +27,7 @@ export function ThreadList({ label, emptyText, activeId, threads, children }: { 
             const fact = threadFact(t.unread, t.kind)
             return (
               <li key={t.id}>
-                <Link href={t.href} aria-current={t.id === activeId ? 'true' : undefined} className={cn('flex items-center gap-3 p-4 hover:bg-muted', t.id === activeId && 'bg-muted')}>
+                <Link prefetch={false} href={t.href} aria-current={t.id === activeId ? 'true' : undefined} className={cn('flex items-center gap-3 p-4 hover:bg-muted', t.id === activeId && 'bg-muted')}>
                   <AvatarDisplay name={t.name} url={t.avatarUrl} size={40} />
                   <span className="min-w-0">
                     <span className="block truncate text-base font-semibold text-ink">{t.name}</span>

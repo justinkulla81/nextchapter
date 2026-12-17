@@ -46,7 +46,7 @@ export default async function NichePage({ params }: { params: Promise<{ niche: s
       )}
       <header className="border-b border-border bg-white">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-6">
-          <Link href="/" className="shrink-0"><Logo className="text-2xl" /></Link>
+          <Link prefetch={false} href="/" className="shrink-0"><Logo className="text-2xl" /></Link>
           <nav className="flex items-center gap-1.5 text-sm">
             <Link href="/niches" className="font-medium text-brand hover:text-navy">By type</Link>
             <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
@@ -91,7 +91,7 @@ export default async function NichePage({ params }: { params: Promise<{ niche: s
                     <NicheProviderLink nicheSlug={niche.slug} provider={p.name} host={p.host} url={p.url} />
                     <span className="text-xs text-muted-foreground">{p.host}</span>
                     {p.compareSlug && (
-                      <Link href={`/vs/${p.compareSlug}`} className="text-xs text-muted-foreground underline underline-offset-2">Compare with NextChapter</Link>
+                      <Link prefetch={false} href={`/vs/${p.compareSlug}`} className="text-xs text-muted-foreground underline underline-offset-2">Compare with NextChapter</Link>
                     )}
                   </li>
                 ))}
@@ -117,10 +117,10 @@ export default async function NichePage({ params }: { params: Promise<{ niche: s
           <h2 className="text-xl font-bold tracking-tight text-navy">Related</h2>
           <ul className="mt-3 flex flex-col gap-2 text-sm">
             {niche.related.map((r) => (
-              <li key={r.href}><Link href={r.href} className="text-brand underline underline-offset-2">{r.label}</Link></li>
+              <li key={r.href}><Link prefetch={false} href={r.href} className="text-brand underline underline-offset-2">{r.label}</Link></li>
             ))}
             {others.map((n) => (
-              <li key={n.slug}><Link href={`/niches/${n.slug}`} className="text-muted-foreground underline underline-offset-2">{n.label}</Link></li>
+              <li key={n.slug}><Link prefetch={false} href={`/niches/${n.slug}`} className="text-muted-foreground underline underline-offset-2">{n.label}</Link></li>
             ))}
           </ul>
         </section>

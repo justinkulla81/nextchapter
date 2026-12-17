@@ -9,7 +9,7 @@ function Row({ links, cta }: { links: PeerLink[]; cta: string }) {
     <ul className="mt-4 flex flex-wrap gap-3">
       {links.map((p) => (
         <li key={p.name}>
-          <Link href={p.href} className="flex min-w-36 flex-col rounded-xl border border-border bg-white px-4 py-3 text-sm hover:border-brand">
+          <Link prefetch={false} href={p.href} className="flex min-w-36 flex-col rounded-xl border border-border bg-white px-4 py-3 text-sm hover:border-brand">
             <span className="font-semibold text-navy">{p.name}</span>
             <span className="text-xs text-brand">{cta} →</span>
           </Link>

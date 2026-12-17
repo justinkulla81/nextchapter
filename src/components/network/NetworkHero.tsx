@@ -63,7 +63,7 @@ export function NetworkHero({ f, aside, capture }: { f: NetworkHeroFacts; aside?
             <li key={s.title} className="flex gap-3">
               <span aria-hidden className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--org-1,#14213D)] text-sm font-semibold text-[var(--org-1-ink,#ffffff)]">{i + 1}</span>
               <div>
-                <p className="font-semibold text-navy">{s.href ? <Link href={s.href} className="hover:underline">{s.title}</Link> : s.title}</p>
+                <p className="font-semibold text-navy">{s.href ? <Link prefetch={false} href={s.href} className="hover:underline">{s.title}</Link> : s.title}</p>
                 <p className="text-sm text-muted-foreground">{s.body}</p>
               </div>
             </li>

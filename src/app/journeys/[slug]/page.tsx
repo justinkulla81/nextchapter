@@ -128,14 +128,14 @@ export default async function JourneyPage({ params }: { params: Promise<{ slug: 
         <ul className="mt-3 list-disc space-y-1.5 pl-5 text-base">
           {j.next.map((n) => (
             <li key={n.href}>
-              <TrackedLink href={n.href} event="journey_link_clicked" properties={{ journey: j.slug, href: n.href }} className={LINK}>{n.label}</TrackedLink>
+              <TrackedLink prefetch={false} href={n.href} event="journey_link_clicked" properties={{ journey: j.slug, href: n.href }} className={LINK}>{n.label}</TrackedLink>
             </li>
           ))}
         </ul>
         <p className="mt-6 text-sm text-muted-foreground">
           Other journeys:{' '}
           {EMPLOYEE_JOURNEYS.filter((o) => o.slug !== j.slug).map((o, i) => (
-            <span key={o.slug}>{i > 0 && ', '}<Link href={`/journeys/${o.slug}`} className={LINK}>{o.label}</Link></span>
+            <span key={o.slug}>{i > 0 && ', '}<Link prefetch={false} href={`/journeys/${o.slug}`} className={LINK}>{o.label}</Link></span>
           ))}
         </p>
       </section>

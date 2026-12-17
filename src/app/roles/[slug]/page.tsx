@@ -202,7 +202,7 @@ export default async function RolePage({ params }: { params: Promise<{ slug: str
             event="topic_link_clicked"
             items={ladder.map(({ r, s }) => ({ href: `/roles/${r.slug}`, label: r.short, detail: `${s.jobs.toLocaleString('en-US')}${s.median != null && s.payCount >= ROLE_MIN_PAY ? ` · ${usd(s.median)}` : ''}` }))}
           />
-          {fnTopic && <p className="mt-3 text-sm"><Link href={functionPath(fnTopic.name)} className={LINK}>All {role.fn} jobs</Link></p>}
+          {fnTopic && <p className="mt-3 text-sm"><Link prefetch={false} href={functionPath(fnTopic.name)} className={LINK}>All {role.fn} jobs</Link></p>}
         </Section>
       )}
 

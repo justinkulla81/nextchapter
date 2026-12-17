@@ -37,7 +37,7 @@ export default function AiJobCheckPage() {
         <ul className="mt-4 flex max-w-3xl flex-wrap gap-2">
           {POPULAR.map((o) => (
             <li key={o.soc}>
-              <Link href={checkPath(o.title, o.soc)} className="inline-block rounded-full border border-border bg-white px-4 py-2 text-sm text-navy hover:border-brand">
+              <Link prefetch={false} href={checkPath(o.title, o.soc)} className="inline-block rounded-full border border-border bg-white px-4 py-2 text-sm text-navy hover:border-brand">
                 {o.title}
               </Link>
             </li>

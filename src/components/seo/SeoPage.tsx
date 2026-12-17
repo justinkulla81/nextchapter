@@ -69,7 +69,7 @@ export function SeoPage({ trail, h1, lede, jsonLd, children, stateSlug, look = '
             {trail.map((t, i) => (
               <span key={t.path}>
                 {i > 0 && <span aria-hidden> › </span>}
-                {i < trail.length - 1 ? <Link href={t.path} className={brand ? 'underline underline-offset-2' : 'hover:text-foreground'}>{t.name}</Link> : <span className={brand ? undefined : 'text-foreground'}>{t.name}</span>}
+                {i < trail.length - 1 ? <Link prefetch={false} href={t.path} className={brand ? 'underline underline-offset-2' : 'hover:text-foreground'}>{t.name}</Link> : <span className={brand ? undefined : 'text-foreground'}>{t.name}</span>}
               </span>
             ))}
           </nav>

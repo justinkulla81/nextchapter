@@ -52,7 +52,7 @@ export default async function SkillPageRoute({ params }: { params: Promise<{ slu
             <div key={k} className="rounded-xl bg-white p-4"><dt className="text-xs text-muted-foreground">{k}</dt><dd className="mt-1 text-xl font-bold tabular-nums text-navy">{v}</dd></div>
           ))}
         </dl>
-        <p className="mt-4 text-sm"><Link href={`/jobs?q=${encodeURIComponent(row.name)}`} className={LINK}>See open jobs that name {row.name}</Link> · <Link href={`/rankings/${list.slug}`} className={LINK}>{list.title}</Link></p>
+        <p className="mt-4 text-sm"><Link prefetch={false} href={`/jobs?q=${encodeURIComponent(row.name)}`} className={LINK}>See open jobs that name {row.name}</Link> · <Link href={`/rankings/${list.slug}`} className={LINK}>{list.title}</Link></p>
       </Section>
       <RankingContext surface="skill" places={[{ name: row.name, keys: [row.key] }]} />
       <Section id="others" title={`Other ${noun(kind)}s employers name`}>

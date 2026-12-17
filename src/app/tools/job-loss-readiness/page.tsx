@@ -46,7 +46,7 @@ export default function Page() {
           ))}
         </dl>
         <p className="mt-6 text-sm text-muted-foreground">
-          More: <Link href="/resources/pre-exit" className={LINK}>how to prepare for a layoff</Link>, <Link href="/tools/layoff-runway" className={LINK}>layoff runway calculator</Link>, <Link href="/resources/cobra-aca" className={LINK}>health coverage after a layoff</Link> and <Link href="/tools/layoff-risk-check" className={LINK}>layoff risk check</Link>.
+          More: <Link prefetch={false} href="/resources/pre-exit" className={LINK}>how to prepare for a layoff</Link>, <Link href="/tools/layoff-runway" className={LINK}>layoff runway calculator</Link>, <Link href="/resources/cobra-aca" className={LINK}>health coverage after a layoff</Link> and <Link href="/tools/layoff-risk-check" className={LINK}>layoff risk check</Link>.
         </p>
       </section>
     </SeoPage>

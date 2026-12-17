@@ -172,8 +172,8 @@ export default async function StateLayoffsPage({ params }: { params: Promise<{ s
               <li><FeedLine feed={`/feeds/layoffs/${state}`} label={`Get new ${d.name} notices by RSS`} /></li>
               <li><Link href="/resources/cobra-aca" className={LINK}>Keeping your health coverage: COBRA and the marketplace</Link></li>
               <li><Link href={`/resources/cobra-aca/${state}`} className={LINK}>COBRA vs ACA in {d.name}: which costs less</Link></li>
-              {helpLinks.map((l) => <li key={l.href}><Link href={l.href} className={LINK}>{l.label}</Link></li>)}
-              {LAYOFF_TOOL_LINKS.map((l) => <li key={l.href}><Link href={l.href} className={LINK}>{l.label}</Link></li>)}
+              {helpLinks.map((l) => <li key={l.href}><Link prefetch={false} href={l.href} className={LINK}>{l.label}</Link></li>)}
+              {LAYOFF_TOOL_LINKS.map((l) => <li key={l.href}><Link prefetch={false} href={l.href} className={LINK}>{l.label}</Link></li>)}
             </ul>
           </section>
 
@@ -183,7 +183,7 @@ export default async function StateLayoffsPage({ params }: { params: Promise<{ s
             {sources.length > 0 && <> ({sources.slice(0, 2).map((u, i) => <span key={u}>{i > 0 && ', '}<a href={u} className="underline underline-offset-2" target="_blank" rel="noopener noreferrer">{new URL(u).hostname}</a></span>)})</>}.
             A state may publish late or leave out worker counts, so this is a floor rather than a count of every layoff. States generally
             require a notice only from employers with 100 or more workers. See the{' '}
-            <Link href="/layoffs" className={LINK}>national tracker</Link> for how we collect notices.
+            <Link prefetch={false} href="/layoffs" className={LINK}>national tracker</Link> for how we collect notices.
           </p>
           <div className="mt-10">
             <LayoffAlertForm state={d.code} stateLabel={d.name} source="layoffs:state" />

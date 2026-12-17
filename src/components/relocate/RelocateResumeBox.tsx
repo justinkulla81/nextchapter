@@ -112,7 +112,7 @@ export function RelocateResumeBox({ slug, place, board }: { slug: string; place:
                 {result.matches.map((m) => (
                   <li key={m.jobId} className="flex items-baseline justify-between gap-3 px-3 py-2 text-sm">
                     <span>
-                      <Link href={`/jobs/${m.jobId}?from=relocate_${slug}`} onClick={() => posthog.capture('relocate_match_job_opened', { ...track, jobId: m.jobId, score: m.score })} className="font-medium text-brand underline underline-offset-4">{m.title}</Link>
+                      <Link prefetch={false} href={`/jobs/${m.jobId}?from=relocate_${slug}`} onClick={() => posthog.capture('relocate_match_job_opened', { ...track, jobId: m.jobId, score: m.score })} className="font-medium text-brand underline underline-offset-4">{m.title}</Link>
                       <span className="text-muted-foreground"> · {m.company}{m.city ? `, ${m.city}` : ''}</span>
                     </span>
                     <span className={cn('shrink-0 font-semibold tabular-nums', BAND_STYLE[m.band])}>{m.score}%</span>

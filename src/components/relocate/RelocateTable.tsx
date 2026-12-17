@@ -109,7 +109,7 @@ export function RelocateTable({ rows }: { rows: RelocateRow[] }) {
             <tr key={r.slug} className="border-t border-border align-top">
               <td className="px-3 py-3 tabular-nums text-muted-foreground">{r.rank}</td>
               <td className="min-w-48 px-3 py-3">
-                <Link href={r.href} onClick={() => posthog.capture('relocate_place_opened', { slug: r.slug, rank: r.rank, from: 'list' })} className="font-semibold text-brand underline underline-offset-4">
+                <Link prefetch={false} href={r.href} onClick={() => posthog.capture('relocate_place_opened', { slug: r.slug, rank: r.rank, from: 'list' })} className="font-semibold text-brand underline underline-offset-4">
                   {r.place}, {r.st}
                 </Link>
                 <span className="mt-0.5 block text-xs text-muted-foreground">{r.program}</span>

@@ -168,7 +168,7 @@ export default async function CobraAcaStatePage({ params }: { params: Params }) 
         <ul className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
           {similar.map((c) => (
             <li key={c}>
-              <Link href={`/resources/cobra-aca/${stateSlug(c)}`} className={LINK}>{stateName(c)}</Link>
+              <Link prefetch={false} href={`/resources/cobra-aca/${stateSlug(c)}`} className={LINK}>{stateName(c)}</Link>
               <span className="text-muted-foreground"> {dollars(STATE_FACTS[c].benchmark[2026])} a month, {STATE_FACTS[c].medicaidExpansion ? 'Medicaid expanded' : 'Medicaid not expanded'}</span>
             </li>
           ))}

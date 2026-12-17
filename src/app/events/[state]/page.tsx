@@ -47,7 +47,7 @@ export default async function StateEventsPage({ params }: { params: Promise<{ st
     <SeoPage
       trail={[{ name: 'Events', path: '/events' }, { name, path: `/events/${state}` }]}
       h1={`${name} job fairs and business events`}
-      lede={<>{rows.length === 0 ? `No upcoming events are listed for ${name} right now.` : `${rows.length} upcoming events in ${name}.`} Taken from the event pages of chambers of commerce, workforce boards, economic-development groups, SBDCs, SCORE chapters, colleges and city governments, and refreshed every week. For the local job market, see <Link href={`/places/${state}`} className="text-brand underline underline-offset-4">{name} jobs, employers and layoffs</Link>.</>}
+      lede={<>{rows.length === 0 ? `No upcoming events are listed for ${name} right now.` : `${rows.length} upcoming events in ${name}.`} Taken from the event pages of chambers of commerce, workforce boards, economic-development groups, SBDCs, SCORE chapters, colleges and city governments, and refreshed every week. For the local job market, see <Link prefetch={false} href={`/places/${state}`} className="text-brand underline underline-offset-4">{name} jobs, employers and layoffs</Link>.</>}
       jsonLd={rows.slice(0, 40).map(eventJsonLd)}
     >
       {byGroup.map((g) => (

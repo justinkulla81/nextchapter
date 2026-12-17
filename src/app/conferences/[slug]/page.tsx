@@ -159,7 +159,7 @@ export default async function ConferencePage({ params }: { params: Promise<{ slu
       </dl>
       {c.url && c.linkStatus !== 'BROKEN' && (
         <p className="mt-5">
-          <TrackedLink href={c.url} event="conference_site_clicked" properties={{ conferenceId: c.id, source: 'conference_page' }} className={SECONDARY_ACTION}>
+          <TrackedLink prefetch={false} href={c.url} event="conference_site_clicked" properties={{ conferenceId: c.id, source: 'conference_page' }} className={SECONDARY_ACTION}>
             Official site and registration
           </TrackedLink>
         </p>
@@ -178,7 +178,7 @@ export default async function ConferencePage({ params }: { params: Promise<{ slu
             {opportunities.map((o) => (
               <li key={o.id} className="px-5 py-3 text-sm">
                 <p className="font-medium text-navy">
-                  {o.url ? <TrackedLink href={o.url} event="conference_opportunity_clicked" properties={{ conferenceId: c.id, opportunityId: o.id, type: o.type }} className="hover:underline">{o.title}</TrackedLink> : o.title}
+                  {o.url ? <TrackedLink prefetch={false} href={o.url} event="conference_opportunity_clicked" properties={{ conferenceId: c.id, opportunityId: o.id, type: o.type }} className="hover:underline">{o.title}</TrackedLink> : o.title}
                 </p>
                 <p className="text-muted-foreground">{(OPPORTUNITY_LABEL as Record<string, string>)[o.type] ?? o.type}{o.deadline ? ` · deadline ${day(o.deadline)}` : ''}{o.eligibility ? ` · ${o.eligibility}` : ''}</p>
                 {o.notes && <p className="mt-1 text-muted-foreground">{o.notes}</p>}
@@ -209,7 +209,7 @@ export default async function ConferencePage({ params }: { params: Promise<{ slu
           <ul className="flex flex-wrap gap-2">
             {employers.map((e) => (
               <li key={`${e.name}:${e.role}`} className="rounded-full border border-border bg-white px-3 py-1.5 text-sm text-navy">
-                {employerSlugs.get(normalizeOrgName(e.name)) ? <Link href={`/employers/${employerSlugs.get(normalizeOrgName(e.name))}`} className="underline underline-offset-2">{e.name}</Link> : e.name}{' '}
+                {employerSlugs.get(normalizeOrgName(e.name)) ? <Link prefetch={false} href={`/employers/${employerSlugs.get(normalizeOrgName(e.name))}`} className="underline underline-offset-2">{e.name}</Link> : e.name}{' '}
                 <span className="text-xs text-muted-foreground">{ROLE_LABEL[e.role] ?? e.role}{e.year ? ` ${e.year}` : ''}</span>
               </li>
             ))}

@@ -97,12 +97,12 @@ export default async function SearchFirmsHub({ searchParams }: { searchParams: P
           <input type="hidden" name="sort" value={sort} />
           <div className="flex items-end gap-3">
             <button type="submit" className="rounded-md border border-navy bg-navy px-4 py-2 text-sm font-semibold text-white">Show firms</button>
-            {(kind || state || industry || fn || level) && <Link href={href({ sort: current.sort })} className={LINK}>Clear filters</Link>}
+            {(kind || state || industry || fn || level) && <Link prefetch={false} href={href({ sort: current.sort })} className={LINK}>Clear filters</Link>}
           </div>
         </form>
         <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Sort firms">
           <span className="text-sm text-muted-foreground">Sort by</span>
-          {SORTS.map((s) => <Link key={s.key} href={href({ ...current, sort: s.key === 'searches' ? undefined : s.key })} aria-current={sort === s.key ? 'true' : undefined} className={chip(sort === s.key)}>{s.label}</Link>)}
+          {SORTS.map((s) => <Link prefetch={false} key={s.key} href={href({ ...current, sort: s.key === 'searches' ? undefined : s.key })} aria-current={sort === s.key ? 'true' : undefined} className={chip(sort === s.key)}>{s.label}</Link>)}
         </div>
       </section>
 
@@ -118,7 +118,7 @@ export default async function SearchFirmsHub({ searchParams }: { searchParams: P
               return (
                 <li key={f.orgId} className="flex flex-wrap items-center justify-between gap-3 p-4">
                   <div className="min-w-0">
-                    <Link href={`/search-firms/${f.slug}`} className={`${LINK} font-medium`}>{f.name}</Link>{' '}
+                    <Link prefetch={false} href={`/search-firms/${f.slug}`} className={`${LINK} font-medium`}>{f.name}</Link>{' '}
                     <span className="text-xs text-muted-foreground">{FIRM_KIND_LABEL[f.kind]} · {n0(f.publicRoles)} live searches</span>
                     <div className="mt-1 flex flex-wrap gap-1">
                       {general ? <span className="rounded border border-border px-2 py-0.5 text-xs italic text-muted-foreground">General</span> : tags.map((t) => <span key={t} className="rounded border border-border bg-muted/40 px-2 py-0.5 text-xs">{stateName(t) ?? t}</span>)}

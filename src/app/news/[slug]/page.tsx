@@ -121,7 +121,7 @@ export default async function NewsItemPage({ params }: { params: Promise<{ slug:
             <ul className="mt-8 flex flex-wrap gap-1.5" aria-label="Topics">
               {item.tags.map((t) => (
                 <li key={t}>
-                  <Link href={`/news?topic=${t}`} className="rounded-full bg-white px-2.5 py-1 text-xs text-muted-foreground ring-1 ring-border hover:text-foreground">
+                  <Link prefetch={false} href={`/news?topic=${t}`} className="rounded-full bg-white px-2.5 py-1 text-xs text-muted-foreground ring-1 ring-border hover:text-foreground">
                     {newsTagLabel(t)}
                   </Link>
                 </li>

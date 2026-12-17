@@ -186,7 +186,7 @@ export default function SeverancePayPage() {
               <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm">
                 {g.states.map((r) => (
                   <li key={r.code}>
-                    <Link href={`/unemployment-benefits/${r.slug}`} className={LINK}>{r.name}</Link>
+                    <Link prefetch={false} href={`/unemployment-benefits/${r.slug}`} className={LINK}>{r.name}</Link>
                   </li>
                 ))}
               </ul>

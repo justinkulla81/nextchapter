@@ -139,7 +139,7 @@ export default async function AiJobCheckResultPage({ params }: { params: Promise
           <ul className="mt-4 space-y-3">
             {check.bets.map((b) => (
               <li key={b.soc6} className="rounded-xl border border-border bg-white p-4">
-                <Link href={checkPath(b.title, b.soc6)} className={`${LINK} font-semibold`}>
+                <Link prefetch={false} href={checkPath(b.title, b.soc6)} className={`${LINK} font-semibold`}>
                   {b.title}
                 </Link>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -170,7 +170,7 @@ export default async function AiJobCheckResultPage({ params }: { params: Promise
           <ul className="mt-3 space-y-2 text-sm">
             {compares.slice(0, 5).map((c) => (
               <li key={c.href}>
-                <Link href={c.href} className={LINK}>{c.label}: AI exposure, pay and openings</Link>
+                <Link prefetch={false} href={c.href} className={LINK}>{c.label}: AI exposure, pay and openings</Link>
               </li>
             ))}
           </ul>

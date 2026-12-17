@@ -34,7 +34,7 @@ export default function ResumeBulletRewriterPage() {
           ))}
         </dl>
         <p className="mt-6 text-sm text-muted-foreground">
-          More: <Link href="/tools/resume-check" className={LINK}>résumé check</Link>, <Link href="/tools/interview-answer-coach" className={LINK}>interview answer coach</Link> and <Link href="/tools" className={LINK}>all tools</Link>.
+          More: <Link prefetch={false} href="/tools/resume-check" className={LINK}>résumé check</Link>, <Link href="/tools/interview-answer-coach" className={LINK}>interview answer coach</Link> and <Link href="/tools" className={LINK}>all tools</Link>.
         </p>
       </section>
     </SeoPage>

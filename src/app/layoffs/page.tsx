@@ -115,7 +115,7 @@ export default async function LayoffsHubPage() {
               <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {byName.map((s) => (
                   <li key={s.state}>
-                    <Link href={`/layoffs/${stateSlug(s.state)}`} className="flex items-baseline justify-between rounded-lg border border-border bg-white px-4 py-3 text-sm hover:border-brand">
+                    <Link prefetch={false} href={`/layoffs/${stateSlug(s.state)}`} className="flex items-baseline justify-between rounded-lg border border-border bg-white px-4 py-3 text-sm hover:border-brand">
                       <span className="font-medium text-navy">{stateName(s.state)} layoffs</span>
                       <span className="tabular-nums text-muted-foreground">{s.recent.toLocaleString()} notices</span>
                     </Link>
@@ -130,7 +130,7 @@ export default async function LayoffsHubPage() {
                 <span className="font-medium text-foreground">Coverage note:</span> we have no layoff notices from the last 12
                 months for {without.map(stateName).join(', ')}. Some of these states publish no notice list online, some
                 publish in a form we cannot yet read, and some had no qualifying layoffs. Their{' '}
-                <Link href="/unemployment-benefits" className={LINK}>unemployment benefits pages</Link> are still available.
+                <Link prefetch={false} href="/unemployment-benefits" className={LINK}>unemployment benefits pages</Link> are still available.
               </p>
             )}
           </section>
@@ -144,7 +144,7 @@ export default async function LayoffsHubPage() {
               <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {employers.map((e) => (
                   <li key={e.slug}>
-                    <Link href={`/layoffs/company/${e.slug}`} className="flex items-baseline justify-between gap-3 rounded-lg border border-border bg-white px-4 py-3 text-sm hover:border-brand">
+                    <Link prefetch={false} href={`/layoffs/company/${e.slug}`} className="flex items-baseline justify-between gap-3 rounded-lg border border-border bg-white px-4 py-3 text-sm hover:border-brand">
                       <span className="font-medium text-navy">{e.name} layoffs</span>
                       <span className="shrink-0 tabular-nums text-muted-foreground">{e.workers > 0 ? `${e.workers.toLocaleString()} workers` : `${e.notices} ${e.notices === 1 ? 'notice' : 'notices'}`}</span>
                     </Link>
@@ -161,7 +161,7 @@ export default async function LayoffsHubPage() {
               hiring most, colleges and the nearest job centers.
             </p>
             <LinkIndex label="States" visible={60} items={ALL_STATE_CODES.map((c) => ({ href: `/places/${stateSlug(c)}`, label: stateName(c) }))} />
-            <p className="mt-4 text-sm"><Link href="/places" className={LINK}>All local job markets</Link></p>
+            <p className="mt-4 text-sm"><Link prefetch={false} href="/places" className={LINK}>All local job markets</Link></p>
           </section>
 
           <section aria-labelledby="next" className="mt-16 rounded-xl border border-border bg-white p-6">

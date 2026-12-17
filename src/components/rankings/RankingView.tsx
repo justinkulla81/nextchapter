@@ -78,7 +78,7 @@ function RowCard({ row, unit, noun, slug, edition, links }: { row: RankRow; unit
                 return (
                   <span key={name}>
                     {i > 0 && ', '}
-                    {to ? <TrackedLink href={to} event="ranking_employer_link_clicked" properties={{ slug, edition, rank: row.rank, employer: name }} className="text-brand underline underline-offset-2">{name}</TrackedLink> : name}
+                    {to ? <TrackedLink prefetch={false} href={to} event="ranking_employer_link_clicked" properties={{ slug, edition, rank: row.rank, employer: name }} className="text-brand underline underline-offset-2">{name}</TrackedLink> : name}
                   </span>
                 )
               })}
@@ -137,7 +137,7 @@ async function FamilyLinks({ fn, slug, edition }: { fn: string; slug: string; ed
         {topic && <li><TrackedLink href={`/top-employers/${topic.slug}`} event="ranking_family_link_clicked" properties={track(`/top-employers/${topic.slug}`)} className="inline-flex rounded-full bg-white px-3 py-1.5 font-medium text-navy hover:underline">Top {topic.name} employers</TrackedLink></li>}
         {titles.map((t) => (
           <li key={t.slug}>
-            <TrackedLink href={hasSalaryPage(t) ? `/salaries/${t.slug}` : `/jobs/title/${t.slug}`} event="ranking_family_link_clicked" properties={track(`/jobs/title/${t.slug}`)} className="inline-flex gap-2 rounded-full bg-white px-3 py-1.5 text-navy hover:underline">
+            <TrackedLink prefetch={false} href={hasSalaryPage(t) ? `/salaries/${t.slug}` : `/jobs/title/${t.slug}`} event="ranking_family_link_clicked" properties={track(`/jobs/title/${t.slug}`)} className="inline-flex gap-2 rounded-full bg-white px-3 py-1.5 text-navy hover:underline">
               {t.name} <span className="tabular-nums text-muted-foreground">{t.jobs.toLocaleString('en-US')}</span>
             </TrackedLink>
           </li>
@@ -162,7 +162,7 @@ function MonthByMonth({ e, entry }: { e: RankingEdition; entry: RankingIndexEntr
             {ed === e.edition ? (
               <span aria-current="page" className="inline-flex rounded-full bg-navy px-3 py-1.5 font-medium text-white">{editionName(ed, isQuarterlyMeasure(e.measure))}</span>
             ) : (
-              <TrackedLink href={editionHref(e.slug, ed, entry?.edition)} event="ranking_edition_link_clicked" properties={{ slug: e.slug, from: e.edition, to: ed }} className={`inline-flex rounded-full px-3 py-1.5 font-medium text-navy hover:underline ${MONTH_TINTS[i % MONTH_TINTS.length]}`}>{editionName(ed, isQuarterlyMeasure(e.measure))}</TrackedLink>
+              <TrackedLink prefetch={false} href={editionHref(e.slug, ed, entry?.edition)} event="ranking_edition_link_clicked" properties={{ slug: e.slug, from: e.edition, to: ed }} className={`inline-flex rounded-full px-3 py-1.5 font-medium text-navy hover:underline ${MONTH_TINTS[i % MONTH_TINTS.length]}`}>{editionName(ed, isQuarterlyMeasure(e.measure))}</TrackedLink>
             )}
           </li>
         ))}
@@ -186,7 +186,7 @@ function Components({ e }: { e: RankingEdition }) {
             <div className="min-w-0">
               <h3 className="text-sm font-semibold text-navy">{c.label}</h3>
               <p className="mt-1 text-sm text-foreground">{c.what}</p>
-              <p className="mt-1 text-sm"><TrackedLink href={`/rankings/${c.slug}`} event="ranking_criterion_link_clicked" properties={{ slug: e.slug, edition: e.edition, to: c.slug, weight: c.weight, direction: 'to_criterion' }} className={LINK}>{c.title}</TrackedLink></p>
+              <p className="mt-1 text-sm"><TrackedLink prefetch={false} href={`/rankings/${c.slug}`} event="ranking_criterion_link_clicked" properties={{ slug: e.slug, edition: e.edition, to: c.slug, weight: c.weight, direction: 'to_criterion' }} className={LINK}>{c.title}</TrackedLink></p>
             </div>
           </li>
         ))}
@@ -299,7 +299,7 @@ export async function RankingView({ e, index, latest }: { e: RankingEdition; ind
           {e.method.map((m) => <p key={m}>{m}</p>)}
           <p><span className="font-medium">Sample bar:</span> {e.placeNoun} with fewer than {e.minN.toLocaleString('en-US')} {unit} are not ranked.</p>
           <p><span className="font-medium">Sources:</span> {e.sources.join('; ')}. Data as of {label}.</p>
-          <p className="text-muted-foreground">Our job data covers professional roles on the career sites of employers we track, so figures describe that market, not every job. Spot an error? <Link href="/contact" className={LINK}>Tell us</Link>.</p>
+          <p className="text-muted-foreground">Our job data covers professional roles on the career sites of employers we track, so figures describe that market, not every job. Spot an error? <Link prefetch={false} href="/contact" className={LINK}>Tell us</Link>.</p>
         </div>
       </section>
 
@@ -312,8 +312,8 @@ export async function RankingView({ e, index, latest }: { e: RankingEdition; ind
         <section aria-labelledby="more">
           <h2 id="more" className={H2}>More rankings</h2>
           <ul className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-            {[...sameScope, ...sameMeasure].map((x) => <li key={x.slug}><Link href={`/rankings/${x.slug}`} className={LINK}>{x.title}</Link></li>)}
-            <li><Link href="/rankings" className={LINK}>All rankings</Link></li>
+            {[...sameScope, ...sameMeasure].map((x) => <li key={x.slug}><Link prefetch={false} href={`/rankings/${x.slug}`} className={LINK}>{x.title}</Link></li>)}
+            <li><Link prefetch={false} href="/rankings" className={LINK}>All rankings</Link></li>
           </ul>
         </section>
       )}

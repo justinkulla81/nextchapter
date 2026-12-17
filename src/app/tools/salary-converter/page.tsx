@@ -35,7 +35,7 @@ export default function Page() {
           ))}
         </dl>
         <p className="mt-6 text-sm text-muted-foreground">
-          More: <Link href="/tools/pay-check" className={LINK}>pay check: is your salary in line</Link>, <Link href="/salaries" className={LINK}>salaries by job title</Link> and <Link href="/tools/severance-calculator" className={LINK}>severance calculator</Link>.
+          More: <Link prefetch={false} href="/tools/pay-check" className={LINK}>pay check: is your salary in line</Link>, <Link href="/salaries" className={LINK}>salaries by job title</Link> and <Link href="/tools/severance-calculator" className={LINK}>severance calculator</Link>.
         </p>
       </section>
     </SeoPage>

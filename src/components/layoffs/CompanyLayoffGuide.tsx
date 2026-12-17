@@ -150,7 +150,7 @@ export function CompanyLayoffGuide({ name, slug, guide, states, filing, programs
               {programs.map((p) => (
                 <li key={p.id} className={CARD}>
                   <p className="text-sm font-semibold text-navy">
-                    <TrackedLink href={p.url} event="layoff_guide_link_clicked" properties={{ ...track('program'), programId: p.id }} className={LINK} rel="nofollow">{p.name}</TrackedLink>
+                    <TrackedLink prefetch={false} href={p.url} event="layoff_guide_link_clicked" properties={{ ...track('program'), programId: p.id }} className={LINK} rel="nofollow">{p.name}</TrackedLink>
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground">{p.where} · {p.help === 'support' ? 'Help while out of work' : 'Retraining'}{p.amount ? ` · ${p.amount}` : ''}</p>
                 </li>
@@ -176,7 +176,7 @@ export function CompanyLayoffGuide({ name, slug, guide, states, filing, programs
             ['/topics/acquisition-layoffs', 'Layoffs after an acquisition: what to expect and ask'],
           ].map(([href, label]) => (
             <li key={href}>
-              <TrackedLink href={href} event="layoff_guide_link_clicked" properties={track('related_guide')} className={LINK}>{label}</TrackedLink>
+              <TrackedLink prefetch={false} href={href} event="layoff_guide_link_clicked" properties={track('related_guide')} className={LINK}>{label}</TrackedLink>
             </li>
           ))}
         </ul>

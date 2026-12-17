@@ -113,7 +113,7 @@ export default async function CountyPlacePage({ params }: { params: Promise<{ st
 
       <PlaceLinks id="neighbors" title={`Other ${name} counties`}
         links={d.neighbors.map((x) => ({ href: placeUrl.county(state, x.slug), label: x.name }))} />
-      <p className="mt-4 text-sm"><Link href={placeUrl.state(state)} className={LINK}>All of {name}</Link></p>
+      <p className="mt-4 text-sm"><Link prefetch={false} href={placeUrl.state(state)} className={LINK}>All of {name}</Link></p>
 
 
       <p className="mt-10 max-w-3xl text-sm text-muted-foreground">

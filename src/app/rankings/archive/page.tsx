@@ -41,7 +41,7 @@ export default async function RankingsArchive() {
           <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {months.map((ed, i) => (
               <li key={ed} className={`rounded-xl p-5 ${MONTH_TINTS[i % MONTH_TINTS.length]}`}>
-                <h3 className="text-lg font-semibold text-navy"><Link href={`/rankings/archive/${ed}`} className="hover:underline">{editionLabel(ed)}</Link></h3>
+                <h3 className="text-lg font-semibold text-navy"><Link prefetch={false} href={`/rankings/archive/${ed}`} className="hover:underline">{editionLabel(ed)}</Link></h3>
                 <p className="mt-1 text-sm text-muted-foreground">{count(ed)} rankings</p>
               </li>
             ))}

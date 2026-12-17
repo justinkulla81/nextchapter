@@ -10,7 +10,7 @@ import { absoluteWebUrl } from '@/lib/http/external-url'
  * open in a new tab.
  */
 export function TrackedLink({
-  href, event, properties, className, children, ariaLabel, rel, gtagEvent, onNavigate,
+  href, event, properties, className, children, ariaLabel, rel, gtagEvent, onNavigate, prefetch,
 }: {
   /** Also send this event to Google Analytics 4, where the ad account imports it as a conversion. */
   gtagEvent?: string
@@ -24,6 +24,8 @@ export function TrackedLink({
   ariaLabel?: string
   /** Extra rel tokens for an external link (e.g. 'nofollow'). */
   rel?: string
+  /** false on links in long lists: each prefetch is a billed request and, for an uncached page, a full render. */
+  prefetch?: boolean
 }) {
   const posthog = usePostHog()
   const onClick = () => {
@@ -45,7 +47,7 @@ export function TrackedLink({
     )
   }
   return (
-    <Link href={href} onClick={onClick} className={className} aria-label={ariaLabel}>
+    <Link href={href} onClick={onClick} className={className} aria-label={ariaLabel} prefetch={prefetch}>
       {children}
     </Link>
   )

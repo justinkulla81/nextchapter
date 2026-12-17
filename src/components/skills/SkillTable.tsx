@@ -31,7 +31,7 @@ export function SkillTable({ caption, valueHeading, extraHeading, rows }: { capt
             <tr key={r.slug}>
               <td className="px-3 py-2 text-muted-foreground">{i + 1}</td>
               <th scope="row" className="px-3 py-2 font-medium">
-                <Link href={`/skills/${r.slug}`} className="text-brand underline underline-offset-4">{r.name}</Link>
+                <Link prefetch={false} href={`/skills/${r.slug}`} className="text-brand underline underline-offset-4">{r.name}</Link>
               </th>
               <td className="px-3 py-2">{r.value}</td>
               {extraHeading && <td className="px-3 py-2">{r.extra ?? '—'}</td>}

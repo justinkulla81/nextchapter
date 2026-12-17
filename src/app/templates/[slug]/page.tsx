@@ -57,7 +57,7 @@ export default async function TemplatePage({ params }: { params: Promise<{ slug:
         <section aria-labelledby="guides" className="mt-12">
           <h2 id="guides" className={H2}>Read the guide</h2>
           <ul className="mt-4 max-w-3xl list-disc space-y-2 pl-5 text-sm">
-            {guides.map((g) => <li key={g.href}><Link href={g.href} className={LINK}>{g.label}</Link></li>)}
+            {guides.map((g) => <li key={g.href}><Link prefetch={false} href={g.href} className={LINK}>{g.label}</Link></li>)}
           </ul>
         </section>
       )}
@@ -66,9 +66,9 @@ export default async function TemplatePage({ params }: { params: Promise<{ slug:
           <h2 id="more" className={H2}>More templates</h2>
           <ul className="mt-4 grid max-w-3xl gap-2 text-sm sm:grid-cols-2">
             {related.map((r) => (
-              <li key={r.slug}><Link href={`/templates/${r.slug}`} className={LINK}>{r.name}</Link></li>
+              <li key={r.slug}><Link prefetch={false} href={`/templates/${r.slug}`} className={LINK}>{r.name}</Link></li>
             ))}
-            <li><Link href="/templates" className={LINK}>All templates</Link></li>
+            <li><Link prefetch={false} href="/templates" className={LINK}>All templates</Link></li>
           </ul>
         </section>
       )}
