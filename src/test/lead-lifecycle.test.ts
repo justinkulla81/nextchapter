@@ -91,6 +91,15 @@ describe('lead email copy', () => {
     expect(leadEmailContent('newsletter', 'welcome', { firstName: null, detail: null }).footerNote).toContain('one short reminder')
   })
 
+  it('tells a recruiter-interest lead that the profile is what recruiters see, in the field they picked', () => {
+    const welcome = leadEmailContent('recruiter_interest', 'welcome', { firstName: null, detail: 'sales' })
+    expect(welcome.subject).toBe('Recruiters in sales: one step left')
+    expect(welcome.paragraphs.join(' ')).toContain('What they see is your NextChapter profile')
+    expect(welcome.ctaLabel).toBe('Open my free account')
+    expect(welcome.footerNote).toContain('two short reminders')
+    expect(leadEmailContent('recruiter_interest', 'nudge1', { firstName: null, detail: 'sales' }).subject).toBe('Recruiters cannot find you yet')
+  })
+
   it('never pitches a profile to a business waitlist signup', () => {
     const c = leadEmailContent('waitlist_b2b', 'welcome', { firstName: null, detail: 'Employer' })
     expect(c.ctaLabel).toBeNull()
