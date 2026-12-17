@@ -18,11 +18,25 @@ async function newest(slug: string): Promise<RankingEdition | null> {
   return x ? readRanking(slug, x.edition).catch(() => null) : null
 }
 
+const pageOf = (kind: SkillPage['kind'], list: RankingEdition | null, slug: string): SkillPage | null => {
+  const row = list?.rows.find((r) => skillSlug(r.name) === slug)
+  return list && row ? { kind, row, list, peers: list.rows.filter((r) => r.key !== row.key).slice(0, 10) } : null
+}
+
 export async function loadSkillPage(slug: string): Promise<SkillPage | null> {
   for (const l of LISTS) {
-    const list = await newest(l.slug)
-    const row = list?.rows.find((r) => skillSlug(r.name) === slug)
-    if (list && row) return { kind: l.kind, row, list, peers: list.rows.filter((r) => r.key !== row.key).slice(0, 10) }
+    const page = pageOf(l.kind, await newest(l.slug), slug)
+    if (page) return page
+  }
+  // A skill or tool that dropped out of the newest list keeps its page (linked from emails, search and older lists): show the
+  // newest month it was ranked in. At most one board-figure read per older edition, only for these slugs, cached with the page.
+  const index = await readRankingIndex().catch(() => [])
+  for (const l of LISTS) {
+    const editions = index.find((e) => e.slug === l.slug)?.editions.slice(1) ?? []
+    for (const edition of editions) {
+      const page = pageOf(l.kind, await readRanking(l.slug, edition).catch(() => null), slug)
+      if (page) return page
+    }
   }
   return null
 }
