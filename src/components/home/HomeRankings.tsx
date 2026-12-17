@@ -18,7 +18,7 @@ export async function HomeRankings() {
           {picks.map((x) => (
             <li key={x.slug} className="rounded-xl border border-border bg-off-white p-5">
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{x.family}</p>
-              <h3 className="mt-1 text-base font-semibold text-navy"><Link href={`/rankings/${x.slug}`} className="hover:underline">{x.title}</Link></h3>
+              <h3 className="mt-1 text-base font-semibold text-navy"><Link prefetch={false} href={`/rankings/${x.slug}`} className="hover:underline">{x.title}</Link></h3>
               <p className="mt-2 text-sm text-foreground">#1 {x.topName}: {x.topValueLabel}</p>
             </li>
           ))}

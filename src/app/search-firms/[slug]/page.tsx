@@ -135,7 +135,7 @@ export default async function SearchFirmPublicPage({ params }: { params: Promise
           <ul className="mt-4 divide-y divide-border rounded-xl border border-border bg-white text-sm">
             {f.roles.map((r) => (
               <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-2 p-4">
-                <Link href={`/jobs/${r.id}`} className={`${LINK} font-medium`}>{r.title}</Link>
+                <Link prefetch={false} href={`/jobs/${r.id}`} className={`${LINK} font-medium`}>{r.title}</Link>
                 <span className="text-xs text-muted-foreground">{[levelLabel(r.level), r.location, r.pay ? `${k(r.pay[0])}–${k(r.pay[1])}` : null].filter(Boolean).join(' · ')}</span>
               </li>
             ))}

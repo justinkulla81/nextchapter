@@ -70,7 +70,7 @@ export function GroupDetail({ d, g, cut }: { d: PayData; g: PayGroup; cut: 'indu
       {near.length > 0 && (
         <Section id="compare" title={`Compare with other ${noun === 'industry' ? 'industries' : 'functions'}`} note="The groups ranked just above and below by median.">
           <Chips kind={`pay_data_${cut}_compare`} event="topic_link_clicked" items={near.map((x) => ({ href: hrefOf(x), label: x.label, detail: usd(x.p50) }))} />
-          <p className="mt-3 text-sm"><Link href={`${PAY_DATA}/${cut}`} className={LINK}>All {groups.length} {noun === 'industry' ? 'industries' : 'functions'}</Link> · {num(g.n)} postings in this one</p>
+          <p className="mt-3 text-sm"><Link prefetch={false} href={`${PAY_DATA}/${cut}`} className={LINK}>All {groups.length} {noun === 'industry' ? 'industries' : 'functions'}</Link> · {num(g.n)} postings in this one</p>
         </Section>
       )}
     </PayDataFrame>

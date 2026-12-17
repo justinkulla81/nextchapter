@@ -87,7 +87,7 @@ export default async function TitlePlaceJobsPage({ params }: { params: Promise<{
         </Section>
       )}
       <p className="mt-8 text-sm text-muted-foreground">
-        <Link href={`/places/${stateSlug(p.state)}`} className={LINK}>Local job market in {p.kind === 'state' ? p.name : p.state}</Link>
+        <Link prefetch={false} href={`/places/${stateSlug(p.state)}`} className={LINK}>Local job market in {p.kind === 'state' ? p.name : p.state}</Link>
       </p>
       <JoinBand source={`title-place:${slug}:${place}`} what={`how the market reads your background for ${lower} roles in ${p.name}`} />
     </TopicShell>

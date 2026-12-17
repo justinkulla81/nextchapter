@@ -15,11 +15,11 @@ export default function TopicsIndexPage() {
     >
       <ul className="mt-10 max-w-3xl list-disc space-y-2 pl-5">
         {TOPICS.map((t) => (
-          <li key={t.slug}><Link href={`/topics/${t.slug}`} className={LINK}>{ANCHORS[`/topics/${t.slug}`] ?? t.h1}</Link></li>
+          <li key={t.slug}><Link prefetch={false} href={`/topics/${t.slug}`} className={LINK}>{ANCHORS[`/topics/${t.slug}`] ?? t.h1}</Link></li>
         ))}
       </ul>
       <p className="mt-8 text-sm text-muted-foreground">
-        More: <Link href="/resources" className={LINK}>job search and layoff guides</Link>, <Link href="/unemployment-benefits" className={LINK}>unemployment benefits by state</Link> and the <Link href="/layoffs" className={LINK}>layoff tracker</Link>.
+        More: <Link prefetch={false} href="/resources" className={LINK}>job search and layoff guides</Link>, <Link href="/unemployment-benefits" className={LINK}>unemployment benefits by state</Link> and the <Link href="/layoffs" className={LINK}>layoff tracker</Link>.
       </p>
     </SeoPage>
   )

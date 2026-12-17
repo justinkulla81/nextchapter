@@ -73,7 +73,7 @@ export function ClaimSkills({ skills, source, layout = 'rows' }: { skills: Claim
         <ul className="divide-y divide-border rounded-xl border border-border bg-white">
           {skills.map((s) => (
             <li key={s.slug} className="flex flex-wrap items-center justify-between gap-3 p-3">
-              <Link href={`/skills/${s.slug}`} className="font-medium text-navy underline-offset-4 hover:underline">{s.name}</Link>
+              <Link prefetch={false} href={`/skills/${s.slug}`} className="font-medium text-navy underline-offset-4 hover:underline">{s.name}</Link>
               <span className="flex flex-wrap gap-2">{button(s, 'have', 'I have this')}{button(s, 'build', 'I want to build this')}</span>
             </li>
           ))}

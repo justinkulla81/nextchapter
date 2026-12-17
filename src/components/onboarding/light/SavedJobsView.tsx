@@ -39,7 +39,7 @@ export function SavedJobsView({ firstName, jobs, startHref, browseHref = '/jobs'
           <ul className="divide-y divide-border rounded-2xl border border-border bg-white">
             {jobs.map((j) => (
               <li key={`${j.href}|${j.title}|${j.company}`} className="px-4 py-3">
-                <Link href={j.href} className="font-medium text-ink underline-offset-4 hover:underline">
+                <Link prefetch={false} href={j.href} className="font-medium text-ink underline-offset-4 hover:underline">
                   {j.title}
                 </Link>
                 <p className="text-sm text-muted-foreground">{[j.company, j.place].filter(Boolean).join(' · ')}</p>

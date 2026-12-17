@@ -39,7 +39,7 @@ function OccupationTable({ caption, rows }: { caption: string; rows: OccupationR
           {rows.map((r) => (
             <tr key={r.soc6}>
               <th scope="row" className="px-3 py-2 font-medium">
-                <TrackedLink href={r.path} event="ai_jobs_index_occupation_clicked" properties={{ soc6: r.soc6 }} className={LINK}>{r.title}</TrackedLink>
+                <TrackedLink prefetch={false} href={r.path} event="ai_jobs_index_occupation_clicked" properties={{ soc6: r.soc6 }} className={LINK}>{r.title}</TrackedLink>
               </th>
               <td className="px-3 py-2">{scorePercent(r.score)} · {BAND_LABEL[r.band]}</td>
               <td className="px-3 py-2">{n(r.openings)}</td>

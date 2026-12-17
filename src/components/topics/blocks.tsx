@@ -72,7 +72,7 @@ export function TopicShell({ trail, title, intro, children, jsonLd, capture, her
                 {trail.map((t, i) => (
                   <span key={t.path}>
                     <span aria-hidden> › </span>
-                    {i === trail.length - 1 ? <span className="text-foreground">{t.name}</span> : <Link href={t.path} className="hover:text-foreground">{t.name}</Link>}
+                    {i === trail.length - 1 ? <span className="text-foreground">{t.name}</span> : <Link prefetch={false} href={t.path} className="hover:text-foreground">{t.name}</Link>}
                   </span>
                 ))}
               </nav>
@@ -116,7 +116,7 @@ export function Chips({ items, event, kind }: { items: { href: string; label: st
     <ul className="flex flex-wrap gap-2">
       {items.map((i) => (
         <li key={i.href}>
-          <TrackedLink href={i.href} event={event} properties={{ kind, to: i.href }} className="inline-flex items-baseline gap-2 rounded-full border border-border bg-white px-3 py-1.5 text-sm text-navy hover:border-brand">
+          <TrackedLink prefetch={false} href={i.href} event={event} properties={{ kind, to: i.href }} className="inline-flex items-baseline gap-2 rounded-full border border-border bg-white px-3 py-1.5 text-sm text-navy hover:border-brand">
             {i.label}
             {i.detail && <span className="text-xs tabular-nums text-muted-foreground">{i.detail}</span>}
           </TrackedLink>
@@ -134,7 +134,7 @@ export function JobList({ jobs, total, source, allHref }: { jobs: TopicJob[]; to
         {jobs.map((j) => (
           <li key={j.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-3">
             <div className="min-w-0">
-              <TrackedLink href={`/jobs/${j.id}`} event="topic_job_clicked" properties={{ source, jobId: j.id }} className="font-medium text-navy hover:underline">{j.title}</TrackedLink>
+              <TrackedLink prefetch={false} href={`/jobs/${j.id}`} event="topic_job_clicked" properties={{ source, jobId: j.id }} className="font-medium text-navy hover:underline">{j.title}</TrackedLink>
               <p className="text-sm text-muted-foreground">{j.company}{j.location ? ` · ${j.location}` : ''}</p>
             </div>
             <p className="text-sm tabular-nums text-muted-foreground">{j.pay ? `${j.pay} · ` : ''}{day(j.postedAt)}</p>
@@ -156,7 +156,7 @@ export function ConferenceList({ rows, total, upcoming, source }: { rows: Conf[]
       <ul className="grid gap-3 md:grid-cols-2">
         {rows.map((c) => (
           <li key={c.id} className={CARD}>
-            <TrackedLink href={conferencePath(c.id)} event="topic_conference_clicked" properties={{ source, conferenceId: c.id }} className="font-semibold text-navy hover:underline">{c.name}</TrackedLink>
+            <TrackedLink prefetch={false} href={conferencePath(c.id)} event="topic_conference_clicked" properties={{ source, conferenceId: c.id }} className="font-semibold text-navy hover:underline">{c.name}</TrackedLink>
             <p className="mt-1 text-sm text-muted-foreground">{whenLabel(c)}{whereLabel(c) ? ` · ${whereLabel(c)}` : ''}</p>
             <p className="mt-1 text-sm text-muted-foreground">{clip(costLabel(c), 130)}</p>
             {c.speaking === 'OPEN_CFP' && <p className="mt-1 text-sm font-medium text-navy">{SPEAKING_LABEL[c.speaking as Speaking]}{c.speakingDeadline ? ` · deadline ${day(c.speakingDeadline.toISOString())}` : ''}</p>}
@@ -200,7 +200,7 @@ export function FactGrid({ facts }: { facts: Fact[] }) {
           <dd className="mt-1 text-base font-semibold text-navy">{f.value}</dd>
           <p className="mt-1 text-xs text-muted-foreground">Source: {f.source}{f.period ? `, ${f.period}` : ''}.</p>
           {(f.href ?? FACT_LINKS[f.key]) && (
-            <TrackedLink href={(f.href ?? FACT_LINKS[f.key])!} event="stat_link_clicked" properties={{ fact: f.key }} className="mt-2 inline-block text-xs font-medium text-brand underline underline-offset-4">See the detail →</TrackedLink>
+            <TrackedLink prefetch={false} href={(f.href ?? FACT_LINKS[f.key])!} event="stat_link_clicked" properties={{ fact: f.key }} className="mt-2 inline-block text-xs font-medium text-brand underline underline-offset-4">See the detail →</TrackedLink>
           )}
         </div>
       ))}

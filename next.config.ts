@@ -459,6 +459,9 @@ const nextConfig: NextConfig = {
         missing: [{ type: "query", key: "q" }, { type: "query", key: "loc" }, { type: "query", key: "remote" }],
         headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=600, stale-while-revalidate=3600" }],
       },
+      // One job's page (/jobs/<cuid>) is rendered per request and kept by the CDN for 3 days, in place of ISR (src/app/jobs/[id]/page.tsx).
+      // Matched on the id's shape so the other /jobs/<segment> pages (title, industry, type, alerts), which are ISR, are untouched.
+      { source: "/jobs/:id(c[a-z0-9]{20,30})", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=259200" }] },
       // Rendered per request, not at build; the CDN keeps each page for an hour.
       { source: "/sitemap.xml", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=3600, stale-while-revalidate=86400" }] },
       // The job sitemap shards (/jobs/sitemap/N.xml, ~11k URLs each) are rendered per request from the database. Without this the CDN

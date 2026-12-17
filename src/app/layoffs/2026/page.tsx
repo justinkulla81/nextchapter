@@ -56,7 +56,7 @@ export default async function Layoffs2026Page() {
       <main className="flex-1 bg-off-white py-8">
         <div className="mx-auto max-w-5xl px-6">
           <nav aria-label="Breadcrumb" className="text-xs text-muted-foreground">
-            <Link href="/layoffs" className="hover:text-foreground">Layoff tracker</Link><span aria-hidden> › </span><span className="text-foreground">Layoffs {LAYOFF_YEAR}</span>
+            <Link prefetch={false} href="/layoffs" className="hover:text-foreground">Layoff tracker</Link><span aria-hidden> › </span><span className="text-foreground">Layoffs {LAYOFF_YEAR}</span>
             {asOf && <span className="ml-3">Updated {asOf}</span>}
           </nav>
           <h1 className="mt-3 text-3xl font-bold tracking-tight text-navy sm:text-4xl">{pageH1('/layoffs/2026', `Layoffs ${LAYOFF_YEAR}: every layoff notice, month by month`)}</h1>
@@ -97,7 +97,7 @@ export default async function Layoffs2026Page() {
                   {[...months].reverse().map((m) => (
                     <tr key={m.slug} className="border-t">
                       <th scope="row" className="px-4 py-2 text-left font-medium">
-                        {m.count >= MONTH_MIN_NOTICES ? <Link href={`/layoffs/2026/${m.slug}`} className={LINK}>{m.name} {LAYOFF_YEAR} layoffs</Link> : `${m.name} ${LAYOFF_YEAR}`}
+                        {m.count >= MONTH_MIN_NOTICES ? <Link prefetch={false} href={`/layoffs/2026/${m.slug}`} className={LINK}>{m.name} {LAYOFF_YEAR} layoffs</Link> : `${m.name} ${LAYOFF_YEAR}`}
                       </th>
                       <td className="px-4 py-2 text-right tabular-nums">{n(m.count)}</td>
                       <td className="px-4 py-2 text-right tabular-nums">{m.workers ? n(m.workers) : '—'}</td>
@@ -116,7 +116,7 @@ export default async function Layoffs2026Page() {
               <ul className="mt-4 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
                 {states.slice(0, 18).map((s) => (
                   <li key={s.state}>
-                    <Link href={`/layoffs/${stateSlug(s.state)}`} className="flex justify-between gap-2 rounded-lg border border-border bg-white px-3 py-2 hover:border-brand">
+                    <Link prefetch={false} href={`/layoffs/${stateSlug(s.state)}`} className="flex justify-between gap-2 rounded-lg border border-border bg-white px-3 py-2 hover:border-brand">
                       <span className="font-medium text-navy">{stateName(s.state)} layoffs</span>
                       <span className="tabular-nums text-muted-foreground">{n(s.notices)} {s.notices === 1 ? 'notice' : 'notices'}{s.workers ? ` · ${n(s.workers)} workers` : ''}</span>
                     </Link>
@@ -133,7 +133,7 @@ export default async function Layoffs2026Page() {
               <ol className="mt-4 divide-y divide-border rounded-xl border border-border bg-white">
                 {employers.map((e) => (
                   <li key={e.slug} className="flex flex-wrap items-baseline justify-between gap-2 px-5 py-2.5 text-sm">
-                    <Link href={`/layoffs/company/${e.slug}`} className="font-medium text-navy hover:underline">{e.name} layoffs</Link>
+                    <Link prefetch={false} href={`/layoffs/company/${e.slug}`} className="font-medium text-navy hover:underline">{e.name} layoffs</Link>
                     <span className="tabular-nums text-muted-foreground">{e.workers > 0 ? `${n(e.workers)} workers · ` : ''}{n(e.notices)} {e.notices === 1 ? 'notice' : 'notices'}</span>
                   </li>
                 ))}
@@ -148,7 +148,7 @@ export default async function Layoffs2026Page() {
               <ul className="mt-4 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
                 {industries.map(([name, count]) => (
                   <li key={name}>
-                    <Link href={industryPath(name)} className="flex justify-between gap-2 rounded-lg border border-border bg-white px-3 py-2 hover:border-brand">
+                    <Link prefetch={false} href={industryPath(name)} className="flex justify-between gap-2 rounded-lg border border-border bg-white px-3 py-2 hover:border-brand">
                       <span className="font-medium text-navy">{name} layoffs</span>
                       <span className="tabular-nums text-muted-foreground">{n(count)} notices</span>
                     </Link>

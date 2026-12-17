@@ -161,7 +161,7 @@ export function LayoffTable({ rows }: { rows: TrackerRow[] }) {
                 <td className="px-3 py-3 whitespace-nowrap tabular-nums text-muted-foreground">{r.noticeDate}</td>
                 <th scope="row" className="px-3 py-3 font-medium text-navy">
                   {r.href
-                    ? <Link href={r.href} className="text-brand underline-offset-4 hover:underline" title={`Were you affected? ${r.employer} layoff help and details`}>{r.employer}</Link>
+                    ? <Link prefetch={false} href={r.href} className="text-brand underline-offset-4 hover:underline" title={`Were you affected? ${r.employer} layoff help and details`}>{r.employer}</Link>
                     : r.employer}
                   {r.unconfirmed && (
                     <span className="ml-2 rounded-full bg-off-white px-2 py-0.5 align-middle text-xs font-normal text-muted-foreground">1 source</span>

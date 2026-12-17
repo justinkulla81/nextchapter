@@ -29,7 +29,7 @@ function Panel({ menu, onPick }: { menu: PublicNavMenu; onPick: (href: string) =
           <ul className="mt-2 space-y-0.5">
             {g.links.map((l) => (
               <li key={l.href}>
-                <Link href={l.href} onClick={() => onPick(l.href)} className="block rounded-md px-2 py-1.5 hover:bg-muted">
+                <Link prefetch={false} href={l.href} onClick={() => onPick(l.href)} className="block rounded-md px-2 py-1.5 hover:bg-muted">
                   <span className="text-sm font-medium text-foreground">{l.label}</span>
                   {l.hint && <span className="block text-xs text-muted-foreground">{l.hint}</span>}
                 </Link>

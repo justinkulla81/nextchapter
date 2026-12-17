@@ -125,13 +125,13 @@ export function RelocateOpenBox({ places }: { /** Each place's slug, name and pa
                 {fits.map((p) => (
                   <li key={p.slug} className="px-3 py-2 text-sm">
                     <div className="flex items-baseline justify-between gap-3">
-                      <Link href={places[p.slug].href} onClick={() => posthog.capture('relocate_place_opened', { slug: p.slug, from: 'open_box', score: p.best })} className="font-semibold text-brand underline underline-offset-4">{places[p.slug].name}</Link>
+                      <Link prefetch={false} href={places[p.slug].href} onClick={() => posthog.capture('relocate_place_opened', { slug: p.slug, from: 'open_box', score: p.best })} className="font-semibold text-brand underline underline-offset-4">{places[p.slug].name}</Link>
                       <span className={cn('shrink-0 font-semibold tabular-nums', BAND_STYLE[p.band])}>{p.best}%</span>
                     </div>
                     <ul className="mt-0.5 text-muted-foreground">
                       {p.matches.map((m) => (
                         <li key={m.jobId}>
-                          <Link href={`/jobs/${m.jobId}?from=relocate_open`} onClick={() => posthog.capture('relocate_match_job_opened', { slug: p.slug, jobId: m.jobId, score: m.score, from: 'open_box' })} className="underline underline-offset-2 hover:text-foreground">{m.title}</Link>
+                          <Link prefetch={false} href={`/jobs/${m.jobId}?from=relocate_open`} onClick={() => posthog.capture('relocate_match_job_opened', { slug: p.slug, jobId: m.jobId, score: m.score, from: 'open_box' })} className="underline underline-offset-2 hover:text-foreground">{m.title}</Link>
                           {' · '}{m.company}{m.city ? `, ${m.city}` : ''} ({m.score}%)
                         </li>
                       ))}

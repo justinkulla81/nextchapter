@@ -90,8 +90,8 @@ export default async function DataPage() {
                 <li key={s} className="flex justify-between gap-2 rounded-lg border border-border bg-white px-3 py-2">
                   <span>{stateName(s)}</span>
                   <span className="flex gap-3">
-                    {chartStates.has(s) && <Link href={`/data/layoffs/${stateSlug(s)}`} className={LINK}>Chart</Link>}
-                    <TrackedLink href={`/data/layoffs.csv?state=${s}`} event="data_download_clicked" properties={{ format: 'csv', scope: s }} className={LINK}>CSV</TrackedLink>
+                    {chartStates.has(s) && <Link prefetch={false} href={`/data/layoffs/${stateSlug(s)}`} className={LINK}>Chart</Link>}
+                    <TrackedLink prefetch={false} href={`/data/layoffs.csv?state=${s}`} event="data_download_clicked" properties={{ format: 'csv', scope: s }} className={LINK}>CSV</TrackedLink>
                   </span>
                 </li>
               ))}

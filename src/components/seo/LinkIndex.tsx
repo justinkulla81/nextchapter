@@ -48,7 +48,7 @@ function Rows({ items, label }: { items: LinkIndexItem[]; label: string }) {
             <span className="font-medium">{l.label}</span>
             {l.note ? <span className="shrink-0 text-xs text-muted-foreground">{l.note}</span> : !l.extra && <span aria-hidden className="text-muted-foreground">›</span>}
           </Anchor>
-          {l.extra && <Link href={l.extra.href} className="shrink-0 px-3 py-2 text-xs text-muted-foreground underline underline-offset-2 hover:text-brand sm:pr-0">{l.extra.label}</Link>}
+          {l.extra && <Link prefetch={false} href={l.extra.href} className="shrink-0 px-3 py-2 text-xs text-muted-foreground underline underline-offset-2 hover:text-brand sm:pr-0">{l.extra.label}</Link>}
         </li>
       ))}
     </ul>
@@ -88,7 +88,7 @@ function Groups({ groups, label }: { groups: { heading: string; items: LinkIndex
           <ul className="px-4 pb-1">
             {g.items.map((l) => (
               <li key={l.href} className="border-b border-border/60 last:border-b-0">
-                <Link href={l.href} className="flex min-h-11 items-center py-2 text-sm font-medium text-navy hover:text-brand">{l.label}</Link>
+                <Link prefetch={false} href={l.href} className="flex min-h-11 items-center py-2 text-sm font-medium text-navy hover:text-brand">{l.label}</Link>
               </li>
             ))}
           </ul>

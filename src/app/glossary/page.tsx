@@ -30,7 +30,7 @@ export default function GlossaryPage() {
           <section key={t.slug} id={t.slug} aria-labelledby={`${t.slug}-h`}>
             <h2 id={`${t.slug}-h`} className={H2}>{t.term}</h2>
             <p className="mt-2 text-base leading-relaxed text-foreground">{t.definition}</p>
-            {t.more && <p className="mt-2 text-sm"><Link href={t.more.href} className={LINK}>{t.more.label}</Link></p>}
+            {t.more && <p className="mt-2 text-sm"><Link prefetch={false} href={t.more.href} className={LINK}>{t.more.label}</Link></p>}
           </section>
         ))}
       </div>

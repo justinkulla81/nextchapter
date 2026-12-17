@@ -28,7 +28,7 @@ export function GroupTable({ caption, rows, href, gapHeading = 'Gap, job mix mat
             const to = href?.(g)
             return (
               <tr key={g.key}>
-                <th scope="row" className="px-3 py-2 text-left text-sm font-medium text-navy">{to ? <Link href={to} className="text-brand underline underline-offset-4">{g.label}</Link> : g.label}</th>
+                <th scope="row" className="px-3 py-2 text-left text-sm font-medium text-navy">{to ? <Link prefetch={false} href={to} className="text-brand underline underline-offset-4">{g.label}</Link> : g.label}</th>
                 <td className={TD}>{usd(g.p50)}</td>
                 <td className={TD}>{usd(g.p25)} to {usd(g.p75)}</td>
                 <td className={TD}>{gap(g.likePct)}</td>
@@ -61,7 +61,7 @@ export function SkillTable({ caption, rows, href, sortNote }: { caption: string;
         <tbody className="divide-y divide-border">
           {rows.map((s) => (
             <tr key={s.skill}>
-              <th scope="row" className="px-3 py-2 text-left text-sm font-medium text-navy"><Link href={href(s)} className="text-brand underline underline-offset-4">{skillName(s.skill)}</Link></th>
+              <th scope="row" className="px-3 py-2 text-left text-sm font-medium text-navy"><Link prefetch={false} href={href(s)} className="text-brand underline underline-offset-4">{skillName(s.skill)}</Link></th>
               <td className={TD}>{usd(s.p50)}</td>
               <td className={TD}>{signedPct(s.rawPct)}</td>
               <td className={TD}>{gap(s.likePct)}</td>

@@ -24,7 +24,7 @@ export default async function SystemsIndex() {
         <ul className="divide-y divide-border rounded-lg border border-border bg-card">
           {systems.map((s) => (
             <li key={s.slug}>
-              <Link className="block p-4 font-medium hover:bg-muted" href={`/systems/${s.slug}`}>
+              <Link prefetch={false} className="block p-4 font-medium hover:bg-muted" href={`/systems/${s.slug}`}>
                 {s.name}
               </Link>
             </li>

@@ -75,7 +75,7 @@ export default async function FunctionPage({ params }: { params: Promise<{ slug:
         </Section>
       )}
       <RankingContext surface="function" fn={fn.name} />
-      <p className="mt-4 text-sm"><Link href={`/top-employers/${slug}`} className={LINK}>Ranked: the employers hiring the most {fn.name.toLowerCase()} jobs</Link></p>
+      <p className="mt-4 text-sm"><Link prefetch={false} href={`/top-employers/${slug}`} className={LINK}>Ranked: the employers hiring the most {fn.name.toLowerCase()} jobs</Link></p>
       <Section id="conferences" title={`${fn.name} conferences`} note="Conferences tagged for this function, plus events with no function tag whose attendee roles point here.">
         <ConferenceList rows={confs.rows} total={confs.total} upcoming={confs.upcoming} source={`function:${slug}`} />
       </Section>

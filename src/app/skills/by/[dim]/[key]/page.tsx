@@ -63,7 +63,7 @@ export default async function SkillsByPage({ params }: { params: Promise<{ dim: 
       <Section id="others" title={`Same list for other ${meta.plural}`}>
         <Chips kind={`skills_by_${dim}`} event="skills_browse_clicked" items={others.map((v) => ({ href: `/skills/by/${dim}/${v.key}`, label: v.label, detail: v.total.toLocaleString('en-US') }))} />
         <p className="mt-4 text-sm">
-          <Link href="/skills" className={LINK}>All skills, and the lists by industry, function, state and seniority</Link>
+          <Link prefetch={false} href="/skills" className={LINK}>All skills, and the lists by industry, function, state and seniority</Link>
         </p>
       </Section>
 

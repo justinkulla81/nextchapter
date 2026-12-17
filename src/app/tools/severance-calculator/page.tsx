@@ -50,8 +50,8 @@ export default function SeveranceCalculatorPage() {
           ))}
         </dl>
         <p className="mt-6 text-sm text-muted-foreground">
-          More: <Link href="/resources/severance-pay" className={LINK}>severance pay: taxes, your agreement and what is typical</Link>, <Link href="/topics/severance" className={LINK}>severance package: what it is and how to negotiate</Link>,{' '}
-          <Link href="/unemployment-benefits" className={LINK}>unemployment benefits by state</Link>, <Link href="/resources/cobra-aca" className={LINK}>health insurance after a layoff</Link> and{' '}
+          More: <Link prefetch={false} href="/resources/severance-pay" className={LINK}>severance pay: taxes, your agreement and what is typical</Link>, <Link href="/topics/severance" className={LINK}>severance package: what it is and how to negotiate</Link>,{' '}
+          <Link prefetch={false} href="/unemployment-benefits" className={LINK}>unemployment benefits by state</Link>, <Link href="/resources/cobra-aca" className={LINK}>health insurance after a layoff</Link> and{' '}
           <Link href="/tools/cobra-vs-aca-calculator" className={LINK}>the COBRA vs ACA calculator</Link>.
         </p>
       </section>

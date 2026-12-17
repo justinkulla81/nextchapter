@@ -57,7 +57,7 @@ export default async function TopicPage({ params }: { params: Promise<{ slug: st
                   l.href.startsWith('http') ? (
                     <li key={l.href}><a href={l.href} target="_blank" rel="noopener noreferrer" className="text-brand underline underline-offset-4">{l.label}</a></li>
                   ) : (
-                    <li key={l.href}><Link href={l.href} className="text-brand underline underline-offset-4">{l.label}</Link></li>
+                    <li key={l.href}><Link prefetch={false} href={l.href} className="text-brand underline underline-offset-4">{l.label}</Link></li>
                   ),
                 )}
               </ul>
@@ -81,7 +81,7 @@ export default async function TopicPage({ params }: { params: Promise<{ slug: st
             <ul className="mt-4 list-disc space-y-1.5 pl-5 text-base">
               {TOPIC_TOOLS[t.slug].map((tool) => (
                 <li key={tool.href}>
-                  <TrackedLink href={tool.href} event="topic_tool_clicked" properties={{ topic: t.slug, tool: tool.href }} className="text-brand underline underline-offset-4">{tool.label}</TrackedLink>
+                  <TrackedLink prefetch={false} href={tool.href} event="topic_tool_clicked" properties={{ topic: t.slug, tool: tool.href }} className="text-brand underline underline-offset-4">{tool.label}</TrackedLink>
                 </li>
               ))}
             </ul>

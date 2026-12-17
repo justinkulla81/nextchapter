@@ -91,11 +91,11 @@ export default async function NonprofitPage({ params }: { params: Promise<{ stat
           <ul className="mt-4 grid gap-3 sm:grid-cols-2">
             {boards.slice(0, 6).map((b) => (
               <li key={b.id} className="rounded-xl border border-border bg-white p-4 text-sm">
-                <Link href={`/workforce-boards/${state}/${b.slug}`} className={`${LINK} font-medium`}>{b.name}</Link>
+                <Link prefetch={false} href={`/workforce-boards/${state}/${b.slug}`} className={`${LINK} font-medium`}>{b.name}</Link>
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-sm"><Link href={`/workforce-boards/${state}`} className={LINK}>All {name} boards</Link> · <Link href={`/economic-development/${state}`} className={LINK}>{name} economic development organizations</Link></p>
+          <p className="mt-3 text-sm"><Link prefetch={false} href={`/workforce-boards/${state}`} className={LINK}>All {name} boards</Link> · <Link href={`/economic-development/${state}`} className={LINK}>{name} economic development organizations</Link></p>
         </section>
       )}
 

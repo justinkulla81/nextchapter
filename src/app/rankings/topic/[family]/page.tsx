@@ -64,7 +64,7 @@ export default async function RankingTopic({ params }: { params: Promise<{ famil
               <tbody>
                 {g.rows.map((x) => (
                   <tr key={x.slug} className="border-t border-border/60 align-top">
-                    <th scope="row" className="px-4 py-3 font-medium text-navy"><Link href={`/rankings/${x.slug}`} className="hover:text-brand hover:underline">{x.title}</Link></th>
+                    <th scope="row" className="px-4 py-3 font-medium text-navy"><Link prefetch={false} href={`/rankings/${x.slug}`} className="hover:text-brand hover:underline">{x.title}</Link></th>
                     <td className="px-4 py-3 text-foreground">{x.topName}<span className="block text-xs text-muted-foreground">{x.topValueLabel}</span></td>
                     <td className="hidden px-4 py-3 text-right text-muted-foreground sm:table-cell">{x.places}</td>
                   </tr>

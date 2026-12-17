@@ -12,7 +12,7 @@ export default async function WeeklyCheckInPage({ searchParams }: { searchParams
   const params = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]))
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-6 text-center">
-      <Link href="/" className="mb-8">
+      <Link prefetch={false} href="/" className="mb-8">
         <Logo className="text-2xl" />
       </Link>
       <WeeklyCheckInConfirm params={params} />

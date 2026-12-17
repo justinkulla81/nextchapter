@@ -21,7 +21,7 @@ export default async function AssociationsHub() {
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((a) => (
             <li key={a.slug}>
-              <Link href={`/associations/${a.slug}`} className="block rounded-xl border border-border bg-white p-4 hover:border-brand">
+              <Link prefetch={false} href={`/associations/${a.slug}`} className="block rounded-xl border border-border bg-white p-4 hover:border-brand">
                 <span className="font-semibold text-navy">{a.name}</span>
                 <span className="mt-1 block text-sm text-muted-foreground">{a.count} conferences</span>
               </Link>

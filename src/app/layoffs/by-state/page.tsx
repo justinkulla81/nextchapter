@@ -66,7 +66,7 @@ export default async function WarnNoticesByStatePage() {
                 return (
                   <tr key={s.state} className="align-top">
                     <th scope="row" className="border-b border-border py-2.5 pr-3 text-left font-medium text-navy">
-                      <Link href={`/layoffs/${stateSlug(s.state)}`} className={LINK}>{stateName(s.state)}</Link>
+                      <Link prefetch={false} href={`/layoffs/${stateSlug(s.state)}`} className={LINK}>{stateName(s.state)}</Link>
                       {law && <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">own notice law</span>}
                     </th>
                     <td className="border-b border-border py-2.5 pr-3 text-right tabular-nums">{s.recent.toLocaleString('en-US')}</td>

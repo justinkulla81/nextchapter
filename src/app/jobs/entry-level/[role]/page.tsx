@@ -162,9 +162,9 @@ export default async function EntryRolePage({ params }: { params: Promise<{ role
         <h3 className="mt-5 text-sm font-semibold text-navy">Similar entry-level jobs</h3>
         <div className="mt-2"><Chips kind="entry_role_similar" event="topic_link_clicked" items={similar.map((m) => ({ href: `/jobs/entry-level/${m.slug}`, label: roleLabel(m) }))} /></div>
         <p className="mt-4 text-sm">
-          <Link href={`/jobs/entry-level/category/${cat.slug}`} className={LINK}>All entry-level {cat.name.toLowerCase()} jobs</Link>
+          <Link prefetch={false} href={`/jobs/entry-level/category/${cat.slug}`} className={LINK}>All entry-level {cat.name.toLowerCase()} jobs</Link>
           {' · '}
-          <Link href={`/jobs/title/${slugForTitle(label)}`} className={LINK}>{label} jobs at every level</Link>
+          <Link prefetch={false} href={`/jobs/title/${slugForTitle(label)}`} className={LINK}>{label} jobs at every level</Link>
         </p>
       </Section>
 

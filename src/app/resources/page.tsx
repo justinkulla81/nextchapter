@@ -28,7 +28,7 @@ export default function ResourcesIndexPage() {
 
         <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {GUIDE_LANDING_CONTENT.map((content) => (
-            <Link key={content.slug} href={`/resources/${content.slug}`} className="block">
+            <Link prefetch={false} key={content.slug} href={`/resources/${content.slug}`} className="block">
               <Card className="h-full transition-colors hover:border-brand">
                 <CardContent className="pt-6">
                   <h2 className="font-semibold">{content.title}</h2>

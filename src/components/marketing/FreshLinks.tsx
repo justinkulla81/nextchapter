@@ -15,7 +15,7 @@ function LinkList({ title, links, placement, tone }: { title: string; links: Fre
       <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
         {links.map((l) => (
           <li key={l.href}>
-            <TrackedLink href={l.href} event="fresh_link_clicked" properties={{ kind: l.kind, key: l.key, placement }} className={link}>
+            <TrackedLink prefetch={false} href={l.href} event="fresh_link_clicked" properties={{ kind: l.kind, key: l.key, placement }} className={link}>
               {l.label}
             </TrackedLink>
           </li>

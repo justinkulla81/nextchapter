@@ -78,7 +78,7 @@ export function StateBenefitsTable({ rows }: { rows: BenefitsRow[] }) {
           {sorted.map((r) => (
             <tr key={r.code}>
               <th scope="row" className="px-4 py-3 font-medium">
-                <Link href={`/unemployment-benefits/${r.slug}`} className="text-navy hover:text-brand hover:underline">{r.name}</Link>
+                <Link prefetch={false} href={`/unemployment-benefits/${r.slug}`} className="text-navy hover:text-brand hover:underline">{r.name}</Link>
               </th>
               <td className="px-4 py-3 text-right tabular-nums">{usd(r.maxWeekly)}</td>
               <td className="px-4 py-3 text-right tabular-nums">{usd(r.minWeekly)}</td>

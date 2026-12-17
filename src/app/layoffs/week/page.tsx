@@ -31,7 +31,7 @@ export default async function WeeklyLayoffsIndex() {
           <ul className="mt-8 divide-y divide-border rounded-xl border border-border bg-white">
             {weeks.map((w) => (
               <li key={w.id}>
-                <Link href={`/layoffs/week/${w.id}`} className="flex flex-wrap items-baseline justify-between gap-2 px-5 py-3 text-sm hover:bg-off-white">
+                <Link prefetch={false} href={`/layoffs/week/${w.id}`} className="flex flex-wrap items-baseline justify-between gap-2 px-5 py-3 text-sm hover:bg-off-white">
                   <span className="font-medium text-navy">Week of {weekLabel(w.monday)}</span>
                   <span className="tabular-nums text-muted-foreground">{w.count} {w.count === 1 ? 'notice' : 'notices'}{w.workers ? ` · ${w.workers.toLocaleString('en-US')} workers` : ''}</span>
                 </Link>

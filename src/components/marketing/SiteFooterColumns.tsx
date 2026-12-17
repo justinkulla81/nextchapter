@@ -18,7 +18,7 @@ export function SiteFooterColumns({ tone = 'dark' }: { tone?: 'light' | 'dark' }
           <ul className="mt-3 space-y-2">
             {c.links.map((l) => (
               <li key={l.href}>
-                <Link href={l.href} className={link}>
+                <Link prefetch={false} href={l.href} className={link}>
                   {l.label}
                 </Link>
               </li>

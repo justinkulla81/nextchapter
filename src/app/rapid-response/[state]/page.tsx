@@ -64,7 +64,7 @@ export default async function RapidResponseStatePage({ params }: { params: Promi
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
           {d.boards.map((b) => (
             <li key={b.id} className="rounded-xl border border-border bg-white p-4 text-sm">
-              <Link href={`/workforce-boards/${state}/${b.slug}`} className={`${LINK} font-medium`}>{b.name}</Link>
+              <Link prefetch={false} href={`/workforce-boards/${state}/${b.slug}`} className={`${LINK} font-medium`}>{b.name}</Link>
               <p className="mt-1 text-xs text-muted-foreground">{b.statewide ? 'Statewide' : b.serviceArea ?? ''}</p>
             </li>
           ))}

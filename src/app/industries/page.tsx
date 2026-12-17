@@ -21,7 +21,7 @@ export default async function IndustriesHub() {
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {INDUSTRIES.map((i) => (
             <li key={i.slug}>
-              <Link href={`/industries/${i.slug}`} className="block rounded-xl border border-border bg-white p-4 hover:border-brand">
+              <Link prefetch={false} href={`/industries/${i.slug}`} className="block rounded-xl border border-border bg-white p-4 hover:border-brand">
                 <span className="font-semibold text-navy">{i.name}</span>
                 <span className="mt-1 block text-sm text-muted-foreground">{confs.get(i.name) ?? 0} conferences · {notices.get(i.name) ?? 0} layoff notices</span>
               </Link>
