@@ -1,8 +1,7 @@
 import 'server-only'
 import { prisma } from '@/lib/prisma'
 import { captureServerEvent } from '@/lib/posthog/server'
-import { USER_AGENT } from '@/lib/jobs/gov-feed-core'
-import { parseRobots, robotsAllows } from '@/lib/jobs/employer-site-core'
+import { fetchPage, robotsAllowed as allowed, POLITE_FETCH_TIMEOUT_MS as FETCH_TIMEOUT_MS } from './polite-fetch'
 import { boardRoot, type BoardPlatform } from './competitor-boards-core'
 import { candidateBoardUrls, detectBoardPlatform, siteHost, sitesToCheck } from './competitor-board-discovery-core'
 
@@ -19,35 +18,11 @@ import { candidateBoardUrls, detectBoardPlatform, siteHost, sitesToCheck } from 
 
 const RECHECK_MS = 30 * 24 * 3600_000
 const WORKERS = 16
-const FETCH_TIMEOUT_MS = 12_000
-const MAX_PAGE_BYTES = 1_500_000
 const CHAMBER_LIKE = '(chamber|economic development|development (authority|council|corporation|alliance|partnership|board)|\\medc\\M|growth (alliance|partnership)|workforce)'
 /** The competitor card each platform belongs to (the same mapping as the admin page's add form). */
 const PLATFORM_COMPETITOR: Record<BoardPlatform, string[]> = { GETRO: ['findem', 'getro'], CAVUNO: ['cavuno'], JBOARD: ['jboard'] }
 
 interface Site { site: string; url: string; sourceKind: string; sourceId: string; name: string; state: string | null }
-
-async function fetchPage(url: string, anyType = false): Promise<{ url: string; html: string } | null> {
-  try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), headers: { 'User-Agent': USER_AGENT, Accept: anyType ? '*/*' : 'text/html' }, redirect: 'follow' })
-    if (!res.ok || (!anyType && !/text\/html/i.test(res.headers.get('content-type') ?? 'text/html'))) return null
-    const html = await res.text()
-    return { url: res.url || url, html: html.slice(0, MAX_PAGE_BYTES) }
-  } catch {
-    return null
-  }
-}
-
-const robotsCache = new Map<string, ReturnType<typeof parseRobots>>()
-async function allowed(url: string): Promise<boolean> {
-  let u: URL
-  try { u = new URL(url) } catch { return false }
-  if (!robotsCache.has(u.host)) {
-    const r = await fetchPage(`${u.protocol}//${u.host}/robots.txt`, true)
-    robotsCache.set(u.host, parseRobots(r?.html ?? ''))
-  }
-  return robotsAllows(robotsCache.get(u.host)!, u.pathname || '/')
-}
 
 /** The site's board, if it has one on a competitor's software: the page and the platform. */
 export async function checkSite(s: Site): Promise<{ platform: BoardPlatform; boardUrl: string } | null> {

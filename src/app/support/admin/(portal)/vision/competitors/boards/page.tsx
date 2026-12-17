@@ -11,7 +11,8 @@ export const maxDuration = 60
 
 const SYSTEM_LABEL: Record<string, string> = {
   workday: 'Workday', greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', smartrecruiters: 'SmartRecruiters', ukg: 'UKG',
-  oracle: 'Oracle', icims: 'iCIMS', csod: 'Cornerstone', careersite: 'Own career site', other: 'Other system (not read yet)',
+  oracle: 'Oracle', icims: 'iCIMS', csod: 'Cornerstone', careersite: 'Own career site', bamboohr: 'BambooHR', adp: 'ADP Workforce Now',
+  peopleadmin: 'PeopleAdmin (its robots.txt bars us)', neogov: 'NEOGOV (read by our NEOGOV feed)', other: 'Other system (not read yet)',
   none: 'No link on the job',
 }
 

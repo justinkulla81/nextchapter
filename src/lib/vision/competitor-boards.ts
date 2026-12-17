@@ -4,8 +4,10 @@ import { fetchText } from '@/lib/jobs/gov-feed-core'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { fileCompetitorBoardToCrm } from './competitor-board-crm'
+import { fetchPage, robotsAllowed } from './polite-fetch'
 import {
-  boardComparison, boardRoot, cavunoJobPage, getroJobPage, getroJobTotal, getroSitemapEmployers, identifyJobSystem, jboardJobPage, jboardJobUrls,
+  boardComparison, boardRoot, careerSystemFromPage, cavunoJobPage, getroJobPage, getroJobTotal, getroSitemapEmployers, identifyJobSystem, isAggregatorLink,
+  jboardJobPage, jboardJobUrls,
   jobSitemapsFromIndex, nameFromSlug, slugify, type BoardEmployerListing, type BoardPlatform,
 } from './competitor-boards-core'
 
@@ -180,34 +182,108 @@ export async function refreshCompetitorBoard(boardId: string, opts: { identifyLi
   }
 }
 
+/**
+ * Employers traced before the domain was kept (2026-12-17) to an aggregator or social link ('other') or to nothing ('none') are
+ * traced once more, so the career-site lookup below gets its chance on them without waiting 30 days.
+ */
+const DOMAIN_KEPT_FROM = new Date('2026-12-18T00:00:00Z')
+
+/**
+ * The employer's own career site, when the board's link went to an aggregator (LinkedIn, Indeed, a Google form) or to nothing:
+ * careers.<domain>, jobs.<domain>, then <domain>/careers, each only if robots.txt allows. The page it lands on names the system
+ * (careerSystemFromPage). At most three requests an employer. Career sites, not the corporate site, are where the jobs are.
+ */
+async function careerSiteSystem(domain: string) {
+  const d = domain.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '')
+  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)) return null
+  for (const url of [`https://careers.${d}/`, `https://jobs.${d}/`, `https://www.${d}/careers`]) {
+    if (!(await robotsAllowed(url))) continue
+    const page = await fetchPage(url)
+    if (!page) continue
+    const sys = careerSystemFromPage(page.url, page.html, d)
+    if (sys) return { ...sys, url: page.url }
+    await sleep(CRAWL_DELAY_MS)
+  }
+  return null
+}
+
 /** Part 2: for employers with jobs whose system is unknown or 30 days old, read one job page and record its original system. */
 async function identifyEmployers(boardId: string, boardUrl: string, platform: BoardPlatform, limit: number, deadline: number): Promise<number> {
   if (limit <= 0) return 0
   const stale = new Date(Date.now() - RECHECK_EMPLOYER_MS)
   const todo = await prisma.competitorBoardEmployer.findMany({
-    where: { boardId, jobCount: { gt: 0 }, sampleJobUrl: { not: null }, OR: [{ checkedAt: null }, { checkedAt: { lt: stale } }] },
+    where: {
+      boardId, jobCount: { gt: 0 }, sampleJobUrl: { not: null },
+      OR: [
+        { checkedAt: null }, { checkedAt: { lt: stale } },
+        { system: { in: ['other', 'none'] }, domain: null, checkedAt: { lt: DOMAIN_KEPT_FROM } },
+      ],
+    },
     select: { id: true, name: true, sampleJobUrl: true },
     orderBy: { jobCount: 'desc' },
     take: limit,
   })
+  const boardHost = new URL(boardUrl).hostname
   let done = 0
   for (const e of todo) {
     if (Date.now() > deadline) break
     await sleep(CRAWL_DELAY_MS)
     const page = await readJobPage(platform, e.sampleJobUrl!)
     const name = page?.employer?.trim() || e.name
-    const sys = identifyJobSystem(page?.applyUrl, [new URL(boardUrl).hostname])
+    let sys: { system: string; key: string } | null = identifyJobSystem(page?.applyUrl, [boardHost])
+    if (page?.domain && (isAggregatorLink(page.applyUrl, [boardHost]) || !sys || sys.system === 'other')) {
+      const own = await careerSiteSystem(page.domain).catch(() => null)
+      if (own) sys = { system: own.system, key: own.key }
+    }
     const company = await prisma.company.findUnique({ where: { canonicalNameNormalized: normalizeOrgName(name) }, select: { id: true } })
     await prisma.competitorBoardEmployer.update({
       where: { id: e.id },
       data: {
-        name, applyUrl: page?.applyUrl ?? null, system: sys?.system ?? (page ? 'none' : null), systemKey: sys?.key ?? null,
+        name, applyUrl: page?.applyUrl ?? null, domain: page?.domain ?? null, system: sys?.system ?? (page ? 'none' : null), systemKey: sys?.key ?? null,
         companyId: company?.id ?? null, checkedAt: new Date(),
       },
     })
     done++
   }
   return done
+}
+
+export interface CompetitorBoardTraceResult { boards: number; traced: number; untracedJobsBefore: number }
+
+/**
+ * The daily trace (competitor-board-trace cron, in bundle-late-morning): the weekly run reaches only ~500 of ~10,000 employers,
+ * so every day the boards with the most untraced jobs are worked, six at a time (each a different host, one request a second
+ * each), biggest employers first, until the budget is spent. Database: one grouped read of the untraced employers (~100 board
+ * rows), then per employer one ~300 B read and one update.
+ */
+export async function traceCompetitorBoardEmployers(budgetMs = 600_000): Promise<CompetitorBoardTraceResult> {
+  const deadline = Date.now() + budgetMs
+  const stale = new Date(Date.now() - RECHECK_EMPLOYER_MS)
+  const due = await prisma.competitorBoardEmployer.groupBy({
+    by: ['boardId'],
+    where: {
+      jobCount: { gt: 0 }, sampleJobUrl: { not: null },
+      OR: [
+        { checkedAt: null }, { checkedAt: { lt: stale } },
+        { system: { in: ['other', 'none'] }, domain: null, checkedAt: { lt: DOMAIN_KEPT_FROM } },
+      ],
+    },
+    _sum: { jobCount: true },
+  })
+  due.sort((a, b) => (b._sum.jobCount ?? 0) - (a._sum.jobCount ?? 0))
+  const boards = await prisma.competitorJobBoard.findMany({ where: { id: { in: due.map((d) => d.boardId) } }, select: { id: true, url: true, platform: true } })
+  const byId = new Map(boards.map((b) => [b.id, b]))
+  let next = 0
+  let traced = 0
+  const worker = async () => {
+    while (next < due.length && Date.now() < deadline - 10_000) {
+      const b = byId.get(due[next++].boardId)
+      if (!b) continue
+      traced += await identifyEmployers(b.id, b.url, b.platform as BoardPlatform, 2_000, deadline).catch((e: unknown) => { console.error('competitor board trace failed', b.url, e); return 0 })
+    }
+  }
+  await Promise.all(Array.from({ length: 6 }, worker))
+  return { boards: due.length, traced, untracedJobsBefore: due.reduce((n, d) => n + (d._sum.jobCount ?? 0), 0) }
 }
 
 export interface CompetitorBoardsRunResult { boards: number; read: number; failed: number; identified: number; filedToCrm: number; results: BoardRefreshResult[] }
