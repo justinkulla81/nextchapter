@@ -147,10 +147,17 @@ export function nameFromSlug(slug: string): string {
 }
 
 export type JobSystem =
-  | 'workday' | 'greenhouse' | 'lever' | 'ashby' | 'smartrecruiters' | 'ukg' | 'oracle' | 'icims' | 'csod' | 'careersite' | 'other'
+  | 'workday' | 'greenhouse' | 'lever' | 'ashby' | 'smartrecruiters' | 'ukg' | 'oracle' | 'icims' | 'csod' | 'bamboohr' | 'adp'
+  | 'peopleadmin' | 'careersite' | 'neogov' | 'other'
 
 /** Systems the competitor-board employer feed can read (competitor-board-employer-feed.ts). */
-export const READABLE_SYSTEMS: JobSystem[] = ['workday', 'greenhouse', 'lever', 'ashby', 'smartrecruiters', 'ukg', 'oracle', 'icims', 'csod', 'careersite']
+export const READABLE_SYSTEMS: JobSystem[] = [
+  'workday', 'greenhouse', 'lever', 'ashby', 'smartrecruiters', 'ukg', 'oracle', 'icims', 'csod', 'bamboohr', 'adp', 'careersite',
+]
+/** Systems we identify but do not read: PeopleAdmin's robots.txt disallows every crawler but a few named ones (checked 2026-12-17). */
+export const BARRED_SYSTEMS: JobSystem[] = ['peopleadmin']
+/** Systems another feed already reads in full: NEOGOV (governmentjobs.com) through the national NEOGOV sitemap feed (neogov-feed.ts). */
+export const READ_ELSEWHERE_SYSTEMS: JobSystem[] = ['neogov']
 
 /**
  * Hosts that are not an employer's own career site: aggregators, social sites and the competitor platforms themselves. A job
@@ -168,6 +175,36 @@ const NOT_A_CAREER_SITE = /(^|\.)(linkedin\.com|indeed\.com|glassdoor\.com|zipre
  * JobPosting data on each job page). `boardHosts` are the competitor boards' own hosts, never a career site.
  * Null for something that is not a web address.
  */
+/** A link to an aggregator, a form or the competitor board itself: it says nothing about the employer's own job system. */
+export function isAggregatorLink(link: string | null | undefined, boardHosts: string[] = []): boolean {
+  if (!link) return true
+  try {
+    const host = new URL(link.trim()).hostname.toLowerCase()
+    return NOT_A_CAREER_SITE.test(host) || boardHosts.some((b) => host === b || host.endsWith(`.${b}`))
+  } catch {
+    return true
+  }
+}
+
+/**
+ * The employer's own job system, from the page its career address lands on (careers.<domain>, jobs.<domain> or <domain>/careers):
+ * the address itself when it is a known job system, else the first link on the page to a readable job system (the "Search jobs"
+ * button to Workday and the like), else the page's host when it is a careers or jobs host of the employer's own domain (read as a
+ * career site). Null when the page shows none of these (a corporate page, never read for jobs).
+ */
+export function careerSystemFromPage(finalUrl: string, html: string, domain: string): { system: JobSystem; key: string } | null {
+  const own = identifyJobSystem(finalUrl)
+  if (own && own.system !== 'careersite' && own.system !== 'other') return own
+  for (const m of html.matchAll(/href\s*=\s*["'](https?:\/\/[^"'#\s]+)["']/gi)) {
+    const sys = identifyJobSystem(m[1].replace(/&amp;/g, '&'))
+    if (sys && sys.system !== 'careersite' && sys.system !== 'other') return sys
+  }
+  let host: string
+  try { host = new URL(finalUrl).hostname.toLowerCase() } catch { return null }
+  const d = domain.toLowerCase().replace(/^www\./, '')
+  return own?.system === 'careersite' && /^(careers?|jobs)\./.test(host) && (host.endsWith(`.${d}`)) ? own : null
+}
+
 export function identifyJobSystem(link: string | null | undefined, boardHosts: string[] = []): { system: JobSystem; key: string } | null {
   if (!link) return null
   let u: URL
@@ -195,7 +232,8 @@ export function identifyJobSystem(link: string | null | undefined, boardHosts: s
     const id = parts[0] === 'oneclick-ui' ? null : parts[0]
     return id ? { system: 'smartrecruiters', key: id } : { system: 'other', key: host }
   }
-  if (/^recruiting\d*\.ultipro\.com$/.test(host)) {
+  // UKG Pro Recruiting, on its old host (recruiting.ultipro.com) or its new one (<company>.rec.pro.ukg.net): the same API on both.
+  if (/^recruiting\d*\.ultipro\.com$/.test(host) || /^[a-z0-9-]+\.rec\.pro\.ukg\.net$/.test(host)) {
     const jb = parts.findIndex((p) => p.toLowerCase() === 'jobboard')
     return jb === 1 && parts[2] ? { system: 'ukg', key: `${host}|${parts[0]}|${parts[2]}` } : { system: 'other', key: host }
   }
@@ -214,9 +252,17 @@ export function identifyJobSystem(link: string | null | undefined, boardHosts: s
     const corp = u.searchParams.get('c') ?? host.split('.')[0]
     return i >= 0 && /^\d+$/.test(parts[i + 1] ?? '') ? { system: 'csod', key: `${host}|${corp}|${parts[i + 1]}` } : { system: 'other', key: host }
   }
+  if ((m = /^([a-z0-9-]+)\.bamboohr\.com$/.exec(host)) && m[1] !== 'www' && m[1] !== 'app') return { system: 'bamboohr', key: m[1] }
+  // ADP Workforce Now: the company's public career center, keyed by its cid (and ccId) in the job link.
+  if (host === 'workforcenow.adp.com') {
+    const cid = u.searchParams.get('cid')
+    return cid && /^[0-9a-f-]{36}$/i.test(cid) ? { system: 'adp', key: `${cid}|${u.searchParams.get('ccId') ?? ''}` } : { system: 'other', key: host }
+  }
+  if (/^[a-z0-9-]+\.peopleadmin\.com$/.test(host) && !/^(www|app|info)\./.test(host)) return { system: 'peopleadmin', key: host }
+  if (/(^|\.)governmentjobs\.com$/.test(host)) return { system: 'neogov', key: parts[0] === 'careers' && parts[1] ? parts[1].toLowerCase() : host }
   if (NOT_A_CAREER_SITE.test(host) || boardHosts.some((b) => host === b || host.endsWith(`.${b}`))) return { system: 'other', key: host }
   // Other job systems with no reader yet (Taleo, ADP, Paycom, Dayforce, Paycor, NEOGOV ...) stay 'other' with their host.
-  if (/(^|\.)(taleo\.net|adp\.com|paycomonline\.net|paycomonline\.com|dayforcehcm\.com|paycor\.com|governmentjobs\.com|paylocity\.com|applicantpro\.com|bamboohr\.com|jobvite\.com|applytojob\.com|workable\.com|successfactors\.(com|eu)|isolvedhire\.com|schoolspring\.com|redroverk12\.com|frontlineeducation\.com|applitrack\.com|peopleadmin\.com|ultipro\.com|ukg\.net)$/.test(host)) return { system: 'other', key: host }
+  if (/(^|\.)(taleo\.net|adp\.com|paycomonline\.net|paycomonline\.com|dayforcehcm\.com|paycor\.com|paylocity\.com|applicantpro\.com|jobvite\.com|applytojob\.com|workable\.com|successfactors\.(com|eu)|isolvedhire\.com|schoolspring\.com|redroverk12\.com|frontlineeducation\.com|applitrack\.com|peopleadmin\.com|ultipro\.com|ukg\.net)$/.test(host)) return { system: 'other', key: host }
   return { system: 'careersite', key: host }
 }
 

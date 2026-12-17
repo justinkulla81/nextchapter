@@ -48,3 +48,18 @@ describe('national boards', () => {
     expect(inStates('Detroit, MI', ['MI', 'OH'])).toBe(true)
   })
 })
+
+describe('groupEmployerBoards: BambooHR and ADP', () => {
+  it('builds BambooHR and ADP boards from their keys', () => {
+    const g = groupEmployerBoards([
+      { name: 'Fessler & Bowman', system: 'bamboohr', systemKey: 'fesslerbowman', states: ['MI'] },
+      { name: 'Acme', system: 'adp', systemKey: '0f1e2d3c-4b5a-6978-8f9e-0a1b2c3d4e5f|19000101_000001', states: ['NE'] },
+      { name: 'Beta', system: 'adp', systemKey: '1f1e2d3c-4b5a-6978-8f9e-0a1b2c3d4e5f|', states: ['IA'] },
+      { name: 'UNMC', system: 'peopleadmin', systemKey: 'unmc.peopleadmin.com', states: ['NE'] },
+    ])
+    expect(g.bamboohr).toEqual([{ slug: 'fesslerbowman', employer: 'Fessler & Bowman', place: 'United States', states: ['MI'] }])
+    expect(g.adp).toHaveLength(2)
+    expect(g.adp[0]).toMatchObject({ cid: '0f1e2d3c-4b5a-6978-8f9e-0a1b2c3d4e5f', ccId: '19000101_000001', states: ['NE'] })
+    expect(g.adp[1].ccId).toBeUndefined()
+  })
+})

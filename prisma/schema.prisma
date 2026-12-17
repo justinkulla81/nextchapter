@@ -12340,6 +12340,8 @@ model CompetitorBoardEmployer {
   jobCount     Int                @default(0)
   sampleJobUrl String?
   applyUrl     String?
+  /// The employer's web domain as the board's job page gives it; used to find its own career site when the board links an aggregator.
+  domain       String?
   system       String?
   systemKey    String?
   companyId    String?
@@ -12349,6 +12351,7 @@ model CompetitorBoardEmployer {
 
   @@unique([boardId, slug])
   @@index([system])
+  @@index([checkedAt])
 }
 
 /// One cell of the matrix: does this competitor have this feature.
