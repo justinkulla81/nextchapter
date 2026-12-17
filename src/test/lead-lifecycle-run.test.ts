@@ -46,6 +46,18 @@ describe('runLeadLifecycle', () => {
     process.env.LEAD_LIFECYCLE_EMAILS = '1'
   })
 
+  it('welcomes a recruiter-interest lead with the field they asked about, and skips one who has since registered', async () => {
+    db.homepageLead = [
+      { kind: 'recruiter_interest', email: 'Seeker@Example.org', searchQ: 'sales', createdAt: ago(24 * 7) },
+      { kind: 'recruiter_interest', email: 'member@example.org', searchQ: 'finance', createdAt: ago(2) },
+    ]
+    db.persons = [{ id: 'person_member', email: 'member@example.org', candidateId: 'cand_1' }]
+    await runLeadLifecycle(now)
+    expect(sendLifecycleEmail.mock.calls.map(([c]) => c)).toEqual([
+      expect.objectContaining({ email: 'seeker@example.org', variant: 'recruiter_interest', step: 'welcome', context: expect.objectContaining({ detail: 'sales' }) }),
+    ])
+  })
+
   it('welcomes a confirmed job alert and acknowledges a business waitlist signup, leaving members who may still be mid-signup alone for a day', async () => {
     db.homepageLead = [{ kind: 'job_alert', email: 'Alert@Example.org', searchQ: 'product manager', searchLoc: 'Denver', confirmedAt: ago(1) }]
     db.waitlist = [

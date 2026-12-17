@@ -90,7 +90,7 @@ export async function sendLifecycleEmail(input: LifecycleSend): Promise<boolean>
   // The newsletter reminder leads with the week's layoff notices (the shared, cached copy the layoff pages read; a failed read: none).
   const week = input.variant === 'newsletter' && input.step === 'nudge1' && !input.context.journey ? buildLayoffWeekBrief(await getPublicNotices().catch(() => [])) : null
   const layoffs = week ? { ...week, url: `${appUrl()}/api/lead-report/${token}?r=layoffs-this-week&step=${input.step}` } : null
-  const choices = report || layoffs || input.context.journey || input.variant === 'waitlist_b2b' || jobs.length >= 3 ? [] : journeyButtons(email, input.step, input.context.detail)
+  const choices = report || layoffs || input.context.journey || input.variant === 'waitlist_b2b' || input.variant === 'recruiter_interest' || jobs.length >= 3 ? [] : journeyButtons(email, input.step, input.context.detail)
   const content = leadEmailContent(input.variant, input.step, { ...input.context, choices, jobs, report, layoffs })
   const settings = await getMailingSettings()
   const unsubscribeUrl = `${appUrl()}/updates/unsubscribe/${makeUnsubscribeToken(email, null)}`

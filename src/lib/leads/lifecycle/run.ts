@@ -12,7 +12,7 @@ const MAX_SENDS_PER_RUN = 100
 
 // One variant per address when someone gave us their email in more than one
 // place: the strongest signal of intent wins.
-const PRIORITY: LeadVariant[] = ['applied_job', 'saved_job', 'job_alert', 'waitlist', 'newsletter', 'waitlist_b2b']
+const PRIORITY: LeadVariant[] = ['applied_job', 'saved_job', 'job_alert', 'recruiter_interest', 'waitlist', 'newsletter', 'waitlist_b2b']
 
 interface Lead {
   email: string
@@ -35,7 +35,7 @@ const clean = (email: string) => email.trim().toLowerCase()
 
 async function gatherLeads(now: Date): Promise<{ leads: Lead[]; unsubscribed: Set<string> }> {
   const since = new Date(now.getTime() - LOOKBACK_MS)
-  const [saved, alerts, newsletter, waitlist, unsubHome, unsubNews] = await Promise.all([
+  const [saved, alerts, recruiter, newsletter, waitlist, unsubHome, unsubNews] = await Promise.all([
     prisma.homepageLead.findMany({
       where: { kind: 'apply_save', createdAt: { gte: since }, unsubscribedAt: null },
       select: { email: true, searchQ: true, followup: true, createdAt: true, journeySlug: true },
@@ -44,6 +44,11 @@ async function gatherLeads(now: Date): Promise<{ leads: Lead[]; unsubscribed: Se
     prisma.homepageLead.findMany({
       where: { kind: 'job_alert', confirmedAt: { gte: since }, unsubscribedAt: null },
       select: { email: true, searchQ: true, searchLoc: true, searchRemote: true, confirmedAt: true, journeySlug: true },
+    }),
+    // "Let recruiters in <space> find me" on a job page (searchQ is the space, lower-cased). A handful a month; narrow rows.
+    prisma.homepageLead.findMany({
+      where: { kind: 'recruiter_interest', createdAt: { gte: since }, unsubscribedAt: null },
+      select: { email: true, searchQ: true, createdAt: true, journeySlug: true },
     }),
     prisma.newsletterSubscriber.findMany({ where: { createdAt: { gte: since }, unsubscribedAt: null }, select: { email: true, createdAt: true } }),
     prisma.waitlistSignup.findMany({ where: { createdAt: { gte: since } }, select: { audience: true, payload: true, createdAt: true } }),
@@ -65,6 +70,9 @@ async function gatherLeads(now: Date): Promise<{ leads: Lead[]; unsubscribed: Se
     const detail = [a.searchQ, a.searchLoc && `in ${a.searchLoc}`].filter(Boolean).join(' ') || null
     const search = { q: a.searchQ ?? '', loc: a.searchLoc ?? '', remote: !!a.searchRemote }
     leads.push({ email: clean(a.email), name: null, variant: 'job_alert', channel: 'Job alert', detail, capturedAt: a.confirmedAt, welcomeSentAt: null, journey: a.journeySlug || null, search })
+  }
+  for (const r of recruiter) {
+    leads.push({ email: clean(r.email), name: null, variant: 'recruiter_interest', channel: 'Recruiter interest', detail: r.searchQ || null, capturedAt: r.createdAt, welcomeSentAt: null, journey: r.journeySlug || null })
   }
   for (const n of newsletter) {
     leads.push({ email: clean(n.email), name: null, variant: 'newsletter', channel: 'Newsletter', detail: null, capturedAt: n.createdAt, welcomeSentAt: null })
@@ -90,8 +98,8 @@ async function gatherLeads(now: Date): Promise<{ leads: Lead[]; unsubscribed: Se
 
 
 /**
- * Every address the lifecycle emails cover right now (a saved or applied job, a confirmed job alert, the newsletter, a waitlist
- * signup, from the last 30 days). The nurture sequence (src/lib/leads/nurture) leaves these addresses to the lifecycle emails,
+ * Every address the lifecycle emails cover right now (a saved or applied job, a confirmed job alert, a recruiter-interest ask, the
+ * newsletter, a waitlist signup, from the last 30 days). The nurture sequence (src/lib/leads/nurture) leaves these addresses to the lifecycle emails,
  * so nobody gets both.
  */
 export async function lifecycleAddresses(now = new Date()): Promise<Set<string>> {

@@ -318,6 +318,21 @@ function baseContent(variant: LeadVariant, step: LeadStep, c: LeadEmailContext):
     }
   }
 
+  if (variant === 'recruiter_interest' && step === 'nudge1') {
+    return {
+      subject: 'Recruiters cannot find you yet',
+      headline: 'Recruiters cannot find you yet',
+      paragraphs: [
+        hello(c),
+        `A few days ago you asked for recruiters ${c.detail ? `in ${c.detail}` : 'in your field'} to be able to find you. You do not have a profile yet, and your profile is what they see.`,
+        FREE,
+      ],
+      benefits: BENEFITS,
+      ctaLabel: 'Open my free account',
+      footerNote: 'One more reminder after this, then we stop.',
+    }
+  }
+
   if (step === 'nudge1') {
     return {
       subject: 'Two minutes to a job search that fits you',
@@ -391,6 +406,23 @@ function baseContent(variant: LeadVariant, step: LeadStep, c: LeadEmailContext):
         hello(c),
         c.detail ? `We will email you new jobs for ${c.detail}.` : 'We will email you new jobs that match your search.',
         'Right now they match on the words you searched. Create a free profile and they match on you: your experience, your level, what you are good at.',
+        FREE,
+      ],
+      benefits: BENEFITS,
+      ctaLabel: 'Open my free account',
+      footerNote: note,
+    }
+  }
+
+  if (variant === 'recruiter_interest') {
+    const space = c.detail ? `in ${c.detail}` : 'in your field'
+    return {
+      subject: `Recruiters ${space}: one step left`,
+      headline: 'One step left',
+      paragraphs: [
+        hello(c),
+        `You asked for recruiters ${space} to be able to find you. What they see is your NextChapter profile, so the next step is to make one.`,
+        'Add your résumé and every job on the site comes back ranked for you too.',
         FREE,
       ],
       benefits: BENEFITS,
