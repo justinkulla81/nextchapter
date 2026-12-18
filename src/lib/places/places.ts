@@ -475,8 +475,18 @@ const sharedTop = memoTtl(10 * 60_000, (a: string, b: string[] | null, c: number
  * links), when every spelling of the city that has open jobs is a big city stored there; the spellings' lists are added up. Else the live
  * count, which is cheap for a small city: the stored ones are the cities whose live count was a scan of thousands of jobs, up to 26 s.
  */
-async function storedCityTop(state: string, cityNames: string[], limit: number): Promise<PlaceEmployer[]> {
+export async function storedCityTop(state: string, cityNames: string[], limit: number): Promise<PlaceEmployer[]> {
   type Stored = { name: string; n: number; cn: string | null; cid: string | null; linkable: boolean | null }
+  // Every city's list, rebuilt twice a day (PlaceTopEmployers, buildOrgJobStats): the state's marker row says the build ran, and a
+  // spelling with no row had no open jobs then. The live count below is only for a state the build has not covered lately.
+  const built = await prisma.placeTopEmployers
+    .findMany({ where: { state, city: { in: ['*', ...cityNames] } }, select: { city: true, employers: true, computedAt: true } })
+    .catch(() => null)
+  const marker = built?.find((r) => r.city === '*')
+  if (built && marker && Date.now() - marker.computedAt.getTime() < PLACE_TOP_MAX_AGE_MS) {
+    const lists = built.filter((r) => r.city !== '*').map((r) => (Array.isArray(r.employers) ? (r.employers as Stored[]) : []))
+    return mergeCityTops(lists, limit).map((r) => ({ name: r.name, openRoles: r.n, href: r.linkable && r.cn && r.cid ? `/employers/${employerSlug(r.cn, r.cid)}` : null }))
+  }
   const fig = cityNames.length ? await readBoardFigure<{ keep?: number; tops?: Record<string, Stored[]>; counts?: Record<string, number> }>(`org-city-top:${state}`).catch(() => null) : null
   const withJobs = cityNames.filter((c) => (fig?.counts?.[c] ?? 0) > 0)
   if (fig?.tops && fig.counts && (fig.keep ?? 0) >= limit && withJobs.length > 0 && withJobs.every((c) => fig.tops![c])) {
@@ -484,6 +494,9 @@ async function storedCityTop(state: string, cityNames: string[], limit: number):
   }
   return loadTopHiringEmployers(state, cityNames, limit)
 }
+
+/** Older than this, the stored city lists are not used (the board-figures build runs twice a day; this is two days of failures). */
+export const PLACE_TOP_MAX_AGE_MS = 48 * 3600_000
 
 /** Adds up one city's stored lists (one per spelling) by employer, most open roles first, then by name, as the live count orders them. */
 export function mergeCityTops<T extends { name: string; cid: string | null; n: number }>(lists: T[][], limit: number): T[] {
