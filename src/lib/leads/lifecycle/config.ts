@@ -2,10 +2,10 @@
 // welcome that asks them to make a free profile, then a couple of reminders
 // until they do (or unsubscribe). See run.ts for who gets what and when.
 
-export type LeadVariant = 'applied_job' | 'saved_job' | 'job_alert' | 'recruiter_interest' | 'newsletter' | 'waitlist' | 'waitlist_b2b'
+export type LeadVariant = 'applied_job' | 'saved_job' | 'job_alert' | 'recruiter_interest' | 'company_interest' | 'newsletter' | 'waitlist' | 'waitlist_b2b'
 export type LeadStep = 'welcome' | 'nudge1' | 'nudge2'
 
-export const LEAD_VARIANTS: LeadVariant[] = ['applied_job', 'saved_job', 'job_alert', 'recruiter_interest', 'newsletter', 'waitlist', 'waitlist_b2b']
+export const LEAD_VARIANTS: LeadVariant[] = ['applied_job', 'saved_job', 'job_alert', 'recruiter_interest', 'company_interest', 'newsletter', 'waitlist', 'waitlist_b2b']
 
 /** Days after the welcome that each reminder goes out. A variant with none gets the welcome only. */
 export const NUDGE_DAYS: Record<LeadVariant, number[]> = {
@@ -14,6 +14,8 @@ export const NUDGE_DAYS: Record<LeadVariant, number[]> = {
   job_alert: [4, 12],
   // "Want recruiters in this space to find you?" on a job page: recruiters only see an account, so until there is one we remind.
   recruiter_interest: [3, 10],
+  // "I'm interested in <company>" on a company page: the company goes on their list when they open the account.
+  company_interest: [3, 10],
   newsletter: [7],
   waitlist: [3, 10],
   waitlist_b2b: [],

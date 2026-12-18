@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { publicJobLabels } from '@/lib/jobs/public-job-page-server'
 import { LEAD_LIST_KEY, MIN_NUDGE_GAP_MS, NUDGE_DAYS, WELCOME_WINDOW_MS, lifecycleEmailsOn, waitlistVariant, type LeadStep, type LeadVariant } from './config'
 import { fileLeadInCrm, isInternalAddress } from './file-lead'
+import { companyDisplayNames } from '@/lib/company-tracker/follow-from-email'
 import { pickedJourneys } from './journey'
 import { lifecycleRef, sendLifecycleEmail } from './send'
 
@@ -12,7 +13,7 @@ const MAX_SENDS_PER_RUN = 100
 
 // One variant per address when someone gave us their email in more than one
 // place: the strongest signal of intent wins.
-const PRIORITY: LeadVariant[] = ['applied_job', 'saved_job', 'job_alert', 'recruiter_interest', 'waitlist', 'newsletter', 'waitlist_b2b']
+const PRIORITY: LeadVariant[] = ['applied_job', 'saved_job', 'job_alert', 'recruiter_interest', 'company_interest', 'waitlist', 'newsletter', 'waitlist_b2b']
 
 interface Lead {
   email: string
@@ -35,7 +36,7 @@ const clean = (email: string) => email.trim().toLowerCase()
 
 async function gatherLeads(now: Date): Promise<{ leads: Lead[]; unsubscribed: Set<string> }> {
   const since = new Date(now.getTime() - LOOKBACK_MS)
-  const [saved, alerts, recruiter, newsletter, waitlist, unsubHome, unsubNews] = await Promise.all([
+  const [saved, alerts, recruiter, companyInterest, newsletter, waitlist, unsubHome, unsubNews] = await Promise.all([
     prisma.homepageLead.findMany({
       where: { kind: 'apply_save', createdAt: { gte: since }, unsubscribedAt: null },
       select: { email: true, searchQ: true, followup: true, createdAt: true, journeySlug: true },
@@ -48,6 +49,11 @@ async function gatherLeads(now: Date): Promise<{ leads: Lead[]; unsubscribed: Se
     // "Let recruiters in <space> find me" on a job page (searchQ is the space, lower-cased). A handful a month; narrow rows.
     prisma.homepageLead.findMany({
       where: { kind: 'recruiter_interest', createdAt: { gte: since }, unsubscribedAt: null },
+      select: { email: true, searchQ: true, createdAt: true, journeySlug: true },
+    }),
+    // "I'm interested in <company>" on a company page (searchQ is the name, lower-cased). A handful a month; narrow rows.
+    prisma.homepageLead.findMany({
+      where: { kind: 'company_interest', createdAt: { gte: since }, unsubscribedAt: null },
       select: { email: true, searchQ: true, createdAt: true, journeySlug: true },
     }),
     prisma.newsletterSubscriber.findMany({ where: { createdAt: { gte: since }, unsubscribedAt: null }, select: { email: true, createdAt: true } }),
@@ -74,6 +80,12 @@ async function gatherLeads(now: Date): Promise<{ leads: Lead[]; unsubscribed: Se
   for (const r of recruiter) {
     leads.push({ email: clean(r.email), name: null, variant: 'recruiter_interest', channel: 'Recruiter interest', detail: r.searchQ || null, capturedAt: r.createdAt, welcomeSentAt: null, journey: r.journeySlug || null })
   }
+  // The lead keeps the company name lower-cased: the email uses the Company row's name when there is one (one read, a few rows).
+  const companyName = await companyDisplayNames(companyInterest.map((c) => c.searchQ)).catch(() => new Map<string, string>())
+  for (const c of companyInterest) {
+    const detail = c.searchQ ? (companyName.get(c.searchQ) ?? c.searchQ) : null
+    leads.push({ email: clean(c.email), name: null, variant: 'company_interest', channel: 'Company interest', detail, capturedAt: c.createdAt, welcomeSentAt: null, journey: c.journeySlug || null })
+  }
   for (const n of newsletter) {
     leads.push({ email: clean(n.email), name: null, variant: 'newsletter', channel: 'Newsletter', detail: null, capturedAt: n.createdAt, welcomeSentAt: null })
   }
@@ -98,8 +110,8 @@ async function gatherLeads(now: Date): Promise<{ leads: Lead[]; unsubscribed: Se
 
 
 /**
- * Every address the lifecycle emails cover right now (a saved or applied job, a confirmed job alert, a recruiter-interest ask, the
- * newsletter, a waitlist signup, from the last 30 days). The nurture sequence (src/lib/leads/nurture) leaves these addresses to the lifecycle emails,
+ * Every address the lifecycle emails cover right now (a saved or applied job, a confirmed job alert, a recruiter- or company-interest ask,
+ * the newsletter, a waitlist signup, from the last 30 days). The nurture sequence (src/lib/leads/nurture) leaves these addresses to the lifecycle emails,
  * so nobody gets both.
  */
 export async function lifecycleAddresses(now = new Date()): Promise<Set<string>> {
@@ -162,14 +174,16 @@ export async function runLeadLifecycle(now = new Date()): Promise<LifecycleSumma
   if (emails.length === 0) return summary
 
   const stepRefs = emails.flatMap((e) => (['welcome', 'nudge1', 'nudge2'] as const).map((s) => lifecycleRef(s, e)))
-  const [persons, suppressed, members, sentRows] = await Promise.all([
+  const [persons, suppressed, members, sentRows, profiles] = await Promise.all([
     prisma.crmPerson.findMany({ where: { deletedAt: null, email: { in: emails } }, select: { id: true, email: true, candidateId: true } }),
     prisma.mailingSuppression.findMany({ where: { email: { in: emails } }, select: { email: true } }),
     prisma.mailingListMember.findMany({ where: { email: { in: emails }, list: { key: LEAD_LIST_KEY } }, select: { email: true, status: true } }),
     prisma.crmActivity.findMany({ where: { type: 'EMAIL', sourceRef: { in: stepRefs } }, select: { sourceRef: true, occurredAt: true } }),
+    // A member whose CRM person is not linked to their profile still counts as registered (one narrow column, matching rows only).
+    prisma.candidateProfile.findMany({ where: { email: { in: emails }, registrationCompletedAt: { not: null } }, select: { email: true } }),
   ])
   const picked = await pickedJourneys(emails)
-  const registeredEmails = new Set(persons.filter((p) => p.candidateId).map((p) => p.email!))
+  const registeredEmails = new Set([...persons.filter((p) => p.candidateId).map((p) => p.email!), ...profiles.map((p) => clean(p.email ?? ''))])
   const stopList = new Set(suppressed.map((s) => s.email))
   const offList = new Set(members.filter((m) => m.status !== 'ACTIVE').map((m) => m.email))
   const sentAt = new Map(sentRows.map((r) => [r.sourceRef!, r.occurredAt]))

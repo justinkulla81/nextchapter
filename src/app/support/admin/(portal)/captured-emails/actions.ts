@@ -16,6 +16,7 @@ const TESTS: { variant: LeadVariant; step: LeadStep; detail: string | null }[] =
   { variant: 'saved_job', step: 'welcome', detail: 'Senior Product Manager at Example Co' },
   { variant: 'job_alert', step: 'welcome', detail: 'product manager in Denver' },
   { variant: 'recruiter_interest', step: 'welcome', detail: 'sales' },
+  { variant: 'company_interest', step: 'welcome', detail: 'Burke+co' },
   { variant: 'newsletter', step: 'welcome', detail: null },
   { variant: 'waitlist', step: 'welcome', detail: 'general' },
   { variant: 'waitlist_b2b', step: 'welcome', detail: 'Employer' },

@@ -17,6 +17,20 @@ async function displayName(searchQ: string): Promise<string> {
   return company?.name ?? searchQ
 }
 
+/** Display names for several lower-cased lead names at once (the lead lifecycle emails): one read by the unique normalized name. */
+export async function companyDisplayNames(searchQs: string[]): Promise<Map<string, string>> {
+  const byNormalized = new Map<string, string[]>()
+  for (const q of new Set(searchQs.filter(Boolean))) {
+    const n = normalizeOrgName(q)
+    if (n) byNormalized.set(n, [...(byNormalized.get(n) ?? []), q])
+  }
+  const out = new Map<string, string>()
+  if (byNormalized.size === 0) return out
+  const rows = await prisma.company.findMany({ where: { canonicalNameNormalized: { in: [...byNormalized.keys()] } }, select: { name: true, canonicalNameNormalized: true } })
+  for (const r of rows) for (const q of byNormalized.get(r.canonicalNameNormalized ?? '') ?? []) out.set(q, r.name)
+  return out
+}
+
 async function follow(candidateId: string, searchQ: string, via: 'confirm_click' | 'registration'): Promise<boolean> {
   const name = await displayName(searchQ)
   const r = await addCompanyToWatchlist(candidateId, name)

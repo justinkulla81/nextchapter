@@ -333,6 +333,22 @@ function baseContent(variant: LeadVariant, step: LeadStep, c: LeadEmailContext):
     }
   }
 
+  if (variant === 'company_interest' && step === 'nudge1') {
+    const name = c.detail ?? 'the company you picked'
+    return {
+      subject: `${c.detail ?? 'Your company'} is not on your list yet`,
+      headline: 'Not on your list yet',
+      paragraphs: [
+        hello(c),
+        `A few days ago you said you are interested in ${name}. It goes on your company list, with its open jobs, once you open your free account.`,
+        FREE,
+      ],
+      benefits: BENEFITS,
+      ctaLabel: 'Open my free account',
+      footerNote: 'One more reminder after this, then we stop.',
+    }
+  }
+
   if (step === 'nudge1') {
     return {
       subject: 'Two minutes to a job search that fits you',
@@ -422,6 +438,23 @@ function baseContent(variant: LeadVariant, step: LeadStep, c: LeadEmailContext):
       paragraphs: [
         hello(c),
         `You asked for recruiters ${space} to be able to find you. What they see is your NextChapter profile, so the next step is to make one.`,
+        'Add your résumé and every job on the site comes back ranked for you too.',
+        FREE,
+      ],
+      benefits: BENEFITS,
+      ctaLabel: 'Open my free account',
+      footerNote: note,
+    }
+  }
+
+  if (variant === 'company_interest') {
+    const name = c.detail ?? 'the company you picked'
+    return {
+      subject: c.detail ? `Keep ${c.detail} on your list` : 'Keep that company on your list',
+      headline: c.detail ? `Keep ${c.detail} on your list` : 'Keep that company on your list',
+      paragraphs: [
+        hello(c),
+        `You said you are interested in ${name}. Open your free account and ${name} goes on your company list, with its open jobs in one place.`,
         'Add your résumé and every job on the site comes back ranked for you too.',
         FREE,
       ],
