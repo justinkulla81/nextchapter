@@ -17908,6 +17908,17 @@ model EmployerLiveFigures {
   @@index([computedAt])
 }
 
+/// Every city's top hiring employers (up to CITY_TOP_KEEP each), rebuilt twice a day by the board-figures cron (buildOrgJobStats in
+/// src/lib/seo/org-pages.ts); city '*' is a per-state marker that the build ran. SQL: prisma/manual/place-top-employers.sql.
+model PlaceTopEmployers {
+  state      String
+  city       String
+  employers  Json
+  computedAt DateTime @default(now())
+
+  @@id([state, city])
+}
+
 model BoardFigure {
   key        String   @id
   payload    Json

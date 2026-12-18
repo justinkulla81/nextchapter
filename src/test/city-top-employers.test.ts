@@ -23,3 +23,36 @@ describe('mergeCityTops', () => {
     expect(merged).toHaveLength(2)
   })
 })
+
+describe('storedCityTop (PlaceTopEmployers, built twice a day)', () => {
+  const row = (city: string, employers: unknown[], ageMs = 3600_000) => ({ city, employers, computedAt: new Date(Date.now() - ageMs) })
+
+  async function load(rows: unknown[]) {
+    vi.resetModules()
+    const queryRaw = vi.fn(async () => [{ name: 'Live Co', n: 3, cn: null, cid: null, linkable: null }])
+    vi.doMock('@/lib/prisma', () => ({ prisma: { placeTopEmployers: { findMany: vi.fn(async () => rows) }, $queryRaw: queryRaw } }))
+    vi.doMock('@/lib/jobs/stored-board-figures', () => ({ readBoardFigure: vi.fn(async () => null) }))
+    const mod = await import('@/lib/places/places')
+    return { storedCityTop: mod.storedCityTop, queryRaw }
+  }
+
+  it("merges the city's stored spellings and never counts live", async () => {
+    const { storedCityTop, queryRaw } = await load([row('*', []), row('saint louis', [e('A', 4), e('B', 2)]), row('st louis', [e('B', 3)])])
+    const top = await storedCityTop('MO', ['saint louis', 'st louis', 'st. louis'], 10)
+    expect(top.map((r) => [r.name, r.openRoles])).toEqual([['B', 5], ['A', 4]])
+    expect(queryRaw).not.toHaveBeenCalled()
+  })
+
+  it('answers an empty list for a city with no stored row once the state is built', async () => {
+    const { storedCityTop, queryRaw } = await load([row('*', [])])
+    expect(await storedCityTop('MO', ['nowhere'], 10)).toEqual([])
+    expect(queryRaw).not.toHaveBeenCalled()
+  })
+
+  it('counts live when the state was not built lately', async () => {
+    const { storedCityTop, queryRaw } = await load([row('*', [], 3 * 24 * 3600_000), row('saint louis', [e('A', 4)], 3 * 24 * 3600_000)])
+    const top = await storedCityTop('MO', ['saint louis'], 10)
+    expect(queryRaw).toHaveBeenCalled()
+    expect(top[0].name).toBe('Live Co')
+  })
+})
