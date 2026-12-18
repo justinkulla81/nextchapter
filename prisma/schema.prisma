@@ -17898,6 +17898,16 @@ model SkillWatch {
 // request path and stores each result here under a key; the pages read the row instead of running the scan, which
 // held database connections and starved the pool after every deploy (2026-10-27).
 // prisma/manual/2026-10-27-board-figure.sql.
+/// An employer page's live figures, built nightly for every company with open public jobs (src/lib/seo/employer-live-figures.ts).
+/// No relation to Company on purpose: the nightly build writes it with one INSERT ... SELECT. SQL: prisma/manual/employer-live-figures.sql.
+model EmployerLiveFigures {
+  companyId  String   @id
+  figures    Json
+  computedAt DateTime @default(now())
+
+  @@index([computedAt])
+}
+
 model BoardFigure {
   key        String   @id
   payload    Json
