@@ -43,3 +43,39 @@ describe('careerSystemFromPage', () => {
     expect(careerSystemFromPage('https://careers.other.com/', '<p>Jobs</p>', 'acme.com')).toBeNull()
   })
 })
+
+import { boardGap, gapReason } from '@/lib/vision/competitor-boards-core'
+
+describe('boardGap', () => {
+  const employers = [
+    { id: 'a', companyId: 'c1', jobCount: 40 }, // we carry 5 in OH
+    { id: 'b', companyId: 'c2', jobCount: 30 }, // we carry its jobs only in TX: a gap in OH
+    { id: 'c', companyId: null, jobCount: 20 }, // not matched to a company: a gap
+    { id: 'd', companyId: 'c3', jobCount: 0 }, // no jobs on the board: not counted
+  ]
+  const ours = [{ companyId: 'c1', state: 'OH', count: 5 }, { companyId: 'c2', state: 'TX', count: 9 }, { companyId: 'c3', state: 'OH', count: 0 }]
+  it('counts their jobs at employers we carry none of in the board states', () => {
+    const g = boardGap(['OH'], employers, ours)
+    expect(g.gapJobCount).toBe(50)
+    expect(g.gapEmployerCount).toBe(2)
+    expect(g.perEmployer.get('a')).toBe(5)
+    expect(g.perEmployer.get('b')).toBe(0)
+    expect(g.perEmployer.get('c')).toBeNull()
+  })
+  it('a national board counts every state', () => {
+    const g = boardGap([], employers, ours)
+    expect(g.perEmployer.get('b')).toBe(9)
+    expect(g.gapJobCount).toBe(20)
+  })
+})
+
+describe('gapReason', () => {
+  it('says what stands between us and the jobs', () => {
+    expect(gapReason(null, false)).toMatch(/Not traced yet/)
+    expect(gapReason('none', false)).toMatch(/no link/)
+    expect(gapReason('peopleadmin', true)).toMatch(/bars crawlers/)
+    expect(gapReason('workday', false)).toMatch(/arrive with the next read/)
+    expect(gapReason('workday', true)).toMatch(/no jobs in these states/)
+    expect(gapReason('other', false)).toMatch(/no reader yet/)
+  })
+})

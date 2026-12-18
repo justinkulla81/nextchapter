@@ -148,11 +148,11 @@ export function nameFromSlug(slug: string): string {
 
 export type JobSystem =
   | 'workday' | 'greenhouse' | 'lever' | 'ashby' | 'smartrecruiters' | 'ukg' | 'oracle' | 'icims' | 'csod' | 'bamboohr' | 'adp'
-  | 'peopleadmin' | 'careersite' | 'neogov' | 'other'
+  | 'peopleadmin' | 'paylocity' | 'careersite' | 'neogov' | 'other'
 
 /** Systems the competitor-board employer feed can read (competitor-board-employer-feed.ts). */
 export const READABLE_SYSTEMS: JobSystem[] = [
-  'workday', 'greenhouse', 'lever', 'ashby', 'smartrecruiters', 'ukg', 'oracle', 'icims', 'csod', 'bamboohr', 'adp', 'careersite',
+  'workday', 'greenhouse', 'lever', 'ashby', 'smartrecruiters', 'ukg', 'oracle', 'icims', 'csod', 'bamboohr', 'adp', 'paylocity', 'careersite',
 ]
 /** Systems we identify but do not read: PeopleAdmin's robots.txt disallows every crawler but a few named ones (checked 2026-12-17). */
 export const BARRED_SYSTEMS: JobSystem[] = ['peopleadmin']
@@ -258,10 +258,18 @@ export function identifyJobSystem(link: string | null | undefined, boardHosts: s
     const cid = u.searchParams.get('cid')
     return cid && /^[0-9a-f-]{36}$/i.test(cid) ? { system: 'adp', key: `${cid}|${u.searchParams.get('ccId') ?? ''}` } : { system: 'other', key: host }
   }
+  // Paylocity: keyed by the employer's company guid (its list page, /Recruiting/Jobs/All/<guid>). A link to one job
+  // (/Recruiting/Jobs/Details/<id> or /Apply/<id>) is keyed 'job:<id>' until the tracer reads that page for the guid.
+  if (host === 'recruiting.paylocity.com') {
+    const all = /\/jobs\/all\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i.exec(u.pathname)
+    if (all) return { system: 'paylocity', key: all[1].toLowerCase() }
+    const job = /\/jobs\/(?:details|apply)\/(\d+)/i.exec(u.pathname)
+    return job ? { system: 'paylocity', key: `job:${job[1]}` } : { system: 'other', key: host }
+  }
   if (/^[a-z0-9-]+\.peopleadmin\.com$/.test(host) && !/^(www|app|info)\./.test(host)) return { system: 'peopleadmin', key: host }
   if (/(^|\.)governmentjobs\.com$/.test(host)) return { system: 'neogov', key: parts[0] === 'careers' && parts[1] ? parts[1].toLowerCase() : host }
   if (NOT_A_CAREER_SITE.test(host) || boardHosts.some((b) => host === b || host.endsWith(`.${b}`))) return { system: 'other', key: host }
-  // Other job systems with no reader yet (Taleo, ADP, Paycom, Dayforce, Paycor, NEOGOV ...) stay 'other' with their host.
+  // Other job systems with no reader yet (Taleo, Paycom, Dayforce (its job API refuses non-browser clients), Paycor ...) stay 'other' with their host.
   if (/(^|\.)(taleo\.net|adp\.com|paycomonline\.net|paycomonline\.com|dayforcehcm\.com|paycor\.com|paylocity\.com|applicantpro\.com|jobvite\.com|applytojob\.com|workable\.com|successfactors\.(com|eu)|isolvedhire\.com|schoolspring\.com|redroverk12\.com|frontlineeducation\.com|applitrack\.com|peopleadmin\.com|ultipro\.com|ukg\.net)$/.test(host)) return { system: 'other', key: host }
   return { system: 'careersite', key: host }
 }
@@ -298,4 +306,38 @@ export function boardComparison(
   let ourEmployerJobCount = 0
   for (const r of jobsByCompanyState) if (boardCompanyIds.has(r.companyId) && inBoard(r.state)) ourEmployerJobCount += r.count
   return { ourJobCount, ourEmployerJobCount }
+}
+
+/**
+ * Where a board out-lists us: each listed employer's live jobs with us in the board's states (null when the employer is not
+ * matched to a company, so none of our jobs can be counted as its), and the board's gap: the jobs on their board at employers
+ * we carry none of there, and how many such employers. Pure, so the rule is tested without a database.
+ */
+export function boardGap(
+  states: string[],
+  employers: { id: string; companyId: string | null; jobCount: number }[],
+  jobsByCompanyState: { companyId: string; state: string; count: number }[],
+): { perEmployer: Map<string, number | null>; gapJobCount: number; gapEmployerCount: number } {
+  const inBoard = (st: string) => states.length === 0 || states.includes(st)
+  const ours = new Map<string, number>()
+  for (const r of jobsByCompanyState) if (inBoard(r.state)) ours.set(r.companyId, (ours.get(r.companyId) ?? 0) + r.count)
+  const perEmployer = new Map<string, number | null>()
+  let gapJobCount = 0
+  let gapEmployerCount = 0
+  for (const e of employers) {
+    const n = e.companyId ? ours.get(e.companyId) ?? 0 : null
+    perEmployer.set(e.id, n)
+    if (e.jobCount > 0 && !n) { gapJobCount += e.jobCount; gapEmployerCount++ }
+  }
+  return { perEmployer, gapJobCount, gapEmployerCount }
+}
+
+/** What stands between us and an employer's jobs on a board we out-list, for the boards page. */
+export function gapReason(system: string | null, matched: boolean): string {
+  if (!system) return 'Not traced yet; the daily trace reaches it'
+  if (system === 'none') return 'The board gives no link to its jobs'
+  if ((BARRED_SYSTEMS as string[]).includes(system)) return 'Its job system bars crawlers'
+  if ((READ_ELSEWHERE_SYSTEMS as string[]).includes(system)) return 'Read by our NEOGOV feed; not matched to its jobs yet'
+  if ((READABLE_SYSTEMS as string[]).includes(system)) return matched ? 'We read its system; no jobs in these states yet' : 'We read its system; its jobs arrive with the next read'
+  return 'Its job system has no reader yet'
 }
