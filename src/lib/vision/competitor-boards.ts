@@ -5,8 +5,9 @@ import { normalizeOrgName } from '@/lib/text/org-name-match'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { fileCompetitorBoardToCrm } from './competitor-board-crm'
 import { fetchPage, robotsAllowed } from './polite-fetch'
+import { paylocityGuidFromPage, paylocityJobUrl } from '@/lib/jobs/employer-site-core'
 import {
-  boardComparison, boardRoot, careerSystemFromPage, cavunoJobPage, getroJobPage, getroJobTotal, getroSitemapEmployers, identifyJobSystem, isAggregatorLink,
+  boardComparison, boardGap, boardRoot, careerSystemFromPage, cavunoJobPage, getroJobPage, getroJobTotal, getroSitemapEmployers, identifyJobSystem, isAggregatorLink,
   jboardJobPage, jboardJobUrls,
   jobSitemapsFromIndex, nameFromSlug, slugify, type BoardEmployerListing, type BoardPlatform,
 } from './competitor-boards-core'
@@ -207,6 +208,42 @@ async function careerSiteSystem(domain: string) {
   return null
 }
 
+/**
+ * A system the link alone cannot key: a Paylocity link to one job ('job:<id>') is read once for the employer's company guid
+ * (the job page links to its list page). Anything else is returned as it is.
+ */
+async function keyedSystem(sys: { system: string; key: string } | null): Promise<{ system: string; key: string } | null> {
+  if (sys?.system !== 'paylocity' || !sys.key.startsWith('job:')) return sys
+  const url = paylocityJobUrl(sys.key.slice(4))
+  const page = (await robotsAllowed(url)) ? await fetchPage(url) : null
+  const guid = page ? paylocityGuidFromPage(page.html) : null
+  return guid ? { system: 'paylocity', key: guid } : { system: 'other', key: 'recruiting.paylocity.com' }
+}
+
+/**
+ * Employers traced to 'other' before a reader for their system existed (ADP Workforce Now and BambooHR on 2026-12-17,
+ * Paylocity on 2026-12-18) are re-keyed from the link already stored, without waiting 30 days for a re-trace. Only Paylocity
+ * job links cost a request. Database: the 'other' rows with a link (about 1,000, ~250 B each), and an update for each change.
+ */
+export async function reclassifyTracedEmployers(deadline: number): Promise<number> {
+  const rows = await prisma.competitorBoardEmployer.findMany({
+    where: { system: 'other', applyUrl: { not: null }, jobCount: { gt: 0 } },
+    select: { id: true, applyUrl: true, board: { select: { url: true } } },
+    take: 5_000,
+  })
+  let changed = 0
+  for (const r of rows) {
+    if (Date.now() > deadline) break
+    let sys: { system: string; key: string } | null = identifyJobSystem(r.applyUrl, [new URL(r.board.url).hostname])
+    if (!sys || sys.system === 'other' || sys.system === 'careersite') continue
+    if (sys.system === 'paylocity' && sys.key.startsWith('job:')) { await sleep(CRAWL_DELAY_MS); sys = await keyedSystem(sys) }
+    if (!sys || sys.system === 'other') continue
+    await prisma.competitorBoardEmployer.update({ where: { id: r.id }, data: { system: sys.system, systemKey: sys.key } })
+    changed++
+  }
+  return changed
+}
+
 /** Part 2: for employers with jobs whose system is unknown or 30 days old, read one job page and record its original system. */
 async function identifyEmployers(boardId: string, boardUrl: string, platform: BoardPlatform, limit: number, deadline: number): Promise<number> {
   if (limit <= 0) return 0
@@ -235,6 +272,7 @@ async function identifyEmployers(boardId: string, boardUrl: string, platform: Bo
       const own = await careerSiteSystem(page.domain).catch(() => null)
       if (own) sys = { system: own.system, key: own.key }
     }
+    sys = await keyedSystem(sys).catch(() => sys)
     const company = await prisma.company.findUnique({ where: { canonicalNameNormalized: normalizeOrgName(name) }, select: { id: true } })
     await prisma.competitorBoardEmployer.update({
       where: { id: e.id },
@@ -248,7 +286,7 @@ async function identifyEmployers(boardId: string, boardUrl: string, platform: Bo
   return done
 }
 
-export interface CompetitorBoardTraceResult { boards: number; traced: number; untracedJobsBefore: number }
+export interface CompetitorBoardTraceResult { boards: number; traced: number; untracedJobsBefore: number; reclassified: number }
 
 /**
  * The daily trace (competitor-board-trace cron, in bundle-late-morning): the weekly run reaches only ~500 of ~10,000 employers,
@@ -258,6 +296,7 @@ export interface CompetitorBoardTraceResult { boards: number; traced: number; un
  */
 export async function traceCompetitorBoardEmployers(budgetMs = 600_000): Promise<CompetitorBoardTraceResult> {
   const deadline = Date.now() + budgetMs
+  const reclassified = await reclassifyTracedEmployers(Date.now() + Math.min(120_000, budgetMs / 4)).catch((e: unknown) => { console.error('competitor board reclassify failed', e); return 0 })
   const stale = new Date(Date.now() - RECHECK_EMPLOYER_MS)
   const due = await prisma.competitorBoardEmployer.groupBy({
     by: ['boardId'],
@@ -283,7 +322,7 @@ export async function traceCompetitorBoardEmployers(budgetMs = 600_000): Promise
     }
   }
   await Promise.all(Array.from({ length: 6 }, worker))
-  return { boards: due.length, traced, untracedJobsBefore: due.reduce((n, d) => n + (d._sum.jobCount ?? 0), 0) }
+  return { boards: due.length, traced, untracedJobsBefore: due.reduce((n, d) => n + (d._sum.jobCount ?? 0), 0), reclassified }
 }
 
 export interface CompetitorBoardsRunResult { boards: number; read: number; failed: number; identified: number; filedToCrm: number; results: BoardRefreshResult[] }
@@ -338,17 +377,22 @@ export async function refreshAllCompetitorBoards(budgetMs = 200_000): Promise<Co
  * Part 5: each board next to the jobs we carry, for the pitch, once a week. The open jobs in each state come from the figures the
  * board-figures cron already stores (org-job-stats:<ST>, the same count the state's public pages show), so nothing scans the job
  * table for them: one query returns ~55 small rows. Jobs from the board's own employers: one grouped count per 1,000 matched
- * companies (companyId index, a few thousand rows at most, ~60 B each). Saved on each board; nothing is counted when a page opens.
+ * companies (companyId index, a few thousand rows at most, ~60 B each). Where they out-list us: each listed employer's own count
+ * (null when not matched to a company) and the board's gap (jobs at employers we carry none of), from the same counts; reads the
+ * board's employers with jobs (~10,000 rows, ~100 B each, ~1 MB a week). Saved on each board and employer; nothing is counted
+ * when a page opens.
  */
 export async function compareBoardsWithOurJobs(): Promise<number> {
   const live = { status: 'approved', archivedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] }
   const [boards, byState] = await Promise.all([
-    prisma.competitorJobBoard.findMany({ select: { id: true, states: true, employers: { where: { companyId: { not: null }, jobCount: { gt: 0 } }, select: { companyId: true } } } }),
+    prisma.competitorJobBoard.findMany({
+      select: { id: true, states: true, employers: { where: { jobCount: { gt: 0 } }, select: { id: true, companyId: true, jobCount: true, ourJobCount: true } } },
+    }),
     prisma.$queryRaw<{ state: string; open: number | null }[]>`
       SELECT substring(key from 15) AS state, (payload->'stateJob'->>'open')::int AS open FROM "BoardFigure" WHERE key LIKE 'org-job-stats:%'`,
   ])
   const jobsByState = new Map(byState.filter((r) => r.open != null && /^[A-Z]{2}$/.test(r.state)).map((r) => [r.state, r.open!]))
-  const companyIds = [...new Set(boards.flatMap((b) => b.employers.map((e) => e.companyId!)))]
+  const companyIds = [...new Set(boards.flatMap((b) => b.employers.filter((e) => e.companyId).map((e) => e.companyId!)))]
   const byCompany: { companyId: string; state: string; count: number }[] = []
   for (let i = 0; i < companyIds.length; i += 1000) {
     const rows = await prisma.exclusiveJobPosting.groupBy({
@@ -358,8 +402,19 @@ export async function compareBoardsWithOurJobs(): Promise<number> {
   }
   const now = new Date()
   for (const b of boards) {
-    const c = boardComparison(b.states, jobsByState, new Set(b.employers.map((e) => e.companyId!)), byCompany)
-    await prisma.competitorJobBoard.update({ where: { id: b.id }, data: { ...c, ourCountedAt: now } })
+    const withCompany = b.employers.filter((e) => e.companyId)
+    const c = boardComparison(b.states, jobsByState, new Set(withCompany.map((e) => e.companyId!)), byCompany)
+    const gap = boardGap(b.states, b.employers, byCompany)
+    await prisma.competitorJobBoard.update({ where: { id: b.id }, data: { ...c, gapJobCount: gap.gapJobCount, gapEmployerCount: gap.gapEmployerCount, ourCountedAt: now } })
+    // Each employer's own count, written only where it changed (most weeks, few do).
+    const changed = b.employers.filter((e) => (gap.perEmployer.get(e.id) ?? null) !== e.ourJobCount)
+    for (let i = 0; i < changed.length; i += 500) {
+      const part = changed.slice(i, i + 500)
+      await prisma.$executeRaw`
+        UPDATE "CompetitorBoardEmployer" AS e SET "ourJobCount" = v.n
+        FROM unnest(${part.map((x) => x.id)}::text[], ${part.map((x) => gap.perEmployer.get(x.id) ?? null)}::int[]) AS v(id, n)
+        WHERE e.id = v.id`
+    }
   }
   return boards.length
 }

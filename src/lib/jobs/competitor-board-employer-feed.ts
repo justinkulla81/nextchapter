@@ -9,6 +9,7 @@ import { detailOracle, listOracle, oracleUrl, type OracleBoard } from '@/lib/job
 import { csodUrl, detailCsod, listCsod, type CsodBoard } from '@/lib/jobs/gov-csod-core'
 import { fetchText, parseJobPostingLd } from '@/lib/jobs/gov-feed-core'
 import {
+  parsePaylocityList, paylocityJobBody, paylocityJobUrl, paylocityListUrl, type PaylocityListing,
   careerSiteJobUrls, icimsPageCount, icimsPlace, parseIcimsList, parseRobots, robotsAllows, sitemapChildren, type IcimsListing,
 } from '@/lib/jobs/employer-site-core'
 import { statesFromLocation } from '@/lib/pay/market-pay'
@@ -249,6 +250,36 @@ const adp = (boards: (AdpBoard & Local)[]): BoardAdapter<AdpBoard & Local> => lo
   },
 })
 
+// Paylocity. Its job addresses (/Recruiting/Jobs/Details/<id>) do not name the employer, so every Paylocity employer is read as
+// ONE board: the feed archives rows under a board's url prefix that the board no longer lists, and per-employer boards sharing
+// that prefix would archive each other's jobs. The list reads each employer's page in turn (two requests a second at most; the host
+// serves no robots.txt) and is complete only when every page was read. Only jobs in the employer's states are kept.
+type PaylocityEmployer = Local & { guid: string }
+type PaylocityPost = PaylocityListing & { employer: string }
+export type PaylocityBoard = Local & { employers: PaylocityEmployer[] }
+const paylocity = (employers: PaylocityEmployer[]): BoardAdapter<PaylocityBoard> => ({
+  ...base,
+  sourceName: 'Paylocity',
+  boards: employers.length ? [{ employer: 'Paylocity employers', place: 'United States', states: [NATIONAL], employers }] : [],
+  prefix: () => paylocityJobUrl(''),
+  urlOf: (_b, p) => paylocityJobUrl(p.key),
+  list: async (b, deadline) => {
+    const posts: { key: string; title: string; data: PaylocityPost }[] = []
+    for (const e of b.employers) {
+      if (Date.now() > deadline) return { posts, complete: false }
+      const jobs = parsePaylocityList((await politeFetch(paylocityListUrl(e.guid), 500)) ?? '')
+      if (!jobs) return { posts, complete: false }
+      for (const j of jobs) if (inStates(j.location, e.states) || (j.remote && e.states.includes(NATIONAL))) posts.push({ key: j.id, title: j.title, data: { ...j, employer: e.employer } })
+    }
+    return { posts, complete: true }
+  },
+  detail: async (_b, p) => {
+    const j = p.data as PaylocityPost
+    const body = paylocityJobBody((await politeFetch(paylocityJobUrl(j.id), 500)) ?? '')
+    return body ? posting(j.employer, j.title, j.location, htmlToText(body.html), j.postedAt, body.jobType) : null
+  },
+})
+
 // Polite fetching for employer sites read page by page (iCIMS, career sites): at most one request per host at a time, spaced by
 // the site's robots.txt crawl delay (1 second when it sets none, never more than 10; a site asking for more is not read).
 const nextSlot = new Map<string, number>()
@@ -387,6 +418,7 @@ export interface EmployerBoardsBySystem {
   careersite: (Local & { host: string })[]
   bamboohr: (SlugBoard & Local)[]
   adp: (AdpBoard & Local)[]
+  paylocity: PaylocityEmployer[]
 }
 
 /**
@@ -404,7 +436,7 @@ export function groupEmployerBoards(rows: { name: string; system: string | null;
     else r.states.forEach((s) => m.states.add(s))
     merged.set(id, m)
   }
-  const out: EmployerBoardsBySystem = { workday: [], greenhouse: [], lever: [], ashby: [], smartrecruiters: [], ukg: [], oracle: [], csod: [], icims: [], careersite: [], bamboohr: [], adp: [] }
+  const out: EmployerBoardsBySystem = { workday: [], greenhouse: [], lever: [], ashby: [], smartrecruiters: [], ukg: [], oracle: [], csod: [], icims: [], careersite: [], bamboohr: [], adp: [], paylocity: [] }
   for (const m of merged.values()) {
     const states = m.states.has(NATIONAL) ? [NATIONAL] : [...m.states].sort()
     const local: Local = { employer: m.name, place: 'United States', states }
@@ -420,6 +452,7 @@ export function groupEmployerBoards(rows: { name: string; system: string | null;
       case 'csod': if (k.length === 3 && /^\d+$/.test(k[2])) out.csod.push({ host: k[0], corp: k[1], siteId: Number(k[2]), ...local }); break
       case 'icims': out.icims.push({ host: m.key, ...local }); break
       case 'careersite': out.careersite.push({ host: m.key, ...local }); break
+      case 'paylocity': if (/^[0-9a-f-]{36}$/.test(m.key)) out.paylocity.push({ guid: m.key, ...local }); break
       case 'bamboohr': out.bamboohr.push({ slug: m.key, ...local }); break
       case 'adp': if (k[0]) out.adp.push({ cid: k[0], ...(k[1] ? { ccId: k[1] } : {}), ...local }); break
       default: break
@@ -428,7 +461,7 @@ export function groupEmployerBoards(rows: { name: string; system: string | null;
   return out
 }
 
-export type CompetitorEmployerFeedResult = Record<keyof EmployerBoardsBySystem, BoardFeedResult>
+export type CompetitorEmployerFeedResult = Record<Exclude<keyof EmployerBoardsBySystem, 'paylocity'>, BoardFeedResult>
 
 /** Reads every identified employer's own job system (about 6 minutes at most). */
 export async function runCompetitorBoardEmployerFeed(): Promise<CompetitorEmployerFeedResult> {
@@ -458,4 +491,19 @@ export async function runCompetitorBoardEmployerFeed(): Promise<CompetitorEmploy
   ])
   const workdayR = await runBoardFeed(workday(g.workday), { listBudgetMs: 70_000, totalBudgetMs: 120_000, maxNew: 400 })
   return { workday: workdayR, greenhouse: greenhouseR, lever: leverR, ashby: ashbyR, smartrecruiters: smartR, ukg: ukgR, oracle: oracleR, csod: csodR, icims: icimsR, careersite: careerSiteR, bamboohr: bambooR, adp: adpR }
+}
+
+/**
+ * Paylocity, daily (competitor-board-trace cron, after tracing): one request per job for its text, so it gets its own time
+ * rather than the weekly run's. Database: one read of the Paylocity employers (tens of rows), one url-prefix range read of our
+ * Paylocity rows (~150 B each, hundreds), and the new rows written.
+ */
+export async function runPaylocityEmployerFeed(budgetMs: number): Promise<BoardFeedResult> {
+  const rows = await prisma.competitorBoardEmployer.findMany({
+    where: { jobCount: { gt: 0 }, system: 'paylocity' },
+    select: { name: true, system: true, systemKey: true, board: { select: { states: true } } },
+    take: 2000,
+  })
+  const g = groupEmployerBoards(rows.map((r) => ({ name: r.name, system: r.system, systemKey: r.systemKey, states: r.board.states })))
+  return runBoardFeed(paylocity(g.paylocity), { listBudgetMs: Math.round(budgetMs * 0.5), totalBudgetMs: budgetMs, maxNew: 300 })
 }

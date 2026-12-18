@@ -118,3 +118,56 @@ export function sitemapChildren(xml: string): string[] {
   while ((m = re.exec(xml))) out.push(m[1].replace(/&amp;/g, '&'))
   return out
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Paylocity (recruiting.paylocity.com). Each employer has one list page, /Recruiting/Jobs/All/<company guid>, whose
+// window.pageData carries every open job with its city and state. Each job page, /Recruiting/Jobs/Details/<id>, carries the
+// text (description, requirements, pay) and links back to the employer's list page. The host serves no robots.txt (2026-12-18).
+
+export const PAYLOCITY_HOST = 'recruiting.paylocity.com'
+export const paylocityJobUrl = (id: string | number) => `https://${PAYLOCITY_HOST}/Recruiting/Jobs/Details/${id}`
+export const paylocityListUrl = (guid: string) => `https://${PAYLOCITY_HOST}/Recruiting/Jobs/All/${guid}`
+
+export interface PaylocityListing { id: string; title: string; location: string; postedAt: string | null; remote: boolean }
+
+type PaylocityJob = {
+  JobId?: number; JobTitle?: string; PublishedDate?: string; IsInternal?: boolean; IsRemote?: boolean
+  JobLocation?: { City?: string | null; State?: string | null; Country?: string | null } | null
+}
+
+/** The open public jobs on an employer's list page; null when the page carries no job data (a changed layout or an error page). */
+export function parsePaylocityList(html: string): PaylocityListing[] | null {
+  const start = html.indexOf('window.pageData = ')
+  if (start < 0) return null
+  const end = html.indexOf('</script>', start)
+  const raw = html.slice(start + 'window.pageData = '.length, end < 0 ? undefined : end).trim().replace(/;\s*$/, '')
+  let data: { Jobs?: PaylocityJob[] }
+  try { data = JSON.parse(raw) } catch { return null }
+  if (!Array.isArray(data.Jobs)) return null
+  return data.Jobs
+    .filter((j) => j.JobId && j.JobTitle && !j.IsInternal)
+    .map((j) => ({
+      id: String(j.JobId),
+      title: decodeEntities(j.JobTitle!).trim(),
+      location: [j.JobLocation?.City, j.JobLocation?.State].filter(Boolean).join(', ') || (j.IsRemote ? 'Remote, United States' : ''),
+      postedAt: j.PublishedDate ?? null,
+      remote: !!j.IsRemote,
+    }))
+}
+
+/** The employer's company guid, from a job page's link to its list page. */
+export function paylocityGuidFromPage(html: string): string | null {
+  return /\/Recruiting\/Jobs\/All\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i.exec(html)?.[1].toLowerCase() ?? null
+}
+
+/** A job page's text (job type, description, requirements, pay) as HTML, and its job type; null when the page has no job body. */
+export function paylocityJobBody(html: string): { html: string; jobType: string | null } | null {
+  const start = html.indexOf('class="job-preview-details"')
+  if (start < 0) return null
+  const marker = html.indexOf('class="preview-bottom-apply-btn"', start)
+  const endAt = marker > start ? html.lastIndexOf('<', marker) : -1
+  const body = html.slice(start, endAt > start ? endAt : start + 60_000).replace(/<div class="mobile-apply-btn">[\s\S]*?<\/div>/, '')
+  const jobType = /Job Type<\/div>\s*<div>([^<]+)<\/div>/.exec(body)?.[1].trim() ?? null
+  const text = clean(body)
+  return text.length > 40 ? { html: body.slice(body.indexOf('>') + 1), jobType } : null
+}
