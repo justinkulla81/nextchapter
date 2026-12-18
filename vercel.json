@@ -13,6 +13,10 @@
   "ignoreCommand": "sh scripts/vercel-ignore-build.sh",
   "crons": [
     {
+      "path": "/api/cron/employer-live-figures",
+      "schedule": "40 9 * * *"
+    },
+    {
       "path": "/api/cron/crm-scores",
       "schedule": "17 6 * * *"
     },

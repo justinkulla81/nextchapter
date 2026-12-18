@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma'
 import { memoTtl, sharedLoad } from '@/lib/db/heavy'
 import { LIVE_PUBLIC_SQL } from '@/lib/seo/employer-rankings'
 import { employerSlug } from '@/lib/seo/employer-slug'
+import { readStoredLive, type StoredLiveRow } from '@/lib/seo/employer-live-figures'
 
 // Live, employer-specific facts for an employer page, counted from its own open jobs and opening history (no AI, no
 // per-use cost). These are what make a page worth indexing: no other site has this employer's skills asked, entry-level
@@ -80,6 +81,13 @@ type PhraseRow = { id: string; title: string; phrase: string }
 // to run about a dozen queries at once against a connection pool of a few, so one crawler hit could starve every other
 // request; this uses three connections at most.
 async function liveFor(companyId: string): Promise<EmployerLive> {
+  // The nightly build's row (src/lib/seo/employer-live-figures.ts) when it is fresh: one row read in place of counting the employer's jobs.
+  const stored = await readStoredLive(companyId)
+  return toLive(stored ?? (await countLive(companyId)))
+}
+
+/** Counted from the employer's open jobs now: a company with no stored row (no open jobs at the last build, or new since) or a stale one. */
+async function countLive(companyId: string): Promise<StoredLiveRow | undefined> {
   const [row] = await prisma.$queryRaw<
     {
       agg: {
@@ -117,6 +125,10 @@ async function liveFor(companyId: string): Promise<EmployerLive> {
       (SELECT COALESCE(json_agg(t), '[]'::json) FROM (SELECT s AS name, count(*)::int AS count FROM (SELECT unnest("aiCertsNamed") AS s FROM j) x WHERE s <> '' GROUP BY s ORDER BY count DESC, s LIMIT 4) t) AS certs,
       (SELECT COALESCE(json_agg(t), '[]'::json) FROM (SELECT "id" AS id, "title" AS title, "noExperiencePhrase" AS phrase FROM j WHERE "noExperiencePhrase" IS NOT NULL ORDER BY COALESCE("postedAt", "createdAt") DESC LIMIT 3) t) AS no_exp_rows,
       (SELECT COALESCE(json_agg(t), '[]'::json) FROM (SELECT "id" AS id, "title" AS title, "trainingPhrase" AS phrase FROM j WHERE "trainingPhrase" IS NOT NULL ORDER BY COALESCE("postedAt", "createdAt") DESC LIMIT 1) t) AS train_rows`)
+  return row
+}
+
+export function toLive(row: StoredLiveRow | undefined): EmployerLive {
   const a = row?.agg
   return {
     open: a?.open ?? 0, entry: a?.entry ?? 0, noExp: a?.no_exp ?? 0, training: a?.training ?? 0, aiSkill: a?.ai_skill ?? 0,
