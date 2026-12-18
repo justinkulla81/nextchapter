@@ -5,6 +5,9 @@
   "functions": {
     "src/app/api/cron/job-search-daily/route.ts": {
       "memory": 4096
+    },
+    "src/app/api/cron/bundle-hourly-light/route.ts": {
+      "memory": 4096
     }
   },
   "ignoreCommand": "sh scripts/vercel-ignore-build.sh",
