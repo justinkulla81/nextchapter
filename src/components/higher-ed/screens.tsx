@@ -40,6 +40,9 @@ import { ellucianView } from '@/lib/higher-ed/ellucian/view'
 import { connectWorkday, disconnectWorkday, syncWorkdayNow } from '@/app/i/[slug]/(portal)/workday-actions'
 import { WorkdayPanel } from '@/components/higher-ed/WorkdayPanel'
 import { workdayView } from '@/lib/higher-ed/workday/view'
+import { connectEncompass, disconnectEncompass, syncEncompassNow } from '@/app/i/[slug]/(portal)/encompass-actions'
+import { EncompassPanel } from '@/components/higher-ed/EncompassPanel'
+import { encompassView } from '@/lib/higher-ed/encompass/view'
 import type { ComponentType } from 'react'
 import { ArrowRight, Lock, Users } from 'lucide-react'
 import type { InstitutionMemberStatus, InstitutionUserRole } from '@prisma/client'
@@ -1213,7 +1216,7 @@ async function AdminRoster({ ctx, searchParams }: ScreenProps) {
   const slug = ctx.institution.slug
   const workforce = orgKindOf(ctx.institution.orgType) === 'workforce'
   const bbNotice = typeof searchParams.bb === 'string' ? searchParams.bb : null
-  const [members, joined, invitable, runs, outbox, keys, inst, bb, slate, ellucian, workday] = await Promise.all([
+  const [members, joined, invitable, runs, outbox, keys, inst, bb, slate, ellucian, workday, encompass] = await Promise.all([
     prisma.institutionMember.count({ where: { institutionId: ctx.institution.id } }),
     prisma.institutionMember.count({ where: { institutionId: ctx.institution.id, status: { in: ['CLAIMED', 'ACTIVE'] } } }),
     countInvitable(ctx.institution.id),
@@ -1238,6 +1241,7 @@ async function AdminRoster({ ctx, searchParams }: ScreenProps) {
     workforce ? Promise.resolve({ state: 'off' as const }) : slateView(ctx),
     workforce ? Promise.resolve({ state: 'off' as const }) : ellucianView(ctx),
     workforce ? Promise.resolve({ state: 'off' as const }) : workdayView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : encompassView(ctx),
   ])
   const base = process.env.NEXT_PUBLIC_APP_URL ?? 'https://launchyournextchapter.com'
   const example = `curl -X POST ${base}/api/v1/census \\
@@ -1329,6 +1333,12 @@ GET the same address to read your roster back (join status only).`
           connect={connectWorkday.bind(null, slug)}
           syncNow={syncWorkdayNow.bind(null, slug)}
           disconnect={disconnectWorkday.bind(null, slug)}
+        />
+        <EncompassPanel
+          view={encompass}
+          connect={connectEncompass.bind(null, slug)}
+          syncNow={syncEncompassNow.bind(null, slug)}
+          disconnect={disconnectEncompass.bind(null, slug)}
         />
         <OrgKeysPanel
           keys={keys.map((k) => ({ ...k, createdAt: k.createdAt.toISOString(), lastUsedAt: k.lastUsedAt?.toISOString() ?? null, revokedAt: k.revokedAt?.toISOString() ?? null }))}

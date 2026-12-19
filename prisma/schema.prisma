@@ -13324,6 +13324,7 @@ model Institution {
   slateConnection   InstitutionSlateConnection?
   ellucianConnection InstitutionEllucianConnection?
   workdayConnection InstitutionWorkdayConnection?
+  encompassConnection InstitutionEncompassConnection?
   prospectFlags     ProspectFlag[]
   resilienceFunds   ResilienceFund[]
   caseloads         CaseloadAssignment[]
@@ -13852,6 +13853,32 @@ model InstitutionWorkdayConnection {
   connectedBy   String
   connectedAt   DateTime    @default(now())
   /// CONNECTED | NEEDS_RECONNECT (Workday refused the login)
+  status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+/// A college's connection to Anthology Encompass (formerly iModules; owned by Encoura since 2026), its alumni platform
+/// (src/lib/higher-ed/encompass/). Web Services 2.1 GeneralQuery with the login GUID and password Encompass issues the
+/// college. Read only. Login encrypted with TOKEN_ENCRYPTION_KEY. prisma/manual/2026-12-19-encompass-connection.sql.
+model InstitutionEncompassConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// US | CA | AU (api., apica., apiau.imodules.com)
+  region        String      @default("US")
+  /// Encrypted web services login GUID and password.
+  login         String
+  password      String
+  /// Which of the site's columns hold email, names, class year, deceased, degree, major (encompass/map.ts).
+  columns       Json
+  /// Members changed up to here have been read (the next run asks for changes after it).
+  syncedThrough DateTime?
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED | NEEDS_RECONNECT (Encompass refused the login)
   status        String      @default("CONNECTED")
   lastError     String?
   lastSyncAt    DateTime?
