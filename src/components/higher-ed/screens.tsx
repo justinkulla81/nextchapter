@@ -59,6 +59,9 @@ import { anthologyStudentView } from '@/lib/higher-ed/anthology-student/view'
 import { connectPeopleSoft, disconnectPeopleSoft, syncPeopleSoftNow } from '@/app/i/[slug]/(portal)/peoplesoft-actions'
 import { PeopleSoftPanel } from '@/components/higher-ed/PeopleSoftPanel'
 import { peopleSoftView } from '@/lib/higher-ed/peoplesoft/view'
+import { connectPopuli, disconnectPopuli, syncPopuliNow } from '@/app/i/[slug]/(portal)/populi-actions'
+import { PopuliPanel } from '@/components/higher-ed/PopuliPanel'
+import { populiView } from '@/lib/higher-ed/populi/view'
 import type { ComponentType } from 'react'
 import { ArrowRight, Lock, Users } from 'lucide-react'
 import type { InstitutionMemberStatus, InstitutionUserRole } from '@prisma/client'
@@ -1232,7 +1235,7 @@ async function AdminRoster({ ctx, searchParams }: ScreenProps) {
   const slug = ctx.institution.slug
   const workforce = orgKindOf(ctx.institution.orgType) === 'workforce'
   const bbNotice = typeof searchParams.bb === 'string' ? searchParams.bb : null
-  const [members, joined, invitable, runs, outbox, keys, inst, bb, slate, ellucian, workday, encompass, dataverse, recruit, advance, salesforce, anthologyStudent, peopleSoft] = await Promise.all([
+  const [members, joined, invitable, runs, outbox, keys, inst, bb, slate, ellucian, workday, encompass, dataverse, recruit, advance, salesforce, anthologyStudent, peopleSoft, populi] = await Promise.all([
     prisma.institutionMember.count({ where: { institutionId: ctx.institution.id } }),
     prisma.institutionMember.count({ where: { institutionId: ctx.institution.id, status: { in: ['CLAIMED', 'ACTIVE'] } } }),
     countInvitable(ctx.institution.id),
@@ -1264,6 +1267,7 @@ async function AdminRoster({ ctx, searchParams }: ScreenProps) {
     workforce ? Promise.resolve({ state: 'off' as const }) : salesforceView(ctx),
     workforce ? Promise.resolve({ state: 'off' as const }) : anthologyStudentView(ctx),
     workforce ? Promise.resolve({ state: 'off' as const }) : peopleSoftView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : populiView(ctx),
   ])
   const base = process.env.NEXT_PUBLIC_APP_URL ?? 'https://launchyournextchapter.com'
   const example = `curl -X POST ${base}/api/v1/census \\
@@ -1398,6 +1402,12 @@ GET the same address to read your roster back (join status only).`
           connect={connectPeopleSoft.bind(null, slug)}
           syncNow={syncPeopleSoftNow.bind(null, slug)}
           disconnect={disconnectPeopleSoft.bind(null, slug)}
+        />
+        <PopuliPanel
+          view={populi}
+          connect={connectPopuli.bind(null, slug)}
+          syncNow={syncPopuliNow.bind(null, slug)}
+          disconnect={disconnectPopuli.bind(null, slug)}
         />
         <OrgKeysPanel
           keys={keys.map((k) => ({ ...k, createdAt: k.createdAt.toISOString(), lastUsedAt: k.lastUsedAt?.toISOString() ?? null, revokedAt: k.revokedAt?.toISOString() ?? null }))}

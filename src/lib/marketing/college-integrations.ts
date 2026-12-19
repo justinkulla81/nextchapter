@@ -80,6 +80,15 @@ export const COLLEGE_INTEGRATIONS: CollegeIntegration[] = [
     connect: 'Your PeopleSoft administrator turns on the Query Access Services REST operation and sets up a user to run the query.',
   },
   {
+    key: 'populi',
+    name: 'Populi',
+    vendor: 'Populi',
+    kind: 'Student information system',
+    reads: 'The people with a tag you choose, such as your Alumni tag, with alumni and students told apart as Populi marks them.',
+    writes: null,
+    connect: 'A Populi account administrator creates an API key with a read-only auditor role.',
+  },
+  {
     key: 'workday',
     name: 'Workday Student',
     vendor: 'Workday',
