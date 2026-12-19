@@ -154,11 +154,22 @@ export function parseGifts(text: string): { rows: GiftRow[]; errors: RowError[];
   const missing = missingColumns(header, GIFT_REQUIRED)
   if (missing.length) return { rows: [], errors: [], fileError: `Missing column${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}` }
 
+  return parseGiftRecords(
+    rows.map((cells) => Object.fromEntries(header.map((h, i) => [h, cells[i] ?? '']))),
+    2,
+  )
+}
+
+// The same checks for gift records that arrive as JSON (a Slate gifts query): keys are the CSV column names.
+export function parseGiftRecords(records: Record<string, unknown>[], firstRow = 1): { rows: GiftRow[]; errors: RowError[] } {
   const out: GiftRow[] = []
   const errors: RowError[] = []
-  rows.forEach((cells, i) => {
-    const row = i + 2
-    const get = (col: string) => (cells[header.indexOf(col)] ?? '').trim()
+  records.forEach((rec, i) => {
+    const row = i + firstRow
+    const get = (col: string) => {
+      const v = rec[col]
+      return v === null || v === undefined ? '' : String(v).trim()
+    }
     const externalId = get('external_id')
     const dateRaw = get('gift_date')
     const giftDate = /^\d{4}-\d{2}-\d{2}$/.test(dateRaw) ? new Date(`${dateRaw}T00:00:00Z`) : null

@@ -31,6 +31,9 @@ import { makeCollegeKey, saveCollegeComms, turnOffCollegeKey } from '@/app/i/[sl
 import { disconnectBlackbaud, saveBlackbaudSettings, syncBlackbaudNow } from '@/app/i/[slug]/(portal)/blackbaud-actions'
 import { BlackbaudPanel } from '@/components/higher-ed/BlackbaudPanel'
 import { blackbaudView } from '@/lib/higher-ed/blackbaud/view'
+import { connectSlate, disconnectSlate, saveSlateSettings, syncSlateNow } from '@/app/i/[slug]/(portal)/slate-actions'
+import { SlatePanel } from '@/components/higher-ed/SlatePanel'
+import { slateView } from '@/lib/higher-ed/slate/view'
 import type { ComponentType } from 'react'
 import { ArrowRight, Lock, Users } from 'lucide-react'
 import type { InstitutionMemberStatus, InstitutionUserRole } from '@prisma/client'
@@ -1204,7 +1207,7 @@ async function AdminRoster({ ctx, searchParams }: ScreenProps) {
   const slug = ctx.institution.slug
   const workforce = orgKindOf(ctx.institution.orgType) === 'workforce'
   const bbNotice = typeof searchParams.bb === 'string' ? searchParams.bb : null
-  const [members, joined, invitable, runs, outbox, keys, inst, bb] = await Promise.all([
+  const [members, joined, invitable, runs, outbox, keys, inst, bb, slate] = await Promise.all([
     prisma.institutionMember.count({ where: { institutionId: ctx.institution.id } }),
     prisma.institutionMember.count({ where: { institutionId: ctx.institution.id, status: { in: ['CLAIMED', 'ACTIVE'] } } }),
     countInvitable(ctx.institution.id),
@@ -1226,6 +1229,7 @@ async function AdminRoster({ ctx, searchParams }: ScreenProps) {
     listOrgKeys('institution', ctx.institution.id),
     prisma.institution.findUniqueOrThrow({ where: { id: ctx.institution.id }, select: { enabledFeatures: true } }),
     workforce ? Promise.resolve({ state: 'off' as const }) : blackbaudView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : slateView(ctx),
   ])
   const base = process.env.NEXT_PUBLIC_APP_URL ?? 'https://launchyournextchapter.com'
   const example = `curl -X POST ${base}/api/v1/census \\
@@ -1297,6 +1301,13 @@ GET the same address to read your roster back (join status only).`
           save={saveBlackbaudSettings.bind(null, slug)}
           syncNow={syncBlackbaudNow.bind(null, slug)}
           disconnect={disconnectBlackbaud.bind(null, slug)}
+        />
+        <SlatePanel
+          view={slate}
+          connect={connectSlate.bind(null, slug)}
+          save={saveSlateSettings.bind(null, slug)}
+          syncNow={syncSlateNow.bind(null, slug)}
+          disconnect={disconnectSlate.bind(null, slug)}
         />
         <OrgKeysPanel
           keys={keys.map((k) => ({ ...k, createdAt: k.createdAt.toISOString(), lastUsedAt: k.lastUsedAt?.toISOString() ?? null, revokedAt: k.revokedAt?.toISOString() ?? null }))}
