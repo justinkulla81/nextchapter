@@ -1,7 +1,7 @@
 import { LayoffTable } from './LayoffTable'
 import type { ReactNode } from 'react'
 import { StructuredData } from '@/components/StructuredData'
-import type { LayoffTrackerData } from '@/lib/warn/public-tracker'
+import { toTableRow, type LayoffTrackerData } from '@/lib/warn/public-tracker'
 import { monthLabel, type NationalLaborData } from '@/lib/market/bls-national'
 
 const SITE = 'https://launchyournextchapter.com'
@@ -122,7 +122,7 @@ export function LayoffTracker({ data, national, headingLevel = 'h2', afterStats 
 
       {afterStats}
 
-      <LayoffTable rows={data.rows} />
+      <LayoffTable rows={data.rows.map(toTableRow)} />
 
       <div className="mt-4 max-w-3xl space-y-2 text-sm text-muted-foreground">
         <p>

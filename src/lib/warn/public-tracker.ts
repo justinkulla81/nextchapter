@@ -42,6 +42,23 @@ export interface TrackerRow {
   href: string | null
 }
 
+/**
+ * The fields the browser table (LayoffTable) reads. The tracker page hands every row to the table so its filters work
+ * without a round trip; sending only these, not the whole TrackerRow (its duplicate sourceUrl and sourceLabel, origin,
+ * alsoReported, companySlug), keeps the 400-row /layoffs page about a sixth lighter.
+ */
+export type TrackerTableRow = Pick<TrackerRow,
+  'key' | 'employer' | 'state' | 'county' | 'workers' | 'sites' | 'noticeDate' | 'effectiveDate' | 'type' | 'unconfirmed'
+  | 'country' | 'industry' | 'roles' | 'division' | 'sources' | 'href'>
+
+export function toTableRow(r: TrackerRow): TrackerTableRow {
+  return {
+    key: r.key, employer: r.employer, state: r.state, county: r.county, workers: r.workers, sites: r.sites,
+    noticeDate: r.noticeDate, effectiveDate: r.effectiveDate, type: r.type, unconfirmed: r.unconfirmed,
+    country: r.country, industry: r.industry, roles: r.roles, division: r.division, sources: r.sources, href: r.href,
+  }
+}
+
 export interface LayoffTrackerData {
   rows: TrackerRow[]
   /** This calendar year so far. */
