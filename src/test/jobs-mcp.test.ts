@@ -46,13 +46,13 @@ describe('jobs MCP server', () => {
   it('searches jobs and links to our own page', async () => {
     const r = await handleMcpMessage({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'search_jobs', arguments: { query: 'finance director' } } }, allow)
     const data = (r?.result as { structuredContent: { jobs: { url: string; annualPayUsd: { min: number; max: number }; level: string; applyUrl: string; aiExposure: { band: string }; employerLayoffNotices: { workersNamed: number; page: string } }[] } }).structuredContent
-    expect(data.jobs[0].url).toBe('https://launchyournextchapter.com/jobs/abc')
+    expect(data.jobs[0].url).toBe('https://launchyournextchapter.com/jobs/abc?utm_source=nextchapter_mcp&utm_medium=assistant&utm_campaign=search_jobs')
     expect(data.jobs[0].annualPayUsd).toEqual({ min: 180000, max: 220000 })
     expect(data.jobs[0].level).toBe('director')
     expect(data.jobs[0].applyUrl).toBe('https://acme.example/jobs/1')
     expect(data.jobs[0].aiExposure.band).toBe('High')
     expect(data.jobs[0].employerLayoffNotices.workersNamed).toBe(120)
-    expect(data.jobs[0].employerLayoffNotices.page).toBe('https://launchyournextchapter.com/layoffs/company/acme')
+    expect(data.jobs[0].employerLayoffNotices.page).toBe('https://launchyournextchapter.com/layoffs/company/acme?utm_source=nextchapter_mcp&utm_medium=assistant&utm_campaign=search_jobs')
   })
   it('says so when rate limited', async () => {
     const r = await handleMcpMessage({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'search_jobs', arguments: {} } }, async () => false)
@@ -80,7 +80,7 @@ describe('jobs MCP server', () => {
     expect(d.stateName).toBe('Texas')
     expect(d.maxWeeklyBenefitUsd.source).toMatch(/^https:/)
     expect(d.asOf).toMatch(/^\d{4}-\d{2}-\d{2}$/)
-    expect(d.source).toBe('https://launchyournextchapter.com/unemployment-benefits/texas')
+    expect(d.source).toBe('https://launchyournextchapter.com/unemployment-benefits/texas?utm_source=nextchapter_mcp&utm_medium=assistant&utm_campaign=unemployment_benefits_by_state')
     expect((await call('unemployment_benefits_by_state', { state: 'ZZ' })).error).toBeTruthy()
   })
   it('lists only verified, open, unrestricted programs, state first', async () => {

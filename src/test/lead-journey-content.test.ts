@@ -31,7 +31,7 @@ describe('lifecycle email journey question', () => {
   it('makes the last reminder a different ask: where they stand, in their situation or about the job they saved', () => {
     const j = leadEmailContent('job_alert', 'nudge2', { firstName: null, detail: null, journey: 'laid-off' })
     expect(j.headline).toBe('Before an employer does')
-    expect(j.paragraphs.join(' ')).toMatch(/Market Reality Assessment/)
+    expect(j.paragraphs.join(' ')).toMatch(/hireability score/)
     const job = leadEmailContent('saved_job', 'nudge2', { firstName: null, detail: 'PM at Acme' })
     expect(job.subject).toBe('How well do you fit PM at Acme?')
     expect(leadEmailContent('newsletter', 'nudge2', { firstName: null, detail: null }).headline).toBe('Where do you stand?')

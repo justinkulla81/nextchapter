@@ -1,3 +1,4 @@
+import { HIREABILITY_PATH } from '@/lib/onboarding/hireability-shared'
 import { redirect } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
 import { getSessionIdentity } from '@/lib/supabase/get-current-user'
@@ -30,5 +31,5 @@ export default async function YourJobsPage() {
     href: j.source === 'job_board' && j.sourceId ? `${SITE()}/jobs/${j.sourceId}` : j.url ?? `${SITE()}/jobs`,
   }))
 
-  return <SavedJobsView firstName={profile.firstName} jobs={jobs} startHref="/onboarding" browseHref={`${SITE()}/jobs`} />
+  return <SavedJobsView firstName={profile.firstName} jobs={jobs} startHref={`${HIREABILITY_PATH}?from=light_account`} browseHref={`${SITE()}/jobs`} />
 }

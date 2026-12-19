@@ -5,6 +5,7 @@ import { YourState } from '@/components/capture/YourState'
 import { announcedStatus, layoffsAnnouncedDescription, layoffsAnnouncedTitle, layoffsCompanySeo } from '@/lib/seo/templates'
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { ShareWithTeam } from '@/components/share/ShareWithTeam'
 import { FeedLine } from '@/components/seo/FeedLine'
 import { permanentRedirect } from 'next/navigation'
 import { PublicSiteHeader, PublicSiteFooter } from '@/components/marketing/PublicSiteChrome'
@@ -397,6 +398,7 @@ export default async function CompanyLayoffsPage({ params }: { params: Promise<{
               <li><Link prefetch={false} href="/resources/cobra-aca" className={LINK}>COBRA and marketplace health coverage</Link></li>
               <li><Link prefetch={false} href="/resources/bridge-income" className={LINK}>Bridge income while you search</Link></li>
             </ul>
+            <ShareWithTeam pageType="layoff_company" label={`Cut at ${c.name}? Send this to your team.`} subject={`${c.name} layoffs: notices, who is hiring, benefit steps`} />
           </section>
 
           {hasNotices && <section aria-labelledby="notices" className="mt-10">

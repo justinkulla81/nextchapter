@@ -55,6 +55,8 @@ import { isSearchStrategyGateComplete } from '@/lib/dashboard/access-gate'
 import { isLinkedInConnected } from '@/lib/dashboard/linkedin-connection'
 import { firstWeekStep } from '@/lib/onboarding/first-week'
 import { HomeModule } from '@/components/dashboard/home/HomeModule'
+import { HireabilityScoreNote } from '@/components/dashboard/HireabilityScoreNote'
+import { hireabilityFirst } from '@/lib/onboarding/hireability-shared'
 import { HomeModuleSkeleton } from '@/components/dashboard/home/HomeModuleSkeleton'
 import { CARD_DEADLINE_MS, ESSENTIAL_DEADLINE_MS, ESSENTIAL_STATEMENT_MS, mustArriveWithin, timed, timedWithin } from '@/lib/perf/timed'
 import { withStatementTimeout } from '@/lib/db/statement-timeout'
@@ -448,6 +450,7 @@ export default async function DashboardPage() {
     : false
   const note = pickHomeNote({
     needsCoachingForm,
+    hireabilityScore: hireabilityFirst(profile.journeyDetails) && !isSearchStrategyGateComplete(profile),
     needsResume: profile.resumes.length === 0,
     searchStrategyIncomplete: !isSearchStrategyGateComplete(profile),
     reportReady: showReportReadyMessage,
@@ -506,6 +509,11 @@ export default async function DashboardPage() {
         />
       ) : (
         <>
+          {note === 'hireability_score' && (
+            <Suspense fallback={<HireabilityScoreNote grade={null} fixHref={HIREABILITY_FIX_HREF} questionsHref={HIREABILITY_QUESTIONS_HREF} />}>
+              <HomeHireabilityScore candidateId={profile.id} />
+            </Suspense>
+          )}
           {note === 'connect_accounts' && (
             <PreConnectDailyMessage firstName={firstName} hasEmailConnection={!!emailConnection} hasCalendarConnection={!!calendarConnection} linkedInConnected={linkedInConnected} />
           )}
@@ -612,4 +620,14 @@ export default async function DashboardPage() {
       </Suspense>
     </div>
   )
+}
+
+const HIREABILITY_FIX_HREF = '/dashboard/market-reality'
+const HIREABILITY_QUESTIONS_HREF = '/dashboard/search-strategy'
+
+// The hireability score on the first login (résumé-first members). The same grade the rest of Home reads, inside the card's deadline;
+// null while the résumé analysis is still running, and the card looks again.
+async function HomeHireabilityScore({ candidateId }: { candidateId: string }) {
+  const grade = await timedWithin('home', 'hireabilityGrade', candidateId, computeProbabilityGrade(candidateId), null, CARD_DEADLINE_MS)
+  return <HireabilityScoreNote grade={grade?.probabilityGrade ?? null} fixHref={HIREABILITY_FIX_HREF} questionsHref={HIREABILITY_QUESTIONS_HREF} />
 }

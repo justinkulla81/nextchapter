@@ -1,11 +1,29 @@
 import { redirect } from 'next/navigation'
+import { prisma } from '@/lib/prisma'
+import { captureServerEvent } from '@/lib/posthog/server'
+import { autoPopulateFirstSprint } from '@/lib/weekly/sprint'
 import { getCandidateProfileForUser } from '@/lib/onboarding/get-profile'
 import { hasSubmittedCoachingOnboardingForm } from '@/lib/coach/onboarding-form'
 import { flowOfProfile } from '@/lib/onboarding/flag'
+import { HIREABILITY_PATH, hireabilityFirst } from '@/lib/onboarding/hireability-shared'
 import { accountStepPath, afterAccountPath, nextPreAccountPath, progressOf } from '@/lib/onboarding/progress'
 
 export default async function OnboardingIndexPage() {
   const profile = await getCandidateProfileForUser()
+
+  // The hireability flow (résumé first, docs/onboarding-flow.md): no questions before the account, and the first login lands on
+  // the dashboard with the score first. Before the account exists, the hireability page is the only step.
+  if (hireabilityFirst(profile.journeyDetails) && !profile.duplicateEmailBlockedAt) {
+    if (!profile.registrationCompletedAt) redirect(HIREABILITY_PATH)
+    // No welcome screen in between: the commitment is stamped here (with the first sprint, as the welcome does) so the first
+    // login opens the portal on the score.
+    if (!profile.introCommittedAt) {
+      await prisma.candidateProfile.update({ where: { id: profile.id }, data: { introCommittedAt: new Date() } })
+      const firstSprintPopulated = await autoPopulateFirstSprint(profile.id).then((s) => !!s, () => false)
+      captureServerEvent(profile.id, 'onboarding_intro_committed', { firstSprintPopulated, flow: 'hireability' })
+    }
+    redirect('/dashboard')
+  }
 
   // The short question bundles (docs/personalization-audit/bundles.md): five question steps, then one required step that creates
   // the account ("Continue with Google" when Google connect is on, otherwise an email and a password; see

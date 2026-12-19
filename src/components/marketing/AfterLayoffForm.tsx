@@ -4,7 +4,7 @@ import { Suspense, useActionState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { submitJourneyLead, type JourneyState } from '@/lib/leads/actions'
-import { MARKET_REALITY_START_HREF } from '@/lib/onboarding/resume-rule'
+import { QUESTIONS_START_HREF } from '@/lib/onboarding/resume-rule'
 import { posthog } from '@/lib/posthog/client'
 import { cn } from '@/lib/utils'
 
@@ -30,7 +30,7 @@ function Form({ className }: { className?: string }) {
   // and the lead cookie set by the action prefills their email on the details step.
   useEffect(() => {
     if (!state?.done) return
-    router.replace(`${MARKET_REALITY_START_HREF}&from=${encodeURIComponent(source)}`)
+    router.replace(`${QUESTIONS_START_HREF}&from=${encodeURIComponent(source)}`)
   }, [state, source, router])
 
   if (state?.done) {

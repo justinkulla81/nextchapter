@@ -274,16 +274,17 @@ function composeLeadEmail(variant: LeadVariant, step: LeadStep, c: LeadEmailCont
     }
   }
   // The second reminder asks for something different from the first: not a plan to save but a look at where they stand,
-  // starting with a few questions (the résumé is optional), in the words of the situation they picked or the job they saved.
+  // with the résumé (the hireability flow, owner 2026-12-19: the account link leads to the upload, then the score), in the words of
+  // the situation they picked or the job they saved.
   if (step === 'nudge2' && variant !== 'applied_job') {
-    const stand = 'Your free Market Reality Assessment shows how the market reads you, what people in your role are paid, and a weekly plan matched to how soon you want to move. Start with a few questions; add your résumé now or later.'
+    const stand = 'Your free hireability score shows how employers will read your résumé right now and which open jobs it fits. Add your résumé and you see it in about a minute, with no questions first.'
     if (persona) {
       return { ...base, subject: 'What the market sees when it reads you', headline: 'Before an employer does', paragraphs: [hello(c), persona.hook, stand, 'This is our last note.'], benefits: [], ctaLabel: 'See where I stand', footerNote: 'This is the last reminder.' }
     }
     if (variant === 'saved_job' && c.detail) {
-      return { ...base, subject: `How well do you fit ${c.detail}?`, headline: 'How well do you fit?', paragraphs: [hello(c), `You saved ${c.detail}. A free profile shows how well you fit it, what is missing, and which similar jobs fit you better.`, 'Start with a few questions; add your résumé now or later. This is our last note.'], benefits: [], ctaLabel: 'Show me my fit', footerNote: 'This is the last reminder.' }
+      return { ...base, subject: `How well do you fit ${c.detail}?`, headline: 'How well do you fit?', paragraphs: [hello(c), `You saved ${c.detail}. A free profile shows how well you fit it, what is missing, and which similar jobs fit you better.`, 'Add your résumé and you see your fit in about a minute, with no questions first. This is our last note.'], benefits: [], ctaLabel: 'Show me my fit', footerNote: 'This is the last reminder.' }
     }
-    return { ...base, subject: 'Where do you stand? Find out in five minutes', headline: 'Where do you stand?', paragraphs: [hello(c), stand, 'This is our last note.'], benefits: [], ctaLabel: 'See where I stand', footerNote: 'This is the last reminder.' }
+    return { ...base, subject: 'Where do you stand? Find out in a minute', headline: 'Where do you stand?', paragraphs: [hello(c), stand, 'This is our last note.'], benefits: [], ctaLabel: 'See where I stand', footerNote: 'This is the last reminder.' }
   }
   if (!persona && c.choices?.length && (step === 'welcome' || (step === 'nudge1' && !followUp))) {
     return {

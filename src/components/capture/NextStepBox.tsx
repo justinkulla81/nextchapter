@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react'
 import { AssessmentCtaLabel } from '@/components/ab/AssessmentCtaLabel'
 import { TrackedLink } from '@/components/marketing/TrackedLink'
-import { MARKET_REALITY_START_HREF } from '@/lib/onboarding/resume-rule'
+import { MARKET_REALITY_START_HREF, QUESTIONS_START_HREF } from '@/lib/onboarding/resume-rule'
 import { posthog } from '@/lib/posthog/client'
 import { NetworkJoinButton } from '@/components/community/NetworkJoinButton'
 import { networkCopy, type NetworkAsk } from '@/lib/community/network-copy'
@@ -34,7 +34,7 @@ export function NextStepBox({ audience, slug, extras, network, ask, copy: copyPr
   const copy = org ? orgCopy : seeker
   const net = !ask && network && !org ? networkCopy(network.kind, network.name, network.spelled) : null
   const choose = !org && !net && !ask && situations ? situations : null
-  const href = org ? orgCopy.href : `${MARKET_REALITY_START_HREF}&from=top_${slug}`
+  const href = org ? orgCopy.href : `${seeker.start === 'questions' ? QUESTIONS_START_HREF : MARKET_REALITY_START_HREF}&from=top_${slug}`
   const pathname = usePathname()
   const session = useNavSession()
   // The page is cached for everyone and renders the signed-out box first. A member never sees the registration ask: they get the

@@ -8,8 +8,8 @@ export interface SavedJobRow {
 }
 
 /**
- * A light member's page (owner decision 2026-11-18): the jobs they saved, and one primary action, the questions that unlock
- * their fit and the full member area. Nothing else: the rest of the site opens once the questions are done.
+ * A light member's page (owner decision 2026-11-18): the jobs they saved, and one primary action: the résumé (the hireability
+ * flow, 2026-12-19) that unlocks their fit, their score and the full member area. Nothing else: the rest of the site opens once the questions are done.
  */
 export function SavedJobsView({ firstName, jobs, startHref, browseHref = '/jobs' }: { firstName: string | null; jobs: SavedJobRow[]; startHref: string; browseHref?: string }) {
   return (
@@ -18,7 +18,7 @@ export function SavedJobsView({ firstName, jobs, startHref, browseHref = '/jobs'
         <h1 className="font-display text-4xl leading-tight font-semibold tracking-tight text-balance text-ink">{firstName ? `Welcome, ${firstName}.` : 'Welcome.'}</h1>
         <p className="text-base text-muted-foreground">
           <span className="font-semibold text-ink">Next: </span>
-          answer a few questions and we show how well you fit each job, and rank every job on the site for you. About three minutes, no résumé needed.
+          add your résumé and we show how well you fit each job, with your hireability score, and rank every job on the site for you. About a minute, no questions first.
         </p>
         <Link
           href={startHref}

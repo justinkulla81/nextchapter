@@ -13,6 +13,7 @@ import { runResumeParse } from '@/lib/resume/background-parse'
 import { claimParse, clearParse, readParseState } from '@/lib/resume/parse-state'
 import { PARSE_STALE_MS, type ResumeParseState } from '@/lib/resume/parse-view'
 import { startLeadResumeParse } from '@/lib/onboarding/lead-resume'
+import { HIREABILITY_PATH, markHireabilityFirst } from '@/lib/onboarding/hireability'
 
 export type StartUploadState = { error?: string } | undefined
 
@@ -68,9 +69,12 @@ export async function startResumeUpload(_prev: StartUploadState, formData: FormD
     return
   }
 
-  captureServerEvent(profile.id, 'resume_upload_accepted', { fileType: ext, sizeKb: Math.round(file.size / 1024), durationMs: Date.now() - t0 })
+  // The hireability page's upload (a hidden flow field): résumé first, the questions after the account.
+  const hireability = formData.get('flow') === 'hireability'
+  if (hireability) await markHireabilityFirst(profile.id)
+  captureServerEvent(profile.id, 'resume_upload_accepted', { fileType: ext, sizeKb: Math.round(file.size / 1024), durationMs: Date.now() - t0, flow: hireability ? 'hireability' : 'onboarding' })
   after(() => runResumeParse(profile.id, state.attempt))
-  revalidatePath('/onboarding/resume')
+  revalidatePath(hireability ? HIREABILITY_PATH : '/onboarding/resume')
 }
 
 async function currentProfile() {
@@ -93,6 +97,7 @@ export async function retryResumeParse(): Promise<void> {
     after(() => runResumeParse(profile.id, next.attempt))
   }
   revalidatePath('/onboarding/resume')
+  revalidatePath(HIREABILITY_PATH)
 }
 
 // "Upload a different file": drops the failed or rejected reading so the upload form comes back.
@@ -106,6 +111,7 @@ export async function discardResumeParse(): Promise<void> {
   // The unfinished Resume row of a failed reading is removed so it cannot linger as a half-read version.
   if (state?.resumeId) await prisma.resume.deleteMany({ where: { id: state.resumeId, candidateId: profile.id, looksLikeResume: false } })
   revalidatePath('/onboarding/resume')
+  revalidatePath(HIREABILITY_PATH)
 }
 
 // "Use the résumé you sent us": the file a public page stored (leads/...) is copied into the member's own folder and read exactly as an
@@ -121,4 +127,5 @@ export async function reuseLeadResume(): Promise<StartUploadState> {
   if (started === 'not_found') return { error: 'We could not find the résumé you sent. Upload it here instead.' }
   if (started === 'copy_failed') return { error: 'Something went wrong reading the résumé you sent. Upload it here instead.' }
   revalidatePath('/onboarding/resume')
+  revalidatePath(HIREABILITY_PATH)
 }

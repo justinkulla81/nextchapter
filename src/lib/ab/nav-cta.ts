@@ -14,7 +14,8 @@ export type NavCtaVariant = 'control' | 'hire_score' | 'resume_score' | 'join_fr
 const VARIANTS: NavCtaVariant[] = ['control', 'hire_score', 'resume_score', 'join_free']
 
 export const NAV_CTA_LABEL: Record<NavCtaVariant, string> = {
-  control: 'Get your Market Reality Assessment',
+  // The name since 2026-12-19 (owner): the hireability flow. Every "assessment" button shows it (AssessmentCtaLabel).
+  control: 'Get your hireability score',
   hire_score: 'Get your Hireability Score',
   resume_score: 'Score My Resume',
   join_free: 'Join free',

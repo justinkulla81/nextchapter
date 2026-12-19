@@ -35,3 +35,25 @@ export const DIRECTORY_LISTINGS: { name: string; where: string; status: 'not_sub
   { name: 'Claude connectors directory', where: 'https://claude.ai/directory/manage', status: 'not_submitted' },
   { name: 'ChatGPT apps directory', where: 'https://platform.openai.com/apps-manage', status: 'not_submitted' },
 ]
+
+const SITE_ORIGIN = 'https://launchyournextchapter.com'
+
+/**
+ * Tags every link to our own site in a tool's answer (utm_source=nextchapter_mcp, utm_campaign=<tool>), so visits an assistant
+ * sends are counted by tool and the scorecard sees captures from the channel, not only sessions (docs/growth-plan-2026-12.md §4.2).
+ * Other sites' links and links that already carry a utm_source are left as they are. Pure.
+ */
+export function tagSiteLinks<T>(data: T, tool: string): T {
+  const walk = (v: unknown): unknown => {
+    if (typeof v === 'string') {
+      if (!v.startsWith(SITE_ORIGIN) || /[?&]utm_source=/.test(v)) return v
+      const [base, hash] = v.split('#')
+      const sep = base.includes('?') ? '&' : '?'
+      return `${base}${sep}utm_source=nextchapter_mcp&utm_medium=assistant&utm_campaign=${encodeURIComponent(tool)}${hash !== undefined ? `#${hash}` : ''}`
+    }
+    if (Array.isArray(v)) return v.map(walk)
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)]))
+    return v
+  }
+  return walk(data) as T
+}

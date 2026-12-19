@@ -1,6 +1,7 @@
 import 'server-only'
 import { TOPICS } from '@/lib/seo/explainers'
 import { SITE_URL } from '@/lib/seo/facts'
+import { tagSiteLinks } from '@/lib/mcp/tracking'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { CAREER_TOOLS, CAREER_TOOL_NAMES, callCareerTool } from '@/lib/mcp/career-tools'
 import { LAID_OFF_TOOLS, LAID_OFF_TOOL_NAMES, callLaidOffTool } from '@/lib/mcp/laid-off-tools'
@@ -129,7 +130,7 @@ export async function handleMcpMessage(msg: JsonRpcRequest, allowSearch: () => P
         return ok(id, { isError: true, content: [{ type: 'text', text: 'Too many searches from this network. Try again later or browse https://launchyournextchapter.com/jobs.' }] })
       }
       try {
-        const data = await callTool(name, args)
+        const data = tagSiteLinks(await callTool(name, args), name)
         const failed = typeof data === 'object' && data !== null && 'error' in data
         try {
           captureServerEvent('mcp_client', 'mcp_tool_called', { tool: name, state: typeof args.state === 'string' ? args.state.slice(0, 2).toUpperCase() : null, ok: !failed, ...eventDetail(name, args, data) })
