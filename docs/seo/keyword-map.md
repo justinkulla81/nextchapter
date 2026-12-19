@@ -9,7 +9,7 @@ Page families (one page per state, employer, job and so on) get their title, des
 
 Pages with no target phrase (legal, security, editorial, per-item pages): `/privacy-policy`, `/terms`, `/security`, `/editorial-standards`, `/authors/:slug`, `/reports/replication`, `/news/:slug`, `/reports/:edition`, `/insights/:slug`, `/start`, `/network`.
 
-264 clusters, 1619 phrases.
+265 clusters, 1626 phrases.
 
 | Owner page | Kind | Primary phrase | Searcher wants | Other phrases it owns |
 | --- | --- | --- | --- | --- |
@@ -269,6 +269,7 @@ Pages with no target phrase (legal, security, editorial, per-item pages): `/priv
 | `/for-colleges/alumni-outcomes` | page | alumni outcomes data | College wants to know where alumni work | where do our alumni work; alumni employment data; track alumni careers; alumni career outcomes |
 | `/for-colleges/alumni-giving` | page | alumni giving signals | College development office looks for alumni giving signals | alumni fundraising; major gift prospect signals; matching gift prospects; alumni giving rate |
 | `/for-colleges/alumni-career-services` | page | lifelong alumni career services | College wants lifelong career help for alumni | career services for alumni; alumni career coaching; alumni mentoring program; alumni job search help |
+| `/for-colleges/integrations` | page | alumni CRM integration | College wants alumni career services connected to its CRM or student system | Raiser’s Edge NXT integration; Slate integration; Ellucian Banner integration; Workday Student integration; Anthology Encompass integration; Anthology Reach integration |
 | `/higher-education/:state` | family | {state} college career services | Colleges in one state | {state} colleges alumni support; {state} colleges career services; {state} university alumni career help |
 | `/government-workforce` | page | workforce board software | Workforce agency buys job seeker support | workforce development software; job seeker services; WIOA career services; economic development job seekers; chamber of commerce workforce |
 | `/for-rapid-response` | page | layoff response for workforce boards | Rapid Response team or workforce board looks for layoff response support | rapid response team software; dislocated worker services software; laid-off worker sign-up page |
@@ -1519,6 +1520,11 @@ Title is shown before the site suffix " | NextChapter".
 
 - Title: Lifelong Career Services for College Alumni
 - Description: Offer alumni the career help students get: your services listed, a caseload showing who needs a conversation, alumni mentors and job-search circles.
+
+### `/for-colleges/integrations`
+
+- Title: Alumni Roster Integrations for College CRMs and SIS
+- Description: NextChapter syncs your alumni roster nightly from Raiser’s Edge NXT, Slate, Ellucian Banner and Colleague, Workday Student, and Anthology Encompass, Reach and Raise.
 
 ### `/government-workforce`
 
