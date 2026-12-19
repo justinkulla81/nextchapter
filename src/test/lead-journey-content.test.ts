@@ -55,7 +55,7 @@ describe('lifecycle email journey question', () => {
     expect(c.headline).toBe('Three more jobs like this one')
     expect(c.jobs).toHaveLength(3)
     expect(c.choices).toBeUndefined()
-    expect(c.ctaLabel).toBe('Open my free account')
+    expect(c.ctaLabel).toBe('See how I fit these jobs')
     expect(leadEmailText(c, 'https://x.test/p')).toContain('- Job 1, Co 1, Kansas City, MO: https://x.test/api/lead-job/t?job=j1')
   })
 
@@ -80,7 +80,7 @@ describe('lifecycle email journey question', () => {
     expect(c.headline).toBe('Three jobs open now')
     expect(c.paragraphs[1]).toBe('Your alert for product manager in Denver is on. These match it today:')
     expect(c.choices).toBeUndefined()
-    expect(c.ctaLabel).toBe('Open my free account')
+    expect(c.ctaLabel).toBe('See how I fit these jobs')
   })
 
   it('leads the newsletter welcome with the latest report and one profile button, no situation question', () => {

@@ -153,3 +153,25 @@ biggest drop (37 → 11).
 
 Phase 0–1 add aggregates and small inserts: under 0.1 GB a day together. Jobs in the first alert digest and in nurture emails use the
 existing similar-jobs read (narrow rows, `PUBLIC_JOB_LIST_SELECT`), unchanged. Nothing here reads full posting text in a list.
+
+## 5. Status (2026-12-19)
+
+Built (ships in the next batch deploy after merge):
+
+- **Owner copy of lead emails**: a separate copy with plain links and no pixel, instead of a BCC of the lead's tracked message
+  (`src/lib/leads/lifecycle/admin-copy.ts`). The BCC had let the owner's reads and clicks count as the lead's, and its account
+  button opened the lead's account.
+- **CRM click and open routes count people only** (`src/lib/crm/outreach-human.ts`, same rules as the mailing tool) and fire
+  `lead_email_link_clicked`.
+- **Click tracking on the job, layoff and deadline digests, the weekly newsletter, the journey plan and confirmations**:
+  `email_link_clicked { email_kind, link_kind }`, scanners skipped (`src/lib/email/lead-click-link.ts`, `/api/e/lead`).
+- **Recruiter, employer, search-firm and workforce-demo signups filed in the CRM** with a "Reply today" follow-up and
+  `b2b_lead_filed`.
+- **Weekly scorecard**: PostHog dashboard "Growth scorecard (weekly)", emailed Mondays 13:30 UTC.
+- **Résumé match**: the email field is pre-filled from the résumé, and the ask says "We can't help you if we don't know you".
+- **Apply gate A/B test** on the ask (`ask`: control vs know_you), tile on the scorecard.
+- **Follow-up emails lead with the jobs**: the button under the jobs says "See how I fit these jobs".
+- **Job-alert confirmation shows the jobs the search finds now**, with "Keep these coming" as the confirm button. Still double opt-in.
+- **Exit pop-up** only after 2+ jobs viewed, listing them.
+
+Held: the NextStepBox wording waits for the decision on the Market Reality flow (its button goes there).

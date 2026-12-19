@@ -7,6 +7,8 @@ describe('followUpKind', () => {
     expect(followUpKind('Claimed the Acme page. Reply today.')).toMatchObject({ type: 'claim', automated: true })
     expect(followUpKind('Asked to activate the Acme page. Reply today.')).toMatchObject({ type: 'claim', automated: true })
     expect(followUpKind('Replied to cold outreach (interested). Answer today.')).toMatchObject({ type: 'reply', automated: true })
+    expect(followUpKind('Signed up as a recruiter. Reply today.')).toMatchObject({ type: 'signup', automated: true })
+    expect(followUpKind('Sent a search: VP Finance. Reply today.')).toMatchObject({ type: 'signup', automated: true })
     expect(followUpKind('Mon 10/12: send Kelly the monthly report')).toMatchObject({ type: 'yours', automated: false })
     expect(followUpKind(null).automated).toBe(false)
   })

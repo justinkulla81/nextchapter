@@ -44,7 +44,7 @@ export function ResumeMatchBox(props: Props) {
 
   useEffect(() => {
     if (scoreState?.result) {
-      posthog.capture('resume_match_scored', { ...track, score: scoreState.result.score, band: scoreState.result.band, missing: scoreState.result.missing.length })
+      posthog.capture('resume_match_scored', { ...track, score: scoreState.result.score, band: scoreState.result.band, missing: scoreState.result.missing.length, email_prefilled: !!scoreState.email })
       emailRef.current?.focus()
     }
     if (scoreState?.error) posthog.capture('resume_match_failed', { ...track, step: 'score', error: scoreState.error.slice(0, 80) })
@@ -181,7 +181,7 @@ export function ResumeMatchBox(props: Props) {
           className="mt-4"
           onSubmit={(e) => {
             const email = String(new FormData(e.currentTarget).get('email') ?? '').trim()
-            posthog.capture('resume_match_email_submitted', { ...track, score: result?.score ?? null })
+            posthog.capture('resume_match_email_submitted', { ...track, score: result?.score ?? null, used_prefilled_email: !!scoreState?.email && email.toLowerCase() === scoreState.email })
             if (!email) e.preventDefault()
           }}
         >
@@ -196,7 +196,9 @@ export function ResumeMatchBox(props: Props) {
           </div>
           {placement === 'layoff' && <p className="text-sm text-navy">Résumé: {file.name}</p>}
           <label htmlFor={`rmb-email-${placement}`} className="mt-2 block text-sm font-medium text-navy">
-            {placement === 'layoff' ? 'Where should we send your ranked jobs?' : 'Get the full report and jobs you fit better'}
+            {placement === 'layoff'
+              ? 'We can’t help you if we don’t know you. Where should we send your ranked jobs?'
+              : 'We can’t help you if we don’t know you. Where should we send your full report and the jobs you fit better?'}
           </label>
           <div className="mt-1 flex flex-col gap-2 sm:flex-row">
             <input
@@ -207,7 +209,7 @@ export function ResumeMatchBox(props: Props) {
               inputMode="email"
               autoComplete="email"
               required
-              defaultValue={saveState?.email}
+              defaultValue={saveState?.email ?? scoreState?.email ?? undefined}
               placeholder="you@example.com"
               aria-invalid={saveState?.error ? true : undefined}
               className="h-11 w-full rounded-lg border border-border bg-white px-3 text-base sm:flex-1"

@@ -60,6 +60,7 @@ export async function saveLayoffAlert(_prev: LayoffAlertState, formData: FormDat
           what: `an email when a new layoff notice is filed for ${label}`,
           subject: `Confirm your layoff alerts: ${label}`,
           enabled: layoffAlertEmailsOn(),
+          leadKind: 'layoff_alert',
         })
       : false
     captureServerEvent(email, 'alert_subscribed', { kind: 'layoff_alert', employer, state, confirmEmailed, returning: !!existing })
