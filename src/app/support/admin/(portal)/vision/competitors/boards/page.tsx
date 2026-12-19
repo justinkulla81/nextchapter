@@ -24,20 +24,21 @@ export default async function CompetitorBoardsPage() {
     orderBy: [{ jobCount: { sort: 'desc', nulls: 'last' } }],
     select: {
       id: true, platform: true, organization: true, url: true, states: true, status: true, jobCount: true, employerCount: true,
-      checkedAt: true, checkError: true, discoveredFrom: true, discoveredAt: true, ourJobCount: true, ourEmployerJobCount: true, gapJobCount: true, gapEmployerCount: true, ourCountedAt: true,
+      checkedAt: true, checkError: true, discoveredFrom: true, discoveredAt: true, ourJobCount: true, ourEmployerJobCount: true, gapJobCount: true, gapEmployerCount: true, inScopeJobCount: true, gapInScopeJobCount: true, ourCountedAt: true,
       competitor: { select: { name: true } },
       counts: { orderBy: { checkedAt: 'desc' }, take: 2, select: { jobCount: true } },
       employers: {
         where: { jobCount: { gt: 0 } },
         orderBy: { jobCount: 'desc' },
-        select: { id: true, name: true, jobCount: true, system: true, applyUrl: true, companyId: true, ourJobCount: true },
+        select: { id: true, name: true, jobCount: true, inScopeJobCount: true, system: true, applyUrl: true, companyId: true, ourJobCount: true },
       },
     },
   })
   const totalJobs = boards.reduce((s, b) => s + (b.jobCount ?? 0), 0)
   const readable = new Set<string>(READABLE_SYSTEMS)
   // Where they out-list us: boards with jobs at employers we carry none of, biggest gap first.
-  const gaps = boards.filter((b) => (b.gapJobCount ?? 0) > 0).sort((a, b) => (b.gapJobCount ?? 0) - (a.gapJobCount ?? 0)).slice(0, 15)
+  const gapSize = (b: { gapJobCount: number | null; gapInScopeJobCount: number | null }) => b.gapInScopeJobCount ?? b.gapJobCount ?? 0
+  const gaps = boards.filter((b) => (b.gapJobCount ?? 0) > 0).sort((a, b) => gapSize(b) - gapSize(a)).slice(0, 15)
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 p-6">
@@ -61,35 +62,38 @@ export default async function CompetitorBoardsPage() {
       <section className="rounded-lg border border-amber-200 bg-amber-50/50 p-5 dark:border-amber-900 dark:bg-amber-950/20">
         <h2 className="text-lg font-semibold">Where they out-list us</h2>
         <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-          Jobs on each board at employers we carry no jobs from in the board&apos;s states, biggest gap first, with what stands
-          between us and each employer&apos;s jobs. Counted every Wednesday. Three limits: their boards count every job, hourly ones
-          included, while we read only professional and management roles; a regional board often lists a national employer&apos;s jobs
-          from everywhere, while we count only ours in the board&apos;s states; and an employer the board spells differently from us
-          (&quot;CVSHealth&quot;) counts as missing even when we carry it.
+          Jobs on each board at employers we carry no jobs from in the board&apos;s states, biggest gap in our scope first, with what stands
+          between us and each employer&apos;s jobs. Counted every Wednesday. Their boards count every job, hourly ones included; we
+          carry professional and management roles, so &quot;in our scope&quot; counts only their jobs whose title passes the same screen
+          as ours (read from the title in each job&apos;s address). One limit remains: a regional board often lists a national
+          employer&apos;s jobs from everywhere, while we count only ours in the board&apos;s states.
         </p>
         {gaps.length === 0 ? (
           <p className="mt-3 text-sm text-muted-foreground">Not counted yet: the first count runs with the next Wednesday read.</p>
         ) : (
           <ul className="mt-4 space-y-3">
             {gaps.map((b) => {
-              const missing = b.employers.filter((e) => !e.ourJobCount).slice(0, 12)
+              const missing = b.employers.filter((e) => !e.ourJobCount).sort((x, y) => (y.inScopeJobCount ?? y.jobCount) - (x.inScopeJobCount ?? x.jobCount)).slice(0, 12)
               return (
                 <li key={b.id} className="rounded-md border bg-background p-3">
                   <p className="text-sm">
                     <span className="font-medium">{b.organization}</span>{' '}
                     <span className="text-muted-foreground">({b.states.join(', ') || 'national'})</span>: {n(b.gapJobCount)} of their {n(b.jobCount)} jobs
-                    are at {n(b.gapEmployerCount)} employers we carry none of there. We carry {n(b.ourJobCount)} jobs in {b.states.join(', ') || 'the US'}.
+                    are at {n(b.gapEmployerCount)} employers we carry none of there
+                    {b.gapInScopeJobCount != null && b.inScopeJobCount != null ? <> ({n(b.gapInScopeJobCount)} of their {n(b.inScopeJobCount)} in our scope)</> : null}.
+                    We carry {n(b.ourJobCount)} jobs in {b.states.join(', ') || 'the US'}.
                   </p>
                   {missing.length > 0 && (
                     <details className="mt-2">
                       <summary className="cursor-pointer text-sm">Biggest missing employers</summary>
                       <table className="mt-2 w-full text-sm">
-                        <thead><tr className="text-left text-muted-foreground"><th className="py-1 font-normal">Employer</th><th className="py-1 font-normal">Their jobs</th><th className="py-1 font-normal">Job system</th><th className="py-1 font-normal">What stands in the way</th></tr></thead>
+                        <thead><tr className="text-left text-muted-foreground"><th className="py-1 font-normal">Employer</th><th className="py-1 font-normal">Their jobs</th><th className="py-1 font-normal">In our scope</th><th className="py-1 font-normal">Job system</th><th className="py-1 font-normal">What stands in the way</th></tr></thead>
                         <tbody>
                           {missing.map((e) => (
                             <tr key={e.id} className="border-t">
                               <td className="py-1 pr-3">{e.name}</td>
                               <td className="py-1 pr-3">{n(e.jobCount)}</td>
+                              <td className="py-1 pr-3">{n(e.inScopeJobCount)}</td>
                               <td className="py-1 pr-3">{e.system ? SYSTEM_LABEL[e.system] ?? e.system : '—'}</td>
                               <td className="py-1">{gapReason(e.system, !!e.companyId)}</td>
                             </tr>
@@ -151,10 +155,10 @@ export default async function CompetitorBoardsPage() {
                   )}
                   {b.ourJobCount != null && (
                     <p className="mt-3 text-sm">
-                      <span className="font-medium">Next to ours:</span> NextChapter carries {n(b.ourJobCount)} open jobs in{' '}
+                      <span className="font-medium">Next to ours:</span>{b.inScopeJobCount != null ? <> {n(b.inScopeJobCount)} of their jobs are in our scope.</> : null} NextChapter carries {n(b.ourJobCount)} open jobs in{' '}
                       {b.states.length ? b.states.join(', ') : 'the US'}{b.states.length ? ' (the whole state; their board covers its region)' : ''}
                       {b.ourEmployerJobCount ? <>, {n(b.ourEmployerJobCount)} of them from employers on their board</> : null}.
-                      {b.jobCount != null && b.jobCount > b.ourJobCount && <span className="text-amber-700 dark:text-amber-300"> Their board lists more than we carry there.</span>}
+                      {(b.inScopeJobCount ?? b.jobCount) != null && (b.inScopeJobCount ?? b.jobCount)! > b.ourJobCount && <span className="text-amber-700 dark:text-amber-300"> Their board lists more {b.inScopeJobCount != null ? 'jobs in our scope ' : ''}than we carry there.</span>}
                       {b.ourCountedAt && <span className="text-muted-foreground"> Counted {formatDate(b.ourCountedAt)}.</span>}
                     </p>
                   )}
