@@ -5,6 +5,7 @@ import { linkPostingsToCompanies } from '@/lib/companies/posting-company'
 import { boardRow, judge, THIRTY_DAYS_MS, USER_AGENT, type KeptJob } from '@/lib/jobs/gov-feed-core'
 import { fetchDetail, jobUrl, type WorkdayBoard, type WorkdayListing } from '@/lib/jobs/gov-workday-core'
 import { screenImportedJob } from '@/lib/jobs/import-screen'
+import { recordCoverage } from '@/lib/jobs/employer-coverage'
 import { stampVerified } from '@/lib/jobs/liveness-store'
 import { isClearlyUsLocation } from '@/lib/jobs/us-location'
 import { workdayKey } from '@/lib/jobs/board-reverify-rules'
@@ -85,7 +86,7 @@ async function readQuery(b: NationalWorkdayBoard, applied: Record<string, string
   return (first.total ?? 0) <= WORKDAY_SEARCH_CAP
 }
 
-async function listSite(b: NationalWorkdayBoard, deadline: number, res: WorkdayNationalResult): Promise<{ posts: WorkdayListing[]; complete: boolean } | null> {
+async function listSite(b: NationalWorkdayBoard, deadline: number, res: WorkdayNationalResult): Promise<{ posts: WorkdayListing[]; complete: boolean; siteJobs: number } | null> {
   let first = await listPage(b, 0, {})
   if (!first) return null
   res.pages += 1
@@ -102,12 +103,12 @@ async function listSite(b: NationalWorkdayBoard, deadline: number, res: WorkdayN
   const total = first.total ?? 0
   if (total <= WORKDAY_SEARCH_CAP) {
     const complete = await readQuery(b, base, first, deadline, res, all)
-    return { posts: [...all.values()], complete }
+    return { posts: [...all.values()], complete, siteJobs: total }
   }
   const split = splitFacet(first.facets, total, us?.param ?? null)
   if (!split) {
     await readQuery(b, base, first, deadline, res, all)
-    return { posts: [...all.values()], complete: false }
+    return { posts: [...all.values()], complete: false, siteJobs: total }
   }
   let complete = true
   for (const id of split.ids) {
@@ -118,7 +119,7 @@ async function listSite(b: NationalWorkdayBoard, deadline: number, res: WorkdayN
     res.pages += 1
     if (!(await readQuery(b, applied, f, deadline, res, all))) complete = false
   }
-  return { posts: [...all.values()], complete }
+  return { posts: [...all.values()], complete, siteJobs: total }
 }
 
 export async function runWorkdayNationalFeed(now = new Date(), opts: { boards?: readonly NationalWorkdayBoard[] } = {}): Promise<WorkdayNationalResult> {
@@ -157,6 +158,7 @@ export async function runWorkdayNationalFeed(now = new Date(), opts: { boards?: 
       }
       const ourLive = ours.filter((r) => !r.archivedAt && isListed(r.id)).map((r) => r.id)
       if (ourLive.length) await prisma.exclusiveJobPosting.updateMany({ where: { id: { in: ourLive } }, data: { lastConfirmedAt: at, expiresAt } })
+      await recordCoverage({ system: 'workday', host: b.host, site: b.site, employer: b.employer, siteJobs: listed.siteJobs, prefix: `${prefix}${b.site}/` })
       if (listed.complete) {
         res.boardsComplete += 1
         const open = ours.filter((r) => !r.archivedAt)

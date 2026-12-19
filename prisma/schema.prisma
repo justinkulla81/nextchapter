@@ -19767,3 +19767,15 @@ model FeedSkip {
   reason String
   at     DateTime @default(now())
 }
+
+/// One row per large-employer job site our feeds read (Phenom, Eightfold, Workday, Amazon, employer sitemaps): the site's own count of
+/// its jobs and how many of them we hold open, as of the feed's last read. The weekly employer-coverage report reads it.
+/// prisma/manual/2026-12-19-employer-coverage.sql
+model EmployerCoverage {
+  key        String   @id // "<system>:<host>/<site>"
+  employer   String
+  system     String
+  siteJobs   Int
+  heldOpen   Int
+  measuredAt DateTime @default(now())
+}

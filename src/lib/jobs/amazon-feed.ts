@@ -4,6 +4,7 @@ import { captureServerEvent } from '@/lib/posthog/server'
 import { linkPostingsToCompanies } from '@/lib/companies/posting-company'
 import { boardRow, judge, THIRTY_DAYS_MS, USER_AGENT, type KeptJob } from '@/lib/jobs/gov-feed-core'
 import { screenImportedJob } from '@/lib/jobs/import-screen'
+import { recordCoverage } from '@/lib/jobs/employer-coverage'
 import { stampVerified } from '@/lib/jobs/liveness-store'
 import { amazonPath, amazonPosting, amazonUrl, type AmazonJob } from '@/lib/jobs/regional-ats-core'
 import { US_STATE_NAMES } from '@/lib/jobs/phenom-feed-rules'
@@ -58,6 +59,7 @@ export async function runAmazonFeed(now = new Date()): Promise<AmazonFeedResult>
   const expiresAt = new Date(now.getTime() + THIRTY_DAYS_MS)
   const res: AmazonFeedResult = { states: US_STATE_NAMES.length, statesRead: 0, pages: 0, usJobs: 0, confirmed: 0, archived: 0, revived: 0, candidates: 0, created: 0, skippedByScreen: 0, complete: false }
   const jobs = new Map<string, AmazonJob>()
+  let siteJobs = 0
   let complete = true
   // A different first state each run, so a run cut short by the budget still covers every state over a day.
   const start = Math.floor(now.getTime() / 10_800_000) % US_STATE_NAMES.length
@@ -72,6 +74,7 @@ export async function runAmazonFeed(now = new Date()): Promise<AmazonFeedResult>
         const p = await searchPage(state, offset)
         if (!p) { ok = false; break }
         res.pages += 1
+        if (offset === 0) siteJobs += p.hits
         for (const j of p.jobs) if (j.id_icims && j.title && isUsAmazonLocation(j.normalized_location)) jobs.set(j.id_icims, j)
         if (p.hits > AMAZON_RESULT_CAP) ok = false
         if (p.jobs.length < AMAZON_PAGE || offset + AMAZON_PAGE >= p.hits) break
@@ -103,6 +106,7 @@ export async function runAmazonFeed(now = new Date()): Promise<AmazonFeedResult>
   for (let i = 0; i < ourLive.length; i += 1000) {
     await prisma.exclusiveJobPosting.updateMany({ where: { id: { in: ourLive.slice(i, i + 1000) } }, data: { lastConfirmedAt: at, expiresAt } })
   }
+  if (complete) await recordCoverage({ system: 'amazon', host: 'www.amazon.jobs', employer: 'Amazon', siteJobs, prefix })
   if (complete) {
     const open = ours.filter((r) => !r.archivedAt)
     const gone = open.filter((r) => !isListed(r.id)).map((r) => r.id)

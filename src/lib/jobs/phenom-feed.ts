@@ -4,6 +4,7 @@ import { captureServerEvent } from '@/lib/posthog/server'
 import { linkPostingsToCompanies } from '@/lib/companies/posting-company'
 import { boardRow, judge, parseJobPostingLd, THIRTY_DAYS_MS, USER_AGENT, type KeptJob } from '@/lib/jobs/gov-feed-core'
 import { screenImportedJob } from '@/lib/jobs/import-screen'
+import { recordCoverage } from '@/lib/jobs/employer-coverage'
 import { stampVerified } from '@/lib/jobs/liveness-store'
 import { PHENOM_FEED_BOARDS, type PhenomFeedBoard } from '@/lib/jobs/phenom-boards'
 import {
@@ -147,6 +148,7 @@ export async function runPhenomFeed(now = new Date(), opts: { boards?: readonly 
       for (let i = 0; i < ourLive.length; i += 1000) {
         await prisma.exclusiveJobPosting.updateMany({ where: { id: { in: ourLive.slice(i, i + 1000) } }, data: { lastConfirmedAt: at, expiresAt } })
       }
+      if (listed.complete) await recordCoverage({ system: 'phenom', host: board.host, employer: board.employer, siteJobs: listed.jobs.length, prefix })
       if (listed.complete) {
         res.boardsRead += 1
         const gone = ours.filter((r) => !r.archivedAt && !isListed(r.id)).map((r) => r.id)

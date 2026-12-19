@@ -4,6 +4,7 @@ import { captureServerEvent } from '@/lib/posthog/server'
 import { linkPostingsToCompanies } from '@/lib/companies/posting-company'
 import { boardRow, htmlToText, judge, THIRTY_DAYS_MS, USER_AGENT, type FeedPosting, type KeptJob } from '@/lib/jobs/gov-feed-core'
 import { screenImportedJob } from '@/lib/jobs/import-screen'
+import { recordCoverage } from '@/lib/jobs/employer-coverage'
 import { stampVerified } from '@/lib/jobs/liveness-store'
 import { EIGHTFOLD_BOARDS, type EightfoldBoard } from '@/lib/jobs/eightfold-boards'
 import {
@@ -79,7 +80,7 @@ async function searchPage(board: EightfoldBoard, page: number, res: EightfoldFee
 }
 
 /** The run's pages of a board; whole is true only when every page of a board small enough for one run was read. */
-async function listBoard(board: EightfoldBoard, now: Date, deadline: number, res: EightfoldFeedResult): Promise<{ jobs: EightfoldListJob[]; whole: boolean } | null> {
+async function listBoard(board: EightfoldBoard, now: Date, deadline: number, res: EightfoldFeedResult): Promise<{ jobs: EightfoldListJob[]; whole: boolean; count: number } | null> {
   const first = await searchPage(board, 0, res)
   if (!first) return null
   const all = new Map<string, EightfoldListJob>()
@@ -94,7 +95,7 @@ async function listBoard(board: EightfoldBoard, now: Date, deadline: number, res
     add(p.positions!)
     if (p.positions!.length < EIGHTFOLD_PAGE) break
   }
-  return { jobs: [...all.values()], whole }
+  return { jobs: [...all.values()], whole, count: first.count ?? 0 }
 }
 
 async function readBoard(board: EightfoldBoard, now: Date, started: number, expiresAt: Date, res: EightfoldFeedResult, kept: KeptJob[]): Promise<void> {
@@ -117,6 +118,7 @@ async function readBoard(board: EightfoldBoard, now: Date, started: number, expi
   }
   const ourLive = ours.filter((r) => !r.archivedAt && listedUrls.has(r.url)).map((r) => r.id)
   if (ourLive.length) await prisma.exclusiveJobPosting.updateMany({ where: { id: { in: ourLive } }, data: { lastConfirmedAt: at, expiresAt } })
+  await recordCoverage({ system: 'eightfold', host: board.host, employer: board.employer, siteJobs: listed.count, prefix })
   if (listed.whole) {
     res.boardsWhole += 1
     const open = ours.filter((r) => !r.archivedAt)
