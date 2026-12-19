@@ -65,7 +65,7 @@ export function shardSql(): string {
       FROM "ExclusiveJobPosting"
       WHERE "companyId" IS NOT NULL AND mod(abs(hashtext("companyId")), ${SHARDS}) = $1 AND ${LIVE_PUBLIC_SQL}
     ),
-    agg AS (
+    agg AS MATERIALIZED (
       SELECT cid, jsonb_build_object(
         'open', count(*)::int,
         'entry', count(*) FILTER (WHERE "level" IN ('ENTRY_IC', 'EARLY_IC'))::int,
@@ -86,11 +86,11 @@ export function shardSql(): string {
       ) AS a
       FROM j GROUP BY cid
     ),
-    sk AS (${top('skills', 10)}),
-    tl AS (${top('aiToolsNamed', 6)}),
-    ce AS (${top('aiCertsNamed', 4)}),
-    ne AS (${examples('noExperiencePhrase', 3)}),
-    tr AS (${examples('trainingPhrase', 1)})
+    sk AS MATERIALIZED (${top('skills', 10)}),
+    tl AS MATERIALIZED (${top('aiToolsNamed', 6)}),
+    ce AS MATERIALIZED (${top('aiCertsNamed', 4)}),
+    ne AS MATERIALIZED (${examples('noExperiencePhrase', 3)}),
+    tr AS MATERIALIZED (${examples('trainingPhrase', 1)})
     INSERT INTO "EmployerLiveFigures" ("companyId", figures, "computedAt")
     SELECT agg.cid, jsonb_build_object(
         'agg', agg.a, 'skills', COALESCE(sk.v, '[]'::jsonb), 'tools', COALESCE(tl.v, '[]'::jsonb), 'certs', COALESCE(ce.v, '[]'::jsonb),
@@ -115,6 +115,11 @@ export async function buildEmployerLiveFigures(opts: { deadline: number; onShard
     const t = Date.now()
     const written = await prisma.$transaction(async (tx) => {
       await tx.$executeRawUnsafe(`SET LOCAL statement_timeout = '240s'`)
+      // The planner estimates a slice at 1 job (the filters multiply), so without these it joins the six per-company parts by nested
+      // loop and recomputes each part for every company: quadratic, past 240 s on every run (2026-12-19). With hash/merge joins and
+      // each part materialized once, a slice (~12,800 companies) takes ~43 s.
+      await tx.$executeRawUnsafe(`SET LOCAL enable_nestloop = off`)
+      await tx.$executeRawUnsafe(`SET LOCAL work_mem = '64MB'`)
       return tx.$executeRawUnsafe(shardSql(), shard)
     }, { timeout: 250_000, maxWait: 30_000 })
     done.push({ shard, written, ms: Date.now() - t })

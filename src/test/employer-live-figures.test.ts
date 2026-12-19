@@ -52,4 +52,12 @@ describe('stored employer figures', () => {
       expect(sql, key).toContain(`'${key}'`)
     }
   })
+
+  it('builds each per-company part once and never joins them by nested loop', () => {
+    // 2026-12-19: unmaterialized parts joined by nested loop recomputed per company and timed out every slice at 240 s.
+    const sql = shardSql()
+    for (const cte of ['j', 'agg', 'sk', 'tl', 'ce', 'ne', 'tr']) expect(sql, cte).toContain(`${cte} AS MATERIALIZED (`)
+    const src = readFileSync('src/lib/seo/employer-live-figures.ts', 'utf8')
+    expect(src).toContain('SET LOCAL enable_nestloop = off')
+  })
 })
