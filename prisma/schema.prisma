@@ -13323,6 +13323,7 @@ model Institution {
   crmConnection     InstitutionCrmConnection?
   slateConnection   InstitutionSlateConnection?
   ellucianConnection InstitutionEllucianConnection?
+  workdayConnection InstitutionWorkdayConnection?
   prospectFlags     ProspectFlag[]
   resilienceFunds   ResilienceFund[]
   caseloads         CaseloadAssignment[]
@@ -13829,6 +13830,31 @@ model InstitutionEllucianConnection {
   lastSyncAt    DateTime?
   /// When a full pass (people, then degrees) last finished.
   lastFullSyncAt DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+/// A college's connection to Workday Student (src/lib/higher-ed/workday/): a custom report the college publishes as a
+/// web service (Reports-as-a-Service), read with an Integration System User. Read only. The address and login are
+/// encrypted with TOKEN_ENCRYPTION_KEY. prisma/manual/2026-12-19-workday-connection.sql.
+model InstitutionWorkdayConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// The Workday host and tenant, shown on screen (e.g. wd5-services1.myworkday.com, example_university).
+  host          String
+  tenant        String
+  /// Encrypted: the report's web service address.
+  reportUrl     String
+  /// Encrypted Integration System User login (Basic auth).
+  username      String
+  password      String
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED | NEEDS_RECONNECT (Workday refused the login)
+  status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
 }
