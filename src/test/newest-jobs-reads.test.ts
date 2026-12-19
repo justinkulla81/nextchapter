@@ -35,6 +35,19 @@ describe('newestJobs', () => {
     expect(jobs.map((j) => j.id)).toEqual(ids(15))
   })
 
+  it('reads a list once and serves the same list again from the cache', async () => {
+    const list = ids(30, 'c')
+    const first = await newestJobs(list, 15)
+    const again = await newestJobs(list, 15)
+    expect(again).toEqual(first)
+    expect(findMany).toHaveBeenCalledTimes(1)
+  })
+
+  it('makes no read for an empty list', async () => {
+    expect(await newestJobs([], 15)).toEqual([])
+    expect(findMany).not.toHaveBeenCalled()
+  })
+
   it('makes no second read when the list has nothing more', async () => {
     const jobs = await newestJobs(ids(10), 15)
     expect(jobs).toHaveLength(10)
