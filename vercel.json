@@ -241,6 +241,10 @@
       "schedule": "17 */3 * * *"
     },
     {
+      "path": "/api/cron/workday-national-feed",
+      "schedule": "3 * * * *"
+    },
+    {
       "path": "/api/cron/employer-sitemap-feed",
       "schedule": "7 */2 * * *"
     }
