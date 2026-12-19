@@ -4,9 +4,9 @@ import { captureServerEvent } from '@/lib/posthog/server'
 import { checkPostingLive } from '@/lib/jobs/liveness'
 import { archiveDeadPostings, closeOpeningsQuietly, stampVerified } from '@/lib/jobs/liveness-store'
 import { PUBLIC_JOB_SEARCH_SQL, PUBLIC_JOB_STATIC_SQL } from '@/lib/jobs/public-job-page-server'
-import { PUBLIC_JOB_MIN_INDEX_DESCRIPTION, PUBLIC_JOB_VERIFIED_DAYS, PUBLIC_JOB_VIEW_DAYS } from '@/lib/jobs/public-job-page'
+import { PUBLIC_JOB_VERIFIED_DAYS } from '@/lib/jobs/public-job-page'
 import {
-  REVERIFY_BUDGET_MS, REVERIFY_CHECK_TIMEOUT_MS, REVERIFY_CONCURRENCY, REVERIFY_PER_HOST, REVERIFY_PER_RUN,
+  REVERIFY_BUDGET_MS, REVERIFY_CHECK_TIMEOUT_MS, REVERIFY_CONCURRENCY, REVERIFY_MAX_AGE_DAYS, REVERIFY_PER_HOST, REVERIFY_PER_RUN,
   breakerTripped, hostOf, interleaveByHost, isFirmDead, reverifyShard,
 } from '@/lib/jobs/direct-reverify-rules'
 
@@ -17,12 +17,14 @@ export interface ReverifyResult { shard: number; picked: number; checked: number
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /**
- * Direct jobs (employer system, ATS link or staffing firm) that have full text and were last confirmed open 14 to 30 days ago are
- * hidden from Google only because the crawl has not come back to them. This checks them the way a member's click does
+ * Direct jobs (employer system, ATS link or staffing firm) last confirmed open 14 to REVERIFY_MAX_AGE_DAYS days ago are hidden only
+ * because the crawl has not come back to them. Oldest first, so a job is reached before it ages out (it was newest first until
+ * 2026-12-19, which left the oldest to expire unchecked). Boards that list all their jobs at once are also confirmed in bulk by
+ * board-reverify.ts; this catches the rest, job by job. This checks them the way a member's click does
  * (liveness.ts: the ATS's public job API, or the page's own JobPosting data): a job found live is stamped confirmed and is offered
  * again; a job the employer's system says is gone (404/410, canApply false, validThrough) is archived; anything unclear is left alone.
  * Reads at most REVERIFY_PER_RUN rows of one sitemap shard per run (partial index range); polite: an identified user agent, at most
- * 2 requests at once to one host, 8 in all.
+ * 2 requests at once to one host, 16 in all.
  */
 export async function runDirectReverify(now = new Date()): Promise<ReverifyResult> {
   const shard = reverifyShard(now)
@@ -33,10 +35,9 @@ export async function runDirectReverify(now = new Date()): Promise<ReverifyResul
       AND (hashtext(id) & 15) = ${shard}::int
       AND ${PUBLIC_JOB_SEARCH_SQL}
       AND source = 'ats_feed'
-      AND octet_length(description) >= ${PUBLIC_JOB_MIN_INDEX_DESCRIPTION}
       AND "lastVerifiedAt" <= now() - make_interval(days => ${PUBLIC_JOB_VERIFIED_DAYS}::int)
-      AND "lastVerifiedAt" > now() - make_interval(days => ${PUBLIC_JOB_VIEW_DAYS}::int)
-    ORDER BY "lastVerifiedAt" DESC
+      AND "lastVerifiedAt" > now() - make_interval(days => ${REVERIFY_MAX_AGE_DAYS}::int)
+    ORDER BY "lastVerifiedAt" ASC
     LIMIT ${REVERIFY_PER_RUN}`
   out.picked = rows.length
   if (rows.length === 0) return out
