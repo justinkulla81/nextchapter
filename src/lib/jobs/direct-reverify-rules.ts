@@ -4,8 +4,10 @@
 import { PUBLIC_JOB_SITEMAP_SHARDS } from '@/lib/jobs/public-job-page'
 
 /** How many stale direct jobs one run looks at, how many it checks at once, and how many of those at one employer's site. */
-export const REVERIFY_PER_RUN = 500
-export const REVERIFY_CONCURRENCY = 8
+export const REVERIFY_PER_RUN = 1500
+export const REVERIFY_CONCURRENCY = 16
+/** Jobs last confirmed longer ago than this are left to the crawler (a job page 404s after PUBLIC_JOB_VIEW_DAYS = 30; a confirm brings it back). */
+export const REVERIFY_MAX_AGE_DAYS = 60
 export const REVERIFY_PER_HOST = 2
 /** A run stops starting new checks after this long (the bundle it runs in has 800 s in all). */
 export const REVERIFY_BUDGET_MS = 150_000
