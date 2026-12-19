@@ -13330,6 +13330,7 @@ model Institution {
   advanceConnection InstitutionAdvanceConnection?
   salesforceConnection InstitutionSalesforceConnection?
   anthologyStudentConnection InstitutionAnthologyStudentConnection?
+  peopleSoftConnection InstitutionPeopleSoftConnection?
   prospectFlags     ProspectFlag[]
   resilienceFunds   ResilienceFund[]
   caseloads         CaseloadAssignment[]
@@ -13965,6 +13966,30 @@ model InstitutionAnthologyStudentConnection {
   lastSyncAt     DateTime?
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
+}
+
+model InstitutionPeopleSoftConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// The Integration Broker gateway host and the public query's name, shown on screen.
+  host          String
+  queryName     String
+  /// The Query Access Services REST address (JSON, non-file), without maxrows.
+  queryUrl      String
+  /// Encrypted PeopleSoft user login (Basic auth).
+  username      String
+  password      String
+  /// ALUM | STUDENT: everyone the query returns comes in as this.
+  affiliation   String      @default("ALUM")
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED | NEEDS_RECONNECT (PeopleSoft refused the login)
+  status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
 }
 
 model CrmExchangeRun {

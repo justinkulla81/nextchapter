@@ -71,6 +71,15 @@ export const COLLEGE_INTEGRATIONS: CollegeIntegration[] = [
     connect: 'Ellucian issues a service account for CRM Advance it hosts; on Dynamics 365 online, your IT team registers an app in Microsoft Entra.',
   },
   {
+    key: 'peoplesoft',
+    name: 'PeopleSoft Campus Solutions',
+    vendor: 'Oracle',
+    kind: 'Student information system',
+    reads: 'The people in a public query you save in Query Manager, with degree, plan and conferral year where the query has them.',
+    writes: null,
+    connect: 'Your PeopleSoft administrator turns on the Query Access Services REST operation and sets up a user to run the query.',
+  },
+  {
     key: 'workday',
     name: 'Workday Student',
     vendor: 'Workday',
