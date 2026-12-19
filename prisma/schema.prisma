@@ -13329,6 +13329,7 @@ model Institution {
   recruitConnection InstitutionRecruitConnection?
   advanceConnection InstitutionAdvanceConnection?
   salesforceConnection InstitutionSalesforceConnection?
+  anthologyStudentConnection InstitutionAnthologyStudentConnection?
   prospectFlags     ProspectFlag[]
   resilienceFunds   ResilienceFund[]
   caseloads         CaseloadAssignment[]
@@ -13942,6 +13943,28 @@ model InstitutionSalesforceConnection {
   lastSyncAt    DateTime?
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
+}
+
+model InstitutionAnthologyStudentConnection {
+  id             String      @id @default(cuid())
+  institutionId  String      @unique
+  institution    Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// The Anthology Rest API root, e.g. https://yourcollege.campusnexus.cloud
+  apiRoot        String
+  /// Encrypted application key.
+  applicationKey String
+  /// The college's OData $filter on Students ("" for everyone).
+  filter         String      @default("")
+  /// ALUM | STUDENT: everyone the filter returns comes in as this.
+  affiliation    String      @default("ALUM")
+  connectedBy    String
+  connectedAt    DateTime    @default(now())
+  /// CONNECTED | NEEDS_RECONNECT (the key was refused; keys expire)
+  status         String      @default("CONNECTED")
+  lastError      String?
+  lastSyncAt     DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
 }
 
 model CrmExchangeRun {
