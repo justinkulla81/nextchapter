@@ -1,6 +1,6 @@
 import 'server-only'
 import * as cheerio from 'cheerio'
-import { extractEmailBody, getAttachmentFilenames, type GmailMessage as GmailFullMessage } from './gmail-body'
+import { extractEmailBody, findImageParts, getAttachmentFilenames, type GmailMessage as GmailFullMessage } from './gmail-body'
 import { googleErrorReason } from './error-reason'
 
 const GMAIL_API_BASE = 'https://gmail.googleapis.com/gmail/v1/users/me'
@@ -413,6 +413,44 @@ export async function getMessageContent(
   if (!res.ok) return { body: null, attachmentNames: [] }
   const data = (await res.json()) as GmailFullMessage
   return { body: extractEmailBody(data.payload, maxChars) || null, attachmentNames: getAttachmentFilenames(data.payload) }
+}
+
+/** A screenshot from a message, as standard base64 ready for the AI. */
+export interface GmailImage { mediaType: 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp'; base64: string }
+
+/**
+ * The body and the images of one message (attached or pasted-in screenshots), for advice@.
+ * Images under minBytes (signature logos, tracking pixels) and over maxBytes are skipped; at most maxImages are read.
+ * Needs only gmail.readonly. Never throws for an image: one that cannot be read is left out.
+ */
+export async function getMessageWithImages(
+  accessToken: string,
+  id: string,
+  opts: { maxChars?: number; maxImages?: number; minBytes?: number; maxBytes?: number } = {},
+): Promise<{ body: string | null; images: GmailImage[] }> {
+  const { maxChars = 30_000, maxImages = 4, minBytes = 8_000, maxBytes = 4_500_000 } = opts
+  const url = new URL(`${GMAIL_API_BASE}/messages/${id}`)
+  url.searchParams.set('format', 'full')
+  const res = await fetchWithRetry(url, accessToken)
+  if (!res.ok) return { body: null, images: [] }
+  const data = (await res.json()) as GmailFullMessage
+  const body = extractEmailBody(data.payload, maxChars) || null
+  const images: GmailImage[] = []
+  for (const part of findImageParts(data.payload)) {
+    if (images.length >= maxImages) break
+    if (part.size && (part.size < minBytes || part.size > maxBytes)) continue
+    let b64url = part.data
+    if (!b64url && part.attachmentId) {
+      const a = await fetchWithRetry(new URL(`${GMAIL_API_BASE}/messages/${id}/attachments/${part.attachmentId}`), accessToken).catch(() => null)
+      if (!a?.ok) continue
+      b64url = ((await a.json().catch(() => ({}))) as { data?: string }).data ?? null
+    }
+    if (!b64url) continue
+    const bytes = Buffer.from(b64url, 'base64url')
+    if (bytes.length < minBytes || bytes.length > maxBytes) continue
+    images.push({ mediaType: part.mimeType as GmailImage['mediaType'], base64: bytes.toString('base64') })
+  }
+  return { body, images }
 }
 
 function toBase64Url(input: string): string {

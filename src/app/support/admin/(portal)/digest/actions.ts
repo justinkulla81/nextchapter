@@ -15,6 +15,8 @@ import { newsSlug } from '@/lib/news/slug'
 import { runNewsDiscovery } from '@/lib/news/discover'
 import { getAllGoogleConnections } from '@/lib/google/connection'
 import { NEWS_ADDRESS, sweepNewsInboxAllMailboxes } from '@/lib/research/news-inbox'
+import { sweepAdviceInboxAllMailboxes } from '@/lib/advice/advice-inbox'
+import { ADVICE_ADDRESS } from '@/lib/advice/advice-text'
 
 export async function markResearchItemStatus(id: string, status: 'reviewed' | 'actioned' | 'dismissed') {
   const admin = await requireAdmin()
@@ -317,4 +319,45 @@ export async function checkNewsInboxNow(_prev: NewsFormState | undefined): Promi
   return {
     message: `Read ${result.emails} ${result.emails === 1 ? 'email' : 'emails'}, filed ${result.articles} ${result.articles === 1 ? 'article' : 'articles'}: ${where.join(', ')}.${result.failed ? ` ${result.failed} could not be processed.` : ''} They are in the table below.`,
   }
+}
+
+/** What was sent to advice@, read now instead of at the next five-minute run. Files tips and sends only the owner's receipt. */
+export async function checkAdviceInboxNow(_prev: NewsFormState | undefined): Promise<NewsFormState> {
+  const admin = await requireAdmin()
+  if ((await getAllGoogleConnections()).length === 0) return { message: 'The company Gmail is not connected, so nothing could be read.' }
+  let result
+  try {
+    result = await sweepAdviceInboxAllMailboxes()
+  } catch (error) {
+    console.error('Advice inbox check failed:', error)
+    return { message: `Could not read ${ADVICE_ADDRESS}. Try again in a minute.` }
+  }
+  captureServerEvent(admin?.email ?? 'admin', 'advice_inbox_sweep_run', { trigger: 'manual', ...result })
+  revalidatePath('/support/admin/digest')
+  if (result.emails === 0) return { message: `No new email at ${ADVICE_ADDRESS} since the last check.` }
+  return {
+    message: `Read ${result.emails} ${result.emails === 1 ? 'email' : 'emails'}: ${result.tips} ${result.tips === 1 ? 'tip' : 'tips'} pulled out, ${result.queued} queued for candidates, ${result.needsReview} waiting for your OK.${result.failed ? ` ${result.failed} could not be read.` : ''}`,
+  }
+}
+
+/** Approves a flagged tip (status reviewed lets it go out) or dismisses one, so it never goes out. */
+export async function setAdviceTipStatus(id: string, status: 'reviewed' | 'dismissed') {
+  const admin = await requireAdmin()
+  await prisma.researchLibraryItem.update({ where: { id }, data: { status } })
+  captureServerEvent(admin?.email ?? 'admin', status === 'reviewed' ? 'advice_tip_approved' : 'advice_tip_dismissed', { itemId: id })
+  revalidatePath('/support/admin/digest')
+}
+
+/** Rewrites a tip's headline and text. Saving is approving: the owner has read it. */
+export async function updateAdviceTip(_prev: NewsFormState | undefined, formData: FormData): Promise<NewsFormState> {
+  const admin = await requireAdmin()
+  const id = String(formData.get('id') ?? '')
+  const headline = String(formData.get('headline') ?? '').replace(/\s+/g, ' ').trim()
+  const tip = String(formData.get('tip') ?? '').trim()
+  if (!id) return { message: 'This tip could not be found. Reload the page.' }
+  if (!headline || !tip) return { message: 'A tip needs both a headline and the tip itself.' }
+  await prisma.researchLibraryItem.update({ where: { id }, data: { title: headline.slice(0, 200), summary: tip.slice(0, 1500), status: 'reviewed' } })
+  captureServerEvent(admin?.email ?? 'admin', 'advice_tip_edited', { itemId: id })
+  revalidatePath('/support/admin/digest')
+  return { message: 'Saved. It goes out in its turn on a Tuesday.' }
 }
