@@ -13,11 +13,12 @@ export const CONTROL_LABEL: Record<Control, string> = {
   market: 'Market',
 }
 
-export type TopicKey = 'jobs' | 'layoffs' | 'pay' | 'talent' | 'business' | 'retraining' | 'reinvest'
+export type TopicKey = 'jobs' | 'layoffs' | 'ai' | 'pay' | 'talent' | 'business' | 'retraining' | 'reinvest'
 
 export const TOPICS: { key: TopicKey; label: string; intro: string }[] = [
   { key: 'jobs', label: 'Jobs', intro: 'How much professional hiring there is, and whether it is growing.' },
   { key: 'layoffs', label: 'Layoffs', intro: 'How many white-collar workers lost jobs in filed layoffs.' },
+  { key: 'ai', label: 'AI: exposure, investment and retraining', intro: 'How exposed local professional jobs are to AI, who is funding AI work and courting AI talent, and where working adults can learn AI.' },
   { key: 'pay', label: 'Pay and cost of living', intro: 'What professional work pays and what it costs to live there.' },
   { key: 'talent', label: 'Talent attraction', intro: 'Programs that pay or court people to move, and the remote work that lets them.' },
   { key: 'business', label: 'Business attraction and local investment', intro: 'What the city, county, region and state offer employers, the organizations that court them, and the large projects (data centers among them) being built.' },
@@ -64,6 +65,42 @@ export const INCENTIVE_KIND_LABEL: Record<IncentiveKind, string> = {
   SITE_READY: 'site-ready land program', INFRASTRUCTURE: 'infrastructure help', FEE_WAIVER: 'fee waiver or fast-track permitting', OTHER: 'other incentive',
 }
 
+/** One program from the place research (src/lib/workforce/data/place-programs.json): data center incentives, AI money and
+ *  talent programs, small business incentives and AI retraining. */
+export type PlaceCategory = 'DATA_CENTER' | 'AI_FUNDING' | 'AI_TALENT' | 'SMALL_BUSINESS' | 'AI_RETRAINING'
+export interface PlaceProgram {
+  scope: 'state' | 'metro'
+  state: string
+  cbsa: string | null
+  category: PlaceCategory
+  name: string
+  sponsor: string | null
+  sponsorType: 'FEDERAL' | 'STATE' | 'CITY' | 'COUNTY' | 'REGION' | 'COLLEGE' | 'EMPLOYER' | 'FOUNDATION' | 'NONPROFIT'
+  gives: string | null
+  dollars: number | null
+  whiteCollar: boolean | null
+  status: 'ACTIVE' | 'ANNOUNCED' | 'PAUSED' | 'ENDED'
+  url: string
+  checked: string
+  verified: boolean
+  notes: string | null
+}
+
+export const PLACE_CATEGORY_LABEL: Record<PlaceCategory, string> = {
+  DATA_CENTER: 'data center incentive', AI_FUNDING: 'AI funding', AI_TALENT: 'AI talent program', SMALL_BUSINESS: 'small business incentive', AI_RETRAINING: 'AI training for workers',
+}
+
+/** Programs that are running or announced, of the given categories. */
+export const livePlaces = (xs: PlaceProgram[], cats: PlaceCategory[]) =>
+  xs.filter((p) => cats.includes(p.category) && p.name && p.status !== 'ENDED' && p.status !== 'PAUSED' && !/^no state /i.test(p.name))
+
+const isCollege = (p: PlaceProgram) => p.sponsorType === 'COLLEGE'
+/** AI training paid for by a city, county, board, employer or foundation and aimed at office and professional workers. */
+const sponsoredAiTraining = (xs: PlaceProgram[]) => livePlaces(xs, ['AI_RETRAINING']).filter((p) => !isCollege(p) && p.whiteCollar !== false)
+/** Whether the research looked for these kinds of program in the area's metro (coverage differs by category). */
+const covers = (a: PeerArea, cats: PlaceCategory[]) => !!a.places?.localResearched && cats.every((c) => !a.places?.covered || a.places.covered.includes(c))
+const localPlaces = (a: PeerArea, cats: PlaceCategory[]) => (covers(a, cats) ? livePlaces((a.places as NonNullable<PeerArea['places']>).local, cats) : null)
+
 export interface PeerArea {
   stat: MetroStat
   programs: PeerProgram[]
@@ -72,6 +109,8 @@ export interface PeerArea {
   wioa: WioaState | null
   /** Business incentives: the state's, and the metro's own (city, county, regional). localResearched is false for a metro the research has not covered yet. */
   incentives?: { state: BusinessIncentive[]; local: BusinessIncentive[]; localResearched: boolean }
+  /** The place research for the metro and its state. localResearched is false for a metro outside the research. */
+  places?: { state: PlaceProgram[]; local: PlaceProgram[]; localResearched: boolean; covered?: PlaceCategory[] }
 }
 
 /** Programs an employer can use now (not ended or paused, and named). */
@@ -118,6 +157,13 @@ export const MEASURES: Measure[] = [
   { key: 'growth', topic: 'jobs', label: 'White-collar job growth', why: 'Change in white-collar jobs over the latest years of Census county data.', control: 'market', better: 'higher', value: (a) => a.stat.wcGrowth, show: pct1 },
   { key: 'unemp', topic: 'jobs', label: 'White-collar unemployment (estimated)', why: 'County unemployment weighted by each county\'s white-collar workers.', control: 'market', better: 'lower', value: (a) => a.stat.wcUnemp, show: (v) => `${one(v)}%` },
   { key: 'layoffs', topic: 'layoffs', label: 'Workers laid off per 1,000 white-collar workers', why: 'Workers in WARN and announced layoffs over the last year. Rapid response after a layoff is yours; the layoff is not.', control: 'market', better: 'lower', value: (a) => a.stat.layoffsPer1k, show: one },
+  { key: 'aiExposure', topic: 'ai', label: 'AI exposure of open white-collar jobs', why: 'Average observed AI exposure of the metro\'s open white-collar jobs, by occupation (Anthropic Economic Index). Higher means more of the work is changing.', control: 'market', better: 'lower', value: (a) => a.stat.aiOpeningExposure, show: pct1 },
+  { key: 'aiSector', topic: 'ai', label: 'Jobs in AI-exposed industries', why: 'Share of private-sector jobs in information, finance, professional services, management of companies, and admin and staffing (Census).', control: 'market', better: 'lower', value: (a) => a.stat.aiSectorShare, show: pct0 },
+  { key: 'aiPay', topic: 'ai', label: 'Pay premium posted for AI skills', why: 'Median posted pay of white-collar openings that ask for AI skills against those that do not. A sign of demand for AI talent.', control: 'market', better: 'higher', value: (a) => a.stat.aiPayPremium, show: (v) => `${v >= 0 ? '+' : '−'}${Math.abs(Math.round(v * 100))}%` },
+  { key: 'aiLocal', topic: 'ai', label: 'AI hubs, institutes and funds placed here', why: 'Federal AI designations (EDA Tech Hubs, NSF AI Institutes and Innovation Engines) led from the metro, and the city, county and regional AI funds and talent programs found so far.', control: 'partly', better: 'higher', value: (a) => localPlaces(a, ['AI_FUNDING', 'AI_TALENT'])?.length ?? null, show: count, ranked: false },
+  { key: 'aiColleges', topic: 'ai', label: 'AI programs for working adults at local colleges', why: 'AI certificates, bootcamps and continuing-education courses at the metro\'s colleges.', control: 'partly', better: 'higher', value: (a) => { const x = localPlaces(a, ['AI_RETRAINING']); return x ? x.filter(isCollege).length : null }, show: count },
+  { key: 'aiSponsored', topic: 'ai', label: 'Sponsored AI training for professionals', why: 'AI training for office and professional workers paid for by a city, county, workforce board, employer or foundation.', control: 'yours', better: 'higher', value: (a) => (covers(a, ['AI_RETRAINING']) ? sponsoredAiTraining((a.places as NonNullable<PeerArea['places']>).local).length : null), show: count },
+  { key: 'aiState', topic: 'ai', label: 'State AI funds and AI training programs', why: 'The state\'s own AI money, AI talent and AI training programs.', control: 'state', better: 'higher', value: (a) => (a.places ? livePlaces(a.places.state, ['AI_FUNDING', 'AI_TALENT', 'AI_RETRAINING']).length : null), show: count, ranked: false },
   { key: 'pay', topic: 'pay', label: 'Median white-collar pay', why: 'BLS wages for the metro\'s white-collar occupations.', control: 'market', better: 'higher', value: (a) => a.stat.payMed, show: usd },
   { key: 'payAdj', topic: 'pay', label: 'Pay after cost of living', why: 'Median pay adjusted for local prices and a year of owning the median home.', control: 'market', better: 'higher', value: (a) => a.stat.payAdj, show: usd },
   { key: 'home', topic: 'pay', label: 'Median home price, in years of pay', why: 'Zillow median home value over median white-collar pay.', control: 'market', better: 'lower', value: (a) => a.stat.homeToPay, show: one },
@@ -128,6 +174,9 @@ export const MEASURES: Measure[] = [
   { key: 'localIncentives', topic: 'business', label: 'Local incentive programs for employers', why: 'City, county and regional programs (abatements, closing funds, training grants, site-ready land), read on their official pages.', control: 'yours', better: 'higher', value: (a) => (a.incentives?.localResearched ? liveIncentives(a.incentives.local).length : null), show: count },
   { key: 'incentiveKinds', topic: 'business', label: 'Kinds of local incentive offered', why: 'Of nine kinds: tax credit, abatement, cash grant, loan, training grant, site-ready land, infrastructure, fee waiver, other.', control: 'yours', better: 'higher', value: (a) => (a.incentives?.localResearched ? new Set(liveIncentives(a.incentives.local).map((i) => i.kind)).size : null), show: count },
   { key: 'stateIncentives', topic: 'business', label: 'State incentive programs for employers', why: 'The state\'s main programs: job-creation credits, closing funds, training grants, site readiness.', control: 'state', better: 'higher', value: (a) => (a.incentives?.state.length ? liveIncentives(a.incentives.state).length : null), show: count, ranked: false },
+  { key: 'smallBiz', topic: 'business', label: 'Local incentives for small businesses and startups', why: 'City, county and regional grants, microloans, storefront and startup programs.', control: 'yours', better: 'higher', value: (a) => localPlaces(a, ['SMALL_BUSINESS'])?.length ?? null, show: count },
+  { key: 'smallBizState', topic: 'business', label: 'State programs for small businesses and startups', why: 'State loan, equity, grant and startup tax credit programs.', control: 'state', better: 'higher', value: (a) => (a.places ? livePlaces(a.places.state, ['SMALL_BUSINESS']).length : null), show: count, ranked: false },
+  { key: 'dcState', topic: 'business', label: 'State incentives for data centers', why: 'Sales tax exemptions and other state breaks for data centers. Context: whether to court data centers is the area\'s choice.', control: 'state', better: 'higher', value: (a) => (a.places ? livePlaces(a.places.state, ['DATA_CENTER']).length : null), show: count, ranked: false },
   { key: 'support', topic: 'business', label: 'Workforce and economic development organizations per 100,000 residents', why: 'Organizations in our directory that court employers and serve job seekers.', control: 'partly', better: 'higher', value: (a) => a.stat.supportOrgsPer100k, show: one },
   { key: 'dataCenters', topic: 'business', label: 'Data center projects in the news', why: 'Data center projects our area research found for the metro\'s workforce boards.', control: 'partly', better: 'higher', value: (a) => a.dataCenters.length, show: count, ranked: false },
   { key: 'broadband', topic: 'business', label: 'Households with broadband', why: 'Census American Community Survey.', control: 'partly', better: 'higher', value: (a) => a.stat.broadband, show: pct0 },
@@ -291,6 +340,24 @@ export function actionsFor(own: PeerArea, peers: PeerArea[], rows: CompareRow[])
         if (seenKinds.size >= 2) break
       }
       if (seenKinds.size >= 2) break
+    }
+  }
+  // Place research: a kind of program a peer has and the organization's area does not (AI money or talent, sponsored AI training,
+  // small business incentives, AI courses at colleges).
+  if (own.places?.localResearched) {
+    const cov: Record<string, PlaceCategory[]> = { aiLocal: ['AI_FUNDING', 'AI_TALENT'], aiSponsored: ['AI_RETRAINING'], smallBiz: ['SMALL_BUSINESS'], aiColleges: ['AI_RETRAINING'] }
+    const kinds: { key: string; pick: (xs: PlaceProgram[]) => PlaceProgram[]; say: (peer: string, p: PlaceProgram) => string }[] = [
+      { key: 'aiLocal', pick: (xs) => livePlaces(xs, ['AI_FUNDING', 'AI_TALENT']).filter((p) => p.sponsorType !== 'FEDERAL'), say: (peer, p) => `${peer} has ${p.name}${p.gives ? `: ${p.gives.replace(/\.$/, '')}` : ''}. Your area lists no local AI fund or AI talent program; your city, chamber or a foundation could sponsor one.` },
+      { key: 'aiSponsored', pick: sponsoredAiTraining, say: (peer, p) => `${peer} has ${p.name}${p.gives ? `: ${p.gives.replace(/\.$/, '')}` : ''}. Ask your largest employers or a foundation to pay for AI training for professionals like it.` },
+      { key: 'smallBiz', pick: (xs) => livePlaces(xs, ['SMALL_BUSINESS']), say: (peer, p) => `${peer} offers ${p.name}${p.gives ? `: ${p.gives.replace(/\.$/, '')}` : ''}. Your area lists no small business incentive; laid-off professionals who start a business need one.` },
+      { key: 'aiColleges', pick: (xs) => livePlaces(xs, ['AI_RETRAINING']).filter(isCollege), say: (peer, p) => `${peer}'s colleges run ${p.name}. Ask your community college for an AI course for working adults you can pay for with training money.` },
+    ]
+    for (const k of kinds) {
+      if (!covers(own, cov[k.key]) || k.pick(own.places.local).length) continue
+      const p = peers.find((x) => covers(x, cov[k.key]) && k.pick((x.places as NonNullable<PeerArea['places']>).local).length)
+      if (!p) continue
+      const prog = [...k.pick((p.places as NonNullable<PeerArea['places']>).local)].sort((a, b) => Number(b.verified) - Number(a.verified) || (b.dollars ?? 0) - (a.dollars ?? 0))[0]
+      out.push({ key: `place-${k.key}`, control: 'yours', text: k.say(short(p.stat), prog), example: { label: prog.name, url: prog.url } })
     }
   }
   const flex = behind('openings')

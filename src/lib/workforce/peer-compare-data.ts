@@ -14,9 +14,10 @@ import { regionAreas, readProfile } from '@/lib/higher-ed/profile'
 import type { MetroStat } from '@/lib/rankings/metro-places'
 import wioaFile from './data/wioa-state.json'
 import incentivesFile from './data/business-incentives.json'
+import placesFile from './data/place-programs.json'
 import {
   mostlyInside, benefitTopic, isBenefitRelated, pickPeers, validPeers,
-  type BusinessIncentive, type PeerArea, type PeerInitiative, type PeerSignal, type TopicKey, type WioaState,
+  type BusinessIncentive, type PeerArea, type PlaceCategory, type PlaceProgram, type PeerInitiative, type PeerSignal, type TopicKey, type WioaState,
 } from './peer-compare'
 
 // Data use (Data budget rule): the metro figures are one BoardFigure row (~0.4 MB) held an hour per instance; a comparison reads
@@ -36,6 +37,15 @@ export const incentivesFor = (stat: MetroStat) => ({
   state: INCENTIVES.filter((i) => i.scope === 'state' && i.state === stat.st),
   local: INCENTIVES.filter((i) => i.scope === 'metro' && i.cbsa === stat.cbsa),
   localResearched: RESEARCHED.has(stat.cbsa),
+})
+
+const PLACES = placesFile as unknown as { metros: string[]; coverage: Record<PlaceCategory, string[]>; programs: PlaceProgram[] }
+const PLACE_METROS = new Set(PLACES.metros)
+export const placesFor = (stat: MetroStat) => ({
+  state: PLACES.programs.filter((p) => p.scope === 'state' && p.state === stat.st),
+  local: PLACES.programs.filter((p) => p.scope === 'metro' && p.cbsa === stat.cbsa),
+  localResearched: PLACE_METROS.has(stat.cbsa),
+  covered: (Object.keys(PLACES.coverage) as PlaceCategory[]).filter((c) => PLACES.coverage[c].includes(stat.cbsa)),
 })
 
 export const WIOA_YEARS = { allotments: 'PY2026', performance: 'PY2024' }
@@ -139,7 +149,7 @@ const loadAreas = memoTtl(60 * 60_000, (cbsas: string[]) => cbsas.join(','), asy
       .filter((p) => { const f = countyOfProgram(p, placeCounty); return !!f && stat.counties.includes(f) })
       .map((p) => ({ name: p.program, place: p.place, cash: p.cash, pays: p.pays, status: p.status, url: p.url }))
     const w = WIOA[stat.st]
-    return { stat, programs, initiatives, dataCenters, wioa: w ? { allot: w.allot, allotPY2025: w.allotPY2025, adult: w.adult, dw: w.dw } : null, incentives: incentivesFor(stat) }
+    return { stat, programs, initiatives, dataCenters, wioa: w ? { allot: w.allot, allotPY2025: w.allotPY2025, adult: w.adult, dw: w.dw } : null, incentives: incentivesFor(stat), places: placesFor(stat) }
   })
   return { areas, metroBoards: Object.fromEntries(metroBoards) as Record<string, string[]>, stateInits: inits.filter((i) => i.level === 'STATE') }
 })

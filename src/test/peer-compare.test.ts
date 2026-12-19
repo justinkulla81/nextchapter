@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MetroStat } from '@/lib/rankings/metro-places'
-import { liveIncentives, mostlyInside, MEASURES, actionsFor, benefitTopic, compareRows, isBenefitRelated, newAtPeers, pickPeers, validPeers, type PeerArea } from '@/lib/workforce/peer-compare'
+import { liveIncentives, livePlaces, mostlyInside, MEASURES, actionsFor, benefitTopic, compareRows, isBenefitRelated, newAtPeers, pickPeers, validPeers, type PeerArea, type PlaceProgram } from '@/lib/workforce/peer-compare'
 
 const stat = (cbsa: string, over: Partial<MetroStat> = {}): MetroStat => ({
   cbsa, name: `City${cbsa}`, states: 'KY', st: 'KY', fullName: `City${cbsa}, KY`, counties: [cbsa], population: 1_000_000, wcWorkers: 300_000, openings: 3000,
@@ -90,5 +90,23 @@ describe('peer compare', () => {
     expect(liveIncentives([inc('1', 'CASH_GRANT', 'ENDED')])).toEqual([])
     const unresearched = area(stat('30000'))
     expect(compareRows(unresearched, [peer]).find((r) => r.measure.key === 'localIncentives')!.own).toBeNull()
+  })
+
+  it('compares AI and small business programs from the place research and suggests what a peer has', () => {
+    const pp = (cbsa: string | null, category: PlaceProgram['category'], over: Partial<PlaceProgram> = {}): PlaceProgram => ({
+      scope: cbsa ? 'metro' : 'state', state: 'KY', cbsa, category, name: `${category} ${cbsa}`, sponsor: 'City', sponsorType: 'CITY', gives: 'Pays for it.', dollars: null,
+      whiteCollar: true, status: 'ACTIVE', url: `https://example.gov/${category}/${cbsa}`, checked: '2026-12-19', verified: true, notes: null, ...over,
+    })
+    const own = area(stat('1'), { places: { state: [pp(null, 'DATA_CENTER', { name: 'No state data center incentive' })], local: [pp('1', 'AI_RETRAINING', { sponsorType: 'COLLEGE' })], localResearched: true } })
+    const peer = area(stat('2', { name: 'Tulsa' }), { places: { state: [pp(null, 'AI_FUNDING')], local: [pp('2', 'SMALL_BUSINESS', { name: 'Storefront grant' }), pp('2', 'AI_RETRAINING', { name: 'Tulsa AI for professionals', sponsorType: 'FOUNDATION' }), pp('2', 'AI_RETRAINING', { name: 'Welding AI', sponsorType: 'EMPLOYER', whiteCollar: false })], localResearched: true } })
+    const rows = compareRows(own, [peer])
+    expect(rows.find((r) => r.measure.key === 'aiColleges')!.own).toBe(1)
+    expect(rows.find((r) => r.measure.key === 'aiSponsored')!.peers).toEqual([1])
+    expect(rows.find((r) => r.measure.key === 'dcState')!.own).toBe(0)
+    const acts = actionsFor(own, [peer], rows).map((a) => a.key)
+    expect(acts).toEqual(expect.arrayContaining(['place-smallBiz', 'place-aiSponsored']))
+    expect(acts).not.toContain('place-aiColleges')
+    expect(livePlaces([pp('2', 'SMALL_BUSINESS', { status: 'ENDED' })], ['SMALL_BUSINESS'])).toEqual([])
+    expect(compareRows(area(stat('3')), [peer]).find((r) => r.measure.key === 'smallBiz')!.own).toBeNull()
   })
 })
