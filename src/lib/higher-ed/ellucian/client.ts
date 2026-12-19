@@ -33,6 +33,7 @@ export const MEDIA: Record<string, string> = {
   'student-academic-credentials': 'application/vnd.hedtech.integration.v1.0.0+json',
   'academic-credentials': 'application/json',
   'academic-disciplines': 'application/json',
+  contributions: 'application/json',
 }
 
 const TIMEOUT_MS = 60_000

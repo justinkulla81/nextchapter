@@ -79,3 +79,27 @@ describe('degrees', () => {
     expect(readCursor({ phase: 'x', offset: -3 })).toEqual({ phase: 'persons', offset: 0 })
   })
 })
+
+describe('contributions (Colleague Advancement gifts)', async () => {
+  const { contributionGift } = await import('@/lib/higher-ed/ellucian/map')
+  const { readSettings } = await import('@/lib/higher-ed/ellucian/settings')
+  const gift = { id: 'c1', type: 'gift', donor: { person: { id: 'p1' } }, amount: { value: 250, currency: 'USD' }, contributedOn: '2026-11-03T00:00:00Z', designations: [{ designation: { id: 'd1', title: 'Annual Fund' } }], campaign: { id: 'k1', title: 'Giving Day' } }
+  it('reads a gift', () => {
+    expect(contributionGift(gift)).toEqual({ gift: { contributionId: 'c1', personGuid: 'p1', giftDate: '2026-11-03', amountCents: 25000, fund: 'Annual Fund', appeal: 'Giving Day' } })
+  })
+  it('takes the donor, amount and date from other fields', () => {
+    expect(contributionGift({ id: 'c2', constituent: { id: 'p2' }, amount: '1,000.50', receivedOn: '2025-06-30' })).toMatchObject({ gift: { personGuid: 'p2', amountCents: 100050, giftDate: '2025-06-30', fund: null } })
+  })
+  it('leaves out pledges, organizations and incomplete rows', () => {
+    expect(contributionGift({ ...gift, type: { category: 'pledge' } })).toEqual({ skip: 'pledge' })
+    expect(contributionGift({ ...gift, donor: { organization: { id: 'o1' } } })).toEqual({ skip: 'organization' })
+    expect(contributionGift({ ...gift, donor: undefined })).toEqual({ skip: 'no_donor' })
+    expect(contributionGift({ ...gift, amount: { value: 0 } })).toEqual({ skip: 'no_amount' })
+    expect(contributionGift({ ...gift, contributedOn: null })).toEqual({ skip: 'no_date' })
+  })
+  it('keeps gifts off unless turned on, and resumes the gifts phase', () => {
+    expect(readSettings({})).toEqual({ includeStudents: false, includeGifts: false })
+    expect(readSettings({ includeGifts: true }).includeGifts).toBe(true)
+    expect(readCursor({ phase: 'gifts', offset: 500 })).toEqual({ phase: 'gifts', offset: 500 })
+  })
+})

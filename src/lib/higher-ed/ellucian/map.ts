@@ -103,3 +103,46 @@ export function latestByPerson(facts: DegreeFacts[]): Map<string, DegreeFacts> {
   }
   return out
 }
+
+/**
+ * An Ethos contribution (the advancement data model: Colleague Advancement, or CRM Advance through Ethos). The shape is
+ * read defensively: the donor, amount and date are taken from the first field that holds them, since the publishing
+ * system fills different parts. Only gifts: pledges are commitments, not money received.
+ */
+export type EthosContribution = {
+  id: string
+  type?: string | { category?: string; title?: string } | null
+  contributionType?: string | null
+  donor?: Ref & { person?: Ref; organization?: Ref }
+  constituent?: Ref & { person?: Ref; organization?: Ref }
+  amount?: number | string | { value?: number | string; currency?: string } | null
+  contributionAmount?: { value?: number | string } | null
+  contributedOn?: string | null
+  receivedOn?: string | null
+  contributionDate?: string | null
+  date?: string | null
+  designations?: { designation?: Ref & { title?: string } }[] | null
+  designation?: (Ref & { title?: string }) | null
+  campaign?: (Ref & { title?: string }) | null
+}
+
+export type GiftSkip = 'pledge' | 'organization' | 'no_donor' | 'no_amount' | 'no_date'
+
+const num = (v: unknown) => (typeof v === 'number' ? v : typeof v === 'string' ? Number(v.replace(/[$,]/g, '')) : NaN)
+
+/** The person GUID, gift date, amount, fund and appeal of a contribution, or why it is left out. */
+export function contributionGift(c: EthosContribution): { gift: { contributionId: string; personGuid: string; giftDate: string; amountCents: number; fund: string | null; appeal: string | null } } | { skip: GiftSkip } {
+  const kind = typeof c.type === 'string' ? c.type : (c.type?.category ?? c.type?.title ?? c.contributionType ?? '')
+  if (/pledge/i.test(String(kind))) return { skip: 'pledge' }
+  const party = c.donor ?? c.constituent
+  if (party?.organization?.id && !party.person?.id) return { skip: 'organization' }
+  const personGuid = party?.person?.id ?? party?.id
+  if (!personGuid) return { skip: 'no_donor' }
+  const raw = c.amount
+  const amount = num(raw !== null && typeof raw === 'object' ? raw.value : raw ?? c.contributionAmount?.value)
+  if (!Number.isFinite(amount) || amount <= 0) return { skip: 'no_amount' }
+  const date = [c.contributedOn, c.receivedOn, c.contributionDate, c.date].find((d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d))
+  if (!date) return { skip: 'no_date' }
+  const fund = c.designations?.find((d) => d.designation?.title)?.designation?.title ?? c.designation?.title ?? null
+  return { gift: { contributionId: c.id, personGuid, giftDate: date.slice(0, 10), amountCents: Math.round(amount * 100), fund, appeal: c.campaign?.title ?? null } }
+}
