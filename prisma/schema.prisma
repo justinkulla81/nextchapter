@@ -13322,6 +13322,7 @@ model Institution {
   crmExchangeRuns   CrmExchangeRun[]
   crmConnection     InstitutionCrmConnection?
   slateConnection   InstitutionSlateConnection?
+  ellucianConnection InstitutionEllucianConnection?
   prospectFlags     ProspectFlag[]
   resilienceFunds   ResilienceFund[]
   caseloads         CaseloadAssignment[]
@@ -13410,6 +13411,8 @@ model InstitutionMember {
   /// The CRM's own record id when it differs from externalId (Raiser's Edge NXT system record id; externalId holds its
   /// lookup id, the "Constituent ID" a CSV export carries). Written by the SKY API sync, used to write notes back.
   crmSystemId           String?
+  /// The person's GUID in Ellucian Ethos (persons.id), set by the Ellucian sync to attach degrees to the right member.
+  ellucianPersonId      String?
   email                 String
   firstName             String?
   lastName              String?
@@ -13495,6 +13498,7 @@ model InstitutionMember {
   @@index([institutionId, classYear])
   @@index([institutionId, lastName, firstName])
   @@index([institutionId, lastKnownEmployerNormalized])
+  @@index([institutionId, ellucianPersonId])
   @@index([memberCompanyId])
 }
 
@@ -13796,6 +13800,37 @@ model InstitutionSlatePush {
   updatedAt    DateTime                   @updatedAt
 
   @@unique([connectionId, memberId])
+}
+
+/// A college's connection to Banner or Colleague through Ellucian Ethos Integration (src/lib/higher-ed/ellucian/). The
+/// college makes an application in its Ethos tenant and gives NextChapter its API key (encrypted with TOKEN_ENCRYPTION_KEY).
+/// prisma/manual/2026-12-19-ellucian-connection.sql.
+model InstitutionEllucianConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// US | CA | EU | AU (which integrate.elluciancloud host)
+  region        String      @default("US")
+  /// BANNER | COLLEAGUE
+  system        String
+  /// Encrypted Ethos API key.
+  apiKey        String
+  /// Banner: the person filter (population) GUID to read. Colleague: null, people are read by role.
+  personFilter  String?
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// { includeStudents } (ellucian/settings.ts)
+  settings      Json?
+  /// Where the read stopped: { phase: 'persons' | 'students' | 'credentials', offset } (a large college takes several nights).
+  cursor        Json?
+  /// CONNECTED | NEEDS_RECONNECT (Ethos refused the key)
+  status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
+  /// When a full pass (people, then degrees) last finished.
+  lastFullSyncAt DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
 }
 
 model CrmExchangeRun {

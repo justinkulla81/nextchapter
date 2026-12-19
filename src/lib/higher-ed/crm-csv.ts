@@ -15,9 +15,10 @@ export type RosterRow = {
   firstName: string
   lastName: string
   affiliation: InstitutionAffiliation
-  classYear: number | null
-  degree: string | null
-  major: string | null
+  // undefined when the file has no such column (a connector that fills them in a later step) leaves what the roster holds.
+  classYear?: number | null
+  degree?: string | null
+  major?: string | null
   // undefined when the file has no such column, so an import without it
   // leaves what the roster already holds. "college" is accepted for school.
   school?: string | null
@@ -103,9 +104,9 @@ export function parseRosterRecords(records: Record<string, unknown>[], now = new
       firstName: get('first_name'),
       lastName: get('last_name'),
       affiliation,
-      classYear,
-      degree: get('degree') || null,
-      major: get('major') || null,
+      classYear: has('class_year') ? classYear : undefined,
+      degree: has('degree') ? get('degree') || null : undefined,
+      major: has('major') ? get('major') || null : undefined,
       school: optional('school', 'college'),
       department: optional('department'),
       employer: has('employer') ? get('employer') || null : undefined,

@@ -9,6 +9,7 @@ import { GET as events_refresh } from '../events-refresh/route'
 import { GET as funding_opportunities } from '../funding-opportunities/route'
 import { GET as expire_job_postings } from '../expire-job-postings/route'
 import { GET as likely_openings } from '../likely-openings/route'
+import { GET as ellucian_sync } from '../ellucian-sync/route'
 
 // Jobs run in this order, lightest first, so one slow job at the end cannot hold up the rest.
 export const maxDuration = 800
@@ -24,4 +25,6 @@ export const GET = cronBundle({
   'funding-opportunities': funding_opportunities,
   'expire-job-postings': expire_job_postings,
   'likely-openings': likely_openings,
+  // Last: it reads for up to 150 s on purpose (resumable), so it never holds up the jobs above.
+  'ellucian-sync': ellucian_sync,
 })
