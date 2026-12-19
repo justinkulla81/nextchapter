@@ -3000,10 +3000,10 @@ export const KEYWORD_CLUSTERS: KeywordCluster[] = [
     owner: '/for-colleges/integrations',
     kind: 'page',
     primary: 'alumni CRM integration',
-    secondary: ['Raiser’s Edge NXT integration', 'Slate integration', 'Ellucian Banner integration', 'Workday Student integration', 'Anthology Encompass integration', 'Anthology Reach integration', 'Ellucian Recruit integration', 'Ellucian CRM Advance integration'],
+    secondary: ['Raiser’s Edge NXT integration', 'Slate integration', 'Ellucian Banner integration', 'Workday Student integration', 'Anthology Encompass integration', 'Anthology Reach integration', 'Ellucian Recruit integration', 'Ellucian CRM Advance integration', 'Salesforce Education Cloud integration'],
     seo: {
       title: 'Alumni Roster Integrations for College CRMs and SIS',
-      description: 'Sync your roster nightly from Raiser’s Edge NXT, Slate, Ellucian Banner, Colleague and Recruit, Workday Student, and Anthology Encompass, Reach and Raise.',
+      description: 'Sync your roster nightly from Raiser’s Edge NXT, Slate, Salesforce Education Cloud, Ellucian Banner, Colleague and Recruit, Workday Student and Anthology Reach.',
     },
   },
   {

@@ -35,6 +35,15 @@ export const COLLEGE_INTEGRATIONS: CollegeIntegration[] = [
     connect: 'Your Slate administrator creates a query web service and a service account.',
   },
   {
+    key: 'salesforce',
+    name: 'Education Cloud',
+    vendor: 'Salesforce',
+    kind: 'Admissions and advancement CRM',
+    reads: 'The contacts in a Contact list view you choose, alumni or students, with class year, degree and major where you keep them, and Email Opt Out carried over.',
+    writes: null,
+    connect: 'Your Salesforce administrator creates an app with the client credentials flow and a run-as integration user.',
+  },
+  {
     key: 'ellucian',
     name: 'Banner, Colleague and their Advancement modules',
     vendor: 'Ellucian',
