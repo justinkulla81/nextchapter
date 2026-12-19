@@ -36,10 +36,10 @@ export const COLLEGE_INTEGRATIONS: CollegeIntegration[] = [
   },
   {
     key: 'ellucian',
-    name: 'Banner and Colleague (with Colleague Advancement)',
+    name: 'Banner, Colleague and their Advancement modules',
     vendor: 'Ellucian',
     kind: 'Student information system',
-    reads: 'Alumni, and current students if you ask for them, with class year, degree and major. If you turn it on, gifts from Colleague Advancement.',
+    reads: 'Alumni, and current students if you ask for them, with class year, degree and major. If you turn it on, gifts from Banner Advancement or Colleague Advancement.',
     writes: null,
     connect: 'Your Ellucian administrator creates an Ethos Integration application and its API key.',
   },

@@ -67,6 +67,24 @@ function phases(c: Connection, includeStudents: boolean, includeGifts: boolean):
   return includeGifts ? [...people, 'gifts'] : people
 }
 
+/** What to do while Ethos serves no gifts: Banner Advancement and Colleague Advancement can both export a gifts file. */
+export const GIFTS_FALLBACK = 'Until it does, export gifts from your advancement system and upload them under Gifts on this page.'
+
+/**
+ * Whether the connection's Ethos application can read gifts (contributions), checked when the college turns gifts on.
+ * Banner Advancement and Colleague Advancement don't serve the advancement model to every tenant.
+ */
+export async function checkGifts(institutionId: string): Promise<{ total: number | null } | { error: string }> {
+  const c = await prisma.institutionEllucianConnection.findUnique({ where: { institutionId }, select: { region: true, apiKey: true } })
+  if (!c) return { error: 'Connect Banner or Colleague first.' }
+  try {
+    const p = await new EthosSession(isRegion(c.region) ? (c.region as Region) : 'US', decryptToken(c.apiKey)).page<EthosContribution>('contributions', { offset: 0, limit: 1 })
+    return { total: p.total }
+  } catch (e) {
+    return { error: `${e instanceof Error ? e.message : 'Ethos could not be reached.'} ${GIFTS_FALLBACK}` }
+  }
+}
+
 /** Ethos GUID -> roster external id, for the people a page of gifts names. */
 async function externalIdsByGuid(institutionId: string, guids: string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>()
@@ -172,7 +190,7 @@ export async function syncEllucian(institutionId: string, opts: { deadline: numb
         } catch (e) {
           // Not every Ethos tenant serves the advancement model: note it and finish the pass without gifts.
           if (e instanceof EthosError && (e.status === 403 || e.status === 404)) {
-            result.giftsUnavailable = e.message
+            result.giftsUnavailable = `${e.message} ${GIFTS_FALLBACK}`
             result.passDone = true
             cursor = { phase: 'persons', offset: 0 }
             break

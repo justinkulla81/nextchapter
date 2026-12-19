@@ -10,7 +10,7 @@ import { institutionEntitlements } from '@/lib/plans/entitlements'
 import { decryptToken, encryptToken } from '@/lib/security/token-crypto'
 import { isRegion } from '@/lib/higher-ed/ellucian/client'
 import { readSettings } from '@/lib/higher-ed/ellucian/settings'
-import { syncEllucian, testConnection } from '@/lib/higher-ed/ellucian/sync'
+import { checkGifts, syncEllucian, testConnection } from '@/lib/higher-ed/ellucian/sync'
 
 // Admin > Roster > Ellucian (Banner or Colleague through Ethos). Whole-institution settings.
 
@@ -62,13 +62,18 @@ export async function saveEllucianSettings(slug: string, _prev: EllucianFormStat
   const a = await adminCtx(slug)
   if ('error' in a) return { error: a.error }
   const { ctx } = a
-  const conn = await prisma.institutionEllucianConnection.findUnique({ where: { institutionId: ctx.institution.id }, select: { id: true } })
+  const conn = await prisma.institutionEllucianConnection.findUnique({ where: { institutionId: ctx.institution.id }, select: { id: true, system: true } })
   if (!conn) return { error: 'Connect Banner or Colleague first.' }
   const next = readSettings({ includeStudents: formData.get('includeStudents') === 'on', includeGifts: formData.get('includeGifts') === 'on' })
+  // Gifts are saved on either way (the college may grant Read later), but the admin hears now whether Ethos serves them.
+  const gifts = next.includeGifts ? await checkGifts(ctx.institution.id) : null
   await prisma.institutionEllucianConnection.update({ where: { id: conn.id }, data: { settings: next as unknown as Prisma.InputJsonValue } })
-  captureServerEvent(ctx.userId, 'he_ellucian_settings_saved', { institutionId: ctx.institution.id, ...next })
+  captureServerEvent(ctx.userId, 'he_ellucian_settings_saved', { institutionId: ctx.institution.id, system: conn.system, ...next, giftsAvailable: gifts ? !('error' in gifts) : null })
   await recordInstitutionAudit(ctx, 'crm.ellucian_settings', { type: 'institution', id: ctx.institution.id, detail: next as unknown as Prisma.InputJsonObject })
   revalidatePath(`/i/${slug}`, 'layout')
+  if (gifts && 'error' in gifts) return { error: `Saved, but gifts can’t be read yet: ${gifts.error}` }
+  const advancement = conn.system === 'BANNER' ? 'Banner Advancement' : 'Colleague Advancement'
+  if (gifts) return { ok: true, message: `Saved. Ethos serves gifts${gifts.total !== null ? ` (${gifts.total.toLocaleString('en-US')} to read)` : ''}: they come in from ${advancement} after the people and degrees in the next sync.` }
   return { ok: true, message: 'Saved.' }
 }
 

@@ -7,6 +7,7 @@ const views: { title: string; view: EllucianView }[] = [
   { title: 'Connected (Banner), first pass reading degrees', view: connected },
   { title: 'Connected (Colleague), last sync failed', view: { ...connected, system: 'COLLEAGUE', personFilter: null, lastFullSyncAt: '2026-12-19T06:05:00Z', phase: 'persons', lastError: 'The Ethos application isn’t allowed to read academic-disciplines. In Ethos Integration, grant it Read on academic-disciplines.' } },
   { title: 'Connected (Colleague), reading Colleague Advancement gifts', view: { ...connected, system: 'COLLEAGUE', personFilter: null, settings: { includeStudents: false, includeGifts: true }, phase: 'gifts' } },
+  { title: 'Connected (Banner), Banner Advancement gifts on but not served by Ethos', view: { ...connected, settings: { includeStudents: false, includeGifts: true }, phase: 'persons', lastFullSyncAt: '2026-12-19T06:05:00Z', lastError: 'Gifts: The Ethos application isn’t allowed to read contributions. In Ethos Integration, grant it Read on contributions. Until it does, export gifts from your advancement system and upload them under Gifts on this page.' } },
   { title: 'Needs reconnect', view: { ...connected, needsReconnect: true } },
 ]
 
