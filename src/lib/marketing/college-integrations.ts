@@ -6,7 +6,7 @@ export interface CollegeIntegration {
   key: string
   name: string
   vendor: string
-  kind: 'Advancement CRM' | 'Admissions and advancement CRM' | 'Student information system' | 'Alumni engagement platform'
+  kind: 'Advancement CRM' | 'Admissions CRM' | 'Admissions and advancement CRM' | 'Student information system' | 'Alumni engagement platform'
   /** What comes in each night. */
   reads: string
   /** What goes back, if the college turns it on. Null: nothing is written to the system. */
@@ -42,6 +42,15 @@ export const COLLEGE_INTEGRATIONS: CollegeIntegration[] = [
     reads: 'Alumni, and current students if you ask for them, with class year, degree and major.',
     writes: null,
     connect: 'Your Ellucian administrator creates an Ethos Integration application and its API key.',
+  },
+  {
+    key: 'recruit',
+    name: 'CRM Recruit',
+    vendor: 'Ellucian',
+    kind: 'Admissions CRM',
+    reads: 'The people in a Recruit view you choose, such as deposited students, so career support starts before their first day.',
+    writes: null,
+    connect: 'Ellucian issues a service account for Recruit it hosts; on Dynamics 365 online, your IT team registers an app in Microsoft Entra.',
   },
   {
     key: 'workday',

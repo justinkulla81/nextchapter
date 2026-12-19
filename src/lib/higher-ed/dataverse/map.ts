@@ -26,9 +26,13 @@ export const isTenant = (s: string) => isGuid(s) || /^[a-z0-9-]+(\.[a-z0-9-]+)+$
 
 export type ColumnMap = { externalId: string; email: string; firstName: string; lastName: string; classYear: string | null; degree: string | null; major: string | null; deceased: string | null; doNotEmail: string | null }
 
+// A view built on another table (Recruit's opportunities) brings contact columns in as "<alias>.<column>"; match on
+// the bare column name.
+const bare = (k: string) => k.slice(k.lastIndexOf('.') + 1)
+
 const pick = (keys: string[], ...patterns: RegExp[]) => {
   for (const p of patterns) {
-    const hit = keys.find((k) => p.test(k))
+    const hit = keys.find((k) => p.test(bare(k)))
     if (hit) return hit
   }
   return null
@@ -37,22 +41,25 @@ const pick = (keys: string[], ...patterns: RegExp[]) => {
 /** The view's columns for each roster field, judged on the keys of its first rows. */
 export function chooseColumns(rows: Record<string, unknown>[]): ColumnMap | { missing: string[] } {
   const keys = [...new Set(rows.slice(0, 50).flatMap((r) => Object.keys(r)))].filter((k) => !k.includes('@'))
-  const email = pick(keys, /^emailaddress1$/, /^emailaddress2$/, /email/)
+  const email = pick(keys, /^emailaddress1$/, /^emailaddress2$/, /^(?!donotemail).*email/)
   const firstName = pick(keys, /^firstname$/, /first_?name/)
   const lastName = pick(keys, /^lastname$/, /last_?name/)
   const missing = [!email && 'email (emailaddress1)', !firstName && 'first name', !lastName && 'last name'].filter((x): x is string => !!x)
   if (missing.length) return { missing }
-  const custom = (re: RegExp) => keys.find((k) => re.test(k) && !k.startsWith('_')) ?? null
+  const custom = (re: RegExp) => keys.find((k) => re.test(bare(k)) && !bare(k).startsWith('_')) ?? null
   return {
-    externalId: custom(/(student_?(id|number)|sis_?id|constituent_?id|externalid|banner_?id|colleague_?id)$/) ?? 'contactid',
+    externalId:
+      custom(/(student_?(id|number)|sis_?id|constituent_?id|externalid|banner_?id|colleague_?id|erp_?id)$/) ??
+      pick(keys, /^contactid$/, /^_parentcontactid_value$/, /^_customerid_value$/) ??
+      'contactid',
     email: email!,
     firstName: firstName!,
     lastName: lastName!,
-    classYear: custom(/(class_?year|preferred_?class|graduation_?year|grad_?year|classof)$/),
+    classYear: custom(/(class_?year|preferred_?class|graduation_?year|grad_?year|classof|expected_?graduation_?year)$/),
     degree: custom(/degree/),
-    major: custom(/major/),
+    major: custom(/(major|program_?of_?interest|academic_?program)$/),
     deceased: custom(/deceased/),
-    doNotEmail: keys.includes('donotemail') ? 'donotemail' : null,
+    doNotEmail: pick(keys, /^donotemail$/),
   }
 }
 
@@ -66,16 +73,18 @@ export function cell(row: Record<string, unknown>, key: string | null): string {
 
 const truthy = (v: string) => ['true', 'yes', '1'].includes(v.toLowerCase())
 
-/** A roster record (every contact in the view is an alum), or why the contact is left out. */
-export function rosterRecord(row: Record<string, unknown>, map: ColumnMap): { record: Record<string, unknown> } | { skip: 'deceased' | 'inactive' | 'no_email' | 'no_name'; externalId: string } {
+export type RecordOptions = { affiliation?: 'ALUM' | 'STUDENT'; table?: 'contact' | 'opportunity' }
+
+/** A roster record (everyone in the view has the connection's affiliation, alumni by default), or why they are left out. */
+export function rosterRecord(row: Record<string, unknown>, map: ColumnMap, opts: RecordOptions = {}): { record: Record<string, unknown> } | { skip: 'deceased' | 'inactive' | 'no_email' | 'no_name'; externalId: string } {
   const externalId = cell(row, map.externalId) || cell(row, 'contactid')
   if (map.deceased && truthy(cell(row, map.deceased))) return { skip: 'deceased', externalId }
-  // statecode 1 is an inactive (deactivated) contact.
-  if (row.statecode === 1) return { skip: 'inactive', externalId }
+  // statecode 1 is an inactive (deactivated) contact. On an opportunity it means won, so it isn't read there.
+  if ((opts.table ?? 'contact') === 'contact' && row.statecode === 1) return { skip: 'inactive', externalId }
   const email = cell(row, map.email).toLowerCase()
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { skip: 'no_email', externalId }
   if (!cell(row, map.firstName) || !cell(row, map.lastName)) return { skip: 'no_name', externalId }
-  const record: Record<string, unknown> = { external_id: externalId, email, first_name: cell(row, map.firstName), last_name: cell(row, map.lastName), affiliation: 'ALUM' }
+  const record: Record<string, unknown> = { external_id: externalId, email, first_name: cell(row, map.firstName), last_name: cell(row, map.lastName), affiliation: opts.affiliation ?? 'ALUM' }
   if (map.classYear) record.class_year = (cell(row, map.classYear).match(/\b(19|20)\d{2}\b/) ?? [''])[0]
   if (map.degree) record.degree = cell(row, map.degree)
   if (map.major) record.major = cell(row, map.major)

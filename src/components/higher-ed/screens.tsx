@@ -46,6 +46,9 @@ import { encompassView } from '@/lib/higher-ed/encompass/view'
 import { connectDataverse, disconnectDataverse, syncDataverseNow } from '@/app/i/[slug]/(portal)/dataverse-actions'
 import { DataversePanel } from '@/components/higher-ed/DataversePanel'
 import { dataverseView } from '@/lib/higher-ed/dataverse/view'
+import { connectRecruit, disconnectRecruit, syncRecruitNow } from '@/app/i/[slug]/(portal)/recruit-actions'
+import { RecruitPanel } from '@/components/higher-ed/RecruitPanel'
+import { recruitView } from '@/lib/higher-ed/recruit/view'
 import type { ComponentType } from 'react'
 import { ArrowRight, Lock, Users } from 'lucide-react'
 import type { InstitutionMemberStatus, InstitutionUserRole } from '@prisma/client'
@@ -1219,7 +1222,7 @@ async function AdminRoster({ ctx, searchParams }: ScreenProps) {
   const slug = ctx.institution.slug
   const workforce = orgKindOf(ctx.institution.orgType) === 'workforce'
   const bbNotice = typeof searchParams.bb === 'string' ? searchParams.bb : null
-  const [members, joined, invitable, runs, outbox, keys, inst, bb, slate, ellucian, workday, encompass, dataverse] = await Promise.all([
+  const [members, joined, invitable, runs, outbox, keys, inst, bb, slate, ellucian, workday, encompass, dataverse, recruit] = await Promise.all([
     prisma.institutionMember.count({ where: { institutionId: ctx.institution.id } }),
     prisma.institutionMember.count({ where: { institutionId: ctx.institution.id, status: { in: ['CLAIMED', 'ACTIVE'] } } }),
     countInvitable(ctx.institution.id),
@@ -1246,6 +1249,7 @@ async function AdminRoster({ ctx, searchParams }: ScreenProps) {
     workforce ? Promise.resolve({ state: 'off' as const }) : workdayView(ctx),
     workforce ? Promise.resolve({ state: 'off' as const }) : encompassView(ctx),
     workforce ? Promise.resolve({ state: 'off' as const }) : dataverseView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : recruitView(ctx),
   ])
   const base = process.env.NEXT_PUBLIC_APP_URL ?? 'https://launchyournextchapter.com'
   const example = `curl -X POST ${base}/api/v1/census \\
@@ -1349,6 +1353,12 @@ GET the same address to read your roster back (join status only).`
           connect={connectDataverse.bind(null, slug)}
           syncNow={syncDataverseNow.bind(null, slug)}
           disconnect={disconnectDataverse.bind(null, slug)}
+        />
+        <RecruitPanel
+          view={recruit}
+          connect={connectRecruit.bind(null, slug)}
+          syncNow={syncRecruitNow.bind(null, slug)}
+          disconnect={disconnectRecruit.bind(null, slug)}
         />
         <OrgKeysPanel
           keys={keys.map((k) => ({ ...k, createdAt: k.createdAt.toISOString(), lastUsedAt: k.lastUsedAt?.toISOString() ?? null, revokedAt: k.revokedAt?.toISOString() ?? null }))}

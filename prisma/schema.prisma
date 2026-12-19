@@ -13326,6 +13326,7 @@ model Institution {
   workdayConnection InstitutionWorkdayConnection?
   encompassConnection InstitutionEncompassConnection?
   dataverseConnection InstitutionDataverseConnection?
+  recruitConnection InstitutionRecruitConnection?
   prospectFlags     ProspectFlag[]
   resilienceFunds   ResilienceFund[]
   caseloads         CaseloadAssignment[]
@@ -19687,4 +19688,38 @@ model WorkforceInitiativeScan {
   costUsd   Float    @default(0)
   error     String?
   version   Int      @default(1)
+}
+
+/// Ellucian CRM Recruit connection (src/lib/higher-ed/recruit/). Read only: a saved view of contacts or applications
+/// (opportunities) comes in to the roster each night. One row per institution.
+model InstitutionRecruitConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// ADFS (hosted by Ellucian: an ADADMIN service account) | ENTRA (Dynamics 365 online: an app registration)
+  auth          String      @default("ADFS")
+  envUrl        String
+  /// ADFS: Ellucian's sign-in host
+  adfsHost      String?
+  /// ENTRA: the tenant
+  tenantId      String?
+  clientId      String
+  /// ADFS: the service account (encrypted)
+  username      String?
+  /// ADFS: the account's password; ENTRA: the client secret (encrypted)
+  secret        String
+  /// contact | opportunity: the table the view is on
+  viewTable     String      @default("contact")
+  viewId        String
+  viewName      String
+  /// STUDENT | ALUM: what everyone in the view is on the roster
+  affiliation   String      @default("STUDENT")
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED | NEEDS_RECONNECT
+  status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
 }
