@@ -26,7 +26,7 @@ describe('regional screen: full-time clinical practitioners come in', () => {
     ['Medical Technologist', 'EARLY_IC'],
     ['Registered Dietitian', 'EARLY_IC'],
   ])('%s', (title, level) => {
-    expect(screenImportedJob(title, 'Louisville, KY').keep).toBe(false) // the import screen leaves it out
+    expect(screenImportedJob(title, 'Louisville, KY').keep).toBe(true) // Phase 1 (2026-12-19): the import screen takes it too
     expect(regionalTitleLevel(title)).toBe(level)
     expect(regionalWorthPrivate(title)).toBe(true)
     const v = regionalJudge(job(title), now)
@@ -44,7 +44,7 @@ describe('regional screen: misread professional titles come in', () => {
     ['Supervisor - Production Engineering', 'MANAGER'],
     ['Quality Engineering Specialist (LAP)', 'EARLY_IC'],
   ])('%s', (title, level) => {
-    expect(screenImportedJob(title, 'Louisville, KY').keep).toBe(false)
+    expect(screenImportedJob(title, 'Louisville, KY').keep).toBe(true) // Phase 1 (2026-12-19): the import screen takes it too
     expect(regionalTitleLevel(title)).toBe(level)
     expect(regionalJudge(job(title, { employer: 'Ford Motor Company' }), now)).toMatchObject({ keep: true, level })
   })

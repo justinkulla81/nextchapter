@@ -40,20 +40,20 @@ describe('regional screen: teachers and faculty (bachelor\'s or more) come in', 
 })
 
 describe('judgeInRegion: the regional screen only for a job in a region town', () => {
-  it('lets a Louisville teacher in and leaves a Lexington teacher to the import screen', () => {
-    expect(screenImportedJob('Elementary Teacher', 'Louisville, KY').keep).toBe(false)
+  it('lets a Louisville teacher in, and (Phase 1, 2026-12-19) a Lexington teacher through the import screen', () => {
+    expect(screenImportedJob('Elementary Teacher', 'Louisville, KY').keep).toBe(true)
     const lou = judgeInRegion(job('Elementary Teacher', 'Louisville, KY'), now)
     expect(lou.keep && lou.level).toBe('EARLY_IC')
-    expect(judgeInRegion(job('Elementary Teacher', 'Lexington, KY'), now).keep).toBe(false)
+    expect(judgeInRegion(job('Elementary Teacher', 'Lexington, KY'), now).keep).toBe(true)
   })
 })
 
 describe('KEPS: region districts are fetched for teaching titles', () => {
   const b = GOV_KEPS_BOARDS[0]
   const post = (title: string, district: string) => ({ key: '1', title, data: { category: '', posted: '', grade: '', district, school: '', subject: '' } })
-  it('fetches a JCPS teacher, not a Fayette County one', () => {
+  it('fetches teachers statewide since Phase 1 (2026-12-19), never aides', () => {
     expect(kepsWorth('Math Teacher', b, post('Math Teacher', 'Jefferson County'))).toBe(true)
-    expect(kepsWorth('Math Teacher', b, post('Math Teacher', 'Fayette County'))).toBe(false)
+    expect(kepsWorth('Math Teacher', b, post('Math Teacher', 'Fayette County'))).toBe(true)
     expect(kepsWorth('Teacher Aide', b, post('Teacher Aide', 'Jefferson County'))).toBe(false)
   })
 })
@@ -128,12 +128,12 @@ describe('USAJOBS', () => {
     }
   })
 
-  it('leaves a federal social worker outside the region to the import screen', () => {
+  it('takes a federal social worker outside the region through the import screen (Phase 1, 2026-12-19)', () => {
     const joa: HistoricJoa = {
       usajobsControlNumber: 1, positionTitle: 'Social Worker', positionOpeningStatus: 'Accepting applications', positionCloseDate: '2999-01-01',
       workSchedule: 'Full-time', hiringpaths: [{ hiringPath: 'The public' }],
       positionlocations: [{ positionLocationCity: 'Denver', positionLocationState: 'Colorado', positionLocationCountry: 'United States' }],
     }
-    expect(joaToKept(joa, now).keep).toBe(false)
+    expect(joaToKept(joa, now).keep).toBe(true)
   })
 })

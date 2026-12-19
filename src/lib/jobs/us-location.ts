@@ -115,11 +115,15 @@ function trailingCode(location: string): string | null {
   return null
 }
 
+const CANADIAN_ADDRESS = /,\s*(ON|BC|QC|AB|MB|SK|NS|NB|NL|PE|YT|NT|NU)\s*,\s*(CA|CAN|Canada)\b/
+
 export function classifyLocation(location: string | null | undefined): LocationVerdict {
   if (!location || !location.trim()) return 'unknown'
   const lower = location.toLowerCase().trim()
 
   const hasUsWord = US_WORD_RE.test(lower)
+  // "Toronto, ON, CA": a Canadian province code before the country code (CA reads as California otherwise).
+  if (CANADIAN_ADDRESS.test(location) && !hasUsWord) return 'non_us'
   // A US state NAME is a US signal, and removing it first stops "New Mexico" from
   // being read as Mexico and "Indiana" as India.
   const hasStateName = STATE_NAME_RE.test(lower)
@@ -164,7 +168,11 @@ export function displayJobLocation(location: string | null): string | null {
 
 const US_STATE_CODE_PATTERN =
   'AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC'
-const CLEARLY_US = new RegExp(`\\b(united states|usa|u\\.s\\.a?\\.?)\\b|,\\s*(${US_STATE_CODE_PATTERN})\\b`, 'i')
+// A full state name after a comma counts too ("Albuquerque, New Mexico", "Vancouver, Washington"): NON_US names Mexico and
+// Vancouver, and without this a New Mexico job read as outside the US (2026-12-19).
+const US_STATE_NAME_PATTERN =
+  'alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|new york|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|virginia|washington|west virginia|wisconsin|wyoming|district of columbia'
+const CLEARLY_US = new RegExp(`\\b(united states|usa|u\\.s\\.a?\\.?)\\b|,\\s*(${US_STATE_CODE_PATTERN})\\b|,\\s*(${US_STATE_NAME_PATTERN})\\b|\\bnew mexico\\b`, 'i')
 
 /**
  * A location that says outright it's in the US ("Dresher, PA", "Remote,
@@ -172,7 +180,7 @@ const CLEARLY_US = new RegExp(`\\b(united states|usa|u\\.s\\.a?\\.?)\\b|,\\s*(${
  * title ("Upper Dublin" is in Pennsylvania).
  */
 export function isClearlyUsLocation(location: string | null): boolean {
-  return !!location && CLEARLY_US.test(location)
+  return !!location && CLEARLY_US.test(location) && classifyLocation(location) !== 'non_us'
 }
 
 // Foreign city names that are also US towns ("Rome, NY", "Vienna, VA",
@@ -191,7 +199,8 @@ export function namesNonUsPlace(title: string, location: string | null, nonUs: R
   const clearlyUs = isClearlyUsLocation(location)
   if (nonUs.test(title) && !clearlyUs) return true
   if (!location) return false
-  const m = location.match(nonUs)
+  // "New Mexico" is a state, not Mexico.
+  const m = location.replace(/\bnew mexico\b/gi, ' ').match(nonUs)
   if (!m) return false
   return !(clearlyUs && AMBIGUOUS_US_TOWN.test(m[0].trim()))
 }
