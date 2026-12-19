@@ -10,4 +10,4 @@ export const GET = withCronRun('neogov-feed', async () => {
   const result = await runNeogovFeed()
   console.log(`neogov-feed: ${JSON.stringify(result)}`)
   return NextResponse.json(result)
-})
+}, { recordResult: true })

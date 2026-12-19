@@ -127,6 +127,9 @@ export function importSpecFields(
       }
     }
     out.locationStates = states
+    // No primary state but exactly one state for the whole posting: that is its state (2026-12-19: thousands of open crawler rows had
+    // a one-state location and no state, so they missed every state page). The city stays empty unless the crawler named one.
+    if (!out.locationState && !(has('locationState') && code(job.locationState, stateCodes)) && states.length === 1) out.locationState = states[0]
   }
   if (has('externalJobId')) out.externalJobId = importText(job.externalJobId, 200)
   if (has('requisitionId')) out.requisitionId = importText(job.requisitionId, 200)
