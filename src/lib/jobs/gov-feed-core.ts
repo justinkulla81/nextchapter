@@ -149,7 +149,9 @@ export function boardRow(k: KeptJob, src: FeedSource, now: Date, expiresAt: Date
     paySource: paid ? 'posted' : null,
     employmentType: p.employmentType,
     locationStates: p.state ? [p.state] : [],
-    ...(place ? { locationCity: place.city, locationState: place.state } : {}),
+    // A known town gives city and state; otherwise the state alone when the posting knows it ("Sacramento County, CA"), so the job
+    // still shows on its state's pages (2026-12-19: ~8,000 open jobs had a state in their location and none on the row).
+    ...(place ? { locationCity: place.city, locationState: place.state } : p.state ? { locationState: p.state } : {}),
     postedAt: p.postedAt,
     expiresAt,
     lastConfirmedAt: now,

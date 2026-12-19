@@ -233,6 +233,22 @@
       "schedule": "52 * * * *"
     },
     {
+      "path": "/api/cron/eightfold-feed",
+      "schedule": "41 * * * *"
+    },
+    {
+      "path": "/api/cron/amazon-feed",
+      "schedule": "17 */3 * * *"
+    },
+    {
+      "path": "/api/cron/schoolspring-feed",
+      "schedule": "34 */6 * * *"
+    },
+    {
+      "path": "/api/cron/workday-national-feed",
+      "schedule": "3 * * * *"
+    },
+    {
       "path": "/api/cron/employer-sitemap-feed",
       "schedule": "7 */2 * * *"
     }

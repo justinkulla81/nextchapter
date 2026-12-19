@@ -44,6 +44,12 @@ describe('importSpecFields', () => {
     expect(importSpecFields({ locationState: null, locations: ['Remote'], locationStatesList: [] }, statesOf, codes).locationStates).toEqual([])
   })
 
+  it('takes the one resolved state as the primary when the crawler sent none', () => {
+    expect(importSpecFields({ locationState: null, locations: ['Sacramento County, CA'], locationStatesList: ['CA'] }, statesOf, codes)).toMatchObject({ locationState: 'CA', locationStates: ['CA'] })
+    // Two states: no primary is guessed.
+    expect(importSpecFields({ locationState: null, locationStatesList: ['CA', 'TX'] }, statesOf, codes).locationState).toBeNull()
+  })
+
   it('drops a junk city, a non-US state and a malformed country', () => {
     expect(importSpecFields({ locationCity: 'TUCSON-805 ~ 1151 E Hermans Rd', locationState: 'AZ1', locationCountry: 'USA' }, statesOf, codes)).toEqual({
       locationCity: null,

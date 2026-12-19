@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { linkPostingsToCompanies } from '@/lib/companies/posting-company'
 import { boardRow, fetchText, judge, parseJobPostingLd, THIRTY_DAYS_MS, type KeptJob } from '@/lib/jobs/gov-feed-core'
+import { recordCoverage } from '@/lib/jobs/employer-coverage'
 import { stampVerified } from '@/lib/jobs/liveness-store'
 import { EMPLOYER_SITEMAP_BOARDS, type EmployerSitemapBoard } from '@/lib/jobs/employer-sitemap-boards'
 import {
@@ -74,6 +75,8 @@ async function readBoard(board: EmployerSitemapBoard, deadline: number, now: Dat
   ])
   const at = new Date()
   res.confirmed += await stampVerified(onSite.filter((r) => !r.archivedAt && inSitemap.has(r.url)).map((r) => ({ url: r.url, at })))
+  // The sitemap lists every job, US or not, so this site count can run above the US figure.
+  await recordCoverage({ system: 'sitemap', host: board.host, employer: board.employer, siteJobs: links.length, prefix })
   const oursOpen = onSite.filter((r) => r.addedBy === ADDED_BY && !r.archivedAt)
   const stay = oursOpen.filter((r) => inSitemap.has(r.url)).map((r) => r.id)
   for (let i = 0; i < stay.length; i += 1000) {
