@@ -84,13 +84,6 @@ export function mostlyInside(keys: string[], inside: Set<string>): boolean {
   return hit > 0 && hit * 2 >= keys.length
 }
 
-/** True when at least half of the keys (and at least one) are in the set. */
-export function mostlyInside(keys: string[], inside: Set<string>): boolean {
-  if (!keys.length) return false
-  const hit = keys.filter((k) => inside.has(k)).length
-  return hit > 0 && hit * 2 >= keys.length
-}
-
 export const LOCAL_KINDS = new Set(['MAYOR', 'TALENT_ATTRACTION', 'WHITE_COLLAR_RETRAINING', 'EMPLOYER_RETRAINING', 'OTHER'])
 const RETRAIN_KINDS = new Set(['WHITE_COLLAR_RETRAINING', 'EMPLOYER_RETRAINING'])
 
