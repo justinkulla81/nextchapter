@@ -428,3 +428,46 @@ describe('board directors and accept-all (owner, 2026-11-17)', async () => {
     expect(addressQuality({ ...dir, email: 'info@maricopa.gov', boardDirector: true }, now).ok).toBe(false)
   })
 })
+
+describe('retargeted employer-HR email (2026-12-19)', async () => {
+  const { followUpCopy, followUpSkip, FOLLOW_UP_AFTER_DAYS } = await import('@/lib/warn/outreach/follow-up')
+  const { isRecruitingTitle } = await import('@/lib/warn/outreach/plan')
+
+  it('emails HR leaders and partners at the employer, never its recruiters', () => {
+    const plans = planOutreach([
+      group('head_hr', [card(), card({ name: 'TA Head', email: 'ta@acme.com', title: 'VP, Talent Acquisition', personId: 'p3' })]),
+      group('hr_team', [
+        card({ name: 'Rec', email: 'rec@acme.com', title: 'Senior Recruiter', personId: 'p4' }),
+        card({ name: 'Partner', email: 'hrbp@acme.com', title: 'HR Business Partner', greet: 'Pat', personId: 'p5' }),
+      ]),
+    ], ctx, none)
+    expect(plans.flatMap((p) => p.recipients.map((r) => r.email)).sort()).toEqual(['chelsea@acme.com', 'hrbp@acme.com'])
+    expect(isRecruitingTitle('Chief People Officer')).toBe(false)
+    expect(isRecruitingTitle('Director of Talent Acquisition')).toBe(true)
+  })
+
+  const now = new Date('2026-12-19T15:00:00Z')
+  const daysAgo = (d: number) => new Date(now.getTime() - d * 86_400_000)
+  const first = { sentAt: daysAgo(6), repliedAt: null, bouncedAt: null, complainedAt: null, unsubscribedAt: null, title: 'Director of Human Resources', suppressed: false, inboundSince: false }
+
+  it('follows up once, 5 to 12 days after the first email, only when nobody answered or opted out', () => {
+    expect(followUpSkip(first, now)).toBeNull()
+    expect(followUpSkip({ ...first, sentAt: daysAgo(FOLLOW_UP_AFTER_DAYS - 1) }, now)).toBe('not due')
+    expect(followUpSkip({ ...first, sentAt: daysAgo(13) }, now)).toBe('too old')
+    expect(followUpSkip({ ...first, repliedAt: daysAgo(2) }, now)).toBe('replied')
+    expect(followUpSkip({ ...first, inboundSince: true }, now)).toBe('replied')
+    expect(followUpSkip({ ...first, bouncedAt: daysAgo(6) }, now)).toBe('bounced')
+    expect(followUpSkip({ ...first, suppressed: true }, now)).toBe('opted out')
+    expect(followUpSkip({ ...first, unsubscribedAt: daysAgo(3) }, now)).toBe('opted out')
+    expect(followUpSkip({ ...first, title: 'Senior Recruiter' }, now)).toBe('recruiter')
+  })
+
+  it('writes a short note with no link that names the employer and asks for the call', () => {
+    const { body, bodyHtml } = followUpCopy('Acme Corp, 100 Main St')
+    expect(body.startsWith('Hi {{firstName}} - one more note about the people leaving Acme')).toBe(true)
+    expect(body).toContain('What day next week works for 20 minutes?')
+    expect(body.split('\n\n').slice(0, 3).join(' ')).not.toMatch(/https?:\/\//)
+    expect(body.split('\n\n').slice(0, 3).join(' ').split(/\s+/).length).toBeLessThan(70)
+    expect(bodyHtml).toContain('<div data-signature>Justin Kulla')
+  })
+})

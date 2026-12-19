@@ -7,7 +7,8 @@
 export function baseSubject(subject: string | null | undefined): string {
   let s = (subject ?? '').trim()
   for (;;) {
-    const next = s.replace(/^\s*(re|fwd?|aw|sv)\s*(\[\d+\])?\s*:\s*/i, '')
+    // A company's mail system tags outside mail ("RE: [EXTERNAL] ..."); a reply with the tag is still a reply.
+    const next = s.replace(/^\s*(re|fwd?|aw|sv)\s*(\[\d+\])?\s*:\s*/i, '').replace(/^\s*(\[(external|ext|caution|external sender|external email)\]|\*\s*external\s*\*|external\s*:|ext\s*:)\s*/i, '')
     if (next === s) break
     s = next
   }
