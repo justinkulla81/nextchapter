@@ -28,6 +28,9 @@ import { CompanyOverview, CompanySupport, CompanyGrants, CompanyTraining, Compan
 import { readComms } from '@/lib/census/comms-settings'
 import { CommsToggles, OrgKeysPanel } from '@/components/census/OrgKeysPanel'
 import { makeCollegeKey, saveCollegeComms, turnOffCollegeKey } from '@/app/i/[slug]/(portal)/census-actions'
+import { disconnectBlackbaud, saveBlackbaudSettings, syncBlackbaudNow } from '@/app/i/[slug]/(portal)/blackbaud-actions'
+import { BlackbaudPanel } from '@/components/higher-ed/BlackbaudPanel'
+import { blackbaudView } from '@/lib/higher-ed/blackbaud/view'
 import type { ComponentType } from 'react'
 import { ArrowRight, Lock, Users } from 'lucide-react'
 import type { InstitutionMemberStatus, InstitutionUserRole } from '@prisma/client'
@@ -144,7 +147,7 @@ import { removeStaff, resendStaffInvite } from '@/app/i/[slug]/(portal)/staff-ac
 import { ActionButton } from './CommunityForms'
 import { addEarlyCareerRoleAction, addRecruitingDateAction, archiveEarlyCareerRoleAction, removeRecruitingDateAction, saveCoreRecruiter, archiveAlumniJob, addTargetCompany, inviteStaff, postAlumniJob, removeTargetCompany, saveBranding, saveCollegeSettings, saveOfficeNames, uploadCrmFile } from '@/app/i/[slug]/(portal)/staff-actions'
 
-export type ScreenSearchParams = { field?: string; purpose?: string; q?: string; page?: string; status?: string; transition?: string; member?: string; industry?: string; fn?: string; edit?: string; group?: string; company?: string; track?: string; need?: string } & CommunityParams
+export type ScreenSearchParams = { bb?: string; field?: string; purpose?: string; q?: string; page?: string; status?: string; transition?: string; member?: string; industry?: string; fn?: string; edit?: string; group?: string; company?: string; track?: string; need?: string } & CommunityParams
 type ScreenProps = { ctx: WorkspaceContext; searchParams: ScreenSearchParams; base: string }
 
 const dateFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
@@ -1197,10 +1200,11 @@ async function CandidatePrivacy({ ctx }: ScreenProps) {
 const ROSTER_COLUMNS = 'external_id, email, first_name, last_name, affiliation, class_year, degree, major, school, department, employer, title, do_not_contact'
 const GIFT_COLUMNS = 'external_id, gift_date, amount, fund, appeal'
 
-async function AdminRoster({ ctx }: ScreenProps) {
+async function AdminRoster({ ctx, searchParams }: ScreenProps) {
   const slug = ctx.institution.slug
   const workforce = orgKindOf(ctx.institution.orgType) === 'workforce'
-  const [members, joined, invitable, runs, outbox, keys, inst] = await Promise.all([
+  const bbNotice = typeof searchParams.bb === 'string' ? searchParams.bb : null
+  const [members, joined, invitable, runs, outbox, keys, inst, bb] = await Promise.all([
     prisma.institutionMember.count({ where: { institutionId: ctx.institution.id } }),
     prisma.institutionMember.count({ where: { institutionId: ctx.institution.id, status: { in: ['CLAIMED', 'ACTIVE'] } } }),
     countInvitable(ctx.institution.id),
@@ -1221,6 +1225,7 @@ async function AdminRoster({ ctx }: ScreenProps) {
       : Promise.resolve([]),
     listOrgKeys('institution', ctx.institution.id),
     prisma.institution.findUniqueOrThrow({ where: { id: ctx.institution.id }, select: { enabledFeatures: true } }),
+    workforce ? Promise.resolve({ state: 'off' as const }) : blackbaudView(ctx),
   ])
   const base = process.env.NEXT_PUBLIC_APP_URL ?? 'https://launchyournextchapter.com'
   const example = `curl -X POST ${base}/api/v1/census \\
@@ -1286,6 +1291,13 @@ GET the same address to read your roster back (join status only).`
           Connect your CRM
         </h2>
         <p className="max-w-2xl text-sm text-muted-foreground">Send roster changes automatically instead of uploading files. Each call shows up in the upload history below.</p>
+        <BlackbaudPanel
+          view={bb}
+          notice={bbNotice}
+          save={saveBlackbaudSettings.bind(null, slug)}
+          syncNow={syncBlackbaudNow.bind(null, slug)}
+          disconnect={disconnectBlackbaud.bind(null, slug)}
+        />
         <OrgKeysPanel
           keys={keys.map((k) => ({ ...k, createdAt: k.createdAt.toISOString(), lastUsedAt: k.lastUsedAt?.toISOString() ?? null, revokedAt: k.revokedAt?.toISOString() ?? null }))}
           makeKey={makeCollegeKey.bind(null, slug)}

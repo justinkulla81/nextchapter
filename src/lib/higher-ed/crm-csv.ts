@@ -22,8 +22,9 @@ export type RosterRow = {
   // leaves what the roster already holds. "college" is accepted for school.
   school?: string | null
   department?: string | null
-  employer: string | null
-  title: string | null
+  // undefined (the CRM sync, which has no employment fields) leaves what the roster holds.
+  employer?: string | null
+  title?: string | null
   doNotContact: boolean
 }
 
@@ -107,8 +108,8 @@ export function parseRosterRecords(records: Record<string, unknown>[], now = new
       major: get('major') || null,
       school: optional('school', 'college'),
       department: optional('department'),
-      employer: get('employer') || null,
-      title: get('title') || null,
+      employer: has('employer') ? get('employer') || null : undefined,
+      title: has('title') ? get('title') || null : undefined,
       doNotContact: truthy(get('do_not_contact')),
     })
   })

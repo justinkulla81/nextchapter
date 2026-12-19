@@ -1,6 +1,7 @@
 import { cronBundle } from '@/lib/cron/bundle'
 import { GET as ceo_speaking } from '../ceo-speaking/route'
 import { GET as higher_ed_nightly } from '../higher-ed-nightly/route'
+import { GET as blackbaud_sync } from '../blackbaud-sync/route'
 import { GET as catalog_seeds } from '../catalog-seeds/route'
 import { GET as landed_to_managing } from '../landed-to-managing/route'
 import { GET as events_refresh } from '../events-refresh/route'
@@ -14,6 +15,7 @@ export const maxDuration = 800
 export const GET = cronBundle({
   'ceo-speaking': ceo_speaking,
   'higher-ed-nightly': higher_ed_nightly,
+  'blackbaud-sync': blackbaud_sync,
   'catalog-seeds': catalog_seeds,
   'landed-to-managing': landed_to_managing,
   'events-refresh': events_refresh,
