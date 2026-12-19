@@ -3,7 +3,7 @@
 // Pure and client-safe: the public pages build the link, the first onboarding screen reads it back, and it is kept in
 // journeyDetails.arrivedFrom so the Where step can offer the board and fill in the move.
 
-import { MARKET_REALITY_START_HREF } from '@/lib/onboarding/resume-rule'
+import { QUESTIONS_START_HREF } from '@/lib/onboarding/resume-rule'
 import { SITUATION_TO_JOURNEY, type SituationKey } from '@/lib/constants/onboarding'
 
 export const ARRIVED_FROM_KEY = 'arrivedFrom'
@@ -41,7 +41,7 @@ export function placeStartHref(input: { situation?: SituationKey | null; state: 
   q.set(P.state, input.state.toUpperCase())
   if (input.area) q.set(P.area, input.area.slice(0, 80))
   if (input.boardId) q.set(P.board, input.boardId)
-  return `${MARKET_REALITY_START_HREF}&${q.toString()}`
+  return `${QUESTIONS_START_HREF}&${q.toString()}`
 }
 
 /** What the link carried, made safe. Null when there is no valid state (the link did not come from a place or board page). */

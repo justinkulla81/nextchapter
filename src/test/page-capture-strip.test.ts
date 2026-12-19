@@ -15,7 +15,7 @@ describe('page capture top', () => {
   it.each(['ranking', 'industry'] as const)('renders one box with the assessment button and the email closed (%s)', async (kind) => {
     const html = await render(kind)
     expect(html).toContain('Applying and hearing nothing back?')
-    expect(html).toContain('Get my Market Reality Assessment')
+    expect(html).toContain('Get your hireability score')
     expect(html).toContain('goal=market-reality')
     expect(html).toContain('aria-expanded="false"')
     expect(html).not.toContain('Question 1')

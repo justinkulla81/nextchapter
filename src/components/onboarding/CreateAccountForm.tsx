@@ -29,17 +29,23 @@ export function CreateAccountForm({
   email: initialEmail,
   confidentialSearchMode = false,
   loginNext,
+  ask,
 }: {
   email: string | null
+  /**
+   * Ask before sending (the hireability flow): the email read from the résumé is shown pre-filled in the field, and nothing is
+   * sent until the person confirms it. Without it the link goes to the résumé's address at once.
+   */
+  ask?: { prompt: string; button: string; sentWhat: string }
   /** Where an existing member lands after logging in (the job they asked about). */
   loginNext?: string
   confidentialSearchMode?: boolean
 }) {
   const [email, setEmail] = useState(initialEmail ?? '')
-  const [emailInput, setEmailInput] = useState('')
+  const [emailInput, setEmailInput] = useState(ask ? (initialEmail ?? '') : '')
   const [emailInputError, setEmailInputError] = useState<string | null>(null)
   const [submittingManualEmail, setSubmittingManualEmail] = useState(false)
-  const [needsEmailInput, setNeedsEmailInput] = useState(!initialEmail)
+  const [needsEmailInput, setNeedsEmailInput] = useState(!initialEmail || !!ask)
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState(false)
   const [resent, setResent] = useState(false)
@@ -68,7 +74,7 @@ export function CreateAccountForm({
   // corporateEmailWarning directly inside the effect body trips the
   // set-state-in-effect lint rule. handleUseEmailAnyway (below) fires the
   // send itself, from a real click, once the candidate confirms.
-  const firedRef = useRef(corporateEmailWarning)
+  const firedRef = useRef(corporateEmailWarning || !!ask)
   // Separate from firedRef on purpose: firedRef starts pre-fired (true)
   // whenever the warning is showing, specifically so the auto-send effect
   // skips it — but that same "already true" value was wrongly reused as the
@@ -153,6 +159,7 @@ export function CreateAccountForm({
     setEmailInputError(null)
     setSubmittingManualEmail(true)
     setEmail(trimmed)
+    if (ask) posthog.capture('hireability_email_confirmed', { used_prefilled_email: !!initialEmail && trimmed.toLowerCase() === initialEmail.toLowerCase(), email_prefilled: !!initialEmail })
     await setCandidateEmail(trimmed)
     setNeedsEmailInput(false)
     await attemptSend(trimmed)
@@ -180,7 +187,7 @@ export function CreateAccountForm({
       <div className="space-y-2">
         <p className="text-sm text-muted-foreground">
           Check <span className="font-medium">{email}</span> for a link to set your password and
-          see your full Market Reality Report. Confirmation emails can occasionally take a while to
+          {ask?.sentWhat ?? 'see your full Market Reality Report'}. Confirmation emails can occasionally take a while to
           arrive — if you don&apos;t see it after a few minutes, check spam or resend it below.
         </p>
         <button
@@ -221,8 +228,7 @@ export function CreateAccountForm({
     return (
       <form onSubmit={handleManualEmailSubmit} className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          We couldn&apos;t find an email on your resume — enter the one you&apos;d like your
-          report and account confirmation sent to.
+          {ask ? ask.prompt : 'We couldn’t find an email on your resume — enter the one you’d like your report and account confirmation sent to.'}
         </p>
         <div className="space-y-1">
           <label htmlFor="create-account-email" className="text-sm font-medium text-foreground">
@@ -244,7 +250,7 @@ export function CreateAccountForm({
           disabled={submittingManualEmail}
           className={submittingManualEmail ? 'cursor-progress' : undefined}
         >
-          {submittingManualEmail ? 'Sending…' : 'Send confirmation link'}
+          {submittingManualEmail ? 'Sending…' : ask ? ask.button : 'Send confirmation link'}
         </Button>
       </form>
     )

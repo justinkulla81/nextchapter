@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import { LightAccountReady, LightSavedJobs } from './light-account'
 import { HomeToday, ProgressBuilt, ProgressTimeline } from './home'
+import { HireabilityScoreC, HireabilityScorePending } from './hireability-score'
 import { HomeTodayShort, HomeTodayShortQuiet, HomeTodayPaper } from './home-short'
 import { NetworkShort, NetworkTracker } from './network-short'
 import { LearnShort, LearnLibrary } from './learn-short'
@@ -158,6 +159,8 @@ export const MOCKUPS: Mockup[] = [
   { path: 'home/tailored/ai-exposure-strategy', place: 'Home', title: 'AI exposure: search strategy', replaces: 'the “AI skills” line under open roles', Component: ExposureSearchStrategy },
   { path: 'learn/path/ai-exposure-pivots', place: 'Learn', title: 'AI exposure: career pivots', replaces: 'the “AI task exposure” line on each pivot role', Component: ExposurePivots },
   { path: 'learn/learn/ai-exposure', place: 'Learn', title: 'AI exposure: what to learn next', replaces: 'the generic “AI Training” description line', Component: ExposureLearn },
+  { path: 'home/hireability-score', place: 'Home', title: 'First login on the hireability flow: the score in the place of today’s note (sample data)', replaces: 'today’s note (the search-strategy note) until the questions are answered', Component: HireabilityScoreC },
+  { path: 'home/hireability-score-pending', place: 'Home', title: 'First login, score still being worked out (sample data)', replaces: 'today’s note', Component: HireabilityScorePending },
   { path: 'home/today', place: 'Home', title: 'Your week', replaces: '/dashboard', Component: HomeToday },
   { path: 'home/today-short', place: 'Home', title: 'Your week, shortened: one next step, a Needs you strip, three modules (sample data)', replaces: 'the journey card, weekly focus, sprint and the stack of program, funding, employer-interest, portfolio, reconnect and session-impact cards above Jobs, Network and Learn; Unlocks moves to Effort and results', Component: HomeTodayShort },
   { path: 'home/today-paper', place: 'Home', title: 'Your week on paper: the note signed by Victoria with a handwritten aside, the minutes as one number (sample data)', replaces: "the white note card's Cue pill and the minutes line in the eyebrow; no card is added", Component: HomeTodayPaper },

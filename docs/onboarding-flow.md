@@ -1,6 +1,8 @@
 # Onboarding flow (final)
 
-The owner has decided this order. Do not design against another order or re-add the old steps. Built behind `ONBOARDING_BUNDLES=on` (branch `claude/onboarding-google-account-step`).
+The owner has decided this order. Do not design against another order or re-add the old steps. **The main entry is now the
+hireability flow below (owner decision, 2026-12-19); the order here is the question flow, which stays for links that carry an
+answer or promise a laid-off plan.** Built behind `ONBOARDING_BUNDLES=on` (branch `claude/onboarding-google-account-step`).
 
 1. Questions, with "Where you are" (journey) first.
 2. Résumé. Never required (owner decision, 2026-10-29): anyone may skip it, Market Reality arrivals and unemployed journeys included, but the upload is the main action and skipping is a small link under it. Skippers go to the details step (`/onboarding/details`: first name, last name, email, LinkedIn optional) and are prompted on Home to "Upload your résumé to get your Market Reality". The same details step runs when a résumé is read but held no name or email. No account can be created without a name and an email (`needsContactDetails`, `src/lib/onboarding/details.ts`), and a registered member with no name on file is asked once on the dashboard.
@@ -13,6 +15,26 @@ The owner has decided this order. Do not design against another order or re-add 
 6. The account step, one required screen that creates the account. **While Google connect is off (until CASA, set by `GOOGLE_CONNECT_ENABLED`, default off; `src/lib/google/connect-switch.ts`) it is an email and a password**, confirmed by a link (`/onboarding/create-account`); the Google reveal after sign-up is skipped. **When Google connect is on** it is one "Continue with Google" that creates the account and connects Gmail and Calendar (`/onboarding/connect`), followed by the optional Google reveal for members who registered under the earlier order. Nothing in the candidate area waits on a Google connection while it is off (Victoria's weekly advice, the Weekly Sprint rows, the connect-accounts note, the Network and activation locks).
 7. Payoff: what the scan found, what you gained, and the starting grade only if there is a résumé.
 8. Welcome.
+
+## The hireability flow: résumé first, no questions before the account (owner decision, 2026-12-19)
+
+Every "Get your hireability score" button (formerly "Market Reality Assessment"; `MARKET_REALITY_START_HREF`, the nav, the public
+page box) opens `/onboarding/hireability`:
+
+1. **Résumé.** The upload (`startResumeUpload` with `flow=hireability`) marks the profile (`journeyDetails.hireabilityFirstAt`,
+   `entry=market_reality`, `assessmentComplete`; `src/lib/onboarding/hireability.ts`) and reads it as above.
+2. **Email.** "We can’t help you if we don’t know you." The address read from the résumé is pre-filled, and nothing is sent until
+   the person confirms it (`CreateAccountForm` with `ask`). The anonymous session becomes the account by Supabase's email
+   confirmation link, so nobody can open an account under an address they cannot read.
+3. **First login: the portal, score first.** The link sets the password and goes to `/onboarding`, whose first rule sends a
+   hireability member to `/dashboard`. Home's note is the score (`hireability_score` in `src/lib/redesign/home-note.ts`,
+   `HireabilityScoreNote`): the grade and what it means, "See what to fix", and "Make it more accurate: answer a few questions"
+   (`/dashboard/search-strategy`). It takes the place of the search-strategy note until those questions are answered.
+
+Links that already carry an answer or promise a plan built from one stay on the question flow (`QUESTIONS_START_HREF`): place and
+board situation choices, the laid-off starts, the laid-off, runway, deadline, unemployment, next-move and AI-plan box copy, and lead
+emails with a situation. Events: `resume_upload_accepted {flow}`, `hireability_email_confirmed`, `account_confirmation_sent`,
+`hireability_score_shown`, `hireability_fix_clicked`, `hireability_questions_clicked`.
 
 ## Light accounts: an account before the questions (owner decision, 2026-11-18)
 
