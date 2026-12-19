@@ -3,6 +3,14 @@
 Owner request (2026-12): for the next edition, track average company revenue for big, medium and small companies to see whether
 revenue trends relate to productivity and to hiring and firing.
 
+## Owner decision (2026-12-19)
+
+A lagged revenue proxy is not worth a section, because AI is moving too quickly for 2-3 year old revenue data to say anything about
+now. Build only the timely parts: hiring and firing by firm size (BED quarterly, BDS annual as background) and BTOS biweekly
+firm answers by size. Design steps 2-4 below (SUSB revenue per worker and the correlation test) are dropped unless the owner
+reverses this. Keys: `CENSUS_API_KEY` and `BLS_API_KEY` exist in Vercel as sensitive variables, which cannot be read back, and are
+not set in the cloud session, so the pull script cannot run from a session until they are added to the cloud environment.
+
 ## Short answer
 
 - **Hiring and firing by firm size: yes, free, official.** Census BDS and BLS Business Employment Dynamics give job creation and
