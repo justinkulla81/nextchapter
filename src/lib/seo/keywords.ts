@@ -2995,6 +2995,18 @@ export const KEYWORD_CLUSTERS: KeywordCluster[] = [
     },
   },
   {
+    id: 'college-integrations',
+    intent: 'College wants alumni career services connected to its CRM or student system',
+    owner: '/for-colleges/integrations',
+    kind: 'page',
+    primary: 'alumni CRM integration',
+    secondary: ['Raiser’s Edge NXT integration', 'Slate integration', 'Ellucian Banner integration', 'Workday Student integration', 'Anthology Encompass integration', 'Anthology Reach integration'],
+    seo: {
+      title: 'Alumni Roster Integrations for College CRMs and SIS',
+      description: 'NextChapter syncs your alumni roster nightly from Raiser’s Edge NXT, Slate, Ellucian Banner and Colleague, Workday Student, and Anthology Encompass, Reach and Raise.',
+    },
+  },
+  {
     id: 'higher-ed-state',
     intent: 'Colleges in one state',
     owner: '/higher-education/:state',

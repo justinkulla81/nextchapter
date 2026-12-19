@@ -37,6 +37,7 @@ export const LANDING_PAGES = [
   { path: '/for-colleges/alumni-outcomes', label: 'Higher ed: alumni outcomes' },
   { path: '/for-colleges/alumni-giving', label: 'Higher ed: alumni giving' },
   { path: '/for-colleges/alumni-career-services', label: 'Higher ed: alumni career services' },
+  { path: '/for-colleges/integrations', label: 'Higher ed: integrations' },
   { path: '/for-organizations', label: 'For organizations' },
 ] as const
 
