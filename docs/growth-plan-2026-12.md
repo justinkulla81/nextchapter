@@ -193,3 +193,25 @@ and the owner's OK if it is over.
   chat 2026-12-19 ("Build hireability flow"). The doc is updated in the same change.
 - **New page types for search** (role × city hubs) add URLs, which the indexing rule allows. Anything that removes or hides URLs
   still needs the owner first. Nothing in this plan does.
+
+## 11. Status (2026-12-19, evening)
+
+Built and merged:
+- Hireability flow (§3.1), score first on the first login; light members go résumé-first too (§3.2); the lead emails' last
+  reminder is the résumé ask (§3.3). PR #1953.
+- Team share on company layoff pages (§4.4), tagged assistant links (§4.2). PR #1953.
+- Box test (§2): the page's email offers (job alert for the page, the first-week plan) shown open under the button for half of
+  visitors (`src/lib/ab/box-extras.ts`, PostHog super property `box_extras_arm`, `next_step_box_shown`). Judge on job_alert and
+  journey emails per arm once each arm has a few hundred `next_step_box_shown`.
+
+Found already in place (no build needed):
+- Role × city hubs: `/jobs/title/<role>/<place>`, linked from every job page with the place and the title hub.
+- Cross-links: job → employer layoffs (`EmployerLayoffLine`), company layoff page → hiring segments, state benefits, the laid-off start.
+- Laid-off sequence (§5): deadline reminders by last day and state (`src/lib/leads/deadline-reminders.ts`, on in production).
+- Per-board referral links: `ReferralLink` + `/api/r/<code>`, made from the CRM person page and the org kits.
+
+Waiting on the owner:
+- Board kit (§4.3): the layoff outreach copy v4 (owner, 2026-11-20) sends no link in the first email. Adding the company page link
+  for the workers changes that rule.
+- Assistant directory listings (§4.2): `DIRECTORY_LISTINGS` says nothing is submitted until the owner approves.
+- Google (§4.1): the Search Console "pages" CSV, to see which page types are crawled but not indexed.

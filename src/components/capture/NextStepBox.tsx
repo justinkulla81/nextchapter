@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { pickBoxExtrasArm, type BoxExtrasArm } from '@/lib/ab/box-extras'
 import { AssessmentCtaLabel } from '@/components/ab/AssessmentCtaLabel'
 import { TrackedLink } from '@/components/marketing/TrackedLink'
 import { MARKET_REALITY_START_HREF, QUESTIONS_START_HREF } from '@/lib/onboarding/resume-rule'
@@ -26,7 +27,10 @@ export interface JourneyAsk { headline: string; sentence: string; situation: Sit
  * box, same one button, so the page still makes one ask. The email and journey options behind "Not ready?" stay.
  */
 export function NextStepBox({ audience, slug, extras, network, ask, copy: copyProp, situations }: { audience: 'seeker' | 'org'; slug: string; extras?: ReactNode; network?: NetworkAsk; ask?: JourneyAsk; /** The pain and the payoff for this page (src/lib/capture/pull-copy.ts). */ copy?: PullCopy | OrgCopy; /** A place or workforce-board page: the one button becomes four situation choices that carry the place into onboarding. */ situations?: SituationAsk }) {
-  const [open, setOpen] = useState(false)
+  // null: the test arm decides (src/lib/ab/box-extras.ts); true/false once the visitor has opened or closed it themselves.
+  const [toggled, setToggled] = useState<boolean | null>(null)
+  const arm = useSyncExternalStore(noSubscribe, pickBoxExtrasArm, (): BoxExtrasArm | null => null)
+  const open = toggled ?? arm === 'open'
   const [busy, setBusy] = useState(false)
   const org = audience === 'org'
   const seeker = copyProp && !('org' in copyProp) ? copyProp : DEFAULT_COPY
@@ -37,6 +41,12 @@ export function NextStepBox({ audience, slug, extras, network, ask, copy: copyPr
   const href = org ? orgCopy.href : `${seeker.start === 'questions' ? QUESTIONS_START_HREF : MARKET_REALITY_START_HREF}&from=top_${slug}`
   const pathname = usePathname()
   const session = useNavSession()
+  const testing = !!extras && audience === 'seeker' && !session?.signedIn
+  useEffect(() => {
+    if (!testing || !arm) return
+    posthog.register({ box_extras_arm: arm })
+    posthog.capture('next_step_box_shown', { arm, slug, path: pathname })
+  }, [testing, arm, slug, pathname])
   // The page is cached for everyone and renders the signed-out box first. A member never sees the registration ask: they get the
   // payoff of a fuller profile and a link to build it. The page's own network ask (a real join action) and the organization box stay.
   if (session?.signedIn && !org && !net) {
@@ -77,8 +87,8 @@ export function NextStepBox({ audience, slug, extras, network, ask, copy: copyPr
               aria-expanded={open}
               aria-controls="next-step-extras"
               onClick={() => {
-                if (!open) posthog.capture('next_step_box_expanded', { audience, slug })
-                setOpen(!open)
+                if (!open) posthog.capture('next_step_box_expanded', { audience, slug, arm })
+                setToggled(!open)
               }}
               className="mt-1 min-h-10 text-sm text-white/85 underline underline-offset-4 hover:text-white"
             >
@@ -105,14 +115,14 @@ export function NextStepBox({ audience, slug, extras, network, ask, copy: copyPr
           <TrackedLink
             href={href}
             event="pull_cta_clicked"
-            properties={{ spot: 'top', audience, slug, copy: copy.button ?? 'assessment', ...(ask && !org ? { journey: ask.journey, situation: ask.situation } : {}) }}
+            properties={{ spot: 'top', audience, slug, arm, copy: copy.button ?? 'assessment', ...(ask && !org ? { journey: ask.journey, situation: ask.situation } : {}) }}
             onNavigate={ask && !org ? () => {
               sessionStorage.setItem(SITUATION_SESSION_KEY, ask.situation)
             } : undefined}
             gtagEvent="pull_cta_clicked"
             className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-action px-6 py-3 text-center text-base font-semibold leading-tight text-action-foreground hover:brightness-95"
           >
-            {org ? orgCopy.button : (!ask && copy.button) || <AssessmentCtaLabel>Get my Market Reality Assessment</AssessmentCtaLabel>}
+            {org ? orgCopy.button : (!ask && copy.button) || <AssessmentCtaLabel>Get my hireability assessment</AssessmentCtaLabel>}
           </TrackedLink>
         )}
       </div>
@@ -125,3 +135,5 @@ export function NextStepBox({ audience, slug, extras, network, ask, copy: copyPr
     </section>
   )
 }
+
+const noSubscribe = () => () => {}
