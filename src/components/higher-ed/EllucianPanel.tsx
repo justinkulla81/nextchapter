@@ -135,8 +135,16 @@ function Disconnected({ connect }: { connect: FormAction }) {
           copy its API key.
         </li>
         <li>
-          Banner only: your Banner team makes a person filter (a population of
-          your alumni) and copies its GUID.
+          Banner only: your Banner team makes a person filter of your alumni
+          and copies its GUID. With Banner Advancement, build it from a
+          population selection of constituents with the alumni donor
+          category, so it matches the people advancement already counts.
+        </li>
+        <li>
+          To bring in gifts from Banner Advancement or Colleague Advancement
+          too, they also give the app Read on{" "}
+          <span className="font-mono text-xs">contributions</span>, and you
+          turn gifts on once connected.
         </li>
       </ol>
       <ConnectForm action={connect} submitLabel="Connect" />
@@ -329,7 +337,10 @@ function Connected({
         <>
           {view.lastError && (
             <p role="alert" className="text-sm text-destructive">
-              Last sync stopped: {view.lastError}
+              {/* A "Gifts: …" note means the pass finished without gifts, not that it stopped. */}
+              {view.lastError.startsWith("Gifts: ")
+                ? `The last sync read people and degrees, but not gifts: ${view.lastError.slice(7)}`
+                : `Last sync stopped: ${view.lastError}`}
             </p>
           )}
           <div className="flex flex-wrap items-center gap-3">
@@ -387,7 +398,7 @@ function Connected({
               <span>
                 Bring in gifts from{" "}
                 {view.system === "BANNER"
-                  ? "your advancement system"
+                  ? "Banner Advancement"
                   : "Colleague Advancement"}{" "}
                 (Ethos contributions). Pledges and gifts from organizations
                 are left out. Grant the Ethos application Read on
