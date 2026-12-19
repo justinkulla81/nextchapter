@@ -6,7 +6,7 @@
  */
 import { ALONGSIDE, SIGN_OFF, draftFor, draftKind, type DraftContext } from '@/lib/warn/layoff-alert-drafts'
 import type { ContactCard, ContactGroup } from '@/lib/warn/layoff-alert-rules'
-import { askArm, closeArm, noteSignature, outreachCopy, variantLabel, type CopyAudience, type CopyMode } from './copy'
+import { askArm, closeArm, noteSignature, outreachCopy, taggedLink, variantLabel, type CopyAudience, type CopyMode } from './copy'
 
 export const CAMPAIGN = 'layoff_outreach'
 
@@ -147,8 +147,9 @@ export function planOutreach(groups: ContactGroup[], ctx: DraftContext, opts: Pl
       if (copyAudience) {
         const arm = askArm(email, copyAudience)
         const close = closeArm(email, copyAudience, !!opts.held)
-        // No link in the first email (v3, v4): the owner sends the tagged page link (taggedLink) in his reply.
-        const v = outreachCopy({ audience: copyAudience, mode: opts.mode ?? 'new', arm, close, sendAt: opts.sendAt, greet: c.greet ?? 'team', picture: ctx.picture, bls: BLS_LINE, signOff: SIGN_OFF, partners: ctx.partners })
+        // No link in the first email (v3, v4), except the workforce board's: the page for the affected workers (owner, 2026-12-19).
+        const workersPage = copyAudience === 'workforce_board' && ctx.peoplePage ? taggedLink(ctx.peoplePage, { audience: copyAudience, arm, noticeId: opts.noticeId }) : null
+        const v = outreachCopy({ audience: copyAudience, mode: opts.mode ?? 'new', arm, close, sendAt: opts.sendAt, greet: c.greet ?? 'team', picture: ctx.picture, bls: BLS_LINE, signOff: SIGN_OFF, partners: ctx.partners, workersPage })
         draft = { subject: v.subject, body: v.body, variant: variantLabel(arm, close) }
         body = withGreetingMerge(v.body, c.greet)
       } else {
