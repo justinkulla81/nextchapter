@@ -117,6 +117,8 @@ export function judge(posting: FeedPosting, now: Date): { keep: true; level: str
   if (norm(posting.employer).includes(norm(posting.title)) || norm(posting.title).includes(norm(posting.employer))) return { keep: false, reason: 'screen' }
   const verdict = screenImportedJob(posting.title, posting.location, { companyName: posting.employer, description: posting.description })
   if (!verdict.keep) return { keep: false, reason: 'screen' }
+  // A professional title the ladder doesn't know comes in full-time only (Phase 1, same rule as the regional screen).
+  if (verdict.lifted && posting.employmentType === 'part_time') return { keep: false, reason: 'screen' }
   if (posting.postedAt && now.getTime() - posting.postedAt.getTime() > YEAR_MS) return { keep: false, reason: 'old' }
   return { keep: true, level: verdict.level, location: verdict.location }
 }
