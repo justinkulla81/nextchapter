@@ -87,6 +87,8 @@ export const PLATFORM_DIRECTORY: PlatformEntry[] = [
     ['g2i', 'G2i', 'g2i.co'],
     ['rws-trainai', 'RWS TrainAI', 'rws.com', /trainai|ai data/i],
     ['oneforma', 'OneForma', 'oneforma.com'],
+    // A UK finance recruiter running finance AI-training work for an unnamed US firm (owner, 2026-12-19); it also sends ordinary recruiting mail.
+    ['barclay-simpson-ai', 'Barclay Simpson (finance AI training)', 'barclaysimpson.com', /\bai\b|aiproject|assessment/i],
   ]),
   ...group('FRACTIONAL', [
     ['toptal', 'Toptal', 'toptal.com'],
