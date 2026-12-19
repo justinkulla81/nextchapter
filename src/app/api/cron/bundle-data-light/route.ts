@@ -12,6 +12,7 @@ import { GET as salesforce_sync } from '../salesforce-sync/route'
 import { GET as anthology_student_sync } from '../anthology-student-sync/route'
 import { GET as peoplesoft_sync } from '../peoplesoft-sync/route'
 import { GET as populi_sync } from '../populi-sync/route'
+import { GET as hubspot_sync } from '../hubspot-sync/route'
 import { GET as catalog_seeds } from '../catalog-seeds/route'
 import { GET as landed_to_managing } from '../landed-to-managing/route'
 import { GET as events_refresh } from '../events-refresh/route'
@@ -38,6 +39,7 @@ export const GET = cronBundle({
   'anthology-student-sync': anthology_student_sync,
   'peoplesoft-sync': peoplesoft_sync,
   'populi-sync': populi_sync,
+  'hubspot-sync': hubspot_sync,
   'catalog-seeds': catalog_seeds,
   'landed-to-managing': landed_to_managing,
   'events-refresh': events_refresh,

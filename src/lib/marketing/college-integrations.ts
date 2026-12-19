@@ -44,6 +44,15 @@ export const COLLEGE_INTEGRATIONS: CollegeIntegration[] = [
     connect: 'Your Salesforce administrator creates an app with the client credentials flow and a run-as integration user.',
   },
   {
+    key: 'hubspot',
+    name: 'HubSpot',
+    vendor: 'HubSpot',
+    kind: 'Admissions and advancement CRM',
+    reads: 'The contacts in a HubSpot list you choose, with class year, student ID, degree and major where you keep them, and email opt-outs carried over.',
+    writes: null,
+    connect: 'A HubSpot super admin creates a read-only service key and picks the list.',
+  },
+  {
     key: 'ellucian',
     name: 'Banner, Colleague and their Advancement modules',
     vendor: 'Ellucian',
