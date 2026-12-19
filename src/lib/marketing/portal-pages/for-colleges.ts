@@ -259,7 +259,7 @@ export const INTEGRATIONS = page({
   eyebrow: 'Integrations',
   headline: 'Your alumni roster, kept current from the systems you already run',
   subhead:
-    'NextChapter connects to Raiser’s Edge NXT, Slate, Ellucian Banner, Colleague and CRM Recruit, Workday Student, and Anthology Encompass, Reach and Raise. Your roster updates each night, and job news alumni choose to share can go back to your CRM.',
+    'NextChapter connects to Raiser’s Edge NXT, Slate, Ellucian Banner, Colleague, CRM Recruit and CRM Advance, Workday Student, and Anthology Encompass, Reach and Raise. Your roster updates each night, and job news alumni choose to share can go back to your CRM.',
   primaryNote: 'Connections come with the Institution plan. On the free workspace, upload a roster file.',
   visuals: [admin, caseload, alumni],
   proofHeading: 'What your administrator sees',
@@ -288,7 +288,7 @@ export const INTEGRATIONS = page({
   jsonLd: {
     serviceName: 'Alumni roster integrations for colleges',
     serviceType: 'CRM and student information system integration',
-    description: 'Nightly roster sync from Raiser’s Edge NXT, Slate, Ellucian Banner, Colleague and CRM Recruit, Workday Student, and Anthology Encompass, Reach and Raise, with optional write-back of shared job news.',
+    description: 'Nightly roster sync from Raiser’s Edge NXT, Slate, Ellucian Banner, Colleague, CRM Recruit and CRM Advance, Workday Student, and Anthology Encompass, Reach and Raise, with optional write-back of shared job news.',
     trailName: 'Integrations',
   },
 })

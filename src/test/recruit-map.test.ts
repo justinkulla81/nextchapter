@@ -53,3 +53,11 @@ describe('application (opportunity) views', () => {
     expect(rosterRecord({ ...row, statecode: 1 }, m, { table: 'contact' })).toMatchObject({ skip: 'inactive' })
   })
 })
+
+describe('Ellucian CRM products', async () => {
+  const { ELLUCIAN_CRM } = await import('@/lib/higher-ed/recruit/products')
+  it('brings Recruit in as students from applications or contacts, CRM Advance as alumni from contacts', () => {
+    expect(ELLUCIAN_CRM.RECRUIT).toMatchObject({ defaultAffiliation: 'STUDENT', tables: ['opportunity', 'contact'] })
+    expect(ELLUCIAN_CRM.ADVANCE).toMatchObject({ defaultAffiliation: 'ALUM', tables: ['contact'], key: 'advance' })
+  })
+})

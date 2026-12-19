@@ -53,6 +53,15 @@ export const COLLEGE_INTEGRATIONS: CollegeIntegration[] = [
     connect: 'Ellucian issues a service account for Recruit it hosts; on Dynamics 365 online, your IT team registers an app in Microsoft Entra.',
   },
   {
+    key: 'advance',
+    name: 'CRM Advance',
+    vendor: 'Ellucian',
+    kind: 'Advancement CRM',
+    reads: 'The constituents in a CRM Advance contact view you choose, such as your alumni, with Do Not Email carried over.',
+    writes: null,
+    connect: 'Ellucian issues a service account for CRM Advance it hosts; on Dynamics 365 online, your IT team registers an app in Microsoft Entra.',
+  },
+  {
     key: 'workday',
     name: 'Workday Student',
     vendor: 'Workday',

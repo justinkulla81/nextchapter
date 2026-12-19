@@ -6,7 +6,11 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { SpinnerCursor } from "@/components/ui/spinner-cursor";
-import type { RecruitFormState } from "@/app/i/[slug]/(portal)/recruit-actions";
+import type { RecruitFormState } from "@/lib/higher-ed/recruit/actions-core";
+import {
+  ELLUCIAN_CRM,
+  type EllucianCrmProduct,
+} from "@/lib/higher-ed/recruit/products";
 
 export type RecruitView =
   | { state: "off" }
@@ -82,11 +86,14 @@ function Choice<T extends string>({
 }
 
 export function RecruitPanel({
+  product = "RECRUIT",
   view,
   connect,
   syncNow,
   disconnect,
 }: {
+  /** Recruit (admissions) or CRM Advance (advancement): the same connector, different defaults and words. */
+  product?: EllucianCrmProduct;
   view: RecruitView;
   connect: FormAction;
   syncNow: () => Promise<{ error?: string; message?: string }>;
@@ -96,21 +103,22 @@ export function RecruitPanel({
   return (
     <div className="space-y-3 rounded-lg border border-border bg-card p-4">
       <div>
-        <p className="text-sm font-semibold">Ellucian CRM Recruit</p>
+        <p className="text-sm font-semibold">Ellucian CRM {product === "ADVANCE" ? "Advance" : "Recruit"}</p>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Each night, the people in a Recruit view you choose, such as your
-          deposited or enrolled students, come in to the roster, so career
-          support can start before their first day. NextChapter only reads:
-          nothing is written to Recruit. An alum already on your roster stays
-          an alum.
+          {product === "ADVANCE"
+            ? "Each night, the constituents in a CRM Advance contact view you choose, such as your alumni, come in to the roster. NextChapter only reads: nothing is written to CRM Advance. People marked deceased are left out, and Do Not Email carries over."
+            : "Each night, the people in a Recruit view you choose, such as your deposited or enrolled students, come in to the roster, so career support can start before their first day. NextChapter only reads: nothing is written to Recruit. An alum already on your roster stays an alum."}
         </p>
       </div>
       {view.state === "locked" && (
         <p className="text-sm text-muted-foreground">{view.reason}</p>
       )}
-      {view.state === "disconnected" && <Disconnected connect={connect} />}
+      {view.state === "disconnected" && (
+        <Disconnected product={product} connect={connect} />
+      )}
       {view.state === "connected" && (
         <Connected
+          product={product}
           view={view}
           connect={connect}
           syncNow={syncNow}
@@ -121,8 +129,16 @@ export function RecruitPanel({
   );
 }
 
-function Disconnected({ connect }: { connect: FormAction }) {
+function Disconnected({
+  product,
+  connect,
+}: {
+  product: EllucianCrmProduct;
+  connect: FormAction;
+}) {
   const [open, setOpen] = useState(false);
+  const name = ELLUCIAN_CRM[product].name;
+  const advance = product === "ADVANCE";
   if (!open)
     return (
       <Button
@@ -131,7 +147,7 @@ function Disconnected({ connect }: { connect: FormAction }) {
         aria-expanded={false}
         onClick={() => setOpen(true)}
       >
-        Set up Recruit
+        Set up {name}
       </Button>
     );
   return (
@@ -140,32 +156,34 @@ function Disconnected({ connect }: { connect: FormAction }) {
         <li>
           <strong>Hosted by Ellucian:</strong> ask Ellucian for an ADADMIN
           service or API account for NextChapter, with read access to
-          contacts, applications and views, and the ADFS client ID for
-          Recruit. <strong>Dynamics 365 online:</strong> your IT team
+          contacts{advance ? "" : ", applications"} and views, and the ADFS
+          client ID for {name}. <strong>Dynamics 365 online:</strong> your IT team
           registers an app in Microsoft Entra and adds it to the environment as
           an application user.
         </li>
         <li>
-          In Recruit, save a view of the people to bring in, such as deposited
-          students for next fall, with email, first name and last name (from
-          the related contact, on an application view).
+          {advance
+            ? "In CRM Advance, save a contact view of the alumni to bring in, with email, first name and last name (and class year, degree or major if you keep them)."
+            : "In Recruit, save a view of the people to bring in, such as deposited students for next fall, with email, first name and last name (from the related contact, on an application view)."}
         </li>
         <li>
           Copy the CRM root address: Settings, then Customizations, then
           Developer Resources.
         </li>
       </ol>
-      <ConnectForm action={connect} submitLabel="Sign in" />
+      <ConnectForm product={product} action={connect} submitLabel="Sign in" />
     </div>
   );
 }
 
 function ConnectForm({
+  product,
   action,
   submitLabel,
   current,
   secondary,
 }: {
+  product: EllucianCrmProduct;
   action: FormAction;
   submitLabel: string;
   /** The saved connection, when replacing it. */
@@ -177,7 +195,7 @@ function ConnectForm({
   // Controlled, so the values survive the action (React resets the form after it).
   const [auth, setAuth] = useState<"ADFS" | "ENTRA">(current?.auth ?? "ADFS");
   const [affiliation, setAffiliation] = useState<"STUDENT" | "ALUM">(
-    current?.affiliation ?? "STUDENT",
+    current?.affiliation ?? ELLUCIAN_CRM[product].defaultAffiliation,
   );
   const [adfsHost, setAdfsHost] = useState(current?.adfsHost ?? PROD_ADFS);
   const [envUrl, setEnvUrl] = useState(current?.envUrl ?? "");
@@ -192,7 +210,7 @@ function ConnectForm({
   return (
     <form action={formAction} className="max-w-2xl space-y-3">
       <Choice
-        legend="Where Recruit runs"
+        legend={`Where ${ELLUCIAN_CRM[product].name} runs`}
         name="auth"
         value={auth}
         onChange={setAuth}
@@ -213,7 +231,7 @@ function ConnectForm({
           onChange={(e) => setEnvUrl(e.target.value)}
           placeholder={
             adfs
-              ? "Copy it from Developer Resources in Recruit"
+              ? `Copy it from Developer Resources in ${ELLUCIAN_CRM[product].name}`
               : "https://yourcollege.crm.dynamics.com"
           }
         />
@@ -356,11 +374,13 @@ function ConnectForm({
 }
 
 function Connected({
+  product,
   view,
   connect,
   syncNow,
   disconnect,
 }: {
+  product: EllucianCrmProduct;
   view: Extract<RecruitView, { state: "connected" }>;
   connect: FormAction;
   syncNow: () => Promise<{ error?: string; message?: string }>;
@@ -375,7 +395,7 @@ function Connected({
   const [confirming, setConfirming] = useState(false);
   const [leaving, startLeave] = useTransition();
   const [leaveError, setLeaveError] = useState<string | null>(null);
-  const name = "Recruit";
+  const name = ELLUCIAN_CRM[product].name;
   const host = view.envUrl.replace(/^https:\/\//, "");
   const who = view.affiliation === "ALUM" ? "alumni" : "students";
 
@@ -396,8 +416,9 @@ function Connected({
             Nothing is moving until it is entered again.
           </p>
           <ConnectForm
+            product={product}
             action={connect}
-            submitLabel="Reconnect Recruit"
+            submitLabel={`Reconnect ${name}`}
             current={view}
           />
         </div>
@@ -452,6 +473,7 @@ function Connected({
             </Button>
             {editing && (
               <ConnectForm
+                product={product}
                 action={connect}
                 submitLabel="Sign in again"
                 current={view}
@@ -475,7 +497,7 @@ function Connected({
         ) : (
           <div className="space-y-2 rounded-md bg-muted p-3 text-sm">
             <p>
-              Stop syncing with Recruit and delete the saved login? The roster
+              Stop syncing with {name} and delete the saved login? The roster
               stays as it is. You can also ask Ellucian to retire the service
               account.
             </p>
