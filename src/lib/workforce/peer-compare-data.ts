@@ -17,7 +17,7 @@ import incentivesFile from './data/business-incentives.json'
 import placesFile from './data/place-programs.json'
 import {
   mostlyInside, benefitTopic, isBenefitRelated, pickPeers, validPeers,
-  type BusinessIncentive, type PeerArea, type PlaceProgram, type PeerInitiative, type PeerSignal, type TopicKey, type WioaState,
+  type BusinessIncentive, type PeerArea, type PlaceCategory, type PlaceProgram, type PeerInitiative, type PeerSignal, type TopicKey, type WioaState,
 } from './peer-compare'
 
 // Data use (Data budget rule): the metro figures are one BoardFigure row (~0.4 MB) held an hour per instance; a comparison reads
@@ -39,12 +39,13 @@ export const incentivesFor = (stat: MetroStat) => ({
   localResearched: RESEARCHED.has(stat.cbsa),
 })
 
-const PLACES = placesFile as unknown as { metros: string[]; programs: PlaceProgram[] }
+const PLACES = placesFile as unknown as { metros: string[]; coverage: Record<PlaceCategory, string[]>; programs: PlaceProgram[] }
 const PLACE_METROS = new Set(PLACES.metros)
 export const placesFor = (stat: MetroStat) => ({
   state: PLACES.programs.filter((p) => p.scope === 'state' && p.state === stat.st),
   local: PLACES.programs.filter((p) => p.scope === 'metro' && p.cbsa === stat.cbsa),
   localResearched: PLACE_METROS.has(stat.cbsa),
+  covered: (Object.keys(PLACES.coverage) as PlaceCategory[]).filter((c) => PLACES.coverage[c].includes(stat.cbsa)),
 })
 
 export const WIOA_YEARS = { allotments: 'PY2026', performance: 'PY2024' }

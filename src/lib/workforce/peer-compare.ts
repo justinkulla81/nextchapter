@@ -97,7 +97,9 @@ export const livePlaces = (xs: PlaceProgram[], cats: PlaceCategory[]) =>
 const isCollege = (p: PlaceProgram) => p.sponsorType === 'COLLEGE'
 /** AI training paid for by a city, county, board, employer or foundation and aimed at office and professional workers. */
 const sponsoredAiTraining = (xs: PlaceProgram[]) => livePlaces(xs, ['AI_RETRAINING']).filter((p) => !isCollege(p) && p.whiteCollar !== false)
-const localPlaces = (a: PeerArea, cats: PlaceCategory[]) => (a.places?.localResearched ? livePlaces(a.places.local, cats) : null)
+/** Whether the research looked for these kinds of program in the area's metro (coverage differs by category). */
+const covers = (a: PeerArea, cats: PlaceCategory[]) => !!a.places?.localResearched && cats.every((c) => !a.places?.covered || a.places.covered.includes(c))
+const localPlaces = (a: PeerArea, cats: PlaceCategory[]) => (covers(a, cats) ? livePlaces((a.places as NonNullable<PeerArea['places']>).local, cats) : null)
 
 export interface PeerArea {
   stat: MetroStat
@@ -108,7 +110,7 @@ export interface PeerArea {
   /** Business incentives: the state's, and the metro's own (city, county, regional). localResearched is false for a metro the research has not covered yet. */
   incentives?: { state: BusinessIncentive[]; local: BusinessIncentive[]; localResearched: boolean }
   /** The place research for the metro and its state. localResearched is false for a metro outside the research. */
-  places?: { state: PlaceProgram[]; local: PlaceProgram[]; localResearched: boolean }
+  places?: { state: PlaceProgram[]; local: PlaceProgram[]; localResearched: boolean; covered?: PlaceCategory[] }
 }
 
 /** Programs an employer can use now (not ended or paused, and named). */
@@ -158,9 +160,9 @@ export const MEASURES: Measure[] = [
   { key: 'aiExposure', topic: 'ai', label: 'AI exposure of open white-collar jobs', why: 'Average observed AI exposure of the metro\'s open white-collar jobs, by occupation (Anthropic Economic Index). Higher means more of the work is changing.', control: 'market', better: 'lower', value: (a) => a.stat.aiOpeningExposure, show: pct1 },
   { key: 'aiSector', topic: 'ai', label: 'Jobs in AI-exposed industries', why: 'Share of private-sector jobs in information, finance, professional services, management of companies, and admin and staffing (Census).', control: 'market', better: 'lower', value: (a) => a.stat.aiSectorShare, show: pct0 },
   { key: 'aiPay', topic: 'ai', label: 'Pay premium posted for AI skills', why: 'Median posted pay of white-collar openings that ask for AI skills against those that do not. A sign of demand for AI talent.', control: 'market', better: 'higher', value: (a) => a.stat.aiPayPremium, show: (v) => `${v >= 0 ? '+' : '−'}${Math.abs(Math.round(v * 100))}%` },
-  { key: 'aiLocal', topic: 'ai', label: 'Local AI funds and AI talent programs', why: 'City, county, regional and federal programs placed here that fund AI work or court AI talent, read on their official pages.', control: 'yours', better: 'higher', value: (a) => localPlaces(a, ['AI_FUNDING', 'AI_TALENT'])?.length ?? null, show: count },
+  { key: 'aiLocal', topic: 'ai', label: 'AI hubs, institutes and funds placed here', why: 'Federal AI designations (EDA Tech Hubs, NSF AI Institutes and Innovation Engines) led from the metro, and the city, county and regional AI funds and talent programs found so far.', control: 'partly', better: 'higher', value: (a) => localPlaces(a, ['AI_FUNDING', 'AI_TALENT'])?.length ?? null, show: count, ranked: false },
   { key: 'aiColleges', topic: 'ai', label: 'AI programs for working adults at local colleges', why: 'AI certificates, bootcamps and continuing-education courses at the metro\'s colleges.', control: 'partly', better: 'higher', value: (a) => { const x = localPlaces(a, ['AI_RETRAINING']); return x ? x.filter(isCollege).length : null }, show: count },
-  { key: 'aiSponsored', topic: 'ai', label: 'Sponsored AI training for professionals', why: 'AI training for office and professional workers paid for by a city, county, workforce board, employer or foundation.', control: 'yours', better: 'higher', value: (a) => (a.places?.localResearched ? sponsoredAiTraining(a.places.local).length : null), show: count },
+  { key: 'aiSponsored', topic: 'ai', label: 'Sponsored AI training for professionals', why: 'AI training for office and professional workers paid for by a city, county, workforce board, employer or foundation.', control: 'yours', better: 'higher', value: (a) => (covers(a, ['AI_RETRAINING']) ? sponsoredAiTraining((a.places as NonNullable<PeerArea['places']>).local).length : null), show: count },
   { key: 'aiState', topic: 'ai', label: 'State AI funds and AI training programs', why: 'The state\'s own AI money, AI talent and AI training programs.', control: 'state', better: 'higher', value: (a) => (a.places ? livePlaces(a.places.state, ['AI_FUNDING', 'AI_TALENT', 'AI_RETRAINING']).length : null), show: count, ranked: false },
   { key: 'pay', topic: 'pay', label: 'Median white-collar pay', why: 'BLS wages for the metro\'s white-collar occupations.', control: 'market', better: 'higher', value: (a) => a.stat.payMed, show: usd },
   { key: 'payAdj', topic: 'pay', label: 'Pay after cost of living', why: 'Median pay adjusted for local prices and a year of owning the median home.', control: 'market', better: 'higher', value: (a) => a.stat.payAdj, show: usd },
@@ -343,6 +345,7 @@ export function actionsFor(own: PeerArea, peers: PeerArea[], rows: CompareRow[])
   // Place research: a kind of program a peer has and the organization's area does not (AI money or talent, sponsored AI training,
   // small business incentives, AI courses at colleges).
   if (own.places?.localResearched) {
+    const cov: Record<string, PlaceCategory[]> = { aiLocal: ['AI_FUNDING', 'AI_TALENT'], aiSponsored: ['AI_RETRAINING'], smallBiz: ['SMALL_BUSINESS'], aiColleges: ['AI_RETRAINING'] }
     const kinds: { key: string; pick: (xs: PlaceProgram[]) => PlaceProgram[]; say: (peer: string, p: PlaceProgram) => string }[] = [
       { key: 'aiLocal', pick: (xs) => livePlaces(xs, ['AI_FUNDING', 'AI_TALENT']).filter((p) => p.sponsorType !== 'FEDERAL'), say: (peer, p) => `${peer} has ${p.name}${p.gives ? `: ${p.gives.replace(/\.$/, '')}` : ''}. Your area lists no local AI fund or AI talent program; your city, chamber or a foundation could sponsor one.` },
       { key: 'aiSponsored', pick: sponsoredAiTraining, say: (peer, p) => `${peer} has ${p.name}${p.gives ? `: ${p.gives.replace(/\.$/, '')}` : ''}. Ask your largest employers or a foundation to pay for AI training for professionals like it.` },
@@ -350,8 +353,8 @@ export function actionsFor(own: PeerArea, peers: PeerArea[], rows: CompareRow[])
       { key: 'aiColleges', pick: (xs) => livePlaces(xs, ['AI_RETRAINING']).filter(isCollege), say: (peer, p) => `${peer}'s colleges run ${p.name}. Ask your community college for an AI course for working adults you can pay for with training money.` },
     ]
     for (const k of kinds) {
-      if (k.pick(own.places.local).length) continue
-      const p = peers.find((x) => x.places?.localResearched && k.pick(x.places.local).length)
+      if (!covers(own, cov[k.key]) || k.pick(own.places.local).length) continue
+      const p = peers.find((x) => covers(x, cov[k.key]) && k.pick((x.places as NonNullable<PeerArea['places']>).local).length)
       if (!p) continue
       const prog = [...k.pick((p.places as NonNullable<PeerArea['places']>).local)].sort((a, b) => Number(b.verified) - Number(a.verified) || (b.dollars ?? 0) - (a.dollars ?? 0))[0]
       out.push({ key: `place-${k.key}`, control: 'yours', text: k.say(short(p.stat), prog), example: { label: prog.name, url: prog.url } })
