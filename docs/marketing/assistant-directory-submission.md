@@ -4,7 +4,26 @@ The answers both forms ask for, ready to paste. Submitting needs the owner's own
 them; then set the status in `DIRECTORY_LISTINGS` (`src/lib/mcp/tracking.ts`) to `submitted`.
 
 - Claude connectors directory: https://claude.ai/directory/manage
-- ChatGPT apps directory: https://platform.openai.com/apps-manage
+- ChatGPT plugin directory: https://platform.openai.com/plugins (upload `docs/marketing/nextchapter-chatgpt-plugin.zip`)
+
+## Claude: step by step
+
+1. At https://claude.ai/directory/manage/new, "What would you like to submit?": choose **MCP connector** (not Plugin bundle).
+2. Paste the fields from the tables below: name, server URL, no authentication, icon, descriptions, links, example prompts,
+   reviewer notes.
+
+## ChatGPT: step by step
+
+1. Verify the developer identity first: platform.openai.com, Settings, Organization, verification (business: NextChapter).
+2. At https://platform.openai.com/plugins, "Upload new or existing plugin": choose the verified identity, upload
+   `docs/marketing/nextchapter-chatgpt-plugin.zip` (its source is `docs/marketing/chatgpt-plugin/`, checked against the
+   agent-plugins.org 1.0.0 schemas).
+3. MCPs, Connect: server URL https://launchyournextchapter.com/api/mcp, Authentication **None**.
+4. Domain verification: copy the token OpenAI shows. It is served at https://launchyournextchapter.com/.well-known/openai-apps-challenge
+   once the Vercel variable `OPENAI_APPS_CHALLENGE` holds it and production redeploys (Claude sets it).
+5. Review details: the test cases are in the ZIP; the form also asks for a demo video link (a screen recording of ChatGPT
+   answering one of the example prompts with the plugin).
+6. Submit for review and accept the attestations. After approval, Publish.
 
 ## The server
 
