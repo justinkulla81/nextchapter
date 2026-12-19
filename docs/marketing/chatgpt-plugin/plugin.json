@@ -1,0 +1,57 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "nextchapter",
+  "version": "1.0.0",
+  "description": "Live professional job openings, a résumé score with fixes, layoff notices and unemployment benefits by state, from NextChapter's own data.",
+  "author": { "name": "NextChapter", "email": "support@launchyournextchapter.com", "url": "https://launchyournextchapter.com" },
+  "homepage": "https://launchyournextchapter.com/mcp",
+  "keywords": ["jobs", "job search", "resume", "layoffs", "unemployment", "career"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "NextChapter",
+        "shortDescription": "Jobs, résumé score, layoffs",
+        "longDescription": "NextChapter helps professionals find their next job. This plugin gives ChatGPT NextChapter's own live data: current professional openings at U.S. employers with AI exposure and the employer's recent layoff notices, a résumé score out of 100 with the exact fix for each problem, WARN layoff notices by employer and state, unemployment benefits and how to file in every state, aid and retraining programs for laid-off workers, AI exposure by job title, and career guides. It needs no account, reads public data only, and never stores the résumé text it scores.",
+        "developerName": "NextChapter",
+        "category": "Productivity",
+        "capabilities": [
+          "Search current professional job openings by role and place",
+          "Score a résumé out of 100 with the fix for each problem",
+          "Look up WARN and announced layoffs by employer or state",
+          "Unemployment benefits and how to file, by state",
+          "Aid and retraining programs for laid-off workers",
+          "AI exposure by job title",
+          "Find NextChapter career guides"
+        ],
+        "websiteURL": "https://launchyournextchapter.com",
+        "supportURL": "https://launchyournextchapter.com/mcp",
+        "privacyPolicyURL": "https://launchyournextchapter.com/privacy-policy",
+        "termsOfServiceURL": "https://launchyournextchapter.com/terms",
+        "defaultPrompt": [
+          "Find remote senior finance manager jobs",
+          "I was laid off in Texas. How much unemployment can I get?",
+          "How exposed is a marketing manager's job to AI?"
+        ],
+        "brandColor": "#1B2A4A",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            { "description": "Job search by role and place", "prompt": "Find remote senior finance manager jobs.", "tools_triggered": ["search_jobs"], "expected_behavior": "Lists current openings with employer, place, posted date and a link to each job on launchyournextchapter.com." },
+            { "description": "Résumé score", "prompt": "Score this résumé: Jordan Sample, Marketing Manager at Example Co 2019-2025. Led campaigns. Managed team. Skills: SEO, email.", "tools_triggered": ["score_resume"], "expected_behavior": "Returns a score out of 100 with pass, partial or fail on each check and the fix for each problem." },
+            { "description": "Layoffs at an employer", "prompt": "Has Comcast had layoffs in the last 90 days?", "tools_triggered": ["recent_layoff_notices"], "expected_behavior": "Lists WARN or announced layoff notices for the employer with dates, jobs cut and places, or says none were found." },
+            { "description": "Unemployment benefits by state", "prompt": "I was laid off in Texas. How much unemployment can I get and how do I file?", "tools_triggered": ["unemployment_benefits_by_state"], "expected_behavior": "Gives the state's maximum weekly benefit, how to file, and the source." },
+            { "description": "AI exposure for a job title", "prompt": "How exposed is a marketing manager's job to AI?", "tools_triggered": ["ai_exposure_for_job_title"], "expected_behavior": "Gives the AI exposure level for the title with the source." }
+          ],
+          "negative": [
+            { "description": "Unrelated request", "prompt": "Write me a poem about the ocean." },
+            { "description": "General knowledge question", "prompt": "What is the capital of France?" },
+            { "description": "Cooking request", "prompt": "Give me a recipe for banana bread." }
+          ]
+        }
+      }
+    }
+  }
+}

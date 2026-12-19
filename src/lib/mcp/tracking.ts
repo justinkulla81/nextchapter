@@ -32,8 +32,8 @@ export function citationShare(results: { promptKey: string; cited: boolean; erro
 
 /** Where each directory submission stands. Edit by hand when a status changes; nothing is submitted until the owner approves. */
 export const DIRECTORY_LISTINGS: { name: string; where: string; status: 'not_submitted' | 'submitted' | 'in_review' | 'listed' | 'rejected' }[] = [
-  { name: 'Claude connectors directory', where: 'https://claude.ai/directory/manage', status: 'submitted' },
-  { name: 'ChatGPT apps directory', where: 'https://platform.openai.com/apps-manage', status: 'submitted' },
+  { name: 'Claude connectors directory', where: 'https://claude.ai/directory/manage', status: 'not_submitted' },
+  { name: 'ChatGPT plugin directory', where: 'https://platform.openai.com/plugins', status: 'not_submitted' },
   // Google's Connected Apps Platform (Gemini app and Search), a preview you apply to (opened 2026-10-28).
   { name: 'Google Connected Apps (Gemini)', where: 'https://connected.google.com/console/help/?apply', status: 'not_submitted' },
 ]
