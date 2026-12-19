@@ -13327,6 +13327,7 @@ model Institution {
   encompassConnection InstitutionEncompassConnection?
   dataverseConnection InstitutionDataverseConnection?
   recruitConnection InstitutionRecruitConnection?
+  advanceConnection InstitutionAdvanceConnection?
   prospectFlags     ProspectFlag[]
   resilienceFunds   ResilienceFund[]
   caseloads         CaseloadAssignment[]
@@ -19714,6 +19715,40 @@ model InstitutionRecruitConnection {
   viewName      String
   /// STUDENT | ALUM: what everyone in the view is on the roster
   affiliation   String      @default("STUDENT")
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED | NEEDS_RECONNECT
+  status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+/// Ellucian CRM Advance connection: the same columns as InstitutionRecruitConnection (src/lib/higher-ed/recruit/products.ts),
+/// its own row so a college that runs both connects both. Contact views only; alumni by default.
+model InstitutionAdvanceConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// ADFS (hosted by Ellucian: an ADADMIN service account) | ENTRA (Dynamics 365 online: an app registration)
+  auth          String      @default("ADFS")
+  envUrl        String
+  /// ADFS: Ellucian's sign-in host
+  adfsHost      String?
+  /// ENTRA: the tenant
+  tenantId      String?
+  clientId      String
+  /// ADFS: the service account (encrypted)
+  username      String?
+  /// ADFS: the account's password; ENTRA: the client secret (encrypted)
+  secret        String
+  /// contact | opportunity: the table the view is on
+  viewTable     String      @default("contact")
+  viewId        String
+  viewName      String
+  /// STUDENT | ALUM: what everyone in the view is on the roster
+  affiliation   String      @default("ALUM")
   connectedBy   String
   connectedAt   DateTime    @default(now())
   /// CONNECTED | NEEDS_RECONNECT
