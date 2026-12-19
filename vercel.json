@@ -231,6 +231,10 @@
     {
       "path": "/api/cron/phenom-feed",
       "schedule": "52 * * * *"
+    },
+    {
+      "path": "/api/cron/employer-sitemap-feed",
+      "schedule": "7 */2 * * *"
     }
   ]
 }

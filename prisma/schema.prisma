@@ -19758,3 +19758,12 @@ model InstitutionAdvanceConnection {
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
 }
+
+/// A job link a feed fetched and did not keep, so it is not fetched again for 30 days (src/lib/jobs/employer-sitemap-feed.ts).
+/// prisma/manual/2026-12-19-feed-skip.sql.
+model FeedSkip {
+  url    String   @id
+  source String
+  reason String
+  at     DateTime @default(now())
+}
