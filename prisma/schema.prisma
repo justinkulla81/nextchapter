@@ -13316,6 +13316,7 @@ model Institution {
   gifts             InstitutionGift[]
   crmExchangeRuns   CrmExchangeRun[]
   crmConnection     InstitutionCrmConnection?
+  slateConnection   InstitutionSlateConnection?
   prospectFlags     ProspectFlag[]
   resilienceFunds   ResilienceFund[]
   caseloads         CaseloadAssignment[]
@@ -13743,6 +13744,51 @@ model InstitutionCrmPush {
   careerHash    String?
   solicitCodeId String?
   updatedAt     DateTime                 @updatedAt
+
+  @@unique([connectionId, memberId])
+}
+
+/// A college's live connection to Technolutions Slate (src/lib/higher-ed/slate/). Slate has no OAuth: the college's Slate
+/// admin publishes a query as a web service (roster, optional gifts) and a source format that takes uploads (career
+/// updates), and gives NextChapter a service account. The addresses and the login are encrypted with TOKEN_ENCRYPTION_KEY.
+/// prisma/manual/2026-12-19-slate-connection.sql.
+model InstitutionSlateConnection {
+  id             String               @id @default(cuid())
+  institutionId  String               @unique
+  institution    Institution          @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// The Slate host, shown on screen (e.g. apply.example.edu). Every address must be on it.
+  host           String
+  /// Encrypted: the roster query's web service address.
+  rosterUrl      String
+  /// Encrypted: the gifts query's web service address (Slate for Advancement), or null.
+  giftsUrl       String?
+  /// Encrypted: the source format's upload address for career updates, or null.
+  importUrl      String?
+  /// Encrypted service account login (Basic auth).
+  username       String
+  password       String
+  connectedBy    String
+  connectedAt    DateTime             @default(now())
+  /// { importRoster, importGifts, pushOn } (slate/settings.ts)
+  settings       Json?
+  /// CONNECTED | NEEDS_RECONNECT (Slate refused the login)
+  status         String               @default("CONNECTED")
+  lastError      String?
+  lastSyncAt     DateTime?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  pushes InstitutionSlatePush[]
+}
+
+/// What the sync last sent to Slate for one member (a hash of the row), so an unchanged row is not sent again.
+model InstitutionSlatePush {
+  id           String                     @id @default(cuid())
+  connectionId String
+  connection   InstitutionSlateConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  memberId     String
+  rowHash      String
+  updatedAt    DateTime                   @updatedAt
 
   @@unique([connectionId, memberId])
 }

@@ -12,7 +12,7 @@ import { prisma } from '@/lib/prisma'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
 import { institutionEntitlements, capRoom } from '@/lib/plans/entitlements'
 import { heldMemberCount, recordCapReached } from '@/lib/plans/member-cap'
-import { parseGifts, parseRoster, type RosterRow, type RowError } from './crm-csv'
+import { parseGifts, parseRoster, type GiftRow, type RosterRow, type RowError } from './crm-csv'
 
 export type ImportResult = { runId: string; imported: number; updated: number; skipped: number; errors: RowError[]; fileError?: string; capReached?: { cap: number; left: number; message: string } }
 
@@ -134,15 +134,21 @@ async function rosterCapBlock(institutionId: string, rows: RosterRow[], createdB
 }
 
 export async function importGifts(args: { institutionId: string; csv: string; fileName: string; createdBy: string }): Promise<ImportResult> {
+  return importGiftRows({ ...args, ...parseGifts(args.csv) })
+}
+
+/** Gift rows already parsed (the gifts CSV, or a Slate gifts query). The dedupe key makes a re-import add nothing. */
+export async function importGiftRows(args: { institutionId: string; rows: GiftRow[]; errors: RowError[]; fileError?: string; fileName: string; createdBy: string }): Promise<ImportResult> {
   const run = await startRun(args.institutionId, 'IMPORT_GIFTS', args.fileName, args.createdBy)
-  const { rows, errors, fileError } = parseGifts(args.csv)
+  const { rows, errors, fileError } = args
   let imported = 0
   let skipped = 0
   if (!fileError && rows.length) {
-    const members = await prisma.institutionMember.findMany({
-      where: { institutionId: args.institutionId, externalId: { in: [...new Set(rows.map((r) => r.externalId))] } },
-      select: { id: true, externalId: true },
-    })
+    const members: { id: string; externalId: string | null }[] = []
+    const ids = [...new Set(rows.map((r) => r.externalId))]
+    for (let i = 0; i < ids.length; i += 5000) {
+      members.push(...(await prisma.institutionMember.findMany({ where: { institutionId: args.institutionId, externalId: { in: ids.slice(i, i + 5000) } }, select: { id: true, externalId: true } })))
+    }
     const byExternal = new Map(members.map((m) => [m.externalId, m.id]))
     const result = await prisma.institutionGift.createMany({
       data: rows.map((r) => ({
