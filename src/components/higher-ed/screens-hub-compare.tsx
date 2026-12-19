@@ -8,7 +8,7 @@ import { orgBasePath } from '@/lib/higher-ed/workspaces'
 import { loadPeerCompare, WIOA_YEARS, type PeerCompareData } from '@/lib/workforce/peer-compare-data'
 import type { InstitutionOrgType } from '@prisma/client'
 import {
-  CONTROL_LABEL, TOPICS, actionsFor, compareRows, fmtMoney, newAtPeers, shortName,
+  CONTROL_LABEL, INCENTIVE_KIND_LABEL, TOPICS, liveIncentives, actionsFor, compareRows, fmtMoney, newAtPeers, shortName,
   type CompareRow, type Control, type PeerArea, type Standing, type TopicKey,
 } from '@/lib/workforce/peer-compare'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -87,6 +87,46 @@ function TopicTable({ rows, own, peers, title }: { rows: CompareRow[]; own: Peer
           ))}
         </tbody>
       </table>
+    </div>
+  )
+}
+
+/** Each metro's local business incentives, then each state's, every one linked to the page it was read on. */
+function IncentiveLists({ own, peers, ev }: { own: PeerArea; peers: PeerArea[]; ev: Record<string, unknown> }) {
+  const areas = [own, ...peers]
+  const local = areas.flatMap((a) => liveIncentives(a.incentives?.local ?? []).map((i) => ({ ...i, metro: a === own ? 'You' : shortName(a.stat) })))
+  const states = [...new Set(areas.map((a) => a.stat.st))]
+  return (
+    <div className="space-y-3">
+      {local.length > 0 && (
+        <div className="space-y-1">
+          <h3 className="text-sm font-medium">What each city, county and regional partner offers employers</h3>
+          <ul className="space-y-1 text-sm">
+            {local.map((i, n) => (
+              <li key={`${i.metro}-${n}`}>
+                <span className="text-muted-foreground">{i.metro}:</span>{' '}
+                {i.url ? <PeerLink href={i.url} event="peer_compare_incentive_opened" properties={{ ...ev, cbsa: i.cbsa, kind: i.kind, level: i.level }}>{i.name}</PeerLink> : i.name}
+                {i.gives ? `, ${i.gives.replace(/\.$/, '')}` : ''}
+                {i.maxValue ? ` (up to ${fmtMoney(i.maxValue)})` : ''}
+                <span className="text-xs text-muted-foreground"> · {INCENTIVE_KIND_LABEL[i.kind]}{i.verified ? '' : ' · not confirmed on the official page'}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {areas.some((a) => a.incentives?.state.length) && <details>
+        <summary className="cursor-pointer text-sm font-medium">State programs for employers ({states.join(', ')})</summary>
+        <ul className="mt-2 space-y-1 text-sm">
+          {states.flatMap((st) => liveIncentives(areas.find((a) => a.stat.st === st)?.incentives?.state ?? []).map((i, n) => (
+            <li key={`${st}-${n}`}>
+              <span className="text-muted-foreground">{st}:</span>{' '}
+              {i.url ? <PeerLink href={i.url} event="peer_compare_incentive_opened" properties={{ ...ev, state: st, kind: i.kind, level: 'STATE' }}>{i.name}</PeerLink> : i.name}
+              {i.gives ? `, ${i.gives.replace(/\.$/, '')}` : ''}
+              {i.maxValue ? ` (up to ${fmtMoney(i.maxValue)})` : ''}
+            </li>
+          )))}
+        </ul>
+      </details>}
     </div>
   )
 }
@@ -185,7 +225,12 @@ export function PeerCompareView({ data, slug, orgType, institutionId, readOnly }
                   </div>
                 ) : null
               })()}
-              <NotCollected>The tax credits, site-ready land and training grants your peers offer employers. Yours are in <Link href={businessHref} className="underline">Business Hub › Incentives and costs</Link>.</NotCollected>
+              <IncentiveLists own={own} peers={peers} ev={ev} />
+              {(() => {
+                const missing = [own, ...peers].filter((a) => !a.incentives?.localResearched).map((a) => (a === own ? 'your metro' : shortName(a.stat)))
+                return missing.length ? <NotCollected>Local incentive programs for {missing.join(', ')}.</NotCollected> : null
+              })()}
+              <p className="text-xs text-muted-foreground">Add or correct your own incentives in <Link href={businessHref} className="underline">Business Hub › Incentives and costs</Link>.</p>
             </>
           )}
           {t.key === 'retraining' && (

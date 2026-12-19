@@ -20,7 +20,7 @@ export const TOPICS: { key: TopicKey; label: string; intro: string }[] = [
   { key: 'layoffs', label: 'Layoffs', intro: 'How many white-collar workers lost jobs in filed layoffs.' },
   { key: 'pay', label: 'Pay and cost of living', intro: 'What professional work pays and what it costs to live there.' },
   { key: 'talent', label: 'Talent attraction', intro: 'Programs that pay or court people to move, and the remote work that lets them.' },
-  { key: 'business', label: 'Business attraction and local investment', intro: 'The organizations that court employers, and the large projects (data centers among them) being built.' },
+  { key: 'business', label: 'Business attraction and local investment', intro: 'What the city, county, region and state offer employers, the organizations that court them, and the large projects (data centers among them) being built.' },
   { key: 'retraining', label: 'Retraining and back to work', intro: 'Where people can get help and training, and how WIOA participants do after they leave.' },
   { key: 'reinvest', label: 'Reinvestment', intro: 'Money announced for workforce, retraining and attraction, and federal WIOA money to the state.' },
 ]
@@ -38,13 +38,44 @@ export interface WioaState {
 }
 
 /** Everything known about one metro in the comparison. */
+/** One business attraction incentive from the research (src/lib/workforce/data/business-incentives.json). */
+export interface BusinessIncentive {
+  scope: 'state' | 'metro'
+  state: string
+  cbsa: string | null
+  name: string | null
+  sponsor: string | null
+  level: 'STATE' | 'CITY' | 'COUNTY' | 'REGIONAL'
+  kind: IncentiveKind
+  gives: string | null
+  maxValue: number | null
+  eligibility: string | null
+  status: 'ACTIVE' | 'PAUSED' | 'ENDED' | 'UNKNOWN'
+  url: string | null
+  checked: string
+  verified: boolean
+  notes: string | null
+}
+
+export type IncentiveKind = 'TAX_CREDIT' | 'TAX_ABATEMENT' | 'CASH_GRANT' | 'LOAN' | 'TRAINING_GRANT' | 'SITE_READY' | 'INFRASTRUCTURE' | 'FEE_WAIVER' | 'OTHER'
+
+export const INCENTIVE_KIND_LABEL: Record<IncentiveKind, string> = {
+  TAX_CREDIT: 'tax credit', TAX_ABATEMENT: 'property tax abatement', CASH_GRANT: 'cash grant', LOAN: 'loan fund', TRAINING_GRANT: 'employer training grant',
+  SITE_READY: 'site-ready land program', INFRASTRUCTURE: 'infrastructure help', FEE_WAIVER: 'fee waiver or fast-track permitting', OTHER: 'other incentive',
+}
+
 export interface PeerArea {
   stat: MetroStat
   programs: PeerProgram[]
   initiatives: PeerInitiative[]
   dataCenters: PeerSignal[]
   wioa: WioaState | null
+  /** Business incentives: the state's, and the metro's own (city, county, regional). localResearched is false for a metro the research has not covered yet. */
+  incentives?: { state: BusinessIncentive[]; local: BusinessIncentive[]; localResearched: boolean }
 }
+
+/** Programs an employer can use now (not ended or paused, and named). */
+export const liveIncentives = (xs: BusinessIncentive[]) => xs.filter((i) => i.name && i.status !== 'ENDED' && i.status !== 'PAUSED')
 
 /** True when at least half of the keys (and at least one) are in the set. */
 export function mostlyInside(keys: string[], inside: Set<string>): boolean {
@@ -94,6 +125,9 @@ export const MEASURES: Measure[] = [
   { key: 'relocate', topic: 'talent', label: 'Programs that pay or court people to move here', why: 'Open relocation and talent programs on our list of cities that pay you to move.', control: 'yours', better: 'higher', value: (a) => a.programs.filter((p) => p.status !== 'closed').length, show: count },
   { key: 'talentInit', topic: 'talent', label: 'Talent attraction initiatives found', why: 'Local talent attraction efforts in our initiatives research (mayors, chambers, foundations).', control: 'yours', better: 'higher', value: (a) => localOnly(a).filter((i) => i.kind === 'TALENT_ATTRACTION').length, show: count },
   { key: 'flex', topic: 'talent', label: 'White-collar openings that are remote or hybrid', why: 'Share of the metro\'s professional openings on the board.', control: 'market', better: 'higher', value: (a) => a.stat.flexShare, show: pct0 },
+  { key: 'localIncentives', topic: 'business', label: 'Local incentive programs for employers', why: 'City, county and regional programs (abatements, closing funds, training grants, site-ready land), read on their official pages.', control: 'yours', better: 'higher', value: (a) => (a.incentives?.localResearched ? liveIncentives(a.incentives.local).length : null), show: count },
+  { key: 'incentiveKinds', topic: 'business', label: 'Kinds of local incentive offered', why: 'Of nine kinds: tax credit, abatement, cash grant, loan, training grant, site-ready land, infrastructure, fee waiver, other.', control: 'yours', better: 'higher', value: (a) => (a.incentives?.localResearched ? new Set(liveIncentives(a.incentives.local).map((i) => i.kind)).size : null), show: count },
+  { key: 'stateIncentives', topic: 'business', label: 'State incentive programs for employers', why: 'The state\'s main programs: job-creation credits, closing funds, training grants, site readiness.', control: 'state', better: 'higher', value: (a) => (a.incentives?.state.length ? liveIncentives(a.incentives.state).length : null), show: count, ranked: false },
   { key: 'support', topic: 'business', label: 'Workforce and economic development organizations per 100,000 residents', why: 'Organizations in our directory that court employers and serve job seekers.', control: 'partly', better: 'higher', value: (a) => a.stat.supportOrgsPer100k, show: one },
   { key: 'dataCenters', topic: 'business', label: 'Data center projects in the news', why: 'Data center projects our area research found for the metro\'s workforce boards.', control: 'partly', better: 'higher', value: (a) => a.dataCenters.length, show: count, ranked: false },
   { key: 'broadband', topic: 'business', label: 'Households with broadband', why: 'Census American Community Survey.', control: 'partly', better: 'higher', value: (a) => a.stat.broadband, show: pct0 },
@@ -243,6 +277,21 @@ export function actionsFor(own: PeerArea, peers: PeerArea[], rows: CompareRow[])
   } else if (dcPeer) {
     const s = dcPeer.dataCenters[0]
     out.push({ key: 'dataCenters', control: 'partly', text: `${short(dcPeer.stat)} has data center projects in the news. When one is proposed near you, ask for a community benefits agreement with local hiring and training money.`, example: { label: s.title, url: s.url } })
+  }
+  // Business incentives: a kind of local program a peer runs and the organization's city and county do not.
+  if (own.incentives?.localResearched) {
+    const have = new Set(liveIncentives(own.incentives.local).map((i) => i.kind))
+    const seenKinds = new Set<string>()
+    for (const p of peers) {
+      if (!p.incentives?.localResearched) continue
+      for (const i of liveIncentives(p.incentives.local)) {
+        if (have.has(i.kind) || seenKinds.has(i.kind) || i.kind === 'OTHER' || !i.url) continue
+        seenKinds.add(i.kind)
+        out.push({ key: `incentive-${i.kind}`, control: 'yours', text: `${short(p.stat)} offers ${i.name}${i.gives ? `: ${i.gives.replace(/\.$/, '')}` : ''}. Your city, county and regional partners list no ${INCENTIVE_KIND_LABEL[i.kind]}.`, example: { label: i.name as string, url: i.url } })
+        if (seenKinds.size >= 2) break
+      }
+      if (seenKinds.size >= 2) break
+    }
   }
   const flex = behind('openings')
   if (flex && flex.standing === 'behind') {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MetroStat } from '@/lib/rankings/metro-places'
-import { mostlyInside, MEASURES, actionsFor, benefitTopic, compareRows, isBenefitRelated, newAtPeers, pickPeers, validPeers, type PeerArea } from '@/lib/workforce/peer-compare'
+import { liveIncentives, mostlyInside, MEASURES, actionsFor, benefitTopic, compareRows, isBenefitRelated, newAtPeers, pickPeers, validPeers, type PeerArea } from '@/lib/workforce/peer-compare'
 
 const stat = (cbsa: string, over: Partial<MetroStat> = {}): MetroStat => ({
   cbsa, name: `City${cbsa}`, states: 'KY', st: 'KY', fullName: `City${cbsa}, KY`, counties: [cbsa], population: 1_000_000, wcWorkers: 300_000, openings: 3000,
@@ -78,5 +78,17 @@ describe('peer compare', () => {
     expect(mostlyInside(['a', 'b', 'x'], metro)).toBe(true)
     expect(mostlyInside(['a', 'x', 'y', 'z'], metro)).toBe(false)
     expect(mostlyInside([], metro)).toBe(false)
+  })
+
+  it('suggests a kind of local incentive a peer offers and the organization lacks, and skips ended ones', () => {
+    const inc = (cbsa: string, kind: 'CASH_GRANT' | 'TAX_ABATEMENT', status: 'ACTIVE' | 'ENDED' = 'ACTIVE') => ({ scope: 'metro' as const, state: 'OK', cbsa, name: `${kind} program`, sponsor: null, level: 'CITY' as const, kind, gives: 'Cash per new job.', maxValue: null, eligibility: null, status, url: 'https://x/p', checked: '2026-12-19', verified: true, notes: null })
+    const own = area(stat('10000'), { incentives: { state: [], local: [inc('10000', 'TAX_ABATEMENT')], localResearched: true } })
+    const peer = area(stat('20000', { name: 'Tulsa' }), { incentives: { state: [], local: [inc('20000', 'TAX_ABATEMENT'), inc('20000', 'CASH_GRANT')], localResearched: true } })
+    const acts = actionsFor(own, [peer], compareRows(own, [peer]))
+    expect(acts.map((a) => a.key)).toContain('incentive-CASH_GRANT')
+    expect(acts.map((a) => a.key)).not.toContain('incentive-TAX_ABATEMENT')
+    expect(liveIncentives([inc('1', 'CASH_GRANT', 'ENDED')])).toEqual([])
+    const unresearched = area(stat('30000'))
+    expect(compareRows(unresearched, [peer]).find((r) => r.measure.key === 'localIncentives')!.own).toBeNull()
   })
 })
