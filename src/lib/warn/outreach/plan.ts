@@ -32,6 +32,12 @@ const AUDIENCE_OF_GROUP: Record<string, OutreachAudience> = {
 /** The order a layoff's emails are claimed in when one address sits in two groups. */
 const GROUP_ORDER = ['head_hr', 'hr_team', 'rapid_response', 'workforce_board', 'job_centers', 'economic_development']
 
+/**
+ * A recruiter at the employer: hires, does not buy outplacement. Retargeted 2026-12-19 (owner): 122 of the first 214 employer-HR emails
+ * went to talent acquisition and none replied, so the outplacement email goes to HR leaders, HR business partners and HR managers only.
+ */
+export const isRecruitingTitle = (title: string | null | undefined) => /talent acquisition|recruit|sourc(ing|er)\b|staffing/i.test(title ?? '')
+
 /** Groups the workforce board convenes: not emailed when the board is. */
 const BOARD_BRINGS_IN = new Set(['job_centers', 'economic_development'])
 
@@ -134,6 +140,7 @@ export function planOutreach(groups: ContactGroup[], ctx: DraftContext, opts: Pl
       if (!email || c.guessed || seen.has(email)) continue
       const kind = draftKind(g.key, c.title)
       if (!kind || kind === 'other_employee' || kind === 'recruiters') continue
+      if (audience === 'outplacement' && (kind === 'ta' || isRecruitingTitle(c.title))) continue
       const copyAudience = COPY_AUDIENCE[audience]
       let draft: { subject: string; body: string; variant?: string }
       let body: string
