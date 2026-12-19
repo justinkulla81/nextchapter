@@ -38,7 +38,7 @@ export default async function AiRetrainingPage({ searchParams }: { searchParams:
         <ul className="grid gap-4 sm:grid-cols-2">
           {picks.map(({ course, grade, why }) => <PickCard key={course.slug} course={course} grade={grade} why={why} />)}
         </ul>
-        <p className="mt-4 text-sm"><Link href="/ai-courses" className={LINK}>All AI courses, by level and profession</Link></p>
+        <p className="mt-4 text-sm"><Link prefetch={false} href="/ai-courses" className={LINK}>All AI courses, by level and profession</Link></p>
       </Section>
 
       <Section id="programs" title="College and public programs" note={`Programs we opened and read on ${PROGRAMS_CHECKED_ON}. We list only what each program's own page states.`}>

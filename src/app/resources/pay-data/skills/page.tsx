@@ -52,7 +52,7 @@ export default async function PaySkillsPage() {
       )}
       <Section id="all" title={`All ${az.length} skills, A to Z`}>
         <Chips kind="pay_data_skills_all" event="topic_link_clicked" items={az.map((s) => ({ href: skillPath(s), label: skillName(s.skill), detail: usd(s.p50) }))} />
-        <p className="mt-4 text-sm"><Link href="/resources/ai-skills-pay-premium" className={LINK}>AI skills have their own page</Link>, with the premium by function.</p>
+        <p className="mt-4 text-sm"><Link prefetch={false} href="/resources/ai-skills-pay-premium" className={LINK}>AI skills have their own page</Link>, with the premium by function.</p>
       </Section>
     </PayDataFrame>
   )

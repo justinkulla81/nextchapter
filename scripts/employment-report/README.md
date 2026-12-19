@@ -242,3 +242,9 @@ Monthly white-collar cells are small, so read window 3 (the latest three months 
 Each edition, with the new month's public file in the same folder as the earlier ones (keep the two prior months):
 `python3 scripts/employment-report/nc_cps_sex_series.py DIR public/reports/wc-sex-series.csv` (it adds only new months), then update the "Men and women" paragraph in the seniority section with the new window, its margins and any change that clears them.
 
+## Company size, revenue and hiring/firing (December 2026 edition, feasibility)
+
+Read `data/employment-report/2026-12/company-size-revenue-tracking.md` before building. Hiring and firing by firm size come from
+Census BDS and BLS BED (free, official). Revenue per worker by size comes from Census SUSB (annual, 2-3 years old). There is no
+official productivity series by firm size, and `Company` has no revenue field. ADP size-class data is off limits without ADP's
+written consent.

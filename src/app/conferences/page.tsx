@@ -54,7 +54,7 @@ export default async function ConferencesHub() {
       {d && d.associations.length > 0 && (
         <Section id="associations" title="Largest organizers">
           <Chips kind="conferences_to_association" event="topic_link_clicked" items={d.associations.slice(0, 20).map((a) => ({ href: `/associations/${a.slug}`, label: a.name, detail: String(a.count) }))} />
-          <p className="mt-3 text-sm"><Link href="/associations" className="text-brand underline underline-offset-4">All organizers</Link></p>
+          <p className="mt-3 text-sm"><Link prefetch={false} href="/associations" className="text-brand underline underline-offset-4">All organizers</Link></p>
         </Section>
       )}
     </TopicShell>

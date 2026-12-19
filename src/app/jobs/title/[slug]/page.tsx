@@ -84,7 +84,7 @@ export default async function TitleJobsPage({ params }: { params: Promise<{ slug
             <RankList tone={3} title="AI skills worth building for this work" items={ins.aiSkills.slice(0, 6).map((x) => ({ label: x.label }))} />
           </div>
         )}
-        {ins.fnPath && <p className="mt-3 text-sm"><Link href={ins.fnPath} className={LINK}>More on {ins.fnLabel} roles</Link></p>}
+        {ins.fnPath && <p className="mt-3 text-sm"><Link prefetch={false} href={ins.fnPath} className={LINK}>More on {ins.fnLabel} roles</Link></p>}
       </Section>
       {ins.pivots.length > 0 && (
         <Section id="pivots" title={`Where ${stat.name.toLowerCase()} experience can go next`} note="Career moves the skills carry over to, closest fit first. Time is how long a move usually takes.">

@@ -101,7 +101,7 @@ export default async function WeekPage({ params }: { params: Promise<{ week: str
               <ul className="mt-4 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
                 {states.slice(0, 12).map(([s, v]) => (
                   <li key={s}>
-                    <Link href={`/layoffs/${stateSlug(s)}`} className="flex justify-between gap-2 rounded-lg border border-border bg-white px-3 py-2 hover:border-brand">
+                    <Link prefetch={false} href={`/layoffs/${stateSlug(s)}`} className="flex justify-between gap-2 rounded-lg border border-border bg-white px-3 py-2 hover:border-brand">
                       <span className="font-medium text-navy">{stateName(s)}</span>
                       <span className="tabular-nums text-muted-foreground">{v.n} {v.n === 1 ? 'notice' : 'notices'}{v.w ? ` · ${v.w.toLocaleString('en-US')} people` : ''}</span>
                     </Link>
@@ -118,7 +118,7 @@ export default async function WeekPage({ params }: { params: Promise<{ week: str
               <ul className="mt-4 divide-y divide-border rounded-xl border border-border bg-white">
                 {biggest.map((n) => (
                   <li key={n.id} className="flex flex-wrap items-baseline justify-between gap-2 px-5 py-3 text-sm">
-                    <TrackedLink href={`/layoffs/company/${n.slug}`} event="topic_layoff_clicked" properties={{ source: `week:${week}`, slug: n.slug }} className="font-medium text-navy hover:underline">{n.employer}</TrackedLink>
+                    <TrackedLink prefetch={false} href={`/layoffs/company/${n.slug}`} event="topic_layoff_clicked" properties={{ source: `week:${week}`, slug: n.slug }} className="font-medium text-navy hover:underline">{n.employer}</TrackedLink>
                     <span className="tabular-nums text-muted-foreground">{n.workers!.toLocaleString('en-US')} people · {stateName(n.state)}{n.place ? `, ${n.place}` : ''} · {noticeDay(n.noticeDate)}</span>
                   </li>
                 ))}
@@ -131,7 +131,7 @@ export default async function WeekPage({ params }: { params: Promise<{ week: str
               <ul className="mt-4 divide-y divide-border rounded-xl border border-border bg-white">
                 {notices.slice(0, 80).map((n) => (
                   <li key={n.id} className="flex flex-wrap items-baseline justify-between gap-2 px-5 py-2.5 text-sm">
-                    <Link href={`/layoffs/company/${n.slug}`} className="text-navy hover:underline">{n.employer}</Link>
+                    <Link prefetch={false} href={`/layoffs/company/${n.slug}`} className="text-navy hover:underline">{n.employer}</Link>
                     <span className="tabular-nums text-muted-foreground">{n.workers ? `${n.workers.toLocaleString('en-US')} people · ` : ''}{n.state} · {noticeDay(n.noticeDate)}</span>
                   </li>
                 ))}

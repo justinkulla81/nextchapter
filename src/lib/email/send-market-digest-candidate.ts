@@ -10,13 +10,16 @@ import { audienceUnsubscribeUrl } from '@/lib/email/signed-links'
 import { prisma } from '@/lib/prisma'
 import { aiMarketLine } from '@/lib/skills/ai-skill-market'
 import type { NewCourseMatch } from '@/lib/learning/new-course-matches'
+import type { AdviceTip } from '@/lib/advice/advice-inbox'
+import { sourceLabel, tipHasLink } from '@/lib/advice/advice-text'
 
 export async function sendMarketDigestCandidateEmail(
   candidate: { id: string; userId: string; firstName: string | null },
   marketConditions: MarketConditions,
   nugget: { id: string; title: string | null; url: string; summary: string | null } | null,
   introCopy?: string | null,
-  newCourses: NewCourseMatch[] = []
+  newCourses: NewCourseMatch[] = [],
+  tip: AdviceTip | null = null
 ) {
   if (!process.env.RESEND_API_KEY) {
     console.warn('RESEND_API_KEY is not set — skipping candidate market digest email.')
@@ -62,6 +65,15 @@ export async function sendMarketDigestCandidateEmail(
       nuggetSummary: nugget?.summary ?? null,
       nuggetIsTip: !!nugget && nugget.url.startsWith('https://launchyournextchapter.com/'),
       aiMarketText,
+      tip: tip
+        ? {
+            headline: tip.headline.replace(/[.!]+$/, ''),
+            text: tip.tip,
+            sourceLabel: sourceLabel(tip.source),
+            // Through the digest click route, so a click is counted against this member and this tip.
+            url: tipHasLink(tip.url) ? digestClickUrl('candidate', candidate.id, tip.id) : null,
+          }
+        : null,
       courses,
       dashboardUrl,
       unsubscribeUrl,

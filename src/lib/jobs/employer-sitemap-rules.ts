@@ -1,0 +1,70 @@
+// The employer sitemap feed's pure rules (no database, no network). The job is src/lib/jobs/employer-sitemap-feed.ts.
+
+/** Boards are split into this many groups; a run (every 2 hours) reads one, so each board is read every 8 hours. */
+export const SITEMAP_GROUPS = 4
+export const SITEMAP_MAX_FILES = 60
+export const SITEMAP_MAX_NEW_PER_BOARD = 80
+export const SITEMAP_BUDGET_MS = 250_000
+/** A sitemap with fewer job links than this, or under half the jobs we hold from it, is a broken read: nothing is archived. */
+export const SITEMAP_MIN_JOBS = 5
+export const SKIP_RETRY_DAYS = 30
+
+export function locsOf(xml: string): string[] {
+  return [...xml.matchAll(/<loc>\s*(?:<!\[CDATA\[)?\s*([^<\s\]]+)/gi)].map((m) => m[1].replace(/&amp;/g, '&'))
+}
+
+export function isSitemapIndex(xml: string): boolean {
+  return /<sitemapindex[\s>]/i.test(xml.slice(0, 2000))
+}
+
+/** "Sitemap:" lines of a robots.txt. */
+export function robotsSitemaps(robots: string): string[] {
+  return robots.split(/\r?\n/).flatMap((l) => {
+    const m = l.match(/^\s*sitemap:\s*(\S+)/i)
+    return m ? [m[1]] : []
+  })
+}
+
+const LOCALE = /^\/([a-z]{2}(?:-[a-z]{2})?)\//i
+
+/** The job's id in its link: the last path segment that holds a digit, else the whole path. */
+export function jobIdOf(url: string): string {
+  try {
+    const segs = new URL(url).pathname.split('/').filter(Boolean)
+    for (let i = segs.length - 1; i >= 0; i--) if (/\d/.test(segs[i])) return segs[i].toLowerCase()
+    return segs.join('/').toLowerCase()
+  } catch {
+    return url
+  }
+}
+
+/** Job links of a board: on the board's host, under its job path, one link per job (the English or locale-free copy of a translated job). */
+export function jobLinks(urls: string[], host: string, match: string): string[] {
+  const byId = new Map<string, string>()
+  const rank = (path: string) => {
+    const m = path.match(LOCALE)
+    if (!m) return 0
+    return /^en(-us)?$/i.test(m[1]) ? 1 : 2
+  }
+  for (const u of urls) {
+    let parsed: URL
+    try { parsed = new URL(u) } catch { continue }
+    if (parsed.hostname.toLowerCase() !== host) continue
+    const path = parsed.pathname
+    const withoutLocale = path.replace(LOCALE, '/')
+    const at = path.includes(match) ? path.indexOf(match) + match.length : withoutLocale.includes(match.replace(LOCALE, '/')) ? withoutLocale.indexOf(match.replace(LOCALE, '/')) + match.replace(LOCALE, '/').length + (path.length - withoutLocale.length) : -1
+    // A job link, not the search page the job path itself serves ("/job/", "/en/jobs/").
+    if (at < 0 || path.slice(at).replace(/\//g, '') === '') continue
+    const id = jobIdOf(u)
+    const prev = byId.get(id)
+    if (!prev || rank(path) < rank(new URL(prev).pathname)) byId.set(id, u)
+  }
+  return [...byId.values()]
+}
+
+export const normTitle = (t: string) => t.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim()
+
+export function boardsForSitemapRun<B>(boards: readonly B[], now: Date): B[] {
+  const g = Math.floor(now.getTime() / 7_200_000) % SITEMAP_GROUPS
+  return boards.filter((_, i) => i % SITEMAP_GROUPS === g)
+}

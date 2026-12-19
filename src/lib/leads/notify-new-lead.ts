@@ -31,11 +31,13 @@ export interface NewLead {
   detail?: string
   /** The journey (persona slug) they picked, when they picked one. */
   journey?: string
+  /** Set (even to null) when the caller already filed the lead in the CRM itself: the alert then links it and does not file again. */
+  filedPersonId?: string | null
 }
 
 async function send(lead: NewLead): Promise<void> {
   // File the lead in the CRM first, whether or not an alert goes out.
-  const personId = await fileLeadInCrm({
+  const personId = lead.filedPersonId !== undefined ? lead.filedPersonId : await fileLeadInCrm({
     email: lead.email,
     name: lead.name,
     channel: lead.channel,

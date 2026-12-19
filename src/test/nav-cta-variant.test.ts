@@ -39,7 +39,7 @@ describe('nav CTA variant', () => {
   })
 
   it('labels are the four agreed strings', () => {
-    expect(NAV_CTA_LABEL.control).toBe('Get your Market Reality Assessment')
+    expect(NAV_CTA_LABEL.control).toBe('Get your hireability score')
     expect(NAV_CTA_LABEL.hire_score).toBe('Get your Hireability Score')
     expect(NAV_CTA_LABEL.resume_score).toBe('Score My Resume')
     expect(NAV_CTA_LABEL.join_free).toBe('Join free')

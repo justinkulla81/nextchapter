@@ -1,3 +1,4 @@
+import { hireabilityFirst } from '@/lib/onboarding/hireability-shared'
 import { cache } from 'react'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
@@ -96,7 +97,8 @@ export const getDashboardProfile = cache(async () => {
   }
 
   if (!profile.introCommittedAt) {
-    redirect('/onboarding/welcome')
+    // Hireability members skip the welcome screen: the onboarding hub stamps the commitment and opens Home on the score.
+    redirect(hireabilityFirst(profile.journeyDetails) ? '/onboarding' : '/onboarding/welcome')
   }
 
   const [clientIp, requestHeaders] = await Promise.all([getClientIp(), headers()])

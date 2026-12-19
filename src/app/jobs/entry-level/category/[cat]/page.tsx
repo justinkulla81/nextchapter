@@ -52,7 +52,7 @@ export default async function EntryCategoryPage({ params }: { params: Promise<{ 
         <ul className="grid gap-3 sm:grid-cols-2">
           {roles.map((r) => (
             <li key={r.slug} className="rounded-xl border border-border border-t-4 border-t-brand bg-white p-4">
-              <Link href={`/jobs/entry-level/${r.slug}`} className="font-semibold text-navy hover:underline">{r.name}</Link>
+              <Link prefetch={false} href={`/jobs/entry-level/${r.slug}`} className="font-semibold text-navy hover:underline">{r.name}</Link>
               <p className="mt-0.5 text-xs text-muted-foreground">{(counts.get(r.slug) ?? 0).toLocaleString('en-US')} open now</p>
               <p className="mt-2 text-sm text-muted-foreground">{r.what}</p>
               <p className="mt-2 text-xs text-navy">Skills: {r.skills.slice(0, 4).join(', ')}</p>
@@ -62,7 +62,7 @@ export default async function EntryCategoryPage({ params }: { params: Promise<{ 
       </Section>
       <Section id="other" title="Other kinds of entry-level work">
         <Chips kind="entry_category_other" event="topic_link_clicked" items={ENTRY_CATEGORIES.filter((x) => x.slug !== cat).map((x) => ({ href: `/jobs/entry-level/category/${x.slug}`, label: x.name }))} />
-        <p className="mt-3 text-sm"><Link href="/jobs/entry-level" className={LINK}>All entry-level jobs</Link></p>
+        <p className="mt-3 text-sm"><Link prefetch={false} href="/jobs/entry-level" className={LINK}>All entry-level jobs</Link></p>
       </Section>
       <JoinBand source={`entry-category:${cat}`} what={`which ${c.name.toLowerCase()} roles fit your background`} />
     </TopicShell>

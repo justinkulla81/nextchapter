@@ -87,7 +87,7 @@ export default async function AuthorPage({ params }: { params: Promise<{ slug: s
           <ul className="mt-4 space-y-3">
             {reports.map((r) => (
               <li key={r.slug}>
-                <Link href={reportPath(r)} className={ITEM_LINK}>
+                <Link prefetch={false} href={reportPath(r)} className={ITEM_LINK}>
                   NextChapter White Collar Employment Report — {r.month}
                 </Link>
                 <span className="text-sm text-muted-foreground"> · {formatContentDate(r.publishedAt)}</span>
@@ -105,7 +105,7 @@ export default async function AuthorPage({ params }: { params: Promise<{ slug: s
           <ul className="mt-4 space-y-3">
             {guides.map((g) => (
               <li key={g.slug}>
-                <Link href={`/resources/${g.slug}`} className={ITEM_LINK}>{g.title}</Link>
+                <Link prefetch={false} href={`/resources/${g.slug}`} className={ITEM_LINK}>{g.title}</Link>
               </li>
             ))}
           </ul>
@@ -116,7 +116,7 @@ export default async function AuthorPage({ params }: { params: Promise<{ slug: s
           <ul className="mt-4 space-y-3">
             {INSIGHT_ARTICLES.map((a) => (
               <li key={a.slug}>
-                <Link href={`/insights/${a.slug}`} className={ITEM_LINK}>{a.title}</Link>
+                <Link prefetch={false} href={`/insights/${a.slug}`} className={ITEM_LINK}>{a.title}</Link>
               </li>
             ))}
           </ul>

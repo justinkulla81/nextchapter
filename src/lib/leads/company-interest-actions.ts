@@ -9,7 +9,8 @@ import { notifyNewLead } from '@/lib/leads/notify-new-lead'
 // "I'm interested in <company>" on a company page. It saves the employer against an email (required) as a
 // HomepageLead of kind 'company_interest', and the page then sends the person into registration. When the
 // email becomes a member, claimEmployerFollows (company-tracker/follow-from-email.ts) puts the company on their
-// followed list. No email is sent from here.
+// followed list. No email is sent from here: if they do not register, the lead lifecycle emails (src/lib/leads/lifecycle,
+// variant company_interest) send a welcome and two reminders.
 
 export type CompanyInterestState = { error?: string; saved?: boolean; email?: string } | undefined
 

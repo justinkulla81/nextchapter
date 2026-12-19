@@ -151,7 +151,7 @@ export default async function NetworkCompanyPage({ params }: { params: Promise<{
             }}
           />
           <p className="mt-4 text-sm text-muted-foreground">
-            <Link href={`/layoffs/company/${slug}`} className="underline underline-offset-4">All {c.name} layoff notices, dates and sources</Link>
+            <Link prefetch={false} href={`/layoffs/company/${slug}`} className="underline underline-offset-4">All {c.name} layoff notices, dates and sources</Link>
           </p>
 
           <section aria-labelledby="jobs" className="mt-10">
@@ -201,11 +201,11 @@ export default async function NetworkCompanyPage({ params }: { params: Promise<{
             <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm">
               {c.states.map((s) => (
                 <li key={s}>
-                  <Link href={`/unemployment-benefits/${stateSlug(s)}`} className={LINK}>File for {stateName(s)} unemployment benefits</Link>: amounts, weeks, the waiting week and where to file.
+                  <Link prefetch={false} href={`/unemployment-benefits/${stateSlug(s)}`} className={LINK}>File for {stateName(s)} unemployment benefits</Link>: amounts, weeks, the waiting week and where to file.
                 </li>
               ))}
-              <li><Link href="/resources/cobra-aca" className={LINK}>Compare COBRA and marketplace health coverage</Link> before your coverage ends.</li>
-              <li><Link href="/resources/72-hours" className={LINK}>Use the first 72 hours</Link> on the steps that matter most.</li>
+              <li><Link prefetch={false} href="/resources/cobra-aca" className={LINK}>Compare COBRA and marketplace health coverage</Link> before your coverage ends.</li>
+              <li><Link prefetch={false} href="/resources/72-hours" className={LINK}>Use the first 72 hours</Link> on the steps that matter most.</li>
               <li><Link href="/resources/bridge-income" className={LINK}>Line up bridge income</Link> while you search.</li>
             </ol>
           </section>

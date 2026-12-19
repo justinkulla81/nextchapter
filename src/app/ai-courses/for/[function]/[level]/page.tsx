@@ -62,9 +62,9 @@ export default async function FunctionLevelPage({ params, searchParams }: { para
       <p className="mt-6 text-sm">
         Other levels for {f.people}:{' '}
         {LEVELS.filter((x) => x.slug !== l.slug).map((x, i) => (
-          <span key={x.slug}>{i > 0 && ', '}<Link href={functionLevelPath(f, x)} className="text-brand underline underline-offset-4">{x.label}</Link></span>
+          <span key={x.slug}>{i > 0 && ', '}<Link prefetch={false} href={functionLevelPath(f, x)} className="text-brand underline underline-offset-4">{x.label}</Link></span>
         ))}
-        {' · '}<Link href={functionPath(f)} className="text-brand underline underline-offset-4">All levels</Link>
+        {' · '}<Link prefetch={false} href={functionPath(f)} className="text-brand underline underline-offset-4">All levels</Link>
       </p>
       <div className="mt-10"><LevelFinder source={`ai_courses_${f.slug}_${l.slug}`} defaultFunction={f.slug} /></div>
       <JoinBand source={`ai_courses_${f.slug}_${l.slug}`} what={`which AI skills ${f.name.toLowerCase()} jobs ask for and which courses close your gap`} />

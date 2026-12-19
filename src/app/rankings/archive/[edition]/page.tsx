@@ -77,7 +77,7 @@ export default async function RankingsMonth({ params }: { params: Promise<{ edit
               {list.map((r) => (
                 <li key={r.entry.slug} className={`rounded-xl bg-white p-4`}>
                   <p className={`text-xs font-medium uppercase tracking-wide ${tone.label}`}>{r.entry.scopeName}</p>
-                  <h3 className="mt-1 text-base font-semibold text-navy"><Link href={editionHref(r.entry.slug, edition, r.entry.edition)} className="hover:underline">{r.entry.title}</Link></h3>
+                  <h3 className="mt-1 text-base font-semibold text-navy"><Link prefetch={false} href={editionHref(r.entry.slug, edition, r.entry.edition)} className="hover:underline">{r.entry.title}</Link></h3>
                   <p className="mt-2 text-sm text-foreground">#1 {r.topName}: {r.topValueLabel}</p>
                   <p className="mt-1 text-xs text-muted-foreground">{r.places} ranked</p>
                 </li>

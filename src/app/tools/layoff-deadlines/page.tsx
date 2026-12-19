@@ -40,7 +40,7 @@ export default function LayoffDeadlinesPage() {
           ))}
         </dl>
         <p className="mt-6 text-sm text-muted-foreground">
-          More: <Link href="/unemployment-benefits" className={LINK}>unemployment benefits by state</Link>, <Link href="/resources/cobra-aca" className={LINK}>COBRA and marketplace health coverage</Link>, <Link href="/resources/72-hours" className={LINK}>the first 72 hours after a layoff</Link> and <Link href="/tools/severance-calculator" className={LINK}>the severance calculator</Link>.
+          More: <Link prefetch={false} href="/unemployment-benefits" className={LINK}>unemployment benefits by state</Link>, <Link href="/resources/cobra-aca" className={LINK}>COBRA and marketplace health coverage</Link>, <Link href="/resources/72-hours" className={LINK}>the first 72 hours after a layoff</Link> and <Link href="/tools/severance-calculator" className={LINK}>the severance calculator</Link>.
         </p>
       </section>
     </SeoPage>

@@ -28,6 +28,34 @@ import { CompanyOverview, CompanySupport, CompanyGrants, CompanyTraining, Compan
 import { readComms } from '@/lib/census/comms-settings'
 import { CommsToggles, OrgKeysPanel } from '@/components/census/OrgKeysPanel'
 import { makeCollegeKey, saveCollegeComms, turnOffCollegeKey } from '@/app/i/[slug]/(portal)/census-actions'
+import { disconnectBlackbaud, saveBlackbaudSettings, syncBlackbaudNow } from '@/app/i/[slug]/(portal)/blackbaud-actions'
+import { BlackbaudPanel } from '@/components/higher-ed/BlackbaudPanel'
+import { blackbaudView } from '@/lib/higher-ed/blackbaud/view'
+import { connectSlate, disconnectSlate, saveSlateSettings, syncSlateNow } from '@/app/i/[slug]/(portal)/slate-actions'
+import { SlatePanel } from '@/components/higher-ed/SlatePanel'
+import { slateView } from '@/lib/higher-ed/slate/view'
+import { connectEllucian, disconnectEllucian, saveEllucianSettings, syncEllucianNow } from '@/app/i/[slug]/(portal)/ellucian-actions'
+import { EllucianPanel } from '@/components/higher-ed/EllucianPanel'
+import { ellucianView } from '@/lib/higher-ed/ellucian/view'
+import { connectWorkday, disconnectWorkday, syncWorkdayNow } from '@/app/i/[slug]/(portal)/workday-actions'
+import { WorkdayPanel } from '@/components/higher-ed/WorkdayPanel'
+import { workdayView } from '@/lib/higher-ed/workday/view'
+import { connectEncompass, disconnectEncompass, syncEncompassNow } from '@/app/i/[slug]/(portal)/encompass-actions'
+import { EncompassPanel } from '@/components/higher-ed/EncompassPanel'
+import { encompassView } from '@/lib/higher-ed/encompass/view'
+import { connectDataverse, disconnectDataverse, syncDataverseNow } from '@/app/i/[slug]/(portal)/dataverse-actions'
+import { DataversePanel } from '@/components/higher-ed/DataversePanel'
+import { dataverseView } from '@/lib/higher-ed/dataverse/view'
+import { connectRecruit, disconnectRecruit, syncRecruitNow } from '@/app/i/[slug]/(portal)/recruit-actions'
+import { RecruitPanel } from '@/components/higher-ed/RecruitPanel'
+import { advanceView, recruitView } from '@/lib/higher-ed/recruit/view'
+import { connectAdvance, disconnectAdvance, syncAdvanceNow } from '@/app/i/[slug]/(portal)/advance-actions'
+import { connectSalesforce, disconnectSalesforce, syncSalesforceNow } from '@/app/i/[slug]/(portal)/salesforce-actions'
+import { SalesforcePanel } from '@/components/higher-ed/SalesforcePanel'
+import { salesforceView } from '@/lib/higher-ed/salesforce/view'
+import { connectAnthologyStudent, disconnectAnthologyStudent, syncAnthologyStudentNow } from '@/app/i/[slug]/(portal)/anthology-student-actions'
+import { AnthologyStudentPanel } from '@/components/higher-ed/AnthologyStudentPanel'
+import { anthologyStudentView } from '@/lib/higher-ed/anthology-student/view'
 import type { ComponentType } from 'react'
 import { ArrowRight, Lock, Users } from 'lucide-react'
 import type { InstitutionMemberStatus, InstitutionUserRole } from '@prisma/client'
@@ -144,7 +172,7 @@ import { removeStaff, resendStaffInvite } from '@/app/i/[slug]/(portal)/staff-ac
 import { ActionButton } from './CommunityForms'
 import { addEarlyCareerRoleAction, addRecruitingDateAction, archiveEarlyCareerRoleAction, removeRecruitingDateAction, saveCoreRecruiter, archiveAlumniJob, addTargetCompany, inviteStaff, postAlumniJob, removeTargetCompany, saveBranding, saveCollegeSettings, saveOfficeNames, uploadCrmFile } from '@/app/i/[slug]/(portal)/staff-actions'
 
-export type ScreenSearchParams = { field?: string; purpose?: string; q?: string; page?: string; status?: string; transition?: string; member?: string; industry?: string; fn?: string; edit?: string; group?: string; company?: string; track?: string; need?: string } & CommunityParams
+export type ScreenSearchParams = { bb?: string; field?: string; purpose?: string; q?: string; page?: string; status?: string; transition?: string; member?: string; industry?: string; fn?: string; edit?: string; group?: string; company?: string; track?: string; need?: string } & CommunityParams
 type ScreenProps = { ctx: WorkspaceContext; searchParams: ScreenSearchParams; base: string }
 
 const dateFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
@@ -1197,10 +1225,11 @@ async function CandidatePrivacy({ ctx }: ScreenProps) {
 const ROSTER_COLUMNS = 'external_id, email, first_name, last_name, affiliation, class_year, degree, major, school, department, employer, title, do_not_contact'
 const GIFT_COLUMNS = 'external_id, gift_date, amount, fund, appeal'
 
-async function AdminRoster({ ctx }: ScreenProps) {
+async function AdminRoster({ ctx, searchParams }: ScreenProps) {
   const slug = ctx.institution.slug
   const workforce = orgKindOf(ctx.institution.orgType) === 'workforce'
-  const [members, joined, invitable, runs, outbox, keys, inst] = await Promise.all([
+  const bbNotice = typeof searchParams.bb === 'string' ? searchParams.bb : null
+  const [members, joined, invitable, runs, outbox, keys, inst, bb, slate, ellucian, workday, encompass, dataverse, recruit, advance, salesforce, anthologyStudent] = await Promise.all([
     prisma.institutionMember.count({ where: { institutionId: ctx.institution.id } }),
     prisma.institutionMember.count({ where: { institutionId: ctx.institution.id, status: { in: ['CLAIMED', 'ACTIVE'] } } }),
     countInvitable(ctx.institution.id),
@@ -1221,6 +1250,16 @@ async function AdminRoster({ ctx }: ScreenProps) {
       : Promise.resolve([]),
     listOrgKeys('institution', ctx.institution.id),
     prisma.institution.findUniqueOrThrow({ where: { id: ctx.institution.id }, select: { enabledFeatures: true } }),
+    workforce ? Promise.resolve({ state: 'off' as const }) : blackbaudView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : slateView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : ellucianView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : workdayView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : encompassView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : dataverseView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : recruitView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : advanceView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : salesforceView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : anthologyStudentView(ctx),
   ])
   const base = process.env.NEXT_PUBLIC_APP_URL ?? 'https://launchyournextchapter.com'
   const example = `curl -X POST ${base}/api/v1/census \\
@@ -1286,6 +1325,70 @@ GET the same address to read your roster back (join status only).`
           Connect your CRM
         </h2>
         <p className="max-w-2xl text-sm text-muted-foreground">Send roster changes automatically instead of uploading files. Each call shows up in the upload history below.</p>
+        <BlackbaudPanel
+          view={bb}
+          notice={bbNotice}
+          save={saveBlackbaudSettings.bind(null, slug)}
+          syncNow={syncBlackbaudNow.bind(null, slug)}
+          disconnect={disconnectBlackbaud.bind(null, slug)}
+        />
+        <SlatePanel
+          view={slate}
+          connect={connectSlate.bind(null, slug)}
+          save={saveSlateSettings.bind(null, slug)}
+          syncNow={syncSlateNow.bind(null, slug)}
+          disconnect={disconnectSlate.bind(null, slug)}
+        />
+        <EllucianPanel
+          view={ellucian}
+          connect={connectEllucian.bind(null, slug)}
+          save={saveEllucianSettings.bind(null, slug)}
+          syncNow={syncEllucianNow.bind(null, slug)}
+          disconnect={disconnectEllucian.bind(null, slug)}
+        />
+        <WorkdayPanel
+          view={workday}
+          connect={connectWorkday.bind(null, slug)}
+          syncNow={syncWorkdayNow.bind(null, slug)}
+          disconnect={disconnectWorkday.bind(null, slug)}
+        />
+        <EncompassPanel
+          view={encompass}
+          connect={connectEncompass.bind(null, slug)}
+          syncNow={syncEncompassNow.bind(null, slug)}
+          disconnect={disconnectEncompass.bind(null, slug)}
+        />
+        <DataversePanel
+          view={dataverse}
+          connect={connectDataverse.bind(null, slug)}
+          syncNow={syncDataverseNow.bind(null, slug)}
+          disconnect={disconnectDataverse.bind(null, slug)}
+        />
+        <RecruitPanel
+          view={recruit}
+          connect={connectRecruit.bind(null, slug)}
+          syncNow={syncRecruitNow.bind(null, slug)}
+          disconnect={disconnectRecruit.bind(null, slug)}
+        />
+        <RecruitPanel
+          product="ADVANCE"
+          view={advance}
+          connect={connectAdvance.bind(null, slug)}
+          syncNow={syncAdvanceNow.bind(null, slug)}
+          disconnect={disconnectAdvance.bind(null, slug)}
+        />
+        <SalesforcePanel
+          view={salesforce}
+          connect={connectSalesforce.bind(null, slug)}
+          syncNow={syncSalesforceNow.bind(null, slug)}
+          disconnect={disconnectSalesforce.bind(null, slug)}
+        />
+        <AnthologyStudentPanel
+          view={anthologyStudent}
+          connect={connectAnthologyStudent.bind(null, slug)}
+          syncNow={syncAnthologyStudentNow.bind(null, slug)}
+          disconnect={disconnectAnthologyStudent.bind(null, slug)}
+        />
         <OrgKeysPanel
           keys={keys.map((k) => ({ ...k, createdAt: k.createdAt.toISOString(), lastUsedAt: k.lastUsedAt?.toISOString() ?? null, revokedAt: k.revokedAt?.toISOString() ?? null }))}
           makeKey={makeCollegeKey.bind(null, slug)}

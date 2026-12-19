@@ -55,7 +55,8 @@ type Address = { addressLocality?: string; addressRegion?: string }
 /** The JobPosting JSON-LD block of a job page, as a posting; null when the page has none. */
 export function parseJobPostingLd(page: string): FeedPosting | null {
   let posting: Record<string, unknown> | null = null
-  for (const m of page.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)) {
+  // NEOGOV writes the type with an encoded plus ("application/ld&#x2B;json") since about 2026-11-16.
+  for (const m of page.matchAll(/<script[^>]*type="application\/ld(?:\+|&#x2B;|&#43;)json"[^>]*>([\s\S]*?)<\/script>/gi)) {
     try {
       const d = JSON.parse(m[1])
       const found = (Array.isArray(d) ? d : [d]).find((x) => x && typeof x === 'object' && x['@type'] === 'JobPosting')
@@ -148,7 +149,9 @@ export function boardRow(k: KeptJob, src: FeedSource, now: Date, expiresAt: Date
     paySource: paid ? 'posted' : null,
     employmentType: p.employmentType,
     locationStates: p.state ? [p.state] : [],
-    ...(place ? { locationCity: place.city, locationState: place.state } : {}),
+    // A known town gives city and state; otherwise the state alone when the posting knows it ("Sacramento County, CA"), so the job
+    // still shows on its state's pages (2026-12-19: ~8,000 open jobs had a state in their location and none on the row).
+    ...(place ? { locationCity: place.city, locationState: place.state } : p.state ? { locationState: p.state } : {}),
     postedAt: p.postedAt,
     expiresAt,
     lastConfirmedAt: now,

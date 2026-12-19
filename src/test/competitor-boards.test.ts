@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  boardRoot, cavunoJobPage, getroJobPage, jboardJobPage, jboardJobUrls, jobSitemapsFromIndex, slugify, getroJobTotal, getroSitemapEmployers, identifyJobSystem, nameFromSlug, parseStates, sitemapLocs,
+  boardComparison, boardRoot, cavunoJobPage, getroJobPage, jboardJobPage, jboardJobUrls, jobSitemapsFromIndex, slugify, getroJobTotal, getroSitemapEmployers, identifyJobSystem, nameFromSlug, parseStates, sitemapLocs,
 } from '@/lib/vision/competitor-boards-core'
 
 const page = (state: unknown) => `<html><script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ props: { pageProps: { initialState: state } } })}</script></html>`
@@ -57,7 +57,13 @@ describe('identifyJobSystem', () => {
     expect(identifyJobSystem('https://recruiting2.ultipro.com/ABC1000ABC/JobBoard/663d4f38-ed08/OpportunityDetail?opportunityId=1')).toEqual({ system: 'ukg', key: 'recruiting2.ultipro.com|ABC1000ABC|663d4f38-ed08' })
     expect(identifyJobSystem('https://hcun.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/55')).toEqual({ system: 'oracle', key: 'hcun.fa.us2.oraclecloud.com|CX_1' })
     expect(identifyJobSystem('https://careers-acme.icims.com/jobs/1/x/job')).toEqual({ system: 'icims', key: 'careers-acme.icims.com' })
-    expect(identifyJobSystem('https://careers.umich.edu/job_detail/286562/x')).toEqual({ system: 'other', key: 'careers.umich.edu' })
+    expect(identifyJobSystem('https://careers.umich.edu/job_detail/286562/x')).toEqual({ system: 'careersite', key: 'careers.umich.edu' })
+    expect(identifyJobSystem('https://careers.choa.org/us/en/job/R-36671')).toEqual({ system: 'careersite', key: 'careers.choa.org' })
+    expect(identifyJobSystem('https://www.linkedin.com/jobs/view/1')).toEqual({ system: 'other', key: 'www.linkedin.com' })
+    expect(identifyJobSystem('https://talent.careersnwa.com/companies/x/jobs/1', ['talent.careersnwa.com'])).toEqual({ system: 'other', key: 'talent.careersnwa.com' })
+    expect(identifyJobSystem('https://workforcenow.adp.com/mascsr/default/x')).toEqual({ system: 'other', key: 'workforcenow.adp.com' })
+    expect(identifyJobSystem('https://wd5.myworkdaysite.com/en-US/recruiting/acme/External/job/x')).toEqual({ system: 'workday', key: 'acme.wd5|External' })
+    expect(identifyJobSystem('https://illinois.csod.com/ux/ats/careersite/1/home/requisition/18631?c=illinois')).toEqual({ system: 'csod', key: 'illinois.csod.com|illinois|1' })
     expect(identifyJobSystem('nonsense')).toBeNull()
     expect(identifyJobSystem(null)).toBeNull()
   })
@@ -95,5 +101,19 @@ describe('Cavuno and JBoard pages', () => {
 
   it('slugifies an employer name', () => {
     expect(slugify('Johnson County, KS')).toBe('johnson-county-ks')
+  })
+})
+
+describe('boardComparison', () => {
+  const byState = new Map([['OH', 8000], ['MI', 4000], ['TX', 20000]])
+  const rows = [
+    { companyId: 'a', state: 'OH', count: 50 }, { companyId: 'a', state: 'TX', count: 70 }, { companyId: 'b', state: 'OH', count: 5 },
+    { companyId: 'c', state: 'OH', count: 9 },
+  ]
+  it("counts our jobs in the board's states and those from its employers", () => {
+    expect(boardComparison(['OH', 'MI'], byState, new Set(['a', 'b']), rows)).toEqual({ ourJobCount: 12000, ourEmployerJobCount: 55 })
+  })
+  it('counts the whole country for a national board', () => {
+    expect(boardComparison([], byState, new Set(['a']), rows)).toEqual({ ourJobCount: 32000, ourEmployerJobCount: 120 })
   })
 })

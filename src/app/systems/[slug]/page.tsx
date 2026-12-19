@@ -56,7 +56,7 @@ export default async function SystemDashboardPage({ params }: { params: Promise<
               {d.campuses.map((c) => (
                 <tr key={c.id} className="border-b border-border last:border-0">
                   <th scope="row" className="p-3 text-left font-medium">
-                    <Link className="hover:underline" href={`/i/${c.slug}`}>{c.name}</Link>
+                    <Link prefetch={false} className="hover:underline" href={`/i/${c.slug}`}>{c.name}</Link>
                   </th>
                   {cols.map(([h, f]) => (
                     <td key={h} className="p-3 text-right tabular-nums">{f(c)}</td>

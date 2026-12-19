@@ -41,7 +41,7 @@ export default async function SegmentsHub() {
                   const x = index.get(s.slug)!
                   return (
                     <li key={s.slug}>
-                      <Link href={segmentPath(s.slug)} className="block h-full rounded-xl border border-border bg-white p-4 hover:border-brand">
+                      <Link prefetch={false} href={segmentPath(s.slug)} className="block h-full rounded-xl border border-border bg-white p-4 hover:border-brand">
                         <span className="font-semibold text-navy">{s.name}</span>
                         <span className="mt-1 block text-sm text-muted-foreground">{s.blurb}</span>
                         <span className="mt-2 block text-sm tabular-nums text-navy">{count(x.total)} open jobs{x.payMed ? ` · median pay ${usdK(x.payMed)}` : ''}</span>
@@ -58,7 +58,7 @@ export default async function SegmentsHub() {
         <Section id="soon" title="Coming soon" note="Not enough verified openings yet to rank honestly. We check every week and publish a list once there are enough." tone={1}>
           <ul className="flex flex-wrap gap-2">
             {soon.map((s) => (
-              <li key={s.slug}><Link href={segmentPath(s.slug)} className="inline-flex rounded-full border border-border bg-white px-3 py-1.5 text-sm text-navy hover:border-brand">{s.name}</Link></li>
+              <li key={s.slug}><Link prefetch={false} href={segmentPath(s.slug)} className="inline-flex rounded-full border border-border bg-white px-3 py-1.5 text-sm text-navy hover:border-brand">{s.name}</Link></li>
             ))}
           </ul>
         </Section>

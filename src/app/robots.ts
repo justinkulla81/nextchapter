@@ -5,7 +5,9 @@ import { pausedPrefixes } from '@/lib/paused-pages'
 const siteUrl = 'https://launchyournextchapter.com'
 
 // Crawlers that only gather training data. Disallowed below, and never listed in the welcome group.
-const TRAINING_ONLY_CRAWLERS = ['GPTBot', 'CCBot', 'Amazonbot', 'Bytespider'] as const
+// ClaudeBot, anthropic-ai, meta-externalagent, Applebot-Extended and cohere-ai added 2026-12-17 (owner decision): ~15k requests a day
+// between them, no visitors. Google-Extended stays welcome: it also governs grounding in Gemini apps, which can send a visitor.
+const TRAINING_ONLY_CRAWLERS = ['GPTBot', 'CCBot', 'Amazonbot', 'Bytespider', 'ClaudeBot', 'anthropic-ai', 'meta-externalagent', 'Applebot-Extended', 'cohere-ai'] as const
 
 // Private/app routes: gated behind auth, personalized, or technical
 // redirect handlers — nothing there is useful to index and most would just
@@ -53,17 +55,13 @@ export default function robots(): MetadataRoute.Robots {
           'ChatGPT-User',
           'OAI-SearchBot',
           'Google-Extended',
-          'ClaudeBot',
           'Claude-SearchBot',
           'Claude-User',
-          'anthropic-ai',
           'Claude-Web',
           'PerplexityBot',
           'Perplexity-User',
-          'meta-externalagent',
           'meta-externalfetcher',
           'Bingbot',
-          'Applebot-Extended',
           // Search and assistant fetchers named in each vendor's crawler docs.
           'OAI-SearchBot',
           'Claude-SearchBot',
@@ -72,7 +70,6 @@ export default function robots(): MetadataRoute.Robots {
           'Applebot',
           'DuckAssistBot',
           'MistralAI-User',
-          'meta-externalagent',
           'meta-externalfetcher',
           'Bingbot',
           // Brave Search's crawler; its index also feeds several assistants.

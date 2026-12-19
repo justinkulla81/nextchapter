@@ -26,7 +26,7 @@ export default async function StoriesHubPage() {
               <h2 id="where" className="text-xl font-semibold tracking-tight text-navy">Companies with the most answers</h2>
               <ul className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
                 {listed.map(([slug, n]) => companies.get(slug) && (
-                  <li key={slug}><Link href={`/layoffs/company/${slug}`} className="text-brand underline underline-offset-4">{companies.get(slug)!.name}</Link> <span className="text-muted-foreground">· {n} {n === 1 ? 'person' : 'people'} shared</span></li>
+                  <li key={slug}><Link prefetch={false} href={`/layoffs/company/${slug}`} className="text-brand underline underline-offset-4">{companies.get(slug)!.name}</Link> <span className="text-muted-foreground">· {n} {n === 1 ? 'person' : 'people'} shared</span></li>
                 ))}
               </ul>
             </section>

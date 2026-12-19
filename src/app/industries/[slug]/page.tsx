@@ -9,6 +9,8 @@ import { FactGrid, RankList, Chips, ConferenceList, JobList, Section, TopicShell
 import { canonical } from '@/lib/seo/canonical'
 import { SITE_URL } from '@/lib/seo/facts'
 import { associationPath, INDUSTRIES } from '@/lib/seo/topics'
+import { FractionalPlatformsBlock } from '@/components/fractional/FractionalPlatformsBlock'
+import { professionsForIndustry } from '@/lib/fractional/professions'
 import { loadIndustry } from '@/lib/seo/topic-load'
 import { stateCountsForIndustry } from '@/lib/seo/layoff-industry-links'
 import { titleMeta } from '@/lib/seo/title'
@@ -103,11 +105,14 @@ export default async function IndustryPage({ params }: { params: Promise<{ slug:
       )}
       <Section id="learn" title={`Learn and get funded for ${industry.name.toLowerCase()}`} note="Free to use. We point to the official page for each programme.">
         <ul className="list-disc space-y-1 pl-5 text-sm">
-          {stats && stats.aiSkillPct > 0 && <li>{stats.aiSkillPct}% of these openings ask for AI skills. <Link href="/ai-skills" className={LINK}>See which AI skills each function needs</Link>.</li>}
+          {stats && stats.aiSkillPct > 0 && <li>{stats.aiSkillPct}% of these openings ask for AI skills. <Link prefetch={false} href="/ai-skills" className={LINK}>See which AI skills each function needs</Link>.</li>}
           {stats && stats.skills.length > 0 && <li>The skills named most often: {stats.skills.slice(0, 5).map((x) => x.name).join(', ')}.</li>}
-          <li><Link href="/funding" className={LINK}>Grants and funding for job seekers</Link>, ranked for your state and situation.</li>
-          <li><Link href="/unemployment-benefits" className={LINK}>Unemployment benefits and severance rules</Link> by state, if you are between jobs.</li>
+          <li><Link prefetch={false} href="/funding" className={LINK}>Grants and funding for job seekers</Link>, ranked for your state and situation.</li>
+          <li><Link prefetch={false} href="/unemployment-benefits" className={LINK}>Unemployment benefits and severance rules</Link> by state, if you are between jobs.</li>
         </ul>
+      </Section>
+      <Section id="fractional" title={`Fractional and AI-training work in ${industry.name.toLowerCase()}`} note="Platforms with part-time, interim, expert-call and AI-training work for people with this background, best rated first.">
+        <FractionalPlatformsBlock professions={professionsForIndustry(slug)} placement={`industry:${slug}`} />
       </Section>
       <Section id="conferences" title={`${industry.name} conferences`} note="Dates, costs, calls for speakers and who runs each one.">
         <ConferenceList rows={confs.rows} total={confs.total} upcoming={confs.upcoming} source={`industry:${slug}`} />

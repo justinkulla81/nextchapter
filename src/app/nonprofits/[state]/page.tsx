@@ -29,7 +29,7 @@ function OrgTable({ orgs, state, caption }: { orgs: NonprofitPage[]; state: stri
         <tbody>
           {orgs.map((o) => (
             <tr key={o.ein} className="border-b border-border last:border-0">
-              <td className="p-3"><Link href={`/nonprofits/${state}/${o.slug}`} className={LINK}>{o.name}</Link></td>
+              <td className="p-3"><Link prefetch={false} href={`/nonprofits/${state}/${o.slug}`} className={LINK}>{o.name}</Link></td>
               <td className="p-3">{o.city ?? ''}</td>
               <td className="p-3 tabular-nums">{o.revenue ? money(o.revenue) : ''}</td>
             </tr>

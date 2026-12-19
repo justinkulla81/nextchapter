@@ -5,7 +5,7 @@ environment variable (`NC_ATS_API_KEY` or `NC_IMPORT_KEY_CLOUD`). New rows are t
 full-sync finalize leaves alone. Never run `finalizeSync` from these scripts.
 
 - `ats3_import.py <source files> [adapter]`: Greenhouse, Lever, Ashby, Workday, SmartRecruiters, Recruitee, Breezy, BambooHR, Oracle, Eightfold, from `../sources/*.json`.
-- `phenom_import.py`: the Phenom career sites in `../sources/phenom-found.json`.
+- `phenom_import.py`: superseded (2026-12-19) by the hourly `phenom-feed` cron (`src/lib/jobs/phenom-feed.ts`, boards in `src/lib/jobs/phenom-boards.ts`), which keeps the full text, reads boards over 10,000 jobs state by state and keeps US jobs only. Do not run the script: it stores teaser text only.
 - `icims_urls.py <out>` then `urls_import.py iCIMS <out>`: iCIMS job pages (JSON-LD).
 - `sitemap_import.py <sitemap> <match> <name>`: governmentjobs.com and EDJOIN (JSON-LD on each page).
 - `import_workable.py real|dry [limit]`: the Workable jobs file.

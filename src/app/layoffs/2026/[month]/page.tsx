@@ -98,7 +98,7 @@ export default async function MonthLayoffsPage({ params }: { params: Promise<{ m
               <ol className="mt-4 divide-y divide-border rounded-xl border border-border bg-white">
                 {employers.map((e) => (
                   <li key={e.slug} className="flex flex-wrap items-baseline justify-between gap-2 px-5 py-2.5 text-sm">
-                    <Link href={`/layoffs/company/${e.slug}`} className="font-medium text-navy hover:underline">{e.name} layoffs</Link>
+                    <Link prefetch={false} href={`/layoffs/company/${e.slug}`} className="font-medium text-navy hover:underline">{e.name} layoffs</Link>
                     <span className="tabular-nums text-muted-foreground">{e.workers > 0 ? `${n(e.workers)} people · ` : ''}{n(e.notices)} {e.notices === 1 ? 'notice' : 'notices'}</span>
                   </li>
                 ))}
@@ -112,7 +112,7 @@ export default async function MonthLayoffsPage({ params }: { params: Promise<{ m
               <ul className="mt-4 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
                 {states.slice(0, 12).map((s) => (
                   <li key={s.state}>
-                    <Link href={`/layoffs/${stateSlug(s.state)}`} className="flex justify-between gap-2 rounded-lg border border-border bg-white px-3 py-2 hover:border-brand">
+                    <Link prefetch={false} href={`/layoffs/${stateSlug(s.state)}`} className="flex justify-between gap-2 rounded-lg border border-border bg-white px-3 py-2 hover:border-brand">
                       <span className="font-medium text-navy">{stateName(s.state)}</span>
                       <span className="tabular-nums text-muted-foreground">{n(s.notices)} {s.notices === 1 ? 'notice' : 'notices'}{s.workers ? ` · ${n(s.workers)} people` : ''}</span>
                     </Link>
@@ -130,7 +130,7 @@ export default async function MonthLayoffsPage({ params }: { params: Promise<{ m
               <ul className="mt-4 divide-y divide-border rounded-xl border border-border bg-white">
                 {sorted.slice(0, 100).map((x) => (
                   <li key={x.id} className="flex flex-wrap items-baseline justify-between gap-2 px-5 py-2.5 text-sm">
-                    <Link href={`/layoffs/company/${x.slug}`} className="text-navy hover:underline">{x.employer}</Link>
+                    <Link prefetch={false} href={`/layoffs/company/${x.slug}`} className="text-navy hover:underline">{x.employer}</Link>
                     <span className="tabular-nums text-muted-foreground">{x.workers ? `${n(x.workers)} people · ` : ''}{x.state} · {noticeDay(x.noticeDate)}</span>
                   </li>
                 ))}

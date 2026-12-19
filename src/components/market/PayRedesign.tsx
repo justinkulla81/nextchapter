@@ -46,7 +46,7 @@ export function PayRedesign({
           <PlainNote>
             You said you will not trade away <span className="font-semibold">{top.map((d) => WORK_VALUE_DOMAIN_LABELS[d]).join(', ')}</span>. Ask for these as well as money; they are often easier to
             get.{' '}
-            <Link href="/dashboard/what-i-need" className="text-sm font-medium text-brand underline underline-offset-4">
+            <Link prefetch={false} href="/dashboard/what-i-need" className="text-sm font-medium text-brand underline underline-offset-4">
               Update what you need
             </Link>
           </PlainNote>

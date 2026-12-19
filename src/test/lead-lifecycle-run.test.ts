@@ -13,6 +13,8 @@ const db = {
   members: [] as Record<string, unknown>[],
   unsubscribedHome: [] as Record<string, unknown>[],
   sent: [] as Record<string, unknown>[],
+  profiles: [] as Record<string, unknown>[],
+  companies: [] as Record<string, unknown>[],
 }
 const sendLifecycleEmail = vi.fn()
 const fileLeadInCrm = vi.fn()
@@ -30,6 +32,8 @@ vi.mock('@/lib/prisma', () => ({
     mailingSuppression: { findMany: async () => db.suppressed },
     mailingListMember: { findMany: async () => db.members },
     crmActivity: { findMany: async () => db.sent },
+    candidateProfile: { findMany: async () => db.profiles },
+    company: { findMany: async () => db.companies },
   },
 }))
 vi.mock('@/lib/jobs/public-job-page-server', () => ({ publicJobLabels: async () => new Map() }))
@@ -44,6 +48,31 @@ describe('runLeadLifecycle', () => {
     sendLifecycleEmail.mockReset().mockResolvedValue(true)
     fileLeadInCrm.mockReset().mockResolvedValue('person_1')
     process.env.LEAD_LIFECYCLE_EMAILS = '1'
+  })
+
+  it('welcomes a company-interest lead by the company\'s own name, and skips a member whose CRM person is not linked', async () => {
+    db.homepageLead = [
+      { kind: 'company_interest', email: 'fan@example.org', searchQ: 'burke+co', createdAt: ago(5) },
+      { kind: 'company_interest', email: 'member@example.org', searchQ: 'amazon', createdAt: ago(5) },
+    ]
+    db.companies = [{ name: 'Burke+co', canonicalNameNormalized: 'burke' }]
+    db.profiles = [{ email: 'Member@Example.org' }]
+    await runLeadLifecycle(now)
+    expect(sendLifecycleEmail.mock.calls.map(([c]) => c)).toEqual([
+      expect.objectContaining({ email: 'fan@example.org', variant: 'company_interest', step: 'welcome', context: expect.objectContaining({ detail: 'Burke+co' }) }),
+    ])
+  })
+
+  it('welcomes a recruiter-interest lead with the field they asked about, and skips one who has since registered', async () => {
+    db.homepageLead = [
+      { kind: 'recruiter_interest', email: 'Seeker@Example.org', searchQ: 'sales', createdAt: ago(24 * 7) },
+      { kind: 'recruiter_interest', email: 'member@example.org', searchQ: 'finance', createdAt: ago(2) },
+    ]
+    db.persons = [{ id: 'person_member', email: 'member@example.org', candidateId: 'cand_1' }]
+    await runLeadLifecycle(now)
+    expect(sendLifecycleEmail.mock.calls.map(([c]) => c)).toEqual([
+      expect.objectContaining({ email: 'seeker@example.org', variant: 'recruiter_interest', step: 'welcome', context: expect.objectContaining({ detail: 'sales' }) }),
+    ])
   })
 
   it('welcomes a confirmed job alert and acknowledges a business waitlist signup, leaving members who may still be mid-signup alone for a day', async () => {

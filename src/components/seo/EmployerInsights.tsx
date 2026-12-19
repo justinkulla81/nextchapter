@@ -123,7 +123,7 @@ export function EmployerInsights({ name, industry, ins, text }: { name: string; 
           <h2 id="similar" className={H2}>Similar employers hiring</h2>
           <ul className="mt-4 flex flex-wrap gap-2 text-sm">
             {similar.map((s) => (
-              <li key={s.slug}><Link href={`/employers/${s.slug}`} className="inline-flex items-baseline gap-2 rounded-full border border-border bg-white px-3 py-1.5 text-navy hover:border-brand">{s.name} <span className="text-xs tabular-nums text-muted-foreground">{n0(s.open)} open</span></Link></li>
+              <li key={s.slug}><Link prefetch={false} href={`/employers/${s.slug}`} className="inline-flex items-baseline gap-2 rounded-full border border-border bg-white px-3 py-1.5 text-navy hover:border-brand">{s.name} <span className="text-xs tabular-nums text-muted-foreground">{n0(s.open)} open</span></Link></li>
             ))}
           </ul>
         </section>

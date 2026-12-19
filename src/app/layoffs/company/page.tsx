@@ -57,7 +57,7 @@ export default async function LayoffCompaniesPage() {
               <ul className="mt-3 grid gap-x-8 gap-y-1.5 text-sm sm:grid-cols-2 lg:grid-cols-3">
                 {groups.get(l)!.map((e) => (
                   <li key={e.slug}>
-                    <Link href={`/layoffs/company/${e.slug}`} className={LINK}>{e.name} layoffs</Link>
+                    <Link prefetch={false} href={`/layoffs/company/${e.slug}`} className={LINK}>{e.name} layoffs</Link>
                     <span className="text-muted-foreground">
                       {' '}· {monthYear(e.latest)}
                       {e.workers ? ` · ${e.workers.toLocaleString('en-US')} jobs` : ''}

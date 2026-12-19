@@ -117,7 +117,7 @@ export function OrgPageView({ page, path, hiring, claimSlug, h1, notices, events
           <ul className="mt-4 divide-y divide-border rounded-xl border border-border bg-white text-sm">
             {hiring.employers.map((e) => (
               <li key={e.name} className="flex items-baseline justify-between gap-3 p-4">
-                {e.href ? <Link href={e.href} className={`${LINK} font-medium`}>{e.name}</Link> : <span className="font-medium text-navy">{e.name}</span>}
+                {e.href ? <Link prefetch={false} href={e.href} className={`${LINK} font-medium`}>{e.name}</Link> : <span className="font-medium text-navy">{e.name}</span>}
                 <span className="text-xs text-muted-foreground">{n0(e.openRoles)} open</span>
               </li>
             ))}
@@ -131,7 +131,7 @@ export function OrgPageView({ page, path, hiring, claimSlug, h1, notices, events
           <ul className="mt-4 divide-y divide-border rounded-xl border border-border bg-white text-sm">
             {hiring.jobs.map((j) => (
               <li key={j.id} className="flex flex-wrap items-baseline justify-between gap-2 p-4">
-                <Link href={`/jobs/${j.id}`} className={`${LINK} font-medium`}>{j.title}</Link>
+                <Link prefetch={false} href={`/jobs/${j.id}`} className={`${LINK} font-medium`}>{j.title}</Link>
                 <span className="text-xs text-muted-foreground">{[j.company, j.location].filter(Boolean).join(' · ')}</span>
               </li>
             ))}
@@ -173,10 +173,10 @@ export function OrgPageView({ page, path, hiring, claimSlug, h1, notices, events
         <section aria-labelledby="partners" className="mt-12">
           <h2 id="partners" className={H2}>Other help in the same area</h2>
           <div className="mt-4 grid gap-6 text-sm sm:grid-cols-3">
-            {b.boards.length > 0 && <div><p className="font-medium text-navy">Workforce boards</p><ul className="mt-2 space-y-1">{b.boards.map((x) => <li key={x.id}><Link href={orgPagePath('WORKFORCE_BOARD', ss, x.slug)} className={LINK}>{x.name}</Link></li>)}</ul></div>}
-            {b.centers.length > 0 && <div><p className="font-medium text-navy">American Job Centers</p><ul className="mt-2 space-y-1">{b.centers.map((x) => <li key={x.id}><Link href={orgPagePath('JOB_CENTER', ss, x.slug)} className={LINK}>{x.name}</Link></li>)}</ul>{b.centerCount > b.centers.length && <p className="mt-1 text-xs text-muted-foreground">and {n0(b.centerCount - b.centers.length)} more</p>}</div>}
-            {b.partners.length > 0 && <div><p className="font-medium text-navy">Economic development</p><ul className="mt-2 space-y-1">{b.partners.map((x) => <li key={x.id}><Link href={orgPagePath('ECON_DEV', ss, x.slug)} className={LINK}>{x.name}</Link></li>)}</ul></div>}
-            {b.community.length > 0 && <div><p className="font-medium text-navy">Community job programs</p><ul className="mt-2 space-y-1">{b.community.map((x) => <li key={x.id}>{x.website ? <TrackedLink href={x.website} rel="nofollow" event="org_page_outbound_clicked" properties={{ ...props, target: 'community_program', programId: x.id }} className={LINK}>{x.name}</TrackedLink> : x.name}</li>)}</ul></div>}
+            {b.boards.length > 0 && <div><p className="font-medium text-navy">Workforce boards</p><ul className="mt-2 space-y-1">{b.boards.map((x) => <li key={x.id}><Link prefetch={false} href={orgPagePath('WORKFORCE_BOARD', ss, x.slug)} className={LINK}>{x.name}</Link></li>)}</ul></div>}
+            {b.centers.length > 0 && <div><p className="font-medium text-navy">American Job Centers</p><ul className="mt-2 space-y-1">{b.centers.map((x) => <li key={x.id}><Link prefetch={false} href={orgPagePath('JOB_CENTER', ss, x.slug)} className={LINK}>{x.name}</Link></li>)}</ul>{b.centerCount > b.centers.length && <p className="mt-1 text-xs text-muted-foreground">and {n0(b.centerCount - b.centers.length)} more</p>}</div>}
+            {b.partners.length > 0 && <div><p className="font-medium text-navy">Economic development</p><ul className="mt-2 space-y-1">{b.partners.map((x) => <li key={x.id}><Link prefetch={false} href={orgPagePath('ECON_DEV', ss, x.slug)} className={LINK}>{x.name}</Link></li>)}</ul></div>}
+            {b.community.length > 0 && <div><p className="font-medium text-navy">Community job programs</p><ul className="mt-2 space-y-1">{b.community.map((x) => <li key={x.id}>{x.website ? <TrackedLink prefetch={false} href={x.website} rel="nofollow" event="org_page_outbound_clicked" properties={{ ...props, target: 'community_program', programId: x.id }} className={LINK}>{x.name}</TrackedLink> : x.name}</li>)}</ul></div>}
           </div>
           {across.map((a) => {
             const os = stateSlug(a.state)
@@ -185,9 +185,9 @@ export function OrgPageView({ page, path, hiring, claimSlug, h1, notices, events
                 <h3 className="text-base font-semibold text-navy">Across the state line in {a.stateName}</h3>
                 <p className="mt-1 text-sm text-muted-foreground">The {a.metro} metro area reaches into {a.stateName}. These serve that side of it.</p>
                 <div className="mt-3 grid gap-6 text-sm sm:grid-cols-3">
-                  {a.boards.length > 0 && <div><p className="font-medium text-navy">Workforce boards</p><ul className="mt-2 space-y-1">{a.boards.map((x) => <li key={x.id}><Link href={orgPagePath('WORKFORCE_BOARD', os, x.slug)} className={LINK}>{x.name}</Link></li>)}</ul></div>}
-                  {a.centers.length > 0 && <div><p className="font-medium text-navy">American Job Centers</p><ul className="mt-2 space-y-1">{a.centers.map((x) => <li key={x.id}><Link href={orgPagePath('JOB_CENTER', os, x.slug)} className={LINK}>{x.name}</Link></li>)}</ul></div>}
-                  {a.partners.length > 0 && <div><p className="font-medium text-navy">Economic development</p><ul className="mt-2 space-y-1">{a.partners.map((x) => <li key={x.id}><Link href={orgPagePath('ECON_DEV', os, x.slug)} className={LINK}>{x.name}</Link></li>)}</ul></div>}
+                  {a.boards.length > 0 && <div><p className="font-medium text-navy">Workforce boards</p><ul className="mt-2 space-y-1">{a.boards.map((x) => <li key={x.id}><Link prefetch={false} href={orgPagePath('WORKFORCE_BOARD', os, x.slug)} className={LINK}>{x.name}</Link></li>)}</ul></div>}
+                  {a.centers.length > 0 && <div><p className="font-medium text-navy">American Job Centers</p><ul className="mt-2 space-y-1">{a.centers.map((x) => <li key={x.id}><Link prefetch={false} href={orgPagePath('JOB_CENTER', os, x.slug)} className={LINK}>{x.name}</Link></li>)}</ul></div>}
+                  {a.partners.length > 0 && <div><p className="font-medium text-navy">Economic development</p><ul className="mt-2 space-y-1">{a.partners.map((x) => <li key={x.id}><Link prefetch={false} href={orgPagePath('ECON_DEV', os, x.slug)} className={LINK}>{x.name}</Link></li>)}</ul></div>}
                 </div>
               </div>
             )

@@ -15,15 +15,17 @@ export type RosterRow = {
   firstName: string
   lastName: string
   affiliation: InstitutionAffiliation
-  classYear: number | null
-  degree: string | null
-  major: string | null
+  // undefined when the file has no such column (a connector that fills them in a later step) leaves what the roster holds.
+  classYear?: number | null
+  degree?: string | null
+  major?: string | null
   // undefined when the file has no such column, so an import without it
   // leaves what the roster already holds. "college" is accepted for school.
   school?: string | null
   department?: string | null
-  employer: string | null
-  title: string | null
+  // undefined (the CRM sync, which has no employment fields) leaves what the roster holds.
+  employer?: string | null
+  title?: string | null
   doNotContact: boolean
 }
 
@@ -102,13 +104,13 @@ export function parseRosterRecords(records: Record<string, unknown>[], now = new
       firstName: get('first_name'),
       lastName: get('last_name'),
       affiliation,
-      classYear,
-      degree: get('degree') || null,
-      major: get('major') || null,
+      classYear: has('class_year') ? classYear : undefined,
+      degree: has('degree') ? get('degree') || null : undefined,
+      major: has('major') ? get('major') || null : undefined,
       school: optional('school', 'college'),
       department: optional('department'),
-      employer: get('employer') || null,
-      title: get('title') || null,
+      employer: has('employer') ? get('employer') || null : undefined,
+      title: has('title') ? get('title') || null : undefined,
       doNotContact: truthy(get('do_not_contact')),
     })
   })
@@ -153,11 +155,22 @@ export function parseGifts(text: string): { rows: GiftRow[]; errors: RowError[];
   const missing = missingColumns(header, GIFT_REQUIRED)
   if (missing.length) return { rows: [], errors: [], fileError: `Missing column${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}` }
 
+  return parseGiftRecords(
+    rows.map((cells) => Object.fromEntries(header.map((h, i) => [h, cells[i] ?? '']))),
+    2,
+  )
+}
+
+// The same checks for gift records that arrive as JSON (a Slate gifts query): keys are the CSV column names.
+export function parseGiftRecords(records: Record<string, unknown>[], firstRow = 1): { rows: GiftRow[]; errors: RowError[] } {
   const out: GiftRow[] = []
   const errors: RowError[] = []
-  rows.forEach((cells, i) => {
-    const row = i + 2
-    const get = (col: string) => (cells[header.indexOf(col)] ?? '').trim()
+  records.forEach((rec, i) => {
+    const row = i + firstRow
+    const get = (col: string) => {
+      const v = rec[col]
+      return v === null || v === undefined ? '' : String(v).trim()
+    }
     const externalId = get('external_id')
     const dateRaw = get('gift_date')
     const giftDate = /^\d{4}-\d{2}-\d{2}$/.test(dateRaw) ? new Date(`${dateRaw}T00:00:00Z`) : null

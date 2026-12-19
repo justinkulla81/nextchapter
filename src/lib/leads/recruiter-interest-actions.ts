@@ -8,7 +8,8 @@ import { notifyNewLead } from '@/lib/leads/notify-new-lead'
 
 // "Want recruiters in this space to be able to find you?" on a senior job page. One email, saved as a HomepageLead of kind
 // 'recruiter_interest' with the space (function, else industry, else the title) in searchQ, so one person can ask for several spaces.
-// The page then sends them into registration; the account is what recruiters see. No email is sent from here.
+// The page then sends them into registration; the account is what recruiters see. No email is sent from here: if they do not
+// register, the lead lifecycle emails (src/lib/leads/lifecycle, variant recruiter_interest) send a welcome and two reminders.
 
 export type RecruiterInterestState = { error?: string; saved?: boolean; email?: string } | undefined
 
@@ -38,7 +39,7 @@ export async function saveRecruiterInterest(_prev: RecruiterInterestState, formD
     if (existing) await prisma.homepageLead.update({ where: { id: existing.id }, data: { unsubscribedAt: null } })
     else {
       await prisma.homepageLead.create({ data: { ...key, source, ip } })
-      notifyNewLead({ email, channel: 'Recruiter interest', detail: `${space} (job at ${company || 'unknown'})` })
+      notifyNewLead({ email, channel: 'Recruiter interest', detail: `Wants recruiters in ${space} to find them, from a job page${company ? ` at ${company}` : ''}` })
     }
     captureServerEvent(email, 'recruiter_interest_saved', { jobId, space, company, source, returning: !!existing })
     return { saved: true, email }

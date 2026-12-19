@@ -230,6 +230,30 @@ export async function buildOrgJobStats(): Promise<Map<string, StateFigure & { ci
       LEFT JOIN "CompanyHiringProfile" p ON p."companyId" = c.id
       WHERE g.rk <= ${CITY_TOP_KEEP}
       ORDER BY g.st, g.city, g.n DESC, g.name`
+    // Every city's list, written inside the database (no rows leave it) for the place pages (places.ts storedCityTop): a city that was
+    // not stored above was counted live on every refresh, the heaviest statement on the database (pg_stat_statements, 2026-12-18).
+    // Same rule, order and links as the live count (loadTopHiringEmployers). now() is the transaction's start, so the DELETE removes
+    // the cities this build did not rewrite (no open jobs any more), and the '*' row marks each state as built.
+    await tx.$executeRaw`
+      INSERT INTO "PlaceTopEmployers" (state, city, employers, "computedAt")
+      SELECT g.st, g.city, jsonb_agg(jsonb_build_object('name', g.name, 'n', g.n, 'cn', c."canonicalNameNormalized", 'cid', c.id,
+          'linkable', (p."openNow" >= 3)) ORDER BY g.n DESC, g.name), now()
+      FROM (
+        SELECT st, city, "companyName" AS name, "companyId" AS cid, count(*)::int AS n,
+          row_number() OVER (PARTITION BY st, city ORDER BY count(*) DESC, "companyName") AS rk
+        FROM org_jobs WHERE city IS NOT NULL GROUP BY 1, 2, 3, 4
+      ) g
+      LEFT JOIN "Company" c ON c.id = g.cid
+      LEFT JOIN "CompanyHiringProfile" p ON p."companyId" = c.id
+      WHERE g.rk <= ${CITY_TOP_KEEP}
+      GROUP BY g.st, g.city
+      ON CONFLICT (state, city) DO UPDATE SET employers = EXCLUDED.employers, "computedAt" = EXCLUDED."computedAt"`
+    await tx.$executeRaw`
+      INSERT INTO "PlaceTopEmployers" (state, city, employers, "computedAt")
+      SELECT s, '*', '[]'::jsonb, now() FROM unnest(${[...ALL_STATE_CODES]}::text[]) AS s
+      ON CONFLICT (state, city) DO UPDATE SET "computedAt" = EXCLUDED."computedAt"`
+    // A second's margin: computedAt keeps milliseconds and now() microseconds, so a row written just now can read as slightly earlier.
+    await tx.$executeRaw`DELETE FROM "PlaceTopEmployers" WHERE "computedAt" < now() - interval '1 second'`
     return { rows, employers, newest, cityTops }
   }, { timeout: 620_000, maxWait: 30_000 })
   const out = new Map<string, StateFigure & { cityTop: CityTopFigure }>()

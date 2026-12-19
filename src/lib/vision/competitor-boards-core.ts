@@ -1,3 +1,6 @@
+import { isRelevantTitle } from '@/lib/jobs/gov-titles'
+import { screenImportedJob } from '@/lib/jobs/import-screen'
+import { normalizeOrgName } from '@/lib/text/org-name-match'
 // Pure parts of the competitor job board reader (competitor-boards.ts): reading a board's public sitemap and pages, and telling
 // which job system an employer's job really comes from. No database or network here, so the rules are tested on saved pages.
 //
@@ -146,19 +149,66 @@ export function nameFromSlug(slug: string): string {
   return slug.replace(/-\d+$/, '').split('-').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ')
 }
 
-export type JobSystem = 'workday' | 'greenhouse' | 'lever' | 'ashby' | 'smartrecruiters' | 'ukg' | 'oracle' | 'icims' | 'other'
+export type JobSystem =
+  | 'workday' | 'greenhouse' | 'lever' | 'ashby' | 'smartrecruiters' | 'ukg' | 'oracle' | 'icims' | 'csod' | 'bamboohr' | 'adp'
+  | 'peopleadmin' | 'paylocity' | 'careersite' | 'neogov' | 'other'
 
 /** Systems the competitor-board employer feed can read (competitor-board-employer-feed.ts). */
-export const READABLE_SYSTEMS: JobSystem[] = ['workday', 'greenhouse', 'lever', 'ashby', 'smartrecruiters', 'ukg', 'oracle']
+export const READABLE_SYSTEMS: JobSystem[] = [
+  'workday', 'greenhouse', 'lever', 'ashby', 'smartrecruiters', 'ukg', 'oracle', 'icims', 'csod', 'bamboohr', 'adp', 'paylocity', 'careersite',
+]
+/** Systems we identify but do not read: PeopleAdmin's robots.txt disallows every crawler but a few named ones (checked 2026-12-17). */
+export const BARRED_SYSTEMS: JobSystem[] = ['peopleadmin']
+/** Systems another feed already reads in full: NEOGOV (governmentjobs.com) through the national NEOGOV sitemap feed (neogov-feed.ts). */
+export const READ_ELSEWHERE_SYSTEMS: JobSystem[] = ['neogov']
+
+/**
+ * Hosts that are not an employer's own career site: aggregators, social sites and the competitor platforms themselves. A job
+ * linking there is 'other' (not read), never 'careersite'.
+ */
+const NOT_A_CAREER_SITE = /(^|\.)(linkedin\.com|indeed\.com|glassdoor\.com|ziprecruiter\.com|monster\.com|careerbuilder\.com|simplyhired\.com|getro\.com|cavuno\.(com|app)|jboard\.io|google\.com|facebook\.com|hireology\.com|jobs\.net|usajobs\.gov|talent\.com|snagajob\.com|adzuna\.com)$/
 
 /**
  * Which job system a job link is on, and the key of the employer's board there:
  *   workday          '<tenant>.<wdN>|<site>'        greenhouse/lever/ashby  '<token>'
  *   smartrecruiters  '<CompanyIdentifier>'          ukg                     '<host>|<TENANT>|<guid>'
- *   oracle           '<host>|<siteNumber>'          icims / other           '<host>'
+ *   oracle           '<host>|<siteNumber>'          csod                    '<host>|<corp>|<siteId>'
+ *   icims / careersite / other   '<host>'
+ * careersite: any other host that could be the employer's own career site (read through its sitemap and the schema.org
+ * JobPosting data on each job page). `boardHosts` are the competitor boards' own hosts, never a career site.
  * Null for something that is not a web address.
  */
-export function identifyJobSystem(link: string | null | undefined): { system: JobSystem; key: string } | null {
+/** A link to an aggregator, a form or the competitor board itself: it says nothing about the employer's own job system. */
+export function isAggregatorLink(link: string | null | undefined, boardHosts: string[] = []): boolean {
+  if (!link) return true
+  try {
+    const host = new URL(link.trim()).hostname.toLowerCase()
+    return NOT_A_CAREER_SITE.test(host) || boardHosts.some((b) => host === b || host.endsWith(`.${b}`))
+  } catch {
+    return true
+  }
+}
+
+/**
+ * The employer's own job system, from the page its career address lands on (careers.<domain>, jobs.<domain> or <domain>/careers):
+ * the address itself when it is a known job system, else the first link on the page to a readable job system (the "Search jobs"
+ * button to Workday and the like), else the page's host when it is a careers or jobs host of the employer's own domain (read as a
+ * career site). Null when the page shows none of these (a corporate page, never read for jobs).
+ */
+export function careerSystemFromPage(finalUrl: string, html: string, domain: string): { system: JobSystem; key: string } | null {
+  const own = identifyJobSystem(finalUrl)
+  if (own && own.system !== 'careersite' && own.system !== 'other') return own
+  for (const m of html.matchAll(/href\s*=\s*["'](https?:\/\/[^"'#\s]+)["']/gi)) {
+    const sys = identifyJobSystem(m[1].replace(/&amp;/g, '&'))
+    if (sys && sys.system !== 'careersite' && sys.system !== 'other') return sys
+  }
+  let host: string
+  try { host = new URL(finalUrl).hostname.toLowerCase() } catch { return null }
+  const d = domain.toLowerCase().replace(/^www\./, '')
+  return own?.system === 'careersite' && /^(careers?|jobs)\./.test(host) && (host.endsWith(`.${d}`)) ? own : null
+}
+
+export function identifyJobSystem(link: string | null | undefined, boardHosts: string[] = []): { system: JobSystem; key: string } | null {
   if (!link) return null
   let u: URL
   try {
@@ -185,7 +235,8 @@ export function identifyJobSystem(link: string | null | undefined): { system: Jo
     const id = parts[0] === 'oneclick-ui' ? null : parts[0]
     return id ? { system: 'smartrecruiters', key: id } : { system: 'other', key: host }
   }
-  if (/^recruiting\d*\.ultipro\.com$/.test(host)) {
+  // UKG Pro Recruiting, on its old host (recruiting.ultipro.com) or its new one (<company>.rec.pro.ukg.net): the same API on both.
+  if (/^recruiting\d*\.ultipro\.com$/.test(host) || /^[a-z0-9-]+\.rec\.pro\.ukg\.net$/.test(host)) {
     const jb = parts.findIndex((p) => p.toLowerCase() === 'jobboard')
     return jb === 1 && parts[2] ? { system: 'ukg', key: `${host}|${parts[0]}|${parts[2]}` } : { system: 'other', key: host }
   }
@@ -193,8 +244,37 @@ export function identifyJobSystem(link: string | null | undefined): { system: Jo
     const i = parts.indexOf('sites')
     return i >= 0 && parts[i + 1] ? { system: 'oracle', key: `${host}|${parts[i + 1]}` } : { system: 'other', key: host }
   }
+  // Workday's other career-site address: https://wd5.myworkdaysite.com/[<locale>/]recruiting/<tenant>/<site>/job/...
+  if ((m = /^(wd\d+)\.myworkdaysite\.com$/.exec(host))) {
+    const i = parts.indexOf('recruiting')
+    return i >= 0 && parts[i + 1] && parts[i + 2] ? { system: 'workday', key: `${parts[i + 1]}.${m[1]}|${parts[i + 2]}` } : { system: 'other', key: host }
+  }
   if (host.endsWith('.icims.com')) return { system: 'icims', key: host }
-  return { system: 'other', key: host }
+  if (host.endsWith('.csod.com')) {
+    const i = parts.indexOf('careersite')
+    const corp = u.searchParams.get('c') ?? host.split('.')[0]
+    return i >= 0 && /^\d+$/.test(parts[i + 1] ?? '') ? { system: 'csod', key: `${host}|${corp}|${parts[i + 1]}` } : { system: 'other', key: host }
+  }
+  if ((m = /^([a-z0-9-]+)\.bamboohr\.com$/.exec(host)) && m[1] !== 'www' && m[1] !== 'app') return { system: 'bamboohr', key: m[1] }
+  // ADP Workforce Now: the company's public career center, keyed by its cid (and ccId) in the job link.
+  if (host === 'workforcenow.adp.com') {
+    const cid = u.searchParams.get('cid')
+    return cid && /^[0-9a-f-]{36}$/i.test(cid) ? { system: 'adp', key: `${cid}|${u.searchParams.get('ccId') ?? ''}` } : { system: 'other', key: host }
+  }
+  // Paylocity: keyed by the employer's company guid (its list page, /Recruiting/Jobs/All/<guid>). A link to one job
+  // (/Recruiting/Jobs/Details/<id> or /Apply/<id>) is keyed 'job:<id>' until the tracer reads that page for the guid.
+  if (host === 'recruiting.paylocity.com') {
+    const all = /\/jobs\/all\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i.exec(u.pathname)
+    if (all) return { system: 'paylocity', key: all[1].toLowerCase() }
+    const job = /\/jobs\/(?:details|apply)\/(\d+)/i.exec(u.pathname)
+    return job ? { system: 'paylocity', key: `job:${job[1]}` } : { system: 'other', key: host }
+  }
+  if (/^[a-z0-9-]+\.peopleadmin\.com$/.test(host) && !/^(www|app|info)\./.test(host)) return { system: 'peopleadmin', key: host }
+  if (/(^|\.)governmentjobs\.com$/.test(host)) return { system: 'neogov', key: parts[0] === 'careers' && parts[1] ? parts[1].toLowerCase() : host }
+  if (NOT_A_CAREER_SITE.test(host) || boardHosts.some((b) => host === b || host.endsWith(`.${b}`))) return { system: 'other', key: host }
+  // Other job systems with no reader yet (Taleo, Paycom, Dayforce (its job API refuses non-browser clients), Paycor ...) stay 'other' with their host.
+  if (/(^|\.)(taleo\.net|adp\.com|paycomonline\.net|paycomonline\.com|dayforcehcm\.com|paycor\.com|paylocity\.com|applicantpro\.com|jobvite\.com|applytojob\.com|workable\.com|successfactors\.(com|eu)|isolvedhire\.com|schoolspring\.com|redroverk12\.com|frontlineeducation\.com|applitrack\.com|peopleadmin\.com|ultipro\.com|ukg\.net)$/.test(host)) return { system: 'other', key: host }
+  return { system: 'careersite', key: host }
 }
 
 /** US states the board covers, from two-letter codes in free text ("MI, OH"). Anything else is dropped. */
@@ -212,3 +292,115 @@ const US_STATES = new Set([
   'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX',
   'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY',
 ])
+
+/**
+ * A board's comparison with our jobs: the live jobs we carry in its states (every state for a national board, one with no
+ * states), and those from the employers listed on it. Pure; the counts come from two grouped queries (compareBoardsWithOurJobs).
+ */
+export function boardComparison(
+  states: string[],
+  jobsByState: Map<string, number>,
+  boardCompanyIds: Set<string>,
+  jobsByCompanyState: { companyId: string; state: string; count: number }[],
+): { ourJobCount: number; ourEmployerJobCount: number } {
+  const inBoard = (st: string) => states.length === 0 || states.includes(st)
+  let ourJobCount = 0
+  for (const [st, c] of jobsByState) if (inBoard(st)) ourJobCount += c
+  let ourEmployerJobCount = 0
+  for (const r of jobsByCompanyState) if (boardCompanyIds.has(r.companyId) && inBoard(r.state)) ourEmployerJobCount += r.count
+  return { ourJobCount, ourEmployerJobCount }
+}
+
+/**
+ * Where a board out-lists us: each listed employer's live jobs with us in the board's states (null when the employer is not
+ * matched to a company, so none of our jobs can be counted as its), and the board's gap: the jobs on their board at employers
+ * we carry none of there, and how many such employers. Pure, so the rule is tested without a database.
+ */
+export function boardGap(
+  states: string[],
+  employers: { id: string; companyId: string | null; jobCount: number; inScopeJobCount?: number | null }[],
+  jobsByCompanyState: { companyId: string; state: string; count: number }[],
+): { perEmployer: Map<string, number | null>; gapJobCount: number; gapEmployerCount: number; gapInScopeJobCount: number | null } {
+  const inBoard = (st: string) => states.length === 0 || states.includes(st)
+  const ours = new Map<string, number>()
+  for (const r of jobsByCompanyState) if (inBoard(r.state)) ours.set(r.companyId, (ours.get(r.companyId) ?? 0) + r.count)
+  const perEmployer = new Map<string, number | null>()
+  let gapJobCount = 0
+  let gapEmployerCount = 0
+  let gapInScopeJobCount: number | null = null
+  for (const e of employers) {
+    const n = e.companyId ? ours.get(e.companyId) ?? 0 : null
+    perEmployer.set(e.id, n)
+    if (e.jobCount > 0 && !n) {
+      gapJobCount += e.jobCount
+      gapEmployerCount++
+      if (e.inScopeJobCount != null) gapInScopeJobCount = (gapInScopeJobCount ?? 0) + e.inScopeJobCount
+    }
+  }
+  return { perEmployer, gapJobCount, gapEmployerCount, gapInScopeJobCount }
+}
+
+/** What stands between us and an employer's jobs on a board we out-list, for the boards page. */
+export function gapReason(system: string | null, matched: boolean): string {
+  if (!system) return 'Not traced yet; the daily trace reaches it'
+  if (system === 'none') return 'The board gives no link to its jobs'
+  if ((BARRED_SYSTEMS as string[]).includes(system)) return 'Its job system bars crawlers'
+  if ((READ_ELSEWHERE_SYSTEMS as string[]).includes(system)) return 'Read by our NEOGOV feed; not matched to its jobs yet'
+  if ((READABLE_SYSTEMS as string[]).includes(system)) return matched ? 'We read its system; no jobs in these states yet' : 'We read its system; its jobs arrive with the next read'
+  return 'Its job system has no reader yet'
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Like with like: their boards count every job; we carry professional and management roles. A job's title is in its address on
+// all three platforms (/companies/<employer>/jobs/<id>-<title>, /jobs/<id>-<title>), so each board's jobs are sorted by our own
+// screen (the one the employer feed uses: isRelevantTitle and screenImportedJob) without reading their listings.
+
+/** The job title in a board job address ("73820512-sub-bus-driver-hourly" -> "sub bus driver hourly"); '' when it carries none. */
+export function titleFromJobUrl(url: string): string {
+  let last: string
+  try { last = decodeURIComponent(new URL(url).pathname.split('/').filter(Boolean).pop() ?? '') } catch { return '' }
+  const t = last.replace(/^\d+[-_]?/, '').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim()
+  return /[a-z]{3,}/i.test(t) ? t : ''
+}
+
+/** Whether a title is in our scope: a professional or management role our feeds would import. */
+export function inOurScope(title: string): boolean {
+  return !!title && isRelevantTitle(title) && screenImportedJob(title, 'United States').keep
+}
+
+/** How many of these board job addresses are in our scope. */
+export function inScopeCount(jobUrls: string[]): number {
+  let n = 0
+  for (const u of jobUrls) if (inOurScope(titleFromJobUrl(u))) n++
+  return n
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Matching a board's employer to our company when the exact name differs.
+
+/** The name with spaces removed ("cvs health" and "cvshealth" both -> "cvshealth"), the key of the squashed-name index. */
+export const squashedOrgName = (name: string) => normalizeOrgName(name).replace(/\s+/g, '')
+
+/** Words that name a site or a country rather than the organization: a parent name is tried when what is dropped has one. */
+const SITE_WORDS = /\b(medical cent(er|re)|hospital|health cent(er|re)|clinic|campus|regional|saint|st|county|us|usa|united states|north america|americas)\b/
+
+/**
+ * Other names to try, best first, when the board's name for the employer is not ours: without a place in brackets ("The
+ * Metrohealth System (Cleveland, Oh)" -> "metrohealth system"), then shorter names when the board names a site or country of
+ * the employer ("OSF HealthCare Saint Anthony Medical Center" -> "osf healthcare"; "Kpmg Us" -> "kpmg"). A shorter name must
+ * keep two words, or one of four letters or more, and drop a site or country word, so "Health Alliance Plan" never becomes
+ * "health alliance".
+ */
+export function parentNameCandidates(name: string): string[] {
+  const out: string[] = []
+  const bare = name.replace(/\([^)]*\)/g, ' ')
+  if (bare !== name && normalizeOrgName(bare)) out.push(normalizeOrgName(bare))
+  const words = normalizeOrgName(bare).split(' ').filter(Boolean)
+  for (let keep = words.length - 1; keep >= 1; keep--) {
+    const head = words.slice(0, keep)
+    if (head.length === 1 && head[0].length < 4) break
+    if (SITE_WORDS.test(words.slice(keep).join(' '))) out.push(head.join(' '))
+  }
+  return [...new Set(out)]
+}

@@ -6,6 +6,9 @@ import { readRankingIndex } from '@/lib/rankings/store'
 import { topicSlug } from '@/lib/rankings/topics'
 import { RELOCATE_PROGRAMS } from '@/lib/relocate/programs'
 import { LIST_PATH, placePath } from '@/lib/relocate/score'
+import { FRACTIONAL_PLATFORMS } from '@/lib/fractional/platforms'
+import { PROFESSION_KEYS } from '@/lib/fractional/professions'
+import { LIST_PATH as FRACTIONAL_PATH, forProfession, platformPath, professionPath } from '@/lib/fractional/rank'
 
 // /rankings/sitemap.xml: the hub, the archive and each month in it, each ranking's own address, the cities-that-pay-you-to-move pages, and each older edition at its dated address. The newest
 // edition's dated address is not listed: it redirects to the ranking's own address.
@@ -27,6 +30,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // The cities-that-pay-you-to-move list and its place pages (src/lib/relocate).
   urls.push({ url: `${SITE_URL}${LIST_PATH}`, changeFrequency: 'monthly', priority: 0.8 })
   for (const p of RELOCATE_PROGRAMS) urls.push({ url: `${SITE_URL}${placePath(p.slug)}`, changeFrequency: 'monthly', priority: 0.6 })
+  // The fractional-work platforms list, its profession pages and its platform pages (src/lib/fractional).
+  urls.push({ url: `${SITE_URL}${FRACTIONAL_PATH}`, changeFrequency: 'monthly', priority: 0.8 })
+  for (const k of PROFESSION_KEYS) if (forProfession(k).length) urls.push({ url: `${SITE_URL}${professionPath(k)}`, changeFrequency: 'monthly', priority: 0.7 })
+  for (const p of FRACTIONAL_PLATFORMS) urls.push({ url: `${SITE_URL}${platformPath(p.slug)}`, changeFrequency: 'monthly', priority: 0.7 })
   for (const slug of await skillPageSlugs().catch(() => [])) urls.push({ url: `${SITE_URL}/ai-skills/${slug}`, changeFrequency: 'monthly', priority: 0.5 })
   return urls
 }

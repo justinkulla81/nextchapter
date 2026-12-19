@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { readdirSync } from "node:fs";
 import renamedFirms from "./src/lib/search-firms/renamed-firms.json";
 import { STATE_NAMES } from "./src/lib/workforce/places";
 import { MAJOR, EXTRA_CITY_STATES } from "./src/lib/places/major-cities-data";
@@ -15,6 +16,12 @@ const REPORT_NAME = "white-collar-employment-report";
 const REPORT_CUTOFFS = Array.from({ length: REPORT_NAME.length - 4 }, (_, i) => REPORT_NAME.slice(0, i + 5)).join("|");
 // Every cut-off of a published edition's month ("o" ... "october"), for links cut inside the month.
 const MONTH_CUTOFFS = [...new Set(["october", "september"].flatMap((m) => Array.from({ length: m.length }, (_, i) => m.slice(0, i + 1))))].join("|");
+
+// A month and year that has no edition ("...-june-2026", before the report started, or one not yet out) goes to the newest
+// edition instead of a 404. Published editions are read from the route folders, so a new edition is never redirected away.
+const MONTHS = "january|february|march|april|may|june|july|august|september|october|november|december";
+const PUBLISHED_EDITIONS = readdirSync("src/app/reports").filter((d) => d.startsWith(`${REPORT_NAME}-`)).map((d) => d.slice(REPORT_NAME.length + 1));
+const UNPUBLISHED_EDITION = `${REPORT_NAME}-(?!(?:${PUBLISHED_EDITIONS.join("|")})$)(?:${MONTHS})-\\d{4}`;
 
 const nextConfig: NextConfig = {
   // The email handwriting route reads this font from disk at request time, so the build has to ship it with the function.
@@ -349,6 +356,11 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
+        source: `/reports/:edition(${UNPUBLISHED_EDITION})`,
+        destination: '/reports/latest',
+        permanent: false,
+      },
+      {
         source: '/crucible/:path*',
         destination: '/noexperience/:path*',
         permanent: true,
@@ -447,6 +459,17 @@ const nextConfig: NextConfig = {
         missing: [{ type: "query", key: "q" }, { type: "query", key: "loc" }, { type: "query", key: "remote" }],
         headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=600, stale-while-revalidate=3600" }],
       },
+      // One job's page (/jobs/<cuid>) is rendered per request and kept by the CDN for 3 days, in place of ISR (src/app/jobs/[id]/page.tsx).
+      // Matched on the id's shape so the other /jobs/<segment> pages (title, industry, type, alerts), which are ISR, are untouched.
+      { source: "/jobs/:id(c[a-z0-9]{20,30})", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=259200" }] },
+      // Employer, city, county, college and layoff-company pages, the same way (2026-12-19), each kept as long as its old ISR lifetime.
+      // Matched on their exact shapes so no ISR page gets the header (it upsets ISR's own caching): /employers/sitemap.xml has a dot,
+      // and /higher-education/majors/<major> is left out by name.
+      { source: "/employers/:slug([a-z0-9-]+)", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=604800" }] },
+      { source: "/places/:state([a-z-]+)/city/:city([a-z0-9-]+)", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=604800" }] },
+      { source: "/places/:state([a-z-]+)/county/:county([a-z0-9-]+)", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=604800" }] },
+      { source: "/higher-education/:state((?!majors\\b)[a-z-]+)/:college([a-z0-9-]+)", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=604800" }] },
+      { source: "/layoffs/company/:slug([a-z0-9-]+)", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=86400" }] },
       // Rendered per request, not at build; the CDN keeps each page for an hour.
       { source: "/sitemap.xml", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=3600, stale-while-revalidate=86400" }] },
       // The job sitemap shards (/jobs/sitemap/N.xml, ~11k URLs each) are rendered per request from the database. Without this the CDN

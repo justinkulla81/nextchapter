@@ -81,7 +81,7 @@ export function AiJobCheckEmployer({ soc6 }: { soc6: string }) {
         <ul className="mt-4 max-w-xl space-y-3">
           {employers.map((emp) => (
             <li key={emp.slug} className="rounded-lg border border-border bg-white p-4 text-sm">
-              <Link href={`/layoffs/company/${emp.slug}`} className="font-semibold text-brand underline underline-offset-4">
+              <Link prefetch={false} href={`/layoffs/company/${emp.slug}`} className="font-semibold text-brand underline underline-offset-4">
                 {emp.name}
               </Link>
               <p className="mt-1 text-muted-foreground">

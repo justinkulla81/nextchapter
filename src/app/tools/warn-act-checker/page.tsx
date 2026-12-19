@@ -32,7 +32,7 @@ export default function WarnActCheckerPage() {
           ))}
         </dl>
         <p className="mt-4 max-w-3xl text-sm text-muted-foreground">
-          The checker leaves out the exceptions (unforeseeable business circumstances, a faltering company, natural disaster), state notice laws and 90-day aggregation. Find your state’s boards and job centers on <Link href="/rapid-response" className={LINK}>rapid response by state</Link>.
+          The checker leaves out the exceptions (unforeseeable business circumstances, a faltering company, natural disaster), state notice laws and 90-day aggregation. Find your state’s boards and job centers on <Link prefetch={false} href="/rapid-response" className={LINK}>rapid response by state</Link>.
         </p>
       </section>
       <div className="mt-10">

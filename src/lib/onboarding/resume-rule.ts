@@ -10,8 +10,13 @@ export const MARKET_REALITY_ENTRY = 'market_reality'
 /** The query string on a Market Reality link: /onboarding/desire?goal=market-reality */
 export const MARKET_REALITY_GOAL_PARAM = 'goal'
 export const MARKET_REALITY_GOAL_VALUE = 'market-reality'
-/** Where every "Get your Market Reality Assessment" button goes. */
-export const MARKET_REALITY_START_HREF = `/onboarding/desire?${MARKET_REALITY_GOAL_PARAM}=${MARKET_REALITY_GOAL_VALUE}`
+/** Where every "Get your hireability score" (formerly Market Reality Assessment) button goes: the hireability flow, résumé first (owner, 2026-12-19). */
+export const MARKET_REALITY_START_HREF = `/onboarding/hireability?${MARKET_REALITY_GOAL_PARAM}=${MARKET_REALITY_GOAL_VALUE}`
+/**
+ * The question flow, for links that already carry an answer (a situation, a state, a board) or promise a laid-off plan, which
+ * starts from the state and the last day: place and board choices, the laid-off starts, lead emails with a situation.
+ */
+export const QUESTIONS_START_HREF = `/onboarding/desire?${MARKET_REALITY_GOAL_PARAM}=${MARKET_REALITY_GOAL_VALUE}`
 
 export function entryFromGoalParam(goal: string | null | undefined): typeof MARKET_REALITY_ENTRY | null {
   return goal === MARKET_REALITY_GOAL_VALUE ? MARKET_REALITY_ENTRY : null

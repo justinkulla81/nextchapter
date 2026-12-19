@@ -31,7 +31,10 @@ export function ResumeUploadForm({
   redesign = false,
   background = false,
   initialError,
+  flow,
 }: {
+  /** The hireability page: the upload marks the profile as résumé-first (startResumeUpload reads it). */
+  flow?: 'hireability'
   narratives?: ResumeUploadNarrativeOption[]
   // Off during onboarding (see /onboarding/resume) — a brand-new candidate
   // can't have a narrative yet at that step, so offering "align to a
@@ -87,6 +90,7 @@ export function ResumeUploadForm({
           pending && 'cursor-progress [&_*]:cursor-progress'
         )}
       >
+        {flow && <input type="hidden" name="flow" value={flow} />}
         {redesign && (
           <div className="space-y-1">
             <h2 className="font-display text-xl font-semibold text-ink">Upload a résumé</h2>

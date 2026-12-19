@@ -51,13 +51,12 @@ import { Squiggle } from '@/components/ui/squiggle'
 // closed, private, unverified, unknown — is a 404 (notFound(), ./not-found.tsx), so
 // Google drops a page once its job closes. Rendered on first request and cached (ISR);
 // one primary-key read per render. No IP rate limit: crawlers must be able to read it.
-
-export const revalidate = 259200 // 3 days: this route was two thirds of ISR writes (Oct 23-30); a closed job now stays up to 3 days
-export const dynamicParams = true
-
-export function generateStaticParams() {
-  return []
-}
+//
+// Rendered per request and kept by Vercel's CDN for 3 days (Vercel-CDN-Cache-Control in next.config.ts), not ISR (2026-12-17).
+// ISR bills every saved page as writes of 8 KB (a job page is ~170 KB of HTML and page data, so ~20 writes), and crawlers walking
+// ~570k job pages once each made ISR writes 45% of the Vercel bill (25M writes against 9M reads, Dec 3-17). CDN cache writes are free.
+// A closed job still leaves within 3 days, as before.
+export const dynamic = 'force-dynamic'
 
 type Params = Promise<{ id: string }>
 
@@ -268,7 +267,7 @@ export default async function PublicJobPage({ params }: { params: Params }) {
                 <ul className="mt-3 space-y-2 text-sm">
                   {likeJobs.map((j) => (
                     <li key={j.id}>
-                      <TrackedLink href={`/jobs/${j.id}`} event="job_page_similar_job_clicked" properties={{ jobId: job.id, toJobId: j.id, kind: 'same_occupation' }} className="font-medium text-brand underline underline-offset-4">
+                      <TrackedLink prefetch={false} href={`/jobs/${j.id}`} event="job_page_similar_job_clicked" properties={{ jobId: job.id, toJobId: j.id, kind: 'same_occupation' }} className="font-medium text-brand underline underline-offset-4">
                         {j.title}
                       </TrackedLink>
                       <span className="text-muted-foreground"> · {[j.companyName, j.locationCity && j.locationState ? `${j.locationCity}, ${j.locationState}` : j.locationState].filter(Boolean).join(' · ')}</span>
@@ -282,6 +281,7 @@ export default async function PublicJobPage({ params }: { params: Params }) {
               surface="job"
               places={job.locationCity && job.locationState ? [{ name: `${job.locationCity}, ${job.locationState}`, keys: cityAwardKeys(job.locationCity, job.locationState) }] : []}
               fn={tags?.targetFunction}
+              compact
             />
 
             <PayVsMarket jobId={job.id} title={job.title} salaryMin={job.salaryMin} salaryMax={job.salaryMax} payPeriod={job.payPeriod} />

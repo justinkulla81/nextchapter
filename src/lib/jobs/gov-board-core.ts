@@ -23,8 +23,8 @@ export interface BoardAdapter<B> {
   /** Every open job of the board; complete is false when the list could not be read to the end. */
   list: (b: B, deadline: number) => Promise<{ posts: BoardPost[]; complete: boolean }>
   detail: (b: B, post: BoardPost) => Promise<FeedPosting | null>
-  /** Titles worth fetching (the board is passed for adapters whose boards differ, e.g. public and private). */
-  worth: (title: string, board: B) => boolean
+  /** Titles worth fetching (the board is passed for adapters whose boards differ, e.g. public and private; the post for a list row's own fields, e.g. its district). */
+  worth: (title: string, board: B, post?: BoardPost) => boolean
   /** The screen a fetched job passes; default the feeds' judge (gov-feed-core). */
   judge?: typeof judge
 }

@@ -12246,6 +12246,24 @@ model ProductCompetitor {
 /// A job board a competitor runs for a customer (a chamber, an economic development group), read weekly by
 /// src/lib/vision/competitor-boards.ts: its job and employer counts (part 1), and each employer's own job system, which the
 /// competitor-board employer feed reads onto our board (part 2). prisma/manual/2026-12-10-competitor-job-boards.sql.
+/// One organization website the competitor board search checked (competitor-board-discovery.ts): an economic development group,
+/// workforce board, chamber or community jobs program from our directories. Rechecked every 30 days.
+model CompetitorBoardProbe {
+  /// The site's host without www.
+  site       String    @id
+  /// LocalPartnerOrg | WorkforceBoard | CrmOrganization
+  sourceKind String
+  sourceId   String
+  name       String
+  state      String?
+  checkedAt  DateTime
+  /// GETRO | CAVUNO | JBOARD when a board was found
+  platform   String?
+  boardUrl   String?
+
+  @@index([checkedAt])
+}
+
 model CompetitorJobBoard {
   id            String            @id @default(cuid())
   competitorId  String
@@ -12258,6 +12276,26 @@ model CompetitorJobBoard {
   /// US states the board covers (two-letter). The employer feed keeps only jobs in these states.
   states        String[]          @default([])
   crmOrgId      String?
+  /// The "Workforce opportunities" opportunity to switch this organization's board to us (competitor-board-crm.ts).
+  crmOpportunityId String?
+  /// A community organization we could win (a chamber, an economic development group, a regional council). False for a national
+  /// niche board (an industry or association board), which is tracked but not filed in the CRM.
+  isProspect    Boolean           @default(true)
+  /// Set when the monthly search found the board (competitor-board-discovery.ts): the organization website that led to it.
+  /// Null for a board added by hand.
+  discoveredFrom String?
+  discoveredAt   DateTime?
+  /// The comparison for the pitch (compareBoardsWithOurJobs, weekly): live jobs NextChapter carries in the board's states (the whole
+  /// country for a national board), and how many of them are from employers listed on the board.
+  ourJobCount         Int?
+  ourEmployerJobCount Int?
+  /// Jobs on their board at employers we carry no jobs from in the board's states, and how many such employers (compareBoardsWithOurJobs).
+  gapJobCount         Int?
+  gapEmployerCount    Int?
+  /// Their jobs in our scope (professional and management roles, by the title in each job address), and the gap counted the same way.
+  inScopeJobCount     Int?
+  gapInScopeJobCount  Int?
+  ourCountedAt        DateTime?
   /// ACTIVE | UNREADABLE (the last read failed; checkError says why)
   status        String            @default("ACTIVE")
   jobCount      Int?
@@ -12271,6 +12309,16 @@ model CompetitorJobBoard {
   employers CompetitorBoardEmployer[]
 
   @@index([competitorId])
+}
+
+/// A career-site job page the competitor-board employer feed read and did not keep (outside the board's states, not a fit, or no
+/// JobPosting data), so it is not fetched again for 30 days. Rows older than that are cleared by the feed.
+model CompetitorFeedSkip {
+  url    String   @id
+  reason String
+  seenAt DateTime @default(now())
+
+  @@index([seenAt])
 }
 
 /// One row per read of a competitor board, so the page can show growth.
@@ -12298,6 +12346,12 @@ model CompetitorBoardEmployer {
   jobCount     Int                @default(0)
   sampleJobUrl String?
   applyUrl     String?
+  /// The employer's web domain as the board's job page gives it; used to find its own career site when the board links an aggregator.
+  domain       String?
+  /// Our live jobs from this employer in the board's states at the last weekly comparison; null when it is not matched to a company.
+  ourJobCount  Int?
+  /// How many of its jobs on the board are in our scope, by the title in each job address (titleFromJobUrl, inOurScope).
+  inScopeJobCount Int?
   system       String?
   systemKey    String?
   companyId    String?
@@ -12307,6 +12361,7 @@ model CompetitorBoardEmployer {
 
   @@unique([boardId, slug])
   @@index([system])
+  @@index([checkedAt])
 }
 
 /// One cell of the matrix: does this competitor have this feature.
@@ -13265,6 +13320,16 @@ model Institution {
   mentors           InstitutionMentor[]
   gifts             InstitutionGift[]
   crmExchangeRuns   CrmExchangeRun[]
+  crmConnection     InstitutionCrmConnection?
+  slateConnection   InstitutionSlateConnection?
+  ellucianConnection InstitutionEllucianConnection?
+  workdayConnection InstitutionWorkdayConnection?
+  encompassConnection InstitutionEncompassConnection?
+  dataverseConnection InstitutionDataverseConnection?
+  recruitConnection InstitutionRecruitConnection?
+  advanceConnection InstitutionAdvanceConnection?
+  salesforceConnection InstitutionSalesforceConnection?
+  anthologyStudentConnection InstitutionAnthologyStudentConnection?
   prospectFlags     ProspectFlag[]
   resilienceFunds   ResilienceFund[]
   caseloads         CaseloadAssignment[]
@@ -13350,6 +13415,11 @@ model InstitutionMember {
   candidateId           String?
   candidate             CandidateProfile?             @relation(fields: [candidateId], references: [id], onDelete: SetNull)
   externalId            String? // the college CRM's constituent id; the roster upsert key
+  /// The CRM's own record id when it differs from externalId (Raiser's Edge NXT system record id; externalId holds its
+  /// lookup id, the "Constituent ID" a CSV export carries). Written by the SKY API sync, used to write notes back.
+  crmSystemId           String?
+  /// The person's GUID in Ellucian Ethos (persons.id), set by the Ellucian sync to attach degrees to the right member.
+  ellucianPersonId      String?
   email                 String
   firstName             String?
   lastName              String?
@@ -13435,6 +13505,7 @@ model InstitutionMember {
   @@index([institutionId, classYear])
   @@index([institutionId, lastName, firstName])
   @@index([institutionId, lastKnownEmployerNormalized])
+  @@index([institutionId, ellucianPersonId])
   @@index([memberCompanyId])
 }
 
@@ -13647,6 +13718,255 @@ model InstitutionGift {
 }
 
 // One CSV import or export. Same start/end/row-count logging as WarnSyncRun.
+/// A college's live connection to its CRM (Raiser's Edge NXT through Blackbaud's SKY API; src/lib/higher-ed/blackbaud/).
+/// One per institution. Tokens are encrypted with TOKEN_ENCRYPTION_KEY (src/lib/security/token-crypto.ts).
+/// prisma/manual/2026-12-19-blackbaud-connection.sql.
+model InstitutionCrmConnection {
+  id                  String               @id @default(cuid())
+  institutionId       String               @unique
+  institution         Institution          @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// BLACKBAUD
+  provider            String               @default("BLACKBAUD")
+  environmentId       String?
+  environmentName     String?
+  accessToken         String
+  refreshToken        String
+  accessExpiresAt     DateTime
+  refreshExpiresAt    DateTime?
+  connectedBy         String
+  connectedAt         DateTime             @default(now())
+  /// { importRoster, importGifts, pushOn, noteType, solicitCode } (blackbaud/settings.ts)
+  settings            Json?
+  /// CONNECTED | NEEDS_RECONNECT
+  status              String               @default("CONNECTED")
+  lastError           String?
+  lastSyncAt          DateTime?
+  /// Watermarks for the incremental reads (SKY API last_modified).
+  rosterSyncedThrough DateTime?
+  giftsSyncedThrough  DateTime?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  pushes InstitutionCrmPush[]
+}
+
+/// What the sync last wrote to the CRM for one member, so a change is written once: the career fields behind the last
+/// note, and the solicit code record it added for do-not-solicit (so it removes only its own).
+model InstitutionCrmPush {
+  id            String                   @id @default(cuid())
+  connectionId  String
+  connection    InstitutionCrmConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  memberId      String
+  careerHash    String?
+  solicitCodeId String?
+  updatedAt     DateTime                 @updatedAt
+
+  @@unique([connectionId, memberId])
+}
+
+/// A college's live connection to Technolutions Slate (src/lib/higher-ed/slate/). Slate has no OAuth: the college's Slate
+/// admin publishes a query as a web service (roster, optional gifts) and a source format that takes uploads (career
+/// updates), and gives NextChapter a service account. The addresses and the login are encrypted with TOKEN_ENCRYPTION_KEY.
+/// prisma/manual/2026-12-19-slate-connection.sql.
+model InstitutionSlateConnection {
+  id             String               @id @default(cuid())
+  institutionId  String               @unique
+  institution    Institution          @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// The Slate host, shown on screen (e.g. apply.example.edu). Every address must be on it.
+  host           String
+  /// Encrypted: the roster query's web service address.
+  rosterUrl      String
+  /// Encrypted: the gifts query's web service address (Slate for Advancement), or null.
+  giftsUrl       String?
+  /// Encrypted: the source format's upload address for career updates, or null.
+  importUrl      String?
+  /// Encrypted service account login (Basic auth).
+  username       String
+  password       String
+  connectedBy    String
+  connectedAt    DateTime             @default(now())
+  /// { importRoster, importGifts, pushOn } (slate/settings.ts)
+  settings       Json?
+  /// CONNECTED | NEEDS_RECONNECT (Slate refused the login)
+  status         String               @default("CONNECTED")
+  lastError      String?
+  lastSyncAt     DateTime?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  pushes InstitutionSlatePush[]
+}
+
+/// What the sync last sent to Slate for one member (a hash of the row), so an unchanged row is not sent again.
+model InstitutionSlatePush {
+  id           String                     @id @default(cuid())
+  connectionId String
+  connection   InstitutionSlateConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  memberId     String
+  rowHash      String
+  updatedAt    DateTime                   @updatedAt
+
+  @@unique([connectionId, memberId])
+}
+
+/// A college's connection to Banner or Colleague through Ellucian Ethos Integration (src/lib/higher-ed/ellucian/). The
+/// college makes an application in its Ethos tenant and gives NextChapter its API key (encrypted with TOKEN_ENCRYPTION_KEY).
+/// prisma/manual/2026-12-19-ellucian-connection.sql.
+model InstitutionEllucianConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// US | CA | EU | AU (which integrate.elluciancloud host)
+  region        String      @default("US")
+  /// BANNER | COLLEAGUE
+  system        String
+  /// Encrypted Ethos API key.
+  apiKey        String
+  /// Banner: the person filter (population) GUID to read. Colleague: null, people are read by role.
+  personFilter  String?
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// { includeStudents } (ellucian/settings.ts)
+  settings      Json?
+  /// Where the read stopped: { phase: 'persons' | 'students' | 'credentials', offset } (a large college takes several nights).
+  cursor        Json?
+  /// CONNECTED | NEEDS_RECONNECT (Ethos refused the key)
+  status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
+  /// When a full pass (people, then degrees) last finished.
+  lastFullSyncAt DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+/// A college's connection to Workday Student (src/lib/higher-ed/workday/): a custom report the college publishes as a
+/// web service (Reports-as-a-Service), read with an Integration System User. Read only. The address and login are
+/// encrypted with TOKEN_ENCRYPTION_KEY. prisma/manual/2026-12-19-workday-connection.sql.
+model InstitutionWorkdayConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// The Workday host and tenant, shown on screen (e.g. wd5-services1.myworkday.com, example_university).
+  host          String
+  tenant        String
+  /// Encrypted: the report's web service address.
+  reportUrl     String
+  /// Encrypted Integration System User login (Basic auth).
+  username      String
+  password      String
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED | NEEDS_RECONNECT (Workday refused the login)
+  status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+/// A college's connection to Anthology Encompass (formerly iModules; owned by Encoura since 2026), its alumni platform
+/// (src/lib/higher-ed/encompass/). Web Services 2.1 GeneralQuery with the login GUID and password Encompass issues the
+/// college. Read only. Login encrypted with TOKEN_ENCRYPTION_KEY. prisma/manual/2026-12-19-encompass-connection.sql.
+model InstitutionEncompassConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// US | CA | AU (api., apica., apiau.imodules.com)
+  region        String      @default("US")
+  /// Encrypted web services login GUID and password.
+  login         String
+  password      String
+  /// Which of the site's columns hold email, names, class year, deceased, degree, major (encompass/map.ts).
+  columns       Json
+  /// Members changed up to here have been read (the next run asks for changes after it).
+  syncedThrough DateTime?
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED | NEEDS_RECONNECT (Encompass refused the login)
+  status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+/// A college's connection to a CRM on Microsoft Dynamics 365 / Dataverse: Anthology Reach or Raise (owned by Encoura since
+/// 2026), or any other (src/lib/higher-ed/dataverse/). Server-to-server OAuth (client credentials) with an app the college
+/// registers in its Entra ID and adds as an Application User; a saved contact view says who is read. Read only. The client
+/// secret is encrypted with TOKEN_ENCRYPTION_KEY. prisma/manual/2026-12-19-dataverse-connection.sql.
+model InstitutionDataverseConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// REACH | RAISE | OTHER (how the panel names it)
+  product       String      @default("REACH")
+  /// https://<org>.crm<N>.dynamics.com
+  envUrl        String
+  tenantId      String
+  clientId      String
+  /// Encrypted client secret.
+  clientSecret  String
+  /// The saved contact view (savedquery) to read, and its name for the screen.
+  viewId        String
+  viewName      String
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED | NEEDS_RECONNECT (Entra or Dataverse refused the app; secrets expire)
+  status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model InstitutionSalesforceConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// The org's My Domain host, e.g. riverside.my.salesforce.com
+  host          String
+  /// The connected app's consumer key.
+  clientId      String
+  /// Encrypted consumer secret.
+  clientSecret  String
+  /// The Contact list view to read, and its name for the screen.
+  listViewId    String
+  listViewName  String
+  /// ALUM | STUDENT: everyone in the view comes in as this.
+  affiliation   String      @default("ALUM")
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED | NEEDS_RECONNECT (Salesforce refused the app)
+  status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model InstitutionAnthologyStudentConnection {
+  id             String      @id @default(cuid())
+  institutionId  String      @unique
+  institution    Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// The Anthology Rest API root, e.g. https://yourcollege.campusnexus.cloud
+  apiRoot        String
+  /// Encrypted application key.
+  applicationKey String
+  /// The college's OData $filter on Students ("" for everyone).
+  filter         String      @default("")
+  /// ALUM | STUDENT: everyone the filter returns comes in as this.
+  affiliation    String      @default("ALUM")
+  connectedBy    String
+  connectedAt    DateTime    @default(now())
+  /// CONNECTED | NEEDS_RECONNECT (the key was refused; keys expire)
+  status         String      @default("CONNECTED")
+  lastError      String?
+  lastSyncAt     DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+}
+
 model CrmExchangeRun {
   id            String               @id @default(cuid())
   institutionId String
@@ -17853,6 +18173,27 @@ model SkillWatch {
 // request path and stores each result here under a key; the pages read the row instead of running the scan, which
 // held database connections and starved the pool after every deploy (2026-10-27).
 // prisma/manual/2026-10-27-board-figure.sql.
+/// An employer page's live figures, built nightly for every company with open public jobs (src/lib/seo/employer-live-figures.ts).
+/// No relation to Company on purpose: the nightly build writes it with one INSERT ... SELECT. SQL: prisma/manual/employer-live-figures.sql.
+model EmployerLiveFigures {
+  companyId  String   @id
+  figures    Json
+  computedAt DateTime @default(now())
+
+  @@index([computedAt])
+}
+
+/// Every city's top hiring employers (up to CITY_TOP_KEEP each), rebuilt twice a day by the board-figures cron (buildOrgJobStats in
+/// src/lib/seo/org-pages.ts); city '*' is a per-state marker that the build ran. SQL: prisma/manual/place-top-employers.sql.
+model PlaceTopEmployers {
+  state      String
+  city       String
+  employers  Json
+  computedAt DateTime @default(now())
+
+  @@id([state, city])
+}
+
 model BoardFigure {
   key        String   @id
   payload    Json
@@ -19397,4 +19738,93 @@ model WorkforceInitiativeScan {
   costUsd   Float    @default(0)
   error     String?
   version   Int      @default(1)
+}
+
+/// Ellucian CRM Recruit connection (src/lib/higher-ed/recruit/). Read only: a saved view of contacts or applications
+/// (opportunities) comes in to the roster each night. One row per institution.
+model InstitutionRecruitConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// ADFS (hosted by Ellucian: an ADADMIN service account) | ENTRA (Dynamics 365 online: an app registration)
+  auth          String      @default("ADFS")
+  envUrl        String
+  /// ADFS: Ellucian's sign-in host
+  adfsHost      String?
+  /// ENTRA: the tenant
+  tenantId      String?
+  clientId      String
+  /// ADFS: the service account (encrypted)
+  username      String?
+  /// ADFS: the account's password; ENTRA: the client secret (encrypted)
+  secret        String
+  /// contact | opportunity: the table the view is on
+  viewTable     String      @default("contact")
+  viewId        String
+  viewName      String
+  /// STUDENT | ALUM: what everyone in the view is on the roster
+  affiliation   String      @default("STUDENT")
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED | NEEDS_RECONNECT
+  status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+/// Ellucian CRM Advance connection: the same columns as InstitutionRecruitConnection (src/lib/higher-ed/recruit/products.ts),
+/// its own row so a college that runs both connects both. Contact views only; alumni by default.
+model InstitutionAdvanceConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// ADFS (hosted by Ellucian: an ADADMIN service account) | ENTRA (Dynamics 365 online: an app registration)
+  auth          String      @default("ADFS")
+  envUrl        String
+  /// ADFS: Ellucian's sign-in host
+  adfsHost      String?
+  /// ENTRA: the tenant
+  tenantId      String?
+  clientId      String
+  /// ADFS: the service account (encrypted)
+  username      String?
+  /// ADFS: the account's password; ENTRA: the client secret (encrypted)
+  secret        String
+  /// contact | opportunity: the table the view is on
+  viewTable     String      @default("contact")
+  viewId        String
+  viewName      String
+  /// STUDENT | ALUM: what everyone in the view is on the roster
+  affiliation   String      @default("ALUM")
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED | NEEDS_RECONNECT
+  status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+/// A job link a feed fetched and did not keep, so it is not fetched again for 30 days (src/lib/jobs/employer-sitemap-feed.ts).
+/// prisma/manual/2026-12-19-feed-skip.sql.
+model FeedSkip {
+  url    String   @id
+  source String
+  reason String
+  at     DateTime @default(now())
+}
+
+/// One row per large-employer job site our feeds read (Phenom, Eightfold, Workday, Amazon, employer sitemaps): the site's own count of
+/// its jobs and how many of them we hold open, as of the feed's last read. The weekly employer-coverage report reads it.
+/// prisma/manual/2026-12-19-employer-coverage.sql
+model EmployerCoverage {
+  key        String   @id // "<system>:<host>/<site>"
+  employer   String
+  system     String
+  siteJobs   Int
+  heldOpen   Int
+  measuredAt DateTime @default(now())
 }

@@ -10,7 +10,7 @@ export function BrowseTheSite({ tone = 'light' }: { tone?: 'light' | 'dark' }) {
       <ul className={`mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm ${dark ? 'justify-center text-white/80' : 'text-muted-foreground'}`}>
         {BROWSE_LINKS.map((l) => (
           <li key={l.href}>
-            <Link href={l.href} className={dark ? 'underline-offset-4 hover:text-white hover:underline' : 'underline underline-offset-4 hover:text-foreground'}>
+            <Link prefetch={false} href={l.href} className={dark ? 'underline-offset-4 hover:text-white hover:underline' : 'underline underline-offset-4 hover:text-foreground'}>
               {l.label}
             </Link>
           </li>

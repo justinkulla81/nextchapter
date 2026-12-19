@@ -64,12 +64,12 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
           <div><dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Level</dt><dd className="mt-1 text-sm text-foreground"><Link href={levelPath(l)} className="font-semibold text-brand underline underline-offset-4">{l.label}</Link>. {l.who}</dd></div>
           <div><dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Before you start</dt><dd className="mt-1 text-sm text-foreground">{l.before}</dd></div>
           <div><dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Who it is for</dt><dd className="mt-1 text-sm text-foreground">
-            {fns.length > 0 ? fns.map((f, i) => <span key={f.slug}>{i > 0 && ', '}<Link href={functionLevelPath(f, l)} className="text-brand underline underline-offset-4">{f.people}</Link></span>) : 'Any role'}
+            {fns.length > 0 ? fns.map((f, i) => <span key={f.slug}>{i > 0 && ', '}<Link prefetch={false} href={functionLevelPath(f, l)} className="text-brand underline underline-offset-4">{f.people}</Link></span>) : 'Any role'}
           </dd></div>
           <div><dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">After the course</dt><dd className="mt-1 text-sm text-foreground">{l.after}</dd></div>
           {c.skills.length > 0 && <div className="sm:col-span-2"><dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">AI skills it builds</dt><dd className="mt-1 text-sm text-foreground">{c.skills.join(', ')}</dd></div>}
         </dl>
-        {fns.length > 0 && <p className="mt-4 text-sm"><Link href={functionPath(fns[0])} className="text-brand underline underline-offset-4">All AI courses for {fns[0].people}</Link></p>}
+        {fns.length > 0 && <p className="mt-4 text-sm"><Link prefetch={false} href={functionPath(fns[0])} className="text-brand underline underline-offset-4">All AI courses for {fns[0].people}</Link></p>}
       </Section>
 
       {related.length > 0 && (

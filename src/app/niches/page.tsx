@@ -33,7 +33,7 @@ export default function NichesIndexPage() {
         <PullTop name="Services by type" path="/niches" />
         <div className="mt-10 grid gap-4 sm:grid-cols-2">
           {NICHES.map((n) => (
-            <Link key={n.slug} href={`/niches/${n.slug}`} className="rounded-xl border border-light-gray bg-white p-6 transition-colors hover:border-brand hover:shadow-md">
+            <Link prefetch={false} key={n.slug} href={`/niches/${n.slug}`} className="rounded-xl border border-light-gray bg-white p-6 transition-colors hover:border-brand hover:shadow-md">
               <p className="text-lg font-semibold text-navy">{n.label}</p>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{n.whoFor}</p>
               <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-brand">See the list <ChevronRight className="size-4" /></span>

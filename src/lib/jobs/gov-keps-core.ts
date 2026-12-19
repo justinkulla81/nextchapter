@@ -1,6 +1,7 @@
 import { decodeEntities, htmlToText, USER_AGENT, type FeedPosting } from '@/lib/jobs/gov-feed-core'
 import type { BoardAdapter, BoardPost } from '@/lib/jobs/gov-board-core'
 import { worthFetching } from '@/lib/jobs/gov-workday-core'
+import { judgeInRegion, regionalTitleLevel } from '@/lib/jobs/regional-screen'
 
 // Kentucky school districts' vacancies, from KEPS (Kentucky Education Personnel System, applications.education.ky.gov/KEPs),
 // the Department of Education's statewide job site. The search page is an ASP.NET form; one search with every location
@@ -83,6 +84,19 @@ export async function detailKeps(_b: KepsBoard, post: BoardPost): Promise<FeedPo
   }
 }
 
+/**
+ * The Louisville region's school districts as KEPS names them (Jefferson, Bullitt, Hardin, Nelson, Oldham, Shelby, Spencer,
+ * Meade and Henry counties, and the independent districts in them). Their teachers, counselors and other certified staff
+ * are fetched under the regional screen (regional-screen.ts); the fetched job's own address then decides the screen.
+ */
+export const REGION_KEPS_DISTRICT = /^(jefferson county|bullitt county|hardin county|elizabethtown independent|nelson county|bardstown independent|oldham county|shelby county|spencer county|meade county|henry county|eminence independent|anchorage independent|west point independent)\b/i
+
+export function kepsWorth(title: string, _b: KepsBoard, post?: BoardPost): boolean {
+  if (worthFetching(title)) return true
+  const district = (post?.data as KepsRow | undefined)?.district ?? ''
+  return REGION_KEPS_DISTRICT.test(district) && regionalTitleLevel(title) !== null
+}
+
 export const GOV_KEPS_BOARDS: KepsBoard[] = [{ name: 'Kentucky school districts' }]
 
 export const kepsAdapter: BoardAdapter<KepsBoard> = {
@@ -93,5 +107,6 @@ export const kepsAdapter: BoardAdapter<KepsBoard> = {
   urlOf: (_b, p) => `${KEPS_JOB_PREFIX}${p.key}`,
   list: listKeps,
   detail: detailKeps,
-  worth: worthFetching,
+  worth: kepsWorth,
+  judge: judgeInRegion,
 }

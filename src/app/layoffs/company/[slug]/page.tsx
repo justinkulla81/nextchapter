@@ -5,6 +5,7 @@ import { YourState } from '@/components/capture/YourState'
 import { announcedStatus, layoffsAnnouncedDescription, layoffsAnnouncedTitle, layoffsCompanySeo } from '@/lib/seo/templates'
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { ShareWithTeam } from '@/components/share/ShareWithTeam'
 import { FeedLine } from '@/components/seo/FeedLine'
 import { permanentRedirect } from 'next/navigation'
 import { PublicSiteHeader, PublicSiteFooter } from '@/components/marketing/PublicSiteChrome'
@@ -59,11 +60,9 @@ import { severanceByState } from '@/lib/severance/state-groups'
 
 // Pages are built on first visit and refreshed daily; there are over a
 // thousand employers, too many to prerender on every deploy.
-export const revalidate = 86400
-export const dynamicParams = true
-export function generateStaticParams() {
-  return []
-}
+// Rendered per request and kept by Vercel's CDN for 1 day (Vercel-CDN-Cache-Control in next.config.ts), not ISR (2026-12-19), like the
+// job pages: ISR bills every saved page as 8 KB writes (~25 per page here) and crawlers read these pages about once each. CDN cache writes are free.
+export const dynamic = 'force-dynamic'
 
 async function load(slug: string) {
   const companies = await getCompanies()
@@ -270,7 +269,7 @@ export default async function CompanyLayoffsPage({ params }: { params: Promise<{
       <main className="flex-1 bg-off-white py-8" data-look="scene" data-calm>
         <div className="mx-auto max-w-6xl px-6">
           <nav aria-label="Breadcrumb" className="text-xs text-muted-foreground">
-            <Link href="/layoffs" className="hover:text-foreground">Layoff tracker</Link>
+            <Link prefetch={false} href="/layoffs" className="hover:text-foreground">Layoff tracker</Link>
             <span aria-hidden> › </span>
             <span className="text-foreground">{c.name}</span>
             <span className="ml-3">Updated {noticeDay(new Date(`${modified}T12:00:00Z`))}</span>
@@ -325,7 +324,7 @@ export default async function CompanyLayoffsPage({ params }: { params: Promise<{
                     <><Link href={`/layoffs/2026/${MONTH_SLUGS[c.latest.getUTCMonth()]}`} className={LINK}>all {monthName(c.latest.getUTCMonth())} {LAYOFF_YEAR} layoffs</Link>, </>
                   )}
                   <Link href="/layoffs/2026" className={LINK}>layoffs in 2026</Link>
-                  {c.states.slice(0, 2).map((s) => <span key={s}>, <Link href={`/layoffs/${stateSlug(s)}`} className={LINK}>{stateName(s)} layoffs</Link></span>)}.
+                  {c.states.slice(0, 2).map((s) => <span key={s}>, <Link prefetch={false} href={`/layoffs/${stateSlug(s)}`} className={LINK}>{stateName(s)} layoffs</Link></span>)}.
                 </p>
               </section>
             )}
@@ -350,7 +349,7 @@ export default async function CompanyLayoffsPage({ params }: { params: Promise<{
                     <p className="font-semibold text-navy">{KIND_LABEL[a.kind]} · {noticeDay(a.date)}</p>
                     <p className="mt-1">{a.summary}</p>
                     {a.sourceUrl && (
-                      <TrackedLink href={a.sourceUrl} event="layoff_announcement_source_clicked" properties={{ company: slug, kind: a.kind }} className="mt-1 inline-block text-brand underline underline-offset-4">
+                      <TrackedLink prefetch={false} href={a.sourceUrl} event="layoff_announcement_source_clicked" properties={{ company: slug, kind: a.kind }} className="mt-1 inline-block text-brand underline underline-offset-4">
                         Source
                       </TrackedLink>
                     )}
@@ -383,22 +382,23 @@ export default async function CompanyLayoffsPage({ params }: { params: Promise<{
                 <li><Link href={industryPath(bucket)} className={LINK}>{bucket}: open jobs, conferences and other recent layoffs</Link></li>
               )}
               {segmentsHiring.map((x) => (
-                <li key={x.slug}><Link href={`/jobs/industry/${x.slug}`} className={LINK}>{x.name}: {x.total.toLocaleString('en-US')} open jobs, the employers hiring most and what they pay</Link></li>
+                <li key={x.slug}><Link prefetch={false} href={`/jobs/industry/${x.slug}`} className={LINK}>{x.name}: {x.total.toLocaleString('en-US')} open jobs, the employers hiring most and what they pay</Link></li>
               ))}
-              {placeLinks.map((l) => <li key={l.href}><Link href={l.href} className={LINK}>{l.label}</Link></li>)}
-              <li><Link href="/start/laid-off" className={LINK}>Start here: a plan for the weeks after a layoff</Link></li>
-              {LAYOFF_TOOL_LINKS.map((l) => <li key={l.href}><Link href={l.href} className={LINK}>{l.label}</Link></li>)}
-              {helpLinks.map((l) => <li key={l.href}><Link href={l.href} className={LINK}>{l.label}</Link></li>)}
+              {placeLinks.map((l) => <li key={l.href}><Link prefetch={false} href={l.href} className={LINK}>{l.label}</Link></li>)}
+              <li><Link prefetch={false} href="/start/laid-off" className={LINK}>Start here: a plan for the weeks after a layoff</Link></li>
+              {LAYOFF_TOOL_LINKS.map((l) => <li key={l.href}><Link prefetch={false} href={l.href} className={LINK}>{l.label}</Link></li>)}
+              {helpLinks.map((l) => <li key={l.href}><Link prefetch={false} href={l.href} className={LINK}>{l.label}</Link></li>)}
               {c.states.map((s) => (
                 <li key={s}>
-                  <Link href={`/unemployment-benefits/${stateSlug(s)}`} className={LINK}>{stateName(s)} unemployment benefits and how to file</Link>
+                  <Link prefetch={false} href={`/unemployment-benefits/${stateSlug(s)}`} className={LINK}>{stateName(s)} unemployment benefits and how to file</Link>
                 </li>
               ))}
               {c.states.slice(0, 1).map((s) => <li key={`feed-${s}`}><FeedLine feed={`/feeds/layoffs/${stateSlug(s)}`} label={`Get new ${stateName(s)} notices by RSS`} /></li>)}
-              <li><Link href="/resources/72-hours" className={LINK}>The first 72 hours after a layoff</Link></li>
-              <li><Link href="/resources/cobra-aca" className={LINK}>COBRA and marketplace health coverage</Link></li>
-              <li><Link href="/resources/bridge-income" className={LINK}>Bridge income while you search</Link></li>
+              <li><Link prefetch={false} href="/resources/72-hours" className={LINK}>The first 72 hours after a layoff</Link></li>
+              <li><Link prefetch={false} href="/resources/cobra-aca" className={LINK}>COBRA and marketplace health coverage</Link></li>
+              <li><Link prefetch={false} href="/resources/bridge-income" className={LINK}>Bridge income while you search</Link></li>
             </ul>
+            <ShareWithTeam pageType="layoff_company" label={`Cut at ${c.name}? Send this to your team.`} subject={`${c.name} layoffs: notices, who is hiring, benefit steps`} />
           </section>
 
           {hasNotices && <section aria-labelledby="notices" className="mt-10">
@@ -419,7 +419,7 @@ export default async function CompanyLayoffsPage({ params }: { params: Promise<{
               <ul className="mt-4 space-y-3">
                 {mentions.map((m) => (
                   <li key={m.id} className="text-sm">
-                    <TrackedLink href={m.url} event="layoff_news_clicked" properties={{ mentionId: m.id, company: slug }} className="font-medium text-navy hover:text-brand hover:underline">
+                    <TrackedLink prefetch={false} href={m.url} event="layoff_news_clicked" properties={{ mentionId: m.id, company: slug }} className="font-medium text-navy hover:text-brand hover:underline">
                       {m.headline}
                     </TrackedLink>
                     <span className="text-muted-foreground">

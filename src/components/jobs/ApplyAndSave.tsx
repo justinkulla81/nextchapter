@@ -30,11 +30,29 @@ function pickVariant(): Variant {
 
 const noSubscribe = () => () => {}
 
+// A/B test on the gate's ask (2026-12-19, one variable): 'control' is "Enter your email to apply at <company>"; 'know_you' leads with
+// "We can't help you if we don't know you". Each browser keeps the arm it was given (localStorage); every apply_gate_* event carries
+// `ask`, so the email rate per arm is apply_gate_submitted / apply_gate_shown by `ask`. Judge it once each arm has a few hundred views.
+type Ask = 'control' | 'know_you'
+const ASK_KEY = 'nc_apply_gate_ask_v1'
+function pickAsk(): Ask {
+  try {
+    const kept = localStorage.getItem(ASK_KEY)
+    if (kept === 'control' || kept === 'know_you') return kept
+    const arm: Ask = Math.random() < 0.5 ? 'control' : 'know_you'
+    localStorage.setItem(ASK_KEY, arm)
+    return arm
+  } catch {
+    return 'control'
+  }
+}
+
 export function ApplyAndSave({ jobId, company, industry, applyUrl, emailOn, reminderOn }: { jobId: string; company: string; jobTitle: string; industry: string | null; applyUrl: string; emailOn: boolean; reminderOn: boolean }) {
   const [open, setOpen] = useState(false)
   const [trigger, setTrigger] = useState<'apply_click' | 'save_link' | 'apply_gate'>('save_link')
   // Read on the browser only; the server and the first paint say 'gate' (a button, never a bare link), then it settles on the saved variant.
   const variant = useSyncExternalStore<Variant>(noSubscribe, pickVariant, () => 'gate')
+  const ask = useSyncExternalStore<Ask>(noSubscribe, pickAsk, () => 'control')
   const [gateOpen, setGateOpen] = useState(false)
   const employerLinkRef = useRef<HTMLAnchorElement>(null)
   const [state, action, pending] = useActionState<ApplySaveState, FormData>(saveAppliedJob, undefined)
@@ -43,24 +61,24 @@ export function ApplyAndSave({ jobId, company, industry, applyUrl, emailOn, remi
   // The "Read the full posting" link lower on the page opens the same prompt.
   useEffect(() => {
     const open = () => {
-      posthog.capture('apply_gate_shown', { jobId, company, variant, via: 'read_more' })
+      posthog.capture('apply_gate_shown', { jobId, company, variant, ask, via: 'read_more' })
       setGateOpen(true)
     }
     window.addEventListener(OPEN_APPLY_GATE_EVENT, open)
     return () => window.removeEventListener(OPEN_APPLY_GATE_EVENT, open)
-  }, [jobId, company, variant])
+  }, [jobId, company, variant, ask])
 
   useEffect(() => {
     if (!gateOpen) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        posthog.capture('apply_gate_dismissed', { jobId, company, variant })
+        posthog.capture('apply_gate_dismissed', { jobId, company, variant, ask })
         setGateOpen(false)
       }
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [gateOpen, jobId, company, variant])
+  }, [gateOpen, jobId, company, variant, ask])
 
   // Close the gate when a save comes back (adjusting state while rendering, not in an effect).
   const [seenSaved, setSeenSaved] = useState(state?.saved)
@@ -92,7 +110,7 @@ export function ApplyAndSave({ jobId, company, industry, applyUrl, emailOn, remi
           <button
             type="button"
             onClick={() => {
-              posthog.capture('apply_gate_shown', { jobId, company, variant })
+              posthog.capture('apply_gate_shown', { jobId, company, variant, ask })
               setGateOpen(true)
             }}
             className={cn(buttonVariants({ size: 'lg' }), 'h-12 rounded-full bg-action px-6 text-action-foreground hover:brightness-95')}
@@ -164,7 +182,7 @@ export function ApplyAndSave({ jobId, company, industry, applyUrl, emailOn, remi
               noValidate
               onSubmit={(e) => {
                 const email = String(new FormData(e.currentTarget).get('email') ?? '').trim()
-                posthog.capture('apply_gate_submitted', { jobId, company, variant, valid: EMAIL_SHAPE.test(email) })
+                posthog.capture('apply_gate_submitted', { jobId, company, variant, ask, valid: EMAIL_SHAPE.test(email) })
                 if (!EMAIL_SHAPE.test(email)) return
                 // Open the employer's page inside this click, so the browser allows the new tab.
                 employerLinkRef.current?.click()
@@ -172,7 +190,14 @@ export function ApplyAndSave({ jobId, company, industry, applyUrl, emailOn, remi
                 setOpen(true)
               }}
             >
-              <h2 id="apply-gate-title" className="text-lg font-semibold">Enter your email to apply at {company}</h2>
+              {ask === 'know_you' ? (
+                <>
+                  <h2 id="apply-gate-title" className="text-lg font-semibold">We can’t help you if we don’t know you</h2>
+                  <p className="mt-1 text-sm">Tell us where to send jobs like this one, and we’ll keep this one saved for you.</p>
+                </>
+              ) : (
+                <h2 id="apply-gate-title" className="text-lg font-semibold">Enter your email to apply at {company}</h2>
+              )}
               <ul className="mt-2 space-y-1 text-sm">
                 <li className="flex gap-2"><span aria-hidden className="text-success">✓</span><span>New jobs like this one in your inbox, so you hear first</span></li>
                 <li className="flex gap-2"><span aria-hidden className="text-success">✓</span><span>This job saved, with a reminder to follow up</span></li>
@@ -182,7 +207,7 @@ export function ApplyAndSave({ jobId, company, industry, applyUrl, emailOn, remi
                 Already a member?{' '}
                 <a
                   href={`/auth/login?next=${encodeURIComponent(`/dashboard/jobs/${jobId}?src=public_page`)}`}
-                  onClick={() => posthog.capture('apply_gate_sign_in_clicked', { jobId, company, variant })}
+                  onClick={() => posthog.capture('apply_gate_sign_in_clicked', { jobId, company, variant, ask })}
                   className="font-medium text-brand underline underline-offset-4"
                 >
                   Sign in
@@ -223,7 +248,7 @@ export function ApplyAndSave({ jobId, company, industry, applyUrl, emailOn, remi
               <button
                 type="button"
                 onClick={() => {
-                  posthog.capture('apply_gate_skipped', { jobId, company, variant })
+                  posthog.capture('apply_gate_skipped', { jobId, company, variant, ask })
                   employerLinkRef.current?.click()
                   setGateOpen(false)
                 }}

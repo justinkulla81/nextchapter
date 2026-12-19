@@ -19,7 +19,7 @@ export default function TemplatesPage() {
           <ul className="mt-4 grid max-w-4xl gap-4 sm:grid-cols-2">
             {TEMPLATES.filter((t) => t.category === c).map((t) => (
               <li key={t.slug} className="rounded-xl border border-border bg-white p-4">
-                <Link href={`/templates/${t.slug}`} className={`${LINK} font-medium`}>{t.name}</Link>
+                <Link prefetch={false} href={`/templates/${t.slug}`} className={`${LINK} font-medium`}>{t.name}</Link>
                 <p className="mt-1 text-sm text-muted-foreground">{t.lede}</p>
               </li>
             ))}

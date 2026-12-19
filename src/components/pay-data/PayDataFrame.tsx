@@ -79,7 +79,7 @@ export function PayDataFrame({ path, trail, title, intro, asOf, datasetName, dat
         <ul className="flex flex-wrap gap-2">
           {[{ href: PAY_DATA, label: 'Pay data overview' }, ...PAY_CUTS, ...(related ?? [])].map((c) => (
             <li key={c.href}>
-              <Link href={c.href} className="inline-block rounded-full border border-border bg-white px-4 py-2 text-sm text-navy hover:border-brand">{c.label}</Link>
+              <Link prefetch={false} href={c.href} className="inline-block rounded-full border border-border bg-white px-4 py-2 text-sm text-navy hover:border-brand">{c.label}</Link>
             </li>
           ))}
         </ul>

@@ -29,6 +29,7 @@ export function AssessmentCtaLabel({ children }: { children: string }) {
     return () => link.removeEventListener('click', onClick)
   }, [variant, tested])
 
-  const text = tested && variant && variant !== 'control' ? NAV_CTA_LABEL[variant] : children
+  // An "assessment" button reads the flow's name (the control label) from the server render on; a tested arm swaps it after load.
+  const text = tested ? (variant && variant !== 'control' ? NAV_CTA_LABEL[variant] : NAV_CTA_LABEL.control) : children
   return <span ref={ref}>{text}</span>
 }

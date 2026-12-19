@@ -56,7 +56,7 @@ export function CohortAiGapPanel({ gap, who }: { gap: CohortAiGap | null; who: s
           )}
           <p className="max-w-2xl text-xs text-muted-foreground">
             “On their profile” means skills people added, confirmed or have on their résumé, so it can understate what they know. Postings data is as of {AI_MARKET_AS_OF}.{' '}
-            <Link href="/ai-skills" className="underline underline-offset-4">
+            <Link prefetch={false} href="/ai-skills" className="underline underline-offset-4">
               How AI skills show up in postings and pay
             </Link>
           </p>

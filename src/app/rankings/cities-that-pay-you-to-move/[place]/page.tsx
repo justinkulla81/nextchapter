@@ -86,7 +86,7 @@ export default async function RelocatePlacePage({ params }: Props) {
                 {p.sponsor && <div><dt className="font-medium text-navy">Run by</dt><dd>{p.sponsor}</dd></div>}
                 <div><dt className="font-medium text-navy">Status</dt><dd>{STATUS_LABEL[p.status]} when we checked on {new Date(`${p.checked}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}. Amounts and rules change; check the program page before you plan.</dd></div>
               </dl>
-              <TrackedLink href={p.url} event="relocate_program_link_clicked" properties={{ slug, program: p.program }} className={`mt-3 inline-block text-sm font-medium ${LINK}`}>
+              <TrackedLink prefetch={false} href={p.url} event="relocate_program_link_clicked" properties={{ slug, program: p.program }} className={`mt-3 inline-block text-sm font-medium ${LINK}`}>
                 Go to the {p.program} page
               </TrackedLink>
             </section>
@@ -100,8 +100,8 @@ export default async function RelocatePlacePage({ params }: Props) {
                   <div><dt className="font-medium text-navy">Cost of living</dt><dd>{costLabel(a.rpp)}{a.costBasis === 'state' ? ' (state figure)' : ''}.{a.home ? ` Typical home ${usd(a.home)}` : ''}{a.rent ? `${a.home ? ',' : ' Typical'} rent ${usd(a.rent)} a month` : ''}{a.home || a.rent ? '.' : ''}{a.payMed ? ` Professionals earn a median ${usd(a.payMed)} a year.` : ''}</dd></div>
                   {a.topIndustries.length > 0 && <div><dt className="font-medium text-navy">Major industries</dt><dd>{a.topIndustries.map((i) => `${i.label} (${pct(i.share)} of jobs)`).join(', ')}.</dd></div>}
                   <div><dt className="font-medium text-navy">Open jobs</dt><dd>{nf(a.openings)}{jobs.length ? `, most of them in ${jobs.slice(0, 3).map((j) => `${j.label.toLowerCase()} (${nf(j.n)})`).join(', ')}` : ''}.{a.flexShare != null ? ` ${pct(a.flexShare)} are remote or hybrid.` : ''}{a.wcUnemp != null ? ` Unemployment for professional jobs is about ${a.wcUnemp.toFixed(1)}%.` : ''}</dd></div>
-                  {a.board && <div><dt className="font-medium text-navy">Local workforce board</dt><dd><Link href={a.board.href} className={LINK}>{a.board.name}</Link>: the public agency that funds training and connects job seekers with local employers.</dd></div>}
-                  {a.placeHref && <div><dd><Link href={a.placeHref} className={LINK}>More about jobs and pay in {p.place}</Link></dd></div>}
+                  {a.board && <div><dt className="font-medium text-navy">Local workforce board</dt><dd><Link prefetch={false} href={a.board.href} className={LINK}>{a.board.name}</Link>: the public agency that funds training and connects job seekers with local employers.</dd></div>}
+                  {a.placeHref && <div><dd><Link prefetch={false} href={a.placeHref} className={LINK}>More about jobs and pay in {p.place}</Link></dd></div>}
                 </dl>
               ) : (
                 <p className="mt-3 text-sm text-muted-foreground">The job and cost figures for {name} are rebuilt each month and are not in yet.</p>
@@ -119,7 +119,7 @@ export default async function RelocatePlacePage({ params }: Props) {
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-sm"><Link href={LIST_PATH} className={LINK}>See all {RELOCATE_PROGRAMS.length} places and how we score them</Link>{others.length ? <> · Also in {p.st}: {others.map((o, i) => <span key={o.program.slug}>{i ? ', ' : ''}<Link href={placePath(o.program.slug)} className={LINK}>{o.program.place}</Link></span>)}</> : null}</p>
+            <p className="mt-3 text-sm"><Link prefetch={false} href={LIST_PATH} className={LINK}>See all {RELOCATE_PROGRAMS.length} places and how we score them</Link>{others.length ? <> · Also in {p.st}: {others.map((o, i) => <span key={o.program.slug}>{i ? ', ' : ''}<Link href={placePath(o.program.slug)} className={LINK}>{o.program.place}</Link></span>)}</> : null}</p>
           </section>
         </div>
       </main>

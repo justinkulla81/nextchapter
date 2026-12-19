@@ -22,7 +22,7 @@ export default async function RapidResponseHubPage() {
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {states.map((s) => (
             <li key={s.state} className="rounded-xl border border-border bg-white p-4 text-sm">
-              <Link href={`/rapid-response/${stateSlug(s.state)}`} className={`${LINK} font-medium`}>{stateName(s.state)}</Link>
+              <Link prefetch={false} href={`/rapid-response/${stateSlug(s.state)}`} className={`${LINK} font-medium`}>{stateName(s.state)}</Link>
             </li>
           ))}
         </ul>

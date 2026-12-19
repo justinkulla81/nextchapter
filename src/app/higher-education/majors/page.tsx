@@ -105,7 +105,7 @@ export default async function MajorsPage() {
                   const ch = majorChange(m)
                   return (
                     <li key={m.cip}>
-                      <TrackedLink href={majorPath(m)} event="majors_link_clicked" properties={{ ...track(majorPath(m)), cip: m.cip }} className={LINK}>{m.title}</TrackedLink>{' '}
+                      <TrackedLink prefetch={false} href={majorPath(m)} event="majors_link_clicked" properties={{ ...track(majorPath(m)), cip: m.cip }} className={LINK}>{m.title}</TrackedLink>{' '}
                       <span className="text-muted-foreground tabular-nums">{n0(m.total)}{ch != null ? `, ${signed(ch)}` : ''}</span>
                     </li>
                   )
@@ -119,9 +119,9 @@ export default async function MajorsPage() {
       <section aria-labelledby="lists" className="mt-12">
         <h2 id="lists" className={H2}>Monthly rankings on degrees and majors</h2>
         <ul className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-          {lists.map((l) => <li key={l.slug}><TrackedLink href={`/rankings/${l.slug}`} event="majors_link_clicked" properties={track(`/rankings/${l.slug}`)} className={LINK}>{l.title}</TrackedLink></li>)}
-          <li><TrackedLink href="/rankings/topic/degrees" event="majors_link_clicked" properties={track('/rankings/topic/degrees')} className={LINK}>All degree rankings</TrackedLink></li>
-          <li><TrackedLink href="/higher-education" event="majors_link_clicked" properties={track('/higher-education')} className={LINK}>Find a college</TrackedLink></li>
+          {lists.map((l) => <li key={l.slug}><TrackedLink prefetch={false} href={`/rankings/${l.slug}`} event="majors_link_clicked" properties={track(`/rankings/${l.slug}`)} className={LINK}>{l.title}</TrackedLink></li>)}
+          <li><TrackedLink prefetch={false} href="/rankings/topic/degrees" event="majors_link_clicked" properties={track('/rankings/topic/degrees')} className={LINK}>All degree rankings</TrackedLink></li>
+          <li><TrackedLink prefetch={false} href="/higher-education" event="majors_link_clicked" properties={track('/higher-education')} className={LINK}>Find a college</TrackedLink></li>
         </ul>
         <p className="mt-6 text-xs text-muted-foreground">Sources: {MAJOR_SOURCE}; NextChapter job data, matched to standard occupation codes; Bureau of Labor Statistics typical entry-level education and employment projections. A major counts first majors only, so a double major is one degree.</p>
       </section>

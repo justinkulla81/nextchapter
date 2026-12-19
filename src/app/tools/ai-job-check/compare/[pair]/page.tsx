@@ -106,7 +106,7 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
                 <th scope="col" className="p-3"><span className="sr-only">Measure</span></th>
                 {[a, b].map((f) => (
                   <th key={f.soc6} scope="col" className="p-3 font-semibold text-navy">
-                    <Link href={checkPath(f.title, f.soc6)} className={LINK}>{f.title}</Link>
+                    <Link prefetch={false} href={checkPath(f.title, f.soc6)} className={LINK}>{f.title}</Link>
                   </th>
                 ))}
               </tr>
@@ -132,7 +132,7 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
         <ul className="mt-3 space-y-2 text-sm">
           {[a, b].map((f) => (
             <li key={f.soc6}>
-              <TrackedLink href={checkPath(f.title, f.soc6)} event="ai_job_compare_link_clicked" properties={{ pair, soc6: f.soc6, target: 'occupation' }} className={LINK}>
+              <TrackedLink prefetch={false} href={checkPath(f.title, f.soc6)} event="ai_job_compare_link_clicked" properties={{ pair, soc6: f.soc6, target: 'occupation' }} className={LINK}>
                 {f.title}: tasks, related jobs and skills to build
               </TrackedLink>
             </li>
@@ -146,7 +146,7 @@ export default async function ComparePage({ params }: { params: Promise<{ pair: 
           <ul className="mt-3 space-y-2 text-sm">
             {related.map((r) => (
               <li key={r.href}>
-                <Link href={r.href} className={LINK}>{r.label}</Link>
+                <Link prefetch={false} href={r.href} className={LINK}>{r.label}</Link>
               </li>
             ))}
           </ul>

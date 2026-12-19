@@ -140,7 +140,7 @@ export default async function SkillPage({ params }: { params: Promise<{ slug: st
               <ul className="mt-2 grid max-w-3xl gap-2">
                 {courses.map((c) => (
                   <li key={c.id} className="rounded-xl bg-white p-3 text-sm">
-                    <TrackedLink href={c.url} event="skill_course_clicked" properties={{ skillSlug: s.slug, courseId: c.id, provider: c.provider }} className={`font-medium ${LINK}`} rel="nofollow noopener">
+                    <TrackedLink prefetch={false} href={c.url} event="skill_course_clicked" properties={{ skillSlug: s.slug, courseId: c.id, provider: c.provider }} className={`font-medium ${LINK}`} rel="nofollow noopener">
                       {c.title}
                     </TrackedLink>
                     <span className="block text-xs text-muted-foreground">{[c.sponsor, c.level, c.free ? 'Free' : null].filter(Boolean).join(' · ')}</span>
@@ -156,7 +156,7 @@ export default async function SkillPage({ params }: { params: Promise<{ slug: st
                 {programs.map((p) => (
                   <li key={p.id} className="rounded-xl bg-white p-3 text-sm">
                     {p.url && p.url.startsWith('http') ? (
-                      <TrackedLink href={p.url} event="skill_program_clicked" properties={{ skillSlug: s.slug, programId: p.id, state: p.state }} className={`font-medium ${LINK}`} rel="nofollow noopener">
+                      <TrackedLink prefetch={false} href={p.url} event="skill_program_clicked" properties={{ skillSlug: s.slug, programId: p.id, state: p.state }} className={`font-medium ${LINK}`} rel="nofollow noopener">
                         {p.program}
                       </TrackedLink>
                     ) : (

@@ -101,7 +101,7 @@ export function AudienceShell({ page, parent, eyebrow, headline, subhead, primar
           {(footerLinks ?? []).map((l) => (
             <span key={l.href}>
               {' · '}
-              <Link href={l.href} className="underline underline-offset-4">
+              <Link prefetch={false} href={l.href} className="underline underline-offset-4">
                 {l.label}
               </Link>
             </span>

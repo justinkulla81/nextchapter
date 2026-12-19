@@ -36,7 +36,7 @@ export default function WarnNoticeGeneratorPage() {
           ))}
         </dl>
         <p className="mt-6 max-w-3xl text-sm text-muted-foreground">
-          First check whether the Act applies: the <Link href="/tools/warn-act-checker" className={LINK}>WARN Act checker</Link>. More: <Link href="/resources/warn-act" className={LINK}>the WARN Act in plain language</Link>, <Link href="/topics/how-to-lay-off-employees" className={LINK}>how to lay off employees</Link> and <Link href="/rapid-response" className={LINK}>rapid response</Link>.
+          First check whether the Act applies: the <Link prefetch={false} href="/tools/warn-act-checker" className={LINK}>WARN Act checker</Link>. More: <Link href="/resources/warn-act" className={LINK}>the WARN Act in plain language</Link>, <Link href="/topics/how-to-lay-off-employees" className={LINK}>how to lay off employees</Link> and <Link href="/rapid-response" className={LINK}>rapid response</Link>.
         </p>
       </section>
       <ActionBand
