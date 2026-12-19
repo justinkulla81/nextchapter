@@ -12,6 +12,8 @@ import { SITE_URL } from '@/lib/seo/facts'
 import { titleMeta } from '@/lib/seo/title'
 import { RELOCATE_PROGRAMS, paysToMove } from '@/lib/relocate/programs'
 import { LIST_PATH } from '@/lib/relocate/score'
+import { FRACTIONAL_PLATFORMS } from '@/lib/fractional/platforms'
+import { LIST_PATH as FRACTIONAL_PATH } from '@/lib/fractional/rank'
 
 export const revalidate = 21600 // 6 hours: was hourly; every regeneration is a billed ISR write
 
@@ -47,6 +49,12 @@ export default async function RankingsHub() {
         <h2 id="relocate" className={H2}>Cities that pay you to move, and cities recruiting newcomers</h2>
         <p className="mt-2 max-w-3xl text-sm">
           {RELOCATE_PROGRAMS.filter(paysToMove).length} places pay people to move there, among them Tulsa ($10,000) and West Virginia&rsquo;s Ascend program ($12,000), and more recruit newcomers in other ways, like Louisville&rsquo;s Live in Lou. <Link prefetch={false} href={LIST_PATH} className={LINK}>See them ranked on the money, the open jobs, the cost of living and remote work</Link>, and how your résumé fits each one.
+        </p>
+      </section>
+      <section aria-labelledby="fractional">
+        <h2 id="fractional" className={H2}>Fractional work and AI-training platforms</h2>
+        <p className="mt-2 max-w-3xl text-sm">
+          {FRACTIONAL_PLATFORMS.length} platforms with fractional, interim, freelance, expert-call and AI-training work for professionals, like Mercor, Outlier, Toptal and GLG. <Link prefetch={false} href={FRACTIONAL_PATH} className={LINK}>See them ranked by Trustpilot rating and published pay</Link>, and by profession.
         </p>
       </section>
       {national.length > 0 && (

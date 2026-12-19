@@ -150,6 +150,15 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
               >
                 Unemployment benefits and severance rules by state
               </TrackedLink>
+              . Want part-time or project work?{' '}
+              <TrackedLink
+                href="/rankings/fractional-work"
+                event="fractional_link_clicked"
+                properties={{ kind: 'jobs_index_to_list', placement: 'jobs_index', searched: !!searched, q: query.q }}
+                className="text-brand underline underline-offset-4"
+              >
+                Fractional and AI-training work platforms, ranked
+              </TrackedLink>
               .
             </p>
           </div>
