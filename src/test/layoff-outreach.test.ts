@@ -140,6 +140,14 @@ describe('outreach copy v4', async () => {
     expect(meetingDays(new Date('2026-11-28T14:00:00Z'))).toBe('Tuesday or Wednesday')
     expect(meetingDays(new Date('2026-11-29T14:00:00Z'))).toBe('Tuesday or Wednesday')
   })
+  it('gives only the workforce board the workers page to hand out (owner, 2026-12-19)', () => {
+    const page = 'https://launchyournextchapter.com/layoffs/company/acme?utm_source=layoff_outreach'
+    expect(outreachCopy({ ...base, audience: 'workforce_board', mode: 'new', arm: 'A', workersPage: page }).body).toContain(`Hand it out as is: ${page}`)
+    for (const audience of ['hr', 'job_center', 'economic_development', 'rapid_response'] as const) {
+      expect(outreachCopy({ ...base, audience, mode: 'new', arm: 'A', workersPage: page }).body).not.toContain('http')
+    }
+    expect(outreachCopy({ ...base, audience: 'workforce_board', mode: 'new', arm: 'A' }).body).not.toContain('Hand it out')
+  })
   it('opens with Justin in arm A and puts the introduction second in arm B, the rest the same', () => {
     for (const audience of all) for (const mode of ['new', 'older'] as const) {
       const a = outreachCopy({ ...base, audience, mode, arm: 'A', close: 'week' }).body.split('\n\n')

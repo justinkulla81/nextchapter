@@ -2,7 +2,8 @@
  * Layoff outreach copy v4 (owner, 2026-11-20). v3 (one offer, no introduction, a link-or-call ask) drew no reply: nobody knows what
  * NextChapter is. v4 says who is writing and why: the long-search figure, what NextChapter does (an AI agent runs each person's search,
  * and AI skills retraining), how it sits alongside outplacement and training the reader already has, the AI-skill pay premium, then a
- * call ask with a reason to act now. No link in the first email. Subjects are unchanged and sentence case. Pure, so the words and the
+ * call ask with a reason to act now. No link in the first email, except the workforce board's: it carries the page for the affected
+ * workers, to hand out as is (owner, 2026-12-19). Subjects are unchanged and sentence case. Pure, so the words and the
  * two tests are tested.
  *
  * Two tests run at once, each on its own hash of the address, so each is judged on half the list:
@@ -94,6 +95,11 @@ export interface CopyInput {
   signOff: string
   /** Other organizations serving the same people (workforce board only): the board, not us, brings them in (owner, 2026-11-17). */
   partners?: string[]
+  /**
+   * The page for the affected workers (/layoffs/company/<slug> or /network/company/<slug>), tagged. Workforce board only (owner,
+   * 2026-12-19): the board's rapid-response team hands it to the workers.
+   */
+  workersPage?: string | null
 }
 
 /** "A", "A and B", "A, B and C". */
@@ -168,7 +174,10 @@ export function outreachCopy(i: CopyInput): { subject: string; body: string } {
   const ask = (i.close ?? 'week') === 'days' ? daysAsk(i.sendAt ?? new Date()) : WEEK_ASK
   const close = `${founderFirst ? 'After 20 years in education and retraining, I' : 'I'}'d like to show you how ${target}. ${URGENCY} ${ask}`
 
-  return { subject, body: [...opening, middle, close, 'Justin', noteSignature(i.signOff)].join('\n\n') }
+  const handout = i.audience === 'workforce_board' && i.workersPage
+    ? `For the people ${older ? 'who left' : 'leaving'} ${org}, here is a free page with the notice, who is hiring for their roles and the benefit steps. Hand it out as is: ${i.workersPage}`
+    : null
+  return { subject, body: [...opening, middle, ...(handout ? [handout] : []), close, 'Justin', noteSignature(i.signOff)].join('\n\n') }
 }
 
 /** The page link with the campaign tags: PostHog reads utm_* on its own, and the landing page reads them to show the HR or partner block. */
