@@ -59,11 +59,9 @@ import { severanceByState } from '@/lib/severance/state-groups'
 
 // Pages are built on first visit and refreshed daily; there are over a
 // thousand employers, too many to prerender on every deploy.
-export const revalidate = 86400
-export const dynamicParams = true
-export function generateStaticParams() {
-  return []
-}
+// Rendered per request and kept by Vercel's CDN for 1 day (Vercel-CDN-Cache-Control in next.config.ts), not ISR (2026-12-19), like the
+// job pages: ISR bills every saved page as 8 KB writes (~25 per page here) and crawlers read these pages about once each. CDN cache writes are free.
+export const dynamic = 'force-dynamic'
 
 async function load(slug: string) {
   const companies = await getCompanies()

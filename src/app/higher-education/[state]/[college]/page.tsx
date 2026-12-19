@@ -31,11 +31,9 @@ import { CollegeMajorsSection } from '@/components/seo/CollegeMajorsSection'
 // One page per college: IPEDS and College Scorecard facts, the job market in its county, the workforce board and
 // American Job Centers that serve it, and peer colleges. Built on first visit, refreshed daily. A college below the
 // bar (college-bar.ts) renders but is kept out of search results and the sitemap. No layoff data on any page.
-export const revalidate = 604800 // 7 days: slow-changing page, one of the larger ISR write sources
-export const dynamicParams = true
-export function generateStaticParams() {
-  return []
-}
+// Rendered per request and kept by Vercel's CDN for 7 days (Vercel-CDN-Cache-Control in next.config.ts), not ISR (2026-12-19), like the
+// job pages: ISR bills every saved page as 8 KB writes (~25 per page here) and crawlers read these pages about once each. CDN cache writes are free.
+export const dynamic = 'force-dynamic'
 
 const n0 = (n: number) => n.toLocaleString('en-US')
 const usd = (n: number) => `$${n0(Math.round(n))}`
