@@ -24,7 +24,7 @@ export type EllucianView =
       lastError: string | null;
       needsReconnect: boolean;
       settings: EllucianSettings;
-      phase: "persons" | "students" | "credentials";
+      phase: "persons" | "students" | "credentials" | "gifts";
     };
 
 type FormAction = (
@@ -46,6 +46,7 @@ const PHASE: Record<string, string> = {
   persons: "reading people",
   students: "reading students",
   credentials: "reading degrees",
+  gifts: "reading gifts",
 };
 
 const when = (iso: string | null) =>
@@ -375,6 +376,23 @@ function Connected({
               {view.system === "BANNER"
                 ? "Treat people in the filter without a degree as current students"
                 : "Bring in current students too, not only alumni"}
+            </label>
+            <label className="flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                name="includeGifts"
+                defaultChecked={view.settings.includeGifts}
+                className="mt-0.5 size-4"
+              />
+              <span>
+                Bring in gifts from{" "}
+                {view.system === "BANNER"
+                  ? "your advancement system"
+                  : "Colleague Advancement"}{" "}
+                (Ethos contributions). Pledges and gifts from organizations
+                are left out. Grant the Ethos application Read on
+                contributions first.
+              </span>
             </label>
             <div className="flex flex-wrap items-center gap-3">
               <SubmitButton pendingLabel="Saving…">Save settings</SubmitButton>

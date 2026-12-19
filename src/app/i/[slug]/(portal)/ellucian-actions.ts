@@ -64,7 +64,7 @@ export async function saveEllucianSettings(slug: string, _prev: EllucianFormStat
   const { ctx } = a
   const conn = await prisma.institutionEllucianConnection.findUnique({ where: { institutionId: ctx.institution.id }, select: { id: true } })
   if (!conn) return { error: 'Connect Banner or Colleague first.' }
-  const next = readSettings({ includeStudents: formData.get('includeStudents') === 'on' })
+  const next = readSettings({ includeStudents: formData.get('includeStudents') === 'on', includeGifts: formData.get('includeGifts') === 'on' })
   await prisma.institutionEllucianConnection.update({ where: { id: conn.id }, data: { settings: next as unknown as Prisma.InputJsonValue } })
   captureServerEvent(ctx.userId, 'he_ellucian_settings_saved', { institutionId: ctx.institution.id, ...next })
   await recordInstitutionAudit(ctx, 'crm.ellucian_settings', { type: 'institution', id: ctx.institution.id, detail: next as unknown as Prisma.InputJsonObject })
@@ -77,10 +77,10 @@ export async function syncEllucianNow(slug: string): Promise<{ error?: string; m
   if ('error' in a) return { error: a.error }
   const { ctx } = a
   const r = await syncEllucian(ctx.institution.id, { deadline: Date.now() + 120_000, createdBy: ctx.email ?? ctx.userId })
-  captureServerEvent(ctx.userId, 'he_ellucian_synced', { institutionId: ctx.institution.id, trigger: 'manual', read: r.read, imported: r.imported, updated: r.updated, degrees: r.degrees, passDone: r.passDone, error: r.error ?? null })
+  captureServerEvent(ctx.userId, 'he_ellucian_synced', { institutionId: ctx.institution.id, trigger: 'manual', read: r.read, imported: r.imported, updated: r.updated, degrees: r.degrees, gifts: r.gifts, giftsUnavailable: !!r.giftsUnavailable, passDone: r.passDone, error: r.error ?? null })
   revalidatePath(`/i/${slug}`, 'layout')
   if (r.error && !r.read) return { error: r.error }
-  const msg = `${r.read.toLocaleString('en-US')} records read: ${r.imported} people added, ${r.updated} updated, ${r.degrees} degrees filled in.`
+  const msg = `${r.read.toLocaleString('en-US')} records read: ${r.imported} people added, ${r.updated} updated, ${r.degrees} degrees filled in${r.gifts ? `, ${r.gifts} gifts added` : ''}.${r.giftsUnavailable ? ` Gifts weren’t read: ${r.giftsUnavailable}` : ''}`
   const more = r.passDone ? ' Everyone has been read.' : ' More is waiting: the next sync carries on where this one stopped.'
   return r.error ? { error: `${msg} Then it stopped: ${r.error}` } : { message: msg + more }
 }

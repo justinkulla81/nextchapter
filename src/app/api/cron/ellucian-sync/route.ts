@@ -18,7 +18,7 @@ export const GET = withCronRun('ellucian-sync', async () => {
     const share = Math.max(20_000, (end - Date.now()) / (connections.length - i))
     const r = await syncEllucian(c.institutionId, { deadline: Date.now() + share })
     results[c.institutionId] = r
-    captureServerEvent('ellucian-sync', 'he_ellucian_synced', { institutionId: c.institutionId, trigger: 'nightly', read: r.read, imported: r.imported, updated: r.updated, degrees: r.degrees, passDone: r.passDone, error: r.error ?? null })
+    captureServerEvent('ellucian-sync', 'he_ellucian_synced', { institutionId: c.institutionId, trigger: 'nightly', read: r.read, imported: r.imported, updated: r.updated, degrees: r.degrees, gifts: r.gifts, giftsUnavailable: !!r.giftsUnavailable, passDone: r.passDone, error: r.error ?? null })
   }
   return NextResponse.json({ colleges: connections.length, results })
 }, { recordResult: true })

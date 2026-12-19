@@ -8,6 +8,10 @@
 //      roster import once at the end of the run (cap, units, email conflicts), and each member's Ethos GUID is saved.
 //   2. Degrees: student-academic-credentials, for class year, degree and major (and an awarded degree makes a student
 //      an alum). Matched on the saved GUID.
+//   3. Gifts (when the college turns it on): Ethos contributions, the advancement data model that Colleague Advancement
+//      serves, as gifts through the same import as the gifts file (dedupe key, so a gift read again is added once).
+//      Pledges and gifts from organizations are left out. Matched to members on the saved GUID. An Ethos tenant that
+//      doesn't serve contributions is noted on the connection and the pass carries on without them.
 //
 // Ethos has no "changed since" on these resources, so each night reads the whole population, 500 rows a page, until
 // its time runs out; the cursor says where the next run carries on. A small college finishes a pass in one night.
@@ -19,12 +23,12 @@ import 'server-only'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { decryptToken } from '@/lib/security/token-crypto'
-import { parseRosterRecords, type RosterRow } from '../crm-csv'
-import { importRosterRows } from '../crm-import'
+import { giftDedupeKey, parseRosterRecords, type GiftRow, type RosterRow } from '../crm-csv'
+import { importGiftRows, importRosterRows } from '../crm-import'
 import { institutionEntitlements } from '@/lib/plans/entitlements'
 import { sameAsHeld, type HeldMember } from '../roster-diff'
-import { EthosAuthError, EthosSession, isRegion, type Region } from './client'
-import { degreeFacts, latestByPerson, personRecord, type DegreeFacts, type EthosLookup, type EthosPerson, type EthosStudentCredential, type System } from './map'
+import { EthosAuthError, EthosError, EthosSession, isRegion, type Region } from './client'
+import { contributionGift, degreeFacts, latestByPerson, personRecord, type DegreeFacts, type EthosContribution, type EthosLookup, type EthosPerson, type EthosStudentCredential, type System } from './map'
 import { readCursor, readSettings, type Cursor } from './settings'
 
 // Changed roster rows one run hands to the import (~10 ms a row: two statements each). A first sync of a large college
@@ -37,6 +41,9 @@ export type EllucianSyncResult = {
   imported: number
   updated: number
   degrees: number
+  gifts: number
+  /** Gifts were asked for, but this Ethos tenant doesn't serve contributions to the application. */
+  giftsUnavailable?: string
   skipped: Record<string, number>
   passDone: boolean
   error?: string
@@ -55,8 +62,21 @@ export function populationParams(system: System, phase: 'persons' | 'students', 
 }
 
 /** The phases a pass goes through, in order. Students are their own read only on Colleague without a person filter. */
-function phases(c: Connection, includeStudents: boolean): Cursor['phase'][] {
-  return c.system === 'COLLEAGUE' && !c.personFilter && includeStudents ? ['persons', 'students', 'credentials'] : ['persons', 'credentials']
+function phases(c: Connection, includeStudents: boolean, includeGifts: boolean): Cursor['phase'][] {
+  const people: Cursor['phase'][] = c.system === 'COLLEAGUE' && !c.personFilter && includeStudents ? ['persons', 'students', 'credentials'] : ['persons', 'credentials']
+  return includeGifts ? [...people, 'gifts'] : people
+}
+
+/** Ethos GUID -> roster external id, for the people a page of gifts names. */
+async function externalIdsByGuid(institutionId: string, guids: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>()
+  const unique = [...new Set(guids)]
+  for (let i = 0; i < unique.length; i += 5000) {
+    for (const m of await prisma.institutionMember.findMany({ where: { institutionId, ellucianPersonId: { in: unique.slice(i, i + 5000) } }, select: { ellucianPersonId: true, externalId: true } })) {
+      if (m.ellucianPersonId && m.externalId) out.set(m.ellucianPersonId, m.externalId)
+    }
+  }
+  return out
 }
 
 async function saveGuids(institutionId: string, pairs: { externalId: string; guid: string }[]) {
@@ -93,14 +113,14 @@ async function saveDegrees(institutionId: string, facts: DegreeFacts[]): Promise
  * At most one full pass a run: a run that finishes the degrees stops there.
  */
 export async function syncEllucian(institutionId: string, opts: { deadline: number; createdBy?: string }): Promise<EllucianSyncResult> {
-  const empty = { read: 0, imported: 0, updated: 0, degrees: 0, skipped: {}, passDone: false }
+  const empty = { read: 0, imported: 0, updated: 0, degrees: 0, gifts: 0, skipped: {}, passDone: false }
   const c = await prisma.institutionEllucianConnection.findUnique({ where: { institutionId }, select: CONNECTION_SELECT })
   if (!c || c.status !== 'CONNECTED') return { phase: 'persons', ...empty, error: 'Not connected.' }
   const inst = await prisma.institution.findUnique({ where: { id: institutionId }, select: { plan: true, isDemo: true } })
   if (!inst || inst.isDemo || !institutionEntitlements({ plan: inst.plan }).crmExchange) return { phase: 'persons', ...empty, error: 'The CRM exchange is not on this plan.' }
 
   const s = readSettings(c.settings)
-  const order = phases(c, s.includeStudents)
+  const order = phases(c, s.includeStudents, s.includeGifts)
   let cursor = readCursor(c.cursor)
   if (!order.includes(cursor.phase)) cursor = { phase: 'persons', offset: 0 }
   const result: EllucianSyncResult = { phase: cursor.phase, ...empty, skipped: {} }
@@ -112,6 +132,7 @@ export async function syncEllucian(institutionId: string, opts: { deadline: numb
   const gone: string[] = []
   const heldAll = new Map<string, HeldMember>()
   const facts: DegreeFacts[] = []
+  const gifts: GiftRow[] = []
   let lookups: { credentials: Map<string, EthosLookup>; disciplines: Map<string, EthosLookup> } | null = null
   const skip = (why: string) => (result.skipped[why] = (result.skipped[why] ?? 0) + 1)
 
@@ -132,10 +153,56 @@ export async function syncEllucian(institutionId: string, opts: { deadline: numb
         }
         cursor = { phase: 'credentials', offset: cursor.offset + p.rows.length }
         if (p.rows.length < limit || (p.total !== null && cursor.offset >= p.total)) {
+          if (order.includes('gifts')) {
+            cursor = { phase: 'gifts', offset: 0 }
+            limit = 500
+            continue
+          }
           result.passDone = true
           cursor = { phase: 'persons', offset: 0 }
           break
         }
+        continue
+      }
+
+      if (cursor.phase === 'gifts') {
+        let p: { rows: EthosContribution[]; total: number | null; maxPage: number }
+        try {
+          p = await session.page<EthosContribution>('contributions', { offset: cursor.offset, limit })
+        } catch (e) {
+          // Not every Ethos tenant serves the advancement model: note it and finish the pass without gifts.
+          if (e instanceof EthosError && (e.status === 403 || e.status === 404)) {
+            result.giftsUnavailable = e.message
+            result.passDone = true
+            cursor = { phase: 'persons', offset: 0 }
+            break
+          }
+          throw e
+        }
+        limit = Math.min(limit, p.maxPage)
+        result.read += p.rows.length
+        const mapped = p.rows.map(contributionGift)
+        const ids = await externalIdsByGuid(institutionId, mapped.flatMap((m) => ('gift' in m ? [m.gift.personGuid] : [])))
+        for (const m of mapped) {
+          if ('skip' in m) {
+            skip(`gift_${m.skip}`)
+            continue
+          }
+          const externalId = ids.get(m.gift.personGuid)
+          if (!externalId) {
+            skip('gift_not_on_roster')
+            continue
+          }
+          const base = { externalId, giftDate: new Date(`${m.gift.giftDate}T00:00:00Z`), amountCents: m.gift.amountCents, fund: m.gift.fund, appeal: m.gift.appeal }
+          gifts.push({ ...base, dedupeKey: giftDedupeKey(base) })
+        }
+        cursor = { phase: 'gifts', offset: cursor.offset + p.rows.length }
+        if (p.rows.length < limit || (p.total !== null && cursor.offset >= p.total)) {
+          result.passDone = true
+          cursor = { phase: 'persons', offset: 0 }
+          break
+        }
+        if (gifts.length >= MAX_IMPORT) break
         continue
       }
 
@@ -187,11 +254,15 @@ export async function syncEllucian(institutionId: string, opts: { deadline: numb
   if (guids.length) await saveGuids(institutionId, guids)
   if (gone.length) await prisma.institutionMember.updateMany({ where: { institutionId, externalId: { in: gone }, doNotContact: false }, data: { doNotContact: true } })
   if (facts.length) result.degrees = await saveDegrees(institutionId, [...latestByPerson(facts).values()])
+  if (gifts.length) {
+    const imp = await importGiftRows({ institutionId, rows: gifts, errors: [], fileName: 'Ellucian gifts sync', createdBy: opts.createdBy ?? c.connectedBy })
+    result.gifts = imp.imported
+  }
 
   result.phase = cursor.phase
   await prisma.institutionEllucianConnection.update({
     where: { id: c.id },
-    data: { cursor: cursor as unknown as Prisma.InputJsonValue, lastSyncAt: new Date(), lastError: result.error ?? null, ...(result.passDone ? { lastFullSyncAt: new Date() } : {}) },
+    data: { cursor: cursor as unknown as Prisma.InputJsonValue, lastSyncAt: new Date(), lastError: result.error ?? (result.giftsUnavailable ? `Gifts: ${result.giftsUnavailable}` : null), ...(result.passDone ? { lastFullSyncAt: new Date() } : {}) },
   })
   return result
 }
