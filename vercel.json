@@ -233,6 +233,10 @@
       "schedule": "52 * * * *"
     },
     {
+      "path": "/api/cron/eightfold-feed",
+      "schedule": "41 * * * *"
+    },
+    {
       "path": "/api/cron/employer-sitemap-feed",
       "schedule": "7 */2 * * *"
     }
