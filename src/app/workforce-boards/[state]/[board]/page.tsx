@@ -19,11 +19,9 @@ import { boardConnectionCount } from '@/lib/affiliations/public-count'
 // A workforce board's page: who it is and what it serves, plus (shared with the job center and economic development
 // pages, src/components/seo/OrgPageView.tsx) the jobs open in its area, the employers hiring, colleges and the
 // other partners there. A page below the content bar (src/lib/seo/org-page-rules.ts) renders but is noindex.
-export const revalidate = 604800 // 7 days: slow-changing page, one of the larger ISR write sources
-export const dynamicParams = true
-export function generateStaticParams() {
-  return []
-}
+// Rendered per request and kept by Vercel's CDN for 7 days (Vercel-CDN-Cache-Control in next.config.ts), not ISR (2026-12-19), like the
+// employer and job pages: ISR bills every saved page as 8 KB writes and crawlers read these pages about once each. CDN cache writes are free.
+export const dynamic = 'force-dynamic'
 
 type Params = Promise<{ state: string; board: string }>
 

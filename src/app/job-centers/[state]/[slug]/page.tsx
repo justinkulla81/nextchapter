@@ -13,11 +13,9 @@ import { titleMeta } from '@/lib/seo/title'
 
 // One page per organization, built on first visit and refreshed daily. A page below the content bar
 // (src/lib/seo/org-page-rules.ts) renders but is noindex and left out of the sitemap.
-export const revalidate = 604800 // 7 days: slow-changing page, one of the larger ISR write sources
-export const dynamicParams = true
-export function generateStaticParams() {
-  return []
-}
+// Rendered per request and kept by Vercel's CDN for 7 days (Vercel-CDN-Cache-Control in next.config.ts), not ISR (2026-12-19), like the
+// employer and job pages: ISR bills every saved page as 8 KB writes and crawlers read these pages about once each. CDN cache writes are free.
+export const dynamic = 'force-dynamic'
 
 type Params = Promise<{ state: string; slug: string }>
 

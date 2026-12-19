@@ -19,12 +19,16 @@ describe('CDN-cached record pages', () => {
     ['/places/texas/county/harris-county', 'max-age=604800'],
     ['/higher-education/ohio/ohio-state-university', 'max-age=604800'],
     ['/layoffs/company/acme', 'max-age=86400'],
+    ['/workforce-boards/ohio/ohio-means-jobs-cuyahoga', 'max-age=604800'],
+    ['/job-centers/texas/workforce-solutions-austin', 'max-age=604800'],
+    ['/economic-development/iowa/iowa-economic-development-authority', 'max-age=604800'],
   ])('%s is kept by the CDN', async (path, value) => {
     expect(await cdnHeader(path)).toBe(value)
   })
 
   it('leaves the employer sitemap on its own (sitemap) rule', async () => {
     expect(await cdnHeader('/employers/sitemap.xml')).not.toBe('max-age=604800')
+    expect(await cdnHeader('/job-centers/sitemap/0.xml')).not.toBe('max-age=604800')
   })
 
   it.each([
@@ -37,6 +41,10 @@ describe('CDN-cached record pages', () => {
     '/layoffs/company/acme/statement',
     '/jobs/industry/tech',
     '/jobs/type/remote',
+    '/workforce-boards/ohio',
+    '/workforce-boards/ohio/ohio-means-jobs-cuyahoga/opengraph-image',
+    '/job-centers/texas',
+    '/economic-development/iowa',
   ])('%s (ISR or another page) gets no CDN header', async (path) => {
     expect(await cdnHeader(path)).toBeNull()
   })

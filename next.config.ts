@@ -470,6 +470,8 @@ const nextConfig: NextConfig = {
       { source: "/places/:state([a-z-]+)/county/:county([a-z0-9-]+)", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=604800" }] },
       { source: "/higher-education/:state((?!majors\\b)[a-z-]+)/:college([a-z0-9-]+)", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=604800" }] },
       { source: "/layoffs/company/:slug([a-z0-9-]+)", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=86400" }] },
+      // Workforce board, job center and economic development pages, the same way (2026-12-19). /<type>/sitemap/0.xml has a dot, so no match.
+      ...["/workforce-boards/:state([a-z-]+)/:board([a-z0-9-]+)", "/job-centers/:state([a-z-]+)/:slug([a-z0-9-]+)", "/economic-development/:state([a-z-]+)/:slug([a-z0-9-]+)"].map((source) => ({ source, headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=604800" }] })),
       // Rendered per request, not at build; the CDN keeps each page for an hour.
       { source: "/sitemap.xml", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=3600, stale-while-revalidate=86400" }] },
       // The job sitemap shards (/jobs/sitemap/N.xml, ~11k URLs each) are rendered per request from the database. Without this the CDN
