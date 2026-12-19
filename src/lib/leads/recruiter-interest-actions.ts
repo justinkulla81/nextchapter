@@ -39,7 +39,7 @@ export async function saveRecruiterInterest(_prev: RecruiterInterestState, formD
     if (existing) await prisma.homepageLead.update({ where: { id: existing.id }, data: { unsubscribedAt: null } })
     else {
       await prisma.homepageLead.create({ data: { ...key, source, ip } })
-      notifyNewLead({ email, channel: 'Recruiter interest', detail: `${space} (job at ${company || 'unknown'})` })
+      notifyNewLead({ email, channel: 'Recruiter interest', detail: `Wants recruiters in ${space} to find them, from a job page${company ? ` at ${company}` : ''}` })
     }
     captureServerEvent(email, 'recruiter_interest_saved', { jobId, space, company, source, returning: !!existing })
     return { saved: true, email }

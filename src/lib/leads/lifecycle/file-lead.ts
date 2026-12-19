@@ -87,7 +87,7 @@ export async function fileLeadInCrm(lead: FiledLead): Promise<string | null> {
       await prisma.crmPerson.update({ where: { id: person.id }, data: { roles: { push: 'JOB_SEEKER' } } })
     }
 
-    const body = [lead.detail && `From: ${lead.detail}`, lead.journey && `Journey: ${lead.journey}`, lead.b2b ? 'Type: business lead' : 'Type: candidate lead']
+    const body = [lead.detail && `Details: ${lead.detail}`, lead.journey && `Journey: ${lead.journey}`, lead.b2b ? 'Type: business lead' : 'Type: candidate lead']
       .filter(Boolean)
       .join('\n')
     await prisma.crmActivity
