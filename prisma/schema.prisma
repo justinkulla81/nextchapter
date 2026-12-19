@@ -13328,6 +13328,7 @@ model Institution {
   dataverseConnection InstitutionDataverseConnection?
   recruitConnection InstitutionRecruitConnection?
   advanceConnection InstitutionAdvanceConnection?
+  salesforceConnection InstitutionSalesforceConnection?
   prospectFlags     ProspectFlag[]
   resilienceFunds   ResilienceFund[]
   caseloads         CaseloadAssignment[]
@@ -13911,6 +13912,31 @@ model InstitutionDataverseConnection {
   connectedBy   String
   connectedAt   DateTime    @default(now())
   /// CONNECTED | NEEDS_RECONNECT (Entra or Dataverse refused the app; secrets expire)
+  status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model InstitutionSalesforceConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// The org's My Domain host, e.g. riverside.my.salesforce.com
+  host          String
+  /// The connected app's consumer key.
+  clientId      String
+  /// Encrypted consumer secret.
+  clientSecret  String
+  /// The Contact list view to read, and its name for the screen.
+  listViewId    String
+  listViewName  String
+  /// ALUM | STUDENT: everyone in the view comes in as this.
+  affiliation   String      @default("ALUM")
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED | NEEDS_RECONNECT (Salesforce refused the app)
   status        String      @default("CONNECTED")
   lastError     String?
   lastSyncAt    DateTime?

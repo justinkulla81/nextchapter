@@ -50,6 +50,9 @@ import { connectRecruit, disconnectRecruit, syncRecruitNow } from '@/app/i/[slug
 import { RecruitPanel } from '@/components/higher-ed/RecruitPanel'
 import { advanceView, recruitView } from '@/lib/higher-ed/recruit/view'
 import { connectAdvance, disconnectAdvance, syncAdvanceNow } from '@/app/i/[slug]/(portal)/advance-actions'
+import { connectSalesforce, disconnectSalesforce, syncSalesforceNow } from '@/app/i/[slug]/(portal)/salesforce-actions'
+import { SalesforcePanel } from '@/components/higher-ed/SalesforcePanel'
+import { salesforceView } from '@/lib/higher-ed/salesforce/view'
 import type { ComponentType } from 'react'
 import { ArrowRight, Lock, Users } from 'lucide-react'
 import type { InstitutionMemberStatus, InstitutionUserRole } from '@prisma/client'
@@ -1223,7 +1226,7 @@ async function AdminRoster({ ctx, searchParams }: ScreenProps) {
   const slug = ctx.institution.slug
   const workforce = orgKindOf(ctx.institution.orgType) === 'workforce'
   const bbNotice = typeof searchParams.bb === 'string' ? searchParams.bb : null
-  const [members, joined, invitable, runs, outbox, keys, inst, bb, slate, ellucian, workday, encompass, dataverse, recruit, advance] = await Promise.all([
+  const [members, joined, invitable, runs, outbox, keys, inst, bb, slate, ellucian, workday, encompass, dataverse, recruit, advance, salesforce] = await Promise.all([
     prisma.institutionMember.count({ where: { institutionId: ctx.institution.id } }),
     prisma.institutionMember.count({ where: { institutionId: ctx.institution.id, status: { in: ['CLAIMED', 'ACTIVE'] } } }),
     countInvitable(ctx.institution.id),
@@ -1252,6 +1255,7 @@ async function AdminRoster({ ctx, searchParams }: ScreenProps) {
     workforce ? Promise.resolve({ state: 'off' as const }) : dataverseView(ctx),
     workforce ? Promise.resolve({ state: 'off' as const }) : recruitView(ctx),
     workforce ? Promise.resolve({ state: 'off' as const }) : advanceView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : salesforceView(ctx),
   ])
   const base = process.env.NEXT_PUBLIC_APP_URL ?? 'https://launchyournextchapter.com'
   const example = `curl -X POST ${base}/api/v1/census \\
@@ -1368,6 +1372,12 @@ GET the same address to read your roster back (join status only).`
           connect={connectAdvance.bind(null, slug)}
           syncNow={syncAdvanceNow.bind(null, slug)}
           disconnect={disconnectAdvance.bind(null, slug)}
+        />
+        <SalesforcePanel
+          view={salesforce}
+          connect={connectSalesforce.bind(null, slug)}
+          syncNow={syncSalesforceNow.bind(null, slug)}
+          disconnect={disconnectSalesforce.bind(null, slug)}
         />
         <OrgKeysPanel
           keys={keys.map((k) => ({ ...k, createdAt: k.createdAt.toISOString(), lastUsedAt: k.lastUsedAt?.toISOString() ?? null, revokedAt: k.revokedAt?.toISOString() ?? null }))}
