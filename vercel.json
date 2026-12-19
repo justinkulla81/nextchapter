@@ -241,6 +241,10 @@
       "schedule": "17 */3 * * *"
     },
     {
+      "path": "/api/cron/oracle-national-feed",
+      "schedule": "11 * * * *"
+    },
+    {
       "path": "/api/cron/schoolspring-feed",
       "schedule": "34 */6 * * *"
     },
