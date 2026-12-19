@@ -24,6 +24,8 @@ interface NewsletterWeeklyEmailProps {
   marginNote?: { src: string | null; text: string } | null
   /** The send date, for the masthead's chapter number. Defaults to now. */
   sentAt?: Date
+  /** Wraps a link for click tracking (the unsubscribe link is never wrapped). Defaults to the link as given. */
+  link?: (url: string, kind: 'article' | 'page' | 'cta', opts?: { utmContent?: string }) => string
 }
 
 /**
@@ -32,7 +34,7 @@ interface NewsletterWeeklyEmailProps {
  * personal market numbers that need a profile to compute.
  */
 export default function NewsletterWeeklyEmail({
-  introCopy, articleTitle, articleUrl, articleSummary, newsUrl, signupUrl, unsubscribeUrl, layoffs, layoffsUrl, journeys, ctaVariant, marginNote, sentAt = new Date(),
+  introCopy, articleTitle, articleUrl, articleSummary, newsUrl, signupUrl, unsubscribeUrl, layoffs, layoffsUrl, journeys, ctaVariant, marginNote, sentAt = new Date(), link = (url) => url,
 }: NewsletterWeeklyEmailProps) {
   const intro = introCopy || "Here's this week's read on the job market."
   return (
@@ -67,7 +69,7 @@ export default function NewsletterWeeklyEmail({
         {marginNote && <HandNote src={marginNote.src} text={marginNote.text} />}
         <Body>Hi, it&apos;s Victoria. Here is what I would read and do this week.</Body>
         <Body>
-          <strong>{articleUrl.startsWith('https://launchyournextchapter.com/') ? 'Tip from NextChapter:' : 'Worth a read:'}</strong> <a href={articleUrl}>{articleTitle}</a>
+          <strong>{articleUrl.startsWith('https://launchyournextchapter.com/') ? 'Tip from NextChapter:' : 'Worth a read:'}</strong> <a href={link(articleUrl, 'article')}>{articleTitle}</a>
           {articleSummary && ` — ${articleSummary}`}
         </Body>
         {layoffs && layoffsUrl && (
@@ -85,7 +87,7 @@ export default function NewsletterWeeklyEmail({
               ))}
             </ul>
             <Body>
-              <a href={layoffsUrl}>Every notice from the past week</a>. Know someone affected? Forward them this email: the page lists what to do and by when.
+              <a href={link(layoffsUrl, 'page')}>Every notice from the past week</a>. Know someone affected? Forward them this email: the page lists what to do and by when.
             </Body>
           </>
         )}
@@ -96,11 +98,11 @@ export default function NewsletterWeeklyEmail({
             </Body>
             {journeys.map((g) => (
               <div key={g.slug} style={{ margin: '0 0 12px', fontSize: '16px', lineHeight: '1.6' }}>
-                <a href={g.url} style={{ fontWeight: 600 }}>{g.label}</a>
+                <a href={link(g.url, 'page')} style={{ fontWeight: 600 }}>{g.label}</a>
                 <ul style={{ margin: '4px 0 0', paddingLeft: 20 }}>
                   {g.stories.map((s) => (
                     <li key={s.url}>
-                      <a href={s.url}>{s.title}</a>
+                      <a href={link(s.url, 'article')}>{s.title}</a>
                       {s.source ? ` (${s.source})` : ''}
                     </li>
                   ))}
@@ -110,13 +112,13 @@ export default function NewsletterWeeklyEmail({
           </>
         )}
         <Body>
-          More articles, videos and posts are on the <a href={newsUrl}>News page</a>.
+          More articles, videos and posts are on the <a href={link(newsUrl, 'page')}>News page</a>.
         </Body>
         <Body>
           Searching for a job yourself? NextChapter is free for Members: a Market Reality Assessment, a resume tested against the systems
           that read it, and a plan for the week.
         </Body>
-        <Button campaign="newsletter_weekly" href={signupUrl} ctaVariant={ctaVariant}>{emailCtaLabel(ctaVariant, 'Get your Market Reality Assessment')}</Button>
+        <Button campaign="newsletter_weekly" href={link(signupUrl, 'cta', { utmContent: ctaVariant ? `cta_${ctaVariant}` : undefined })} ctaVariant={ctaVariant}>{emailCtaLabel(ctaVariant, 'Get your Market Reality Assessment')}</Button>
         <Signoff ps="Know someone who just got the news? Forward this to them." />
       </Card>
     </CardEmail>

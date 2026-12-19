@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { inferJourney } from '@/lib/leads/infer-journey'
 import { followFromConfirmedLead } from '@/lib/company-tracker/follow-from-email'
+import { isMailScanner } from '@/lib/leads/lifecycle/prefill'
 
 const KINDS = new Set(['job_alert', 'layoff_alert', 'deadline_reminders', 'course_path', 'ai_retraining'])
 
@@ -15,6 +16,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       where: { unsubscribeToken: token },
       select: { id: true, email: true, kind: true, source: true, searchQ: true, searchLoc: true, situation: true, confirmedAt: true, journeySlug: true },
     })
+    // Only the confirmation email links here: count the click (people only; a scanner's prefetch still confirms, as before).
+    if (lead && request.method === 'GET' && !isMailScanner(request.headers.get('user-agent'))) {
+      captureServerEvent(lead.email, 'email_link_clicked', { email_kind: 'alert_confirmation', link_kind: 'confirm', jobId: null, leadKind: lead.kind, alreadyConfirmed: !!lead.confirmedAt })
+    }
     // A course path: confirming lands on that path, and no journey is guessed from a function name.
     if (lead?.kind === 'course_path') {
       if (!lead.confirmedAt) {

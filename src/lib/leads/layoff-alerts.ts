@@ -148,7 +148,7 @@ export async function runLayoffAlerts(): Promise<LayoffAlertRunSummary> {
         continue
       }
       await prisma.homepageLead.updateMany({ where: { id: { in: group.map((l) => l.id) } }, data: { lastAlertAt: new Date() } })
-      captureServerEvent(email, 'alert_sent', { kind: 'layoff_alert', notices: picked.length })
+      captureServerEvent(email, 'alert_sent', { kind: 'layoff_alert', email_kind: 'layoff_alert_digest', notices: picked.length })
       summary.sent++
       budget--
     } catch (e) {

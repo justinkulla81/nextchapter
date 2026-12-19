@@ -2,7 +2,7 @@
  * Where a person's follow-up came from, read from the note it was written with (no column): the system writes a fixed opening for each
  * kind, and anything else was typed in by hand. Used to mark, filter and group follow-ups on the People follow-ups list and in To-dos.
  */
-export type FollowUpType = 'layoffs' | 'claim' | 'reply' | 'yours'
+export type FollowUpType = 'layoffs' | 'claim' | 'reply' | 'signup' | 'yours'
 
 export interface FollowUpKind {
   type: FollowUpType
@@ -24,6 +24,8 @@ export function followUpKind(note: string | null | undefined): FollowUpKind {
   if (/^P0 rapid response/i.test(n)) return { type: 'layoffs', automated: true, label: 'Layoffs' }
   if (/^(Asked to activate|Claimed) the /i.test(n)) return { type: 'claim', automated: true, label: 'Page claim' }
   if (/^Replied to cold outreach/i.test(n)) return { type: 'reply', automated: true, label: 'Reply' }
+  // A B2B signup (recruiter, employer, search request, workforce demo): src/lib/crm/b2b-signup-lead.ts.
+  if (/^(Signed up|Sent a search)\b/i.test(n)) return { type: 'signup', automated: true, label: 'Signup' }
   return { type: 'yours', automated: false, label: 'Yours' }
 }
 

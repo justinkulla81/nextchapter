@@ -9,10 +9,12 @@ interface JobAlertConfirmEmailProps {
   variant?: 'course_path' | 'ai_retraining'
   /** The one follow-up to a confirmation that was never clicked. */
   reminder?: boolean
+  /** Jobs the search finds right now (2026-12-19): the alert gives them something on the first email, and the button keeps them coming. */
+  jobs?: { title: string; company: string; location: string | null; href: string }[]
 }
 
 /** Sent once after someone saves a job search. Alerts start only after they click. */
-export default function JobAlertConfirmEmail({ what, confirmUrl, unsubscribeUrl, variant, reminder }: JobAlertConfirmEmailProps) {
+export default function JobAlertConfirmEmail({ what, confirmUrl, unsubscribeUrl, variant, reminder, jobs }: JobAlertConfirmEmailProps) {
   return (
     <CardEmail
       preheader="Confirm your email alerts"
@@ -32,6 +34,19 @@ export default function JobAlertConfirmEmail({ what, confirmUrl, unsubscribeUrl,
             <Headline>Your AI course path</Headline>
             <Lead>You asked for {what}. One click opens it.</Lead>
             <Button href={confirmUrl}>Open my course path</Button>
+          </>
+        ) : jobs?.length ? (
+          <>
+            <Headline>{reminder ? 'Still want these jobs?' : `${jobs.length} ${jobs.length === 1 ? 'job' : 'jobs'} for your alert, open now`}</Headline>
+            <Lead>You asked for {what}. Here is what is open today:</Lead>
+            {jobs.map((j) => (
+              <div key={j.href} style={{ margin: '0 0 14px' }}>
+                <a href={j.href} style={{ fontWeight: 600, color: '#1b2a4a', textDecoration: 'underline' }}>{j.title}</a>
+                <div style={{ color: MUTED, fontSize: 14 }}>{[j.company, j.location].filter(Boolean).join(' · ')}</div>
+              </div>
+            ))}
+            <Lead>Want the new ones as they open? One click and we keep them coming, at most one email a day.</Lead>
+            <Button href={confirmUrl}>Keep these coming</Button>
           </>
         ) : (
           <>

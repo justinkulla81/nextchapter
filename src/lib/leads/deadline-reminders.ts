@@ -7,6 +7,7 @@ import { deadlineEmailsOn, jobAlertDailyCap } from '@/lib/leads/job-alert-config
 import { sentToday } from '@/lib/leads/job-alerts'
 import { dueStep, idsThrough, parseLastDay } from '@/lib/tools/layoff-deadlines'
 import DeadlineReminderEmail from '@/emails/deadline-reminder'
+import { buildLeadClickUrl } from '@/lib/email/lead-click-link'
 
 // Deadline reminders: a HomepageLead of kind deadline_reminders. situation = the last day of work (YYYY-MM-DD),
 // searchLoc = the state code or '', followup = the step ids already emailed ("d2,d14"). Double opt-in like the other
@@ -65,7 +66,8 @@ export async function runDeadlineReminders(): Promise<DeadlineRunSummary> {
           title: step.title,
           body: step.body,
           context: `Your last day was ${dayLabel(lastDay)}.`,
-          stateUrl: stateOk ? `${APP_URL()}/unemployment-benefits/${stateSlug(l.searchLoc)}` : `${APP_URL()}/unemployment-benefits`,
+          // The benefits link has no token route of its own: a signed tracked link (the next-step button already counts in /api/job-alerts/journey).
+          stateUrl: buildLeadClickUrl(APP_URL(), { email: l.email, emailKind: 'deadline_reminder', linkKind: 'page', leadKind: 'deadline_reminders' }, stateOk ? `${APP_URL()}/unemployment-benefits/${stateSlug(l.searchLoc)}` : `${APP_URL()}/unemployment-benefits`),
           startUrl: `${APP_URL()}/api/job-alerts/journey/${l.unsubscribeToken}?p=laid-off&via=email`,
           unsubscribeUrl,
         }),
@@ -77,7 +79,7 @@ export async function runDeadlineReminders(): Promise<DeadlineRunSummary> {
         continue
       }
       await prisma.homepageLead.update({ where: { id: l.id }, data: { followup: idsThrough(step).join(','), lastAlertAt: new Date() } })
-      captureServerEvent(l.email, 'alert_sent', { kind: 'deadline_reminders', step: step.id })
+      captureServerEvent(l.email, 'alert_sent', { kind: 'deadline_reminders', email_kind: 'deadline_reminder', step: step.id })
       summary.sent++
       budget--
     } catch (e) {

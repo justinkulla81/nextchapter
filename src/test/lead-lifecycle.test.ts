@@ -136,7 +136,7 @@ describe('résumé match welcome', () => {
     expect(c.subject).toBe('Your résumé match for Analyst at Example Co: 62%')
     expect(c.paragraphs.join(' ')).toContain('sql, forecasting')
     expect(c.jobs).toHaveLength(3)
-    expect(c.ctaLabel).toBe('Open my free account')
+    expect(c.ctaLabel).toBe('See how I fit these jobs')
   })
 
   it('names the employer for a résumé dropped on a layoff page', () => {

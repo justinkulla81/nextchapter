@@ -2,7 +2,7 @@
 
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import type { InstitutionOrgType } from '@prisma/client'
+import type { CrmOrgType, InstitutionOrgType } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { getOrgUser, getSessionAal } from '@/lib/supabase/get-current-user'
 import { isNcAdmin } from '@/lib/higher-ed/resolve'
@@ -11,12 +11,15 @@ import { generateWorkforceDemo } from '@/lib/workforce/demo'
 import { orgAppPath } from '@/lib/org-hosts'
 import { allowByIp, allowByTarget, DAY_MS, RATE_LIMITED_MESSAGE } from '@/lib/security/rate-limit'
 import { captureServerEvent } from '@/lib/posthog/server'
+import { fileB2bSignupLeadLater } from '@/lib/crm/b2b-signup-lead'
 import { demoOrgById, demoOrgColor, existingDemosFor, searchDemoOrgs, sourceKey, type DemoOrg, type DemoOrgKind, type ExistingDemo } from '@/lib/workforce/demo-orgs'
 
 export type DemoFormState = { error?: string; values?: Record<string, string>; manual?: boolean } | undefined
 
 const TYPES: Exclude<InstitutionOrgType, 'COLLEGE'>[] = ['WORKFORCE_BOARD', 'ECONOMIC_DEVELOPMENT', 'CHAMBER', 'COMMUNITY_ORG']
 const PUBLIC_PER_DAY = 60
+// The CRM organization type for each demo type (the reverse of src/lib/plans/provision.ts).
+const CRM_ORG_TYPE: Record<(typeof TYPES)[number], CrmOrgType> = { WORKFORCE_BOARD: 'GOVERNMENT', ECONOMIC_DEVELOPMENT: 'GOVERNMENT', CHAMBER: 'NONPROFIT', COMMUNITY_ORG: 'NONPROFIT' }
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 async function currentAdmin(): Promise<{ admin: boolean; email: string | null }> {
@@ -67,6 +70,19 @@ async function buildAndOpen(input: BuildInput, who: { admin: boolean }, values: 
     picked: !!input.sourceOrg,
   })
   if (!who.admin) {
+    // The requester into the CRM and the owner's inbox (after the response; never fails the demo). A NextChapter admin's own demos are not leads.
+    fileB2bSignupLeadLater({
+      source: 'workforce_demo', ref: r.slug, email: input.email, fullName: null, orgName: input.name, orgType: CRM_ORG_TYPE[input.orgType],
+      roles: ['BD_PARTNER'], channel: 'Workforce demo',
+      summary: `Signed up for a workforce demo (${input.name})`,
+      note: [
+        'Built a workforce demo at https://launchyournextchapter.com/demo/workforce.',
+        `Organization: ${input.name} (${input.orgType.replace(/_/g, ' ').toLowerCase()}), ${input.anchorCity}, ${input.anchorState.toUpperCase()}`,
+        `Demo: ${r.slug}`,
+        input.preparedFor && `Prepared for: ${input.preparedFor}`,
+        input.sourceOrg && `Picked from the directory: ${input.sourceOrg}`,
+      ].filter(Boolean).join('\n'),
+    })
     const store = await cookies()
     const mine = guestSlugs(store.get(DEMO_GUEST_COOKIE)?.value)
     store.set(DEMO_GUEST_COOKIE, guestCookieValue([...mine, r.slug]), { path: '/', httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: DEMO_GUEST_DAYS * 86_400 })

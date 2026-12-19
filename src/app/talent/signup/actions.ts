@@ -6,6 +6,7 @@ import { getOrCreateEmployerProfile } from '@/lib/profile'
 import { prisma } from '@/lib/prisma'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { claimHiringWorkspace } from '@/lib/organizations/service'
+import { fileB2bSignupLeadLater } from '@/lib/crm/b2b-signup-lead'
 
 export type CompleteEmployerSignupState = { error?: string } | undefined
 
@@ -25,6 +26,20 @@ async function finishEmployerSignup(userId: string, email: string | null | undef
   // Joins the organization that invited this email, if any.
   const joined = await claimHiringWorkspace(profile.id, email).catch(() => false)
   captureServerEvent(profile.id, 'talent_signup_completed', { employerId: profile.id, joinedOrganization: joined })
+
+  // Into the CRM and the owner's inbox (after the response; never fails the signup). Sample accounts are not leads.
+  if (email && !profile.isSampleData) {
+    fileB2bSignupLeadLater({
+      source: 'talent_signup', ref: profile.id, email, fullName: contactName, orgName: companyName, orgType: 'EMPLOYER',
+      roles: ['HIRING_MANAGER'], channel: 'Employer signup',
+      summary: `Signed up as an employer (${companyName})`,
+      note: [
+        'Created an employer account at https://launchyournextchapter.com/talent/signup.',
+        `Company: ${companyName}`,
+        joined && 'Joined the organization that invited them.',
+      ].filter(Boolean).join('\n'),
+    })
+  }
 }
 
 export async function completeEmployerSignup(

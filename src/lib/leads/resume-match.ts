@@ -9,6 +9,7 @@ import { allowByIp, allowByTarget, DAY_MS, HOUR_MS, RATE_LIMITED_MESSAGE } from 
 import { captureServerEvent } from '@/lib/posthog/server'
 import { isUndeliverableAddress } from '@/lib/email/resend-client'
 import { readResume } from '@/lib/leads/read-resume'
+import { emailInResume } from '@/lib/leads/resume-email'
 import { getPublicJob } from '@/lib/jobs/public-job-page-server'
 import { matchResumeToJob, JOB_MIN_CHARS, TEXT_MAX_CHARS, type JobMatchResult } from '@/lib/tools/resume-job-match'
 import { notifyNewLead } from '@/lib/leads/notify-new-lead'
@@ -32,7 +33,8 @@ export type ResumeMatchSummary = Pick<JobMatchResult, 'score' | 'band' | 'bandLa
   missing: { term: string; required: boolean }[]
 }
 
-export type ScoreState = { error?: string; result?: ResumeMatchSummary } | undefined
+/** `email`: the address on the résumé, to pre-fill the email field (not stored). */
+export type ScoreState = { error?: string; result?: ResumeMatchSummary; email?: string | null } | undefined
 export type SaveMatchState = { error?: string; saved?: boolean; email?: string; result?: ResumeMatchSummary } | undefined
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -72,7 +74,7 @@ export async function scoreResumeForJob(_prev: ScoreState, formData: FormData): 
   if (!found) return { error: 'That job is no longer listed.' }
   const read = await readResume(formData.get('file') as File | null)
   if ('error' in read) return { error: read.error }
-  return { result: summarize(matchResumeToJob(read.text, found.posting)) }
+  return { result: summarize(matchResumeToJob(read.text, found.posting)), email: emailInResume(read.text) }
 }
 
 export async function saveResumeMatch(_prev: SaveMatchState, formData: FormData): Promise<SaveMatchState> {

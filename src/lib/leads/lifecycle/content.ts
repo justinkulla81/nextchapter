@@ -65,6 +65,18 @@ const hello = (c: LeadEmailContext) => (c.firstName ? `Hi ${c.firstName},` : 'Hi
  * them. Once they have answered, the reminder is their first-week plan instead of the generic pitch.
  */
 export function leadEmailContent(variant: LeadVariant, step: LeadStep, c: LeadEmailContext): LeadEmailContent {
+  return jobsFirst(composeLeadEmail(variant, step, c))
+}
+
+/** The button under a list of jobs (2026-12-19): people click the jobs in these emails, not "Open my free account" (2 opens in 28
+ * days against 12 job clicks), so the button asks about the jobs they are looking at. It opens the same light account. */
+export const JOBS_CTA = 'See how I fit these jobs'
+function jobsFirst(content: LeadEmailContent): LeadEmailContent {
+  if (!content.jobs?.length || content.ctaLabel !== 'Open my free account') return content
+  return { ...content, ctaLabel: JOBS_CTA }
+}
+
+function composeLeadEmail(variant: LeadVariant, step: LeadStep, c: LeadEmailContext): LeadEmailContent {
   const base = baseContent(variant, step, c)
   if (variant === 'waitlist_b2b' || !base.ctaLabel) return base
   const followUp = variant === 'applied_job' && step === 'nudge1'

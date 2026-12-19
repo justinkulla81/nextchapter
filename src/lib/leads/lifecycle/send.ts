@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { getMailingSettings } from '@/lib/mailing/lists'
 import { getAccountActivityAdminEmail } from '@/lib/admin/auth'
+import { adminCopySubject, adminPreviewContent } from '@/lib/leads/lifecycle/admin-copy'
 import { makeUnsubscribeToken } from '@/lib/mailing/unsubscribe-token'
 import LeadLifecycleEmail from '@/emails/lead-lifecycle'
 import type { LeadStep, LeadVariant } from './config'
@@ -105,6 +106,9 @@ export async function sendLifecycleEmail(input: LifecycleSend): Promise<boolean>
   let pixelUrl: string | undefined
   let activityId: string | null = null
 
+  // The owner's copy, taken before the links are made the lead's tracked ones (src/lib/leads/lifecycle/admin-copy.ts).
+  const preview = adminPreviewContent(content)
+
   if (!input.test) {
     if (!input.personId) return false
     try {
@@ -147,13 +151,22 @@ export async function sendLifecycleEmail(input: LifecycleSend): Promise<boolean>
     const { error } = await resend.emails.send({
       from: FROM,
       to: email,
-      // The admin is copied on every live send while this rolls out, so the owner sees what each person got.
-      ...(!input.test && adminCopy && adminCopy.toLowerCase() !== email ? { bcc: adminCopy } : {}),
       subject: input.test ? `[TEST ${input.step}] ${content.subject}` : content.subject,
       react: LeadLifecycleEmail({ content, ctaUrl, unsubscribeUrl, postalAddress: settings.postalAddress, pixelUrl, audience }),
       headers: { 'List-Unsubscribe': `<${unsubscribeUrl}>` },
     })
     if (error) throw new Error(error.message)
+    // The owner's copy, sent on its own with plain links and no pixel, so it never counts as the lead's open or click.
+    if (!input.test && adminCopy && adminCopy.toLowerCase() !== email) {
+      await resend.emails
+        .send({
+          from: FROM,
+          to: adminCopy,
+          subject: adminCopySubject(content.subject, email),
+          react: LeadLifecycleEmail({ content: preview, ctaUrl: directCta ? appUrl() : null, unsubscribeUrl: appUrl(), postalAddress: settings.postalAddress, audience: audience }),
+        })
+        .catch((e: unknown) => console.error('Owner copy of lead email failed:', e))
+    }
   } catch (error) {
     console.error('Lifecycle email failed:', error)
     if (activityId) await prisma.crmActivity.delete({ where: { id: activityId } }).catch(() => {})
