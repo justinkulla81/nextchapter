@@ -16,6 +16,7 @@ import { readParseState } from '@/lib/resume/parse-state'
 import { parseView } from '@/lib/resume/parse-view'
 import { RESUME_NOT_REJECTED } from '@/lib/resume/not-rejected'
 import { hireabilityFirst, markHireabilityFirst } from '@/lib/onboarding/hireability'
+import { markJoinedWithResume } from '@/lib/onboarding/lead-resume'
 
 export const metadata: Metadata = {
   title: 'Your hireability score',
@@ -76,6 +77,12 @@ export default async function HireabilityPage() {
       // A résumé read on another path still takes this flow once they are here: no questions before the account.
       if (!profile.resumeStepComplete) await prisma.candidateProfile.update({ where: { id: profile.id }, data: { resumeStepComplete: true } })
       if (!hireabilityFirst(profile.journeyDetails) || !profile.assessmentComplete) await markHireabilityFirst(profile.id)
+      // A light member (opened from a lead email, already a confirmed email user) needs no confirmation link: the read résumé
+      // registers them the way one-click membership does, and the hub opens Home on the score.
+      if (profile.lightAccountAt && user && !user.is_anonymous) {
+        await markJoinedWithResume(profile.id)
+        redirect('/onboarding')
+      }
 
       return (
         <Frame title="We can’t help you if we don’t know you." lead="Your résumé is read and your score is being worked out now.">
