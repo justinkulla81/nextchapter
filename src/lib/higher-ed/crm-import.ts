@@ -99,9 +99,8 @@ export async function importRosterRows(args: { institutionId: string; rows: Rost
         major: r.major,
         ...(r.school !== undefined ? { school: r.school } : {}),
         ...(r.department !== undefined ? { department: r.department } : {}),
-        lastKnownEmployer: r.employer,
-        lastKnownEmployerNormalized: r.employer ? normalizeOrgName(r.employer) : null,
-        lastKnownTitle: r.title,
+        ...(r.employer !== undefined ? { lastKnownEmployer: r.employer, lastKnownEmployerNormalized: r.employer ? normalizeOrgName(r.employer) : null } : {}),
+        ...(r.title !== undefined ? { lastKnownTitle: r.title } : {}),
         doNotContact: r.doNotContact,
       }
       if (existing) {

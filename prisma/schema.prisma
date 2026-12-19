@@ -13315,6 +13315,7 @@ model Institution {
   mentors           InstitutionMentor[]
   gifts             InstitutionGift[]
   crmExchangeRuns   CrmExchangeRun[]
+  crmConnection     InstitutionCrmConnection?
   prospectFlags     ProspectFlag[]
   resilienceFunds   ResilienceFund[]
   caseloads         CaseloadAssignment[]
@@ -13400,6 +13401,9 @@ model InstitutionMember {
   candidateId           String?
   candidate             CandidateProfile?             @relation(fields: [candidateId], references: [id], onDelete: SetNull)
   externalId            String? // the college CRM's constituent id; the roster upsert key
+  /// The CRM's own record id when it differs from externalId (Raiser's Edge NXT system record id; externalId holds its
+  /// lookup id, the "Constituent ID" a CSV export carries). Written by the SKY API sync, used to write notes back.
+  crmSystemId           String?
   email                 String
   firstName             String?
   lastName              String?
@@ -13697,6 +13701,52 @@ model InstitutionGift {
 }
 
 // One CSV import or export. Same start/end/row-count logging as WarnSyncRun.
+/// A college's live connection to its CRM (Raiser's Edge NXT through Blackbaud's SKY API; src/lib/higher-ed/blackbaud/).
+/// One per institution. Tokens are encrypted with TOKEN_ENCRYPTION_KEY (src/lib/security/token-crypto.ts).
+/// prisma/manual/2026-12-19-blackbaud-connection.sql.
+model InstitutionCrmConnection {
+  id                  String               @id @default(cuid())
+  institutionId       String               @unique
+  institution         Institution          @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// BLACKBAUD
+  provider            String               @default("BLACKBAUD")
+  environmentId       String?
+  environmentName     String?
+  accessToken         String
+  refreshToken        String
+  accessExpiresAt     DateTime
+  refreshExpiresAt    DateTime?
+  connectedBy         String
+  connectedAt         DateTime             @default(now())
+  /// { importRoster, importGifts, pushOn, noteType, solicitCode } (blackbaud/settings.ts)
+  settings            Json?
+  /// CONNECTED | NEEDS_RECONNECT
+  status              String               @default("CONNECTED")
+  lastError           String?
+  lastSyncAt          DateTime?
+  /// Watermarks for the incremental reads (SKY API last_modified).
+  rosterSyncedThrough DateTime?
+  giftsSyncedThrough  DateTime?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  pushes InstitutionCrmPush[]
+}
+
+/// What the sync last wrote to the CRM for one member, so a change is written once: the career fields behind the last
+/// note, and the solicit code record it added for do-not-solicit (so it removes only its own).
+model InstitutionCrmPush {
+  id            String                   @id @default(cuid())
+  connectionId  String
+  connection    InstitutionCrmConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  memberId      String
+  careerHash    String?
+  solicitCodeId String?
+  updatedAt     DateTime                 @updatedAt
+
+  @@unique([connectionId, memberId])
+}
+
 model CrmExchangeRun {
   id            String               @id @default(cuid())
   institutionId String
