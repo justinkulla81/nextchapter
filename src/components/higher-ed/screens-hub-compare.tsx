@@ -8,8 +8,8 @@ import { orgBasePath } from '@/lib/higher-ed/workspaces'
 import { loadPeerCompare, WIOA_YEARS, type PeerCompareData } from '@/lib/workforce/peer-compare-data'
 import type { InstitutionOrgType } from '@prisma/client'
 import {
-  CONTROL_LABEL, INCENTIVE_KIND_LABEL, TOPICS, liveIncentives, actionsFor, compareRows, fmtMoney, newAtPeers, shortName,
-  type CompareRow, type Control, type PeerArea, type Standing, type TopicKey,
+  CONTROL_LABEL, INCENTIVE_KIND_LABEL, PLACE_CATEGORY_LABEL, TOPICS, liveIncentives, livePlaces, actionsFor, compareRows, fmtMoney, newAtPeers, shortName,
+  type CompareRow, type Control, type PeerArea, type PlaceCategory, type Standing, type TopicKey,
 } from '@/lib/workforce/peer-compare'
 import { EmptyState } from '@/components/ui/empty-state'
 import { AddMetroPeerForm, PeerLink, RemoveMetroPeerButton, ResetMetroPeersButton } from './MetroPeerControls'
@@ -131,6 +131,40 @@ function IncentiveLists({ own, peers, ev }: { own: PeerArea; peers: PeerArea[]; 
   )
 }
 
+/** Each metro's programs from the place research in some categories, then each state's, every one linked to its source. */
+function PlaceLists({ own, peers, ev, cats, localTitle, stateTitle, missingWhat }: { own: PeerArea; peers: PeerArea[]; ev: Record<string, unknown>; cats: PlaceCategory[]; localTitle: string; stateTitle: string; missingWhat: string }) {
+  const areas = [own, ...peers]
+  const name = (a: PeerArea) => (a === own ? 'You' : shortName(a.stat))
+  const local = areas.flatMap((a) => livePlaces(a.places?.local ?? [], cats).map((p) => ({ ...p, metro: name(a) })))
+  const states = [...new Set(areas.map((a) => a.stat.st))]
+  const stateRows = states.flatMap((st) => livePlaces(areas.find((a) => a.stat.st === st)?.places?.state ?? [], cats))
+  const missing = areas.filter((a) => !a.places?.localResearched).map((a) => (a === own ? 'your metro' : shortName(a.stat)))
+  const line = (p: (typeof local)[number] | (typeof stateRows)[number], key: string, who: string) => (
+    <li key={key}>
+      <span className="text-muted-foreground">{who}:</span>{' '}
+      <PeerLink href={p.url} event="peer_compare_place_program_opened" properties={{ ...ev, category: p.category, scope: p.scope, cbsa: p.cbsa, state: p.state }}>{p.name}</PeerLink>
+      {p.gives ? `, ${p.gives.replace(/\.$/, '')}` : ''}
+      {p.dollars ? ` (${fmtMoney(p.dollars)})` : ''}
+      <span className="text-xs text-muted-foreground"> · {PLACE_CATEGORY_LABEL[p.category]}{p.status === 'ANNOUNCED' ? ' · announced' : ''}{p.verified ? '' : ' · not confirmed on the official page'}</span>
+    </li>
+  )
+  return (
+    <div className="space-y-3">
+      {local.length > 0 && (
+        <div className="space-y-1">
+          <h3 className="text-sm font-medium">{localTitle}</h3>
+          <ul className="space-y-1 text-sm">{local.map((p, n) => line(p, `${p.metro}-${n}`, p.metro))}</ul>
+        </div>
+      )}
+      {stateRows.length > 0 && <details>
+        <summary className="cursor-pointer text-sm font-medium">{stateTitle} ({states.join(', ')})</summary>
+        <ul className="mt-2 space-y-1 text-sm">{stateRows.map((p, n) => line(p, `${p.state}-${n}`, p.state))}</ul>
+      </details>}
+      {missing.length > 0 && <NotCollected>{missingWhat} for {missing.join(', ')}. The research covers the 60 largest metros.</NotCollected>}
+    </div>
+  )
+}
+
 export async function HubCompare({ ctx }: Props) {
   const inst = await prisma.institution.findUniqueOrThrow({ where: { id: ctx.institution.id }, select: { profile: true, enabledFeatures: true } })
   const data = await loadPeerCompare(inst)
@@ -226,12 +260,16 @@ export function PeerCompareView({ data, slug, orgType, institutionId, readOnly }
                 ) : null
               })()}
               <IncentiveLists own={own} peers={peers} ev={ev} />
+              <PlaceLists own={own} peers={peers} ev={ev} cats={['SMALL_BUSINESS', 'DATA_CENTER']} localTitle="Small business incentives and data center deals, by metro" stateTitle="State small business programs and data center incentives" missingWhat="Small business incentives" />
               {(() => {
                 const missing = [own, ...peers].filter((a) => !a.incentives?.localResearched).map((a) => (a === own ? 'your metro' : shortName(a.stat)))
                 return missing.length ? <NotCollected>Local incentive programs for {missing.join(', ')}.</NotCollected> : null
               })()}
               <p className="text-xs text-muted-foreground">Add or correct your own incentives in <Link href={businessHref} className="underline">Business Hub › Incentives and costs</Link>.</p>
             </>
+          )}
+          {t.key === 'ai' && (
+            <PlaceLists own={own} peers={peers} ev={ev} cats={['AI_FUNDING', 'AI_TALENT', 'AI_RETRAINING']} localTitle="AI money, AI talent programs and AI training for workers, by metro" stateTitle="State AI funds and AI training programs" missingWhat="Local AI funds, talent programs and training" />
           )}
           {t.key === 'retraining' && (
             <NotCollected>WIOA results for each local board. DOL publishes them by state; the state figures stand in ({WIOA_YEARS.performance}, July 2024 to June 2025).</NotCollected>

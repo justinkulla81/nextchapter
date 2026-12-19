@@ -1,5 +1,5 @@
 import { PeerCompareView } from '@/components/higher-ed/screens-hub-compare'
-import { incentivesFor, type PeerCompareData } from '@/lib/workforce/peer-compare-data'
+import { incentivesFor, placesFor, type PeerCompareData } from '@/lib/workforce/peer-compare-data'
 import type { MetroStat } from '@/lib/rankings/metro-places'
 import type { PeerArea, PeerInitiative } from '@/lib/workforce/peer-compare'
 import wioa from '@/lib/workforce/data/wioa-state.json'
@@ -39,7 +39,7 @@ const peers: PeerArea[] = [
     initiatives: [init('r1', 'Workforce NOW', 'TALENT_ATTRACTION', 'VA', 230_000, 'https://www.fredericksburgchamber.org/')],
     dataCenters: [{ title: 'Henrico White Oak Technology Park data center campus', url: 'https://example.com/whiteoak', eventDate: null, foundAt: '2026-12-06T00:00:00Z' }], wioa: W.VA },
 ]
-for (const a of [own, ...peers]) a.incentives = incentivesFor(a.stat)
+for (const a of [own, ...peers]) { a.incentives = incentivesFor(a.stat); a.places = placesFor(a.stat) }
 const data: PeerCompareData = {
   builtAt: '2026-12-10T21:00:00Z', readAt: new Date('2026-12-10T21:00:00Z'), own, peers, chosen: false, suggested: peers.map((p) => p.stat.cbsa),
   options: [{ cbsa: '26900', name: 'Indianapolis-Carmel-Greenwood, IN' }, { cbsa: '17140', name: 'Cincinnati, OH-KY-IN' }],

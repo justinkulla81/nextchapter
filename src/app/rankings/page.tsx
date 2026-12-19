@@ -12,6 +12,7 @@ import { SITE_URL } from '@/lib/seo/facts'
 import { titleMeta } from '@/lib/seo/title'
 import { RELOCATE_PROGRAMS, paysToMove } from '@/lib/relocate/programs'
 import { LIST_PATH } from '@/lib/relocate/score'
+import { PLACES_PATH } from '@/lib/rankings/place-lists'
 import { FRACTIONAL_PLATFORMS } from '@/lib/fractional/platforms'
 import { LIST_PATH as FRACTIONAL_PATH } from '@/lib/fractional/rank'
 
@@ -55,6 +56,12 @@ export default async function RankingsHub() {
         <h2 id="fractional" className={H2}>Fractional work and AI-training platforms</h2>
         <p className="mt-2 max-w-3xl text-sm">
           {FRACTIONAL_PLATFORMS.length} platforms with fractional, interim, freelance, expert-call and AI-training work for professionals, like Mercor, Outlier, Toptal and GLG. <Link prefetch={false} href={FRACTIONAL_PATH} className={LINK}>See them ranked by Trustpilot rating and published pay</Link>, and by profession.
+        </p>
+      </section>
+      <section aria-labelledby="places">
+        <h2 id="places" className={H2}>Data centers, AI investment, small business incentives and AI risk</h2>
+        <p className="mt-2 max-w-3xl text-sm">
+          Which states and cities court data centers, fund AI innovation, attract AI talent, help small businesses and pay for AI retraining, and which are losing white-collar jobs, hit hardest by layoffs or most exposed to AI. <Link prefetch={false} href={PLACES_PATH} className={LINK}>See the place rankings</Link>.
         </p>
       </section>
       {national.length > 0 && (
