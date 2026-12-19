@@ -113,6 +113,15 @@ SQL by hand. Do it yourself, and say what you ran when you report back.
   renaming columns or tables, deleting or rewriting existing rows, removing an
   environment variable, or changing a variable that is already set.
 
+## Census and BLS API keys: use the ops-fetch route, never ask the owner for a key
+
+Owner rule (2026-12-19): the owner never manages API keys for Claude. `CENSUS_API_KEY` and `BLS_API_KEY` live only in Vercel (sensitive,
+unreadable from a session). To query either API, POST to `https://launchyournextchapter.com/api/admin/ops-fetch` with
+`Authorization: Bearer <token>`, the token read with the Supabase connector: `select value from "OpsSecret" where name = 'NC_OPS_TOKEN'`.
+Body: `{"host":"api.census.gov","path":"/data/timeseries/bds","query":{"get":"...","for":"us:1"}}` (GET, key added) or
+`{"host":"api.bls.gov","path":"/publicAPI/v2/timeseries/data/","body":{"seriesid":[...],"startyear":"2024","endyear":"2026"}}` (POST, key added).
+Never print the token. A new keyed API gets a host added to that route, not a request to the owner.
+
 ## Working style
 
 Do not add, offer or promise things the company is not required to provide in
