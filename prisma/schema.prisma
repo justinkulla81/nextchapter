@@ -13332,6 +13332,7 @@ model Institution {
   anthologyStudentConnection InstitutionAnthologyStudentConnection?
   peopleSoftConnection InstitutionPeopleSoftConnection?
   populiConnection InstitutionPopuliConnection?
+  hubSpotConnection InstitutionHubSpotConnection?
   prospectFlags     ProspectFlag[]
   resilienceFunds   ResilienceFund[]
   caseloads         CaseloadAssignment[]
@@ -14007,6 +14008,27 @@ model InstitutionPopuliConnection {
   connectedBy   String
   connectedAt   DateTime    @default(now())
   /// CONNECTED | NEEDS_RECONNECT (Populi refused the key)
+  status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model InstitutionHubSpotConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// Encrypted HubSpot service key (pat-...).
+  serviceKey    String
+  /// The contact list to read, and its name for the screen.
+  listId        String
+  listName      String
+  /// ALUM | STUDENT: everyone in the list comes in as this.
+  affiliation   String      @default("ALUM")
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED | NEEDS_RECONNECT (HubSpot refused the key)
   status        String      @default("CONNECTED")
   lastError     String?
   lastSyncAt    DateTime?
