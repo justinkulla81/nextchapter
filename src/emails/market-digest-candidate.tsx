@@ -12,6 +12,8 @@ interface MarketDigestCandidateEmailProps {
   /** The article is one of our own tips (a page on this site), not an outside read. */
   nuggetIsTip?: boolean
   aiMarketText?: string | null
+  /** This week's job-search tip from advice@: who it came from, and a link only when it came from an article. */
+  tip?: { headline: string; text: string; sourceLabel: string; url: string | null } | null
   /** Courses added this week that are tagged for the member's field; at most two. */
   courses?: { title: string; sponsor: string | null; level: string; free: boolean; field: string; url: string }[]
   dashboardUrl: string
@@ -29,6 +31,7 @@ export default function MarketDigestCandidateEmail({
   nuggetSummary,
   nuggetIsTip,
   aiMarketText,
+  tip = null,
   courses = [],
   dashboardUrl,
   unsubscribeUrl,
@@ -74,6 +77,21 @@ export default function MarketDigestCandidateEmail({
           <Lead>
             <strong>{nuggetIsTip ? 'Tip from NextChapter:' : 'Worth a read:'}</strong> <a href={nuggetUrl}>{nuggetTitle}</a>
             {nuggetSummary && ` — ${nuggetSummary}`}
+          </Lead>
+        )}
+        {tip && (
+          <Lead>
+            <strong>Job search tip: {tip.headline}.</strong> {tip.text}{' '}
+            <span style={{ color: MUTED }}>
+              {tip.sourceLabel}
+              {tip.url ? (
+                <>
+                  {' '}
+                  (<a href={tip.url}>read it</a>)
+                </>
+              ) : null}
+              .
+            </span>
           </Lead>
         )}
         {courses.map((c) => (

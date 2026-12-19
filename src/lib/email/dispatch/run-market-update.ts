@@ -11,6 +11,7 @@ import { recordDigestSend, getDigestNuggets, markItemsSent } from '@/lib/admin/d
 import { sendWeeklyNewsletter } from '@/lib/newsletter/send-weekly'
 import { matchNewCourses, type NewCourse } from '@/lib/learning/new-course-matches'
 import { captureServerEvent } from '@/lib/posthog/server'
+import { getAdviceTipForDigest } from '@/lib/advice/advice-inbox'
 
 /** Courses added to the catalog in the week since the last Tuesday send. One narrow read a run (~10 rows, ~6 KB). */
 async function loadNewCourses(): Promise<NewCourse[]> {
@@ -54,6 +55,11 @@ export async function runMarketUpdate(introCopy: string | null, eligiblePrivacyT
   // One shared nugget for this run, same as the old cron.
   const nugget = (await getDigestNuggets('CANDIDATE', 1))[0] ?? null
   const newCourses = await loadNewCourses()
+  // One job-search tip from advice@ for everyone this run (src/lib/advice). A read failure only leaves the tip out.
+  const tip = await getAdviceTipForDigest().catch((error) => {
+    console.error('Market Update: advice tip read failed', error)
+    return null
+  })
 
   // Members who have stopped using the product get less email (see engagement-state.ts).
   const engagement = await loadEngagementStates(eligible.map((c) => c.id))
@@ -73,11 +79,11 @@ export async function runMarketUpdate(introCopy: string | null, eligiblePrivacyT
         targetIndustries: candidate.targetIndustries,
       })
 
-      if (!marketConditions.dataAvailable && !nugget) continue
+      if (!marketConditions.dataAvailable && !nugget && !tip) continue
 
       // Only courses tagged for this member's field (src/lib/learning/new-course-matches.ts).
       const courses = matchNewCourses(newCourses, candidate)
-      const result = await sendMarketDigestCandidateEmail(candidate, marketConditions, nugget, introCopy, courses)
+      const result = await sendMarketDigestCandidateEmail(candidate, marketConditions, nugget, introCopy, courses, tip)
       if (result.sent) {
         sentCount += 1
         if (courses.length > 0) {
@@ -107,8 +113,13 @@ export async function runMarketUpdate(introCopy: string | null, eligiblePrivacyT
   }
 
   if (sentCount > 0 || newsletterSent > 0) {
-    if (sentCount > 0) await recordDigestSend('candidate', sentCount, nugget ? [nugget.id] : [])
+    if (sentCount > 0) await recordDigestSend('candidate', sentCount, [nugget?.id, tip?.id].filter((id): id is string => !!id))
     if (nugget) await markItemsSent([nugget.id], 'CANDIDATE')
+  }
+  // The tip goes to candidates only (not the account-less newsletter), so it is marked sent only when a candidate got it.
+  if (tip && sentCount > 0) {
+    await markItemsSent([tip.id], 'CANDIDATE')
+    captureServerEvent('cron', 'market_update_tip_included', { itemId: tip.id, source: tip.source, sent: sentCount })
   }
 
   return { checked: eligible.length, sent: sentCount, newsletterSent }
