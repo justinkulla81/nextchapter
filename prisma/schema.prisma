@@ -13325,6 +13325,7 @@ model Institution {
   ellucianConnection InstitutionEllucianConnection?
   workdayConnection InstitutionWorkdayConnection?
   encompassConnection InstitutionEncompassConnection?
+  dataverseConnection InstitutionDataverseConnection?
   prospectFlags     ProspectFlag[]
   resilienceFunds   ResilienceFund[]
   caseloads         CaseloadAssignment[]
@@ -13879,6 +13880,35 @@ model InstitutionEncompassConnection {
   connectedBy   String
   connectedAt   DateTime    @default(now())
   /// CONNECTED | NEEDS_RECONNECT (Encompass refused the login)
+  status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+/// A college's connection to a CRM on Microsoft Dynamics 365 / Dataverse: Anthology Reach or Raise (owned by Encoura since
+/// 2026), or any other (src/lib/higher-ed/dataverse/). Server-to-server OAuth (client credentials) with an app the college
+/// registers in its Entra ID and adds as an Application User; a saved contact view says who is read. Read only. The client
+/// secret is encrypted with TOKEN_ENCRYPTION_KEY. prisma/manual/2026-12-19-dataverse-connection.sql.
+model InstitutionDataverseConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// REACH | RAISE | OTHER (how the panel names it)
+  product       String      @default("REACH")
+  /// https://<org>.crm<N>.dynamics.com
+  envUrl        String
+  tenantId      String
+  clientId      String
+  /// Encrypted client secret.
+  clientSecret  String
+  /// The saved contact view (savedquery) to read, and its name for the screen.
+  viewId        String
+  viewName      String
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED | NEEDS_RECONNECT (Entra or Dataverse refused the app; secrets expire)
   status        String      @default("CONNECTED")
   lastError     String?
   lastSyncAt    DateTime?

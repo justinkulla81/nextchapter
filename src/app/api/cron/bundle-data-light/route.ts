@@ -5,6 +5,7 @@ import { GET as blackbaud_sync } from '../blackbaud-sync/route'
 import { GET as slate_sync } from '../slate-sync/route'
 import { GET as workday_sync } from '../workday-sync/route'
 import { GET as encompass_sync } from '../encompass-sync/route'
+import { GET as dataverse_sync } from '../dataverse-sync/route'
 import { GET as catalog_seeds } from '../catalog-seeds/route'
 import { GET as landed_to_managing } from '../landed-to-managing/route'
 import { GET as events_refresh } from '../events-refresh/route'
@@ -24,6 +25,7 @@ export const GET = cronBundle({
   'workday-sync': workday_sync,
   // Early on purpose: Encompass has maintenance from 03:30 Central, and the bundle starts at 03:00 Central in winter.
   'encompass-sync': encompass_sync,
+  'dataverse-sync': dataverse_sync,
   'catalog-seeds': catalog_seeds,
   'landed-to-managing': landed_to_managing,
   'events-refresh': events_refresh,
