@@ -1,6 +1,7 @@
 import 'server-only'
 import { unstable_cache } from 'next/cache'
-import { heavy, memoTtl } from '@/lib/db/heavy'
+import { createHash } from 'node:crypto'
+import { heavy, memoTtl, sharedLoad } from '@/lib/db/heavy'
 import { readBoardFigure } from '@/lib/jobs/stored-board-figures'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
@@ -224,8 +225,31 @@ function payText(min: number | null, max: number | null, period: string | null):
   return min === max ? k(min) : `${k(min)}–${k(max)}`
 }
 
-/** The newest listings, re-checked against the full public-page rule so every one listed has a page. */
+/**
+ * How long one list of newest listings is kept: on the instance ten minutes, in the shared data cache three hours (2026-12-19, Supabase
+ * egress). Every title, title-and-place, role, entry-level and job-type page, and every closed job's page (the same title's open jobs),
+ * read its 20 rows again on each render: ~33,000 reads a day of ~750 B rows, ~0.5 GB a day, most of them the same lists re-rendered
+ * after a deploy emptied the page cache (the data cache outlives a deploy) or in another CDN region. The key is the id list itself,
+ * which the board-figures step rewrites every few hours, so a new list is read fresh. A job that closes can stay listed up to three
+ * hours; its own page decides on the live row.
+ */
+const NEWEST_INSTANCE_MS = 10 * 60_000
+const NEWEST_SHARED_SEC = 3 * 3600
+
+const newestJobsShared = memoTtl(
+  NEWEST_INSTANCE_MS,
+  (ids: string[], limit: number) => `${limit}:${createHash('sha1').update(ids.join(',')).digest('base64url')}`,
+  (ids: string[], limit: number) =>
+    sharedLoad(`newest-jobs:${limit}:${createHash('sha1').update(ids.join(',')).digest('base64url')}`, NEWEST_SHARED_SEC, () => readNewestJobs(ids, limit), { reviveDates: false })
+)
+
+/** The newest listings, re-checked against the full public-page rule so every one listed has a page. Cached (newestJobsShared). */
 export async function newestJobs(ids: string[], limit: number): Promise<TitleJob[]> {
+  if (ids.length === 0) return []
+  return newestJobsShared(ids, limit)
+}
+
+async function readNewestJobs(ids: string[], limit: number): Promise<TitleJob[]> {
   // The stored lists hold up to 60 ids, newest first, and nearly all are still public when a page is built (the first 20 gave 20 on
   // every title checked, 2026-11-17), but the page shows 15 or 20. Read the first limit + 5 and the rest only when too few pass: a third
   // of the rows (#13 by database time in the 2026-11-17 statement stats: 60 rows a call, 83,453 calls).

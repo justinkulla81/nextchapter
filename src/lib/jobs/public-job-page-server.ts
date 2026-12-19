@@ -105,11 +105,13 @@ export async function getPublicJob(id: string): Promise<PublicJobRow | null> {
 /**
  * How long a job's posting text is kept in the shared data cache. The data cache outlives a deploy; the page cache (ISR) does not, so
  * after every production deploy crawlers re-rendered job pages and each render read the text again: ~128k reads in 7 hours, ~2.2 GB
- * a day, the top statement in the 2026-11-19 egress alert (11.6 GB a day). The same three days as the page's own revalidate: a
- * posting whose text is edited shows the old text up to three days, as the cached page already did. Whether the job is still
- * public is decided on the live row above, never on this copy.
+ * a day, the top statement in the 2026-11-19 egress alert (11.6 GB a day). Seven days since 2026-12-19 (was three, the page's CDN
+ * lifetime): the text read was still the top request-path statement, ~227,000 reads a day of ~4 KB (~0.9 GB a day), almost all of
+ * them jobs whose three-day copy had run out while the job stayed open (~6,500 new jobs a day). A posting whose text is edited shows
+ * the old text up to seven days. Whether the job is still public, its title, pay and place are decided on the live row above, never on
+ * this copy, so a closed job leaves when it did before (when the page's CDN copy runs out or the next deploy).
  */
-const JOB_TEXT_SHARED_SEC = 3 * 86400
+const JOB_TEXT_SHARED_SEC = 7 * 86400
 
 function jobPostingText(id: string): Promise<string | null> {
   return sharedLoad(
