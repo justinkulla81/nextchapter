@@ -237,6 +237,10 @@
       "schedule": "41 * * * *"
     },
     {
+      "path": "/api/cron/amazon-feed",
+      "schedule": "17 */3 * * *"
+    },
+    {
       "path": "/api/cron/employer-sitemap-feed",
       "schedule": "7 */2 * * *"
     }
