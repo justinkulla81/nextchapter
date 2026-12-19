@@ -104,4 +104,23 @@ export const PHENOM_FEED_BOARDS: readonly PhenomFeedBoard[] = [
   { employer: 'Shutterstock', host: 'careers.shutterstock.com' },
   { employer: 'Four Seasons Hotels and Resorts', host: 'careers.fourseasons.com' },
   { employer: 'Sleep Number', host: 'careers.sleepnumber.com' },
+  // Weak-state large employers found by career-site discovery, 2026-12-19 (scripts/jobsreport/career_site.py).
+  { employer: 'Corewell Health', host: 'careers.corewellhealth.org' },
+  { employer: 'UAB Medicine', host: 'careers.uabmedicine.org' },
+  { employer: 'Baptist Health South Florida', host: 'careers.baptisthealth.net' },
+  { employer: 'Roche', host: 'careers.roche.com' },
+  { employer: 'LCMC Health', host: 'careers.lcmchealth.org' },
+  // Health systems, engineering and research employers found by career-site discovery for the function gaps, 2026-12-19 (Phase 5).
+  { employer: 'Ascension', host: 'jobs.ascension.org' }, // 4449
+  { employer: 'WellStar Health System', host: 'careers.wellstar.org' }, // 1364
+  { employer: 'Sutter Health', host: 'jobs.sutterhealth.org' }, // 1397
+  { employer: 'Bechtel', host: 'jobs.bechtel.com' }, // 1217
+  { employer: 'Froedtert ThedaCare Health', host: 'jobs.froedtert.com' }, // 1192
+  { employer: 'Bon Secours Mercy Health', host: 'careers.bonsecours.com' }, // 1004
+  { employer: 'Memorial Hermann', host: 'jobs.memorialhermann.org' }, // 742
+  { employer: "Cincinnati Children's", host: 'jobs.cincinnatichildrens.org' }, // 533
+  { employer: 'Carilion Clinic', host: 'jobs.carilionclinic.org' }, // 411
+  { employer: 'Yale University', host: 'careers.yale.edu' }, // 368
+  { employer: "Seattle Children's", host: 'careers.seattlechildrens.org' }, // 263
+  { employer: 'Thornton Tomasetti', host: 'careers.thorntontomasetti.com' }, // 223
 ]

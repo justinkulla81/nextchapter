@@ -36,4 +36,6 @@ export const EIGHTFOLD_BOARDS: readonly EightfoldBoard[] = [
   { employer: 'NetApp', host: 'netapp.eightfold.ai', domain: 'netapp.com' },
   { employer: 'HSBC', host: 'portal.careers.hsbc.com', domain: 'hsbc.com' },
   { employer: 'Liberty Mutual', host: 'searchjobs.libertymutualgroup.com', domain: 'libertymutual.com' },
+  { employer: 'Ford Motor Company', host: 'ford.eightfold.ai', domain: 'ford.com' }, // found 2026-12-19 by career-site discovery
+  { employer: 'John Deere', host: 'johndeere.eightfold.ai', domain: 'johndeere.com' }, // found 2026-12-19 by career-site discovery
 ]

@@ -241,4 +241,19 @@ export const NATIONAL_WORKDAY_BOARDS: readonly NationalWorkdayBoard[] = [
   { host: 'clark.wd503', site: 'Carta', employer: 'Clark Construction' }, // 3
   { host: 'cadence.wd1', site: 'University_Talent', employer: 'Cadence Design Systems' }, // 1
   { host: 'geisinger.wd5', site: 'CCHCExternal', employer: 'Geisinger' }, // 1
+  // Weak-state large employers found by career-site discovery, 2026-12-19 (scripts/jobsreport/career_site.py).
+  { host: 'ccf.wd1', site: 'ClevelandClinicCareers', employer: 'Cleveland Clinic' }, // 2326
+  { host: 'ochsner.wd1', site: 'Ochsner', employer: 'Ochsner Health' }, // 1752
+  { host: 'jbhunt.wd501', site: 'Careers', employer: 'J.B. Hunt' }, // 380
+  { host: 'elevancehealth.wd1', site: 'ANT', employer: 'Elevance Health' }, // 238
+  { host: 'stjude.wd1', site: 'stjude', employer: "St. Jude Children's Research Hospital" }, // 221
+  { host: 'goodyear.wd1', site: 'GoodyearCareers', employer: 'Goodyear' }, // 106
+  { host: 'unum.wd1', site: 'External', employer: 'Unum' }, // 69
+  { host: 'corteva.wd5', site: 'Corteva', employer: 'Corteva' }, // 39
+  // Defense, health systems and utilities found for the function gaps, 2026-12-19 (Phase 5).
+  { host: 'globalhr.wd5', site: 'REC_RTX_Ext_Gateway', employer: 'RTX' }, // 3500 (Raytheon, Pratt & Whitney, Collins Aerospace)
+  { host: 'aah.wd115', site: 'External', employer: 'Advocate Health' }, // 2000+ (Atrium Health, Aurora, Advocate)
+  { host: 'bannerhealth.wd108', site: 'Careers', employer: 'Banner Health' }, // 1435
+  { host: 'imh.wd108', site: 'IntermountainCareers', employer: 'Intermountain Health' }, // 1518
+  { host: 'ameren.wd1', site: 'External', employer: 'Ameren' }, // 92
 ]
