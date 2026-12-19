@@ -11,18 +11,14 @@
 import 'server-only'
 import { prisma } from '@/lib/prisma'
 import { decryptToken } from '@/lib/security/token-crypto'
-import { parseRosterRecords } from '../crm-csv'
-import { importRosterRows } from '../crm-import'
 import { institutionEntitlements } from '@/lib/plans/entitlements'
-import { sameAsHeld, type HeldMember } from '../roster-diff'
+import { importRecordsIntoRoster } from '../roster-sync'
 import { SalesforceAuthError, SalesforceSession } from './client'
 import { chooseFields, rosterRecord, viewQuery, type FieldMap } from './map'
 
 const MAX_ROWS = 150_000
 
 export type SalesforceSyncResult = { read: number; imported: number; updated: number; unchanged: number; errors: number; skipped: Record<string, number>; error?: string }
-
-const HELD_SELECT = { externalId: true, email: true, firstName: true, lastName: true, affiliation: true, classYear: true, degree: true, major: true, school: true, department: true, lastKnownEmployer: true, lastKnownTitle: true, doNotContact: true } as const
 
 /** The list view's query with NextChapter's columns, or an error a person can act on. */
 export async function salesforceViewQuery(session: SalesforceSession, listViewId: string): Promise<{ soql: string; fields: FieldMap } | { error: string }> {
@@ -63,29 +59,7 @@ export async function syncSalesforce(institutionId: string, opts: { createdBy?: 
         }
       }
     }
-    const parsed = parseRosterRecords([...records.values()])
-    const held = new Map<string, HeldMember>()
-    const ids = parsed.rows.map((r) => r.externalId)
-    for (let i = 0; i < ids.length; i += 5000) {
-      for (const h of await prisma.institutionMember.findMany({ where: { institutionId, externalId: { in: ids.slice(i, i + 5000) } }, select: HELD_SELECT })) if (h.externalId) held.set(h.externalId, h)
-    }
-    // A student view never turns an alum back into a student (an alum enrolled in a graduate program).
-    const rows = parsed.rows.map((r) => {
-      const h = held.get(r.externalId)
-      return h && r.affiliation === 'STUDENT' && (h.affiliation === 'ALUM' || h.affiliation === 'STAFF_ALUM') ? { ...r, affiliation: h.affiliation as typeof r.affiliation } : r
-    })
-    const changed = rows.filter((r) => !sameAsHeld(r, held.get(r.externalId)))
-    result.unchanged = parsed.rows.length - changed.length
-    if (changed.length || parsed.errors.length) {
-      const imp = await importRosterRows({ institutionId, rows: changed, errors: parsed.errors, fileName: 'Salesforce sync', createdBy: opts.createdBy ?? c.connectedBy })
-      if (imp.fileError) throw new Error(imp.fileError)
-      result.imported = imp.imported
-      result.updated = imp.updated
-      result.errors = imp.errors.length
-    }
-    for (let i = 0; i < gone.length; i += 5000) {
-      await prisma.institutionMember.updateMany({ where: { institutionId, externalId: { in: gone.slice(i, i + 5000) }, doNotContact: false }, data: { doNotContact: true } })
-    }
+    Object.assign(result, await importRecordsIntoRoster({ institutionId, records: [...records.values()], gone, fileName: 'Salesforce sync', createdBy: opts.createdBy ?? c.connectedBy }))
     await prisma.institutionSalesforceConnection.update({ where: { id: c.id }, data: { lastSyncAt: new Date(), lastError: null } })
   } catch (e) {
     result.error = e instanceof Error ? e.message.slice(0, 300) : 'The sync failed.'

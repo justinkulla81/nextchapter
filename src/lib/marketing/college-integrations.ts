@@ -80,6 +80,15 @@ export const COLLEGE_INTEGRATIONS: CollegeIntegration[] = [
     connect: 'Your Workday administrator creates an integration system user and shares the report with it as a web service.',
   },
   {
+    key: 'anthology_student',
+    name: 'Anthology Student',
+    vendor: 'Anthology',
+    kind: 'Student information system',
+    reads: 'The students a filter you write picks out, such as your graduates, with graduation year where it is kept.',
+    writes: null,
+    connect: 'Your Anthology Student administrator creates an application key and gives its staff member read access to students.',
+  },
+  {
     key: 'encompass',
     name: 'Encompass',
     vendor: 'Anthology',
