@@ -13331,6 +13331,7 @@ model Institution {
   salesforceConnection InstitutionSalesforceConnection?
   anthologyStudentConnection InstitutionAnthologyStudentConnection?
   peopleSoftConnection InstitutionPeopleSoftConnection?
+  populiConnection InstitutionPopuliConnection?
   prospectFlags     ProspectFlag[]
   resilienceFunds   ResilienceFund[]
   caseloads         CaseloadAssignment[]
@@ -13985,6 +13986,27 @@ model InstitutionPeopleSoftConnection {
   connectedBy   String
   connectedAt   DateTime    @default(now())
   /// CONNECTED | NEEDS_RECONNECT (PeopleSoft refused the login)
+  status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model InstitutionPopuliConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// The school's Populi host, e.g. riverside.populiweb.com
+  host          String
+  /// Encrypted API key (sk_...).
+  apiKey        String
+  /// The tag that marks the people to bring in (Populi's Alumni tag, say).
+  tagId         String
+  tagName       String
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED | NEEDS_RECONNECT (Populi refused the key)
   status        String      @default("CONNECTED")
   lastError     String?
   lastSyncAt    DateTime?
