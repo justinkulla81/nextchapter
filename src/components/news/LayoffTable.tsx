@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
-import type { TrackerRow } from '@/lib/warn/public-tracker'
+import type { TrackerTableRow } from '@/lib/warn/public-tracker'
 import { countryName } from '@/lib/warn/layoff-country-rules'
 import { posthog } from '@/lib/posthog/client'
 import { stateName } from '@/lib/seo/states'
@@ -36,7 +36,7 @@ function counted<T extends string>(values: (T | null)[]): { value: T; n: number 
   return [...m].map(([value, n]) => ({ value, n }))
 }
 
-export function LayoffTable({ rows }: { rows: TrackerRow[] }) {
+export function LayoffTable({ rows }: { rows: TrackerTableRow[] }) {
   const [country, setCountry] = useState('all')
   const [usState, setUsState] = useState('all')
   const [industry, setIndustry] = useState('all')
