@@ -12292,6 +12292,9 @@ model CompetitorJobBoard {
   /// Jobs on their board at employers we carry no jobs from in the board's states, and how many such employers (compareBoardsWithOurJobs).
   gapJobCount         Int?
   gapEmployerCount    Int?
+  /// Their jobs in our scope (professional and management roles, by the title in each job address), and the gap counted the same way.
+  inScopeJobCount     Int?
+  gapInScopeJobCount  Int?
   ourCountedAt        DateTime?
   /// ACTIVE | UNREADABLE (the last read failed; checkError says why)
   status        String            @default("ACTIVE")
@@ -12347,6 +12350,8 @@ model CompetitorBoardEmployer {
   domain       String?
   /// Our live jobs from this employer in the board's states at the last weekly comparison; null when it is not matched to a company.
   ourJobCount  Int?
+  /// How many of its jobs on the board are in our scope, by the title in each job address (titleFromJobUrl, inOurScope).
+  inScopeJobCount Int?
   system       String?
   systemKey    String?
   companyId    String?

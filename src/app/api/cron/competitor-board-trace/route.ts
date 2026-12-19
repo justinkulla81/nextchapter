@@ -13,7 +13,7 @@ export const GET = withCronRun('competitor-board-trace', async () => {
   // Then Paylocity employers' jobs (one request per job, so daily rather than in the weekly run).
   const paylocity = await runPaylocityEmployerFeed(150_000)
   captureServerEvent('cron', 'competitor_board_trace_run', {
-    boards: r.boards, traced: r.traced, untracedJobsBefore: r.untracedJobsBefore, reclassified: r.reclassified,
+    boards: r.boards, traced: r.traced, untracedJobsBefore: r.untracedJobsBefore, reclassified: r.reclassified, rematched: r.rematched,
     paylocityOpenJobs: paylocity.openJobs, paylocityCreated: paylocity.created,
   })
   console.log(`competitor-board-trace: ${JSON.stringify({ ...r, paylocity })}`)

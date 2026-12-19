@@ -7,7 +7,7 @@ import { fileCompetitorBoardToCrm } from './competitor-board-crm'
 import { fetchPage, robotsAllowed } from './polite-fetch'
 import { paylocityGuidFromPage, paylocityJobUrl } from '@/lib/jobs/employer-site-core'
 import {
-  boardComparison, boardGap, boardRoot, careerSystemFromPage, cavunoJobPage, getroJobPage, getroJobTotal, getroSitemapEmployers, identifyJobSystem, isAggregatorLink,
+  boardComparison, boardGap, boardRoot, inScopeCount, parentNameCandidates, squashedOrgName, careerSystemFromPage, cavunoJobPage, getroJobPage, getroJobTotal, getroSitemapEmployers, identifyJobSystem, isAggregatorLink,
   jboardJobPage, jboardJobUrls,
   jobSitemapsFromIndex, nameFromSlug, slugify, type BoardEmployerListing, type BoardPlatform,
 } from './competitor-boards-core'
@@ -82,6 +82,15 @@ async function readBoard(platform: BoardPlatform, root: string): Promise<BoardRe
   return { jobCount: jobUrls.length, employers: [], jobUrls }
 }
 
+/**
+ * The board's jobs in our scope: the share of the job addresses in its sitemaps that are in scope, applied to its job count (a
+ * Getro board's count comes from its job page and can be larger than its sitemaps). Null when the sitemaps list no jobs.
+ */
+function boardInScope(jobCount: number, jobUrls: string[]): number | null {
+  if (jobUrls.length === 0) return null
+  return Math.round((jobCount * inScopeCount(jobUrls)) / jobUrls.length)
+}
+
 /** The original link and employer name of one job page on the board. */
 async function readJobPage(platform: BoardPlatform, url: string) {
   const html = await fetchText(url, PAGE_TIMEOUT_MS)
@@ -95,24 +104,25 @@ async function readJobPage(platform: BoardPlatform, url: string) {
  */
 async function sampleJboardEmployers(boardId: string, boardUrl: string, jobUrls: string[], limit: number, deadline: number): Promise<number> {
   const picked = [...jobUrls].sort(() => Math.random() - 0.5).slice(0, limit)
-  const seen = new Map<string, { name: string; jobs: number; url: string; applyUrl: string | null }>()
+  const seen = new Map<string, { name: string; jobs: number; inScope: number; url: string; applyUrl: string | null }>()
   for (const url of picked) {
     if (Date.now() > deadline) break
     await sleep(CRAWL_DELAY_MS)
     const page = await readJobPage('JBOARD', url)
     if (!page?.employer) continue
     const slug = slugify(page.employer)
-    const e = seen.get(slug) ?? { name: page.employer, jobs: 0, url, applyUrl: page.applyUrl }
+    const e = seen.get(slug) ?? { name: page.employer, jobs: 0, inScope: 0, url, applyUrl: page.applyUrl }
     e.jobs++
+    e.inScope += inScopeCount([url])
     seen.set(slug, e)
   }
   const now = new Date()
   for (const [slug, e] of seen) {
     const sys = identifyJobSystem(e.applyUrl, [new URL(boardUrl).hostname])
-    const company = await prisma.company.findUnique({ where: { canonicalNameNormalized: normalizeOrgName(e.name) }, select: { id: true } })
+    const companyId = await matchCompany(e.name)
     const data = {
-      name: e.name, jobCount: e.jobs, sampleJobUrl: e.url, applyUrl: e.applyUrl, system: sys?.system ?? 'none', systemKey: sys?.key ?? null,
-      companyId: company?.id ?? null, checkedAt: now, lastSeenAt: now,
+      name: e.name, jobCount: e.jobs, inScopeJobCount: e.inScope, sampleJobUrl: e.url, applyUrl: e.applyUrl, system: sys?.system ?? 'none',
+      systemKey: sys?.key ?? null, companyId, checkedAt: now, lastSeenAt: now,
     }
     await prisma.competitorBoardEmployer.upsert({ where: { boardId_slug: { boardId, slug } }, create: { boardId, slug, ...data }, update: data })
   }
@@ -139,17 +149,21 @@ export async function refreshCompetitorBoard(boardId: string, opts: { identifyLi
       // Employers seen in a sample in the last 90 days.
       const employerCount = await prisma.competitorBoardEmployer.count({ where: { boardId: board.id, lastSeenAt: { gt: new Date(now.getTime() - 90 * 86_400_000) } } })
       await prisma.$transaction([
-        prisma.competitorJobBoard.update({ where: { id: board.id }, data: { status: 'ACTIVE', checkError: null, checkedAt: now, jobCount: read.jobCount, employerCount } }),
+        prisma.competitorJobBoard.update({
+          where: { id: board.id },
+          data: { status: 'ACTIVE', checkError: null, checkedAt: now, jobCount: read.jobCount, employerCount, inScopeJobCount: boardInScope(read.jobCount, read.jobUrls ?? []) },
+        }),
         prisma.competitorJobBoardCount.create({ data: { boardId: board.id, checkedAt: now, jobCount: read.jobCount, employerCount } }),
       ])
       captureServerEvent('cron', 'competitor_board_read', { boardId: board.id, competitorId: board.competitorId, platform, jobCount: read.jobCount, employers: employerCount, identified })
       return { ...res, ok: true, jobCount: read.jobCount, employers: employerCount, identified }
     }
     const withJobs = read.employers.filter((e) => e.jobUrls.length > 0)
+    const inScopeJobCount = boardInScope(read.jobCount, read.employers.flatMap((e) => e.jobUrls))
     await prisma.$transaction([
       prisma.competitorJobBoard.update({
         where: { id: board.id },
-        data: { status: 'ACTIVE', checkError: null, checkedAt: now, jobCount: read.jobCount, employerCount: read.employers.length },
+        data: { status: 'ACTIVE', checkError: null, checkedAt: now, jobCount: read.jobCount, employerCount: read.employers.length, inScopeJobCount },
       }),
       prisma.competitorJobBoardCount.create({ data: { boardId: board.id, checkedAt: now, jobCount: read.jobCount, employerCount: read.employers.length } }),
     ])
@@ -157,7 +171,7 @@ export async function refreshCompetitorBoard(boardId: string, opts: { identifyLi
     const known = await prisma.competitorBoardEmployer.findMany({ where: { boardId: board.id }, select: { slug: true } })
     const knownSlugs = new Set(known.map((k) => k.slug))
     for (const e of read.employers) {
-      const data = { jobCount: e.jobUrls.length, sampleJobUrl: e.jobUrls[0] ?? null, lastSeenAt: now }
+      const data = { jobCount: e.jobUrls.length, inScopeJobCount: inScopeCount(e.jobUrls), sampleJobUrl: e.jobUrls[0] ?? null, lastSeenAt: now }
       if (knownSlugs.has(e.slug)) {
         await prisma.competitorBoardEmployer.update({ where: { boardId_slug: { boardId: board.id, slug: e.slug } }, data })
       } else {
@@ -244,6 +258,51 @@ export async function reclassifyTracedEmployers(deadline: number): Promise<numbe
   return changed
 }
 
+/**
+ * Our company for a board's employer name: the exact normalized name; else the same name with spaces removed ("CVSHealth" is
+ * CVS Health; the squashed-name index on Company, and only when one company has it); else a parent name when the board names a
+ * site or country of the employer (parentNameCandidates). At most three indexed lookups.
+ */
+export async function matchCompany(name: string): Promise<string | null> {
+  const exact = await prisma.company.findUnique({ where: { canonicalNameNormalized: normalizeOrgName(name) }, select: { id: true } })
+  if (exact) return exact.id
+  const squashed = squashedOrgName(name)
+  if (squashed.length >= 5) {
+    const rows = await prisma.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "Company" WHERE replace("canonicalNameNormalized", ' ', '') = ${squashed} LIMIT 2`
+    if (rows.length === 1) return rows[0].id
+  }
+  const candidates = parentNameCandidates(name)
+  if (candidates.length === 0) return null
+  const found = await prisma.company.findMany({ where: { canonicalNameNormalized: { in: candidates } }, select: { id: true, canonicalNameNormalized: true } })
+  for (const c of candidates) {
+    const hit = found.find((f) => f.canonicalNameNormalized === c)
+    if (hit) return hit.id
+  }
+  return null
+}
+
+/**
+ * Board employers not matched to a company, biggest first, tried again with matchCompany (daily, in the trace cron, within its
+ * own time limit). Database: up to 2,000 narrow rows (~80 B) and three indexed lookups each.
+ */
+export async function rematchBoardEmployers(deadline: number): Promise<number> {
+  const rows = await prisma.competitorBoardEmployer.findMany({
+    where: { companyId: null, jobCount: { gt: 0 } }, select: { id: true, name: true }, orderBy: { jobCount: 'desc' }, take: 2_000,
+  })
+  const byName = new Map<string, string | null>()
+  let matched = 0
+  for (const r of rows) {
+    if (Date.now() > deadline) break
+    if (!byName.has(r.name)) byName.set(r.name, await matchCompany(r.name))
+    const companyId = byName.get(r.name)
+    if (!companyId) continue
+    await prisma.competitorBoardEmployer.update({ where: { id: r.id }, data: { companyId } })
+    matched++
+  }
+  return matched
+}
+
 /** Part 2: for employers with jobs whose system is unknown or 30 days old, read one job page and record its original system. */
 async function identifyEmployers(boardId: string, boardUrl: string, platform: BoardPlatform, limit: number, deadline: number): Promise<number> {
   if (limit <= 0) return 0
@@ -273,12 +332,12 @@ async function identifyEmployers(boardId: string, boardUrl: string, platform: Bo
       if (own) sys = { system: own.system, key: own.key }
     }
     sys = await keyedSystem(sys).catch(() => sys)
-    const company = await prisma.company.findUnique({ where: { canonicalNameNormalized: normalizeOrgName(name) }, select: { id: true } })
+    const companyId = await matchCompany(name)
     await prisma.competitorBoardEmployer.update({
       where: { id: e.id },
       data: {
         name, applyUrl: page?.applyUrl ?? null, domain: page?.domain ?? null, system: sys?.system ?? (page ? 'none' : null), systemKey: sys?.key ?? null,
-        companyId: company?.id ?? null, checkedAt: new Date(),
+        companyId, checkedAt: new Date(),
       },
     })
     done++
@@ -286,7 +345,7 @@ async function identifyEmployers(boardId: string, boardUrl: string, platform: Bo
   return done
 }
 
-export interface CompetitorBoardTraceResult { boards: number; traced: number; untracedJobsBefore: number; reclassified: number }
+export interface CompetitorBoardTraceResult { boards: number; traced: number; untracedJobsBefore: number; reclassified: number; rematched: number }
 
 /**
  * The daily trace (competitor-board-trace cron, in bundle-late-morning): the weekly run reaches only ~500 of ~10,000 employers,
@@ -297,6 +356,7 @@ export interface CompetitorBoardTraceResult { boards: number; traced: number; un
 export async function traceCompetitorBoardEmployers(budgetMs = 600_000): Promise<CompetitorBoardTraceResult> {
   const deadline = Date.now() + budgetMs
   const reclassified = await reclassifyTracedEmployers(Date.now() + Math.min(120_000, budgetMs / 4)).catch((e: unknown) => { console.error('competitor board reclassify failed', e); return 0 })
+  const rematched = await rematchBoardEmployers(Date.now() + Math.min(60_000, budgetMs / 8)).catch((e: unknown) => { console.error('competitor board rematch failed', e); return 0 })
   const stale = new Date(Date.now() - RECHECK_EMPLOYER_MS)
   const due = await prisma.competitorBoardEmployer.groupBy({
     by: ['boardId'],
@@ -322,7 +382,7 @@ export async function traceCompetitorBoardEmployers(budgetMs = 600_000): Promise
     }
   }
   await Promise.all(Array.from({ length: 6 }, worker))
-  return { boards: due.length, traced, untracedJobsBefore: due.reduce((n, d) => n + (d._sum.jobCount ?? 0), 0), reclassified }
+  return { boards: due.length, traced, untracedJobsBefore: due.reduce((n, d) => n + (d._sum.jobCount ?? 0), 0), reclassified, rematched }
 }
 
 export interface CompetitorBoardsRunResult { boards: number; read: number; failed: number; identified: number; filedToCrm: number; results: BoardRefreshResult[] }
@@ -386,7 +446,7 @@ export async function compareBoardsWithOurJobs(): Promise<number> {
   const live = { status: 'approved', archivedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] }
   const [boards, byState] = await Promise.all([
     prisma.competitorJobBoard.findMany({
-      select: { id: true, states: true, employers: { where: { jobCount: { gt: 0 } }, select: { id: true, companyId: true, jobCount: true, ourJobCount: true } } },
+      select: { id: true, states: true, employers: { where: { jobCount: { gt: 0 } }, select: { id: true, companyId: true, jobCount: true, inScopeJobCount: true, ourJobCount: true } } },
     }),
     prisma.$queryRaw<{ state: string; open: number | null }[]>`
       SELECT substring(key from 15) AS state, (payload->'stateJob'->>'open')::int AS open FROM "BoardFigure" WHERE key LIKE 'org-job-stats:%'`,
@@ -405,7 +465,7 @@ export async function compareBoardsWithOurJobs(): Promise<number> {
     const withCompany = b.employers.filter((e) => e.companyId)
     const c = boardComparison(b.states, jobsByState, new Set(withCompany.map((e) => e.companyId!)), byCompany)
     const gap = boardGap(b.states, b.employers, byCompany)
-    await prisma.competitorJobBoard.update({ where: { id: b.id }, data: { ...c, gapJobCount: gap.gapJobCount, gapEmployerCount: gap.gapEmployerCount, ourCountedAt: now } })
+    await prisma.competitorJobBoard.update({ where: { id: b.id }, data: { ...c, gapJobCount: gap.gapJobCount, gapEmployerCount: gap.gapEmployerCount, gapInScopeJobCount: gap.gapInScopeJobCount, ourCountedAt: now } })
     // Each employer's own count, written only where it changed (most weeks, few do).
     const changed = b.employers.filter((e) => (gap.perEmployer.get(e.id) ?? null) !== e.ourJobCount)
     for (let i = 0; i < changed.length; i += 500) {

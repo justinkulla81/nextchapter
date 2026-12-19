@@ -405,6 +405,18 @@ export const careerSite = (boards: (Local & { host: string })[]): BoardAdapter<L
   worth: (title) => title === '' || worthFetching(title),
 })
 
+/**
+ * Jobs of an employer matched to our company carry our company's name, so they join that company rather than a new one spelled
+ * as the board spells it ("CVSHealth"). One read of the matched companies' names (a few hundred rows, ~60 B each).
+ */
+async function withOurCompanyNames<R extends { name: string; companyId: string | null }>(rows: R[]): Promise<R[]> {
+  const ids = [...new Set(rows.map((r) => r.companyId).filter((id): id is string => !!id))]
+  if (ids.length === 0) return rows
+  const companies = await prisma.company.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })
+  const nameOf = new Map(companies.map((c) => [c.id, c.name]))
+  return rows.map((r) => (r.companyId && nameOf.get(r.companyId) ? { ...r, name: nameOf.get(r.companyId)! } : r))
+}
+
 export interface EmployerBoardsBySystem {
   workday: (WorkdayBoard & Local)[]
   greenhouse: (Local & { token: string })[]
@@ -467,11 +479,11 @@ export type CompetitorEmployerFeedResult = Record<Exclude<keyof EmployerBoardsBy
 export async function runCompetitorBoardEmployerFeed(): Promise<CompetitorEmployerFeedResult> {
   const rows = await prisma.competitorBoardEmployer.findMany({
     where: { jobCount: { gt: 0 }, system: { in: READABLE_SYSTEMS } },
-    select: { name: true, system: true, systemKey: true, board: { select: { states: true } } },
+    select: { name: true, system: true, systemKey: true, companyId: true, board: { select: { states: true } } },
     take: 5000,
   })
   await prisma.competitorFeedSkip.deleteMany({ where: { seenAt: { lt: new Date(Date.now() - SKIP_FOR_MS) } } })
-  const g = groupEmployerBoards(rows.map((r) => ({ name: r.name, system: r.system, systemKey: r.systemKey, states: r.board.states })))
+  const g = groupEmployerBoards((await withOurCompanyNames(rows)).map((r) => ({ name: r.name, system: r.system, systemKey: r.systemKey, states: r.board.states })))
   const small = { listBudgetMs: 40_000, totalBudgetMs: 70_000, maxNew: 200 }
   const [greenhouseR, leverR, ashbyR, smartR, ukgR, oracleR, csodR, bambooR, adpR] = await Promise.all([
     runBoardFeed(greenhouse(g.greenhouse), small),
@@ -501,9 +513,9 @@ export async function runCompetitorBoardEmployerFeed(): Promise<CompetitorEmploy
 export async function runPaylocityEmployerFeed(budgetMs: number): Promise<BoardFeedResult> {
   const rows = await prisma.competitorBoardEmployer.findMany({
     where: { jobCount: { gt: 0 }, system: 'paylocity' },
-    select: { name: true, system: true, systemKey: true, board: { select: { states: true } } },
+    select: { name: true, system: true, systemKey: true, companyId: true, board: { select: { states: true } } },
     take: 2000,
   })
-  const g = groupEmployerBoards(rows.map((r) => ({ name: r.name, system: r.system, systemKey: r.systemKey, states: r.board.states })))
+  const g = groupEmployerBoards((await withOurCompanyNames(rows)).map((r) => ({ name: r.name, system: r.system, systemKey: r.systemKey, states: r.board.states })))
   return runBoardFeed(paylocity(g.paylocity), { listBudgetMs: Math.round(budgetMs * 0.5), totalBudgetMs: budgetMs, maxNew: 300 })
 }

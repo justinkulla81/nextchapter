@@ -1,3 +1,6 @@
+import { isRelevantTitle } from '@/lib/jobs/gov-titles'
+import { screenImportedJob } from '@/lib/jobs/import-screen'
+import { normalizeOrgName } from '@/lib/text/org-name-match'
 // Pure parts of the competitor job board reader (competitor-boards.ts): reading a board's public sitemap and pages, and telling
 // which job system an employer's job really comes from. No database or network here, so the rules are tested on saved pages.
 //
@@ -315,21 +318,26 @@ export function boardComparison(
  */
 export function boardGap(
   states: string[],
-  employers: { id: string; companyId: string | null; jobCount: number }[],
+  employers: { id: string; companyId: string | null; jobCount: number; inScopeJobCount?: number | null }[],
   jobsByCompanyState: { companyId: string; state: string; count: number }[],
-): { perEmployer: Map<string, number | null>; gapJobCount: number; gapEmployerCount: number } {
+): { perEmployer: Map<string, number | null>; gapJobCount: number; gapEmployerCount: number; gapInScopeJobCount: number | null } {
   const inBoard = (st: string) => states.length === 0 || states.includes(st)
   const ours = new Map<string, number>()
   for (const r of jobsByCompanyState) if (inBoard(r.state)) ours.set(r.companyId, (ours.get(r.companyId) ?? 0) + r.count)
   const perEmployer = new Map<string, number | null>()
   let gapJobCount = 0
   let gapEmployerCount = 0
+  let gapInScopeJobCount: number | null = null
   for (const e of employers) {
     const n = e.companyId ? ours.get(e.companyId) ?? 0 : null
     perEmployer.set(e.id, n)
-    if (e.jobCount > 0 && !n) { gapJobCount += e.jobCount; gapEmployerCount++ }
+    if (e.jobCount > 0 && !n) {
+      gapJobCount += e.jobCount
+      gapEmployerCount++
+      if (e.inScopeJobCount != null) gapInScopeJobCount = (gapInScopeJobCount ?? 0) + e.inScopeJobCount
+    }
   }
-  return { perEmployer, gapJobCount, gapEmployerCount }
+  return { perEmployer, gapJobCount, gapEmployerCount, gapInScopeJobCount }
 }
 
 /** What stands between us and an employer's jobs on a board we out-list, for the boards page. */
@@ -340,4 +348,59 @@ export function gapReason(system: string | null, matched: boolean): string {
   if ((READ_ELSEWHERE_SYSTEMS as string[]).includes(system)) return 'Read by our NEOGOV feed; not matched to its jobs yet'
   if ((READABLE_SYSTEMS as string[]).includes(system)) return matched ? 'We read its system; no jobs in these states yet' : 'We read its system; its jobs arrive with the next read'
   return 'Its job system has no reader yet'
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Like with like: their boards count every job; we carry professional and management roles. A job's title is in its address on
+// all three platforms (/companies/<employer>/jobs/<id>-<title>, /jobs/<id>-<title>), so each board's jobs are sorted by our own
+// screen (the one the employer feed uses: isRelevantTitle and screenImportedJob) without reading their listings.
+
+/** The job title in a board job address ("73820512-sub-bus-driver-hourly" -> "sub bus driver hourly"); '' when it carries none. */
+export function titleFromJobUrl(url: string): string {
+  let last: string
+  try { last = decodeURIComponent(new URL(url).pathname.split('/').filter(Boolean).pop() ?? '') } catch { return '' }
+  const t = last.replace(/^\d+[-_]?/, '').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim()
+  return /[a-z]{3,}/i.test(t) ? t : ''
+}
+
+/** Whether a title is in our scope: a professional or management role our feeds would import. */
+export function inOurScope(title: string): boolean {
+  return !!title && isRelevantTitle(title) && screenImportedJob(title, 'United States').keep
+}
+
+/** How many of these board job addresses are in our scope. */
+export function inScopeCount(jobUrls: string[]): number {
+  let n = 0
+  for (const u of jobUrls) if (inOurScope(titleFromJobUrl(u))) n++
+  return n
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Matching a board's employer to our company when the exact name differs.
+
+/** The name with spaces removed ("cvs health" and "cvshealth" both -> "cvshealth"), the key of the squashed-name index. */
+export const squashedOrgName = (name: string) => normalizeOrgName(name).replace(/\s+/g, '')
+
+/** Words that name a site or a country rather than the organization: a parent name is tried when what is dropped has one. */
+const SITE_WORDS = /\b(medical cent(er|re)|hospital|health cent(er|re)|clinic|campus|regional|saint|st|county|us|usa|united states|north america|americas)\b/
+
+/**
+ * Other names to try, best first, when the board's name for the employer is not ours: without a place in brackets ("The
+ * Metrohealth System (Cleveland, Oh)" -> "metrohealth system"), then shorter names when the board names a site or country of
+ * the employer ("OSF HealthCare Saint Anthony Medical Center" -> "osf healthcare"; "Kpmg Us" -> "kpmg"). A shorter name must
+ * keep two words, or one of four letters or more, and drop a site or country word, so "Health Alliance Plan" never becomes
+ * "health alliance".
+ */
+export function parentNameCandidates(name: string): string[] {
+  const out: string[] = []
+  const bare = name.replace(/\([^)]*\)/g, ' ')
+  if (bare !== name && normalizeOrgName(bare)) out.push(normalizeOrgName(bare))
+  const words = normalizeOrgName(bare).split(' ').filter(Boolean)
+  for (let keep = words.length - 1; keep >= 1; keep--) {
+    const head = words.slice(0, keep)
+    if (head.length === 1 && head[0].length < 4) break
+    if (SITE_WORDS.test(words.slice(keep).join(' '))) out.push(head.join(' '))
+  }
+  return [...new Set(out)]
 }
