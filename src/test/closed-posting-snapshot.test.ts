@@ -43,7 +43,8 @@ const load = async () => {
 }
 
 beforeEach(() => {
-  Object.values(db).forEach((f) => typeof f === 'function' && 'mockReset' in f && f.mockReset())
+  for (const f of [db.findFirst, db.create, db.findMany, db.deleteMany, db.groupBy, db.grouped]) f.mockReset()
+  db.last = null
   db.groupBy.mockResolvedValue([])
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.spyOn(console, 'error').mockImplementation(() => {})
