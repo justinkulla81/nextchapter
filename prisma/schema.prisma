@@ -13370,6 +13370,7 @@ model Institution {
   oktaConnection        InstitutionOktaConnection?
   hivebriteConnection   InstitutionHivebriteConnection?
   mailchimpConnection   InstitutionMailchimpConnection?
+  constantContactConnection InstitutionConstantContactConnection?
   prospectFlags     ProspectFlag[]
   resilienceFunds   ResilienceFund[]
   caseloads         CaseloadAssignment[]
@@ -20184,6 +20185,30 @@ model InstitutionMailchimpConnection {
   connectedAt   DateTime    @default(now())
   /// CONNECTED or NEEDS_RECONNECT (the key was disabled or deleted).
   status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model InstitutionConstantContactConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// The college's own Constant Contact app: its API key (client ID) and encrypted secret.
+  clientId      String
+  clientSecret  String
+  /// Encrypted refresh token from the sign-in. Constant Contact can rotate it on every use; the new one is saved at once.
+  refreshToken  String?
+  /// The contact list to bring in, chosen after the sign-in.
+  listId        String?
+  listName      String?
+  /// ALUM or STUDENT: what the list holds.
+  affiliation   String      @default("ALUM")
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// PENDING (sign-in not finished), CONNECTED or NEEDS_RECONNECT (the sign-in was revoked).
+  status        String      @default("PENDING")
   lastError     String?
   lastSyncAt    DateTime?
   createdAt     DateTime    @default(now())

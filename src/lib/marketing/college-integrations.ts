@@ -188,6 +188,15 @@ export const COLLEGE_INTEGRATIONS: CollegeIntegration[] = [
     connect: 'An account owner or admin creates an API key.',
   },
   {
+    key: 'constant_contact',
+    name: 'Constant Contact',
+    vendor: 'Constant Contact',
+    kind: 'Email marketing',
+    reads: 'The contacts on a Constant Contact list you choose, such as your alumni list, with a student ID and class year field when the account has them; unsubscribes carry over as do not contact.',
+    writes: null,
+    connect: 'The college creates an app in Constant Contact’s developer portal with our redirect address, then signs in once.',
+  },
+  {
     key: 'hivebrite',
     name: 'Hivebrite',
     vendor: 'Hivebrite',
