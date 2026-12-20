@@ -95,6 +95,9 @@ import { mailchimpView } from '@/lib/higher-ed/mailchimp/view'
 import { chooseConstantContactList, disconnectConstantContact, startConstantContactConnect, syncConstantContactNow } from '@/app/i/[slug]/(portal)/constant-contact-actions'
 import { ConstantContactPanel } from '@/components/higher-ed/ConstantContactPanel'
 import { constantContactView } from '@/lib/higher-ed/constant-contact/view'
+import { connectEmma, disconnectEmma, syncEmmaNow } from '@/app/i/[slug]/(portal)/emma-actions'
+import { EmmaPanel } from '@/components/higher-ed/EmmaPanel'
+import { emmaView } from '@/lib/higher-ed/emma/view'
 import type { ComponentType } from 'react'
 import { ArrowRight, Lock, Users } from 'lucide-react'
 import type { InstitutionMemberStatus, InstitutionUserRole } from '@prisma/client'
@@ -1271,7 +1274,7 @@ async function AdminRoster({ ctx, searchParams }: ScreenProps) {
   const canvasNotice = typeof searchParams.canvas === 'string' ? searchParams.canvas : null
   const brightspaceNotice = typeof searchParams.brightspace === 'string' ? searchParams.brightspace : null
   const ccNotice = typeof searchParams.cc === 'string' ? searchParams.cc : null
-  const [members, joined, invitable, runs, outbox, keys, inst, bb, slate, ellucian, workday, encompass, dataverse, recruit, advance, salesforce, anthologyStudent, peopleSoft, populi, hubSpot, canvas, moodle, brightspace, entra, googleGroups, blackboard, okta, hivebrite, mailchimp, constantContact] = await Promise.all([
+  const [members, joined, invitable, runs, outbox, keys, inst, bb, slate, ellucian, workday, encompass, dataverse, recruit, advance, salesforce, anthologyStudent, peopleSoft, populi, hubSpot, canvas, moodle, brightspace, entra, googleGroups, blackboard, okta, hivebrite, mailchimp, constantContact, emma] = await Promise.all([
     prisma.institutionMember.count({ where: { institutionId: ctx.institution.id } }),
     prisma.institutionMember.count({ where: { institutionId: ctx.institution.id, status: { in: ['CLAIMED', 'ACTIVE'] } } }),
     countInvitable(ctx.institution.id),
@@ -1315,6 +1318,7 @@ async function AdminRoster({ ctx, searchParams }: ScreenProps) {
     workforce ? Promise.resolve({ state: 'off' as const }) : hivebriteView(ctx),
     workforce ? Promise.resolve({ state: 'off' as const }) : mailchimpView(ctx),
     workforce ? Promise.resolve({ state: 'off' as const }) : constantContactView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : emmaView(ctx),
   ])
   const base = process.env.NEXT_PUBLIC_APP_URL ?? 'https://launchyournextchapter.com'
   const example = `curl -X POST ${base}/api/v1/census \\
@@ -1525,6 +1529,12 @@ GET the same address to read your roster back (join status only).`
           chooseList={chooseConstantContactList.bind(null, slug)}
           syncNow={syncConstantContactNow.bind(null, slug)}
           disconnect={disconnectConstantContact.bind(null, slug)}
+        />
+        <EmmaPanel
+          view={emma}
+          connect={connectEmma.bind(null, slug)}
+          syncNow={syncEmmaNow.bind(null, slug)}
+          disconnect={disconnectEmma.bind(null, slug)}
         />
         <OrgKeysPanel
           keys={keys.map((k) => ({ ...k, createdAt: k.createdAt.toISOString(), lastUsedAt: k.lastUsedAt?.toISOString() ?? null, revokedAt: k.revokedAt?.toISOString() ?? null }))}

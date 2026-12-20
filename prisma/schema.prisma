@@ -13371,6 +13371,7 @@ model Institution {
   hivebriteConnection   InstitutionHivebriteConnection?
   mailchimpConnection   InstitutionMailchimpConnection?
   constantContactConnection InstitutionConstantContactConnection?
+  emmaConnection        InstitutionEmmaConnection?
   prospectFlags     ProspectFlag[]
   resilienceFunds   ResilienceFund[]
   caseloads         CaseloadAssignment[]
@@ -20209,6 +20210,30 @@ model InstitutionConstantContactConnection {
   connectedAt   DateTime    @default(now())
   /// PENDING (sign-in not finished), CONNECTED or NEEDS_RECONNECT (the sign-in was revoked).
   status        String      @default("PENDING")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model InstitutionEmmaConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// The Emma account ID (the first part of every API path).
+  accountId     String
+  publicKey     String
+  /// Encrypted private API key.
+  privateKey    String
+  /// The member group to bring in.
+  groupId       String
+  groupName     String
+  /// ALUM or STUDENT: what the group holds.
+  affiliation   String      @default("ALUM")
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED or NEEDS_RECONNECT (the keys were replaced or deleted).
+  status        String      @default("CONNECTED")
   lastError     String?
   lastSyncAt    DateTime?
   createdAt     DateTime    @default(now())

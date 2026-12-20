@@ -197,6 +197,15 @@ export const COLLEGE_INTEGRATIONS: CollegeIntegration[] = [
     connect: 'The college creates an app in Constant Contact’s developer portal with our redirect address, then signs in once.',
   },
   {
+    key: 'emma',
+    name: 'Emma',
+    vendor: 'Marigold',
+    kind: 'Email marketing',
+    reads: 'The members of an Emma group you choose, such as your alumni group, with a student ID and class year field when the account has them; opt-outs carry over as do not contact.',
+    writes: null,
+    connect: 'An account user generates an API key (a public and a private key) in account settings.',
+  },
+  {
     key: 'hivebrite',
     name: 'Hivebrite',
     vendor: 'Hivebrite',
