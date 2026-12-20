@@ -4,9 +4,10 @@ import { notFound } from 'next/navigation'
 import { SeoPage, H2, LINK } from '@/components/seo/SeoPage'
 import { TrackedLink } from '@/components/marketing/TrackedLink'
 import { RANKINGS_HERO } from '@/lib/rankings/art'
-import { PLACE_LISTS, PLACES_PATH, fmtDollars, placeListBySlug, placeListPath, rankMetric, rankProgramPlaces, type PlaceList, type ProgramRow } from '@/lib/rankings/place-lists'
-import { PLACES_CHECKED, PLACE_PROGRAMS, RESEARCHED_METROS, loadMetroStats, metroName } from '@/lib/rankings/place-lists-data'
+import { PLACE_LISTS, PLACES_PATH, fmtDollars, placeListBySlug, placeListPath, rankEmployerPlaces, rankMetric, rankProgramPlaces, type EmployerRow, type NewGradEmployer, type PlaceList, type ProgramRow } from '@/lib/rankings/place-lists'
+import { NEW_GRAD_CHECKED, NEW_GRAD_EMPLOYERS, PLACES_CHECKED, PLACE_PROGRAMS, RESEARCHED_METROS, loadMetroStats, metroName } from '@/lib/rankings/place-lists-data'
 import { SITE_URL } from '@/lib/seo/facts'
+import { employerSlug } from '@/lib/seo/employer-slug'
 import { titleMeta } from '@/lib/seo/title'
 
 // One ranking of places per address (/rankings/places/places-attracting-data-centers). Program lists come from the bundled place
@@ -21,7 +22,12 @@ export function generateStaticParams() {
 type Props = { params: Promise<{ slug: string }> }
 const monthYear = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 
+// The list of places attracting talent also names the employers hiring new graduates that are based in each place.
+const TALENT_LIST = 'places-attracting-ai-talent-and-investment'
+const EMPLOYER_LIST = 'cities-where-employers-hiring-new-graduates-are-based'
+
 function describe(l: PlaceList): string {
+  if (l.kind === 'employers') return `${l.what} Every US metro and state where one is headquartered.`
   return l.kind === 'programs'
     ? `${l.what} The largest ${RESEARCHED_METROS} US metros and every state, with each program linked to its source.`
     : `${l.what} Metro areas with at least 200,000 residents.`
@@ -44,15 +50,26 @@ export default async function PlaceListPage({ params }: Props) {
   let body: React.ReactNode
   let items: { name: string; position: number }[] = []
   let lede: React.ReactNode
-  if (l.kind === 'programs') {
+  if (l.kind === 'employers') {
+    const { metros, states } = rankEmployerPlaces(NEW_GRAD_EMPLOYERS)
+    items = metros.slice(0, 50).map((r, i) => ({ name: r.place, position: i + 1 }))
+    const top = metros[0]
+    lede = <>{l.what} {top ? <>{top.place} is home to the most ({top.count}, with {top.openings.toLocaleString('en-US')} open entry-level jobs between them). </> : null}Counted {monthYear(NEW_GRAD_CHECKED)}.</>
+    body = (
+      <>
+        <EmployerTable id="metros" title="Metros" rows={metros} slug={l.slug} />
+        <EmployerTable id="states" title="States" rows={states} slug={l.slug} />
+      </>
+    )
+  } else if (l.kind === 'programs') {
     const { metros, states } = rankProgramPlaces(l, PLACE_PROGRAMS, metroName)
     items = [...metros, ...states].slice(0, 50).map((r, i) => ({ name: r.place, position: i + 1 }))
     const top = metros[0]
     lede = <>{l.what} {top ? <>Among the {RESEARCHED_METROS} largest metros, {top.place} has the most ({top.count}{top.dollars ? `, ${fmtDollars(top.dollars)} named` : ''}). </> : null}Researched {monthYear(PLACES_CHECKED)}.</>
     body = (
       <>
-        {metros.length > 0 && <ProgramTable id="metros" title={`Metros (of the ${RESEARCHED_METROS} largest)`} rows={metros} slug={l.slug} dollars={!!l.byDollars} />}
-        {states.length > 0 && <ProgramTable id="states" title="States" rows={states} slug={l.slug} dollars={!!l.byDollars} />}
+        {metros.length > 0 && <ProgramTable id="metros" title={`Metros (of the ${RESEARCHED_METROS} largest)`} rows={metros} slug={l.slug} dollars={!!l.byDollars} hiring={l.slug === TALENT_LIST ? hiringBy('metro') : undefined} />}
+        {states.length > 0 && <ProgramTable id="states" title="States" rows={states} slug={l.slug} dollars={!!l.byDollars} hiring={l.slug === TALENT_LIST ? hiringBy('state') : undefined} />}
         {!metros.length && !states.length && <p className="mt-4 text-sm">This list is being researched. Check back soon.</p>}
       </>
     )
@@ -87,7 +104,9 @@ export default async function PlaceListPage({ params }: Props) {
       {body}
       <section aria-labelledby="method">
         <h2 id="method" className={H2}>How we built it</h2>
-        {l.kind === 'programs' ? (
+        {l.kind === 'employers' ? (
+          <p className="mt-2 max-w-3xl text-sm">We counted every open job on our board, read from employers&rsquo; own career sites, that is entry level or early career, or whose posting says no experience is needed, and kept the employers with at least 60. Staffing and recruiting firms, government agencies and school districts are left out, and an employer&rsquo;s divisions are counted together. Each employer is placed at its US headquarters, read from its own site or filings; the jobs themselves can be anywhere. Metros are Census core-based statistical areas.</p>
+        ) : l.kind === 'programs' ? (
           <p className="mt-2 max-w-3xl text-sm">We read each program on its own page: the state, city, county, college or sponsor that runs it. Where a site blocked reading, we used the best news source and mark the program &ldquo;not confirmed on the official page&rdquo;. Programs that have ended or are paused are left out. A place is ranked on the number of programs{l.byDollars ? ' after the money named' : ''}; check a program&rsquo;s page before you rely on it, because amounts and deadlines change. Metros are the {RESEARCHED_METROS} largest by population (Census core-based statistical areas).</p>
         ) : (
           <p className="mt-2 max-w-3xl text-sm">Metro areas are Census core-based statistical areas with at least 200,000 residents and 200 open white-collar roles. White-collar means Census major occupation groups 1 and 2. The figures are rebuilt every month with the <Link prefetch={false} href="/rankings/best-places-for-white-collar-professionals" className={LINK}>best places for professionals</Link> rankings.</p>
@@ -101,7 +120,39 @@ export default async function PlaceListPage({ params }: Props) {
   )
 }
 
-function ProgramTable({ id, title, rows, slug, dollars }: { id: string; title: string; rows: ProgramRow[]; slug: string; dollars: boolean }) {
+/** The employers hiring new graduates based in each metro (by cbsa) or state. */
+function hiringBy(scope: 'metro' | 'state'): Map<string, NewGradEmployer[]> {
+  const { metros, states } = rankEmployerPlaces(NEW_GRAD_EMPLOYERS)
+  return new Map((scope === 'metro' ? metros : states).map((r) => [r.key, r.employers]))
+}
+
+const openingsLabel = (e: NewGradEmployer) => `${e.openings.toLocaleString('en-US')} entry-level opening${e.openings === 1 ? '' : 's'}${e.noExperience ? `, ${e.noExperience.toLocaleString('en-US')} saying no experience needed` : ''}`
+
+function EmployerTable({ id, title, rows, slug }: { id: string; title: string; rows: EmployerRow[]; slug: string }) {
+  if (!rows.length) return null
+  return (
+    <section aria-labelledby={id}>
+      <h2 id={id} className={H2}>{title}</h2>
+      <ol className="mt-3 space-y-4">
+        {rows.map((r) => (
+          <li key={r.key} className="rounded-lg border border-border bg-white p-4">
+            <p className="font-semibold text-navy">{r.rank}. {r.place} <span className="text-sm font-normal text-muted-foreground">· {r.count} employer{r.count === 1 ? '' : 's'} · {r.openings.toLocaleString('en-US')} entry-level openings</span></p>
+            <ul className="mt-2 space-y-1 text-sm">
+              {r.employers.map((e) => (
+                <li key={e.name}>
+                  <TrackedLink href={`/employers/${employerSlug(e.companyKey, e.companyId)}`} prefetch={false} className={LINK} event="place_ranking_employer_opened" properties={{ list: slug, scope: r.scope, place: r.key, employer: e.name }}>{e.name}</TrackedLink>
+                  <span className="text-muted-foreground"> ({e.hqCity}, {e.hqState})</span>: {openingsLabel(e)}
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+function ProgramTable({ id, title, rows, slug, dollars, hiring }: { id: string; title: string; rows: ProgramRow[]; slug: string; dollars: boolean; hiring?: Map<string, NewGradEmployer[]> }) {
   return (
     <section aria-labelledby={id}>
       <h2 id={id} className={H2}>{title}</h2>
@@ -120,6 +171,15 @@ function ProgramTable({ id, title, rows, slug, dollars }: { id: string; title: s
                 </li>
               ))}
             </ul>
+            {hiring?.get(r.key)?.length ? (
+              <p className="mt-3 text-sm">
+                <span className="font-medium">Employers based here hiring new graduates:</span>{' '}
+                {hiring.get(r.key)!.slice(0, 6).map((e, i) => (
+                  <span key={e.name}>{i > 0 ? ', ' : ''}<TrackedLink href={`/employers/${employerSlug(e.companyKey, e.companyId)}`} prefetch={false} className={LINK} event="place_ranking_employer_opened" properties={{ list: slug, scope: r.scope, place: r.key, employer: e.name }}>{e.name}</TrackedLink> <span className="text-muted-foreground">({e.openings.toLocaleString('en-US')})</span></span>
+                ))}
+                {hiring.get(r.key)!.length > 6 ? <> and <Link prefetch={false} href={`${placeListPath(EMPLOYER_LIST)}#${r.scope === 'metro' ? 'metros' : 'states'}`} className={LINK}>{hiring.get(r.key)!.length - 6} more</Link></> : null}
+              </p>
+            ) : null}
           </li>
         ))}
       </ol>

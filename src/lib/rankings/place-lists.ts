@@ -40,7 +40,15 @@ interface MetricList {
   extra?: { label: string; value: (m: MetroStat) => number | null; show: (v: number) => string }
 }
 
-export type PlaceList = ProgramList | MetricList
+interface EmployerList {
+  kind: 'employers'
+  slug: string
+  title: string
+  h1: string
+  what: string
+}
+
+export type PlaceList = ProgramList | MetricList | EmployerList
 
 const pct1 = (v: number) => `${(v * 100).toFixed(1)}%`
 const pct0 = (v: number) => `${Math.round(v * 100)}%`
@@ -83,6 +91,11 @@ export const PLACE_LISTS: PlaceList[] = [
     h1: 'Places that sponsor AI retraining for white-collar workers',
     what: 'AI training for office and professional workers paid for by a state, city, county, workforce board, employer or foundation. Training aimed at trades and manufacturing is left out.',
     pick: (xs) => livePlaces(xs, ['AI_RETRAINING']).filter((p) => p.sponsorType !== 'COLLEGE' && p.whiteCollar === true),
+  },
+  {
+    kind: 'employers', slug: 'cities-where-employers-hiring-new-graduates-are-based', title: 'Where the employers hiring the most new graduates are based',
+    h1: 'Where the employers hiring new graduates are based',
+    what: 'Employers with at least 60 open entry-level or no-experience jobs on our job board, placed in the metro and state of their US headquarters. Staffing firms, government agencies and school districts are left out.',
   },
   {
     kind: 'metric', slug: 'cities-losing-white-collar-jobs', title: 'Cities losing white-collar jobs',
@@ -143,3 +156,25 @@ export function rankMetric(list: MetricList, stats: MetroStat[], limit = 100): M
 }
 
 export const fmtDollars = (v: number) => (v >= 1e9 ? `$${(v / 1e9).toFixed(1)} billion` : v >= 1e6 ? `$${(v / 1e6).toFixed(1)} million` : v >= 1e3 ? `$${Math.round(v / 1e3)},000` : `$${Math.round(v)}`)
+
+/** An employer with many open entry-level or no-experience jobs, placed at its US headquarters (src/lib/rankings/data/new-grad-employers.json). */
+export interface NewGradEmployer { name: string; openings: number; noExperience: number; hqCity: string; hqState: string; cbsa: string | null; metro: string | null; source: string | null; companyId: string; companyKey: string }
+export interface EmployerRow { rank: number; key: string; place: string; scope: 'state' | 'metro'; count: number; openings: number; employers: NewGradEmployer[] }
+
+/** Metros and states ranked by how many of these employers are headquartered there, then by their open entry-level jobs. */
+export function rankEmployerPlaces(employers: NewGradEmployer[]): { metros: EmployerRow[]; states: EmployerRow[] } {
+  const group = (scope: 'state' | 'metro') => {
+    const by = new Map<string, { place: string; employers: NewGradEmployer[] }>()
+    for (const e of employers) {
+      const k = scope === 'metro' ? e.cbsa : e.hqState
+      if (!k) continue
+      const g = by.get(k) ?? { place: scope === 'metro' ? e.metro ?? k : stateName(k), employers: [] }
+      g.employers.push(e)
+      by.set(k, g)
+    }
+    const rows = [...by.entries()].map(([key, g]) => ({ key, scope, place: g.place, employers: [...g.employers].sort((a, b) => b.openings - a.openings), count: g.employers.length, openings: g.employers.reduce((t, e) => t + e.openings, 0) }))
+    rows.sort((a, b) => b.count - a.count || b.openings - a.openings || a.place.localeCompare(b.place))
+    return rows.map((r, i) => ({ ...r, rank: i + 1 }))
+  }
+  return { metros: group('metro'), states: group('state') }
+}

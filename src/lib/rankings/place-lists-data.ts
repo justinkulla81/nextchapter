@@ -4,6 +4,8 @@ import { memoTtl } from '@/lib/db/heavy'
 import type { MetroStat } from '@/lib/rankings/metro-places'
 import type { PlaceProgram } from '@/lib/workforce/peer-compare'
 import placesFile from '@/lib/workforce/data/place-programs.json'
+import employersFile from '@/lib/rankings/data/new-grad-employers.json'
+import type { NewGradEmployer } from '@/lib/rankings/place-lists'
 import { metroForCity, metroForCounties, placeStandings, type PlaceStanding } from '@/lib/rankings/place-standing'
 import type { OrgPage } from '@/lib/seo/org-pages'
 
@@ -17,6 +19,12 @@ export const RESEARCHED_METROS = FILE.metros.length
 /** "Louisville/Jefferson County, KY-IN" from the research list. */
 export const metroName = (cbsa: string) => FILE.metroNames[cbsa] ?? null
 
+const EMPLOYERS_FILE = employersFile as unknown as { checked: string; minOpenings: number; employers: NewGradEmployer[] }
+/** Employers hiring the most new graduates and people without experience, at their US headquarters: a dated snapshot of the job board. */
+export const NEW_GRAD_EMPLOYERS = EMPLOYERS_FILE.employers.filter((e) => !!e.hqState)
+export const NEW_GRAD_CHECKED = EMPLOYERS_FILE.checked
+export const NEW_GRAD_MIN_OPENINGS = EMPLOYERS_FILE.minOpenings
+
 // Held 6 hours per server instance: the figure is rebuilt monthly, and the workforce board pages read it too.
 const load = memoTtl(6 * 60 * 60_000, () => 'all', () => readBoardFigure<{ builtAt: string; metros: MetroStat[] }>('metro-stats'))
 export const loadMetroStats = (): Promise<{ builtAt: string; metros: MetroStat[] } | null> => load().catch(() => null)
@@ -26,7 +34,7 @@ export const loadMetroStats = (): Promise<{ builtAt: string; metros: MetroStat[]
 export async function areaPlaceStandings(area: { state: string; fips: string[]; statewide?: boolean }): Promise<{ metro: string | null; standings: PlaceStanding[] } | null> {
   const metros = (await loadMetroStats())?.metros ?? []
   const metro = area.statewide ? null : metroForCounties(area.fips, metros)
-  const standings = placeStandings({ metro, state: area.state }, PLACE_PROGRAMS, metros, metroName)
+  const standings = placeStandings({ metro, state: area.state }, PLACE_PROGRAMS, metros, metroName, NEW_GRAD_EMPLOYERS)
   return standings.length ? { metro: metro ? metro.name : null, standings } : null
 }
 
@@ -42,7 +50,7 @@ const cityStandings = memoTtl(
   async (city: string, state: string) => {
     const metros = (await loadMetroStats())?.metros ?? []
     const metro = metroForCity(city, state, metros)
-    const standings = placeStandings({ metro, state }, PLACE_PROGRAMS, metros, metroName)
+    const standings = placeStandings({ metro, state }, PLACE_PROGRAMS, metros, metroName, NEW_GRAD_EMPLOYERS)
     return standings.length ? { metro: metro ? metro.name : null, standings } : null
   },
 )

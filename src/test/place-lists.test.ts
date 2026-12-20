@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { MetroStat } from '@/lib/rankings/metro-places'
 import type { PlaceProgram } from '@/lib/workforce/peer-compare'
-import { PLACE_LISTS, placeListBySlug, rankMetric, rankProgramPlaces } from '@/lib/rankings/place-lists'
+import { PLACE_LISTS, placeListBySlug, rankEmployerPlaces, rankMetric, rankProgramPlaces } from '@/lib/rankings/place-lists'
+import employersFile from '@/lib/rankings/data/new-grad-employers.json'
 
 const pp = (over: Partial<PlaceProgram>): PlaceProgram => ({
   scope: 'metro', state: 'KY', cbsa: '31140', category: 'AI_FUNDING', name: 'Fund', sponsor: 'City', sponsorType: 'CITY', gives: null, dollars: null,
@@ -41,5 +42,24 @@ describe('place rankings', () => {
     if (l.kind !== 'metric') throw new Error('kind')
     const m = (cbsa: string, wcGrowth: number | null) => ({ cbsa, name: cbsa, states: 'KY', population: 500_000, openings: 500, wcGrowth, wcWorkers: 1 }) as unknown as MetroStat
     expect(rankMetric(l, [m('a', -0.01), m('b', 0.02), m('c', -0.05), m('d', null)]).map((r) => r.cbsa)).toEqual(['c', 'a'])
+  })
+})
+
+describe('where the employers hiring new graduates are based', () => {
+  const e = (name: string, openings: number, hqState: string, cbsa: string | null) => ({ name, openings, noExperience: 0, hqCity: 'X', hqState, cbsa, metro: cbsa ? `M${cbsa}` : null, source: null, companyId: name, companyKey: name.toLowerCase() })
+  it('ranks metros and states by employers there, then openings, and lists the employers biggest first', () => {
+    const { metros, states } = rankEmployerPlaces([e('A', 100, 'VA', '47900'), e('B', 300, 'MD', '47900'), e('C', 900, 'WA', '42660'), e('D', 70, 'NY', null)])
+    expect(metros.map((r) => [r.key, r.count, r.openings])).toEqual([['47900', 2, 400], ['42660', 1, 900]])
+    expect(metros[0].employers.map((x) => x.name)).toEqual(['B', 'A'])
+    expect(states.map((r) => r.key)).toEqual(['WA', 'MD', 'VA', 'NY'])
+  })
+  it('is one of the place lists, and the bundled snapshot places every employer in a state', () => {
+    expect(placeListBySlug('cities-where-employers-hiring-new-graduates-are-based')?.kind).toBe('employers')
+    const file = employersFile as { employers: { hqState: string; openings: number }[]; minOpenings: number }
+    expect(file.employers.length).toBeGreaterThan(200)
+    for (const x of file.employers) {
+      expect(x.hqState).toMatch(/^[A-Z]{2}$/)
+      expect(x.openings).toBeGreaterThanOrEqual(file.minOpenings)
+    }
   })
 })

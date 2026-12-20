@@ -3,7 +3,7 @@
 
 import type { MetroStat } from '@/lib/rankings/metro-places'
 import { mostlyInside, type PlaceProgram } from '@/lib/workforce/peer-compare'
-import { PLACE_LISTS, placeListPath, rankMetric, rankProgramPlaces } from '@/lib/rankings/place-lists'
+import { PLACE_LISTS, placeListPath, rankEmployerPlaces, rankMetric, rankProgramPlaces, type NewGradEmployer } from '@/lib/rankings/place-lists'
 
 /** "Laid off per 1,000" → "laid off per 1,000"; an acronym ("AI exposure") stays as it is. */
 const lowerFirst = (x: string) => (/^[A-Z][a-z]/.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x)
@@ -39,7 +39,7 @@ export function metroForCity(city: string | null | undefined, state: string | nu
   return null
 }
 
-export function placeStandings(area: { metro: MetroStat | null; state: string }, programs: PlaceProgram[], metros: MetroStat[], metroName: (cbsa: string) => string | null): PlaceStanding[] {
+export function placeStandings(area: { metro: MetroStat | null; state: string }, programs: PlaceProgram[], metros: MetroStat[], metroName: (cbsa: string) => string | null, employers: NewGradEmployer[] = []): PlaceStanding[] {
   const out: PlaceStanding[] = []
   const { metro, state } = area
   for (const l of PLACE_LISTS) {
@@ -50,6 +50,14 @@ export function placeStandings(area: { metro: MetroStat | null; state: string },
       const r = m ?? s
       if (!r) continue
       out.push({ slug: l.slug, href: placeListPath(l.slug), list: l.h1, rank: r.rank, of: (m ? mr : sr).length, unit: m ? 'metros' : 'states', detail: `${r.count} program${r.count === 1 ? '' : 's'}${m ? '' : ` in ${r.place}`}` })
+    } else if (l.kind === 'employers') {
+      const { metros: mr, states: sr } = rankEmployerPlaces(employers)
+      const m = metro ? mr.find((r) => r.key === metro.cbsa) : undefined
+      const s = !m ? sr.find((r) => r.key === state) : undefined
+      const r = m ?? s
+      if (!r) continue
+      const names = r.employers.slice(0, 3).map((e) => e.name).join(', ')
+      out.push({ slug: l.slug, href: placeListPath(l.slug), list: l.h1, rank: r.rank, of: (m ? mr : sr).length, unit: m ? 'metros' : 'states', detail: `${r.count} employer${r.count === 1 ? '' : 's'} based ${m ? 'here' : `in ${r.place}`}: ${names}${r.count > 3 ? ' and more' : ''}` })
     } else if (metro) {
       const rows = rankMetric(l, metros, Infinity)
       const r = rows.find((x) => x.cbsa === metro.cbsa)
