@@ -1,0 +1,162 @@
+import 'server-only'
+import { prisma } from '@/lib/prisma'
+import { captureServerEvent } from '@/lib/posthog/server'
+import { USER_AGENT } from '@/lib/jobs/gov-feed-core'
+import { NATIONAL_WORKDAY_BOARDS } from '@/lib/jobs/workday-national-boards'
+import { GOV_WORKDAY_BOARDS } from '@/lib/jobs/gov-workday-boards'
+import { nextReadDelayMs } from '@/lib/jobs/board-discovery-rules'
+import { CC_COLLINFO, harvestCrawl } from '@/lib/jobs/common-crawl-index'
+
+// Employer discovery (owner, 2026-12-20: "Build employer discovery"). Most employers we miss post on job systems we can already read
+// (Greenhouse, Lever, Ashby, SmartRecruiters, Workday); we just never knew their boards existed. Common Crawl publishes, each month,
+// an index of every page it crawled, sorted by address and free to read. This cron reads the part of each new crawl's index that
+// covers those systems' board addresses (a binary search of cluster.idx by byte range, then ~100 index blocks, ~20 MB a crawl, from
+// data.commoncrawl.org) and files every board it names as a DiscoveredBoard. The discovered-board feed then reads each board's public
+// job API: that read is the check (live, empty or gone) and brings in its US jobs. Workday sites are checked here with the site's own
+// one-job list request, and the live ones are read by the Workday feed.
+// Database per run: a few thousand narrow inserts when a new crawl comes out (monthly), and up to ~1,000 Workday rows checked
+// (id, key, ~100 B each, plus one bounded companyName read per tenant) = under 2 MB a run, 4 runs a day.
+
+const BUDGET_MS = 250_000
+const CRAWLS_KEPT = 3
+const WORKDAY_CHECKS_PER_RUN = 800
+
+export interface BoardDiscoveryResult {
+  crawlsRead: string[]
+  blocksRead: number
+  mbRead: number
+  keysFound: number
+  boardsAdded: number
+  workdayChecked: number
+  workdayLive: number
+  stoppedAtBudget: boolean
+  error?: string
+}
+
+/** Workday tenants the Workday feeds already read: discovery leaves them to those feeds. */
+function knownWorkdayTenants(): Set<string> {
+  const hosts = [...NATIONAL_WORKDAY_BOARDS.map((b) => b.host), ...GOV_WORKDAY_BOARDS.map((b) => b.host)]
+  return new Set(hosts.map((h) => h.split('.')[0].toLowerCase()))
+}
+
+type WorkdayFacet = { descriptor?: string; count?: number; values?: WorkdayFacet[] }
+
+async function checkWorkday(key: string): Promise<{ ok: boolean; jobs: number; us: number | null }> {
+  const [tenant, wd, site] = key.split('|')
+  try {
+    const r = await fetch(`https://${tenant}.${wd}.myworkdayjobs.com/wday/cxs/${tenant}/${site}/jobs`, {
+      method: 'POST',
+      headers: { 'User-Agent': USER_AGENT, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ appliedFacets: {}, limit: 1, offset: 0, searchText: '' }),
+      signal: AbortSignal.timeout(20_000),
+    })
+    if (!r.ok) return { ok: false, jobs: 0, us: null }
+    const d = (await r.json()) as { total?: number; facets?: WorkdayFacet[] }
+    const counts: number[] = []
+    const walk = (vs: WorkdayFacet[] | undefined) => { for (const v of vs ?? []) { if (/^united states/i.test(v.descriptor ?? '')) counts.push(v.count ?? 0); walk(v.values) } }
+    for (const f of d.facets ?? []) walk(f.values)
+    return { ok: true, jobs: d.total ?? 0, us: counts.length ? Math.max(...counts) : null }
+  } catch {
+    return { ok: false, jobs: 0, us: null }
+  }
+}
+
+/** The employer name our own rows give a Workday tenant (most common, from a bounded sample), or null. */
+async function workdayEmployer(tenant: string, wd: string): Promise<string | null> {
+  const prefix = `https://${tenant}.${wd}.myworkdayjobs.com/`
+  const rows = await prisma.exclusiveJobPosting.findMany({ where: { url: { gte: prefix, lt: prefix + '\uffff' } }, select: { companyName: true }, take: 40 })
+  const tally = new Map<string, number>()
+  for (const r of rows) if (r.companyName) tally.set(r.companyName, (tally.get(r.companyName) ?? 0) + 1)
+  return [...tally.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+}
+
+async function checkWorkdayBoards(started: number, res: BoardDiscoveryResult): Promise<void> {
+  const boards = await prisma.discoveredBoard.findMany({
+    where: { system: 'workday', status: 'new' },
+    select: { id: true, key: true },
+    orderBy: { firstSeenAt: 'asc' },
+    take: WORKDAY_CHECKS_PER_RUN,
+  })
+  const known = knownWorkdayTenants()
+  const liveTenants = new Set<string>()
+  let next = 0
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    while (next < boards.length) {
+      if (Date.now() - started > BUDGET_MS) { res.stoppedAtBudget = true; return }
+      const b = boards[next++]
+      const [tenant, wd] = b.key.split('|')
+      const now = new Date()
+      if (known.has(tenant)) {
+        await prisma.discoveredBoard.update({ where: { id: b.id }, data: { status: 'known', checkedAt: now, nextReadAt: new Date(now.getTime() + 365 * 86_400_000) } })
+        continue
+      }
+      const c = await checkWorkday(b.key)
+      res.workdayChecked += 1
+      const live = c.ok && c.jobs > 0 && (c.us ?? 1) > 0
+      // One live site per tenant is kept (a tenant's other sites list the same jobs or internal ones).
+      const dupe = live && liveTenants.has(tenant)
+      if (live && !dupe) { liveTenants.add(tenant); res.workdayLive += 1 }
+      const employer = live && !dupe ? await workdayEmployer(tenant, wd) : null
+      await prisma.discoveredBoard.update({
+        where: { id: b.id },
+        data: {
+          status: dupe ? 'duplicate' : live ? 'live' : c.ok ? 'empty' : 'dead',
+          jobs: c.jobs,
+          usJobs: c.us,
+          employer,
+          checkedAt: now,
+          failures: c.ok ? 0 : { increment: 1 },
+          nextReadAt: new Date(now.getTime() + nextReadDelayMs(c.us ?? c.jobs, c.ok)),
+        },
+      })
+    }
+  }))
+}
+
+export async function runBoardDiscovery(now = new Date()): Promise<BoardDiscoveryResult> {
+  const started = Date.now()
+  const res: BoardDiscoveryResult = { crawlsRead: [], blocksRead: 0, mbRead: 0, keysFound: 0, boardsAdded: 0, workdayChecked: 0, workdayLive: 0, stoppedAtBudget: false }
+  try {
+    const info = (await (await fetch(CC_COLLINFO, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(30_000) })).json()) as { id: string }[]
+    const recent = info.map((c) => c.id).filter((id) => /^CC-MAIN-\d{4}-\d{2}$/.test(id)).slice(0, CRAWLS_KEPT)
+    const done = new Set((await prisma.boardDiscoveryCrawl.findMany({ where: { crawl: { in: recent } }, select: { crawl: true } })).map((c) => c.crawl))
+    for (const crawl of recent.filter((c) => !done.has(c))) {
+      if (Date.now() - started > BUDGET_MS / 2) { res.stoppedAtBudget = true; break }
+      const found = await harvestCrawl(crawl, res)
+      res.keysFound += found.size
+      const rows = [...found.entries()].map(([id, v]) => ({ id, system: v.system, key: v.key, foundIn: crawl, nextReadAt: now }))
+      for (let i = 0; i < rows.length; i += 1000) {
+        const r = await prisma.discoveredBoard.createMany({ data: rows.slice(i, i + 1000), skipDuplicates: true })
+        res.boardsAdded += r.count
+      }
+      await prisma.boardDiscoveryCrawl.create({ data: { crawl, boards: found.size } })
+      res.crawlsRead.push(crawl)
+    }
+  } catch (e) {
+    res.error = e instanceof Error ? e.message : String(e)
+  }
+  await checkWorkdayBoards(started, res)
+  res.mbRead = Math.round(res.mbRead * 10) / 10
+  captureServerEvent('system', 'board_discovery_run', { ...res, crawlsRead: res.crawlsRead.length })
+  return res
+}
+
+/**
+ * Discovered Workday sites, read by the national Workday feed's own code: the live sites with an employer name that are due, oldest
+ * first, at most `limit` a run, each then due again a day later.
+ */
+export async function runDiscoveredWorkday(now = new Date(), limit = 25) {
+  const due = await prisma.discoveredBoard.findMany({
+    where: { system: 'workday', status: 'live', employer: { not: null }, nextReadAt: { lte: now } },
+    select: { id: true, key: true, employer: true },
+    orderBy: { nextReadAt: 'asc' },
+    take: limit,
+  })
+  const { runWorkdayNationalFeed } = await import('@/lib/jobs/workday-national-feed')
+  const boards = due.map((d) => { const [tenant, wd, site] = d.key.split('|'); return { host: `${tenant}.${wd}`, site, employer: d.employer! } })
+  const result = boards.length ? await runWorkdayNationalFeed(now, { boards }) : null
+  if (due.length) {
+    await prisma.discoveredBoard.updateMany({ where: { id: { in: due.map((d) => d.id) } }, data: { checkedAt: new Date(), nextReadAt: new Date(now.getTime() + 86_400_000) } })
+  }
+  return { sites: boards.length, result }
+}

@@ -257,6 +257,18 @@
       "schedule": "41 */4 * * *"
     },
     {
+      "path": "/api/cron/board-discovery",
+      "schedule": "47 */6 * * *"
+    },
+    {
+      "path": "/api/cron/discovered-board-feed",
+      "schedule": "17 * * * *"
+    },
+    {
+      "path": "/api/cron/discovered-workday-feed",
+      "schedule": "33 * * * *"
+    },
+    {
       "path": "/api/cron/schoolspring-feed",
       "schedule": "34 */6 * * *"
     },

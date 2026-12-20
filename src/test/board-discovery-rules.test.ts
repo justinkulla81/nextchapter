@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest'
+import {
+  ashbyJobs, blocksForPrefix, DISCOVERY, greenhouseJobs, keysInBlock, leverJobs, nameFromTitle, nextReadDelayMs, parseClusterLine,
+  smartRecruitersJobs, smartRecruitersText, stateIn, type IndexBlock,
+} from '@/lib/jobs/board-discovery-rules'
+
+const blk = (key: string, offset: number): IndexBlock => ({ key, file: 'cdx-00100.gz', offset, length: 100 })
+
+describe('Common Crawl index', () => {
+  it('reads a cluster.idx line', () => {
+    expect(parseClusterLine('io,greenhouse,job-boards)/acme 20261210114538\tcdx-00217.gz\t260521\t256496\t2')).toEqual(
+      { key: 'io,greenhouse,job-boards)/acme', file: 'cdx-00217.gz', offset: 260521, length: 256496 },
+    )
+  })
+
+  it('takes the block before the prefix and every block inside it', () => {
+    const lines = [blk('io,goo)/', 1), blk('io,greenhouse,a)/', 2), blk('io,greenhouse,job-boards)/abc', 3), blk('io,greenhouse,job-boards)/zz', 4), blk('io,grid)/', 5)]
+    const r = blocksForPrefix(lines, 'io,greenhouse,job-boards)/')
+    expect(r.blocks.map((b) => b.offset)).toEqual([2, 3, 4])
+    expect(r.done).toBe(true)
+  })
+
+  it('names boards from captured urls', () => {
+    const text = [
+      'io,greenhouse,job-boards)/acme/jobs/123 20261201 {"url": "https://job-boards.greenhouse.io/acme/jobs/123", "status": "200"}',
+      'io,greenhouse,job-boards)/embed/job_board?for=beta 20261201 {"url": "https://job-boards.greenhouse.io/embed/job_board?for=beta", "status": "200"}',
+      'io,greenhouse,job-boards)/gone 20261201 {"url": "https://job-boards.greenhouse.io/gone", "status": "404"}',
+    ].join('\n')
+    expect(keysInBlock(text, 'greenhouse', 'io,greenhouse,job-boards)/')).toEqual(['acme', 'beta'])
+    expect(DISCOVERY.workday.key('https://capitalone.wd12.myworkdayjobs.com/en-US/Capital_One/job/McLean-VA/x')).toBe('capitalone|wd12|Capital_One')
+    expect(DISCOVERY.ashby.key('https://jobs.ashbyhq.com/Notion%20Labs/abc')).toBe('notion labs')
+    expect(DISCOVERY.smartrecruiters.key('https://jobs.smartrecruiters.com/AbbVie/3743990017551276-msl')).toBe('abbvie')
+  })
+})
+
+describe('board readers', () => {
+  it('keeps only US Greenhouse jobs and lists every address the job can be held under', () => {
+    const jobs = greenhouseJobs('acme', {
+      jobs: [
+        { id: 7, title: 'Senior Accountant', absolute_url: 'https://acme.com/careers?gh_jid=7', location: { name: 'Austin, TX' }, content: '&lt;p&gt;Close the books.&lt;/p&gt;', company_name: 'Acme' },
+        { id: 8, title: 'Accountant', location: { name: 'London, United Kingdom' }, company_name: 'Acme' },
+      ],
+    }, 'Acme')
+    expect(jobs).toHaveLength(1)
+    expect(jobs[0].url).toBe('https://job-boards.greenhouse.io/acme/jobs/7')
+    expect(jobs[0].urls).toContain('https://acme.com/careers?gh_jid=7')
+    expect(jobs[0].posting.state).toBe('TX')
+    expect(jobs[0].posting.description).toContain('Close the books')
+  })
+
+  it('reads Lever country, commitment and yearly pay', () => {
+    const jobs = leverJobs('acme', [
+      { id: 'a1', text: 'Product Manager', country: 'US', categories: { location: 'New York, NY', commitment: 'Full-time' }, descriptionPlain: 'Own the roadmap.', salaryRange: { min: 150000, max: 180000, currency: 'USD', interval: 'per-year-salary' } },
+      { id: 'a2', text: 'Product Manager', country: 'SG', categories: { location: 'Singapore' } },
+    ], 'Acme')
+    expect(jobs.map((j) => j.id)).toEqual(['a1'])
+    expect(jobs[0].posting.employmentType).toBe('full_time')
+    expect(jobs[0].posting.salaryMin).toBe(150000)
+  })
+
+  it('reads Ashby addresses', () => {
+    const jobs = ashbyJobs('notion', { jobs: [{ id: 'x', title: 'Head of Security', employmentType: 'FullTime', location: 'San Francisco', address: { postalAddress: { addressCountry: 'United States', addressRegion: 'California', addressLocality: 'San Francisco' } } }] }, 'Notion')
+    expect(jobs[0].posting.state).toBe('CA')
+    expect(jobs[0].posting.city).toBe('San Francisco')
+  })
+
+  it('reads SmartRecruiters lists and job text', () => {
+    const jobs = smartRecruitersJobs({ content: [{ id: '374', name: 'Medical Science Liaison', company: { identifier: 'AbbVie', name: 'AbbVie' }, location: { city: 'Philadelphia', region: 'PA', country: 'us' }, typeOfEmployment: { label: 'Full-time' } }] })
+    expect(jobs[0].url).toBe('https://jobs.smartrecruiters.com/AbbVie/374')
+    expect(jobs[0].urls).toContain('https://jobs.smartrecruiters.com/abbvie/374')
+    expect(jobs[0].needsDetail).toBe(true)
+    expect(smartRecruitersText({ jobAd: { sections: { jobDescription: { title: 'Job Description', text: '<p>Educate physicians.</p>' } } } })).toContain('Educate physicians')
+  })
+
+  it('finds states, names and read delays', () => {
+    expect(stateIn('Philadelphia, Pennsylvania, United States')).toBe('PA')
+    expect(stateIn('Remote')).toBeNull()
+    expect(nameFromTitle('<title>Notion Jobs</title>')).toBe('Notion')
+    expect(nameFromTitle('<title>Palantir Technologies</title>')).toBe('Palantir Technologies')
+    expect(nextReadDelayMs(12, true)).toBe(86_400_000)
+    expect(nextReadDelayMs(0, true)).toBe(7 * 86_400_000)
+  })
+})
