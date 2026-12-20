@@ -12845,6 +12845,31 @@ model WorkforceBoardNews {
 
 /// A college from the Department of Education's IPEDS directory, placed by
 /// county so each workforce board can list the colleges in its area.
+/// A sourced prospect signal for a college (collegeId = LocalCollege.id, the IPEDS UNITID): AI_GRANT,
+/// AI_PARTNERSHIP, LIFETIME_CAREER, CAREER_GUARANTEE, ENROLLMENT_CHANGE (value = fractional change),
+/// OPERATING_DEFICIT (value = deficit / expenses), PROGRAM_CUTS, LEADERSHIP_CHANGE. One row per source item;
+/// sourceKey makes a re-run update instead of adding. scripts/colleges/load-prospect-signals.ts; read by the
+/// weekly college ranking. Applied by hand: prisma/manual/2026-12-19-college-signal.sql.
+model CollegeSignal {
+  id         String    @id @default(cuid())
+  collegeId  String
+  kind       String
+  sourceKey  String
+  label      String
+  amount     Float?
+  value      Float?
+  signalDate DateTime?
+  sourceUrl  String?
+  detail     Json?
+  verified   Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @default(now()) @updatedAt
+
+  @@unique([collegeId, kind, sourceKey])
+  @@index([collegeId])
+  @@index([kind])
+}
+
 model LocalCollege {
   /// IPEDS UNITID.
   id                String    @id
