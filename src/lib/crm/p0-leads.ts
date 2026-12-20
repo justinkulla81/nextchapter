@@ -11,6 +11,7 @@ import { goalsForOrgTypes, goalsForRoles } from '@/lib/crm/goals'
 import { parseP0Leads, type P0Lead } from '@/lib/crm/p0-leads-parse'
 import { cleanContact } from '@/lib/crm/rfp-contacts-core'
 import { fileRfpContact } from '@/lib/crm/rfp-contacts'
+import { findEmailOwner } from '@/lib/crm/email-owner'
 
 export { parseP0Leads, type P0Lead }
 
@@ -175,9 +176,10 @@ export async function importP0Leads(leads: P0Lead[], dryRun = false): Promise<P0
       const slug = slugOf(p.linkedinUrl)
       const email = normalizeEmail(p.email)
       const sameOrgKey = nameKeyOf(p.fullName, canonical)
+      const owner = email ? await findEmailOwner(email) : null
       const existing =
         (slug && await prisma.crmPerson.findUnique({ where: { linkedinSlug: slug } })) ||
-        (email && await prisma.crmPerson.findFirst({ where: { deletedAt: null, OR: [{ email }, { emails: { has: email } }] } })) ||
+        (owner && await prisma.crmPerson.findUnique({ where: { id: owner.id } })) ||
         await prisma.crmPerson.findFirst({
           where: {
             deletedAt: null, fullName: { equals: p.fullName, mode: 'insensitive' },

@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { addToLists } from '@/lib/mailing/lists'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { LEAD_LIST_KEY } from './config'
+import { findEmailOwner } from '@/lib/crm/email-owner'
 
 // Puts everyone who gives us an address on the public site into the CRM, the
 // same way the contact form does: the person with this exact email, or a new
@@ -64,8 +65,9 @@ export async function fileLeadInCrm(lead: FiledLead): Promise<string | null> {
     const email = lead.email.trim().toLowerCase()
     if (!email || isInternalAddress(email)) return null
 
-    let person = await prisma.crmPerson.findFirst({
-      where: { deletedAt: null, OR: [{ email }, { emails: { has: email } }] },
+    const owner = await findEmailOwner(email)
+    let person = !owner ? null : await prisma.crmPerson.findUnique({
+      where: { id: owner.id },
       select: { id: true, roles: true, candidateId: true, email: true, emailVerifiedStatus: true },
     })
     let created = false
