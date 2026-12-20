@@ -9,6 +9,7 @@ import { alertNewLayoff, withAlertRun } from './layoff-alert'
 import { layoffTypeLabel } from './layoff-alert-rules'
 import { findLayoffContacts } from './layoff-contacts-run'
 import { getOrCreateCompany } from '@/lib/companies/company-lookup'
+import { isLinkableCompanyName } from '@/lib/companies/posting-company'
 import { discoverAtsBoards } from '@/lib/market/ats-discovery'
 import { isTrustedPublisher, newsOutgrowsFiling, singleSourceQualifies } from './news-trust'
 import { articleDate, findRepeat, isStaleArticle, readRumorOrDenial } from './news-vetting'
@@ -159,6 +160,7 @@ async function lookUpContacts(
 
 /** A company in a confirmed layoff story: make sure it has a Company row and look for its job board. */
 async function trackJobBoard(company: string): Promise<void> {
+  if (!isLinkableCompanyName(company)) return
   try {
     const row = await getOrCreateCompany(company)
     await discoverAtsBoards([row.id])

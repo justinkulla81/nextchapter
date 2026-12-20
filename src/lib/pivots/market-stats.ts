@@ -1,8 +1,9 @@
 // Nightly market aggregates behind pivot paths (PivotMarketStat).
 //
-// Reads the live board's narrow copy (BoardLightRow) in pages of PAGE_SIZE by
-// id, plus jobs archived in the last 180 days (they still count as postings for
-// the trend windows), and counts per pivot role x geography x level band:
+// Reads the live board's narrow copy (BoardLightRow), plus jobs archived in the
+// last 180 days (they still count as postings for the trend windows): last night's
+// rows carried forward on the jobs changed since (pivot-rows.ts), the whole board
+// once a week. Counts per pivot role x geography x level band:
 // open now, open and low-competition, new postings in the last 30/90 days and
 // the windows before, and the median posted pay. Then replaces the table in one
 // transaction. Members' pages read a handful of these rows — never the board.

@@ -20,7 +20,9 @@ const files = walk(ROOT).map((f) => ({ path: relative(process.cwd(), f), text: r
 
 const SCOPE_RE = /https:\/\/www\.googleapis\.com\/auth\/([a-z0-9._-]+)/g
 // Read-only or identity scopes. Anything else is treated as able to write.
-const READ_ONLY = new Set(['gmail.readonly', 'calendar.events.readonly', 'calendar.readonly', 'calendar.freebusy', 'documents.readonly', 'drive.readonly', 'userinfo.email', 'userinfo.profile'])
+const READ_ONLY = new Set(['gmail.readonly', 'calendar.events.readonly', 'calendar.readonly', 'calendar.freebusy', 'documents.readonly', 'drive.readonly', 'userinfo.email', 'userinfo.profile',
+  // A college's Google Workspace directory, read through its own service account (src/lib/higher-ed/google-groups/).
+  'admin.directory.group.readonly', 'admin.directory.group.member.readonly', 'admin.directory.user.readonly'])
 
 // Files that hold a write scope, each reviewed and each using NextChapter's own team accounts or a coach's own
 // account, never a member's credentials. Adding a file here needs the owner's approval.

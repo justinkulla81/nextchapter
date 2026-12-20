@@ -9,7 +9,7 @@ export type SignalKind =
   | 'AI_GRANT' | 'AI_PARTNERSHIP' | 'LIFETIME_CAREER' | 'CAREER_GUARANTEE'
   | 'ENROLLMENT_CHANGE' | 'OPERATING_DEFICIT' | 'PROGRAM_CUTS' | 'LEADERSHIP_CHANGE'
   | 'COMPETITOR_CUSTOMER' | 'OES_LEARNING_HOUSE' | 'OPM_PARTNER' | 'INNOVATION_MEMBER' | 'CONFERENCE_PRESENCE'
-  | 'ALUMNI_ON_NEXTCHAPTER' | 'ENTREPRENEURSHIP'
+  | 'ALUMNI_ON_NEXTCHAPTER' | 'ENTREPRENEURSHIP' | 'KNOWN_CONTACT'
 
 export interface CollegeSignalFact {
   kind: string
@@ -37,6 +37,7 @@ export const SIGNAL_LABELS: Record<SignalKind, string> = {
   CONFERENCE_PRESENCE: 'Higher-ed conference',
   ALUMNI_ON_NEXTCHAPTER: 'Alumni on NextChapter',
   ENTREPRENEURSHIP: 'Entrepreneurship center',
+  KNOWN_CONTACT: 'Someone on our team knows a leader there',
 }
 
 export interface SignalParts {
@@ -53,15 +54,19 @@ export interface SignalParts {
   layoffs?: number
   /** Contact details we hold for the college, up to 3. */
   reach?: number
+  /** Can decide and move fast: an independent college (private, not part of a state system) and a small one, up to 3. */
+  speed?: number
   total: number
 }
 
-/** The most signal points a college can have (the parts add up to 34; the total is held to 30). */
-export const SIGNAL_MAX = 30
+/** The most signal points a college can have (the parts add up to 37; the total is held to 33). */
+export const SIGNAL_MAX = 33
 
 export interface SignalContext {
   interestSignals: string[]
   size: number | null
+  /** IPEDS sector: 1/4 public, 2/5 private nonprofit, 3/6 for-profit. */
+  sector?: number | null
   aiDegrees?: boolean
   hasExecEd?: boolean | null
   hasRetraining?: boolean | null
@@ -168,6 +173,8 @@ export function signalsPart(signals: CollegeSignalFact[], ctx: SignalContext, no
   layoffs += lost >= 10_000 ? 3 : lost >= 2_500 ? 2 : lost >= 500 ? 1 : 0
   layoffs = Math.min(4, layoffs)
   // A bonus point when real candidates (not test or sample accounts) registered on NextChapter list the college.
+  const known = of('KNOWN_CONTACT')[0]
+  if (known) notes.push(known.label)
   const ours = of('ALUMNI_ON_NEXTCHAPTER')[0]
   const candidates = ours ? 1 : 0
   if (ours) notes.push(ours.label)
@@ -176,8 +183,17 @@ export function signalsPart(signals: CollegeSignalFact[], ctx: SignalContext, no
   if (ctx.someoneInCrm) reach += 1
   reach = Math.min(3, reach)
 
-  const total = Math.min(SIGNAL_MAX, ai + alumni + pressure + buyer + layoffs + reach + candidates)
-  return { ai, alumni, pressure, buyer, layoffs, reach, total: Math.round(total * 10) / 10 }
+  // Can move fast (owner, 2026-12-20: "bonus for colleges that are less bureaucratic and can move faster"). An independent
+  // college answers to its own president and board, not a state system or legislature; a small one has fewer layers
+  // between the person we meet and a yes. Public colleges and large universities score 0.
+  const sector = ctx.sector ?? null
+  let speed = sector === 2 || sector === 5 ? 1.5 : sector === 3 || sector === 6 ? 1 : 0
+  speed += ctx.size === 1 || ctx.size === 2 ? 1.5 : ctx.size === 3 ? 0.5 : 0
+  speed = Math.min(3, speed)
+  if (speed >= 2.5) notes.push('Independent and small: can decide fast')
+
+  const total = Math.min(SIGNAL_MAX, ai + alumni + pressure + buyer + layoffs + reach + speed + candidates)
+  return { ai, alumni, pressure, buyer, layoffs, reach, speed, total: Math.round(total * 10) / 10 }
 }
 
 export interface FirstOffice {

@@ -152,6 +152,15 @@ export const COLLEGE_INTEGRATIONS: CollegeIntegration[] = [
     connect: 'Your Microsoft admin registers an app with two read-only Graph permissions and a client secret.',
   },
   {
+    key: 'google_groups',
+    name: 'Google Workspace groups',
+    vendor: 'Google',
+    kind: 'Directory',
+    reads: 'The people in a Google group you choose, such as your alumni email-for-life group, with the Employee ID as the student ID.',
+    writes: null,
+    connect: 'Your Google admin creates a service account and gives it three read-only Admin SDK scopes through domain-wide delegation.',
+  },
+  {
     key: 'encompass',
     name: 'Encompass',
     vendor: 'Anthology',
