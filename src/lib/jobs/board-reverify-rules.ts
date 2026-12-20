@@ -19,7 +19,11 @@ export interface BoardRef {
 /** Jobs a run looks at, boards it lists at once, the time it may take, and Workday's page size and per-board page cap. */
 export const BOARD_REVERIFY_ROWS = 8000
 export const BOARD_REVERIFY_CONCURRENCY = 8
-export const BOARD_REVERIFY_BUDGET_MS = 240_000
+/**
+ * From the start of the run to the last board request. Leaves ~100 s of the route's 300 s for the writes: at 240 s counted after the
+ * read, good runs ended at 289-298 s and 2 of 7 were cut off (2026-12-19/20).
+ */
+export const BOARD_REVERIFY_BUDGET_MS = 200_000
 export const BOARD_REVERIFY_TIMEOUT_MS = 20_000
 export const WORKDAY_PAGE = 20
 /** Workday's search stops at 2,000 results: a board that reports this many is never complete, so nothing is archived from it. */
