@@ -1,5 +1,5 @@
 import { titleLeadsRole } from './college-contacts'
-import { firstOffice, signalsPart, type CollegeSignalFact, type FirstOffice, type SignalParts } from './college-signals'
+import { firstOffice, signalsPart, SIGNAL_MAX, type CollegeSignalFact, type FirstOffice, type SignalParts } from './college-signals'
 
 /**
  * Ranking colleges as pilot partners for mid-career alumni hit by layoffs
@@ -85,8 +85,8 @@ export interface ScoreInput {
    */
   profile?: CollegeFacts | null
   /**
-   * Sourced prospect signals (CollegeSignal). When given, they fill 20 of the 100 and the other parts are
-   * scaled to 80; left out, the score is as before.
+   * Sourced prospect signals (CollegeSignal). When given, they fill SIGNAL_WEIGHT of the 100 and the other parts
+   * are scaled to fit; left out, the score is as before.
    */
   signals?: CollegeSignalFact[] | null
   /** The college awards AI or data-science degrees (IPEDS completions). */
@@ -95,8 +95,9 @@ export interface ScoreInput {
 
 export type { ContactStrength } from '@/lib/crm/contact-strength'
 import type { ContactStrength } from '@/lib/crm/contact-strength'
-/** Points of the 100 that the prospect signals fill when they are loaded (their own scale is 0-20). */
-export const SIGNAL_WEIGHT = 35
+/** Points of the 100 that the prospect signals fill when they are loaded (their own scale is 0-SIGNAL_MAX).
+ * 35 of 20 signal points on 2026-12-19; 45 of 30 from 2026-12-20, when buyer, layoff and reach signals were added. */
+export const SIGNAL_WEIGHT = 45
 
 /** What a contact is worth, outside the 100: a warm one helps a lot, any one helps a little. */
 export const CONTACT_POINTS: Record<ContactStrength, number> = { hot: 25, warm: 20, any: 5 }
@@ -131,12 +132,12 @@ export interface ScoreParts {
 
 /** Carnegie class → how likely the alumni are white-collar, mid-career professionals. */
 function programFit(carnegie: number | null, sector: number | null): number {
-  if (carnegie == null) return sector === 1 || sector === 2 ? 12 : 0
+  if (carnegie == null) return sector === 1 || sector === 2 ? 12 : sector === 4 || sector === 5 ? 8 : 0
   if (carnegie >= 15 && carnegie <= 20) return 20 // doctoral and master's universities
   if (carnegie === 29) return 18 // business and management schools
   if (carnegie === 21 || carnegie === 22 || carnegie === 27 || carnegie === 28) return 14 // baccalaureate, engineering and technology
   if (carnegie === 23) return 6 // mixed baccalaureate/associate's
-  if (carnegie <= 14) return 0 // community colleges
+  if (carnegie <= 14) return 8 // community colleges: workforce and adult programs, though fewer white-collar alumni (ranked since 2026-12-20)
   return 5 // faith, medical, arts, law and other special focus
 }
 
@@ -178,11 +179,14 @@ export function scoreCollege(c: ScoreInput): { score: number; parts: ScoreParts;
   // the CRM is worth 20-25 on its own, below): per office, a named leader with
   // their own email 2.5, a named leader 1.5, the office's general line 0.5.
   let contacts = 0
+  let bestContact = 0
   for (const role of ['career', 'alumni', 'development', 'execEd']) {
     const c0 = c.contacts.filter((x) => x.role === role)
     const best = Math.max(0, ...c0.map((x) => (x.name ? (isPersonalEmail(x.email, x.name) && titleLeadsRole(x.title, role) ? 2.5 : 1.5) : 0.5)))
     contacts += best
+    bestContact = Math.max(bestContact, best)
   }
+  const contactQuality = bestContact >= 2.5 ? 'personal' as const : bestContact >= 1.5 ? 'named' as const : bestContact > 0 ? 'line' as const : null
 
   // Fit, up to 30: the kind of college (20) and layoffs around it (10).
   let fit = programFit(c.carnegie, c.sector)
@@ -222,16 +226,22 @@ export function scoreCollege(c: ScoreInput): { score: number; parts: ScoreParts;
   const body100 = c.profile ? body + profile : (body * 100) / 80
   // Signals (the owner's prospect criteria, 2026-12-19: AI grants, alumni investment and 4→40 commitments, pressure
   // on value, cost and enrollment) fill SIGNAL_WEIGHT of the 100 when loaded; the rest is scaled to fit.
-  const signals = c.signals ? signalsPart(c.signals, { interestSignals: c.interestSignals, size: c.size, aiDegrees: c.aiDegrees }, notes) : undefined
-  const score = Math.round(((signals ? body100 * (1 - SIGNAL_WEIGHT / 100) + (signals.total * SIGNAL_WEIGHT) / 20 : body100) + relationship) * 10) / 10
-  const startWith = c.signals ? firstOffice({ sector: c.sector, carnegie: c.carnegie, size: c.size, signals: c.signals, contacts: c.contacts, hasExecEd: c.profile?.hasExecEd ?? null }) : undefined
+  const community = isCommunityCollege(c)
+  const signals = c.signals ? signalsPart(c.signals, {
+    interestSignals: c.interestSignals, size: c.size, aiDegrees: c.aiDegrees, hasExecEd: c.profile?.hasExecEd ?? null, hasRetraining: c.profile?.hasRetraining ?? null,
+    budget: c.profile?.expenses ?? null, areaJobsLost: c.areaJobsLost, communityCollege: community, contactQuality, someoneInCrm: !!c.contactStrength || !!c.relationship,
+  }, notes) : undefined
+  const score = Math.round(((signals ? body100 * (1 - SIGNAL_WEIGHT / 100) + (signals.total * SIGNAL_WEIGHT) / SIGNAL_MAX : body100) + relationship) * 10) / 10
+  const startWith = c.signals ? firstOffice({ sector: c.sector, carnegie: c.carnegie, size: c.size, signals: c.signals, contacts: c.contacts, hasExecEd: c.profile?.hasExecEd ?? null, communityCollege: community }) : undefined
   // Cut-offs sit at 66 and 52 (they were 60 and 45 before the facts part was added
   // and the contact details part cut from 30 to 10, which moved the scale up by
   // about 7 points); on today's data that keeps the same number of A and B colleges.
   // With signals loaded the cut-offs are 70 and 55: tier A is then about the top 250 colleges (December 2026), a
   // targeted list rather than a quarter of all colleges.
   const [aCut, bCut] = signals ? [70, 55] : [66, 52]
-  const base = isCommunityCollege(c) ? 'C' : score >= aCut ? 'A' : score >= bCut ? 'B' : 'C'
+  // With signals loaded, community colleges are ranked like any other college (owner, 2026-12-20: "include all
+  // colleges, grad schools, community colleges"); without them they stay in C, as before.
+  const base = isCommunityCollege(c) && !signals ? 'C' : score >= aCut ? 'A' : score >= bCut ? 'B' : 'C'
   const floor = relationship >= 30 ? 'A' : relationship >= 15 ? 'B' : 'C'
   const tier = (base < floor ? base : floor) as 'A' | 'B' | 'C'
   return { score, parts: { contacts, fit, size, interest, ...(c.profile ? { profile } : {}), ...(signals ? { signals } : {}), ...(startWith ? { startWith } : {}), relationship, notes }, tier }
