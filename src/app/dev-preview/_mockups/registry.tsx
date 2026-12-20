@@ -31,6 +31,7 @@ import { CandidatePlusUnlock, WeeklyEmail, OnboardingSituation, FirstWeek, Empty
 import { MoneyRunway, MoneyDeadlines, MoneyEntrepreneur } from './money'
 import { CareerStoryShortMock, CareerStoryShortEmpty } from './career-story'
 import { PeopleNew, PeopleFull, MoveWithPlaces, MoveEmpty } from './people-move-short'
+import { RelocationPlannerSolo, RelocationPlannerPartner, RelocationPlannerNoHome } from './relocation-planner'
 import { StatsTabsMock } from './stats-tabs'
 import { SearchStrategySimple } from './strategy'
 import { WidenStrategyPreview } from './widen-strategy'
@@ -263,6 +264,9 @@ export const MOCKUPS: Mockup[] = [
   { path: 'network/circles/people-new', place: 'Network', title: 'Your people, nobody yet: one Invite someone with a supporter / partner choice (sample data)', replaces: '/dashboard/supporters: two open invite forms stacked (Invite your partner, then Invite someone), the intro, and the weekly-note promise written twice', Component: PeopleNew },
   { path: 'network/circles/people-full', place: 'Network', title: 'Your people, with supporters, a partner and cheers: Invite someone is one button (sample data)', replaces: '/dashboard/supporters: the invite form at the bottom below the lists', Component: PeopleFull },
   { path: 'network/circles/move-places', place: 'Network', title: 'Your move plan: places as rows, Add a place on a button (sample data)', replaces: '/dashboard/move-plan: the always-open add form, and the 8-line place cards', Component: MoveWithPlaces },
+  { path: 'network/circles/relocation-planner', place: 'Network', title: 'Relocation planner: places ranked for you, with a partner invite (sample data)', replaces: '/dashboard/move-plan: the empty Add the places intro, the Invite your partner line under the places, and the market page Open to a move switch (now a link here)', Component: RelocationPlannerSolo },
+  { path: 'network/circles/relocation-planner-partner', place: 'Network', title: 'Relocation planner with a partner: how each place fits you both (sample data)', replaces: '/dashboard/move-plan with a partner: places the two of you add by hand', Component: RelocationPlannerPartner },
+  { path: 'network/circles/relocation-planner-no-home', place: 'Network', title: 'Relocation planner, no home city yet (sample data)', replaces: '/dashboard/move-plan with no city: costs compared with the United States', Component: RelocationPlannerNoHome },
   { path: 'network/circles/move-empty', place: 'Network', title: 'Your move plan, no places yet (sample data)', replaces: '/dashboard/move-plan with no places: the form is open', Component: MoveEmpty },
   { path: 'learn/path/story-short', place: 'Learn', title: 'Career story: the story and one action, where it could go, one fold (the built page, sample data)', replaces: '/dashboard/my-career: the outline Add a chapter button, the privacy badge, the phase bar and list shown together on every door, the always-open pause calculator and People like you (now one fold), and the doors, pause and peers cards under an empty story', Component: CareerStoryShortMock },
   { path: 'learn/path/story-short-empty', place: 'Learn', title: 'Career story, shortened: no history yet (sample data)', replaces: 'the empty card plus the doors, pause and peers cards below it', Component: CareerStoryShortEmpty },
