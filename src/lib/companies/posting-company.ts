@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { aliasCompanyIds } from '@/lib/companies/company-alias'
 import { squashKey, MIN_SQUASHED_LENGTH } from '@/lib/companies/company-duplicates'
 import { displayCompanyName, fixAllCapsCompanyName, normalizeOrgName } from '@/lib/text/org-name-match'
+import { isJunkCompanyName, stripFilerTail } from '@/lib/companies/junk-company-name'
 
 // Every job that is added gets tied to its directory Company at the moment it is
 // added, so the directory never lags the board (before this, only the nightly
@@ -24,7 +25,7 @@ const NOT_AN_EMPLOYER =
 export function isLinkableCompanyName(name: string | null | undefined): name is string {
   if (!name) return false
   const trimmed = name.trim()
-  return trimmed.length > 1 && !NOT_A_COMPANY.test(trimmed) && !NOT_AN_EMPLOYER.test(trimmed) && normalizeOrgName(trimmed).length > 0
+  return trimmed.length > 1 && !NOT_A_COMPANY.test(trimmed) && !NOT_AN_EMPLOYER.test(trimmed) && !isJunkCompanyName(trimmed) && normalizeOrgName(trimmed).length > 0
 }
 
 export async function linkPostingToCompany(rawName: string | null | undefined): Promise<string | null> {
@@ -60,7 +61,7 @@ export async function linkCompaniesBulk(rawNames: (string | null | undefined)[])
   const nameOfKey = new Map<string, string>() // key -> display name (first seen)
   for (const raw of rawNames) {
     if (!isLinkableCompanyName(raw) || keyOf.has(raw)) continue
-    const name = fixAllCapsCompanyName(displayCompanyName(raw.trim()))
+    const name = fixAllCapsCompanyName(displayCompanyName(stripFilerTail(raw.trim())))
     const key = normalizeOrgName(name)
     if (!key) continue
     keyOf.set(raw, key)
