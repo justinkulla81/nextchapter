@@ -76,3 +76,17 @@ new cron. Only grouped counts on `Company.sizeBand` (8 rows returned, a few KB),
 
 When the keys or manual downloads exist, write `scripts/employment-report/nc_firm_size_dynamics.py` that fetches BDS, SUSB and
 BED, writes a tidy CSV to `public/reports/`, and runs the correlation in step 4.
+
+
+## Built (2026-12-20)
+
+`scripts/employment-report/nc_firm_size_dynamics.py` runs through `https://launchyournextchapter.com/api/admin/ops-fetch` (keys stay on the
+server; the token is in Supabase `OpsSecret`). It writes `public/reports/firm-size-job-flows-quarterly.csv` (BLS BED gross job gains and
+losses by firm size, 2019 Q1 to 2026 Q1, thousands) and `public/reports/firm-size-job-flows-annual.csv` (Census BDS 2022 by firm size,
+with job creation and destruction rates). BED series id layout: `BDS` + 16 zeros + `11` + size class `00`-`09` + `0` + element (1 gains, 4 losses) + `LQ5`.
+
+First look, 2026 Q1 net jobs (gains minus losses), thousands. Firms under 100 employees: -74 (2025 Q1: +118). Firms with 250 or more:
++277 (2025 Q1: +260). BED is a census of payrolls (no sampling error), but the latest quarter is preliminary and gets revised.
+
+Not built yet: BTOS answers by firm size (hiring, layoffs, AI use). The December edition should read both CSVs, check the latest quarter against
+the BLS release, and say plainly that firm size is employees, not revenue.
