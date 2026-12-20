@@ -12,8 +12,12 @@ export const MIN_OPEN = 5
 /** Rows on the first view; the rest open behind "Show more places". */
 export const FIRST_VIEW = 5
 
-export type PlannerFilter = 'both' | 'jobs' | 'pays' | 'cost'
-export const PLANNER_FILTERS: PlannerFilter[] = ['both', 'jobs', 'pays', 'cost']
+export type PlannerFilter = 'both' | 'standout' | 'pays' | 'cost'
+export const PLANNER_FILTERS: PlannerFilter[] = ['both', 'standout', 'pays', 'cost']
+/** The newest openings for the member's role sampled per place for "Where you'd stand out". */
+export const STANDOUT_SAMPLE = 25
+/** A place needs at least this many sampled openings to rank on stand-out. */
+export const STANDOUT_MIN_SAMPLE = 5
 
 export interface PlannerProgram {
   slug: string
@@ -47,6 +51,13 @@ export interface PlannerPlace {
   searchValue: string
   /** Already in the member's search. */
   added: boolean
+  /** Of the newest openings for the member's role there (sampled, at most STANDOUT_SAMPLE), how many fit them strongly. */
+  strong: number
+  sampled: number
+  /** The employer with the most strong-fit openings among them; null when none. */
+  employer: string | null
+  /** People working in the member's occupation there (BLS OEWS) for each open role; null when either is unknown. */
+  perOpening: number | null
 }
 
 const PLACES = placeCounty as Record<string, string>
@@ -99,12 +110,17 @@ export function programsByMetro(programs: RelocateProgram[], cbsaOfCounty: (fips
 export function plannerScore(p: PlannerPlace, filter: PlannerFilter, partnered: boolean): number | null {
   if (p.you < MIN_OPEN) return null
   const jobs = Math.log1p(p.you)
-  if (filter === 'jobs') return p.you
+  const share = p.sampled ? p.strong / (p.sampled + 5) : 0
+  if (filter === 'standout') {
+    if (p.sampled < STANDOUT_MIN_SAMPLE || p.strong === 0) return null
+    // Share of openings that fit strongly (shrunk toward zero on a small sample), less a little for crowded places.
+    return 100 * share - (p.perOpening ? 4 * Math.log10(p.perOpening) : 0)
+  }
   if (filter === 'cost') return p.buys === null ? null : p.buys + jobs / 100
   if (filter === 'pays') return p.program ? (p.program.cash ? 1000 : 0) + p.you : null
-  // Best overall: your openings first (on a log scale, so New York does not win on size alone), then what your pay
-  // buys, then the partner's openings, then a program that recruits you.
-  return 10 * jobs + 0.6 * (p.buys ?? 0) + (partnered && p.them !== null ? 4 * Math.log1p(p.them) : 0) + (p.program ? 3 : 0)
+  // Best overall: your openings first (on a log scale, so New York does not win on size alone), then how many of them
+  // fit you strongly, what your pay buys, the partner's openings, and a program that recruits you.
+  return 10 * jobs + 12 * share + 0.6 * (p.buys ?? 0) + (partnered && p.them !== null ? 4 * Math.log1p(p.them) : 0) + (p.program ? 3 : 0)
 }
 
 export interface PlannerToggles {
@@ -122,4 +138,51 @@ export function rankPlaces(places: PlannerPlace[], filter: PlannerFilter, partne
     .filter((x): x is { p: PlannerPlace; s: number } => x.s !== null)
     .sort((a, b) => b.s - a.s || b.p.you - a.p.you)
     .map((x) => x.p)
+}
+
+type SampleRow = { title: string; companyName: string | null; location: string | null; postedAt: Date | null; createdAt: Date }
+
+/**
+ * The newest openings for one role in each metro area: rows whose title is the role (inRole), placed in a metro by their
+ * location (metroOf), newest first, at most `size` per metro.
+ */
+export function newestByMetro<R extends SampleRow>(rows: R[], inRole: (title: string) => boolean, metroOf: (location: string | null) => string | null, size = STANDOUT_SAMPLE): Map<string, R[]> {
+  const by = new Map<string, R[]>()
+  for (const r of rows) {
+    if (!inRole(r.title)) continue
+    const cbsa = metroOf(r.location)
+    if (!cbsa) continue
+    const list = by.get(cbsa)
+    if (list) list.push(r)
+    else by.set(cbsa, [r])
+  }
+  const at = (r: R) => (r.postedAt ?? r.createdAt).getTime()
+  for (const [cbsa, list] of by) by.set(cbsa, list.sort((a, b) => at(b) - at(a)).slice(0, size))
+  return by
+}
+
+const HIDDEN_EMPLOYER = /confidential|undisclosed|not disclosed|^\s*$/i
+
+/** How many of a place's sampled openings fit the member strongly, and the employer with the most of them. */
+export function standOutOf<R extends SampleRow>(sample: R[], strong: (r: R) => boolean): { strong: number; sampled: number; employer: string | null } {
+  const counts = new Map<string, number>()
+  let n = 0
+  for (const r of sample) {
+    if (!strong(r)) continue
+    n++
+    const name = r.companyName?.trim()
+    if (name && !HIDDEN_EMPLOYER.test(name)) counts.set(name, (counts.get(name) ?? 0) + 1)
+  }
+  // Most strong openings first; on a tie, the one seen first (the newest opening).
+  let employer: string | null = null
+  let best = 0
+  for (const [name, c] of counts) if (c > best) [employer, best] = [name, c]
+  return { strong: n, sampled: sample.length, employer }
+}
+
+/** "2027-03" as "March 2027"; null for anything else. */
+export function moveMonthLabel(moveBy: string | null | undefined): string | null {
+  const m = moveBy?.match(/^(\d{4})-(0[1-9]|1[0-2])$/)
+  if (!m) return null
+  return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, 1)).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 }

@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { metroTown, programsByMetro, rankPlaces, MIN_OPEN, type PlannerPlace } from '@/lib/relocate/planner'
+import { metroTown, moveMonthLabel, newestByMetro, programsByMetro, rankPlaces, standOutOf, MIN_OPEN, type PlannerPlace } from '@/lib/relocate/planner'
+import { fromAwayDrafts, moveMonthOptions, noteMailto } from '@/lib/relocate/from-away'
+import { isAwayFrom } from '@/lib/relocate/from-away-server'
+import { readSearchExpansion } from '@/lib/profile/search-expansion'
 import { RELOCATE_PROGRAMS, type RelocateProgram } from '@/lib/relocate/programs'
 import { METROS } from '@/lib/jobs/metro-region'
 
 const place = (o: Partial<PlannerPlace>): PlannerPlace => ({
   cbsa: o.cbsa ?? 'x', name: 'Somewhere, NC', st: 'NC', states: ['NC'], you: 20, them: null, buys: 0, rentPct: 0, homePct: 0,
-  program: null, near: false, searchValue: 'Somewhere, NC|NC', added: false, ...o,
+  program: null, near: false, searchValue: 'Somewhere, NC|NC', added: false, strong: 0, sampled: 0, employer: null, perOpening: null, ...o,
 })
 
 describe('metroTown', () => {
@@ -49,11 +52,23 @@ describe('rankPlaces', () => {
   it('leaves out places with too few openings for the member', () => {
     expect(rankPlaces([place({ you: MIN_OPEN - 1 })], 'both', false)).toEqual([])
   })
-  it('ranks by openings on Most jobs, by what pay buys on Costs less', () => {
+  it('ranks by what pay buys on Costs less', () => {
     const a = place({ cbsa: 'a', you: 100, buys: 2 })
     const b = place({ cbsa: 'b', you: 30, buys: 25 })
-    expect(rankPlaces([a, b], 'jobs', false).map((p) => p.cbsa)).toEqual(['a', 'b'])
     expect(rankPlaces([a, b], 'cost', false).map((p) => p.cbsa)).toEqual(['b', 'a'])
+  })
+  it('ranks Where you would stand out by the share that fits strongly, then by fewer people per opening', () => {
+    const big = place({ cbsa: 'big', you: 900, strong: 3, sampled: 25 })
+    const fit = place({ cbsa: 'fit', you: 30, strong: 12, sampled: 25 })
+    const crowded = place({ cbsa: 'crowded', you: 30, strong: 12, sampled: 25, perOpening: 5000 })
+    const none = place({ cbsa: 'none', you: 30, strong: 0, sampled: 25 })
+    const thin = place({ cbsa: 'thin', you: 30, strong: 3, sampled: 3 })
+    expect(rankPlaces([big, fit, crowded, none, thin], 'standout', false).map((p) => p.cbsa)).toEqual(['fit', 'crowded', 'big'])
+  })
+  it('lifts places where more openings fit strongly on Best for you', () => {
+    const a = place({ cbsa: 'a', you: 40, strong: 1, sampled: 25 })
+    const b = place({ cbsa: 'b', you: 40, strong: 20, sampled: 25 })
+    expect(rankPlaces([a, b], 'both', false)[0].cbsa).toBe('b')
   })
   it('lists only places with a program on Pays you to move, cash first', () => {
     const prog = { slug: 's', program: 'P', offer: 'o', who: 'w', cash: null }
@@ -73,5 +88,52 @@ describe('rankPlaces', () => {
     const cheap = place({ cbsa: 'cheap', rentPct: -20 })
     expect(rankPlaces([near, cheap], 'both', false, { near: true }).map((p) => p.cbsa)).toEqual(['near'])
     expect(rankPlaces([near, cheap], 'both', false, { rentLower: true }).map((p) => p.cbsa)).toEqual(['cheap'])
+  })
+})
+
+describe('stand-out', () => {
+  const row = (title: string, location: string, day: number, companyName = 'Acme') => ({ title, location, companyName, postedAt: new Date(Date.UTC(2026, 11, day)), createdAt: new Date(Date.UTC(2026, 0, 1)) })
+  it('keeps the newest openings for the role in each metro', () => {
+    const rows = [row('Ops Director', 'Louisville, KY', 1), row('Ops Director', 'Louisville, KY', 9), row('Nurse', 'Louisville, KY', 5), row('Ops Director', 'Nowhere', 3)]
+    const by = newestByMetro(rows, (t) => /ops/i.test(t), (l) => (l?.startsWith('Louisville') ? '31140' : null), 1)
+    expect([...by.keys()]).toEqual(['31140'])
+    expect(by.get('31140')!.map((r) => r.postedAt!.getUTCDate())).toEqual([9])
+  })
+  it('counts strong fits and names the employer with the most of them, never a hidden one', () => {
+    const sample = [row('a', 'x', 1, 'Humana'), row('b', 'x', 2, 'Confidential'), row('c', 'x', 3, 'Confidential'), row('d', 'x', 4, 'Ford'), row('e', 'x', 5, 'Humana')]
+    expect(standOutOf(sample, (r) => r.title !== 'd')).toEqual({ strong: 4, sampled: 5, employer: 'Humana' })
+    expect(standOutOf(sample, () => false)).toEqual({ strong: 0, sampled: 5, employer: null })
+  })
+})
+
+describe('applying from out of town', () => {
+  it('names the city and the move month, and never invents a date', () => {
+    const d = fromAwayDrafts('Louisville', 'KY', '2027-03', { title: 'Director of Operations' })
+    expect(d.address).toBe('Louisville, KY (relocating March 2027)')
+    expect(d.relocate).toContain('in March 2027')
+    expect(d.note).toContain('the Director of Operations role')
+    const none = fromAwayDrafts('Louisville', 'KY', null, null)
+    expect(none.address).toBe('Louisville, KY (relocating)')
+    expect(none.within50).not.toMatch(/\d{4}/)
+  })
+  it('reads the move month only in YYYY-MM form', () => {
+    expect(moveMonthLabel('2027-03')).toBe('March 2027')
+    expect(moveMonthLabel('2027-13')).toBeNull()
+    expect(readSearchExpansion({ moveBy: '2027-03' }).moveBy).toBe('2027-03')
+    expect(readSearchExpansion({ moveBy: 'soon' }).moveBy).toBeUndefined()
+  })
+  it('offers the next twelve months', () => {
+    const o = moveMonthOptions(new Date(Date.UTC(2026, 11, 20)))
+    expect(o).toHaveLength(12)
+    expect(o[0]).toEqual({ value: '2027-01', label: 'January 2027' })
+  })
+  it('builds a compose link the member sends themselves', () => {
+    expect(noteMailto('a@example.com', { title: 'X' }, 'Hi there')).toBe('mailto:a%40example.com?subject=My%20application%20for%20X&body=Hi%20there')
+  })
+  it('is away in another metro, or another state when a metro is unknown', () => {
+    expect(isAwayFrom({ cbsa: '14460', st: 'MA' }, { cbsa: '31140', st: 'KY' })).toBe(true)
+    expect(isAwayFrom({ cbsa: '14460', st: 'MA' }, { cbsa: '14460', st: 'NH' })).toBe(false)
+    expect(isAwayFrom({ cbsa: null, st: 'MA' }, { cbsa: null, st: 'MA' })).toBe(false)
+    expect(isAwayFrom({ cbsa: null, st: null }, { cbsa: '31140', st: 'KY' })).toBe(false)
   })
 })

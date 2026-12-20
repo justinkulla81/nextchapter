@@ -6,6 +6,10 @@ import { prisma } from '@/lib/prisma'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { acceptPartnerInvite, endPartnership, invitePartner, updateSharing } from '@/lib/partner-search/partner'
 import { addPlace, removePlace } from '@/lib/partner-search/move-plan'
+import { METROS } from '@/lib/jobs/metro-region'
+import { metroTown } from '@/lib/relocate/planner'
+import { localHelpFor } from '@/lib/relocate/from-away-server'
+import type { LocalHelp } from '@/lib/relocate/from-away'
 
 type State = { ok?: boolean; error?: string } | null
 
@@ -79,4 +83,13 @@ export async function updateSharingAction(linkId: string, sharePlaces: boolean, 
   const profile = await getDashboardProfile()
   await updateSharing(profile.id, linkId, { sharePlaces, shareJobsPay })
   refresh()
+}
+
+/** Who can help locally in a metro (its relocation program and workforce board), for "Applying from out of town" on a planner row. */
+export async function placeHelpAction(cbsa: string): Promise<{ help?: LocalHelp[]; error?: string }> {
+  await getDashboardProfile()
+  const m = METROS.find((x) => x.cbsa === cbsa)
+  if (!m) return { error: 'We could not tell which place that is. Refresh and try again.' }
+  const town = metroTown(m.name)
+  return { help: await localHelpFor(town.city, town.st, cbsa) }
 }
