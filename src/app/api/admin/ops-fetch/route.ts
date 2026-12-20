@@ -7,8 +7,10 @@ export const dynamic = 'force-dynamic'
 // Keyed fetch for Claude's cloud sessions. The Census and BLS API keys live only in Vercel (sensitive, unreadable from a
 // session). A session sends the request it wants, this route adds the key on the server and returns the answer, so
 // nobody pastes a key anywhere. Bearer NC_OPS_TOKEN; only the hosts listed here; the key is never returned.
-// Body: { host: 'api.census.gov' | 'api.bls.gov', path: '/data/...', query?: {..}, body?: {..} }
+// Body: { host: 'api.census.gov' | 'api.bls.gov' | 'api.anthropic.com', path: '/data/...', query?: {..}, body?: {..} }
 // Census is a GET (key added to the query); BLS is a POST (registrationkey added to the body).
+// Anthropic is the Message Batches API only (owner-approved batch jobs such as scripts/workforce/college-contacts.ts):
+// POST /v1/messages/batches with a body creates a batch, GET /v1/messages/batches/<id>[/results] reads one.
 const MAX_BYTES = 4_000_000
 
 export async function POST(request: NextRequest) {
@@ -39,6 +41,19 @@ export async function POST(request: NextRequest) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
+        signal: AbortSignal.timeout(50_000),
+        cache: 'no-store',
+      })
+    } else if (input.host === 'api.anthropic.com') {
+      if (!/^\/v1\/messages\/batches(\/msgbatch_[A-Za-z0-9]+(\/results)?)?$/.test(path)) {
+        return NextResponse.json({ error: 'Only the Message Batches API.' }, { status: 400 })
+      }
+      const create = path === '/v1/messages/batches'
+      if (create && !input.body) return NextResponse.json({ error: 'Send the batch as body.' }, { status: 400 })
+      upstream = await fetch(`https://api.anthropic.com${path}`, {
+        method: create ? 'POST' : 'GET',
+        headers: { 'Content-Type': 'application/json', 'anthropic-version': '2023-06-01', 'x-api-key': process.env.ANTHROPIC_API_KEY ?? '' },
+        ...(create ? { body: JSON.stringify(input.body) } : {}),
         signal: AbortSignal.timeout(50_000),
         cache: 'no-store',
       })
