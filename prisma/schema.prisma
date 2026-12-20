@@ -13366,6 +13366,7 @@ model Institution {
   brightspaceConnection InstitutionBrightspaceConnection?
   entraConnection   InstitutionEntraConnection?
   googleGroupConnection InstitutionGoogleGroupConnection?
+  blackboardConnection  InstitutionBlackboardConnection?
   prospectFlags     ProspectFlag[]
   resilienceFunds   ResilienceFund[]
   caseloads         CaseloadAssignment[]
@@ -20083,4 +20084,29 @@ model InstitutionGoogleGroupConnection {
   lastSyncAt     DateTime?
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
+}
+
+/// A college's Blackboard Learn, read with its own Anthology Developer Portal application (src/lib/higher-ed/blackboard/).
+model InstitutionBlackboardConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// The Learn address (school.blackboard.com).
+  host          String
+  appKey        String
+  /// Encrypted application secret.
+  appSecret     String
+  /// The institution role key (ALUMNI, STUDENT, a custom one).
+  roleId        String
+  roleName      String
+  /// ALUM or STUDENT: what the role holds.
+  affiliation   String      @default("ALUM")
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED or NEEDS_RECONNECT (the integration was turned off or the secret changed).
+  status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
 }

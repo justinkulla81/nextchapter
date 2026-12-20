@@ -18,6 +18,7 @@ import { GET as moodle_sync } from '../moodle-sync/route'
 import { GET as brightspace_sync } from '../brightspace-sync/route'
 import { GET as entra_sync } from '../entra-sync/route'
 import { GET as google_groups_sync } from '../google-groups-sync/route'
+import { GET as blackboard_sync } from '../blackboard-sync/route'
 import { GET as catalog_seeds } from '../catalog-seeds/route'
 import { GET as landed_to_managing } from '../landed-to-managing/route'
 import { GET as events_refresh } from '../events-refresh/route'
@@ -50,6 +51,7 @@ export const GET = cronBundle({
   'brightspace-sync': brightspace_sync,
   'entra-sync': entra_sync,
   'google-groups-sync': google_groups_sync,
+  'blackboard-sync': blackboard_sync,
   'catalog-seeds': catalog_seeds,
   'landed-to-managing': landed_to_managing,
   'events-refresh': events_refresh,
