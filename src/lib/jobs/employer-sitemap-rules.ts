@@ -1,9 +1,11 @@
 // The employer sitemap feed's pure rules (no database, no network). The job is src/lib/jobs/employer-sitemap-feed.ts.
 
-/** Boards are split into this many groups; a run (every 2 hours) reads one, so each board is read every 8 hours. */
-export const SITEMAP_GROUPS = 4
+/** Boards are split into this many groups; a run (every 2 hours) reads one, so each board is read once a day (2026-12-20: ~420 boards). */
+export const SITEMAP_GROUPS = 12
 export const SITEMAP_MAX_FILES = 60
-export const SITEMAP_MAX_NEW_PER_BOARD = 80
+export const SITEMAP_MAX_NEW_PER_BOARD = 40
+/** Avature search pages read per board per run (6-12 jobs a page). */
+export const AVATURE_MAX_PAGES = 120
 export const SITEMAP_BUDGET_MS = 250_000
 /** A sitemap with fewer job links than this, or under half the jobs we hold from it, is a broken read: nothing is archived. */
 export const SITEMAP_MIN_JOBS = 5
@@ -30,7 +32,11 @@ const LOCALE = /^\/([a-z]{2}(?:-[a-z]{2})?)\//i
 /** The job's id in its link: the last path segment that holds a digit, else the whole path. */
 export function jobIdOf(url: string): string {
   try {
-    const segs = new URL(url).pathname.split('/').filter(Boolean)
+    const u = new URL(url)
+    // Taleo and similar put the id in the query (jobdetail.ftl?job=184935&lang=en).
+    const q = u.searchParams.get('job') ?? u.searchParams.get('jobId') ?? u.searchParams.get('rid')
+    if (q) return q.toLowerCase()
+    const segs = u.pathname.split('/').filter(Boolean)
     for (let i = segs.length - 1; i >= 0; i--) if (/\d/.test(segs[i])) return segs[i].toLowerCase()
     return segs.join('/').toLowerCase()
   } catch {

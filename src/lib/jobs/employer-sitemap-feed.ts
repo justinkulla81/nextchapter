@@ -2,16 +2,17 @@ import 'server-only'
 import { prisma } from '@/lib/prisma'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { linkPostingsToCompanies } from '@/lib/companies/posting-company'
-import { boardRow, fetchText, judge, parseJobPostingLd, THIRTY_DAYS_MS, type KeptJob } from '@/lib/jobs/gov-feed-core'
+import { boardRow, fetchText, judge, parseJobPostingLd, THIRTY_DAYS_MS, type FeedPosting, type KeptJob } from '@/lib/jobs/gov-feed-core'
+import { avatureJobLinks, firstUsPlace, parseAvaturePage, parseSuccessFactorsPage, parseTaleoPage } from '@/lib/jobs/career-page-parsers'
 import { recordCoverage } from '@/lib/jobs/employer-coverage'
 import { stampVerified } from '@/lib/jobs/liveness-store'
 import { EMPLOYER_SITEMAP_BOARDS, type EmployerSitemapBoard } from '@/lib/jobs/employer-sitemap-boards'
 import {
-  boardsForSitemapRun, isSitemapIndex, jobLinks, locsOf, normTitle, robotsSitemaps, SITEMAP_BUDGET_MS, SITEMAP_MAX_FILES, SITEMAP_MAX_NEW_PER_BOARD,
+  AVATURE_MAX_PAGES, boardsForSitemapRun, isSitemapIndex, jobLinks, locsOf, normTitle, robotsSitemaps, SITEMAP_BUDGET_MS, SITEMAP_MAX_FILES, SITEMAP_MAX_NEW_PER_BOARD,
   SITEMAP_MIN_JOBS, SKIP_RETRY_DAYS,
 } from '@/lib/jobs/employer-sitemap-rules'
 
-// The employer sitemap feed (2026-12-19): one reader for large employers' career sites on any job system (Radancy, Avature, Eightfold,
+// The employer sitemap feed (2026-12-19; SuccessFactors microdata, Taleo and Avature added 2026-12-20): one reader for large employers' career sites on any job system (Radancy, Avature, Eightfold,
 // BrassRing, SuccessFactors, custom), through the sitemap of job pages and the JobPosting data on each page that Google for Jobs requires.
 // Every 2 hours it reads a quarter of the boards (employer-sitemap-boards.ts). Per board:
 //   - rows of any source whose link is still in the sitemap are confirmed open; ours that left it are archived;
@@ -60,10 +61,51 @@ async function sitemapUrls(board: EmployerSitemapBoard, deadline: number): Promi
   return read ? out : null
 }
 
+/** An Avature site's job links, from its search pages; complete when the list ended before the page cap. */
+async function avatureLinks(board: EmployerSitemapBoard, deadline: number): Promise<{ links: string[]; complete: boolean } | null> {
+  const base = board.search ?? `https://${board.host}/careers/SearchJobs/`
+  const seen = new Set<string>()
+  let offset = 0
+  for (let page = 0; page < AVATURE_MAX_PAGES; page++) {
+    if (Date.now() > deadline) return { links: [...seen], complete: false }
+    const html = await fetchText(`${base}${base.includes('?') ? '&' : '?'}jobOffset=${offset}`, 20_000)
+    if (html == null) return page ? { links: [...seen], complete: false } : null
+    const found = avatureJobLinks(html, board.host).filter((u) => !seen.has(u))
+    if (!found.length) return { links: [...seen], complete: true }
+    found.forEach((u) => seen.add(u))
+    offset += found.length
+  }
+  return { links: [...seen], complete: false }
+}
+
+function parsePage(board: EmployerSitemapBoard, page: string): FeedPosting | null {
+  const p = (() => {
+    switch (board.format) {
+      case 'microdata': return parseSuccessFactorsPage(page) ?? parseJobPostingLd(page)
+      case 'taleo': return parseTaleoPage(page, board.state ?? null)
+      case 'avature': return parseJobPostingLd(page) ?? parseAvaturePage(page)
+      default: return parseJobPostingLd(page)
+    }
+  })()
+  if (!p || p.state || board.format === 'taleo' || (board.format ?? 'jsonld') === 'jsonld') return p
+  // Structured data without a state (Deloitte's JSON-LD, some SuccessFactors pages): the first US place the page names, else skip.
+  const place = firstUsPlace(page)
+  return place ? { ...p, location: place.location, state: place.state, city: place.city } : null
+}
+
 async function readBoard(board: EmployerSitemapBoard, deadline: number, now: Date, expiresAt: Date, res: EmployerSitemapResult, kept: KeptJob[]) {
-  const urls = await sitemapUrls(board, deadline)
-  if (!urls) { res.failedHosts.push(board.host); return }
-  const links = jobLinks(urls, board.host, board.match)
+  let links: string[]
+  let complete = true
+  if (board.format === 'avature') {
+    const listed = await avatureLinks(board, deadline)
+    if (!listed) { res.failedHosts.push(board.host); return }
+    links = listed.links
+    complete = listed.complete
+  } else {
+    const urls = await sitemapUrls(board, deadline)
+    if (!urls) { res.failedHosts.push(board.host); return }
+    links = jobLinks(urls, board.host, board.match)
+  }
   if (links.length < SITEMAP_MIN_JOBS) { res.failedHosts.push(board.host); return }
   res.boardsRead++
   res.sitemapJobs += links.length
@@ -84,7 +126,7 @@ async function readBoard(board: EmployerSitemapBoard, deadline: number, now: Dat
   }
   const gone = oursOpen.filter((r) => !inSitemap.has(r.url)).map((r) => r.id)
   // A sitemap that suddenly lists under half of what we hold from it is a broken read, not most jobs closing.
-  if (gone.length && links.length >= oursOpen.length / 2) {
+  if (complete && gone.length && links.length >= oursOpen.length / 2) {
     const g = await prisma.exclusiveJobPosting.updateMany({ where: { id: { in: gone } }, data: { archivedAt: at, closeReason: 'removed' } })
     res.archived += g.count
   }
@@ -100,7 +142,7 @@ async function readBoard(board: EmployerSitemapBoard, deadline: number, now: Dat
     const page = await fetchText(url, 15_000)
     if (!page) continue // a failed fetch is not a verdict: try again next time
     res.fetched++
-    const ld = parseJobPostingLd(page)
+    const ld = parsePage(board, page)
     if (!ld) { newSkips.push({ url, reason: 'no_jobposting' }); continue }
     const posting = { ...ld, employer: board.employer }
     const v = judge(posting, now)
