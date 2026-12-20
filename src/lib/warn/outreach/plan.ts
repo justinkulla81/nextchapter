@@ -53,7 +53,7 @@ const BLS = `${BLS_NOW.pct}% of unemployed Americans had been looking for work f
 /** The value paragraph that goes in front of "we sit alongside": the problem, what the person gets, what the reader gets. */
 export function valueParagraph(audience: OutreachAudience): string {
   if (audience === 'outplacement') {
-    return `Whatever you have arranged for the people leaving ends on a date, and ${BLS}. We cover the gap: everyone leaving can start today, free, with local jobs first and the AI skills their best-fit employers ask for. You add paid services, like coaching, for the people you choose, and you see counts, never names. We will set up a pilot of up to 10 seats at no charge: https://launchyournextchapter.com/outplacement`
+    return `Whatever you have arranged for the people leaving ends on a date, and ${BLS}. We cover the gap: everyone leaving can start today, free, with local jobs first and the AI skills their best-fit employers ask for. You add paid services, like coaching, for the people you choose. We will set up a pilot of up to 10 seats at no charge: https://launchyournextchapter.com/outplacement`
   }
   return `Programs end, and searches often do not: ${BLS}. Every person you send gets a free place to run theirs, with local jobs first, the AI skills their best-fit employers ask for, and a job search built around their skills. You get the page to use today and the counts, how many signed up and how many stayed in your region, never who.`
 }
