@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 }
 
 const checked = new Date(CHECKED_ON).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
-const KINDS: PlatformKind[] = ['AI_TRAINING', 'FRACTIONAL_EXEC', 'EXPERT_NETWORK', 'FREELANCE', 'ACCOUNTING_FINANCE', 'LEGAL']
+const KINDS: PlatformKind[] = ['AI_TRAINING', 'FRACTIONAL_EXEC', 'EXPERT_NETWORK', 'FREELANCE', 'ACCOUNTING_FINANCE', 'LEGAL', 'HEALTHCARE']
 const KIND_WHAT: Record<PlatformKind, string> = {
   AI_TRAINING: 'You write, check and grade answers so AI models get better at your field. Paid by the hour or task, from home, on your own hours; most take an unpaid test instead of an interview.',
   FRACTIONAL_EXEC: 'Part-time or interim leadership and project work (a fractional CFO, CMO or COO, a six-month strategy project) matched to you by the platform.',
@@ -36,6 +36,7 @@ const KIND_WHAT: Record<PlatformKind, string> = {
   FREELANCE: 'Open marketplaces and vetted networks where you bid for or are matched to projects and set your own rate.',
   ACCOUNTING_FINANCE: 'Networks that place accountants and finance professionals on part-time, project and interim work.',
   LEGAL: 'Networks that place lawyers and legal professionals on contract, part-time and project work.',
+  HEALTHCARE: 'Telehealth, per-diem, locum and paid-survey work for doctors, nurses, pharmacists and other clinicians, booked shift by shift or case by case.',
 }
 
 export default function FractionalWorkList() {

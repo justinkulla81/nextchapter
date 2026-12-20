@@ -1,6 +1,6 @@
 import type { Profession } from './professions'
 
-export type PlatformKind = 'AI_TRAINING' | 'FRACTIONAL_EXEC' | 'FREELANCE' | 'EXPERT_NETWORK' | 'LEGAL' | 'ACCOUNTING_FINANCE'
+export type PlatformKind = 'AI_TRAINING' | 'FRACTIONAL_EXEC' | 'FREELANCE' | 'EXPERT_NETWORK' | 'LEGAL' | 'ACCOUNTING_FINANCE' | 'HEALTHCARE'
 
 export const KIND_LABEL: Record<PlatformKind, string> = {
   AI_TRAINING: 'AI training',
@@ -8,6 +8,7 @@ export const KIND_LABEL: Record<PlatformKind, string> = {
   FREELANCE: 'Freelance marketplace',
   EXPERT_NETWORK: 'Expert network',
   LEGAL: 'Legal talent',
+  HEALTHCARE: 'Healthcare talent',
   ACCOUNTING_FINANCE: 'Finance and accounting talent',
 }
 
