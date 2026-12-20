@@ -22,6 +22,7 @@ describe('place standings for a board page', () => {
     const own = placeStandings({ metro: metros[0], state: 'KY' }, programs, metros, () => null)
     expect(own.find((s) => s.slug === 'places-with-small-business-incentives')).toMatchObject({ rank: 2, of: 2, unit: 'metros' })
     expect(own.find((s) => s.slug === 'cities-hit-hardest-by-white-collar-layoffs')).toMatchObject({ rank: 2, of: 2 })
+    expect(own.find((s) => s.slug === 'cities-where-jobs-are-most-at-risk-from-ai')?.detail).toContain('AI exposure')
     const rural = placeStandings({ metro: null, state: 'TN' }, programs, metros, () => null)
     expect(rural.map((s) => [s.slug, s.unit])).toEqual([['places-with-small-business-incentives', 'states']])
   })
