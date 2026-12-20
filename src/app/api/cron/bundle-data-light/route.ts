@@ -16,6 +16,7 @@ import { GET as hubspot_sync } from '../hubspot-sync/route'
 import { GET as canvas_sync } from '../canvas-sync/route'
 import { GET as moodle_sync } from '../moodle-sync/route'
 import { GET as brightspace_sync } from '../brightspace-sync/route'
+import { GET as entra_sync } from '../entra-sync/route'
 import { GET as catalog_seeds } from '../catalog-seeds/route'
 import { GET as landed_to_managing } from '../landed-to-managing/route'
 import { GET as events_refresh } from '../events-refresh/route'
@@ -46,6 +47,7 @@ export const GET = cronBundle({
   'canvas-sync': canvas_sync,
   'moodle-sync': moodle_sync,
   'brightspace-sync': brightspace_sync,
+  'entra-sync': entra_sync,
   'catalog-seeds': catalog_seeds,
   'landed-to-managing': landed_to_managing,
   'events-refresh': events_refresh,
