@@ -18,6 +18,8 @@ import { periodLabel, rateText } from '@/lib/seo/workforce-pages'
 import type { AreaJob, HiringEmployer, OrgPage } from '@/lib/seo/org-pages'
 import { AreaNotices } from '@/components/seo/AreaNotices'
 import { BoardWageHistory } from '@/components/seo/BoardWageHistory'
+import { PlaceStandings } from '@/components/seo/PlaceStandings'
+import type { PlaceStanding } from '@/lib/rankings/place-standing'
 import type { BoardWageHistory as WageHistory } from '@/lib/workforce/board-wage-history'
 import { OrgCandidateBand } from '@/components/seo/OrgCandidateBand'
 import { OrgOwnSection } from '@/components/public-page/OrgOwnSection'
@@ -36,7 +38,9 @@ function addressLine(row: { street: string | null; city: string | null; state: s
 const ROOT_NAME = { JOB_CENTER: 'American Job Centers', ECON_DEV: 'Economic development', WORKFORCE_BOARD: 'Workforce boards' } as const
 
 /** The page for an American Job Center or an economic development organization. */
-export function OrgPageView({ page, path, hiring, claimSlug, h1, notices, events, brand = null, peopleCount = null, own = null, wageHistory = null }: {
+export function OrgPageView({ page, path, hiring, claimSlug, h1, notices, events, brand = null, peopleCount = null, own = null, wageHistory = null, placeStandings = null }: {
+  /** Where the board's metro or state stands on the place rankings (workforce boards only). */
+  placeStandings?: { metro: string | null; standings: PlaceStanding[] } | null
   /** BLS QCEW jobs and pay history for the area (workforce boards only). */
   wageHistory?: WageHistory | null
   h1?: string
@@ -110,6 +114,7 @@ export function OrgPageView({ page, path, hiring, claimSlug, h1, notices, events
       </section>
 
       {row.kind === 'WORKFORCE_BOARD' && <BoardWageHistory history={wageHistory} areaName={area.statewide ? st : where} />}
+      {placeStandings && <PlaceStandings standings={placeStandings.standings} areaName={placeStandings.metro ? `the ${placeStandings.metro} area` : st} />}
 
       {hiring.employers.length > 0 && (
         <section aria-labelledby="hiring" className="mt-12">

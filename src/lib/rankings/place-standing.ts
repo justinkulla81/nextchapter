@@ -1,0 +1,41 @@
+// Where one area stands on the place rankings (src/lib/rankings/place-lists.ts), for a workforce board's public page: its metro on
+// every list it appears on, or its state on the program lists when the board is statewide or outside a metro. Pure.
+
+import type { MetroStat } from '@/lib/rankings/metro-places'
+import { mostlyInside, type PlaceProgram } from '@/lib/workforce/peer-compare'
+import { PLACE_LISTS, placeListPath, rankMetric, rankProgramPlaces } from '@/lib/rankings/place-lists'
+
+export interface PlaceStanding { slug: string; href: string; list: string; rank: number; of: number; unit: 'metros' | 'states'; detail: string }
+
+/** The metro holding at least half of the area's counties (the one holding the most), else null. */
+export function metroForCounties(fips: string[], metros: MetroStat[]): MetroStat | null {
+  if (!fips.length) return null
+  let best: MetroStat | null = null, hit = 0
+  for (const m of metros) {
+    const inside = new Set(m.counties)
+    if (!mostlyInside(fips, inside)) continue
+    const n = fips.filter((f) => inside.has(f)).length
+    if (n > hit) { best = m; hit = n }
+  }
+  return best
+}
+
+export function placeStandings(area: { metro: MetroStat | null; state: string }, programs: PlaceProgram[], metros: MetroStat[], metroName: (cbsa: string) => string | null): PlaceStanding[] {
+  const out: PlaceStanding[] = []
+  const { metro, state } = area
+  for (const l of PLACE_LISTS) {
+    if (l.kind === 'programs') {
+      const { metros: mr, states: sr } = rankProgramPlaces(l, programs, metroName)
+      const m = metro ? mr.find((r) => r.key === metro.cbsa) : undefined
+      const s = !m ? sr.find((r) => r.key === state) : undefined
+      const r = m ?? s
+      if (!r) continue
+      out.push({ slug: l.slug, href: placeListPath(l.slug), list: l.h1, rank: r.rank, of: (m ? mr : sr).length, unit: m ? 'metros' : 'states', detail: `${r.count} program${r.count === 1 ? '' : 's'}${m ? '' : ` in ${r.place}`}` })
+    } else if (metro) {
+      const rows = rankMetric(l, metros, Infinity)
+      const r = rows.find((x) => x.cbsa === metro.cbsa)
+      if (r) out.push({ slug: l.slug, href: placeListPath(l.slug), list: l.h1, rank: r.rank, of: rows.length, unit: 'metros', detail: `${l.show(r.value)} ${l.valueLabel.toLowerCase()}` })
+    }
+  }
+  return out
+}
