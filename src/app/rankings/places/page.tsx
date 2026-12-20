@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 }
 
 export default function PlaceRankings() {
-  const programs = PLACE_LISTS.filter((l) => l.kind === 'programs')
+  const programs = PLACE_LISTS.filter((l) => l.kind !== 'metric')
   const metrics = PLACE_LISTS.filter((l) => l.kind === 'metric')
   const list = (ls: typeof PLACE_LISTS) => (
     <ul className="mt-3 space-y-3">
@@ -36,7 +36,7 @@ export default function PlaceRankings() {
       hero={RANKINGS_HERO}
       trail={[{ name: 'Rankings', path: '/rankings' }, { name: 'Places', path: PLACES_PATH }]}
       h1="Places ranked on what they offer, and on where work is changing"
-      lede="Where states and cities put money to attract employers, AI work and small businesses, and where white-collar jobs are shrinking, being cut or most exposed to AI."
+      lede="Where states and cities put money to attract employers, AI work and small businesses, where the employers hiring new graduates are based, and where white-collar jobs are shrinking, being cut or most exposed to AI."
     >
       <section aria-labelledby="offer"><h2 id="offer" className={H2}>What places offer</h2>{list(programs)}</section>
       <section aria-labelledby="change"><h2 id="change" className={H2}>Where white-collar work is changing</h2>{list(metrics)}</section>
