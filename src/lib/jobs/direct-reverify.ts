@@ -46,6 +46,7 @@ export async function runDirectReverify(now = new Date()): Promise<ReverifyResul
   const inflight = new Map<string, number>()
   const liveRows: { url: string; at: Date }[] = []
   const deadIds: string[] = []
+  const deadUrls: string[] = []
   const deadline = Date.now() + REVERIFY_BUDGET_MS
 
   await Promise.all(Array.from({ length: REVERIFY_CONCURRENCY }, async () => {
@@ -63,7 +64,7 @@ export async function runDirectReverify(now = new Date()): Promise<ReverifyResul
         const r = await checkPostingLive(row, REVERIFY_CHECK_TIMEOUT_MS)
         out.checked++
         if (r.status === 'live') { out.live++; liveRows.push({ url: row.url, at: new Date() }) }
-        else if (r.status === 'dead') { if (isFirmDead(r.note)) deadIds.push(row.id); else out.uncertain++ }
+        else if (r.status === 'dead') { if (isFirmDead(r.note)) { deadIds.push(row.id); deadUrls.push(row.url) } else out.uncertain++ }
         else out.unknown++
       } finally {
         inflight.set(host, (inflight.get(host) ?? 1) - 1)
@@ -75,7 +76,7 @@ export async function runDirectReverify(now = new Date()): Promise<ReverifyResul
   out.breaker = breakerTripped(out.checked, deadIds.length)
   if (deadIds.length && !out.breaker) {
     out.archived = await archiveDeadPostings({ ids: deadIds }, new Date())
-    await closeOpeningsQuietly()
+    await closeOpeningsQuietly(deadUrls)
   }
   captureServerEvent('system', 'direct_reverify_run', { ...out })
   return out

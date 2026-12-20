@@ -130,7 +130,7 @@ export async function runBoardReverify(now = new Date(), opts: { dryRun?: boolea
   if (live.length) out.confirmed = await stampVerified(live)
   if (dead.length) {
     out.archived = await archiveDeadPostings({ urls: dead }, new Date())
-    await closeOpeningsQuietly()
+    await closeOpeningsQuietly(dead)
   }
   captureServerEvent('system', 'board_reverify_run', { ...out })
   return out
