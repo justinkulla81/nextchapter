@@ -19930,6 +19930,34 @@ model EmployerCoverage {
   measuredAt DateTime @default(now())
 }
 
+/// An employer job board found in Common Crawl's public index (src/lib/jobs/board-discovery.ts): Greenhouse, Lever, Ashby,
+/// SmartRecruiters and Workday boards. The discovered-board feed reads the live ones in turn (nextReadAt).
+/// prisma/manual/2026-12-20-discovered-board.sql
+model DiscoveredBoard {
+  id          String    @id // "<system>:<key>"
+  system      String
+  key         String // board slug; Workday "<tenant>|<wdN>|<site>"
+  employer    String?
+  status      String    @default("new") // new | live | empty | dead; Workday also known (a Workday feed reads it) | duplicate
+  jobs        Int?
+  usJobs      Int?
+  failures    Int       @default(0)
+  foundIn     String // the Common Crawl crawl it was first seen in
+  firstSeenAt DateTime  @default(now())
+  checkedAt   DateTime?
+  nextReadAt  DateTime  @default(now())
+
+  @@index([system, nextReadAt])
+  @@index([status])
+}
+
+/// One Common Crawl crawl whose index board discovery has read (src/lib/jobs/board-discovery.ts).
+model BoardDiscoveryCrawl {
+  crawl     String   @id
+  boards    Int
+  readAt    DateTime @default(now())
+}
+
 /// Canvas LMS connection (src/lib/higher-ed/canvas/): the college's own API developer key and a Canvas admin's
 /// OAuth refresh token. Read only: the account's users with a student enrollment come in as students each night.
 model InstitutionCanvasConnection {
