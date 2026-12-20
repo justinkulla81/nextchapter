@@ -13367,6 +13367,7 @@ model Institution {
   entraConnection   InstitutionEntraConnection?
   googleGroupConnection InstitutionGoogleGroupConnection?
   blackboardConnection  InstitutionBlackboardConnection?
+  oktaConnection        InstitutionOktaConnection?
   prospectFlags     ProspectFlag[]
   resilienceFunds   ResilienceFund[]
   caseloads         CaseloadAssignment[]
@@ -20104,6 +20105,29 @@ model InstitutionBlackboardConnection {
   connectedBy   String
   connectedAt   DateTime    @default(now())
   /// CONNECTED or NEEDS_RECONNECT (the integration was turned off or the secret changed).
+  status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+/// A college's Okta group, read with its own read-only API token (src/lib/higher-ed/okta/).
+model InstitutionOktaConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// The Okta org address (northfield.okta.com).
+  host          String
+  /// Encrypted API token (SSWS).
+  apiToken      String
+  groupId       String
+  groupName     String
+  /// ALUM or STUDENT: what the group holds.
+  affiliation   String      @default("ALUM")
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED or NEEDS_RECONNECT (the token went unused, was revoked, or its admin was deactivated).
   status        String      @default("CONNECTED")
   lastError     String?
   lastSyncAt    DateTime?

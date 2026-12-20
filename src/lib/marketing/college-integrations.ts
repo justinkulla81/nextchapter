@@ -170,6 +170,15 @@ export const COLLEGE_INTEGRATIONS: CollegeIntegration[] = [
     connect: 'Your Google admin creates a service account and gives it three read-only Admin SDK scopes through domain-wide delegation.',
   },
   {
+    key: 'okta',
+    name: 'Okta groups',
+    vendor: 'Okta',
+    kind: 'Directory',
+    reads: 'The people in an Okta group you choose, such as your alumni group, with the employee number as the student ID.',
+    writes: null,
+    connect: 'An Okta admin with the Read-Only Administrator role creates an API token.',
+  },
+  {
     key: 'encompass',
     name: 'Encompass',
     vendor: 'Anthology',
