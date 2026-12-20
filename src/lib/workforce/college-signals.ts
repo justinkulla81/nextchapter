@@ -73,7 +73,7 @@ export interface SignalContext {
   /** The best contact we hold at its career, alumni, development or executive-education office. */
   contactQuality?: 'personal' | 'named' | 'line' | null
   /** Someone at the college in the CRM. */
-  crmContact?: boolean
+  someoneInCrm?: boolean
 }
 
 const isLilly = (s: CollegeSignalFact) => /lilly/i.test(s.sourceKey)
@@ -173,7 +173,7 @@ export function signalsPart(signals: CollegeSignalFact[], ctx: SignalContext, no
   if (ours) notes.push(ours.label)
 
   let reach = ctx.contactQuality === 'personal' ? 2 : ctx.contactQuality === 'named' ? 1 : ctx.contactQuality === 'line' ? 0.5 : 0
-  if (ctx.crmContact) reach += 1
+  if (ctx.someoneInCrm) reach += 1
   reach = Math.min(3, reach)
 
   const total = Math.min(SIGNAL_MAX, ai + alumni + pressure + buyer + layoffs + reach + candidates)

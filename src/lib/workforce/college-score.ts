@@ -229,7 +229,7 @@ export function scoreCollege(c: ScoreInput): { score: number; parts: ScoreParts;
   const community = isCommunityCollege(c)
   const signals = c.signals ? signalsPart(c.signals, {
     interestSignals: c.interestSignals, size: c.size, aiDegrees: c.aiDegrees, hasExecEd: c.profile?.hasExecEd ?? null, hasRetraining: c.profile?.hasRetraining ?? null,
-    budget: c.profile?.expenses ?? null, areaJobsLost: c.areaJobsLost, communityCollege: community, contactQuality, crmContact: !!c.contactStrength || !!c.relationship,
+    budget: c.profile?.expenses ?? null, areaJobsLost: c.areaJobsLost, communityCollege: community, contactQuality, someoneInCrm: !!c.contactStrength || !!c.relationship,
   }, notes) : undefined
   const score = Math.round(((signals ? body100 * (1 - SIGNAL_WEIGHT / 100) + (signals.total * SIGNAL_WEIGHT) / SIGNAL_MAX : body100) + relationship) * 10) / 10
   const startWith = c.signals ? firstOffice({ sector: c.sector, carnegie: c.carnegie, size: c.size, signals: c.signals, contacts: c.contacts, hasExecEd: c.profile?.hasExecEd ?? null, communityCollege: community }) : undefined

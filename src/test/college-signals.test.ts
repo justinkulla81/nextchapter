@@ -40,7 +40,7 @@ describe('prospect signals', () => {
   it('counts layoffs nearby, the contact details we hold, and a bonus point for registered candidates', () => {
     const notes: string[] = []
     const p = signalsPart([sig('ALUMNI_ON_NEXTCHAPTER', 'market:ALUMNI_ON_NEXTCHAPTER:nextchapter', { value: 2 })],
-      { interestSignals: [], size: 4, areaJobsLost: 12_000, contactQuality: 'personal', crmContact: true }, notes)
+      { interestSignals: [], size: 4, areaJobsLost: 12_000, contactQuality: 'personal', someoneInCrm: true }, notes)
     expect(p.layoffs).toBe(3)
     expect(p.reach).toBe(3)
     expect(p.total).toBe(7)
