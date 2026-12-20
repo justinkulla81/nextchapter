@@ -29,7 +29,7 @@ describe('place standings for a board page', () => {
 })
 
 describe('the metro a job city names', () => {
-  const metros = [m('31140', [], { name: 'Louisville/Jefferson County, KY-IN' }), m('35620', [], { name: 'New York-Newark-Jersey City, NY-NJ-PA' }), m('41180', [], { name: 'St. Louis, MO-IL' })]
+  const metros = [m('31140', [], { name: 'Louisville/Jefferson County', states: 'KY-IN' }), m('35620', [], { name: 'New York-Newark-Jersey City', states: 'NY-NJ' }), m('41180', [], { name: 'St. Louis', states: 'MO-IL' })]
   it('matches a principal city in one of the metro states', () => {
     expect(metroForCity('Louisville', 'KY', metros)?.cbsa).toBe('31140')
     expect(metroForCity('Newark', 'NJ', metros)?.cbsa).toBe('35620')
