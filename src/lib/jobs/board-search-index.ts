@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma'
 import { boardFingerprint, claimSnapshotRefresh, inBackground, readManifest, readParts, REFRESH_GRACE_MS, snapshotsDisabled, snapshotUsable, writeSnapshot, yieldToRequests } from '@/lib/jobs/board-snapshot'
 import { decodeFactsPart, encodeFactsPart, isFactsPart } from '@/lib/jobs/board-snapshot-codec'
 import { heapBlockCount, heapRangeSql, heapRanges, type HeapRange } from '@/lib/db/heap-ranges'
+import { canCarryForward, carryForward, changedJobIds, factsChangedSince, factsSince, idsToReplace } from '@/lib/jobs/facts-changes'
+import type { Prisma } from '@prisma/client'
 import { inferFunctionFromTitle } from '@/lib/jobs/infer-job-function'
 import { statesFromLocation } from '@/lib/pay/market-pay'
 import type { LightRow } from '@/lib/jobs/board-light-rows'
@@ -258,16 +260,52 @@ export function buildSearchIndex(rows: FactsRow[], loadedMs = 0): SearchIndex {
   return acc.finish(loadedMs)
 }
 
-/** One page of the wide-table read behind the index: the live jobs in one block range of the table (heap-ranges.ts). */
-async function readFactsPage(range: HeapRange): Promise<FactsRow[]> {
+/** The live jobs matching `where`: one block range of the table (heap-ranges.ts) for a whole read, or the rows changed since a moment. */
+async function readFacts(where: Prisma.Sql): Promise<FactsRow[]> {
   return prisma.$queryRaw<FactsRow[]>`
     SELECT "id", "title", "companyName", "industry", "socTitle", "workArrangement", "locationCity", "locationState",
       NULLIF(array_to_string("locationStates", ','), '') AS "states", NULLIF(array_to_string("skills", ' '), '') AS "skills",
       "postingType"
     FROM "ExclusiveJobPosting"
-    WHERE ${heapRangeSql(range)}
+    WHERE ${where}
       AND "status" = 'approved' AND "archivedAt" IS NULL AND "institutionScopeId" IS NULL AND "distribution" <> 'EXCLUDED'
       AND ("expiresAt" IS NULL OR "expiresAt" > now())`
+}
+
+/** One page of the wide-table read behind the index: the live jobs in one block range of the table (heap-ranges.ts). */
+const readFactsPage = (range: HeapRange): Promise<FactsRow[]> => readFacts(heapRangeSql(range))
+
+/**
+ * The last snapshot carried forward to now (facts-changes.ts): its rows less every job changed since it was read, plus the changed jobs
+ * that are still live, read again. A few thousand rows where a whole read is ~530k. Nothing is fed to `acc` until every read is in, so a
+ * failure leaves it empty for the whole read. Null when there is no base read whole within FACTS_FULL_READ_MS, or the changed rows can't
+ * be read (column missing, too many): the caller reads the whole table. A change of expiresAt alone does not count as a change (the ATS
+ * feed moves it on every re-sight), so a job that expired since stays in the facts, and one that was expired at the last whole read and
+ * was extended since is missing from them, until the next whole read: the facts are looked up by id for jobs the board shows, and a job
+ * missing from them is still searched on its light fields (title, company, location).
+ */
+async function carrySearchFacts(acc: IndexAccumulator, encoded: unknown[] | null): Promise<{ fullAt: number; changed: number } | null> {
+  const manifest = await readManifest('search-facts')
+  const fullAt = manifest ? manifest.fullAt ?? manifest.at : 0
+  if (!manifest || !canCarryForward(fullAt)) return null
+  const since = factsSince(manifest.at)
+  const changed = await changedJobIds(since)
+  if (!changed) return null
+  const [fresh, parts] = await Promise.all([readFacts(factsChangedSince(since)), readParts(manifest)])
+  if (!parts || parts.length === 0 || !parts.every(isFactsPart)) return null
+  const replace = idsToReplace(changed, fresh)
+  const pool = new Map<string, string>()
+  for (const part of parts) {
+    const rows = carryForward(decodeFactsPart(part, pool)!, replace, [])
+    if (rows.length === 0) continue
+    acc.add(rows)
+    if (encoded) encoded.push(encodeFactsPart(rows))
+  }
+  if (fresh.length > 0) {
+    acc.add(fresh)
+    if (encoded) encoded.push(encodeFactsPart(fresh))
+  }
+  return { fullAt, changed: changed.size }
 }
 
 /**
@@ -312,9 +350,23 @@ export async function feedSearchFacts(acc: IndexAccumulator): Promise<void> {
   const started = Date.now()
   const keep = !!fingerprint // the pages are kept, encoded, only when they will be stored
   const encoded: unknown[] = []
+  let fullAt = at
   void recordFactsStep({ phase: 'read_start' })
   try {
-    for (const range of heapRanges(await heapBlockCount('ExclusiveJobPosting'))) {
+    const carried = snapshotsDisabled()
+      ? null
+      : await carrySearchFacts(acc, keep ? encoded : null).catch((error) => {
+          console.error('Board search index: carrying the snapshot forward failed, reading the whole table', error)
+          return null
+        })
+    if (carried) {
+      fullAt = carried.fullAt
+      void recordFactsStep({ phase: 'carried', rows: acc.size, changed: carried.changed, ms: Date.now() - started })
+    } else if (acc.size > 0 || encoded.length > 0) {
+      // A carry that failed part-way: start over from nothing.
+      throw new Error('search facts carried in part')
+    }
+    if (!carried) for (const range of heapRanges(await heapBlockCount('ExclusiveJobPosting'))) {
       const rows = await readFactsPage(range)
       if (rows.length > 0) {
         acc.add(rows)
@@ -338,7 +390,7 @@ export async function feedSearchFacts(acc: IndexAccumulator): Promise<void> {
       const writeStarted = Date.now()
       try {
         await recordFactsStep({ phase: 'write_start', rows: total })
-        await writeSnapshot('search-facts', fingerprint!, at, encoded, total)
+        await writeSnapshot('search-facts', fingerprint!, at, encoded, total, { fullAt })
         // writeSnapshot reports its own failures to the log and returns, so the outcome is read back from the manifest.
         const stored = await readManifest('search-facts').catch(() => null)
         await recordFactsStep({ phase: stored?.fingerprint === fingerprint ? 'write_done' : 'write_failed', rows: total, ms: Date.now() - writeStarted })
@@ -362,7 +414,7 @@ const errorText = (error: unknown) => (error instanceof Error ? error.message : 
  * write_failed), so a load that never finishes shows in the database: a step with nothing after it means the instance died or was frozen
  * there. The Vercel runtime logs were not readable when the first versions wrote nothing (2026-11-09, 11-10).
  */
-async function recordFactsStep(properties: { phase: string; rows?: number; ms?: number; error?: string }): Promise<void> {
+async function recordFactsStep(properties: { phase: string; rows?: number; changed?: number; ms?: number; error?: string }): Promise<void> {
   await prisma.analyticsEvent.create({ data: { distinctId: 'system', event: 'search_facts_load', properties } }).catch(() => undefined)
 }
 

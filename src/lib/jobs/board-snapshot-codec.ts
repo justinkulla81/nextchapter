@@ -118,13 +118,15 @@ interface EncodedOccupations {
   skillsEnd: number[]
   skillIds: number[]
   skillIdsEnd: number[]
+  /** Each job's industry as stored (-1 = none), when written: a later build re-buckets carried rows from it (facts-changes.ts). */
+  rawIndustry?: number[]
 }
 
-/** The job-occupation maps (search-breadth-server.ts loadJobSocs) as JSON. */
-export function encodeOccupations(o: JobOccupations): EncodedOccupations {
+/** The job-occupation maps (search-breadth-server.ts loadJobSocs) as JSON, with each job's stored industry when `rawIndustries` is given. */
+export function encodeOccupations(o: JobOccupations, rawIndustries?: ReadonlyMap<string, string>): EncodedOccupations {
   const { strings, ref } = stringTable()
   // In id order, as the database read fills the maps, so each decoded map iterates in the same order.
-  const ids = [...new Set([...o.socs.keys(), ...o.subs.keys(), ...o.industries.keys(), ...o.skills.keys(), ...o.skillIds.keys()])].sort((a, b) =>
+  const ids = [...new Set([...o.socs.keys(), ...o.subs.keys(), ...o.industries.keys(), ...o.skills.keys(), ...o.skillIds.keys(), ...(rawIndustries?.keys() ?? [])])].sort((a, b) =>
     a < b ? -1 : a > b ? 1 : 0
   )
   const flat = (m: Map<string, readonly string[]>) => {
@@ -149,7 +151,17 @@ export function encodeOccupations(o: JobOccupations): EncodedOccupations {
     skillsEnd,
     skillIds,
     skillIdsEnd,
+    ...(rawIndustries ? { rawIndustry: ids.map((id) => ref(rawIndustries.get(id) ?? null)) } : {}),
   }
+}
+
+/** Each job's stored industry, from a part written with them; null when it was written without. */
+export function decodeRawIndustries(encoded: unknown): Map<string, string> | null {
+  const e = encoded as EncodedOccupations
+  if (!e || e.v !== 2 || !Array.isArray(e.ids) || !Array.isArray(e.rawIndustry)) return null
+  const out = new Map<string, string>()
+  for (let i = 0; i < e.ids.length; i++) if (e.rawIndustry[i] >= 0) out.set(e.ids[i], e.strings[e.rawIndustry[i]])
+  return out
 }
 
 export function decodeOccupations(encoded: unknown): JobOccupations | null {

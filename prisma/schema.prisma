@@ -5237,6 +5237,8 @@ model ExclusiveJobPosting {
   // is real evidence. Cards say "Last checked N days ago" past 3 days; a click re-checks it
   // past 24 hours. prisma/manual/2026-10-17-job-liveness.sql.
   lastVerifiedAt  DateTime?
+  /// Set by a trigger when a column the nightly whole-table readers use changes (prisma/manual/2026-12-20_job_facts_changed_at.sql, src/lib/jobs/facts-changes.ts).
+  factsChangedAt  DateTime? @db.Timestamptz(6)
   // Taken straight from the employer's own careers site / ATS (ncrawl config.is_direct):
   // exempt from the 30 / 60-day posted-date windows while the employer still lists it
   // (only a 365-day backstop applies); cards add "still listed by the employer".
@@ -5440,6 +5442,7 @@ model ExclusiveJobPosting {
 
   @@index([archivedAt, createdAt])
   @@index([createdAt])
+  @@index([factsChangedAt])
   // Covers the admin "new listings, not rejected, last 7 days" count as an index-only scan.
   @@index([createdAt, status])
   @@index([status, archivedAt])

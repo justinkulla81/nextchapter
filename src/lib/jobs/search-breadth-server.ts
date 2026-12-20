@@ -6,7 +6,8 @@ import { sharedLoad, sharedPartsLoad } from '@/lib/db/heavy'
 import { heapBlockCount, heapRangeSql, heapRanges } from '@/lib/db/heap-ranges'
 import { logBoardMemory } from '@/lib/jobs/board-light-rows'
 import { boardFingerprint, claimSnapshotRefresh, inBackground, readManifest, readParts, REFRESH_GRACE_MS, snapshotsDisabled, snapshotUsable, writeSnapshot } from '@/lib/jobs/board-snapshot'
-import { decodeOccupations, encodeOccupations } from '@/lib/jobs/board-snapshot-codec'
+import { decodeOccupations, decodeRawIndustries, encodeOccupations } from '@/lib/jobs/board-snapshot-codec'
+import { canCarryForward, changedJobIds, factsChangedSince, factsSince, idsToReplace } from '@/lib/jobs/facts-changes'
 import { resolveCandidateOccupation } from '@/lib/careers/candidate-occupation'
 import { jobIndustryBucket, memberIndustryBuckets } from '@/lib/profile/industry-reading'
 import { skillTerms, type SkillMatrixInput } from '@/lib/profile/skill-matrix'
@@ -132,38 +133,111 @@ let jobSocsLoading: Promise<JobOccupations> | null = null
 // mid-pass) just sets the same map entries again.
 type JobSocRow = { id: string; socCode: string | null; subFunction: string | null; industry: string | null; skills: string[]; skillIds: string[] }
 
-async function readJobSocs(): Promise<JobOccupations> {
+/** The occupation maps being filled, with each job's stored industry (written to the snapshot so a later build can re-bucket it). */
+interface JobSocsFill {
+  value: JobOccupations
+  raw: Map<string, string>
+}
+
+/** Folds rows into the maps; exported for tests. A row read twice (updated mid-pass) just sets the same entries again. */
+export function foldJobSocRows(fill: JobSocsFill, rows: readonly JobSocRow[], intern: (v: string) => string = (v) => v, bucketOf = new Map<string, string | null>()): void {
+  const { socs, subs, industries, skills, skillIds } = fill.value
+  for (const r of rows) {
+    if (r.socCode) socs.set(r.id, intern(r.socCode))
+    if (r.subFunction) subs.set(r.id, intern(r.subFunction))
+    if (r.industry) {
+      fill.raw.set(r.id, intern(r.industry))
+      let b = bucketOf.get(r.industry)
+      if (b === undefined) bucketOf.set(r.industry, (b = jobIndustryBucket(r.industry)))
+      if (b) industries.set(r.id, b)
+    }
+    if (r.skills && r.skills.length > 0) skills.set(r.id, r.skills.map((x) => intern(x.toLowerCase())))
+    if (r.skillIds && r.skillIds.length > 0) skillIds.set(r.id, r.skillIds.map(intern))
+  }
+}
+
+/** Takes every changed job out of the maps (facts-changes.ts); the ones still live are folded back in from their fresh rows. Pure. */
+export function dropJobSocs(fill: JobSocsFill, changed: ReadonlySet<string>): void {
+  const { socs, subs, industries, skills, skillIds } = fill.value
+  for (const id of changed) {
+    socs.delete(id)
+    subs.delete(id)
+    industries.delete(id)
+    skills.delete(id)
+    skillIds.delete(id)
+    fill.raw.delete(id)
+  }
+}
+
+/** Re-derives every job's industry bucket from its stored industry, so a carried snapshot follows this build's buckets. */
+export function rebucket(fill: JobSocsFill): void {
+  const bucketOf = new Map<string, string | null>()
+  fill.value.industries.clear()
+  for (const [id, industry] of fill.raw) {
+    let b = bucketOf.get(industry)
+    if (b === undefined) bucketOf.set(industry, (b = jobIndustryBucket(industry)))
+    if (b) fill.value.industries.set(id, b)
+  }
+}
+
+function interner() {
   const pool = new Map<string, string>()
-  const intern = (v: string) => {
+  return (v: string) => {
     let hit = pool.get(v)
     if (hit === undefined) pool.set(v, (hit = v))
     return hit
   }
-  const socs = new Map<string, string>()
-  const subs = new Map<string, string>()
-  const industries = new Map<string, string>()
-  const skills = new Map<string, readonly string[]>()
-  const skillIds = new Map<string, readonly string[]>()
+}
+
+const jobSocRowsWhere = (where: Prisma.Sql) => prisma.$queryRaw<JobSocRow[]>`
+  SELECT "id", "socCode", "subFunction", "industry", "skills", "skillIds" FROM "ExclusiveJobPosting"
+  WHERE ${where} AND "archivedAt" IS NULL
+    AND ("socCode" IS NOT NULL OR "subFunction" IS NOT NULL OR "industry" IS NOT NULL OR cardinality("skills") > 0 OR cardinality("skillIds") > 0)`
+
+async function readJobSocs(): Promise<JobSocsFill> {
+  const intern = interner()
   const bucketOf = new Map<string, string | null>()
-  for (const range of heapRanges(await heapBlockCount('ExclusiveJobPosting'))) {
-    const rows = await prisma.$queryRaw<JobSocRow[]>`
-      SELECT "id", "socCode", "subFunction", "industry", "skills", "skillIds" FROM "ExclusiveJobPosting"
-      WHERE ${heapRangeSql(range)} AND "archivedAt" IS NULL
-        AND ("socCode" IS NOT NULL OR "subFunction" IS NOT NULL OR "industry" IS NOT NULL OR cardinality("skills") > 0 OR cardinality("skillIds") > 0)`
-    for (const r of rows) {
-      if (r.socCode) socs.set(r.id, intern(r.socCode))
-      if (r.subFunction) subs.set(r.id, intern(r.subFunction))
-      if (r.industry) {
-        let b = bucketOf.get(r.industry)
-        if (b === undefined) bucketOf.set(r.industry, (b = jobIndustryBucket(r.industry)))
-        if (b) industries.set(r.id, b)
-      }
-      if (r.skills && r.skills.length > 0) skills.set(r.id, r.skills.map((x) => intern(x.toLowerCase())))
-      if (r.skillIds && r.skillIds.length > 0) skillIds.set(r.id, r.skillIds.map(intern))
-    }
+  const fill: JobSocsFill = { value: emptyOccupations(), raw: new Map() }
+  for (const range of heapRanges(await heapBlockCount('ExclusiveJobPosting'))) foldJobSocRows(fill, await jobSocRowsWhere(heapRangeSql(range)), intern, bucketOf)
+  logBoardMemory('job occupations', { socs: fill.value.socs.size, skills: fill.value.skills.size, skillIds: fill.value.skillIds.size })
+  return fill
+}
+
+/**
+ * The last snapshot carried forward to now (facts-changes.ts): every job changed since it was read taken out, the changed jobs that are
+ * still live read again and folded back in. Null when there is no snapshot read whole within FACTS_FULL_READ_MS, it has no stored
+ * industries, or the changed rows can't be read: the caller reads the whole table.
+ */
+async function carryJobSocs(): Promise<(JobSocsFill & { fullAt: number }) | null> {
+  const manifest = await readManifest('occupations')
+  const fullAt = manifest ? manifest.fullAt ?? manifest.at : 0
+  if (!manifest || !canCarryForward(fullAt)) return null
+  const since = factsSince(manifest.at)
+  const changed = await changedJobIds(since)
+  if (!changed) return null
+  const [fresh, parts] = await Promise.all([jobSocRowsWhere(factsChangedSince(since)), readParts(manifest)])
+  const value = parts?.length === 1 ? decodeOccupations(parts[0]) : null
+  const raw = parts?.length === 1 ? decodeRawIndustries(parts[0]) : null
+  if (!value || !raw) return null
+  const fill: JobSocsFill = { value, raw }
+  dropJobSocs(fill, idsToReplace(changed, fresh))
+  rebucket(fill)
+  foldJobSocRows(fill, fresh, interner())
+  logBoardMemory('job occupations carried', { socs: value.socs.size, changed: changed.size, fresh: fresh.length })
+  return { ...fill, fullAt }
+}
+
+/** The occupations now: the last snapshot carried forward when it can be, else a whole read. */
+async function readJobSocsNow(): Promise<JobSocsFill & { fullAt: number }> {
+  const at = Date.now()
+  if (!snapshotsDisabled()) {
+    const carried = await carryJobSocs().catch((error) => {
+      console.error('Job occupations: carrying the snapshot forward failed, reading the whole table', error)
+      return null
+    })
+    if (carried) return carried
   }
-  logBoardMemory('job occupations', { socs: socs.size, skills: skills.size, skillIds: skillIds.size })
-  return { socs, subs, industries, skills, skillIds }
+  return { ...(await readJobSocs()), fullAt: at }
 }
 
 const emptyOccupations = (): JobOccupations => ({
@@ -218,8 +292,8 @@ async function firstJobSocs(opts: { holdingCopy?: boolean } = {}): Promise<{ at:
 async function readAndPublishJobSocs(): Promise<{ at: number; value: JobOccupations }> {
   const at = Date.now()
   const fingerprint = snapshotsDisabled() ? null : await boardFingerprint()
-  const value = await readJobSocs()
-  if (fingerprint) inBackground(() => writeSnapshot('occupations', fingerprint, at, [encodeOccupations(value)], value.socs.size))
+  const { value, raw, fullAt } = await readJobSocsNow()
+  if (fingerprint) inBackground(() => writeSnapshot('occupations', fingerprint, at, [() => encodeOccupations(value, raw)], value.socs.size, { fullAt }))
   return { at, value }
 }
 
@@ -235,8 +309,8 @@ export async function refreshJobSocsSnapshot(skipIfYoungerMs: number): Promise<{
   if (manifest && Date.now() - manifest.at < skipIfYoungerMs) return { read: false, ageMs: Date.now() - manifest.at }
   const at = Date.now()
   const fingerprint = await boardFingerprint()
-  const value = await readJobSocs()
-  if (fingerprint) await writeSnapshot('occupations', fingerprint, at, [encodeOccupations(value)], value.socs.size)
+  const { value, raw, fullAt } = await readJobSocsNow()
+  if (fingerprint) await writeSnapshot('occupations', fingerprint, at, [() => encodeOccupations(value, raw)], value.socs.size, { fullAt })
   jobSocs = { at, value: Promise.resolve(value) }
   return { read: true, jobs: value.socs.size }
 }
