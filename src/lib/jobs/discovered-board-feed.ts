@@ -5,8 +5,8 @@ import { linkPostingsToCompanies } from '@/lib/companies/posting-company'
 import { boardRow, dedupeKey, judge, THIRTY_DAYS_MS, USER_AGENT, type KeptJob } from '@/lib/jobs/gov-feed-core'
 import { stampVerified } from '@/lib/jobs/liveness-store'
 import {
-  ashbyJobs, FEED_SYSTEMS, greenhouseJobs, leverJobs, nameFromTitle, nextReadDelayMs, smartRecruitersJobs, smartRecruitersText,
-  type BoardJob, type BoardSystem,
+  ashbyJobs, BOARD_OPEN_JOBS_CAP_DEFAULT, FEED_SYSTEMS, greenhouseJobs, leverJobs, nameFromTitle, nextReadDelayMs, smartRecruitersJobs, smartRecruitersText,
+  newRowsAllowed, type BoardJob, type BoardSystem,
 } from '@/lib/jobs/board-discovery-rules'
 
 // The discovered-board feed (2026-12-20). Board discovery (src/lib/jobs/board-discovery.ts) finds employers' Greenhouse, Lever, Ashby
@@ -22,7 +22,20 @@ import {
 const ADDED_BY = 'discovered_board_feed'
 const BUDGET_MS = 235_000
 const BOARDS_PER_RUN = 500
-export const DISCOVERED_MAX_NEW_PER_RUN = 1500
+// The owner asked to be consulted before the board passes about 600k open jobs (crawlers re-rendering job pages cost egress).
+// New rows stop at this size; confirming and archiving go on. Raise BOARD_OPEN_JOBS_CAP in Vercel once the owner agrees.
+
+// The planner's estimate of open rows: one EXPLAIN, no rows read.
+async function openJobsEstimate(): Promise<number | null> {
+  try {
+    const r = await prisma.$queryRawUnsafe<{ 'QUERY PLAN': { Plan: { 'Plan Rows': number } }[] }[]>(
+      'EXPLAIN (FORMAT JSON) SELECT 1 FROM "ExclusiveJobPosting" WHERE "archivedAt" IS NULL',
+    )
+    const n = r[0]?.['QUERY PLAN']?.[0]?.Plan?.['Plan Rows']
+    return typeof n === 'number' ? n : null
+  } catch { return null }
+}
+
 const SMART_DETAILS_PER_RUN = 500
 const SMART_MAX_PAGES = 20
 
@@ -38,6 +51,7 @@ export interface DiscoveredFeedResult {
   archived: number
   revived: number
   candidates: number
+  openJobsEstimate: number | null
   created: number
   skippedByScreen: number
   skippedHeldElsewhere: number
@@ -131,7 +145,7 @@ export async function runDiscoveredBoardFeed(now = new Date(), opts: { boards?: 
     take: BOARDS_PER_RUN,
   })
   const res: DiscoveredFeedResult = {
-    boards: boards.length, boardsRead: 0, boardsLive: 0, boardsDead: 0, listed: 0, confirmed: 0, archived: 0, revived: 0, candidates: 0,
+    boards: boards.length, boardsRead: 0, boardsLive: 0, boardsDead: 0, listed: 0, confirmed: 0, archived: 0, revived: 0, candidates: 0, openJobsEstimate: null,
     created: 0, skippedByScreen: 0, skippedHeldElsewhere: 0, skippedNoName: 0, stoppedAtBudget: false,
   }
   const at = new Date()
@@ -143,6 +157,9 @@ export async function runDiscoveredBoardFeed(now = new Date(), opts: { boards?: 
   const gone: string[] = []
   let smartDetails = 0
   let next = 0
+  const cap = Number(process.env.BOARD_OPEN_JOBS_CAP) || BOARD_OPEN_JOBS_CAP_DEFAULT
+  res.openJobsEstimate = await openJobsEstimate()
+  const maxNew = newRowsAllowed(res.openJobsEstimate, cap)
   await Promise.all(Array.from({ length: 8 }, async () => {
     while (next < boards.length) {
       if (Date.now() - started > BUDGET_MS) { res.stoppedAtBudget = true; return }
@@ -196,7 +213,7 @@ export async function runDiscoveredBoardFeed(now = new Date(), opts: { boards?: 
       // New jobs: the screen, then the same employer and title held from another source (an aggregator's copy) stays one row.
       const judged: (KeptJob & { system: string })[] = []
       for (const j of fresh) {
-        if (kept.length + judged.length >= DISCOVERED_MAX_NEW_PER_RUN) break
+        if (kept.length + judged.length >= maxNew) break
         res.candidates += 1
         let v = judge(j.posting, now)
         if (v.keep && j.needsDetail) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ashbyJobs, blocksForPrefix, DISCOVERY, greenhouseJobs, keysInBlock, leverJobs, nameFromTitle, nextReadDelayMs, parseClusterLine,
+  ashbyJobs, newRowsAllowed, blocksForPrefix, DISCOVERY, greenhouseJobs, keysInBlock, leverJobs, nameFromTitle, nextReadDelayMs, parseClusterLine,
   smartRecruitersJobs, smartRecruitersText, stateIn, type IndexBlock,
 } from '@/lib/jobs/board-discovery-rules'
 
@@ -79,5 +79,14 @@ describe('board readers', () => {
     expect(nameFromTitle('<title>Palantir Technologies</title>')).toBe('Palantir Technologies')
     expect(nextReadDelayMs(12, true)).toBe(86_400_000)
     expect(nextReadDelayMs(0, true)).toBe(7 * 86_400_000)
+  })
+})
+
+describe('newRowsAllowed', () => {
+  it('stops new rows at the board cap', () => {
+    expect(newRowsAllowed(522_000, 600_000)).toBe(1500)
+    expect(newRowsAllowed(599_500, 600_000)).toBe(500)
+    expect(newRowsAllowed(610_000, 600_000)).toBe(0)
+    expect(newRowsAllowed(null, 600_000)).toBe(0)
   })
 })
