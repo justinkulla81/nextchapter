@@ -43,6 +43,20 @@ export function contactStrength(p: ContactPerson, now: Date = new Date()): Conta
   return 'any'
 }
 
+/**
+ * The college ranking's stricter reading (owner, 2026-12-20): "warm connections are much better than LinkedIn
+ * connections (which are just slightly better than 0)". Hot takes a HOT mark or a reply in the last 90 days, warm a
+ * WARM mark or any reply. A LinkedIn connection alone (1st or 2nd), or recent touches from our side, is only 'any'.
+ */
+export function rankingContactStrength(p: ContactPerson, now: Date = new Date()): ContactStrength | null {
+  const st = contactStrength(p, now)
+  if (!st) return null
+  const since = p.lastTouchedAt ? (now.getTime() - p.lastTouchedAt.getTime()) / DAY : Infinity
+  if (p.warmth === 'HOT' || (p.firstRepliedAt && since <= 90)) return 'hot'
+  if (p.warmth === 'WARM' || p.firstRepliedAt) return 'warm'
+  return 'any'
+}
+
 const ORDER: ContactStrength[] = ['hot', 'warm', 'any']
 export function strongerContact(a: ContactStrength | null | undefined, b: ContactStrength | null | undefined): ContactStrength | null {
   return !a ? b ?? null : !b ? a : ORDER.indexOf(a) <= ORDER.indexOf(b) ? a : b

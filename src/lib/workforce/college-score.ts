@@ -78,6 +78,8 @@ export interface ScoreInput {
    * 'any' (someone in the CRM works there).
    */
   contactStrength?: ContactStrength | null
+  /** Someone on our team knows a leader there personally: a direct relationship, worth as much as a P1 contact. */
+  knownContact?: boolean
   /**
    * Facts from CollegeProfile (alumni, budget, outcomes, programs). When given,
    * they fill the last 20 of the 100. Left out, the other four parts (80) are
@@ -97,16 +99,19 @@ export type { ContactStrength } from '@/lib/crm/contact-strength'
 import type { ContactStrength } from '@/lib/crm/contact-strength'
 /** Points of the 100 that the prospect signals fill when they are loaded (their own scale is 0-SIGNAL_MAX).
  * 35 of 20 signal points on 2026-12-19; 45 of 30 from 2026-12-20, when buyer, layoff and reach signals were added. */
-export const SIGNAL_WEIGHT = 45
+export const SIGNAL_WEIGHT = 55
 
 /** What a contact is worth, outside the 100: a warm one helps a lot, any one helps a little. */
-export const CONTACT_POINTS: Record<ContactStrength, number> = { hot: 25, warm: 20, any: 5 }
+/** Warm relationships count a lot; anyone else in the CRM, a LinkedIn connection included, barely. */
+export const CONTACT_POINTS: Record<ContactStrength, number> = { hot: 25, warm: 20, any: 3 }
 
 export interface CollegeFacts {
   /** Reported alumni, else the estimate from annual degrees. */
   alumni: number | null
   /** Students enrolled (IPEDS), to judge money per student. */
   enrollment?: number | null
+  /** The five largest fields of study (College Scorecard), for the alumni AI-risk signal. */
+  topMajors?: { field: string; share: number }[] | null
   expenses: number | null
   endowment: number | null
   privateGifts: number | null
@@ -162,13 +167,14 @@ export function profilePart(f: CollegeFacts, notes: string[]): number {
   const N = 0.4
   const alumni = logFrac(f.alumni, 2_000, 300_000)
   // Money to act with is judged per student when enrollment is known (owner, 2026-12-20: a small college with a large
-  // endowment is rich, not poor): budget per student $8k-$150k, endowment per student $2k-$1M, gifts per student
+  // endowment is rich, not poor): budget per student $8k-$150k, endowment per student $2k-$300k (more is no better: the
+  // owner wants colleges without mega donors), gifts per student
   // $200-$50k. Without enrollment, the totals as before.
   const enrolled = f.enrollment != null && f.enrollment > 0 ? f.enrollment : null
   const per = (v: number | null) => (v != null && enrolled ? v / enrolled : null)
   const money = (() => {
     const e = enrolled ? logFrac(per(f.expenses), 8e3, 150e3) : logFrac(f.expenses, 10e6, 3e9)
-    const en = enrolled ? logFrac(per(f.endowment), 2e3, 1e6) : logFrac(f.endowment, 1e6, 10e9)
+    const en = enrolled ? logFrac(per(f.endowment), 2e3, 300e3) : logFrac(f.endowment, 1e6, 10e9)
     const g = enrolled ? logFrac(per(f.privateGifts), 200, 50e3) : logFrac(f.privateGifts, 1e6, 1e9)
     if (e === null && en === null && g === null) return null
     return enrolled ? 0.35 * (e ?? 0.3) + 0.45 * (en ?? 0.2) + 0.2 * (g ?? 0.2) : 0.6 * (e ?? 0.3) + 0.25 * (en ?? 0.2) + 0.15 * (g ?? 0.2)
@@ -181,7 +187,8 @@ export function profilePart(f: CollegeFacts, notes: string[]): number {
   if (f.hasExecEd) notes.push('Has an executive-education program')
   if (f.hasRetraining) notes.push('Runs retraining programs')
   if (f.employedShare10 != null && gap !== null && gap > 0.6) notes.push(`Only ${Math.round(f.employedShare10 * 100)}% of entrants working at 10 years`)
-  return Math.round((8 * (alumni ?? N) + 6 * (money ?? N) + 2 * (gap ?? N) + 3 * flag(f.hasExecEd) + 1 * flag(f.hasRetraining)) * 10) / 10
+  // Money weighs 10 of the 20 since 2026-12-20 (owner: "having money is a big benefit"); it was 6, with alumni 8, gap 2, exec ed 3.
+  return Math.round((6 * (alumni ?? N) + 10 * (money ?? N) + 1 * (gap ?? N) + 2 * flag(f.hasExecEd) + 1 * flag(f.hasRetraining)) * 10) / 10
 }
 
 export function scoreCollege(c: ScoreInput): { score: number; parts: ScoreParts; tier: 'A' | 'B' | 'C' } {
@@ -228,10 +235,12 @@ export function scoreCollege(c: ScoreInput): { score: number; parts: ScoreParts;
   const byPriority: Record<string, number> = { P0: 40, P1: 30 }
   const byDeal: Record<string, number> = { CUSTOMER: 40, PILOT: 40, PROPOSAL: 30, IN_CONVERSATION: 30, CONTACTED: 15, PROSPECT: 5 }
   const byContact = c.contactStrength ? CONTACT_POINTS[c.contactStrength] : 0
-  const relationship = Math.max(c.relationship ? byPriority[c.relationship] ?? 0 : 0, c.dealStatus ? byDeal[c.dealStatus] ?? 0 : 0, byContact)
+  // A direct relationship (someone on our team knows a leader there) counts like a P1 (owner, 2026-12-20).
+  const relationship = Math.max(c.relationship ? byPriority[c.relationship] ?? 0 : 0, c.dealStatus ? byDeal[c.dealStatus] ?? 0 : 0, byContact, c.knownContact ? 30 : 0)
   if (c.contactStrength === 'hot' || c.contactStrength === 'warm') notes.push('Warm contact in the CRM')
   else if (c.contactStrength === 'any') notes.push('A contact in the CRM')
   if (c.relationship) notes.push(`${c.relationship} contact in the CRM`)
+  if (c.knownContact) notes.push('Someone on our team knows a leader there')
   if (c.dealStatus) notes.push(`Deal: ${c.dealStatus.toLowerCase().replace(/_/g, ' ')}`)
 
   // Contacts 10 + fit 30 + size 20 + interest 20 = 80; the profile part is the
@@ -244,7 +253,8 @@ export function scoreCollege(c: ScoreInput): { score: number; parts: ScoreParts;
   const community = isCommunityCollege(c)
   const signals = c.signals ? signalsPart(c.signals, {
     interestSignals: c.interestSignals, size: c.size, sector: c.sector, aiDegrees: c.aiDegrees, hasExecEd: c.profile?.hasExecEd ?? null, hasRetraining: c.profile?.hasRetraining ?? null,
-    budget: c.profile?.expenses ?? null, areaJobsLost: c.areaJobsLost, communityCollege: community, contactQuality, someoneInCrm: !!c.contactStrength || !!c.relationship,
+    budget: c.profile?.expenses ?? null, enrollment: c.profile?.enrollment ?? null, endowment: c.profile?.endowment ?? null,
+    privateGifts: c.profile?.privateGifts ?? null, topMajors: c.profile?.topMajors ?? null, areaJobsLost: c.areaJobsLost, communityCollege: community, contactQuality, someoneInCrm: !!c.contactStrength || !!c.relationship,
   }, notes) : undefined
   const score = Math.round(((signals ? body100 * (1 - SIGNAL_WEIGHT / 100) + (signals.total * SIGNAL_WEIGHT) / SIGNAL_MAX : body100) + relationship) * 10) / 10
   const startWith = c.signals ? firstOffice({ sector: c.sector, carnegie: c.carnegie, size: c.size, signals: c.signals, contacts: c.contacts, hasExecEd: c.profile?.hasExecEd ?? null, communityCollege: community }) : undefined
