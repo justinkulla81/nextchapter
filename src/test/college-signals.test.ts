@@ -14,7 +14,7 @@ describe('prospect signals', () => {
       sig('ENROLLMENT_CHANGE', 'scorecard', { value: -0.25 }),
       sig('OPERATING_DEFICIT', 'ipeds', { value: 0.08 }),
     ], { interestSignals: [], size: 2 }, notes)
-    expect(p).toEqual({ ai: 7, alumni: 5, pressure: 7, buyer: 0, layoffs: 0, reach: 0, speed: 1.5, total: 20.5 })
+    expect(p).toEqual({ ai: 7, alumni: 6, pressure: 7, buyer: 0, layoffs: 0, reach: 0, speed: 1.5, giving: 0, aiRisk: 0, total: 21.5 })
     expect(notes).toContain('Lilly Endowment AI grant')
   })
   it('counts research-only NSF AI awards for little and teaching or workforce awards for more', () => {
@@ -81,7 +81,7 @@ describe('the score with signals', () => {
   it('lifts a college with strong signals above the same college without them, and names a first office', () => {
     const none = scoreCollege({ ...base, signals: [] })
     const strong = scoreCollege({ ...base, signals: [sig('AI_GRANT', 'list:Lilly Endowment AIHE implementation grants'), sig('LIFETIME_CAREER', 'research:x'), sig('ENROLLMENT_CHANGE', 'scorecard', { value: -0.3 })] })
-    expect(strong.score).toBeGreaterThan(none.score + 20)
+    expect(strong.score).toBeGreaterThan(none.score + 15)
     expect(strong.parts.startWith?.office).toMatch(/Provost/)
     expect(strong.score).toBeLessThanOrEqual(100)
   })
@@ -116,5 +116,24 @@ describe('can move fast', () => {
     const notes: string[] = []
     signalsPart([{ kind: 'KNOWN_CONTACT', sourceKey: 'known:daniel', label: 'Daniel Kalef knows the provost', amount: null, value: null }], { interestSignals: [], size: 3 }, notes)
     expect(notes).toContain('Daniel Kalef knows the provost')
+  })
+})
+
+describe('alumni giving and AI risk', () => {
+  const ctx = { interestSignals: [], size: 2 }
+  it('rewards a budget that leans on private gifts, and gives mega donors nothing', () => {
+    expect(signalsPart([], { ...ctx, budget: 50e6, privateGifts: 7e6, endowment: 160e6, enrollment: 1_000 }, []).giving).toBe(3)
+    expect(signalsPart([], { ...ctx, budget: 1.4e9, privateGifts: 250e6, endowment: 3e9, enrollment: 7_000 }, []).giving).toBe(0)
+    expect(signalsPart([], { ...ctx, budget: 50e6, privateGifts: 1e6 }, []).giving).toBe(0)
+  })
+  it('scores alumni in AI-exposed fields, more when the college has a program that could help', () => {
+    const topMajors = [{ field: 'Business & management', share: 0.3 }, { field: 'Computer & information sciences', share: 0.2 }, { field: 'Health professions', share: 0.2 }]
+    expect(signalsPart([], { ...ctx, topMajors }, []).aiRisk).toBe(2)
+    expect(signalsPart([], { ...ctx, topMajors, hasExecEd: true }, []).aiRisk).toBe(4)
+    expect(signalsPart([], { ...ctx, topMajors: [{ field: 'Health professions', share: 0.8 }], hasExecEd: true }, []).aiRisk).toBe(0)
+  })
+  it('weighs a stated focus on alumni above other parts', () => {
+    expect(signalsPart([], { interestSignals: ['alumniCareers'], size: 4 }, []).alumni).toBe(4)
+    expect(signalsPart([], { interestSignals: ['lifetimeCareer', 'lifelong'], size: 4 }, []).alumni).toBe(7)
   })
 })

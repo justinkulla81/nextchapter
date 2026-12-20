@@ -5,6 +5,8 @@
  * cuts and leadership changes, every one with its source. Pure functions: the weekly ranking supplies the rows.
  */
 
+import { degreeExposure } from '@/lib/crm/degree-ai-exposure'
+
 export type SignalKind =
   | 'AI_GRANT' | 'AI_PARTNERSHIP' | 'LIFETIME_CAREER' | 'CAREER_GUARANTEE'
   | 'ENROLLMENT_CHANGE' | 'OPERATING_DEFICIT' | 'PROGRAM_CUTS' | 'LEADERSHIP_CHANGE'
@@ -43,7 +45,7 @@ export const SIGNAL_LABELS: Record<SignalKind, string> = {
 export interface SignalParts {
   /** AI money and partnerships, up to 7. */
   ai: number
-  /** Lifetime alumni career help, career guarantees, alumni career language on its pages, up to 6. */
+  /** Stated focus on alumni: lifetime alumni career help, career guarantees, alumni career language on its pages, up to 8. */
   alumni: number
   /** Falling enrollment, deficits, cuts, new leadership, and being a smaller college, up to 7. */
   pressure: number
@@ -56,17 +58,28 @@ export interface SignalParts {
   reach?: number
   /** Can decide and move fast: an independent college (private, not part of a state system) and a small one, up to 3. */
   speed?: number
+  /** Leans on its donors without mega donors: private gifts as a share of the budget, and a mid-size endowment, up to 3. */
+  giving?: number
+  /** Alumni in fields most exposed to AI, and a program that could help them (AI degrees, executive or continuing
+   * education, retraining, an AI grant or partnership), up to 4. */
+  aiRisk?: number
   total: number
 }
 
-/** The most signal points a college can have (the parts add up to 37; the total is held to 33). */
-export const SIGNAL_MAX = 33
+/** The most signal points a college can have (the parts add up to 46; the total is held to 40). */
+export const SIGNAL_MAX = 40
 
 export interface SignalContext {
   interestSignals: string[]
   size: number | null
   /** IPEDS sector: 1/4 public, 2/5 private nonprofit, 3/6 for-profit. */
   sector?: number | null
+  /** IPEDS facts for giving: students enrolled, endowment and private gifts (dollars). */
+  enrollment?: number | null
+  endowment?: number | null
+  privateGifts?: number | null
+  /** The college's five largest fields of study (College Scorecard), for how exposed its graduates are to AI. */
+  topMajors?: { field: string; share: number }[] | null
   aiDegrees?: boolean
   hasExecEd?: boolean | null
   hasRetraining?: boolean | null
@@ -126,13 +139,14 @@ export function signalsPart(signals: CollegeSignalFact[], ctx: SignalContext, no
 
   let alumni = 0
   const lifetime = of('LIFETIME_CAREER')
-  if (lifetime.length) { alumni = 5; notes.push(lifetime[0].label) }
-  else if (ctx.interestSignals.includes('lifetimeCareer')) { alumni = 5; notes.push('Its pages promise alumni career help for life') }
-  else if (ctx.interestSignals.includes('alumniCareers')) alumni = 3
+  // A stated focus on alumni is the key differentiator (owner, 2026-12-20), so it is worth up to 8, more than any part but AI.
+  if (lifetime.length) { alumni = 6; notes.push(lifetime[0].label) }
+  else if (ctx.interestSignals.includes('lifetimeCareer')) { alumni = 6; notes.push('Its pages promise alumni career help for life') }
+  else if (ctx.interestSignals.includes('alumniCareers')) { alumni = 4; notes.push('Its pages offer career help to alumni') }
   const guarantee = of('CAREER_GUARANTEE')
   if (guarantee.length) { alumni += 2; notes.push(guarantee[0].label) }
   if (ctx.interestSignals.includes('lifelong')) alumni += 1
-  alumni = Math.min(6, alumni)
+  alumni = Math.min(8, alumni)
 
   let pressure = 0
   const enroll = of('ENROLLMENT_CHANGE')[0]
@@ -192,8 +206,37 @@ export function signalsPart(signals: CollegeSignalFact[], ctx: SignalContext, no
   speed = Math.min(3, speed)
   if (speed >= 2.5) notes.push('Independent and small: can decide fast')
 
-  const total = Math.min(SIGNAL_MAX, ai + alumni + pressure + buyer + layoffs + reach + speed + candidates)
-  return { ai, alumni, pressure, buyer, layoffs, reach, speed, total: Math.round(total * 10) / 10 }
+  // Cares about alumni giving, without mega donors (owner, 2026-12-20): a college whose budget leans on private gifts
+  // has to keep its alumni close. Gifts of $100M+ a year or an endowment of $500k+ per student are mega donors: 0.
+  let giving = 0
+  const perStudent = ctx.endowment != null && ctx.enrollment ? ctx.endowment / ctx.enrollment : null
+  const mega = (ctx.privateGifts ?? 0) >= 100e6 || (perStudent ?? 0) >= 500e3
+  if (!mega) {
+    const giftShare = ctx.privateGifts != null && ctx.budget ? ctx.privateGifts / ctx.budget : null
+    if (giftShare != null) {
+      giving += giftShare >= 0.12 ? 2 : giftShare >= 0.06 ? 1.5 : giftShare >= 0.03 ? 1 : 0
+      if (giftShare >= 0.06) notes.push(`Private gifts are ${Math.round(giftShare * 100)}% of its budget`)
+    }
+    if (perStudent != null && perStudent >= 25e3) giving += 1
+  }
+  giving = Math.min(3, giving)
+
+  // Alumni most at risk from AI, and a program that could help them (owner, 2026-12-20). Risk is the share of its
+  // graduates in fields whose occupations are highly exposed to AI (business, computing, engineering, science, law,
+  // media); the help counts only where that risk is there.
+  let aiRisk = 0
+  const exposure = ctx.topMajors?.length ? degreeExposure(ctx.topMajors) : null
+  const high = exposure?.highShare ?? 0
+  const risk = high >= 0.4 ? 2 : high >= 0.25 ? 1.5 : high >= 0.15 ? 1 : 0
+  if (risk) {
+    const help = ctx.aiDegrees || ctx.hasExecEd || ctx.hasRetraining || grants.length > 0 || partnerships.length > 0
+    aiRisk = risk + (help ? 2 : 0)
+    notes.push(`${Math.round(high * 100)}% of graduates in fields highly exposed to AI${help ? ', and it has a program that could help' : ''}`)
+  }
+  aiRisk = Math.min(4, aiRisk)
+
+  const total = Math.min(SIGNAL_MAX, ai + alumni + pressure + buyer + layoffs + reach + speed + giving + aiRisk + candidates)
+  return { ai, alumni, pressure, buyer, layoffs, reach, speed, giving, aiRisk, total: Math.round(total * 10) / 10 }
 }
 
 export interface FirstOffice {

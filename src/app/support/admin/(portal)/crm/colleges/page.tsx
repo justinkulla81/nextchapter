@@ -220,23 +220,24 @@ export default async function CollegesPage({ searchParams }: { searchParams: Pro
       <header>
         <h1 className="text-2xl font-semibold">Higher education</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-          Every four-year college (community colleges are not included), ranked as a pilot partner for mid-career alumni facing layoffs and AI. The score
+          Every college, community colleges and graduate schools included, ranked as a pilot partner for mid-career alumni facing layoffs and AI. The score
           (out of 100) adds four parts: contacts (30) — a named leader with their own email for career services, alumni,
           development and executive education; fit (30) — four-year colleges whose alumni are white-collar professionals,
           plus layoffs filed nearby; size (20) — 1,000–20,000 students is best, very selective schools lose most of it
           because they run their own alumni programs; interest (20) — what the college&apos;s own pages say about AI,
           reskilling, alumni career help, lifelong learning and executive education. On top of that, a relationship: a P0
-          or P1 alumni-office or partnership contact in the CRM, or a live deal, adds up to 40 and puts the college in
-          tier A; a warm contact (they replied, a LinkedIn connection, marked warm, or someone on our team knows them) puts
-          it in tier B at least. P2 and our own sends do not count as a relationship. A contact counts when they are affiliated
-          with the college or their email is on its own campus domain. Prospect signals fill 45 of the 100: AI money
-          (NSF AI awards since 2024, Lilly Endowment and other AI grants, corporate AI-education programs), alumni
-          commitments (lifetime career help, career guarantees), pressure (undergraduate enrollment 2018-19 to
+          or P1 alumni-office or partnership contact in the CRM, a live deal, or someone on our team who knows a leader there
+          adds 30 to 40 and puts the college in tier A; a warm contact (marked hot or warm, or they have replied) adds 20 to 25
+          and puts it in tier B at least. A LinkedIn connection alone adds 3. P2 and our own sends do not count as a relationship. A contact counts when they are affiliated
+          with the college or their email is on its own campus domain. Prospect signals fill 55 of the 100: AI money
+          (NSF AI awards since 2024, Lilly Endowment and other AI grants, corporate AI-education programs), a stated focus on
+          alumni (lifetime career help, career guarantees, alumni career help on its pages, up to 8), pressure (undergraduate enrollment 2018-19 to
           2023-24, expenses above revenue, program cuts, new leadership, 1,000-9,999 students), buying signals (customers
           of similar career and alumni products, OES or Learning House partners, OPM partners a little, reinvention
           commitments, higher-ed conference presenters, executive education, entrepreneurship, workforce programs,
           budget), layoffs nearby, the contact details we hold, whether it can move fast (independent and
-          small), and a bonus point for real candidates registered on
+          small), alumni giving (private gifts as a share of the budget and a mid-size endowment; mega donors score
+          nothing), alumni in fields most exposed to AI with a program that could help them, and a bonus point for real candidates registered on
           NextChapter; each signal links to its source. Community colleges are ranked with the rest; tier A is 58 and over, B 45 to 58. &quot;Start with&quot; is the office to approach first. Re-ranked weekly, and at once when a deal status
           is set here.
         </p>
