@@ -46,6 +46,13 @@ const SIGNAL_FILTERS = [
   { key: 'OPERATING_DEFICIT', label: 'Operating deficit' },
   { key: 'PROGRAM_CUTS', label: 'Program cuts' },
   { key: 'LEADERSHIP_CHANGE', label: 'New leadership' },
+  { key: 'COMPETITOR_CUSTOMER', label: 'Buys a similar product' },
+  { key: 'OES_LEARNING_HOUSE', label: 'OES or Learning House partner' },
+  { key: 'OPM_PARTNER', label: 'Worked with an OPM' },
+  { key: 'INNOVATION_MEMBER', label: 'Reinventing higher ed' },
+  { key: 'CONFERENCE_PRESENCE', label: 'Higher-ed conference' },
+  { key: 'ALUMNI_ON_NEXTCHAPTER', label: 'Candidates on NextChapter' },
+  { key: 'ENTREPRENEURSHIP', label: 'Entrepreneurship center' },
 ] as const
 const CONTACT_FILTERS = [
   { key: '', label: 'Any' },
@@ -220,11 +227,14 @@ export default async function CollegesPage({ searchParams }: { searchParams: Pro
           reskilling, alumni career help, lifelong learning and executive education. On top of that, a relationship: a P0
           or P1 alumni-office or partnership contact in the CRM, or a live deal, adds up to 40 and puts the college in
           tier A; a P2 contact or a first contact puts it in tier B at least. A contact counts when they are affiliated
-          with the college or their email is on its own campus domain. Prospect signals fill 35 of the 100: AI money
+          with the college or their email is on its own campus domain. Prospect signals fill 45 of the 100: AI money
           (NSF AI awards since 2024, Lilly Endowment and other AI grants, corporate AI-education programs), alumni
-          commitments (lifetime career help, career guarantees) and pressure (undergraduate enrollment 2018-19 to
-          2023-24, expenses above revenue, program cuts, new leadership, 1,000-9,999 students); each signal links to its
-          source. &quot;Start with&quot; is the office to approach first. Re-ranked weekly, and at once when a deal status
+          commitments (lifetime career help, career guarantees), pressure (undergraduate enrollment 2018-19 to
+          2023-24, expenses above revenue, program cuts, new leadership, 1,000-9,999 students), buying signals (customers
+          of similar career and alumni products, OES or Learning House partners, OPM partners a little, reinvention
+          commitments, higher-ed conference presenters, executive education, entrepreneurship, workforce programs,
+          budget), layoffs nearby, the contact details we hold, and a bonus point for real candidates registered on
+          NextChapter; each signal links to its source. Community colleges are ranked with the rest. &quot;Start with&quot; is the office to approach first. Re-ranked weekly, and at once when a deal status
           is set here.
         </p>
       </header>

@@ -14,7 +14,7 @@ describe('prospect signals', () => {
       sig('ENROLLMENT_CHANGE', 'scorecard', { value: -0.25 }),
       sig('OPERATING_DEFICIT', 'ipeds', { value: 0.08 }),
     ], { interestSignals: [], size: 2 }, notes)
-    expect(p).toEqual({ ai: 7, alumni: 5, pressure: 7, total: 19 })
+    expect(p).toEqual({ ai: 7, alumni: 5, pressure: 7, buyer: 0, layoffs: 0, reach: 0, total: 19 })
     expect(notes).toContain('Lilly Endowment AI grant')
   })
   it('counts research-only NSF AI awards for little and teaching or workforce awards for more', () => {
@@ -25,6 +25,26 @@ describe('prospect signals', () => {
   })
   it('gives nothing for growth or for no signals', () => {
     expect(signalsPart([sig('ENROLLMENT_CHANGE', 'scorecard', { value: 0.12 })], { interestSignals: [], size: 5 }, []).total).toBe(0)
+  })
+  it('counts buyers of similar products most, OES and Learning House a little, other OPMs very little', () => {
+    const ctx = { interestSignals: [], size: 4 }
+    const product = signalsPart([sig('COMPETITOR_CUSTOMER', 'market:COMPETITOR_CUSTOMER:PeopleGrove', { detail: { vendor: 'PeopleGrove' } })], ctx, [])
+    const two = signalsPart([sig('COMPETITOR_CUSTOMER', 'market:COMPETITOR_CUSTOMER:PeopleGrove', { detail: { vendor: 'PeopleGrove' } }), sig('COMPETITOR_CUSTOMER', 'market:COMPETITOR_CUSTOMER:VMock', { detail: { vendor: 'VMock' } })], ctx, [])
+    const oes = signalsPart([sig('OES_LEARNING_HOUSE', 'market:OES_LEARNING_HOUSE:Learning House', { detail: { vendor: 'Learning House' } })], ctx, [])
+    const opm = signalsPart([sig('OPM_PARTNER', 'market:OPM_PARTNER:2U', { detail: { vendor: '2U' } })], ctx, [])
+    expect(product.buyer).toBe(2)
+    expect(two.buyer).toBe(3)
+    expect(oes.buyer).toBe(1.5)
+    expect(opm.buyer).toBe(0.5)
+  })
+  it('counts layoffs nearby, the contact details we hold, and a bonus point for registered candidates', () => {
+    const notes: string[] = []
+    const p = signalsPart([sig('ALUMNI_ON_NEXTCHAPTER', 'market:ALUMNI_ON_NEXTCHAPTER:nextchapter', { value: 2 })],
+      { interestSignals: [], size: 4, areaJobsLost: 12_000, contactQuality: 'personal', crmContact: true }, notes)
+    expect(p.layoffs).toBe(3)
+    expect(p.reach).toBe(3)
+    expect(p.total).toBe(7)
+    expect(notes).toContain('ALUMNI_ON_NEXTCHAPTER market:ALUMNI_ON_NEXTCHAPTER:nextchapter')
   })
   it('reads a lifetime promise on a college’s own pages', () => {
     expect(interestSignals(['Career help for alumni, whether you graduated last year, 5 years ago, or 50 years ago.'])).toContain('lifetimeCareer')
@@ -44,6 +64,9 @@ describe('the office to start with', () => {
   it('is continuing education at a large research university', () => {
     expect(firstOffice({ sector: 1, carnegie: 15, size: 5, signals: [], contacts: [], hasExecEd: true }).office).toMatch(/executive education/)
   })
+  it('is workforce and continuing education at a community college', () => {
+    expect(firstOffice({ sector: 4, carnegie: 2, size: 3, signals: [], contacts: [], communityCollege: true }).office).toMatch(/Workforce development/)
+  })
   it('is academic affairs at a regional public', () => {
     expect(firstOffice({ sector: 1, carnegie: 18, size: 3, signals: [], contacts: [] }).office).toMatch(/academic affairs/)
   })
@@ -58,8 +81,19 @@ describe('the score with signals', () => {
   it('lifts a college with strong signals above the same college without them, and names a first office', () => {
     const none = scoreCollege({ ...base, signals: [] })
     const strong = scoreCollege({ ...base, signals: [sig('AI_GRANT', 'list:Lilly Endowment AIHE implementation grants'), sig('LIFETIME_CAREER', 'research:x'), sig('ENROLLMENT_CHANGE', 'scorecard', { value: -0.3 })] })
-    expect(strong.score).toBeGreaterThan(none.score + 25)
+    expect(strong.score).toBeGreaterThan(none.score + 20)
     expect(strong.parts.startWith?.office).toMatch(/Provost/)
     expect(strong.score).toBeLessThanOrEqual(100)
+  })
+  it('ranks a community college like any other college once signals are loaded', () => {
+    const cc: ScoreInput = { sector: 4, carnegie: 2, size: 3, admitRate: null, interestSignals: ['ai', 'reskilling', 'alumniCareers', 'lifelong'], contacts: [{ role: 'career', name: 'Jane Roe', title: 'Director of Career Services', email: 'jroe@cc.edu' }], areaJobsLost: 20_000 }
+    expect(scoreCollege(cc).tier).toBe('C')
+    const signals = [sig('AI_GRANT', 'list:Lilly Endowment AIHE implementation grants'), sig('ENROLLMENT_CHANGE', 'scorecard', { value: -0.3 }), sig('COMPETITOR_CUSTOMER', 'market:COMPETITOR_CUSTOMER:VMock', { detail: { vendor: 'VMock' } })]
+    expect(scoreCollege({ ...cc, signals }).tier).not.toBe('C')
+  })
+  it('scores a college with contact details above the same college without them', () => {
+    const withContact = scoreCollege({ ...base, signals: [], contacts: [{ role: 'career', name: 'Jane Roe', title: 'Director of Career Services', email: 'jroe@x.edu' }] })
+    expect(withContact.score).toBeGreaterThan(scoreCollege({ ...base, signals: [] }).score)
+    expect(withContact.parts.signals?.reach).toBe(2)
   })
 })

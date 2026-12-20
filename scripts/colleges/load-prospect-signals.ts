@@ -8,12 +8,23 @@
  *   ENROLLMENT_CHANGE undergraduate enrollment 2018-19 to 2023-24, College Scorecard (value = fractional change)
  *   OPERATING_DEFICIT IPEDS revenue below expenses (CollegeProfile, value = deficit / expenses)
  *   LIFETIME_CAREER, CAREER_GUARANTEE, PROGRAM_CUTS, LEADERSHIP_CHANGE  researched facts (scripts/colleges/data/*.json)
+ *   COMPETITOR_CUSTOMER  named customer of a product sold to college career or alumni offices (ProductCompetitor.customers)
+ *   OES_LEARNING_HOUSE   partner school of The Learning House (Wiley) or OES (Orbis Education Services)
+ *   OPM_PARTNER          worked with another online program manager (2U, Academic Partnerships, Everspring, Noodle, ...)
+ *   INNOVATION_MEMBER    University Innovation Alliance, C-BEN, ASU+GSV insights board, lifelong-learning commitments
+ *   CONFERENCE_PRESENCE  presented or exhibited at a higher-ed conference (UPCEA, ASU+GSV, CASE, AASCU, OLC, CIC)
+ *   ALUMNI_ON_NEXTCHAPTER  real registered NextChapter candidates (no sample or test accounts) who list the school (value = how many)
+ *   ENTREPRENEURSHIP     an entrepreneurship program or center (CollegeProfile notes)
  *
  * Inputs (download first; see the session notes in the PR):
  *   --nsf <file>     JSON array of NSF awards (api.nsf.gov/services/v1/awards.json, keyword AI terms, dateStart 01/01/2024)
  *   --enroll <file>  JSON {unitid: {ug2018, ug2023}} from Scorecard MERGED2018_19_PP.csv and MERGED2023_24_PP.csv (UGDS)
  *   --lists <file>   JSON array {list, school, state, amount, date, sourceUrl, verified}
  *   --research <file> JSON {signals: [{school, state, kind, label, amount?, url, date, verified}]}
+ *   --market <file>  JSON array {kind, list, school, state, url, date, verified, label, detail?, unitid?, value?}
+ *                    (scripts/colleges/data/market-signals-2026-12.json)
+ *   --candidates <file>  the same shape, kind ALUMNI_ON_NEXTCHAPTER: schools that real registered candidates list, from
+ *                    EducationEntry joined to CandidateProfile (no isSampleData, no example.com or test addresses)
  *
  *   node --conditions=react-server --import tsx scripts/colleges/load-prospect-signals.ts --nsf f --enroll f --lists f --research f --deficit [--apply]
  *
@@ -22,7 +33,7 @@
  * the script then reads nothing from the database and writes the same DELETE and INSERT statements to that file,
  * in chunks of 500 rows, to run through the Supabase connector.
  *
- * Dry run unless --apply. Reads LocalCollege (~2.6k narrow rows) and CollegeProfile (~4k narrow rows) once a run.
+ * Dry run unless --apply. Reads LocalCollege (~3.9k narrow rows) and CollegeProfile (~4k narrow rows) once a run.
  * A re-run replaces the rows of each source it was given, so derived rows never go stale.
  */
 import { readFileSync, writeFileSync } from 'fs'
@@ -60,6 +71,73 @@ const ALIASES: Record<string, string> = {
   'Texas A&M University': 'Texas A & M University-College Station', 'University of Pittsburgh': 'University of Pittsburgh-Pittsburgh Campus',
   'William Marsh Rice University': 'Rice University', 'Pennsylvania State Univ University Park': 'Pennsylvania State University-Main Campus',
   'Georgia Tech Research Corporation': 'Georgia Institute of Technology-Main Campus', 'Georgia Tech': 'Georgia Institute of Technology-Main Campus',
+  // Short names that market lists use for the main campus (2026-12-20).
+  'Arizona State University': 'Arizona State University Campus Immersion',
+  'Penn State University': 'Pennsylvania State University-Main Campus',
+  'Penn State': 'Pennsylvania State University-Main Campus',
+  'University of Washington': 'University of Washington-Seattle Campus',
+  'MIT': 'Massachusetts Institute of Technology',
+  'MIT Sloan School of Management': 'Massachusetts Institute of Technology',
+  'Rutgers University': 'Rutgers University-New Brunswick',
+  'Virginia Tech': 'Virginia Polytechnic Institute and State University',
+  'University of South Carolina': 'University of South Carolina-Columbia',
+  'Louisiana State University': 'Louisiana State University and Agricultural & Mechanical College',
+  'LSU': 'Louisiana State University and Agricultural & Mechanical College',
+  'University of Connecticut (UConn)': 'University of Connecticut',
+  'UConn': 'University of Connecticut',
+  'Kent State University': 'Kent State University at Kent',
+  'University of Maryland': 'University of Maryland-College Park',
+  'University of Illinois': 'University of Illinois Urbana-Champaign',
+  'University of Massachusetts': 'University of Massachusetts-Amherst',
+  'University of Nebraska': 'University of Nebraska-Lincoln',
+  'University of Minnesota': 'University of Minnesota-Twin Cities',
+  'University of Missouri': 'University of Missouri-Columbia',
+  'University of Oklahoma': 'University of Oklahoma-Norman Campus',
+  'Indiana University': 'Indiana University-Bloomington',
+  'Colorado State University': 'Colorado State University-Fort Collins',
+  'Embry-Riddle Aeronautical University': 'Embry-Riddle Aeronautical University-Daytona Beach',
+  'UNC Charlotte': 'University of North Carolina at Charlotte',
+  'Miami University': 'Miami University-Oxford',
+  'Tulane University': 'Tulane University of Louisiana',
+  'Johnson & Wales University': 'Johnson & Wales University-Providence',
+  'North Carolina State University': 'North Carolina State University at Raleigh',
+  'North Carolina Agricultural & Technical State University': 'North Carolina A & T State University',
+  'SUNY at Albany': 'University at Albany',
+  'Columbia University': 'Columbia University in the City of New York',
+  'University of Berkeley': 'University of California-Berkeley',
+  'UC Berkeley Cal Alumni Association': 'University of California-Berkeley',
+  'Cal Poly University': 'California Polytechnic State University-San Luis Obispo',
+  'Marist College': 'Marist University',
+  'Manhattanville College': 'Manhattanville University',
+  'West Chester University': 'West Chester University of Pennsylvania',
+  'Indiana Wesleyan University': 'Indiana Wesleyan University-Marion',
+  'Grace College (Grace Schools)': 'Grace College and Theological Seminary',
+  'Thomas Edison State College': 'Thomas Edison State University',
+  'Excelsior College': 'Excelsior University',
+  'University of Maryland University College': 'University of Maryland Global Campus',
+  'University of Maryland Global Campus (UMGC)': 'University of Maryland Global Campus',
+  "Saint Joseph's University": "Saint Joseph's University - Philadelphia",
+  'Strayer University': 'Strayer University-Global Region',
+  'Rasmussen College': 'Rasmussen University-Minnesota',
+  'Fairleigh Dickinson University': 'Fairleigh Dickinson University-Metropolitan Campus',
+  "D'Youville College": "D'Youville  University",
+  'Texas A&M University-Commerce': 'East Texas A&M University',
+  'Oakland University (MI)': 'Oakland University',
+  'William Paterson University': 'William Paterson University of New Jersey',
+  'SUNY Oswego': 'State University of New York at Oswego',
+  'San Jacinto College': 'San Jacinto Community College',
+  'UNT Health Fort Worth': 'University of North Texas Health Science Center',
+  'UNT Health Science Center at Fort Worth': 'University of North Texas Health Science Center',
+  'Washington State University Global Campus': 'Washington State University',
+  'University of Colorado Denver': 'University of Colorado Denver/Anschutz Medical Campus',
+  'UC Davis': 'University of California-Davis',
+  'UC San Diego Rady School of Management': 'University of California-San Diego',
+  'Kellogg School of Management': 'Northwestern University',
+  'NYU Stern School of Business': 'New York University',
+  'UVA Darden School of Business': 'University of Virginia-Main Campus',
+  'Harvard Kennedy School': 'Harvard University',
+  'Columbia Mailman School of Public Health': 'Columbia University in the City of New York',
+  'University of California Riverside Extension': 'University of California-Riverside',
 }
 /** Research foundations and boards that receive awards on a university's behalf. */
 const RESEARCH_ARM = /\b(research (corporation|foundation|institute)|board of regents,?|obo|engineering experiment station|agricultural center|health sciences center)\b/gi
@@ -178,6 +256,26 @@ async function main() {
       if (!id) { miss('research', `${s.school} (${s.state})`); continue }
       out.push({ collegeId: id, kind: s.kind, sourceKey: `research:${s.url}`, label: s.label, amount: s.amount ?? null, signalDate: parseDate(s.date), sourceUrl: s.url, verified: s.verified })
     }
+  }
+
+  // Market signals (owner, 2026-12-20): buyers of similar products, OES and Learning House partners, other OPM
+  // partners, reinvention memberships, conference presence, our own job seekers who list the school, entrepreneurship.
+  // Real candidates come from the database (--candidates, never committed: it is our own users' data).
+  for (const [flag, prefix] of [['--market', 'market'], ['--candidates', 'candidates']] as const) {
+  const marketFile = arg(flag)
+  if (marketFile) {
+    sources.push(`${prefix}:`)
+    const rows = JSON.parse(readFileSync(marketFile, 'utf8')) as { kind: string; list: string; school: string | null; state: string | null; url: string | null; date: string | null; verified: boolean; label: string; detail?: Record<string, unknown> | null; unitid?: string | null; value?: number | null }[]
+    const known = new Set(colleges.map((c) => c.id))
+    for (const r of rows) {
+      const id = r.unitid && known.has(r.unitid) ? r.unitid : r.school ? match(r.school, r.state) : null
+      if (!id) { miss(`market ${r.kind}`, `${r.school} (${r.state ?? '?'}) — ${r.list}`); continue }
+      out.push({
+        collegeId: id, kind: r.kind, sourceKey: `${prefix}:${r.kind}:${r.list}`, label: r.label, amount: null, value: r.value ?? null,
+        signalDate: parseDate(r.date), sourceUrl: r.url ?? null, verified: !!r.verified, detail: r.detail ?? null,
+      })
+    }
+  }
   }
 
   // Enrollment change, College Scorecard UGDS.

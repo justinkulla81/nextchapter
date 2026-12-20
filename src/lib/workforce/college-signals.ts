@@ -8,6 +8,8 @@
 export type SignalKind =
   | 'AI_GRANT' | 'AI_PARTNERSHIP' | 'LIFETIME_CAREER' | 'CAREER_GUARANTEE'
   | 'ENROLLMENT_CHANGE' | 'OPERATING_DEFICIT' | 'PROGRAM_CUTS' | 'LEADERSHIP_CHANGE'
+  | 'COMPETITOR_CUSTOMER' | 'OES_LEARNING_HOUSE' | 'OPM_PARTNER' | 'INNOVATION_MEMBER' | 'CONFERENCE_PRESENCE'
+  | 'ALUMNI_ON_NEXTCHAPTER' | 'ENTREPRENEURSHIP'
 
 export interface CollegeSignalFact {
   kind: string
@@ -28,6 +30,13 @@ export const SIGNAL_LABELS: Record<SignalKind, string> = {
   OPERATING_DEFICIT: 'Operating deficit',
   PROGRAM_CUTS: 'Program cuts',
   LEADERSHIP_CHANGE: 'New leadership',
+  COMPETITOR_CUSTOMER: 'Buys a similar product',
+  OES_LEARNING_HOUSE: 'OES or Learning House partner',
+  OPM_PARTNER: 'Worked with an OPM',
+  INNOVATION_MEMBER: 'Reinventing higher ed',
+  CONFERENCE_PRESENCE: 'Higher-ed conference',
+  ALUMNI_ON_NEXTCHAPTER: 'Alumni on NextChapter',
+  ENTREPRENEURSHIP: 'Entrepreneurship center',
 }
 
 export interface SignalParts {
@@ -37,14 +46,41 @@ export interface SignalParts {
   alumni: number
   /** Falling enrollment, deficits, cuts, new leadership, and being a smaller college, up to 7. */
   pressure: number
+  /** Already buys or acts like a buyer: similar products, OES or Learning House, an OPM, reinvention commitments,
+   * higher-ed conferences, executive education, entrepreneurship, workforce programs, budget. Up to 6. */
+  buyer?: number
+  /** Layoffs near the college, up to 4. */
+  layoffs?: number
+  /** Contact details we hold for the college, up to 3. */
+  reach?: number
   total: number
+}
+
+/** The most signal points a college can have (the parts add up to 34; the total is held to 30). */
+export const SIGNAL_MAX = 30
+
+export interface SignalContext {
+  interestSignals: string[]
+  size: number | null
+  aiDegrees?: boolean
+  hasExecEd?: boolean | null
+  hasRetraining?: boolean | null
+  /** IPEDS total expenses, dollars: the size of the budget. */
+  budget?: number | null
+  /** Jobs in layoff filings in the college's workforce areas in the last year. */
+  areaJobsLost?: number
+  communityCollege?: boolean
+  /** The best contact we hold at its career, alumni, development or executive-education office. */
+  contactQuality?: 'personal' | 'named' | 'line' | null
+  /** Someone at the college in the CRM. */
+  crmContact?: boolean
 }
 
 const isLilly = (s: CollegeSignalFact) => /lilly/i.test(s.sourceKey)
 const nsfDetail = (s: CollegeSignalFact) => (s.detail ?? {}) as { awards?: number; eduAwards?: number; top?: { title: string; pi: string | null; edu?: boolean }[] }
 
 /**
- * Up to 20 points from the signals, and a note for each that counted.
+ * Up to 30 points from the signals (SIGNAL_MAX), and a note for each that counted.
  * AI (7): a Lilly Endowment AI grant 7 (money the provost must spend on AI, 2027-2029); another listed AI grant
  * (Gates, ED FIPSE, a researched one) 5; an NSF AI award for teaching or the workforce 5, research AI awards 2
  * (3 for five or more), since nearly every research university has those; a corporate AI-education partnership 3;
@@ -53,12 +89,17 @@ const nsfDetail = (s: CollegeSignalFact) => (s.detail ?? {}) as { awards?: numbe
  * (when no lifetime promise is known), lifelong-learning language 1.
  * Pressure (7): undergraduate enrollment down 20%+ 4, 10%+ 3, 5%+ 2, any 1; expenses above revenue 2; program
  * cuts 2; new leadership 1; 1,000-9,999 students 1 (the colleges that feel the value question and can still decide).
+ * Buyer (6; owner, 2026-12-20): a named customer of a product sold to career or alumni offices 2 (3 for two or more
+ * products); a reinvention commitment (University Innovation Alliance, C-BEN, lifelong-learning pledges) 2; an OES or
+ * Learning House partner 1.5 ("slight"); another OPM partner 0.5 ("only very slight"); a higher-ed conference
+ * presenter 1; an entrepreneurship center 1; executive education 1; workforce programs (retraining, or a community
+ * college) 1; a budget (IPEDS expenses) of $250M+ 1, $50M+ 0.5.
+ * Layoffs (4): 10,000+ jobs in layoff filings nearby in a year 3, 2,500+ 2, 500+ 1.
+ * Candidates (owner, 2026-12-20): a bonus point when real candidates registered on NextChapter list the college.
+ * Reach (3; owner, 2026-12-20, "if we have contact info, better lead"): a named office leader with their own email 2,
+ * a named leader 1, the office's general line 0.5; someone at the college in the CRM 1.
  */
-export function signalsPart(
-  signals: CollegeSignalFact[],
-  ctx: { interestSignals: string[]; size: number | null; aiDegrees?: boolean },
-  notes: string[],
-): SignalParts {
+export function signalsPart(signals: CollegeSignalFact[], ctx: SignalContext, notes: string[]): SignalParts {
   const of = (k: SignalKind) => signals.filter((s) => s.kind === k)
   const grants = of('AI_GRANT')
   const nsf = grants.find((s) => s.sourceKey === 'nsf')
@@ -103,7 +144,40 @@ export function signalsPart(
   if (ctx.size === 2 || ctx.size === 3) pressure += 1
   pressure = Math.min(7, pressure)
 
-  return { ai, alumni, pressure, total: ai + alumni + pressure }
+  const lists = (k: SignalKind) => [...new Set(of(k).map((x) => (x.detail as { vendor?: string } | null)?.vendor ?? x.sourceKey.split(':').slice(2).join(':') ?? x.label))]
+  let buyer = 0
+  const products = lists('COMPETITOR_CUSTOMER')
+  if (products.length) { buyer += products.length >= 2 ? 3 : 2; notes.push(`Buys ${products.join(', ')}`) }
+  const reinvent = of('INNOVATION_MEMBER')
+  if (reinvent.length) { buyer += 2; notes.push(reinvent.map((x) => x.label).join('; ')) }
+  const oes = lists('OES_LEARNING_HOUSE')
+  if (oes.length) { buyer += 1.5; notes.push(`${oes.join(' and ')} partner`) }
+  const opm = lists('OPM_PARTNER')
+  if (opm.length) { buyer += 0.5; notes.push(`Worked with an OPM (${opm.join(', ')})`) }
+  const confs = of('CONFERENCE_PRESENCE')
+  if (confs.length) { buyer += 1; notes.push(confs.map((x) => x.label).slice(0, 3).join('; ')) }
+  if (of('ENTREPRENEURSHIP').length) { buyer += 1; notes.push('Entrepreneurship program or center') }
+  if (ctx.hasExecEd) buyer += 1
+  if (ctx.hasRetraining || ctx.communityCollege) buyer += 1
+  if (ctx.budget != null && ctx.budget >= 250e6) buyer += 1
+  else if (ctx.budget != null && ctx.budget >= 50e6) buyer += 0.5
+  buyer = Math.min(6, buyer)
+
+  let layoffs = 0
+  const lost = ctx.areaJobsLost ?? 0
+  layoffs += lost >= 10_000 ? 3 : lost >= 2_500 ? 2 : lost >= 500 ? 1 : 0
+  layoffs = Math.min(4, layoffs)
+  // A bonus point when real candidates (not test or sample accounts) registered on NextChapter list the college.
+  const ours = of('ALUMNI_ON_NEXTCHAPTER')[0]
+  const candidates = ours ? 1 : 0
+  if (ours) notes.push(ours.label)
+
+  let reach = ctx.contactQuality === 'personal' ? 2 : ctx.contactQuality === 'named' ? 1 : ctx.contactQuality === 'line' ? 0.5 : 0
+  if (ctx.crmContact) reach += 1
+  reach = Math.min(3, reach)
+
+  const total = Math.min(SIGNAL_MAX, ai + alumni + pressure + buyer + layoffs + reach + candidates)
+  return { ai, alumni, pressure, buyer, layoffs, reach, total: Math.round(total * 10) / 10 }
 }
 
 export interface FirstOffice {
@@ -125,6 +199,7 @@ export function firstOffice(c: {
   signals: CollegeSignalFact[]
   contacts: { role: string; name: string | null; title: string | null }[]
   hasExecEd?: boolean | null
+  communityCollege?: boolean
 }): FirstOffice {
   const named = (role: string) => c.contacts.find((x) => x.role === role && x.name)
   const who = (role: string) => { const p = named(role); return p ? `${p.name}${p.title ? `, ${p.title}` : ''}` : null }
@@ -136,6 +211,7 @@ export function firstOffice(c: {
   const privateNonprofit = c.sector === 2
 
   if (lilly) return { office: 'Provost (owner of the Lilly AI grant)', why: 'The Lilly AI money runs 2027-2029 and must be spent on AI across the college; career outcomes in an AI economy fit it.', person: who('career') }
+  if (c.communityCollege) return { office: 'Workforce development and continuing education (dean or vice president)', why: 'Community colleges serve laid-off adults through workforce and continuing education, and work with the local workforce board.', person: who('career') ?? who('execEd') }
   if (research) {
     const unit = c.hasExecEd ? 'Continuing, professional or executive education' : 'Continuing education or online learning'
     return { office: `${unit}, then the alumni association`, why: 'Large universities buy unit by unit; the unit that already sells to working adults owns alumni coming back to learn.', person: who('execEd') ?? who('alumni') }
