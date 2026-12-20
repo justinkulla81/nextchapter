@@ -24,8 +24,14 @@ export async function computeClosedPostingCounts(onSlice?: (slice: number) => vo
   // From the narrow BoardLightRow copy when it's there (board-light-rows.ts) — the
   // same rows; the wide table took ~7 s to group. One slice of companies at a time.
   const counts = new Map<string, number>()
+  // Keys with a single closure and no live posting: a reader can't use them (below), dropped once the duplicates are taken off.
+  const unlisted = new Set<string>()
   await groupClosedPostings(async (rows, slice) => {
-    for (const r of rows) counts.set(repostKey(r.companyName, r.title, r.location), r.count)
+    for (const r of rows) {
+      const key = repostKey(r.companyName, r.title, r.location)
+      counts.set(key, (counts.get(key) ?? 0) + r.count)
+      if (r.live === false) unlisted.add(key)
+    }
     await onSlice?.(slice)
   })
   // A collapsed second copy of a live role (closeReason 'duplicate', job-status.ts) is
@@ -45,6 +51,9 @@ export async function computeClosedPostingCounts(onSlice?: (slice: number) => vo
   } catch (error) {
     console.error('ghost risk: could not read collapsed duplicates', error)
   }
+  // One closure matters only to a live posting of the same role ("closed and reposted once before"); a closed job's own count is less
+  // itself (past-jobs-data.ts), so one closure reads as none. A role first posted again after this run gets its count the next night.
+  for (const key of unlisted) if (counts.get(key) === 1) counts.delete(key)
   return counts
 }
 

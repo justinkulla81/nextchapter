@@ -145,3 +145,33 @@ describe('rebuildClosedPostingSnapshot', () => {
     expect(db.deleteMany).not.toHaveBeenCalled()
   })
 })
+
+describe('computeClosedPostingCounts: only the counts a reader can use', () => {
+  it('drops a single closure no live posting shares, and keeps one a live posting shares', async () => {
+    db.grouped.mockResolvedValue([
+      { companyName: 'acme', title: 'controller', location: 'austin, tx', count: 1, live: false },
+      { companyName: 'acme', title: 'analyst', location: 'austin, tx', count: 1, live: true },
+      { companyName: 'acme', title: 'buyer', location: '', count: 2, live: false },
+    ])
+    const { computeClosedPostingCounts } = await load()
+    const counts = await computeClosedPostingCounts()
+    expect(counts.has('acme|controller|austin, tx')).toBe(false)
+    expect(counts.get('acme|analyst|austin, tx')).toBe(1)
+    expect(counts.get('acme|buyer|')).toBe(2)
+  })
+
+  it('drops a key brought down to one closure by a collapsed duplicate when no live posting shares it', async () => {
+    db.grouped.mockResolvedValue([
+      { companyName: 'acme', title: 'buyer', location: '', count: 2, live: false },
+      { companyName: 'acme', title: 'clerk', location: '', count: 2, live: true },
+    ])
+    db.groupBy.mockResolvedValue([
+      { companyName: 'Acme', title: 'Buyer', location: null, _count: { _all: 1 } },
+      { companyName: 'Acme', title: 'Clerk', location: null, _count: { _all: 1 } },
+    ])
+    const { computeClosedPostingCounts } = await load()
+    const counts = await computeClosedPostingCounts()
+    expect(counts.has('acme|buyer|')).toBe(false)
+    expect(counts.get('acme|clerk|')).toBe(1)
+  })
+})
