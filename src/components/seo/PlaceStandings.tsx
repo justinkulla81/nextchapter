@@ -8,7 +8,7 @@ const ordinal = (n: number) => {
   return `${n}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`
 }
 
-/** A workforce board page's place rankings: where its metro (or state) stands on each list it appears on. */
+/** An organization or college page's place rankings: where its metro (or state) stands on each list it appears on. */
 export function PlaceStandings({ standings, areaName }: { standings: PlaceStanding[]; areaName: string }) {
   if (!standings.length) return null
   return (

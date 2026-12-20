@@ -27,6 +27,8 @@ import { MAJORS_PATH, MAJOR_YEAR, collegeFamilyPath } from '@/lib/rankings/major
 import { collegeMajorsView, loadCollegeMajors } from '@/lib/rankings/college-majors'
 import { getDegreeFields } from '@/lib/rankings/store'
 import { CollegeMajorsSection } from '@/components/seo/CollegeMajorsSection'
+import { PlaceStandings } from '@/components/seo/PlaceStandings'
+import { areaPlaceStandings } from '@/lib/rankings/place-lists-data'
 
 // One page per college: IPEDS and College Scorecard facts, the job market in its county, the workforce board and
 // American Job Centers that serve it, and peer colleges. Built on first visit, refreshed daily. A college below the
@@ -96,6 +98,8 @@ export default async function CollegePublicPage({ params }: { params: Promise<{ 
   // Its majors from a static federal file, read against each field's national job market (one stored row, hourly copy).
   const [rawMajors, degreeFields] = await Promise.all([loadCollegeMajors(c.state, c.unitid), getDegreeFields()])
   const majors = collegeMajorsView(rawMajors, degreeFields)
+  // Where the college's metro (else its state) stands on the place rankings: bundled research and one held row.
+  const places = await areaPlaceStandings({ state: code, fips: c.countyFips ? [c.countyFips] : [] }).catch(() => null)
   // What the college wrote on its own page (paid plan, src/lib/public-page), read through the shared cache.
   const own = await publishedContentFor((await crmOrgForCollege(c).catch(() => null))?.id)
 
@@ -271,6 +275,8 @@ export default async function CollegePublicPage({ params }: { params: Promise<{ 
           )}
         </section>
       )}
+
+      {places && <PlaceStandings standings={places.standings} areaName={places.metro ? `the ${places.metro} area` : st} />}
 
       {(c.boards.length > 0 || c.centers.length > 0) && (
         <section aria-labelledby="help" className="mt-12">
