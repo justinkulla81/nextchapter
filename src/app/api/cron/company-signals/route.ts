@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { getMondayOfWeek } from '@/lib/weekly/sprint'
 import { computeAllCompanySignals } from '@/lib/companies/signals'
 import { getOrCreateCompany } from '@/lib/companies/company-lookup'
+import { isLinkableCompanyName } from '@/lib/companies/posting-company'
 import type { Prisma } from '@prisma/client'
 import { withCronRun } from '@/lib/cron/run'
 
@@ -50,6 +51,8 @@ export const GET = withCronRun('company-signals', async () => {
     try {
       let companyId = idByKey.get(signal.companyNameNormalized)
       if (!companyId) {
+        // A department or a description ("Corporate") never becomes a company.
+        if (!isLinkableCompanyName(signal.companyName)) continue
         companyId = (await getOrCreateCompany(signal.companyName)).id
         idByKey.set(signal.companyNameNormalized, companyId)
       }
