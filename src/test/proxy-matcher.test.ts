@@ -75,4 +75,8 @@ describe('proxy matcher', () => {
     const ci = (s: string) => s.replace(/[a-z]/g, (ch) => `[${ch}${ch.toUpperCase()}]`)
     for (const c of AI_CRAWLERS) expect(src, c.bot).toContain(ci(c.match))
   })
+
+  it('runs for any /demo/<name> on the main site, so a typed guess is sent to the demo page instead of a 404', () => {
+    for (const path of ['/demo', '/demo/workforce', '/demo/louisville-talent']) expect(runs(`${MAIN}${path}`), path).toBe(true)
+  })
 })
