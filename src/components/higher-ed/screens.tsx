@@ -74,6 +74,9 @@ import { moodleView } from '@/lib/higher-ed/moodle/view'
 import { disconnectBrightspace, startBrightspaceConnect, syncBrightspaceNow } from '@/app/i/[slug]/(portal)/brightspace-actions'
 import { BrightspacePanel } from '@/components/higher-ed/BrightspacePanel'
 import { brightspaceView } from '@/lib/higher-ed/brightspace/view'
+import { connectEntra, disconnectEntra, syncEntraNow } from '@/app/i/[slug]/(portal)/entra-actions'
+import { EntraPanel } from '@/components/higher-ed/EntraPanel'
+import { entraView } from '@/lib/higher-ed/entra/view'
 import type { ComponentType } from 'react'
 import { ArrowRight, Lock, Users } from 'lucide-react'
 import type { InstitutionMemberStatus, InstitutionUserRole } from '@prisma/client'
@@ -1249,7 +1252,7 @@ async function AdminRoster({ ctx, searchParams }: ScreenProps) {
   const bbNotice = typeof searchParams.bb === 'string' ? searchParams.bb : null
   const canvasNotice = typeof searchParams.canvas === 'string' ? searchParams.canvas : null
   const brightspaceNotice = typeof searchParams.brightspace === 'string' ? searchParams.brightspace : null
-  const [members, joined, invitable, runs, outbox, keys, inst, bb, slate, ellucian, workday, encompass, dataverse, recruit, advance, salesforce, anthologyStudent, peopleSoft, populi, hubSpot, canvas, moodle, brightspace] = await Promise.all([
+  const [members, joined, invitable, runs, outbox, keys, inst, bb, slate, ellucian, workday, encompass, dataverse, recruit, advance, salesforce, anthologyStudent, peopleSoft, populi, hubSpot, canvas, moodle, brightspace, entra] = await Promise.all([
     prisma.institutionMember.count({ where: { institutionId: ctx.institution.id } }),
     prisma.institutionMember.count({ where: { institutionId: ctx.institution.id, status: { in: ['CLAIMED', 'ACTIVE'] } } }),
     countInvitable(ctx.institution.id),
@@ -1286,6 +1289,7 @@ async function AdminRoster({ ctx, searchParams }: ScreenProps) {
     workforce ? Promise.resolve({ state: 'off' as const }) : canvasView(ctx),
     workforce ? Promise.resolve({ state: 'off' as const }) : moodleView(ctx),
     workforce ? Promise.resolve({ state: 'off' as const }) : brightspaceView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : entraView(ctx),
   ])
   const base = process.env.NEXT_PUBLIC_APP_URL ?? 'https://launchyournextchapter.com'
   const example = `curl -X POST ${base}/api/v1/census \\
@@ -1452,6 +1456,12 @@ GET the same address to read your roster back (join status only).`
           connect={startBrightspaceConnect.bind(null, slug)}
           syncNow={syncBrightspaceNow.bind(null, slug)}
           disconnect={disconnectBrightspace.bind(null, slug)}
+        />
+        <EntraPanel
+          view={entra}
+          connect={connectEntra.bind(null, slug)}
+          syncNow={syncEntraNow.bind(null, slug)}
+          disconnect={disconnectEntra.bind(null, slug)}
         />
         <OrgKeysPanel
           keys={keys.map((k) => ({ ...k, createdAt: k.createdAt.toISOString(), lastUsedAt: k.lastUsedAt?.toISOString() ?? null, revokedAt: k.revokedAt?.toISOString() ?? null }))}

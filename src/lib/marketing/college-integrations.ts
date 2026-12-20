@@ -6,7 +6,7 @@ export interface CollegeIntegration {
   key: string
   name: string
   vendor: string
-  kind: 'Advancement CRM' | 'Admissions CRM' | 'Admissions and advancement CRM' | 'Student information system' | 'Learning management system' | 'Alumni engagement platform'
+  kind: 'Advancement CRM' | 'Admissions CRM' | 'Admissions and advancement CRM' | 'Student information system' | 'Learning management system' | 'Directory' | 'Alumni engagement platform'
   /** What comes in each night. */
   reads: string
   /** What goes back, if the college turns it on. Null: nothing is written to the system. */
@@ -141,6 +141,15 @@ export const COLLEGE_INTEGRATIONS: CollegeIntegration[] = [
     reads: 'The people in a Brightspace role you choose, such as Student, with the Org Defined ID from your records system.',
     writes: null,
     connect: 'Your Brightspace administrator registers an OAuth app for NextChapter, and an admin signs in with Brightspace once.',
+  },
+  {
+    key: 'entra',
+    name: 'Microsoft 365 groups (Entra ID)',
+    vendor: 'Microsoft',
+    kind: 'Directory',
+    reads: 'The people in a Microsoft 365 group you choose, such as your alumni email-for-life group, with the employee ID as the student ID.',
+    writes: null,
+    connect: 'Your Microsoft admin registers an app with two read-only Graph permissions and a client secret.',
   },
   {
     key: 'encompass',

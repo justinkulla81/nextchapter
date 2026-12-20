@@ -13361,6 +13361,7 @@ model Institution {
   canvasConnection  InstitutionCanvasConnection?
   moodleConnection  InstitutionMoodleConnection?
   brightspaceConnection InstitutionBrightspaceConnection?
+  entraConnection   InstitutionEntraConnection?
   prospectFlags     ProspectFlag[]
   resilienceFunds   ResilienceFund[]
   caseloads         CaseloadAssignment[]
@@ -19997,6 +19998,31 @@ model InstitutionBrightspaceConnection {
   connectedAt   DateTime    @default(now())
   /// PENDING (waiting for the sign-in), CONNECTED or NEEDS_RECONNECT.
   status        String      @default("PENDING")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+/// Microsoft 365 group connection (src/lib/higher-ed/entra/): the college's own Entra ID app (client credentials) and
+/// the group to bring in. Read only.
+model InstitutionEntraConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// Directory (tenant) ID or the tenant's domain.
+  tenantId      String
+  clientId      String
+  /// Encrypted client secret.
+  clientSecret  String
+  groupId       String
+  groupName     String
+  /// ALUM or STUDENT: what the group holds.
+  affiliation   String      @default("ALUM")
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED or NEEDS_RECONNECT (the secret expired or the app was removed).
+  status        String      @default("CONNECTED")
   lastError     String?
   lastSyncAt    DateTime?
   createdAt     DateTime    @default(now())
