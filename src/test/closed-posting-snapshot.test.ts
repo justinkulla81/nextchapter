@@ -8,12 +8,20 @@ const db = vi.hoisted(() => ({
   deleteMany: vi.fn(),
   groupBy: vi.fn(),
   grouped: vi.fn(),
+  last: null as unknown,
 }))
 
 vi.mock('server-only', () => ({}))
 vi.mock('@/lib/prisma', () => ({
   prisma: {
-    closedPostingSnapshot: { findFirst: db.findFirst, create: db.create, findMany: db.findMany, deleteMany: db.deleteMany },
+    closedPostingSnapshot: {
+      // The data is read by id after the newest snapshot's id: findUnique hands back the data of the row findFirst just gave.
+      findFirst: (...args: unknown[]) => (db.last = db.findFirst(...args)),
+      findUnique: async () => {
+        const r = (await db.last) as { data?: unknown } | null | undefined
+        return r ? { data: r.data } : null
+      },
+      create: db.create, findMany: db.findMany, deleteMany: db.deleteMany },
     exclusiveJobPosting: { groupBy: db.groupBy },
   },
 }))
@@ -35,7 +43,7 @@ const load = async () => {
 }
 
 beforeEach(() => {
-  Object.values(db).forEach((f) => f.mockReset())
+  Object.values(db).forEach((f) => typeof f === 'function' && 'mockReset' in f && f.mockReset())
   db.groupBy.mockResolvedValue([])
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -173,5 +181,21 @@ describe('computeClosedPostingCounts: only the counts a reader can use', () => {
     const counts = await computeClosedPostingCounts()
     expect(counts.has('acme|buyer|')).toBe(false)
     expect(counts.get('acme|clerk|')).toBe(1)
+  })
+})
+
+describe('getClosedPostingCounts: the same snapshot is not read again', () => {
+  it('reuses the unpacked map (same object) while the newest snapshot is the same row', async () => {
+    db.findFirst.mockResolvedValue({ id: 's1', computedAt: new Date(Date.now() - DAY), data: { 'acme|controller|': 3 } })
+    vi.useFakeTimers()
+    try {
+      const { getClosedPostingCounts } = await load()
+      const first = await getClosedPostingCounts()
+      vi.advanceTimersByTime(61 * 60 * 1000)
+      const second = await getClosedPostingCounts()
+      expect(second).toBe(first)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

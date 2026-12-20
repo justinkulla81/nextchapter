@@ -28,3 +28,14 @@ describe('board carried forward with changed rows', () => {
     expect(out.rows[0]).toBe(b.rows[0])
   })
 })
+
+describe('board carried forward: parked rows', () => {
+  it('takes changed ids out of the parked rows too, and adds changed rows that are now parked', () => {
+    const b = { ...base(['a', 'c']), parked: [r('b'), r('d')], parkedExpires: Float64Array.from([1, 2]) }
+    const out = mergeChangedRows(b, new Set(['a', 'd', 'e']), [{ row: r('e'), expires: NaN, prior: 0 }], [{ row: r('a', 'now ghost a'), expires: 5 }])
+    expect(out.rows.map((x) => x.id)).toEqual(['c', 'e'])
+    expect(out.parked.map((x) => x.id)).toEqual(['a', 'b'])
+    expect(out.parked[0].title).toBe('now ghost a')
+    expect(Array.from(out.parkedExpires)).toEqual([5, 1])
+  })
+})

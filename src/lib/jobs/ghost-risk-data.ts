@@ -73,11 +73,20 @@ export function unpackClosedPostingCounts(data: unknown): Map<string, number> | 
   return new Map(Object.entries(data as Record<string, number>))
 }
 
+/** The snapshot this instance last unpacked: the hourly re-check reads its id alone, and the map (the same object) is reused until a new one is written. */
+let lastSnapshot: { id: string; counts: Map<string, number> } | null = null
+
 async function readSnapshot(): Promise<Map<string, number> | null> {
   try {
-    const row = await prisma.closedPostingSnapshot.findFirst({ orderBy: { computedAt: 'desc' }, select: { computedAt: true, data: true } })
-    if (!row || Date.now() - row.computedAt.getTime() > SNAPSHOT_MAX_AGE_MS) return null
-    return unpackClosedPostingCounts(row.data)
+    // The id first: the snapshot is written once a night, and its data (~4-18 MB) was read again by every instance every hour. The same
+    // map object also tells the held board (board-shortlist.ts stillLive) that its prior closures still stand.
+    const head = await prisma.closedPostingSnapshot.findFirst({ orderBy: { computedAt: 'desc' }, select: { id: true, computedAt: true } })
+    if (!head || Date.now() - head.computedAt.getTime() > SNAPSHOT_MAX_AGE_MS) return null
+    if (lastSnapshot && lastSnapshot.id === head.id) return lastSnapshot.counts
+    const row = await prisma.closedPostingSnapshot.findUnique({ where: { id: head.id }, select: { data: true } })
+    const counts = row ? unpackClosedPostingCounts(row.data) : null
+    if (counts) lastSnapshot = { id: head.id, counts }
+    return counts
   } catch (error) {
     console.error('ghost risk: closed-postings snapshot unavailable', error)
     return null

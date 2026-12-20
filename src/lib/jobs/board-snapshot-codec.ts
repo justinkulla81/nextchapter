@@ -24,6 +24,12 @@ export interface BoardPart {
   priors: number[]
   /** Each title's function (infer-job-function.ts) as the writer worked it out; absent when not written. */
   titleFns?: (string | null)[]
+  /**
+   * What the part holds: 'kept' rows on the board, or 'parked' rows kept off it only for ghost risk (board-shortlist.ts), held so a
+   * change in closures or still-listed confirmations brings them back without a whole-board read. Absent in parts written before
+   * parked rows were kept: such a board is not a long-lived base.
+   */
+  kind?: 'kept' | 'parked'
 }
 
 interface EncodedBoardPart {
@@ -36,6 +42,7 @@ interface EncodedBoardPart {
   priors: number[]
   /** String-table index of each title's function (-1 = none), or absent. */
   titleFns?: number[]
+  kind?: 'kept' | 'parked'
 }
 
 function stringTable() {
@@ -65,7 +72,7 @@ export function encodeBoardPart(part: BoardPart): EncodedBoardPart {
     })
   )
   const titleFns = part.titleFns?.map(ref)
-  return { v: 2, cols: LIGHT_COLUMNS as string[], strings, data, expires: part.expires, priors: part.priors, ...(titleFns ? { titleFns } : {}) }
+  return { v: 2, cols: LIGHT_COLUMNS as string[], strings, data, expires: part.expires, priors: part.priors, ...(titleFns ? { titleFns } : {}), ...(part.kind ? { kind: part.kind } : {}) }
 }
 
 // Row i from the columns, as a single object literal with every key in LIGHT_SELECT order
@@ -103,7 +110,7 @@ export function decodeBoardPart(encoded: unknown, pool: Map<string, string> = ne
   const rows: LightRow[] = new Array(n)
   for (let i = 0; i < n; i++) rows[i] = rowAt(e.data, strings, i)
   const titleFns = e.titleFns?.map((k) => (k < 0 ? null : strings[k]))
-  return { rows, expires: e.expires, priors: e.priors, ...(titleFns ? { titleFns } : {}) }
+  return { rows, expires: e.expires, priors: e.priors, ...(titleFns ? { titleFns } : {}), ...(e.kind === 'kept' || e.kind === 'parked' ? { kind: e.kind } : {}) }
 }
 
 interface EncodedOccupations {
