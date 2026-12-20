@@ -6,7 +6,7 @@
  */
 import { ALONGSIDE, SIGN_OFF, draftFor, draftKind, type DraftContext } from '@/lib/warn/layoff-alert-drafts'
 import type { ContactCard, ContactGroup } from '@/lib/warn/layoff-alert-rules'
-import { askArm, closeArm, noteSignature, outreachCopy, taggedLink, variantLabel, type CopyAudience, type CopyMode } from './copy'
+import { noteSignature, outreachCopy, taggedLink, type CopyAudience, type CopyMode } from './copy'
 
 export const CAMPAIGN = 'layoff_outreach'
 
@@ -145,12 +145,13 @@ export function planOutreach(groups: ContactGroup[], ctx: DraftContext, opts: Pl
       let draft: { subject: string; body: string; variant?: string }
       let body: string
       if (copyAudience) {
-        const arm = askArm(email, copyAudience)
-        const close = closeArm(email, copyAudience, !!opts.held)
+        // One version per audience, no test (owner, 2026-12-20: "Do not email to test").
+        const arm = 'A' as const
+        const close = 'week' as const
         // No link in the first email (v3, v4), except the workforce board's: the page for the affected workers (owner, 2026-12-19).
         const workersPage = copyAudience === 'workforce_board' && ctx.peoplePage ? taggedLink(ctx.peoplePage, { audience: copyAudience, arm, noticeId: opts.noticeId }) : null
         const v = outreachCopy({ audience: copyAudience, mode: opts.mode ?? 'new', arm, close, sendAt: opts.sendAt, greet: c.greet ?? 'team', picture: ctx.picture, bls: BLS_LINE, signOff: SIGN_OFF, partners: ctx.partners, workersPage })
-        draft = { subject: v.subject, body: v.body, variant: variantLabel(arm, close) }
+        draft = { subject: v.subject, body: v.body, variant: 'v5' }
         body = withGreetingMerge(v.body, c.greet)
       } else {
         const d = draftFor(kind, c, ctx)
