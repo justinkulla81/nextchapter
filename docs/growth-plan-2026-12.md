@@ -213,5 +213,7 @@ Found already in place (no build needed):
 Waiting on the owner:
 - Board kit (§4.3): the layoff outreach copy v4 (owner, 2026-11-20) sends no link in the first email. Adding the company page link
   for the workers changes that rule.
-- Assistant directory listings (§4.2): `DIRECTORY_LISTINGS` says nothing is submitted until the owner approves.
-- Google (§4.1): the Search Console "pages" CSV, to see which page types are crawled but not indexed.
+- Assistant directory listings (§4.2): the owner sends both forms (the ChatGPT ZIP is `docs/marketing/nextchapter-chatgpt-plugin.zip`).
+- Google (§4.1): the Pages export came in (2026-12-19), read in `docs/seo/coverage-2026-12-19.md`. Indexed pages 169k → 25k since
+  Oct 22, impressions ~11k → ~24 a day; our sitemaps are clean (160 sampled URLs all 200, index, self canonical). Next: the owner
+  checks Manual actions, then approves one of the options there.
