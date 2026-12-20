@@ -125,6 +125,15 @@ export const COLLEGE_INTEGRATIONS: CollegeIntegration[] = [
     connect: 'Your Canvas administrator creates a developer key for NextChapter, and an account admin signs in with Canvas once.',
   },
   {
+    key: 'moodle',
+    name: 'Moodle',
+    vendor: 'Moodle',
+    kind: 'Learning management system',
+    reads: 'The people in a Moodle cohort you choose, alumni or current students, with the ID number from your records system.',
+    writes: null,
+    connect: 'Your Moodle administrator turns on web services and creates a read-only token for a service with three functions.',
+  },
+  {
     key: 'encompass',
     name: 'Encompass',
     vendor: 'Anthology',
