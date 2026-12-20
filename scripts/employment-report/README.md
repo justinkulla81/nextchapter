@@ -248,3 +248,6 @@ Read `data/employment-report/2026-12/company-size-revenue-tracking.md` before bu
 Census BDS and BLS BED (free, official). Revenue per worker by size comes from Census SUSB (annual, 2-3 years old). There is no
 official productivity series by firm size, and `Company` has no revenue field. ADP size-class data is off limits without ADP's
 written consent.
+
+Run it: `OPS_TOKEN=<NC_OPS_TOKEN from Supabase OpsSecret> python3 scripts/employment-report/nc_firm_size_dynamics.py 2019 2022`
+(`nc_firm_size_dynamics.py` goes through `/api/admin/ops-fetch`; see CLAUDE.md "Census and BLS API keys"). Revenue was dropped.
