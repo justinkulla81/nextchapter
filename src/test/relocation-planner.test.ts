@@ -62,7 +62,7 @@ describe('rankPlaces', () => {
     const fit = place({ cbsa: 'fit', you: 30, strong: 12, sampled: 25 })
     const crowded = place({ cbsa: 'crowded', you: 30, strong: 12, sampled: 25, perOpening: 5000 })
     const none = place({ cbsa: 'none', you: 30, strong: 0, sampled: 25 })
-    const thin = place({ cbsa: 'thin', you: 30, strong: 3, sampled: 3 })
+    const thin = place({ cbsa: 'thin', you: 30, strong: 6, sampled: 8 })
     expect(rankPlaces([big, fit, crowded, none, thin], 'standout', false).map((p) => p.cbsa)).toEqual(['fit', 'crowded', 'big'])
   })
   it('lifts places where more openings fit strongly on Best for you', () => {

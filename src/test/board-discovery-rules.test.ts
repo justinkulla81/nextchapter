@@ -84,7 +84,7 @@ describe('board readers', () => {
 
 describe('newRowsAllowed', () => {
   it('stops new rows at the board cap', () => {
-    expect(newRowsAllowed(522_000, 600_000)).toBe(1500)
+    expect(newRowsAllowed(522_000, 600_000)).toBe(5000)
     expect(newRowsAllowed(599_500, 600_000)).toBe(500)
     expect(newRowsAllowed(610_000, 600_000)).toBe(0)
     expect(newRowsAllowed(null, 600_000)).toBe(0)

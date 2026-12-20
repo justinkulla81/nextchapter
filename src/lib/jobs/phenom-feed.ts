@@ -38,7 +38,10 @@ export interface PhenomFeedResult {
   failedHosts: string[]
 }
 
-async function request(url: string, init: RequestInit = {}, timeoutMs = 20_000): Promise<Response | null> {
+/** A request that never outlives `deadline` (a run's budget), so the writes after the reads always have their time. */
+async function request(url: string, init: RequestInit = {}, deadline = Infinity): Promise<Response | null> {
+  const timeoutMs = Math.min(20_000, deadline - Date.now())
+  if (timeoutMs <= 0) return null
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
@@ -55,13 +58,13 @@ async function sitePath(host: string): Promise<string> {
   return localePath(res?.headers.get('location') ?? null)
 }
 
-async function searchPage(host: string, from: number, state?: string): Promise<{ total: number; jobs: PhenomListJob[] } | null> {
+async function searchPage(host: string, from: number, deadline: number, state?: string): Promise<{ total: number; jobs: PhenomListJob[] } | null> {
   const body = {
     lang: 'en_us', deviceType: 'desktop', country: 'us', pageName: 'search-results', ddoKey: 'refineSearch', sortBy: '', subsearch: '', from,
     jobs: true, counts: false, all_fields: [], size: PHENOM_PAGE, clearAll: false, jdsource: 'facets', isSliderEnable: false, pageId: 'page20',
     siteType: 'external', keywords: '', global: true, selected_fields: state ? { state: [state] } : {}, locationData: {},
   }
-  const res = await request(`https://${host}/widgets`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) })
+  const res = await request(`https://${host}/widgets`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) }, deadline)
   if (!res?.ok) return null
   try {
     const d = (await res.json()) as { refineSearch?: { totalHits?: number; data?: { jobs?: PhenomListJob[] } } }
@@ -74,7 +77,7 @@ async function searchPage(host: string, from: number, state?: string): Promise<{
 
 /** Every open US job of a board; complete is false when the list could not be read to the end. */
 async function listBoard(host: string, deadline: number): Promise<{ jobs: PhenomListJob[]; complete: boolean } | null> {
-  const first = await searchPage(host, 0)
+  const first = await searchPage(host, 0, deadline)
   if (!first) return null
   const all = new Map<string, PhenomListJob>()
   const add = (js: PhenomListJob[]) => js.forEach((j) => { if (j.jobId && isUsJob(j)) all.set(j.jobId, j) })
@@ -82,7 +85,7 @@ async function listBoard(host: string, deadline: number): Promise<{ jobs: Phenom
     add(firstPage.jobs)
     for (let from = PHENOM_PAGE; from < Math.min(firstPage.total, 10_000); from += PHENOM_PAGE) {
       if (Date.now() > deadline) return false
-      const p = await searchPage(host, from, state)
+      const p = await searchPage(host, from, deadline, state)
       if (!p) return false
       add(p.jobs)
       if (p.jobs.length < PHENOM_PAGE) break
@@ -103,7 +106,7 @@ async function listBoard(host: string, deadline: number): Promise<{ jobs: Phenom
     while (nextState < states.length) {
       const state = states[nextState++]
       if (Date.now() > deadline) { complete = false; return }
-      const p = await searchPage(host, 0, state)
+      const p = await searchPage(host, 0, deadline, state)
       if (!p) { complete = false; continue }
       if (!(await readAll(state, p)) || p.total > 10_000) complete = false
     }
@@ -177,7 +180,7 @@ export async function runPhenomFeed(now = new Date(), opts: { boards?: readonly 
       if (Date.now() - started > PHENOM_TOTAL_BUDGET_MS) { res.stoppedAtBudget = true; return }
       const { board, path, job } = candidates[next++]
       const url = phenomJobUrl(board.host, path, job.jobId!)
-      const page = await request(url, { headers: { Accept: 'text/html' } })
+      const page = await request(url, { headers: { Accept: 'text/html' } }, started + PHENOM_TOTAL_BUDGET_MS)
       const html = page?.ok ? await page.text().catch(() => null) : null
       const ld = html ? parseJobPostingLd(html) : null
       if (!ld) continue

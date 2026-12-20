@@ -474,6 +474,9 @@ describe('retargeted employer-HR email (2026-12-19)', async () => {
     const { body, bodyHtml } = followUpCopy('Acme Corp, 100 Main St')
     expect(body.startsWith('Hi {{firstName}} - one more note about the people leaving Acme')).toBe(true)
     expect(body).toContain('What day next week works for 20 minutes?')
+    expect(body).toContain('Each of them can join NextChapter free before their last day')
+    // Nothing an employer does not get without a contract.
+    expect(body).not.toMatch(/counts|set up with us|You add coaching/)
     expect(body.split('\n\n').slice(0, 3).join(' ')).not.toMatch(/https?:\/\//)
     expect(body.split('\n\n').slice(0, 3).join(' ').split(/\s+/).length).toBeLessThan(70)
     expect(bodyHtml).toContain('<div data-signature>Justin Kulla')

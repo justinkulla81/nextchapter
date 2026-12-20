@@ -393,7 +393,7 @@ export function RelocationPlanner({ data }: { data: RelocationPlannerData }) {
             </p>
           )}
           <p className="text-xs text-muted-foreground">
-            Openings: roles at your level and one below open on our job board, counted each night. Strong fit: your résumé against the {STANDOUT_SAMPLE} newest openings for your role in each place. People in your occupation: BLS employment in the area. Costs: BEA regional price parities and Census rent and home values{data.homeName ? `, against ${data.homeName}` : ''}. Programs: each read on its own page.{' '}
+            Openings: roles at your level and one below open on our job board, counted each night. Strong fit: your résumé against the {STANDOUT_SAMPLE} newest openings for your role in each place.{data.places.some((p) => p.perOpening) ? ' People in your occupation: BLS employment in the area.' : ''} Costs: BEA regional price parities and Census rent and home values{data.homeName ? `, against ${data.homeName}` : ''}. Programs: each read on its own page.{' '}
             <Link href="/rankings/cities-that-pay-you-to-move" className="underline">Every program</Link>
           </p>
         </section>

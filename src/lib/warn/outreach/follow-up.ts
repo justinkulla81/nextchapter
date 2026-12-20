@@ -49,7 +49,8 @@ export function followUpCopy(employer: string): { body: string; bodyHtml: string
   const org = cleanEmployerName(employer)
   const body = [
     `Hi {{firstName}} - one more note about the people leaving ${org}.`,
-    "Everyone leaving can be set up with us before their last day, free, with local openings matched to their skills and the AI skills those employers ask for. You add coaching for the people you choose, and you see counts, never names.",
+    // Owner, 2026-12-20: free is for each person who joins; an employer has no free setup and no view of counts without a contract.
+    'Each of them can join NextChapter free before their last day, with local openings matched to their skills.',
     WEEK_ASK,
     'Justin',
     noteSignature(SIGN_OFF),

@@ -9,7 +9,7 @@ import { metroPlace } from '@/lib/jobs/metro-region'
 import { resolveCandidateOccupation } from '@/lib/careers/candidate-occupation'
 import { BANDS, memberBand, type Band } from '@/lib/pivots/scoring'
 import { stateCode } from '@/lib/pivots/load'
-import { MARKET_STATS_TAG, metroGeo } from '@/lib/pivots/market-stats'
+import { metroGeo } from '@/lib/pivots/market-stats'
 import { METROS } from '@/lib/jobs/metro-region'
 import { costsFor, pctDiff } from '@/lib/market/area-costs'
 import { getAreaCatalog } from '@/lib/careers/local-pay-server'
@@ -65,13 +65,15 @@ const openByMetro = unstable_cache(
       where: { roleKey, band: { in: bands }, geo: { in: METRO_GEOS } },
       select: { geo: true, openNow: true },
     })
+    // Nothing counted yet (no metro rows) is not held: throwing keeps it out of the cache, and the caller reads it as none.
+    if (rows.length === 0) throw new Error('No metro counts for this role yet')
     const out: Record<string, number> = {}
     for (const r of rows) out[r.geo.slice(2)] = (out[r.geo.slice(2)] ?? 0) + r.openNow
     return out
   },
-  ['relocation-planner-open-v1'],
-  // The nightly rebuild clears the tag (cron/pivot-market), so a new count shows the same morning.
-  { revalidate: 6 * 3600, tags: [MARKET_STATS_TAG] },
+  ['relocation-planner-open-v2'],
+  // Nightly data; an hour keeps a new count to the same morning without the cron clearing a tag.
+  { revalidate: 3600 },
 )
 
 /** People employed in an occupation (6-digit SOC) by metro, from BLS OEWS. Shared a day (yearly data). */

@@ -88,10 +88,11 @@ export async function withDescriptionStubs<T extends { id: string }>(rows: T[]):
  * private job, and each read the whole text only to drop it (~55k a day, 2026-11-17). The text comes from the shared data cache
  * (jobPostingText), so a re-render after a deploy reads only the narrow row.
  */
-export async function getPublicJob(id: string): Promise<PublicJobRow | null> {
+export async function getPublicJob(id: string, opts: { sharedRow?: boolean } = {}): Promise<PublicJobRow | null> {
   if (!/^[a-z0-9]{10,40}$/i.test(id)) return null
+  const readRow = () => retryOnPoolTimeout(() => prisma.exclusiveJobPosting.findUnique({ where: { id }, select: PUBLIC_JOB_LIST_SELECT }))
   const [row, ghosts] = await Promise.all([
-    retryOnPoolTimeout(() => prisma.exclusiveJobPosting.findUnique({ where: { id }, select: PUBLIC_JOB_LIST_SELECT })),
+    opts.sharedRow ? sharedLoad(`job-row:${id}`, JOB_ROW_SHARED_SEC, readRow) : readRow(),
     retryOnPoolTimeout(() => getConfirmedGhostIds()),
   ])
   const now = Date.now()
@@ -112,6 +113,29 @@ export async function getPublicJob(id: string): Promise<PublicJobRow | null> {
  * this copy, so a closed job leaves when it did before (when the page's CDN copy runs out or the next deploy).
  */
 const JOB_TEXT_SHARED_SEC = 7 * 86400
+
+/**
+ * The job page's row (sharedRow, 2026-12-20): kept a day in the shared data cache, so the renders after each deploy, when the CDN copy
+ * is gone, do not each read it again (~242k reads a day of ~1 KB, Nov 12-Dec 20, and growing with the board). A job that closes, is
+ * retitled or repriced shows the change within a day; the CDN copy of the page already kept a closed job up to three days.
+ * Applying and saving (apply-save, resume-match) read the live row.
+ */
+const JOB_ROW_SHARED_SEC = 86400
+
+/** Where a job sits (industry, function, occupation, level, skills, employer): kept a week, since import sets it and it rarely moves. */
+const JOB_TAGS_SHARED_SEC = 7 * 86400
+
+export function getJobPageTags(id: string) {
+  return sharedLoad(`job-tags:${id}`, JOB_TAGS_SHARED_SEC, () =>
+    retryOnPoolTimeout(() =>
+      prisma.exclusiveJobPosting.findUnique({
+        where: { id },
+        select: { industry: true, targetFunction: true, socCode: true, level: true, skills: true, company: { select: { id: true, canonicalNameNormalized: true, sizeBand: true } } },
+      })
+    ),
+    { reviveDates: false }
+  )
+}
 
 function jobPostingText(id: string): Promise<string | null> {
   return sharedLoad(
