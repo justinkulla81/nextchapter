@@ -2,7 +2,11 @@ import 'server-only'
 import { unstable_cache } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { captureServerEvent } from '@/lib/posthog/server'
-import { ROLES, detectSourceRole, roleForTitle } from '@/lib/pivots/pivot-map'
+import { ROLES, detectSourceRole, roleForTitle, titleVariants } from '@/lib/pivots/pivot-map'
+import { boardListingFitBucketScorer } from '@/lib/jobs/job-fit-bucket'
+import { loadMemberMarketRows, type BoardRankRow } from '@/lib/jobs/board-shortlist'
+import { metroPlace } from '@/lib/jobs/metro-region'
+import { resolveCandidateOccupation } from '@/lib/careers/candidate-occupation'
 import { BANDS, memberBand, type Band } from '@/lib/pivots/scoring'
 import { stateCode } from '@/lib/pivots/load'
 import { MARKET_STATS_TAG, metroGeo } from '@/lib/pivots/market-stats'
@@ -13,12 +17,15 @@ import { resolveArea } from '@/lib/careers/area'
 import { loadPartnership } from '@/lib/partner-search/partner'
 import { readSearchExpansion, STATE_NEIGHBORS } from '@/lib/profile/search-expansion'
 import { RELOCATE_PROGRAMS } from './programs'
-import { metroTown, programsByMetro, type PlannerPlace } from './planner'
+import { MIN_OPEN, metroTown, newestByMetro, programsByMetro, standOutOf, type PlannerPlace } from './planner'
 
 // The relocation planner's data: every covered metro area (metro-regions.json, 175) with the member's open roles there,
 // what their pay buys against home, and the program a job seeker can use. Open roles come from the nightly market
 // snapshot (PivotMarketStat, geography 'M:<cbsa>'), never from the job board itself: one read of one role's metro rows,
 // at most 175 metros x 2 levels (~350 narrow rows, ~25 KB), held six hours in the shared data cache.
+// Where you'd stand out: the member's résumé against the 25 newest openings for their role in each metro, scored in memory
+// on the shared board (loadMemberMarketRows: no database read of its own), and BLS employment for their occupation per
+// metro (OccupationWage, at most 175 narrow rows per occupation, held a day).
 
 const CBSA_OF_COUNTY = new Map(METROS.flatMap((m) => m.counties.map((f) => [f, m.cbsa] as const)))
 const PROGRAMS = programsByMetro(RELOCATE_PROGRAMS, (f) => CBSA_OF_COUNTY.get(f))
@@ -27,6 +34,16 @@ const METRO_GEOS = METROS.map((m) => metroGeo(m.cbsa))
 const PROFILE_SELECT = {
   targetRoleType: true, resumeLatestJobTitle: true, primaryFunction: true, highestLevelReached: true,
   currentCity: true, currentState: true, searchExpansion: true,
+} as const
+
+// The fit score's inputs (FitCandidate) and the level window's (StageMember), for "Where you'd stand out".
+const FIT_SELECT = {
+  ...PROFILE_SELECT,
+  secondaryFunction: true, levelRankScore: true, remotePreference: true, openToRelocation: true, targetCompMin: true,
+  compFlexible: true, targetFunction: true, resumeKeywords: true, confirmedSkillsHave: true, certifications: true,
+  skillLevels: true, yearsExperience: true, industryContext: true, secondaryIndustryContext: true, targetIndustries: true,
+  hasJD: true, hasMD: true, hasDO: true, targetCompanySize: true, priorityMaxComp: true, priorityWorkLife: true,
+  priorityBrandName: true, priorityMission: true, isPivoting: true,
 } as const
 
 type PlannerProfile = { targetRoleType: string | null; resumeLatestJobTitle: string | null; primaryFunction: string | null; highestLevelReached: string | null }
@@ -57,17 +74,78 @@ const openByMetro = unstable_cache(
   { revalidate: 6 * 3600, tags: [MARKET_STATS_TAG] },
 )
 
+/** People employed in an occupation (6-digit SOC) by metro, from BLS OEWS. Shared a day (yearly data). */
+const employmentByMetro = unstable_cache(
+  async (soc6: string): Promise<Record<string, number>> => {
+    const rows = await prisma.occupationWage.findMany({
+      where: { soc6, areaType: 'METRO', areaCode: { in: METROS.map((m) => m.cbsa) } },
+      select: { areaCode: true, employment: true },
+    })
+    return Object.fromEntries(rows.filter((r) => r.employment).map((r) => [r.areaCode, r.employment!]))
+  },
+  ['relocation-planner-employment-v1'],
+  { revalidate: 24 * 3600 },
+)
+
+// The newest openings per metro for a role, worked out once per board snapshot (the shared rows array) and role.
+const samples = new WeakMap<BoardRankRow[], Map<string, Map<string, BoardRankRow[]>>>()
+function roleSamples(rows: BoardRankRow[], roleKey: string): Map<string, BoardRankRow[]> {
+  let byRole = samples.get(rows)
+  if (!byRole) samples.set(rows, (byRole = new Map()))
+  const hit = byRole.get(roleKey)
+  if (hit) return hit
+  const re = ROLES.get(roleKey)?.titles
+  const out = re ? newestByMetro(rows, (t) => titleVariants(t).some((v) => re.test(v)), (loc) => metroPlace(loc)?.cbsa ?? null) : new Map()
+  byRole.set(roleKey, out)
+  return out
+}
+
+type FitProfile = Awaited<ReturnType<typeof loadFitProfile>>
+const loadFitProfile = (id: string) => prisma.candidateProfile.findUniqueOrThrow({ where: { id }, select: FIT_SELECT })
+
+/**
+ * For each metro, how many of the newest openings for the member's role fit them strongly, scored as if they lived
+ * there (so the place gate does not count against a move), and the employer with the most of them.
+ */
+async function standOutByMetro(profile: FitProfile, roleKey: string): Promise<Map<string, ReturnType<typeof standOutOf>>> {
+  const rows = await loadMemberMarketRows(profile)
+  const out = new Map<string, ReturnType<typeof standOutOf>>()
+  for (const [cbsa, sample] of roleSamples(rows, roleKey)) {
+    const m = METROS.find((x) => x.cbsa === cbsa)
+    if (!m) continue
+    const town = metroTown(m.name)
+    const fit = boardListingFitBucketScorer({
+      ...profile,
+      currentCity: town.city,
+      currentState: town.st,
+      remotePreference: profile.remotePreference === 'remote' ? null : profile.remotePreference,
+    })
+    out.set(cbsa, standOutOf(sample, (r) => fit(r) === 'strong'))
+  }
+  return out
+}
+
+/** A read that gives up after `ms`, so a cold board never holds the page: the planner shows without stand-out. */
+const within = <T,>(ms: number, p: Promise<T>, fallback: T): Promise<T> =>
+  Promise.race([p.catch(() => fallback), new Promise<T>((r) => setTimeout(() => r(fallback), ms))])
+
 export interface RelocationPlannerData {
   /** Where costs are compared from ("Boston, MA"), or null when we cannot place the member. */
   homeName: string | null
   roleLabel: string | null
   places: PlannerPlace[]
   partner: { name: string; joined: boolean; sharesWork: boolean; roleLabel: string | null } | null
+  /** The cities in the member's search, as setSearchExpansion names them. */
+  cities: { name: string; state: string }[]
+  /** The month they plan to move by ("2027-03"), or null. */
+  moveBy: string | null
+  /** Whether "Where you'd stand out" could be worked out (false: board not loaded in time, or no role). */
+  standOut: boolean
 }
 
 export async function loadRelocationPlanner(candidateId: string): Promise<RelocationPlannerData> {
   const [profile, p] = await Promise.all([
-    prisma.candidateProfile.findUniqueOrThrow({ where: { id: candidateId }, select: PROFILE_SELECT }),
+    loadFitProfile(candidateId),
     loadPartnership(candidateId),
   ])
   const otherId = p?.link.joined ? (p.role === 'owner' ? p.link.partnerId : p.link.ownerId) : null
@@ -81,13 +159,20 @@ export async function loadRelocationPlanner(candidateId: string): Promise<Reloca
   const homeName = home && (area.metro || area.state) ? shortName(home.name) : null
   const mine = searchRole(profile)
   const theirs = other ? searchRole(other) : null
-  const [you, them] = await Promise.all([
+  const [you, them, stand, employed] = await Promise.all([
     mine ? openByMetro(mine.roleKey, mine.bands).catch(() => ({}) as Record<string, number>) : Promise.resolve({} as Record<string, number>),
     theirs ? openByMetro(theirs.roleKey, theirs.bands).catch(() => ({}) as Record<string, number>) : Promise.resolve(null),
+    mine ? within(4000, standOutByMetro(profile, mine.roleKey), null) : Promise.resolve(null),
+    within(
+      3000,
+      resolveCandidateOccupation(candidateId).then((o) => (o.status === 'resolved' ? employmentByMetro(o.socCode.slice(0, 7)) : null)),
+      null,
+    ),
   ])
   const homeSt = stateCode(profile.currentState)
   const nearStates = new Set(homeSt ? [homeSt, ...(STATE_NEIGHBORS[homeSt] ?? [])] : [])
-  const added = new Set((readSearchExpansion(profile.searchExpansion).cities ?? []).map((c) => c.name))
+  const expansion = readSearchExpansion(profile.searchExpansion)
+  const added = new Set((expansion.cities ?? []).map((c) => c.name))
 
   const places: PlannerPlace[] = METROS.filter((m) => m.cbsa !== area.metro?.code).map((m) => {
     const town = metroTown(m.name)
@@ -108,6 +193,17 @@ export async function loadRelocationPlanner(candidateId: string): Promise<Reloca
       near: town.states.some((s) => nearStates.has(s)),
       searchValue: `${name}|${town.st}`,
       added: added.has(name),
+      ...(() => {
+        const so = stand?.get(m.cbsa)
+        const open = you[m.cbsa] ?? 0
+        const people = employed?.[m.cbsa]
+        return {
+          strong: so?.strong ?? 0,
+          sampled: so?.sampled ?? 0,
+          employer: so?.employer ?? null,
+          perOpening: people && open >= MIN_OPEN ? Math.round(people / open) : null,
+        }
+      })(),
     }
   })
 
@@ -118,11 +214,16 @@ export async function loadRelocationPlanner(candidateId: string): Promise<Reloca
     partnered: !!p?.link.joined,
     partnerShares: sharesWork,
     hasHome: !!homeName,
+    standOut: !!stand,
+    standOutPlaces: stand ? [...stand.values()].filter((x) => x.strong > 0).length : 0,
   })
   return {
     homeName,
     roleLabel: mine?.label ?? null,
     places,
     partner: p && partnerName ? { name: partnerName, joined: p.link.joined, sharesWork, roleLabel: theirs?.label ?? null } : null,
+    cities: (expansion.cities ?? []).map((c) => ({ name: c.name, state: c.state })),
+    moveBy: expansion.moveBy ?? null,
+    standOut: !!stand,
   }
 }

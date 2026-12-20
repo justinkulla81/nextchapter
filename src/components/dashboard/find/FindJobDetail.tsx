@@ -46,6 +46,8 @@ import { RepostNote } from '@/components/jobs/RepostNote'
 import { ReportClosedButton } from '@/components/jobs/ReportClosedButton'
 import { NativeApply } from '@/components/jobs/NativeApply'
 import { ApplyKit } from '@/components/jobs/ApplyKit'
+import { JobFromAway } from '@/components/relocate/JobFromAway'
+import type { FromAwayHelp } from '@/lib/relocate/from-away'
 import { CandidatePlusExtraLine } from '@/components/jobs/CandidatePlusExtraLine'
 import { WhoToContactPanel } from '@/components/dashboard/WhoToContactPanel'
 import { SentItPrompt } from '@/components/dashboard/SentItPrompt'
@@ -115,6 +117,8 @@ export interface FindJobDetailProps {
   ai?: JobAiView | null
   /** The posting's pay against the member's last salary (or the ask for it), built once per page; null when the pay is not an annual figure. */
   salary?: SalaryView | null
+  /** On the job's own page, for a job in a city the member does not live in: help applying from out of town. */
+  fromAway?: FromAwayHelp | null
 }
 
 export function FindJobDetail({
@@ -142,6 +146,7 @@ export function FindJobDetail({
   exposure = null,
   ai = null,
   salary = null,
+  fromAway = null,
 }: FindJobDetailProps) {
   const [state, formAction, pending] = useActionState(promoteJobBoardListing.bind(null, posting.id), undefined)
   const { passed, setPassed } = useFindPane()
@@ -288,10 +293,15 @@ export function FindJobDetail({
         {bridge && <BridgeDetails jobId={posting.id} bridge={bridge} />}
       </Section>
 
-      {nextStep && (
+      {(nextStep || fromAway) && (
         <Section id={`next-${posting.id}`} title="What to do next">
-          <p className="text-base font-semibold text-ink">{nextStep.text}</p>
-          <p className="text-sm text-muted-foreground">{nextStep.because}</p>
+          {nextStep && (
+            <>
+              <p className="text-base font-semibold text-ink">{nextStep.text}</p>
+              <p className="text-sm text-muted-foreground">{nextStep.because}</p>
+            </>
+          )}
+          {fromAway && <JobFromAway help={fromAway} />}
         </Section>
       )}
 
