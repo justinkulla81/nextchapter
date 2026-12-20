@@ -88,5 +88,5 @@ with job creation and destruction rates). BED series id layout: `BDS` + 16 zeros
 First look, 2026 Q1 net jobs (gains minus losses), thousands. Firms under 100 employees: -74 (2025 Q1: +118). Firms with 250 or more:
 +277 (2025 Q1: +260). BED is a census of payrolls (no sampling error), but the latest quarter is preliminary and gets revised.
 
-Not built yet: BTOS answers by firm size (hiring, layoffs, AI use). The December edition should read both CSVs, check the latest quarter against
+BTOS by employment size class is built too (`public/reports/btos-by-firm-size.csv`, the public "Employment Size Class" file, no key). The December edition should read both CSVs, check the latest quarter against
 the BLS release, and say plainly that firm size is employees, not revenue.

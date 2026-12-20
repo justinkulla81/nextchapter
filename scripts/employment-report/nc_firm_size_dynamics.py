@@ -9,7 +9,7 @@ Writes public/reports/firm-size-job-flows-quarterly.csv and firm-size-job-flows-
 No revenue series: the owner dropped it (2026-12-19), SUSB receipts are 2-3 years old.
 BED series id: BDS + 16 zeros + "11" + <size class 00-09> + "0" + <data element> + "LQ5"; data element 1 gross gains, 4 gross losses.
 """
-import csv, json, os, sys, urllib.request
+import csv, json, math, os, sys, tempfile, urllib.request
 
 OPS = 'https://launchyournextchapter.com/api/admin/ops-fetch'
 TOKEN = os.environ['OPS_TOKEN']
@@ -50,6 +50,50 @@ def bds(year):
     return d[0], d[1:]
 
 
+BTOS_URL = 'https://www.census.gov/hfp/btos/downloads/Employment%20Size%20Class.xlsx'  # public file, no key
+BTOS_SIZES = {'A': '1-4', 'B': '5-9', 'C': '10-19', 'D': '20-49', 'E': '50-99', 'F': '100-249', 'G': '250+'}
+BTOS_Q = {4: 'Revenue, last two weeks', 5: 'Number of paid employees, last two weeks', 7: 'Used AI, last two weeks',
+          9: 'AI effect on total headcount, last six months', 10: 'AI effect on new hires, last six months',
+          21: 'Expected paid employees, six months ahead'}
+
+
+def pct(v):
+    return float(v.rstrip('%')) if isinstance(v, str) and v.endswith('%') else None
+
+
+def btos(path='public/reports/btos-by-firm-size.csv'):
+    """Census Business Trends and Outlook Survey by employment size class: latest fortnight vs the same fortnight a year earlier."""
+    import openpyxl
+    req = urllib.request.Request(BTOS_URL, headers={'User-Agent': 'NextChapter Research'})
+    with tempfile.NamedTemporaryFile(suffix='.xlsx') as tf:
+        tf.write(urllib.request.urlopen(req, timeout=120).read()); tf.flush()
+        wb = openpyxl.load_workbook(tf.name, read_only=True, data_only=True)
+        est = list(wb['Response Estimates'].iter_rows(values_only=True))
+        se = list(wb['Response Standard Errors'].iter_rows(values_only=True))
+        dates = {str(r[3]): r[5] for r in wb['Collection and Reference Dates'].iter_rows(min_row=2, values_only=True) if r[3] and r[5]}
+    head = [str(h) for h in est[0]]
+    latest = head[5]
+    prior = str(int(latest) - 100)  # same fortnight a year earlier (YYYYFF)
+    if prior not in head:
+        sys.exit(f'BTOS: no column for {prior}')
+    ci, pi = head.index(latest), head.index(prior)
+    sed = {(r[0], r[1], r[3]): r for r in se[1:]}
+    with open(path, 'w', newline='') as f:
+        w = csv.writer(f)
+        w.writerow(['question_id', 'question', 'firm_size_employees', 'answer', 'latest_period', 'latest_collection_end', 'latest_pct',
+                    'year_earlier_period', 'year_earlier_pct', 'change_pts', 'change_moe90_pts'])
+        for r in est[1:]:
+            if r[1] not in BTOS_Q or r[0] not in BTOS_SIZES:
+                continue
+            a, b = pct(r[ci]), pct(r[pi])
+            sr = sed.get((r[0], r[1], r[3]))
+            sa, sb = (pct(sr[ci]) if sr else None), (pct(sr[pi]) if sr else None)
+            moe = round(1.645 * math.hypot(sa, sb), 1) if a is not None and b is not None and sa is not None and sb is not None else ''
+            w.writerow([r[1], BTOS_Q[r[1]], BTOS_SIZES[r[0]], r[4], latest, str(dates.get(latest, ''))[:10], a, prior, b,
+                        round(a - b, 1) if a is not None and b is not None else '', moe])
+    print('btos', latest, 'vs', prior)
+
+
 def main():
     first = int(sys.argv[1]) if len(sys.argv) > 1 else 2019
     bds_year = int(sys.argv[2]) if len(sys.argv) > 2 else 2022
@@ -65,6 +109,7 @@ def main():
         w = csv.writer(f)
         w.writerow(head)
         w.writerows(rows)
+    btos()
     print('quarters:', len({(k[0], k[1]) for k in q}), 'bds rows:', len(rows))
 
 
