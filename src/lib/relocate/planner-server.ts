@@ -11,13 +11,13 @@ import { BANDS, memberBand, type Band } from '@/lib/pivots/scoring'
 import { stateCode } from '@/lib/pivots/load'
 import { MARKET_STATS_TAG, metroGeo } from '@/lib/pivots/market-stats'
 import { METROS } from '@/lib/jobs/metro-region'
-import { costsFor, pctDiff, shortName } from '@/lib/market/area-costs'
+import { costsFor, pctDiff } from '@/lib/market/area-costs'
 import { getAreaCatalog } from '@/lib/careers/local-pay-server'
 import { resolveArea } from '@/lib/careers/area'
 import { loadPartnership } from '@/lib/partner-search/partner'
 import { readSearchExpansion, STATE_NEIGHBORS } from '@/lib/profile/search-expansion'
 import { RELOCATE_PROGRAMS } from './programs'
-import { MIN_OPEN, metroTown, newestByMetro, programsByMetro, standOutOf, type PlannerPlace } from './planner'
+import { MIN_OPEN, homeLabel, metroTown, newestByMetro, programsByMetro, standOutOf, type PlannerPlace } from './planner'
 
 // The relocation planner's data: every covered metro area (metro-regions.json, 175) with the member's open roles there,
 // what their pay buys against home, and the program a job seeker can use. Open roles come from the nightly market
@@ -156,7 +156,7 @@ export async function loadRelocationPlanner(candidateId: string): Promise<Reloca
   ])
   const area = resolveArea({ city: profile.currentCity, state: profile.currentState }, catalog)
   const home = area.metro || area.state ? costsFor({ metroCode: area.metro?.code, stateFips: area.state?.code }) : null
-  const homeName = home && (area.metro || area.state) ? shortName(home.name) : null
+  const homeName = home && (area.metro || area.state) ? homeLabel(home.name, !!area.metro) : null
   const mine = searchRole(profile)
   const theirs = other ? searchRole(other) : null
   const [you, them, stand, employed] = await Promise.all([

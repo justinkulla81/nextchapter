@@ -81,6 +81,14 @@ export function metroTown(metroName: string): { city: string; st: string; states
   return { city: parts[0].trim(), st, states }
 }
 
+/** Where the member lives, as people say it: "Boston, MA" for a metro area, the state's own name otherwise. */
+export function homeLabel(areaName: string, isMetro: boolean): string {
+  const name = areaName.replace(/ (Metro|Micro) Area$/, '')
+  if (!isMetro) return name
+  const t = metroTown(name)
+  return t.st ? `${t.city}, ${t.st}` : name
+}
+
 /**
  * The program a person looking for work can use in a metro: open now or recruiting, and for people taking a local job or
  * anyone moving. Remote-worker tracks need a job you keep, and moving-back tracks need a past there, so neither counts.
