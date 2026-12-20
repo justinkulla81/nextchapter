@@ -259,7 +259,7 @@ export const INTEGRATIONS = page({
   eyebrow: 'Integrations',
   headline: 'Your alumni roster, kept current from the systems you already run',
   subhead:
-    'NextChapter connects to Raiser’s Edge NXT, Slate, Salesforce Education Cloud, HubSpot, Ellucian Banner, Colleague, CRM Recruit and CRM Advance, PeopleSoft Campus Solutions, Populi, Workday Student, Canvas, Moodle, Brightspace, Blackboard Learn, Microsoft 365 groups, Google Workspace groups, Okta groups, and Anthology Student, Encompass, Reach and Raise. Your roster updates each night, and job news alumni choose to share can go back to your CRM.',
+    'NextChapter connects to Raiser’s Edge NXT, Slate, Salesforce Education Cloud, HubSpot, Ellucian Banner, Colleague, CRM Recruit and CRM Advance, PeopleSoft Campus Solutions, Populi, Workday Student, Canvas, Moodle, Brightspace, Blackboard Learn, Microsoft 365 groups, Google Workspace groups, Okta groups, Hivebrite, and Anthology Student, Encompass, Reach and Raise. Your roster updates each night, and job news alumni choose to share can go back to your CRM.',
   primaryNote: 'Connections come with the Institution plan. On the free workspace, upload a roster file.',
   visuals: [admin, caseload, alumni],
   proofHeading: 'What your administrator sees',
@@ -272,7 +272,7 @@ export const INTEGRATIONS = page({
   faq: [
     {
       q: 'What does NextChapter write to our systems?',
-      a: 'Nothing, unless you turn on write-back for Raiser’s Edge NXT or Slate. Then it sends what each alum agreed to share and a do-not-solicit flag while they are between jobs, never the reason. Salesforce, HubSpot, Ellucian, PeopleSoft, Populi, Workday, Canvas, Moodle, Brightspace, Blackboard, Microsoft 365, Google Workspace, Okta, Anthology Student, Encompass, Reach and Raise are read from and never written to.',
+      a: 'Nothing, unless you turn on write-back for Raiser’s Edge NXT or Slate. Then it sends what each alum agreed to share and a do-not-solicit flag while they are between jobs, never the reason. Salesforce, HubSpot, Ellucian, PeopleSoft, Populi, Workday, Canvas, Moodle, Brightspace, Blackboard, Microsoft 365, Google Workspace, Okta, Hivebrite, Anthology Student, Encompass, Reach and Raise are read from and never written to.',
     },
     {
       q: 'Does a sync sign our alumni up?',
