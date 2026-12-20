@@ -67,6 +67,8 @@ describe('what the emails may claim', () => {
   })
   it('offers the employer the pilot the outplacement page offers, and nobody else', () => {
     expect(valueParagraph('outplacement')).toContain('up to 10 seats at no charge')
+    // Owner, 2026-12-20: an employer sees no counts without a contract; the pilot offer stays.
+    expect(valueParagraph('outplacement')).not.toContain('counts')
     for (const a of audiences.filter((x) => x !== 'outplacement')) expect(valueParagraph(a)).not.toContain('seats')
   })
 })
