@@ -209,6 +209,9 @@ async function serveHomepageTest(request: NextRequest): Promise<NextResponse> {
 }
 
 // College and workforce portals on their own hosts (src/lib/org-hosts.ts).
+/** Demo pages that live on the main site (src/app/demo/<name>), not on the workforce host. */
+const MAIN_SITE_DEMOS: ReadonlySet<string> = new Set(['/demo/louisville-talent'])
+
 function routeOrgHosts(request: NextRequest, host: string, pathname: string): Promise<NextResponse> | NextResponse | null {
   const kind = orgKindForHost(host)
   const search = request.nextUrl.search
@@ -218,8 +221,10 @@ function routeOrgHosts(request: NextRequest, host: string, pathname: string): Pr
     const m = pathname.match(/^\/(workforce|highered)(\/.*)?$/)
     if (m) return NextResponse.redirect(`${orgOrigin(m[1] as 'workforce' | 'highered')}${m[2] ?? '/'}${search}`, 308)
     // /demo on the main site has no page of its own (404 alerts 2026-11-19): it is the workforce demo, like /demo/workforce.
-    // Any other /demo/<name> (a typed guess such as /demo/louisville-talent, 404 alert 2026-12-19) lands on the same page
-    // rather than a 404: the demo picker, where a prospect builds or opens their region's demo.
+    // Any other /demo/<name> (a typed guess) lands on the same page rather than a 404: the demo picker, where a prospect builds or
+    // opens their region's demo. The main site's own demo pages (MAIN_SITE_DEMOS) are served here: /demo/louisville-talent was a 404
+    // on 2026-12-19 only because it was not deployed yet, and the redirect then sent the shipped page away too (2026-12-20).
+    if (MAIN_SITE_DEMOS.has(pathname)) return null
     if (pathname === '/demo' || pathname.startsWith('/demo/')) return NextResponse.redirect(`${orgOrigin('workforce')}/demo${search}`, 308)
     return null // /i/<slug>/... moves in its layout, which knows the org's kind
   }
