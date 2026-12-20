@@ -23,6 +23,24 @@ export function metroForCounties(fips: string[], metros: MetroStat[]): MetroStat
   return best
 }
 
+const cityKey = (x: string) => x.toLowerCase().replace(/^(st\.?|saint)\s+/, 'st ').replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim()
+
+/** The metro a city names: one whose title lists the city among its principal cities ("Louisville/Jefferson County, KY-IN" holds
+ *  Louisville) and whose states include the city's. Suburbs a title does not name get no metro (their state's rank stands in). */
+export function metroForCity(city: string | null | undefined, state: string | null | undefined, metros: MetroStat[]): MetroStat | null {
+  if (!city || !state) return null
+  const want = cityKey(city)
+  if (!want) return null
+  const st = state.toUpperCase()
+  for (const m of metros) {
+    const comma = m.name.lastIndexOf(',')
+    if (comma < 0) continue
+    if (!m.name.slice(comma + 1).trim().split('-').includes(st)) continue
+    if (m.name.slice(0, comma).split(/[-/]/).some((c) => cityKey(c) === want)) return m
+  }
+  return null
+}
+
 export function placeStandings(area: { metro: MetroStat | null; state: string }, programs: PlaceProgram[], metros: MetroStat[], metroName: (cbsa: string) => string | null): PlaceStanding[] {
   const out: PlaceStanding[] = []
   const { metro, state } = area

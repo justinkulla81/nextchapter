@@ -4,7 +4,7 @@ import { memoTtl } from '@/lib/db/heavy'
 import type { MetroStat } from '@/lib/rankings/metro-places'
 import type { PlaceProgram } from '@/lib/workforce/peer-compare'
 import placesFile from '@/lib/workforce/data/place-programs.json'
-import { metroForCounties, placeStandings, type PlaceStanding } from '@/lib/rankings/place-standing'
+import { metroForCity, metroForCounties, placeStandings, type PlaceStanding } from '@/lib/rankings/place-standing'
 import type { OrgPage } from '@/lib/seo/org-pages'
 
 // Data use: the place programs are a bundled file (no database read). The metric lists and the workforce board pages read the
@@ -33,3 +33,19 @@ export async function areaPlaceStandings(area: { state: string; fips: string[]; 
 /** A workforce board's, job center's or economic development organization's area on the place rankings. */
 export const orgPlaceStandings = (p: OrgPage) =>
   areaPlaceStandings({ state: p.row.state, statewide: p.area.statewide, fips: p.area.counties.map((c) => c.fips).filter((f): f is string => !!f) })
+
+// A job page's place: held per city and state for 6 hours per instance (job pages are the busiest pages; the standings are nine list
+// rankings worked out from held data, so no database read, only the shared 'metro-stats' row above).
+const cityStandings = memoTtl(
+  6 * 60 * 60_000,
+  (city: string, state: string) => `${city.toLowerCase()}|${state}`,
+  async (city: string, state: string) => {
+    const metros = (await loadMetroStats())?.metros ?? []
+    const metro = metroForCity(city, state, metros)
+    const standings = placeStandings({ metro, state }, PLACE_PROGRAMS, metros, metroName)
+    return standings.length ? { metro: metro ? metro.name : null, standings } : null
+  },
+)
+/** Where a job's city stands on the place rankings: its metro when the city is one a metro is named for, else its state. */
+export const cityPlaceStandings = (city: string | null | undefined, state: string): Promise<{ metro: string | null; standings: PlaceStanding[] } | null> =>
+  cityStandings(city ?? '', state.toUpperCase()).catch(() => null)

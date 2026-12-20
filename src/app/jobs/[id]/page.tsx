@@ -38,6 +38,7 @@ import { placeKey, type TitlePlace } from '@/lib/seo/job-title-places'
 import { readBoardFigure } from '@/lib/jobs/stored-board-figures'
 import { BrowseTheSite } from '@/components/marketing/BrowseTheSite'
 import { RankingContext } from '@/components/rankings/RankingContext'
+import { JobPlaceStandings } from '@/components/seo/PlaceStandings'
 import { cityAwardKeys } from '@/lib/rankings/place-keys'
 import { ALL_STATE_CODES, stateName, stateSlug } from '@/lib/seo/states'
 import { bucketFromIndustryText, functionByName, functionPath, industryPath } from '@/lib/seo/topics'
@@ -283,6 +284,8 @@ export default async function PublicJobPage({ params }: { params: Params }) {
               fn={tags?.targetFunction}
               compact
             />
+
+            {!remote && job.locationState && ALL_STATE_CODES.includes(job.locationState) && <JobPlaceStandings city={job.locationCity} state={job.locationState} />}
 
             <PayVsMarket jobId={job.id} title={job.title} salaryMin={job.salaryMin} salaryMax={job.salaryMax} payPeriod={job.payPeriod} />
 
