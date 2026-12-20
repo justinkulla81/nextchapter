@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { boardCountyKeys } from './board-area'
 import { isCompanyWide } from './board-report'
 import { scoreCollege, type CollegeFacts } from './college-score'
+import type { CollegeSignalFact } from './college-signals'
 import { contactStrength, strongerContact, type ContactStrength } from '@/lib/crm/contact-strength'
 import { strictOrgKey } from '@/lib/crm/normalize'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
@@ -45,7 +46,7 @@ const better = (a: Priority | null, b: Priority | null): Priority | null =>
  */
 export async function rankColleges(): Promise<{ ranked: number; tiers: Record<string, number> }> {
   const since = new Date(Date.now() - 365 * 86_400_000)
-  const [colleges, contacts, boards, notices, orgs, affiliations, prioritized, factRows, anyAffiliations, eduPersons] = await Promise.all([
+  const [colleges, contacts, boards, notices, orgs, affiliations, prioritized, factRows, anyAffiliations, eduPersons, signalRows] = await Promise.all([
     prisma.localCollege.findMany({
       select: {
         id: true, name: true, website: true, crmOrgId: true,
@@ -68,8 +69,9 @@ export async function rankColleges(): Promise<{ ranked: number; tiers: Record<st
       select: { priority: true, email: true, emails: true },
     }),
     // Facts from scripts/geo/load-colleges.ts; an empty table just leaves scores as they were.
-    prisma.$queryRaw<{ unitid: string; alumni: number | null; expenses: number | null; endowment: number | null; privateGifts: number | null; earnings10: number | null; employedShare10: number | null; hasExecEd: boolean | null; hasRetraining: boolean | null }[]>`
-      select "unitid", coalesce("alumniReported", "alumniEstimate") as alumni, expenses, endowment, "privateGifts", earnings10, "employedShare10", "hasExecEd", "hasRetraining" from "CollegeProfile"`
+    prisma.$queryRaw<{ unitid: string; alumni: number | null; expenses: number | null; endowment: number | null; privateGifts: number | null; earnings10: number | null; employedShare10: number | null; hasExecEd: boolean | null; hasRetraining: boolean | null; aiDegrees: boolean | null }[]>`
+      select "unitid", coalesce("alumniReported", "alumniEstimate") as alumni, expenses, endowment, "privateGifts", earnings10, "employedShare10", "hasExecEd", "hasRetraining",
+        coalesce(jsonb_array_length("aiPrograms"->'programs') > 0, false) as "aiDegrees" from "CollegeProfile"`
       .catch(() => []),
     // Anyone in the CRM at an organization, with how warm: "any contact helps a little, a warm one a lot".
     prisma.crmAffiliation.findMany({
@@ -81,7 +83,13 @@ export async function rankColleges(): Promise<{ ranked: number; tiers: Record<st
       where: { deletedAt: null, email: { endsWith: '.edu', mode: 'insensitive' } },
       select: { warmth: true, connectedAt: true, linkedinDegree: true, firstRepliedAt: true, lastTouchedAt: true, touchCount: true, notes: true, email: true, emails: true },
     }),
+    // Sourced prospect signals (scripts/colleges/load-prospect-signals.ts): ~3k rows, ~0.6 MB, once a week.
+    // A missing table (before prisma/manual/2026-12-19-college-signal.sql) leaves scores as they were.
+    prisma.collegeSignal.findMany({ select: { collegeId: true, kind: true, sourceKey: true, label: true, amount: true, value: true, detail: true } })
+      .catch(() => null),
   ])
+  const signalsByCollege = new Map<string, CollegeSignalFact[]>()
+  for (const r of signalRows ?? []) signalsByCollege.set(r.collegeId, [...(signalsByCollege.get(r.collegeId) ?? []), r])
   const strengthByOrg = new Map<string, ContactStrength>()
   for (const a of anyAffiliations) {
     const st = contactStrength(a.person)
@@ -91,6 +99,7 @@ export async function rankColleges(): Promise<{ ranked: number; tiers: Record<st
   const strengthAtDomain = (domain: string): ContactStrength | null =>
     eduStrength.reduce<ContactStrength | null>((best, p) => (p.strength && p.emails.some((e) => emailAtCollege(e, domain)) ? strongerContact(best, p.strength) : best), null)
   const facts = new Map<string, CollegeFacts>(factRows.map((r) => [r.unitid, r]))
+  const aiDegreeIds = new Set(factRows.filter((r) => r.aiDegrees).map((r) => r.unitid))
   // The college's organization in the CRM: the one it is linked to, or one of the same name.
   const orgById = new Map(orgs.map((o) => [o.id, o]))
   const orgByKey = new Map(orgs.map((o) => [strictOrgKey(o.name, normalizeOrgName), o]))
@@ -128,6 +137,7 @@ export async function rankColleges(): Promise<{ ranked: number; tiers: Record<st
     return {
       id: c.id, crmOrgId: org?.id ?? null, relationship,
       ...scoreCollege({ ...c, contacts: contactsByCollege.get(c.id) ?? [], areaJobsLost, relationship, dealStatus: org?.dealStatus ?? null, profile: facts.get(c.id) ?? null,
+        signals: signalRows ? signalsByCollege.get(c.id) ?? [] : null, aiDegrees: aiDegreeIds.has(c.id),
         contactStrength: strongerContact(org ? strengthByOrg.get(org.id) ?? null : null, domain ? strengthAtDomain(domain) : null) }),
     }
   // Relationships first — a P0 contact or a pilot/customer, then P1 or a live

@@ -61,7 +61,7 @@ export const CRON_BUNDLES: Readonly<Record<string, readonly string[]>> = {
   'bundle-afternoon': ['lead-nurture', 'layoff-alerts', 'job-alerts', 'deadline-reminders', 'census-comms', 'notify-recruiters-new-candidates', 'backchannel-match', 'registration-reminders', 'interim-role-reverify'],
   'bundle-hourly-light': ['egress-watch', 'indexnow-layoffs', 'mailing-verify', 'mailing-open-reconcile', 'topic-snapshots', 'layoff-outreach', 'layoff-backfill', 'warn-webhooks', 'direct-reverify'],
   'bundle-every-5': ['lead-lifecycle', 'mailing-send', 'social-filings', 'slow-page-alert', 'inbox-receipts'],
-  'bundle-data-light': ['ceo-speaking', 'higher-ed-nightly', 'blackbaud-sync', 'slate-sync', 'workday-sync', 'encompass-sync', 'dataverse-sync', 'recruit-sync', 'advance-sync', 'salesforce-sync', 'anthology-student-sync', 'peoplesoft-sync', 'populi-sync', 'hubspot-sync', 'catalog-seeds', 'landed-to-managing', 'events-refresh', 'funding-opportunities', 'expire-job-postings', 'likely-openings', 'ellucian-sync'],
+  'bundle-data-light': ['ceo-speaking', 'higher-ed-nightly', 'blackbaud-sync', 'slate-sync', 'workday-sync', 'encompass-sync', 'dataverse-sync', 'recruit-sync', 'advance-sync', 'salesforce-sync', 'anthology-student-sync', 'peoplesoft-sync', 'populi-sync', 'hubspot-sync', 'canvas-sync', 'catalog-seeds', 'landed-to-managing', 'events-refresh', 'funding-opportunities', 'expire-job-postings', 'likely-openings', 'ellucian-sync'],
   'bundle-market-data': ['pivot-market', 'market-size', 'company-hiring-index', 'pay-data'],
   'bundle-contracts': ['competitor-awards', 'board-bids', 'federal-contracts'],
   'bundle-late-morning': ['mailing-drafts', 'staff-agents', 'news-discovery', 'seo-title-tests', 'competitor-board-trace'],
@@ -91,7 +91,7 @@ export const RERUN_SAFE_JOBS: ReadonlySet<string> = new Set([
   'crm-sync', 'gmail-sync', 'warn-sync', 'layoff-news', 'ats-job-board-feed', 'company-signals', 'company-events', 'company-outcomes', 'company-graph', 'company-hiring-index',
   'funding-opportunities', 'content-drafts', 'catalog-seeds', 'federal-contracts', 'board-bids', 'competitor-awards', 'news-discovery', 'likely-openings',
   'workforce-boards', 'workforce-board-intel', 'refresh-youtube-content', 'conference-recheck',
-  'expire-job-postings', 'benefits-network-expire-listings', 'board-reverify', 'phenom-feed', 'eightfold-feed', 'amazon-feed', 'schoolspring-feed', 'oracle-national-feed', 'workday-national-feed', 'employer-sitemap-feed', 'population-snapshot',
+  'expire-job-postings', 'benefits-network-expire-listings', 'board-reverify', 'phenom-feed', 'eightfold-feed', 'amazon-feed', 'schoolspring-feed', 'oracle-national-feed', 'interfolio-feed', 'workday-national-feed', 'employer-sitemap-feed', 'population-snapshot',
   'partner-scores', 'activity-streaks', 'board-light-rows', 'board-warm', 'occupations-warm', 'closed-posting-snapshot', 'indexnow-jobs', 'indexnow-seo-pages', 'indexnow-layoffs', 'google-indexing-jobs', 'bing-url-submit', 'pivot-market', 'market-size', 'pay-data', 'ai-market', 'skills-market', 'board-figures', 'board-figures-roles', 'employer-live-figures', 'rankings', 'rankings-refresh', 'job-segments', 'page-warmup',
   // Asks the AI assistants a fixed list of questions. It costs money, but the run stops at the monthly cap (src/lib/ai-visibility/run.ts), so a second click cannot overspend.
   'ai-citation-check',

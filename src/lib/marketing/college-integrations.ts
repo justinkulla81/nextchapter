@@ -6,7 +6,7 @@ export interface CollegeIntegration {
   key: string
   name: string
   vendor: string
-  kind: 'Advancement CRM' | 'Admissions CRM' | 'Admissions and advancement CRM' | 'Student information system' | 'Alumni engagement platform'
+  kind: 'Advancement CRM' | 'Admissions CRM' | 'Admissions and advancement CRM' | 'Student information system' | 'Learning management system' | 'Alumni engagement platform'
   /** What comes in each night. */
   reads: string
   /** What goes back, if the college turns it on. Null: nothing is written to the system. */
@@ -114,6 +114,15 @@ export const COLLEGE_INTEGRATIONS: CollegeIntegration[] = [
     reads: 'The students a filter you write picks out, such as your graduates, with graduation year where it is kept.',
     writes: null,
     connect: 'Your Anthology Student administrator creates an application key and gives its staff member read access to students.',
+  },
+  {
+    key: 'canvas',
+    name: 'Canvas',
+    vendor: 'Instructure',
+    kind: 'Learning management system',
+    reads: 'Your current students, with the student ID from your records system, for colleges whose student system we can’t read directly.',
+    writes: null,
+    connect: 'Your Canvas administrator creates a developer key for NextChapter, and an account admin signs in with Canvas once.',
   },
   {
     key: 'encompass',

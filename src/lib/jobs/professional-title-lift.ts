@@ -16,7 +16,7 @@ export const NOT_THIS = new RegExp(String.raw`\b(part[- ]?time|prn|per diem|pool
 
 // Clinical and behavioral-health practitioners, with the level stored for each.
 const CLINICAL: { re: RegExp; level: string }[] = [
-  { re: /\b(physician|hospitalist|nocturnist|psychiatrist|surgeon|anesthesiologist|radiologist|pathologist|cardiologist|oncologist|neurologist|pediatrician|obstetrician|gynecologist|intensivist|internist|crna|nurse anesthetist|nurse practitioner|aprn|np|physician assistant|pa-c|psychologist|pharmacist|dentist|optometrist|audiologist)\b/i, level: 'MID_IC' },
+  { re: /\b(physician|hospitalist|nocturnist|psychiatrist|surgeon|anesthesiologist|radiologist|pathologist|cardiologist|oncologist|neurologist|pediatrician|obstetrician|gynecologist|intensivist|internist|crna|nurse anesthetist|nurse practitioner|aprn|np|physician assistant|pa-c|psychologist|pharmacist|dentist|optometrist|audiologist)s?\b/i, level: 'MID_IC' },
   { re: /\b(rn|registered nurse|nurse|nursing (supervisor|director|manager|educator))\b/i, level: 'EARLY_IC' },
   { re: /\b(physical|occupational|speech|respiratory|behavioral|mental health|family|marriage|music|recreational|art) therapist\b|\b(therapist|social worker|lcsw|csw|lpcc?|counselor|clinician|dietitian|nutritionist|technologist|sonographer|dosimetrist|perfusionist|chaplain|case manager|care manager|psychometrist|genetic counselor)\b/i, level: 'EARLY_IC' },
 ]
@@ -69,7 +69,7 @@ const B = (s: string) => new RegExp(`\\b(${s})\\b`, 'i')
 
 // Never a professional role, whatever family word it carries.
 const GLOBAL_VETO = B([
-  'aides?', 'paraprofessionals?', 'paraeducators?', 'para', 'substitutes?', 'subs?', 'lts', 'long[- ]term sub', 'tutor', 'volunteer', 'intern', 'internship',
+  'aides?', 'paraprofessionals?', 'paraeducators?', 'para', 'substitutes?', 'subs?', 'lts', 'long[- ]term sub', 'tutor', 'volunteer', 'intern', 'internship', 'summer',
   'extern', 'co-?op', 'student worker', 'work study', 'camp', 'lifeguard', 'caregiver', 'cna', 'lpn', 'lvn',
   'licensed (practical|vocational) nurse', 'nurs(e|ing) (assistant|aide|tech|technician)', 'patient care (tech|technician|assistant)',
   'medical assistant', 'dental assistant', 'pharmacy (tech|technician|assistant)', 'physical therapist assistant', 'pta',
@@ -188,6 +188,9 @@ export function professionalLift(title: string): { rung: RungName; rank: number;
   return fam.level === 'MID' ? { rung: 'MID_IC', rank: 30, family: fam.name } : { rung: 'EARLY_IC', rank: 25, family: fam.name }
 }
 
+// "Assistant/Associate/Full Professor", "Assistant, Associate, or Full Professor", "Associate or Professor", "Full Professor".
+const RANK_LIST = /\b(?:(?:assistant|associate|full)\b(?:\s*(?:\/|,|\bor\b|\band\b)\s*)+)+(?:(?:assistant|associate|full)\s+)?(?=(?:clinical |teaching |research )?professors?\b)|\b(?:assistant|associate|full)\s+(?=(?:clinical |teaching |research )?professors?\b)/gi
+
 const STRICT_VETO = B('stationary engineer|operating engineer|building engineer|maintenance engineer|locomotive engineer|' +
   'preschool|pre-school|nursery|child ?care|day ?care|infant|toddler|camp|youth counselor|peer|residential counselor')
 
@@ -199,6 +202,9 @@ const RANK: Record<string, number> = { ENTRY_IC: 20, EARLY_IC: 25, MID_IC: 30, S
  */
 export function phaseOneLift(title: string): { rung: RungName; rank: number } | null {
   title = (title ?? '').replace(/_+/g, ' ')
+    // "Assistant/Associate/Full Professor", "Associate or Full Professor", "Full Professor": a faculty rank, read as "Professor".
+    .replace(RANK_LIST, '')
+    .replace(/\s+/g, ' ').trim()
   // The reviewed rules were written for one region's hospitals and plants; nationally these stay out too.
   if (!title || GLOBAL_VETO.test(title) || STRICT_VETO.test(title)) return null
   const level = professionalTitleLevel(title)

@@ -65,6 +65,9 @@ import { populiView } from '@/lib/higher-ed/populi/view'
 import { connectHubSpot, disconnectHubSpot, syncHubSpotNow } from '@/app/i/[slug]/(portal)/hubspot-actions'
 import { HubSpotPanel } from '@/components/higher-ed/HubSpotPanel'
 import { hubSpotView } from '@/lib/higher-ed/hubspot/view'
+import { disconnectCanvas, startCanvasConnect, syncCanvasNow } from '@/app/i/[slug]/(portal)/canvas-actions'
+import { CanvasPanel } from '@/components/higher-ed/CanvasPanel'
+import { canvasView } from '@/lib/higher-ed/canvas/view'
 import type { ComponentType } from 'react'
 import { ArrowRight, Lock, Users } from 'lucide-react'
 import type { InstitutionMemberStatus, InstitutionUserRole } from '@prisma/client'
@@ -181,7 +184,7 @@ import { removeStaff, resendStaffInvite } from '@/app/i/[slug]/(portal)/staff-ac
 import { ActionButton } from './CommunityForms'
 import { addEarlyCareerRoleAction, addRecruitingDateAction, archiveEarlyCareerRoleAction, removeRecruitingDateAction, saveCoreRecruiter, archiveAlumniJob, addTargetCompany, inviteStaff, postAlumniJob, removeTargetCompany, saveBranding, saveCollegeSettings, saveOfficeNames, uploadCrmFile } from '@/app/i/[slug]/(portal)/staff-actions'
 
-export type ScreenSearchParams = { bb?: string; field?: string; purpose?: string; q?: string; page?: string; status?: string; transition?: string; member?: string; industry?: string; fn?: string; edit?: string; group?: string; company?: string; track?: string; need?: string } & CommunityParams
+export type ScreenSearchParams = { bb?: string; canvas?: string; field?: string; purpose?: string; q?: string; page?: string; status?: string; transition?: string; member?: string; industry?: string; fn?: string; edit?: string; group?: string; company?: string; track?: string; need?: string } & CommunityParams
 type ScreenProps = { ctx: WorkspaceContext; searchParams: ScreenSearchParams; base: string }
 
 const dateFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
@@ -1238,7 +1241,8 @@ async function AdminRoster({ ctx, searchParams }: ScreenProps) {
   const slug = ctx.institution.slug
   const workforce = orgKindOf(ctx.institution.orgType) === 'workforce'
   const bbNotice = typeof searchParams.bb === 'string' ? searchParams.bb : null
-  const [members, joined, invitable, runs, outbox, keys, inst, bb, slate, ellucian, workday, encompass, dataverse, recruit, advance, salesforce, anthologyStudent, peopleSoft, populi, hubSpot] = await Promise.all([
+  const canvasNotice = typeof searchParams.canvas === 'string' ? searchParams.canvas : null
+  const [members, joined, invitable, runs, outbox, keys, inst, bb, slate, ellucian, workday, encompass, dataverse, recruit, advance, salesforce, anthologyStudent, peopleSoft, populi, hubSpot, canvas] = await Promise.all([
     prisma.institutionMember.count({ where: { institutionId: ctx.institution.id } }),
     prisma.institutionMember.count({ where: { institutionId: ctx.institution.id, status: { in: ['CLAIMED', 'ACTIVE'] } } }),
     countInvitable(ctx.institution.id),
@@ -1272,6 +1276,7 @@ async function AdminRoster({ ctx, searchParams }: ScreenProps) {
     workforce ? Promise.resolve({ state: 'off' as const }) : peopleSoftView(ctx),
     workforce ? Promise.resolve({ state: 'off' as const }) : populiView(ctx),
     workforce ? Promise.resolve({ state: 'off' as const }) : hubSpotView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : canvasView(ctx),
   ])
   const base = process.env.NEXT_PUBLIC_APP_URL ?? 'https://launchyournextchapter.com'
   const example = `curl -X POST ${base}/api/v1/census \\
@@ -1418,6 +1423,13 @@ GET the same address to read your roster back (join status only).`
           connect={connectHubSpot.bind(null, slug)}
           syncNow={syncHubSpotNow.bind(null, slug)}
           disconnect={disconnectHubSpot.bind(null, slug)}
+        />
+        <CanvasPanel
+          view={canvas}
+          notice={canvasNotice}
+          connect={startCanvasConnect.bind(null, slug)}
+          syncNow={syncCanvasNow.bind(null, slug)}
+          disconnect={disconnectCanvas.bind(null, slug)}
         />
         <OrgKeysPanel
           keys={keys.map((k) => ({ ...k, createdAt: k.createdAt.toISOString(), lastUsedAt: k.lastUsedAt?.toISOString() ?? null, revokedAt: k.revokedAt?.toISOString() ?? null }))}

@@ -11,12 +11,14 @@ import { COLLEGE_SECTORS, COLLEGE_SIZES, boardCountyKeys } from '@/lib/workforce
 import { CrmDealStatusSelect } from '@/components/admin/CrmDealStatusSelect'
 import { COLLEGE_ROLES, type CollegeRole } from '@/lib/workforce/college-pages'
 import { INTEREST_THEMES, isPersonalEmail, type InterestTheme, type ScoreParts } from '@/lib/workforce/college-score'
+import { SIGNAL_LABELS, type SignalKind } from '@/lib/workforce/college-signals'
 
 export const maxDuration = 60
 
 const BASE = '/support/admin/crm/colleges'
 const SORTS = [
   { key: 'rank', label: 'Rank' },
+  { key: 'signals', label: 'Signals' },
   { key: 'contacts', label: 'Contacts' },
   { key: 'interest', label: 'Interest' },
   { key: 'name', label: 'Name' },
@@ -31,6 +33,19 @@ const RELATIONSHIP_FILTERS = [
   { key: '', label: 'Any' },
   { key: 'crm', label: 'P0–P2 contact' },
   { key: 'deal', label: 'Has a deal' },
+] as const
+/** Signal filters: a kind, or the Lilly AI grants, or enrollment down 10% or more. */
+const SIGNAL_FILTERS = [
+  { key: '', label: 'Any signal' },
+  { key: 'lilly', label: 'Lilly AI grant' },
+  { key: 'AI_GRANT', label: 'AI grant' },
+  { key: 'AI_PARTNERSHIP', label: 'AI partnership' },
+  { key: 'LIFETIME_CAREER', label: 'Lifetime alumni career help' },
+  { key: 'CAREER_GUARANTEE', label: 'Career guarantee' },
+  { key: 'enrollDown', label: 'Enrollment down 10%+' },
+  { key: 'OPERATING_DEFICIT', label: 'Operating deficit' },
+  { key: 'PROGRAM_CUTS', label: 'Program cuts' },
+  { key: 'LEADERSHIP_CHANGE', label: 'New leadership' },
 ] as const
 const CONTACT_FILTERS = [
   { key: '', label: 'Any' },
@@ -67,6 +82,16 @@ export default async function CollegesPage({ searchParams }: { searchParams: Pro
   const contactsFilter = CONTACT_FILTERS.some((c) => c.key === sp.contacts) ? sp.contacts! : ''
   const theme = sp.theme && sp.theme in INTEREST_THEMES ? (sp.theme as InterestTheme) : ''
   const rel = RELATIONSHIP_FILTERS.some((r) => r.key === sp.rel) ? sp.rel! : ''
+  const signal = SIGNAL_FILTERS.some((f) => f.key === sp.signal) ? sp.signal! : ''
+  // Colleges with the chosen signal: ids only, bounded by kind (at most ~2k narrow rows).
+  const signalIds = signal
+    ? (await prisma.collegeSignal.findMany({
+        where: signal === 'lilly' ? { kind: 'AI_GRANT', sourceKey: { contains: 'Lilly' } }
+          : signal === 'enrollDown' ? { kind: 'ENROLLMENT_CHANGE', value: { lte: -0.1 } }
+          : { kind: signal },
+        select: { collegeId: true },
+      }).catch(() => [])).map((r) => r.collegeId)
+    : null
   // Colleges whose CRM organization has a deal, for the filter and the column.
   // (Only needed for the "Has a deal" filter — LocalCollege.crmOrgId is a
   // plain column, not a relation, so it cannot be filtered through one.)
@@ -80,6 +105,7 @@ export default async function CollegesPage({ searchParams }: { searchParams: Pro
     rank: { not: null },
     ...(tier === 'AB' ? { tier: { in: ['A', 'B'] } } : tier === 'all' ? {} : { tier }),
     ...(state ? { state } : {}),
+    ...(signalIds ? { id: { in: signalIds } } : {}),
     ...(theme ? { interestSignals: { has: theme } } : {}),
     ...(rel === 'crm' ? { relationship: { not: null } } : rel === 'deal' ? { crmOrgId: { in: dealOrgs.map((o) => o.id) } } : {}),
     ...(q ? {
@@ -92,7 +118,7 @@ export default async function CollegesPage({ searchParams }: { searchParams: Pro
   }
   // Filters/sorts need every match, but only a few columns of each: the heavy
   // rows (full college + contacts) are loaded for the visible page alone.
-  const needParts = sort === 'contacts' || sort === 'interest'
+  const needParts = sort === 'contacts' || sort === 'interest' || sort === 'signals'
   const [matches, states] = await Promise.all([
     prisma.localCollege.findMany({
       where,
@@ -122,6 +148,7 @@ export default async function CollegesPage({ searchParams }: { searchParams: Pro
   const partsOf = (c: { scoreParts?: unknown }) => (c.scoreParts ?? {}) as unknown as ScoreParts
   if (sort === 'contacts') ranked = [...ranked].sort((a, b) => (partsOf(b).contacts ?? 0) - (partsOf(a).contacts ?? 0) || (a.rank ?? 0) - (b.rank ?? 0))
   if (sort === 'interest') ranked = [...ranked].sort((a, b) => (partsOf(b).interest ?? 0) - (partsOf(a).interest ?? 0) || (a.rank ?? 0) - (b.rank ?? 0))
+  if (sort === 'signals') ranked = [...ranked].sort((a, b) => (partsOf(b).signals?.total ?? 0) - (partsOf(a).signals?.total ?? 0) || (a.rank ?? 0) - (b.rank ?? 0))
   if (sort === 'name') ranked = [...ranked].sort((a, b) => a.name.localeCompare(b.name))
 
   const total = ranked.length
@@ -133,7 +160,7 @@ export default async function CollegesPage({ searchParams }: { searchParams: Pro
   const rowById = new Map(pageRowsRaw.map((c) => [c.id, c]))
   const pageRows = pageIds.map((id) => rowById.get(id)).filter((c): c is NonNullable<typeof c> => !!c)
   const pageStates = [...new Set(pageRows.map((c) => c.state))]
-  const [contacts, boards, orgs, accounts] = await Promise.all([
+  const [contacts, boards, orgs, accounts, pageSignals] = await Promise.all([
     prisma.collegeContact.findMany({ where: { collegeId: { in: pageIds } } }),
     // The board for each college on the page, for the link to its area.
     prisma.workforceBoard.findMany({
@@ -149,7 +176,14 @@ export default async function CollegesPage({ searchParams }: { searchParams: Pro
       where: { crmOrganizationId: { in: pageRows.map((c) => c.crmOrgId).filter((id): id is string => !!id) } },
       select: { crmOrganizationId: true },
     }).catch(() => [] as { crmOrganizationId: string | null }[]),
+    // This page's signals, with their sources.
+    prisma.collegeSignal.findMany({
+      where: { collegeId: { in: pageIds } },
+      select: { collegeId: true, kind: true, label: true, sourceUrl: true, verified: true },
+    }).catch(() => [] as { collegeId: string; kind: string; label: string; sourceUrl: string | null; verified: boolean }[]),
   ])
+  const signalsByCollege = new Map<string, typeof pageSignals>()
+  for (const s of pageSignals) signalsByCollege.set(s.collegeId, [...(signalsByCollege.get(s.collegeId) ?? []), s])
   const customerOrgIds = new Set(accounts.map((a) => a.crmOrganizationId))
   const byCollege = new Map<string, typeof contacts>()
   for (const c of contacts) byCollege.set(c.collegeId, [...(byCollege.get(c.collegeId) ?? []), c])
@@ -164,7 +198,7 @@ export default async function CollegesPage({ searchParams }: { searchParams: Pro
   }
   const dealByOrg = new Map(orgs.map((o) => [o.id, o.dealStatus]))
 
-  const params: Record<string, string> = { q, state, tier, sort, contacts: contactsFilter, theme, rel, per: String(perPage) }
+  const params: Record<string, string> = { q, state, tier, sort, contacts: contactsFilter, theme, rel, signal, per: String(perPage) }
   const href = (over: Record<string, string>) => {
     const qs = new URLSearchParams()
     for (const [k, v] of Object.entries({ ...params, page: '1', ...over })) if (v) qs.set(k, v)
@@ -174,7 +208,7 @@ export default async function CollegesPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="space-y-4">
-      <CollegesViewTracker q={q} state={state} tier={tier} sort={sort} contacts={contactsFilter} theme={theme} rel={rel} results={total} />
+      <CollegesViewTracker q={q} state={state} tier={tier} sort={sort} contacts={contactsFilter} theme={theme} rel={rel} signal={signal} results={total} />
       <header>
         <h1 className="text-2xl font-semibold">Higher education</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
@@ -186,7 +220,11 @@ export default async function CollegesPage({ searchParams }: { searchParams: Pro
           reskilling, alumni career help, lifelong learning and executive education. On top of that, a relationship: a P0
           or P1 alumni-office or partnership contact in the CRM, or a live deal, adds up to 40 and puts the college in
           tier A; a P2 contact or a first contact puts it in tier B at least. A contact counts when they are affiliated
-          with the college or their email is on its own campus domain. Re-ranked weekly, and at once when a deal status
+          with the college or their email is on its own campus domain. Prospect signals fill 35 of the 100: AI money
+          (NSF AI awards since 2024, Lilly Endowment and other AI grants, corporate AI-education programs), alumni
+          commitments (lifetime career help, career guarantees) and pressure (undergraduate enrollment 2018-19 to
+          2023-24, expenses above revenue, program cuts, new leadership, 1,000-9,999 students); each signal links to its
+          source. &quot;Start with&quot; is the office to approach first. Re-ranked weekly, and at once when a deal status
           is set here.
         </p>
       </header>
@@ -197,6 +235,7 @@ export default async function CollegesPage({ searchParams }: { searchParams: Pro
         searchPlaceholder="Search college, city or president…"
         filters={[
           { key: 'state', label: 'State', value: state, options: [{ value: '', label: 'Any state' }, ...states.map((s) => ({ value: s.state, label: s.state }))] },
+          { key: 'signal', label: 'Signal', value: signal, options: SIGNAL_FILTERS.map((f) => ({ value: f.key, label: f.label })) },
           {
             key: 'theme', label: 'Interest', value: theme,
             options: [{ value: '', label: 'Any interest' }, ...(Object.keys(INTEREST_THEMES) as InterestTheme[]).map((t) => ({ value: t, label: INTEREST_THEMES[t].label }))],
@@ -226,8 +265,9 @@ export default async function CollegesPage({ searchParams }: { searchParams: Pro
               <tr className="border-b border-border bg-muted/50 text-left">
                 <th className="px-2 py-1.5 text-right font-medium">#</th>
                 <th className="px-3 py-1.5 font-medium">College</th>
-                <th className="px-2 py-1.5 text-right font-medium" title="Contacts / fit / size / interest, + relationship">Score</th>
+                <th className="px-2 py-1.5 text-right font-medium" title="Contacts / fit / size / interest / signals, + relationship">Score</th>
                 <th className="px-2 py-1.5 font-medium">Deal</th>
+                <th className="px-2 py-1.5 font-medium">Signals</th>
                 <th className="px-2 py-1.5 font-medium">Interest</th>
                 <th className="px-2 py-1.5 font-medium">Contacts</th>
               </tr>
@@ -261,12 +301,20 @@ export default async function CollegesPage({ searchParams }: { searchParams: Pro
                           <Link href={`/support/admin/crm/workforce-boards/${encodeURIComponent(board.id)}`} className="text-primary hover:underline">{board.name}</Link>
                         </p>
                       )}
+                      {p.startWith && (
+                        <p className="mt-1 text-xs">
+                          <span className="font-medium">Start with: </span>{p.startWith.office}
+                          {p.startWith.person && <span className="text-muted-foreground"> ({p.startWith.person})</span>}
+                          <span className="block text-muted-foreground">{p.startWith.why}</span>
+                        </p>
+                      )}
                       {p.notes?.length > 0 && <p className="text-xs text-muted-foreground">{p.notes.join(' · ')}</p>}
                     </td>
                     <td className="whitespace-nowrap px-2 py-2 text-right">
                       <span className="font-semibold tabular-nums">{c.score?.toFixed(0)}</span>
                       <span className="block text-[11px] tabular-nums text-muted-foreground" title="Contacts / fit / size / interest, + relationship">
                         {[p.contacts, p.fit, p.size, p.interest].map((v) => Math.round(v ?? 0)).join(' / ')}
+                        {p.signals ? ` / ${p.signals.total} sig` : ''}
                         {p.relationship ? ` + ${Math.round(p.relationship)}` : ''}
                       </span>
                     </td>
@@ -277,6 +325,21 @@ export default async function CollegesPage({ searchParams }: { searchParams: Pro
                       )}
                       {c.crmOrgId && customerOrgIds.has(c.crmOrgId) && (
                         <Link href="/support/admin/institutions" className="mt-1 block text-[11px] text-primary hover:underline">Customer account</Link>
+                      )}
+                    </td>
+                    <td className="min-w-56 px-2 py-2 text-xs">
+                      {(signalsByCollege.get(c.id) ?? []).length === 0 ? (
+                        <span className="text-muted-foreground">None found</span>
+                      ) : (
+                        <ul className="space-y-0.5">
+                          {(signalsByCollege.get(c.id) ?? []).map((s, i) => (
+                            <li key={i}>
+                              <span className="text-muted-foreground">{SIGNAL_LABELS[s.kind as SignalKind] ?? s.kind}: </span>
+                              {s.sourceUrl ? <a href={s.sourceUrl} target="_blank" rel="noreferrer" className="hover:underline">{s.label}</a> : s.label}
+                              {!s.verified && <span className="text-muted-foreground"> (to verify)</span>}
+                            </li>
+                          ))}
+                        </ul>
                       )}
                     </td>
                     <td className="px-2 py-2">
