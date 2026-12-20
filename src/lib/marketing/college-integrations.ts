@@ -143,6 +143,15 @@ export const COLLEGE_INTEGRATIONS: CollegeIntegration[] = [
     connect: 'Your Brightspace administrator registers an OAuth app for NextChapter, and an admin signs in with Brightspace once.',
   },
   {
+    key: 'blackboard',
+    name: 'Blackboard Learn',
+    vendor: 'Anthology',
+    kind: 'Learning management system',
+    reads: 'The people with a Blackboard institution role you choose, such as Alumni or Student, with the student ID from your records system.',
+    writes: null,
+    connect: 'Your college registers an application on the Anthology Developer Portal, and a Blackboard admin adds it under REST API Integrations.',
+  },
+  {
     key: 'entra',
     name: 'Microsoft 365 groups (Entra ID)',
     vendor: 'Microsoft',
