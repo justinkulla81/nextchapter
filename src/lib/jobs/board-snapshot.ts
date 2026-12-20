@@ -69,6 +69,8 @@ export const SNAPSHOT_SHAPES: Partial<Record<SnapshotKind, string>> = {
   // The board's rows are what keepRelevant (board-shortlist.ts) kept, with each row's prior closures and title function. A new LIGHT_SELECT
   // column needs no bump (the codec refuses a part with other columns), but a change to what keepRelevant keeps, priorClosures counts or
   // inferFunctionFromTitle returns does: bump it, or a deploy's cold instances serve the old build's board for up to BOARD_OTHER_BUILD_MAX_MS.
+  // Parts are marked 'kept' or 'parked' (rows off the board only for ghost risk) since 2026-12-20; an older snapshot has neither and is
+  // still read, as a base that is read whole again on the old 12-hour cadence (board-shortlist.ts parkedKnown), so no bump was needed.
   'board-core': 'board-1',
   'board-early': 'board-1',
 }

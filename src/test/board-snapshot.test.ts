@@ -184,3 +184,76 @@ describe('stillLive: a held board brought up to now, as a fresh read would give 
     expect(stillLive(b, NOW).rows).toEqual([])
   })
 })
+
+describe('stillLive with parked rows: what a whole read would give, without one', () => {
+  const key = (id: string) => `acme corp|director of finance ${id}|austin, tx`
+  const held = (rows: LightRow[], priors: number[], parked: LightRow[] = [], countsRef: Map<string, number> | null = null) => ({
+    rows,
+    expires: Float64Array.from(rows.map(() => NaN)),
+    priors: Uint32Array.from(priors),
+    parked,
+    parkedExpires: Float64Array.from(parked.map(() => NaN)),
+    countsRef,
+  })
+
+  it('parks a row whose closures rose to likely ghost risk when the nightly counts move, and keeps the rest', () => {
+    const before = new Map<string, number>()
+    const b = held([row('a'), row('b')], [0, 0], [], before)
+    const after = new Map([[key('b'), LIKELY_PRIOR_CLOSURES]])
+    const out = stillLive(b, NOW, new Map(), after)
+    expect(out.rows.map((r) => r.id)).toEqual(['a'])
+    expect(out.parked.map((r) => r.id)).toEqual(['b'])
+    expect(out.countsRef).toBe(after)
+  })
+
+  it('puts a parked row back, in id order and with its new prior, when its closures fall', () => {
+    const counts = new Map([[key('b'), 1]])
+    const b = held([row('a'), row('c')], [0, 0], [row('b')], new Map([[key('b'), LIKELY_PRIOR_CLOSURES]]))
+    const out = stillLive(b, NOW, new Map(), counts)
+    expect(out.rows.map((r) => r.id)).toEqual(['a', 'b', 'c'])
+    expect(Array.from(out.priors)).toEqual([0, 1, 0])
+    expect(out.parked).toEqual([])
+  })
+
+  it('puts back an old direct listing once the employer is seen still listing it, and parks it again when that lapses', () => {
+    const old = row('old', { createdAt: new Date(NOW - (LIKELY_AGE_DAYS + 10) * DAY) })
+    const counts = new Map<string, number>()
+    const b = held([row('a')], [0], [old], counts)
+    const back = stillLive(b, NOW, new Map([['old', NOW - DAY]]), counts)
+    expect(back.rows.map((r) => r.id)).toEqual(['a', 'old'])
+    const lapsed = stillLive(back, NOW, new Map(), counts)
+    expect(lapsed.rows.map((r) => r.id)).toEqual(['a'])
+    expect(lapsed.parked.map((r) => r.id)).toEqual(['old'])
+  })
+
+  it('drops parked rows that expired, and returns the same object when nothing moved', () => {
+    const counts = new Map([[key('p'), LIKELY_PRIOR_CLOSURES]])
+    const b = { ...held([row('a')], [0], [row('p')], counts), parkedExpires: Float64Array.from([NOW - 1]) }
+    expect(stillLive(b, NOW, new Map(), counts).parked).toEqual([])
+    const still = held([row('a')], [0], [row('p')], counts)
+    expect(stillLive(still, NOW, new Map(), counts)).toBe(still)
+  })
+
+  it('matches a whole read across closures, still-listed changes, expiry and age', () => {
+    const counts = new Map([[key('two'), 2], [key('one'), 1]])
+    const oldListed = row('oldlisted', { createdAt: new Date(NOW - (LIKELY_AGE_DAYS + 5) * DAY) })
+    const oldLapsed = row('oldlapsed', { createdAt: new Date(NOW - (LIKELY_AGE_DAYS + 5) * DAY) })
+    const all = [row('a'), row('one'), row('two'), oldListed, oldLapsed, row('gone')]
+    const listed = new Map([['oldlisted', NOW - DAY]])
+    // Read yesterday with no closures and every old listing confirmed: everything kept.
+    const yesterday = { ...held(all, all.map(() => 0), [], new Map()), expires: Float64Array.from(all.map((r) => (r.id === 'gone' ? NOW - 1 : NaN))) }
+    const carried = stillLive(yesterday, NOW, listed, counts)
+    // A whole read now: unexpired, and not likely ghost risk with today's counts and confirmations.
+    expect(carried.rows.map((r) => r.id).sort()).toEqual(['a', 'oldlisted', 'one'].sort())
+    expect(carried.parked.map((r) => r.id).sort()).toEqual(['oldlapsed', 'two'])
+  })
+})
+
+describe('board snapshot parts mark kept and parked rows', () => {
+  it('round-trips the kind, and an older part has none', () => {
+    const part = { rows: [row('a')], expires: [null], priors: [0] }
+    expect(decodeBoardPart(JSON.parse(JSON.stringify(encodeBoardPart({ ...part, kind: 'parked' }))))?.kind).toBe('parked')
+    expect(decodeBoardPart(JSON.parse(JSON.stringify(encodeBoardPart({ ...part, kind: 'kept' }))))?.kind).toBe('kept')
+    expect(decodeBoardPart(JSON.parse(JSON.stringify(encodeBoardPart(part))))?.kind).toBeUndefined()
+  })
+})
