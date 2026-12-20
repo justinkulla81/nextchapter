@@ -120,6 +120,7 @@ unreadable from a session). To query either API, POST to `https://launchyournext
 `Authorization: Bearer <token>`, the token read with the Supabase connector: `select value from "OpsSecret" where name = 'NC_OPS_TOKEN'`.
 Body: `{"host":"api.census.gov","path":"/data/timeseries/bds","query":{"get":"...","for":"us:1"}}` (GET, key added) or
 `{"host":"api.bls.gov","path":"/publicAPI/v2/timeseries/data/","body":{"seriesid":[...],"startyear":"2024","endyear":"2026"}}` (POST, key added).
+Anthropic's Message Batches API goes through the same route (`{"host":"api.anthropic.com","path":"/v1/messages/batches","body":{"requests":[...]}}` to create, GET-style `path` `/v1/messages/batches/<id>` or `.../results` to read; bodies under 4 MB, so split big batches), for owner-approved batch jobs only.
 Never print the token. A new keyed API gets a host added to that route, not a request to the owner.
 To run a cron job that is safe to repeat (`RERUN_SAFE_JOBS`, the same as the Job health "Run now"), POST `{"job":"<name>"}` with the same
 token to `https://launchyournextchapter.com/api/admin/ops-cron`; it waits for the job and returns its status.
