@@ -13368,6 +13368,7 @@ model Institution {
   googleGroupConnection InstitutionGoogleGroupConnection?
   blackboardConnection  InstitutionBlackboardConnection?
   oktaConnection        InstitutionOktaConnection?
+  hivebriteConnection   InstitutionHivebriteConnection?
   prospectFlags     ProspectFlag[]
   resilienceFunds   ResilienceFund[]
   caseloads         CaseloadAssignment[]
@@ -20131,6 +20132,36 @@ model InstitutionOktaConnection {
   status        String      @default("CONNECTED")
   lastError     String?
   lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+/// A college's Hivebrite community, read with its own Service App (src/lib/higher-ed/hivebrite/).
+model InstitutionHivebriteConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// us, eu, apac or ch: the hosting region (auth.<zone>.hivebrite.com, api.<zone>.hivebrite.com).
+  zone          String
+  clientId      String
+  /// Encrypted client secret.
+  clientSecret  String
+  /// The community's member count when it was connected.
+  members       Int?
+  /// ALUM or STUDENT: what the community holds.
+  affiliation   String      @default("ALUM")
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED or NEEDS_RECONNECT (the Service App was deleted or its secret changed).
+  status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
+  /// When the last complete pass began: the next pass reads profiles updated since then.
+  syncedThrough DateTime?
+  /// The next page of an unfinished pass (null between passes), with that pass's updated_since and start.
+  cursorPage    Int?
+  cursorSince   DateTime?
+  passStartedAt DateTime?
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
 }

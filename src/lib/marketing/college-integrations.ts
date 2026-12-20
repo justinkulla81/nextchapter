@@ -179,6 +179,15 @@ export const COLLEGE_INTEGRATIONS: CollegeIntegration[] = [
     connect: 'An Okta admin with the Read-Only Administrator role creates an API token.',
   },
   {
+    key: 'hivebrite',
+    name: 'Hivebrite',
+    vendor: 'Hivebrite',
+    kind: 'Alumni engagement platform',
+    reads: 'Your alumni community’s members, with the external ID as the student ID; deceased members and do-not-contact choices carry over.',
+    writes: null,
+    connect: 'A Back Office admin creates a Service App and copies its client ID and secret.',
+  },
+  {
     key: 'encompass',
     name: 'Encompass',
     vendor: 'Anthology',
