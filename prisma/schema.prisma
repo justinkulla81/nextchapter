@@ -13365,6 +13365,7 @@ model Institution {
   moodleConnection  InstitutionMoodleConnection?
   brightspaceConnection InstitutionBrightspaceConnection?
   entraConnection   InstitutionEntraConnection?
+  googleGroupConnection InstitutionGoogleGroupConnection?
   prospectFlags     ProspectFlag[]
   resilienceFunds   ResilienceFund[]
   caseloads         CaseloadAssignment[]
@@ -20058,4 +20059,28 @@ model InstitutionEntraConnection {
   lastSyncAt    DateTime?
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
+}
+
+/// A college's Google Workspace group, read through a service account with domain-wide delegation (src/lib/higher-ed/google-groups/).
+model InstitutionGoogleGroupConnection {
+  id             String      @id @default(cuid())
+  institutionId  String      @unique
+  institution    Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// Encrypted service account JSON key.
+  serviceKey     String
+  serviceAccount String
+  /// The admin the service account reads as (read-only scopes).
+  adminEmail     String
+  groupKey       String
+  groupName      String
+  /// ALUM or STUDENT: what the group holds.
+  affiliation    String      @default("ALUM")
+  connectedBy    String
+  connectedAt    DateTime    @default(now())
+  /// CONNECTED or NEEDS_RECONNECT (the key was deleted or the delegation removed).
+  status         String      @default("CONNECTED")
+  lastError      String?
+  lastSyncAt     DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
 }
