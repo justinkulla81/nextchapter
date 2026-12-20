@@ -21,6 +21,7 @@ import { GET as google_groups_sync } from '../google-groups-sync/route'
 import { GET as blackboard_sync } from '../blackboard-sync/route'
 import { GET as okta_sync } from '../okta-sync/route'
 import { GET as hivebrite_sync } from '../hivebrite-sync/route'
+import { GET as mailchimp_sync } from '../mailchimp-sync/route'
 import { GET as catalog_seeds } from '../catalog-seeds/route'
 import { GET as landed_to_managing } from '../landed-to-managing/route'
 import { GET as events_refresh } from '../events-refresh/route'
@@ -56,6 +57,7 @@ export const GET = cronBundle({
   'blackboard-sync': blackboard_sync,
   'okta-sync': okta_sync,
   'hivebrite-sync': hivebrite_sync,
+  'mailchimp-sync': mailchimp_sync,
   'catalog-seeds': catalog_seeds,
   'landed-to-managing': landed_to_managing,
   'events-refresh': events_refresh,
