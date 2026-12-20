@@ -4,7 +4,7 @@ import { isGenericTitle, roleFromDescription, roleFromFunction } from './pivot-m
 import { inferFunctionFromTitle } from '@/lib/jobs/infer-job-function'
 import { rolesForTitle } from './market-stats'
 import { prisma } from '@/lib/prisma'
-import { aggregateMarketRows, type MarketInputRow } from './market-stats'
+import { aggregateMarketRows, memo, type MarketInputRow } from './market-stats'
 import { readManifest, readParts, snapshotsDisabled, writeSnapshot } from '@/lib/jobs/board-snapshot'
 import { canCarryForward, changedJobIds, factsSince } from '@/lib/jobs/facts-changes'
 import { carryPivotRows, decodePivotRows, encodePivotRows, expiryToRecheck, HISTORY_DAYS, type PivotRow } from './pivot-rows'
@@ -114,15 +114,18 @@ async function carryRows(now: Date): Promise<{ rows: PivotRow[]; fullAt: number;
 }
 
 /** Each row's role hint: the title's function, else (a bare "Director") the start of the description, read only when not read before. */
-async function resolveHints(rows: PivotRow[]): Promise<number> {
+async function resolveHints(rows: PivotRow[], titleRoles: (title: string) => string[]): Promise<number> {
+  // One answer per distinct title for the whole run (~690k titles across ~2M rows), shared with the aggregation.
+  const hintOf = memo((title: string) => roleFromFunction(inferFunctionFromTitle(title)))
+  const genericTitle = memo(isGenericTitle)
   const unread: PivotRow[] = []
   for (const r of rows) {
-    if (rolesForTitle(r.title).length > 0) {
+    if (titleRoles(r.title).length > 0) {
       r.roleHint = undefined
       continue
     }
-    r.roleHint = roleFromFunction(inferFunctionFromTitle(r.title))
-    if (r.roleHint || !isGenericTitle(r.title)) continue
+    r.roleHint = hintOf(r.title)
+    if (r.roleHint || !genericTitle(r.title)) continue
     if (r.descHint !== undefined) r.roleHint = r.descHint
     else unread.push(r)
   }
@@ -149,10 +152,15 @@ export async function rebuildPivotMarketStats(now = new Date()): Promise<{ rowsR
         return null
       })
   const rows = carried?.rows ?? (await readAllPivotRows(now))
-  const descriptionsRead = await resolveHints(rows)
+  const titleRoles = memo(rolesForTitle)
+  const descriptionsRead = await resolveHints(rows, titleRoles)
 
   // Internships are Higher Ed portal only: never part of a member's pivot paths. Stored all the same, so a change to the test applies to carried rows.
-  const stats = aggregateMarketRows(rows.filter((r) => !isInternshipJob(r)) as MarketInputRow[], now)
+  const internKey = memo((key: string) => {
+    const cut = key.indexOf('|')
+    return isInternshipJob({ employmentType: key.slice(0, cut) || null, title: key.slice(cut + 1) })
+  })
+  const stats = aggregateMarketRows(rows.filter((r) => !internKey(`${r.employmentType ?? ''}|${r.title}`)) as MarketInputRow[], now, titleRoles)
   const computedAt = new Date()
   await prisma.$transaction(
     async (tx) => {

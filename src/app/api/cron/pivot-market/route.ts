@@ -14,4 +14,4 @@ export const GET = withCronRun('pivot-market', async () => {
   const result = await rebuildPivotMarketStats()
   revalidateTag(MARKET_STATS_TAG, { expire: 0 })
   return NextResponse.json(result)
-})
+}, { recordResult: true })
