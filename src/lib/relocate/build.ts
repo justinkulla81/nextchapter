@@ -180,6 +180,7 @@ export async function buildRelocatePlaces(now = new Date()): Promise<{ areas: nu
       areaName: area.name,
       areaKind: area.kind,
       cbsa: area.cbsa,
+      counties: area.counties,
       population: pop?.now ?? null,
       populationChangePct: pop && pop.then > 0 ? ((pop.now - pop.then) / pop.then) * 100 : null,
       openings,
