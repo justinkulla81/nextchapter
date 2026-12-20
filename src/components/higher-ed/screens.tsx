@@ -83,6 +83,9 @@ import { googleGroupsView } from '@/lib/higher-ed/google-groups/view'
 import { connectBlackboard, disconnectBlackboard, syncBlackboardNow } from '@/app/i/[slug]/(portal)/blackboard-actions'
 import { BlackboardPanel } from '@/components/higher-ed/BlackboardPanel'
 import { blackboardView } from '@/lib/higher-ed/blackboard/view'
+import { connectOkta, disconnectOkta, syncOktaNow } from '@/app/i/[slug]/(portal)/okta-actions'
+import { OktaPanel } from '@/components/higher-ed/OktaPanel'
+import { oktaView } from '@/lib/higher-ed/okta/view'
 import type { ComponentType } from 'react'
 import { ArrowRight, Lock, Users } from 'lucide-react'
 import type { InstitutionMemberStatus, InstitutionUserRole } from '@prisma/client'
@@ -1258,7 +1261,7 @@ async function AdminRoster({ ctx, searchParams }: ScreenProps) {
   const bbNotice = typeof searchParams.bb === 'string' ? searchParams.bb : null
   const canvasNotice = typeof searchParams.canvas === 'string' ? searchParams.canvas : null
   const brightspaceNotice = typeof searchParams.brightspace === 'string' ? searchParams.brightspace : null
-  const [members, joined, invitable, runs, outbox, keys, inst, bb, slate, ellucian, workday, encompass, dataverse, recruit, advance, salesforce, anthologyStudent, peopleSoft, populi, hubSpot, canvas, moodle, brightspace, entra, googleGroups, blackboard] = await Promise.all([
+  const [members, joined, invitable, runs, outbox, keys, inst, bb, slate, ellucian, workday, encompass, dataverse, recruit, advance, salesforce, anthologyStudent, peopleSoft, populi, hubSpot, canvas, moodle, brightspace, entra, googleGroups, blackboard, okta] = await Promise.all([
     prisma.institutionMember.count({ where: { institutionId: ctx.institution.id } }),
     prisma.institutionMember.count({ where: { institutionId: ctx.institution.id, status: { in: ['CLAIMED', 'ACTIVE'] } } }),
     countInvitable(ctx.institution.id),
@@ -1298,6 +1301,7 @@ async function AdminRoster({ ctx, searchParams }: ScreenProps) {
     workforce ? Promise.resolve({ state: 'off' as const }) : entraView(ctx),
     workforce ? Promise.resolve({ state: 'off' as const }) : googleGroupsView(ctx),
     workforce ? Promise.resolve({ state: 'off' as const }) : blackboardView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : oktaView(ctx),
   ])
   const base = process.env.NEXT_PUBLIC_APP_URL ?? 'https://launchyournextchapter.com'
   const example = `curl -X POST ${base}/api/v1/census \\
@@ -1482,6 +1486,12 @@ GET the same address to read your roster back (join status only).`
           connect={connectBlackboard.bind(null, slug)}
           syncNow={syncBlackboardNow.bind(null, slug)}
           disconnect={disconnectBlackboard.bind(null, slug)}
+        />
+        <OktaPanel
+          view={okta}
+          connect={connectOkta.bind(null, slug)}
+          syncNow={syncOktaNow.bind(null, slug)}
+          disconnect={disconnectOkta.bind(null, slug)}
         />
         <OrgKeysPanel
           keys={keys.map((k) => ({ ...k, createdAt: k.createdAt.toISOString(), lastUsedAt: k.lastUsedAt?.toISOString() ?? null, revokedAt: k.revokedAt?.toISOString() ?? null }))}
