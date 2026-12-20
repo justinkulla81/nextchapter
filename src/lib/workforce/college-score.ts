@@ -105,6 +105,8 @@ export const CONTACT_POINTS: Record<ContactStrength, number> = { hot: 25, warm: 
 export interface CollegeFacts {
   /** Reported alumni, else the estimate from annual degrees. */
   alumni: number | null
+  /** Students enrolled (IPEDS), to judge money per student. */
+  enrollment?: number | null
   expenses: number | null
   endowment: number | null
   privateGifts: number | null
@@ -159,10 +161,20 @@ const logFrac = (v: number | null | undefined, lo: number, hi: number): number |
 export function profilePart(f: CollegeFacts, notes: string[]): number {
   const N = 0.4
   const alumni = logFrac(f.alumni, 2_000, 300_000)
+  // Money to act with is judged per student when enrollment is known (owner, 2026-12-20: a small college with a large
+  // endowment is rich, not poor): budget per student $8k-$150k, endowment per student $2k-$1M, gifts per student
+  // $200-$50k. Without enrollment, the totals as before.
+  const enrolled = f.enrollment != null && f.enrollment > 0 ? f.enrollment : null
+  const per = (v: number | null) => (v != null && enrolled ? v / enrolled : null)
   const money = (() => {
-    const e = logFrac(f.expenses, 10e6, 3e9), en = logFrac(f.endowment, 1e6, 10e9), g = logFrac(f.privateGifts, 1e6, 1e9)
-    return e === null && en === null && g === null ? null : 0.6 * (e ?? 0.3) + 0.25 * (en ?? 0.2) + 0.15 * (g ?? 0.2)
+    const e = enrolled ? logFrac(per(f.expenses), 8e3, 150e3) : logFrac(f.expenses, 10e6, 3e9)
+    const en = enrolled ? logFrac(per(f.endowment), 2e3, 1e6) : logFrac(f.endowment, 1e6, 10e9)
+    const g = enrolled ? logFrac(per(f.privateGifts), 200, 50e3) : logFrac(f.privateGifts, 1e6, 1e9)
+    if (e === null && en === null && g === null) return null
+    return enrolled ? 0.35 * (e ?? 0.3) + 0.45 * (en ?? 0.2) + 0.2 * (g ?? 0.2) : 0.6 * (e ?? 0.3) + 0.25 * (en ?? 0.2) + 0.15 * (g ?? 0.2)
   })()
+  const endowPer = per(f.endowment)
+  if (endowPer != null && endowPer >= 100e3) notes.push(`Endowment of about $${Math.round(endowPer / 1000).toLocaleString()}k per student`)
   const gap = f.employedShare10 == null ? null : 1 - Math.min(1, Math.max(0, (f.employedShare10 - 0.6) / 0.3))
   const flag = (v: boolean | null) => (v == null ? N : v ? 1 : 0)
   if (f.alumni) notes.push(`${f.alumni.toLocaleString()} alumni (estimated unless reported)`)
@@ -197,7 +209,8 @@ export function scoreCollege(c: ScoreInput): { score: number; parts: ScoreParts;
 
   // Size, up to 20: 5,000–20,000 students is the sweet spot; very selective
   // schools lose most of it — they run their own alumni career programs.
-  const bySize: Record<number, number> = { 1: 3, 2: 10, 3: 18, 4: 20, 5: 15 }
+  // Since 2026-12-20 a college of 1,000-4,999 is worth nearly as much (owner: smaller colleges are wanted, not marked down).
+  const bySize: Record<number, number> = { 1: 8, 2: 16, 3: 18, 4: 20, 5: 15 }
   let size = c.size ? bySize[c.size] ?? 0 : 0
   if (c.admitRate != null && c.admitRate < 0.15) { size = Math.max(0, size - 15); notes.push(`Very selective (${Math.round(c.admitRate * 100)}% admitted)`) }
   else if (c.admitRate != null && c.admitRate < 0.3) { size = Math.max(0, size - 8); notes.push(`Selective (${Math.round(c.admitRate * 100)}% admitted)`) }
@@ -210,7 +223,9 @@ export function scoreCollege(c: ScoreInput): { score: number; parts: ScoreParts;
   // deal, outranks anything the public data says. P0 and P1 contacts and
   // live deals put the college in tier A; a P2 contact or first contact, in B
   // at least — community colleges included, since you chose them.
-  const byPriority: Record<string, number> = { P0: 40, P1: 30, P2: 15 }
+  // P2 counts for nothing here (2026-12-20): sync jobs set it in bulk (3,430 college people, 2,600 on one day), so on
+  // 1,785 colleges it was a tag, not a relationship, and it sorted them above every college with none.
+  const byPriority: Record<string, number> = { P0: 40, P1: 30 }
   const byDeal: Record<string, number> = { CUSTOMER: 40, PILOT: 40, PROPOSAL: 30, IN_CONVERSATION: 30, CONTACTED: 15, PROSPECT: 5 }
   const byContact = c.contactStrength ? CONTACT_POINTS[c.contactStrength] : 0
   const relationship = Math.max(c.relationship ? byPriority[c.relationship] ?? 0 : 0, c.dealStatus ? byDeal[c.dealStatus] ?? 0 : 0, byContact)
@@ -228,7 +243,7 @@ export function scoreCollege(c: ScoreInput): { score: number; parts: ScoreParts;
   // on value, cost and enrollment) fill SIGNAL_WEIGHT of the 100 when loaded; the rest is scaled to fit.
   const community = isCommunityCollege(c)
   const signals = c.signals ? signalsPart(c.signals, {
-    interestSignals: c.interestSignals, size: c.size, aiDegrees: c.aiDegrees, hasExecEd: c.profile?.hasExecEd ?? null, hasRetraining: c.profile?.hasRetraining ?? null,
+    interestSignals: c.interestSignals, size: c.size, sector: c.sector, aiDegrees: c.aiDegrees, hasExecEd: c.profile?.hasExecEd ?? null, hasRetraining: c.profile?.hasRetraining ?? null,
     budget: c.profile?.expenses ?? null, areaJobsLost: c.areaJobsLost, communityCollege: community, contactQuality, someoneInCrm: !!c.contactStrength || !!c.relationship,
   }, notes) : undefined
   const score = Math.round(((signals ? body100 * (1 - SIGNAL_WEIGHT / 100) + (signals.total * SIGNAL_WEIGHT) / SIGNAL_MAX : body100) + relationship) * 10) / 10
@@ -236,9 +251,10 @@ export function scoreCollege(c: ScoreInput): { score: number; parts: ScoreParts;
   // Cut-offs sit at 66 and 52 (they were 60 and 45 before the facts part was added
   // and the contact details part cut from 30 to 10, which moved the scale up by
   // about 7 points); on today's data that keeps the same number of A and B colleges.
-  // With signals loaded the cut-offs are 70 and 55: tier A is then about the top 250 colleges (December 2026), a
-  // targeted list rather than a quarter of all colleges.
-  const [aCut, bCut] = signals ? [70, 55] : [66, 52]
+  // With signals loaded the cut-offs are 58 and 45 (70 and 55 until 2026-12-20, when bulk P2 tags and our own sends
+  // stopped counting as relationships and ~1,900 colleges lost 15-20 points they had not earned): tier A is then about the
+  // top 200 colleges, B the next 600 or so.
+  const [aCut, bCut] = signals ? [58, 45] : [66, 52]
   // With signals loaded, community colleges are ranked like any other college (owner, 2026-12-20: "include all
   // colleges, grad schools, community colleges"); without them they stay in C, as before.
   const base = isCommunityCollege(c) && !signals ? 'C' : score >= aCut ? 'A' : score >= bCut ? 'B' : 'C'

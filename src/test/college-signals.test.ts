@@ -14,7 +14,7 @@ describe('prospect signals', () => {
       sig('ENROLLMENT_CHANGE', 'scorecard', { value: -0.25 }),
       sig('OPERATING_DEFICIT', 'ipeds', { value: 0.08 }),
     ], { interestSignals: [], size: 2 }, notes)
-    expect(p).toEqual({ ai: 7, alumni: 5, pressure: 7, buyer: 0, layoffs: 0, reach: 0, total: 19 })
+    expect(p).toEqual({ ai: 7, alumni: 5, pressure: 7, buyer: 0, layoffs: 0, reach: 0, speed: 1.5, total: 20.5 })
     expect(notes).toContain('Lilly Endowment AI grant')
   })
   it('counts research-only NSF AI awards for little and teaching or workforce awards for more', () => {
@@ -95,5 +95,26 @@ describe('the score with signals', () => {
     const withContact = scoreCollege({ ...base, signals: [], contacts: [{ role: 'career', name: 'Jane Roe', title: 'Director of Career Services', email: 'jroe@x.edu' }] })
     expect(withContact.score).toBeGreaterThan(scoreCollege({ ...base, signals: [] }).score)
     expect(withContact.parts.signals?.reach).toBe(2)
+  })
+  it('judges money per student, so a small college with a large endowment scores as well off', () => {
+    const facts = { alumni: 7_000, expenses: 49e6, endowment: 161e6, privateGifts: 9e6, earnings10: null, employedShare10: 0.95, hasExecEd: false, hasRetraining: false }
+    const small = scoreCollege({ ...base, signals: [], profile: { ...facts, enrollment: 1_000 } })
+    const asTotals = scoreCollege({ ...base, signals: [], profile: facts })
+    expect(small.parts.profile!).toBeGreaterThan(asTotals.parts.profile! + 1.5)
+    expect(small.parts.notes).toContain('Endowment of about $161k per student')
+  })
+})
+
+describe('can move fast', () => {
+  it('gives a small private college the most, a large public university nothing', () => {
+    expect(signalsPart([], { interestSignals: [], size: 2, sector: 2 }, []).speed).toBe(3)
+    expect(signalsPart([], { interestSignals: [], size: 3, sector: 3 }, []).speed).toBe(1.5)
+    expect(signalsPart([], { interestSignals: [], size: 2, sector: 1 }, []).speed).toBe(1.5)
+    expect(signalsPart([], { interestSignals: [], size: 5, sector: 1 }, []).speed).toBe(0)
+  })
+  it('notes a college that someone on our team knows', () => {
+    const notes: string[] = []
+    signalsPart([{ kind: 'KNOWN_CONTACT', sourceKey: 'known:daniel', label: 'Daniel Kalef knows the provost', amount: null, value: null }], { interestSignals: [], size: 3 }, notes)
+    expect(notes).toContain('Daniel Kalef knows the provost')
   })
 })
