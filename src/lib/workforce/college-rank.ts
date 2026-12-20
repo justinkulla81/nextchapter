@@ -29,7 +29,7 @@ export function emailAtCollege(email: string, domain: string): boolean {
 /** Contacts whose priority says something about a college as a partner — listed, not inferred. */
 export const RELATIONSHIP_ROLES = ['ALUMNI_OFFICE', 'HIGHER_ED_DEVELOPMENT', 'HIGHER_ED_CAREER', 'HIGHER_ED_EXEC_ED', 'HIGHER_ED_ADMIN', 'BD_PARTNER'] as const
 
-/** 0 for P0 or a pilot/customer, 1 for P1 or a live deal, 2 for P2 or first contact, 3 for none. */
+/** 0 for P0 or a pilot/customer, 1 for P1 or a live deal, 2 for a warm contact or first contact, 3 for none. */
 export function relationshipLevel(points: number): number {
   return points >= 40 ? 0 : points >= 30 ? 1 : points >= 15 ? 2 : 3
 }
@@ -69,8 +69,8 @@ export async function rankColleges(): Promise<{ ranked: number; tiers: Record<st
       select: { priority: true, email: true, emails: true },
     }),
     // Facts from scripts/geo/load-colleges.ts; an empty table just leaves scores as they were.
-    prisma.$queryRaw<{ unitid: string; alumni: number | null; expenses: number | null; endowment: number | null; privateGifts: number | null; earnings10: number | null; employedShare10: number | null; hasExecEd: boolean | null; hasRetraining: boolean | null; aiDegrees: boolean | null }[]>`
-      select "unitid", coalesce("alumniReported", "alumniEstimate") as alumni, expenses, endowment, "privateGifts", earnings10, "employedShare10", "hasExecEd", "hasRetraining",
+    prisma.$queryRaw<{ unitid: string; alumni: number | null; enrollment: number | null; expenses: number | null; endowment: number | null; privateGifts: number | null; earnings10: number | null; employedShare10: number | null; hasExecEd: boolean | null; hasRetraining: boolean | null; aiDegrees: boolean | null }[]>`
+      select "unitid", coalesce("alumniReported", "alumniEstimate") as alumni, enrollment, expenses, endowment, "privateGifts", earnings10, "employedShare10", "hasExecEd", "hasRetraining",
         coalesce(jsonb_array_length("aiPrograms"->'programs') > 0, false) as "aiDegrees" from "CollegeProfile"`
       .catch(() => []),
     // Anyone in the CRM at an organization, with how warm: "any contact helps a little, a warm one a lot".
@@ -91,11 +91,14 @@ export async function rankColleges(): Promise<{ ranked: number; tiers: Record<st
   const signalsByCollege = new Map<string, CollegeSignalFact[]>()
   for (const r of signalRows ?? []) signalsByCollege.set(r.collegeId, [...(signalsByCollege.get(r.collegeId) ?? []), r])
   const strengthByOrg = new Map<string, ContactStrength>()
+  // Our own sends are not a relationship (2026-12-20): a list email counts as a touch, which made ~2,300 college people
+  // "warm" and ~1,400 colleges with them. Only their side counts here: a reply, a connection, a WARM or HOT mark.
+  const twoWay = <T extends { touchCount: number }>(p: T): T => ({ ...p, touchCount: 0 })
   for (const a of anyAffiliations) {
-    const st = contactStrength(a.person)
+    const st = contactStrength(twoWay(a.person))
     if (st) strengthByOrg.set(a.orgId, strongerContact(strengthByOrg.get(a.orgId), st)!)
   }
-  const eduStrength = eduPersons.map((p) => ({ strength: contactStrength(p), emails: [...new Set([p.email, ...p.emails].filter(Boolean) as string[])] }))
+  const eduStrength = eduPersons.map((p) => ({ strength: contactStrength(twoWay(p)), emails: [...new Set([p.email, ...p.emails].filter(Boolean) as string[])] }))
   const strengthAtDomain = (domain: string): ContactStrength | null =>
     eduStrength.reduce<ContactStrength | null>((best, p) => (p.strength && p.emails.some((e) => emailAtCollege(e, domain)) ? strongerContact(best, p.strength) : best), null)
   const facts = new Map<string, CollegeFacts>(factRows.map((r) => [r.unitid, r]))
@@ -138,12 +141,15 @@ export async function rankColleges(): Promise<{ ranked: number; tiers: Record<st
       id: c.id, crmOrgId: org?.id ?? null, relationship,
       ...scoreCollege({ ...c, contacts: contactsByCollege.get(c.id) ?? [], areaJobsLost, relationship, dealStatus: org?.dealStatus ?? null, profile: facts.get(c.id) ?? null,
         signals: signalRows ? signalsByCollege.get(c.id) ?? [] : null, aiDegrees: aiDegreeIds.has(c.id),
-        contactStrength: strongerContact(org ? strengthByOrg.get(org.id) ?? null : null, domain ? strengthAtDomain(domain) : null) }),
+        contactStrength: strongerContact(strongerContact(org ? strengthByOrg.get(org.id) ?? null : null, domain ? strengthAtDomain(domain) : null),
+          // A leader someone on our team knows personally (Daniel Kalef's schools, 2026-12-19) is a warm contact even before
+          // they are in the CRM.
+          (signalsByCollege.get(c.id) ?? []).some((s) => s.kind === 'KNOWN_CONTACT') ? 'warm' : null) }),
     }
-  // Relationships first — a P0 contact or a pilot/customer, then P1 or a live
-  // deal, then P2 or first contact — then tier, so a community college held
-  // to C never ranks above a four-year B, then score.
-  }).sort((a, b) => relationshipLevel(a.parts.relationship) - relationshipLevel(b.parts.relationship) || a.tier.localeCompare(b.tier) || b.score - a.score)
+  // Tier, then score (2026-12-20; relationships came first before, which ranked a college scoring 39 with one LinkedIn
+  // connection above every college with none). A relationship still lifts the score and sets a tier floor: P0, P1 or a
+  // live deal holds a college in A, a warm contact in B.
+  }).sort((a, b) => a.tier.localeCompare(b.tier) || b.score - a.score)
 
   const now = new Date()
   const tiers: Record<string, number> = {}
