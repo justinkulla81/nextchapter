@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { H2, LINK } from '@/components/seo/SeoPage'
 import { PLACES_PATH } from '@/lib/rankings/place-lists'
 import type { PlaceStanding } from '@/lib/rankings/place-standing'
+import { areaPlaceStandings } from '@/lib/rankings/place-lists-data'
 
 const ordinal = (n: number) => {
   const s = ['th', 'st', 'nd', 'rd'], v = n % 100
@@ -24,4 +25,10 @@ export function PlaceStandings({ standings, areaName }: { standings: PlaceStandi
       </ul>
     </section>
   )
+}
+
+/** Loads and renders an area's place rankings from its counties (city and county pages). Renders nothing when it is on no list. */
+export async function AreaPlaceStandings({ state, fips, stateLabel }: { state: string; fips: string[]; stateLabel: string }) {
+  const r = await areaPlaceStandings({ state, fips }).catch(() => null)
+  return r ? <PlaceStandings standings={r.standings} areaName={r.metro ? `the ${r.metro} area` : stateLabel} /> : null
 }
