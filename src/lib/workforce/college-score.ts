@@ -1,4 +1,5 @@
 import { titleLeadsRole } from './college-contacts'
+import { firstOffice, signalsPart, type CollegeSignalFact, type FirstOffice, type SignalParts } from './college-signals'
 
 /**
  * Ranking colleges as pilot partners for mid-career alumni hit by layoffs
@@ -15,6 +16,7 @@ export const INTEREST_THEMES = {
   reskilling: { label: 'Reskilling', re: /\b(reskill(ing)?|upskill(ing)?|retrain(ing)?|career (change|changers?|pivot|transition)|mid-?career|returning adults?|adult learners?|career switchers?)\b/i },
   alumniCareers: { label: 'Alumni career help', re: /\b(alumni (career|job|professional) (services|support|coaching|resources|network|advising)|career (services|coaching|support|advising|resources) (for|to) (alumni|graduates)|lifetime career|alumni (can|may) (use|access|schedule|meet))\b/i },
   lifelong: { label: 'Lifelong learning', re: /\b(lifelong learning|micro-?credentials?|professional certificates?|continuing education|non-?credit|stackable credentials?|workforce (training|education|development))\b/i },
+  lifetimeCareer: { label: 'Lifetime alumni career help', re: /\b(lifetime (career|access to career)|career (services|support|coaching|help) (for|are free for) life|(for|throughout your) (life|lifetime)[^.]{0,40}career|no matter when (you|they) graduated|(graduated|graduate) [^.]{0,30}50 years ago)\b/i },
   execEd: { label: 'Executive education', re: /\b(executive education|executive (certificate|program|leadership program)s?|custom(ized)? corporate (training|programs?)|corporate (training|education|partnerships?))\b/i },
 } as const
 export type InterestTheme = keyof typeof INTEREST_THEMES
@@ -82,10 +84,20 @@ export interface ScoreInput {
    * scaled to 100, so tier cut-offs keep their meaning.
    */
   profile?: CollegeFacts | null
+  /**
+   * Sourced prospect signals (CollegeSignal). When given, they fill 20 of the 100 and the other parts are
+   * scaled to 80; left out, the score is as before.
+   */
+  signals?: CollegeSignalFact[] | null
+  /** The college awards AI or data-science degrees (IPEDS completions). */
+  aiDegrees?: boolean
 }
 
 export type { ContactStrength } from '@/lib/crm/contact-strength'
 import type { ContactStrength } from '@/lib/crm/contact-strength'
+/** Points of the 100 that the prospect signals fill when they are loaded (their own scale is 0-20). */
+export const SIGNAL_WEIGHT = 35
+
 /** What a contact is worth, outside the 100: a warm one helps a lot, any one helps a little. */
 export const CONTACT_POINTS: Record<ContactStrength, number> = { hot: 25, warm: 20, any: 5 }
 
@@ -108,6 +120,10 @@ export interface ScoreParts {
   interest: number
   /** Alumni base, budget and giving, graduate outcomes, programs: up to 20 (0 when no facts). */
   profile?: number
+  /** AI money, lifetime alumni commitments and pressure on the college: up to 20 (absent when no signals were loaded). */
+  signals?: SignalParts
+  /** The office to start with, and why. */
+  startWith?: FirstOffice
   /** Added for an existing relationship or deal, outside the 100. */
   relationship: number
   notes: string[]
@@ -183,7 +199,7 @@ export function scoreCollege(c: ScoreInput): { score: number; parts: ScoreParts;
   else if (c.admitRate != null && c.admitRate < 0.3) { size = Math.max(0, size - 8); notes.push(`Selective (${Math.round(c.admitRate * 100)}% admitted)`) }
 
   // Interest, up to 20: what its own pages talk about.
-  const weights: Record<string, number> = { ai: 6, reskilling: 5, alumniCareers: 5, lifelong: 2, execEd: 2 }
+  const weights: Record<string, number> = { ai: 6, reskilling: 5, alumniCareers: 5, lifetimeCareer: 2, lifelong: 2, execEd: 2 }
   const interest = Math.min(20, c.interestSignals.reduce((s, t) => s + (weights[t] ?? 0), 0))
 
   // Relationship: someone you have already prioritized there, or a live
@@ -203,12 +219,20 @@ export function scoreCollege(c: ScoreInput): { score: number; parts: ScoreParts;
   // other 20. With no facts for the college, scale the 80 to the same 100.
   const profile = c.profile ? profilePart(c.profile, notes) : 0
   const body = contacts + fit + size + interest
-  const score = Math.round(((c.profile ? body + profile : (body * 100) / 80) + relationship) * 10) / 10
+  const body100 = c.profile ? body + profile : (body * 100) / 80
+  // Signals (the owner's prospect criteria, 2026-12-19: AI grants, alumni investment and 4→40 commitments, pressure
+  // on value, cost and enrollment) fill SIGNAL_WEIGHT of the 100 when loaded; the rest is scaled to fit.
+  const signals = c.signals ? signalsPart(c.signals, { interestSignals: c.interestSignals, size: c.size, aiDegrees: c.aiDegrees }, notes) : undefined
+  const score = Math.round(((signals ? body100 * (1 - SIGNAL_WEIGHT / 100) + (signals.total * SIGNAL_WEIGHT) / 20 : body100) + relationship) * 10) / 10
+  const startWith = c.signals ? firstOffice({ sector: c.sector, carnegie: c.carnegie, size: c.size, signals: c.signals, contacts: c.contacts, hasExecEd: c.profile?.hasExecEd ?? null }) : undefined
   // Cut-offs sit at 66 and 52 (they were 60 and 45 before the facts part was added
   // and the contact details part cut from 30 to 10, which moved the scale up by
   // about 7 points); on today's data that keeps the same number of A and B colleges.
-  const base = isCommunityCollege(c) ? 'C' : score >= 66 ? 'A' : score >= 52 ? 'B' : 'C'
+  // With signals loaded the cut-offs are 70 and 55: tier A is then about the top 250 colleges (December 2026), a
+  // targeted list rather than a quarter of all colleges.
+  const [aCut, bCut] = signals ? [70, 55] : [66, 52]
+  const base = isCommunityCollege(c) ? 'C' : score >= aCut ? 'A' : score >= bCut ? 'B' : 'C'
   const floor = relationship >= 30 ? 'A' : relationship >= 15 ? 'B' : 'C'
   const tier = (base < floor ? base : floor) as 'A' | 'B' | 'C'
-  return { score, parts: { contacts, fit, size, interest, ...(c.profile ? { profile } : {}), relationship, notes }, tier }
+  return { score, parts: { contacts, fit, size, interest, ...(c.profile ? { profile } : {}), ...(signals ? { signals } : {}), ...(startWith ? { startWith } : {}), relationship, notes }, tier }
 }
