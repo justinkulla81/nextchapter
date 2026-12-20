@@ -92,6 +92,9 @@ import { hivebriteView } from '@/lib/higher-ed/hivebrite/view'
 import { connectMailchimp, disconnectMailchimp, syncMailchimpNow } from '@/app/i/[slug]/(portal)/mailchimp-actions'
 import { MailchimpPanel } from '@/components/higher-ed/MailchimpPanel'
 import { mailchimpView } from '@/lib/higher-ed/mailchimp/view'
+import { chooseConstantContactList, disconnectConstantContact, startConstantContactConnect, syncConstantContactNow } from '@/app/i/[slug]/(portal)/constant-contact-actions'
+import { ConstantContactPanel } from '@/components/higher-ed/ConstantContactPanel'
+import { constantContactView } from '@/lib/higher-ed/constant-contact/view'
 import type { ComponentType } from 'react'
 import { ArrowRight, Lock, Users } from 'lucide-react'
 import type { InstitutionMemberStatus, InstitutionUserRole } from '@prisma/client'
@@ -208,7 +211,7 @@ import { removeStaff, resendStaffInvite } from '@/app/i/[slug]/(portal)/staff-ac
 import { ActionButton } from './CommunityForms'
 import { addEarlyCareerRoleAction, addRecruitingDateAction, archiveEarlyCareerRoleAction, removeRecruitingDateAction, saveCoreRecruiter, archiveAlumniJob, addTargetCompany, inviteStaff, postAlumniJob, removeTargetCompany, saveBranding, saveCollegeSettings, saveOfficeNames, uploadCrmFile } from '@/app/i/[slug]/(portal)/staff-actions'
 
-export type ScreenSearchParams = { bb?: string; canvas?: string; brightspace?: string; field?: string; purpose?: string; q?: string; page?: string; status?: string; transition?: string; member?: string; industry?: string; fn?: string; edit?: string; group?: string; company?: string; track?: string; need?: string } & CommunityParams
+export type ScreenSearchParams = { bb?: string; canvas?: string; cc?: string; brightspace?: string; field?: string; purpose?: string; q?: string; page?: string; status?: string; transition?: string; member?: string; industry?: string; fn?: string; edit?: string; group?: string; company?: string; track?: string; need?: string } & CommunityParams
 type ScreenProps = { ctx: WorkspaceContext; searchParams: ScreenSearchParams; base: string }
 
 const dateFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
@@ -1267,7 +1270,8 @@ async function AdminRoster({ ctx, searchParams }: ScreenProps) {
   const bbNotice = typeof searchParams.bb === 'string' ? searchParams.bb : null
   const canvasNotice = typeof searchParams.canvas === 'string' ? searchParams.canvas : null
   const brightspaceNotice = typeof searchParams.brightspace === 'string' ? searchParams.brightspace : null
-  const [members, joined, invitable, runs, outbox, keys, inst, bb, slate, ellucian, workday, encompass, dataverse, recruit, advance, salesforce, anthologyStudent, peopleSoft, populi, hubSpot, canvas, moodle, brightspace, entra, googleGroups, blackboard, okta, hivebrite, mailchimp] = await Promise.all([
+  const ccNotice = typeof searchParams.cc === 'string' ? searchParams.cc : null
+  const [members, joined, invitable, runs, outbox, keys, inst, bb, slate, ellucian, workday, encompass, dataverse, recruit, advance, salesforce, anthologyStudent, peopleSoft, populi, hubSpot, canvas, moodle, brightspace, entra, googleGroups, blackboard, okta, hivebrite, mailchimp, constantContact] = await Promise.all([
     prisma.institutionMember.count({ where: { institutionId: ctx.institution.id } }),
     prisma.institutionMember.count({ where: { institutionId: ctx.institution.id, status: { in: ['CLAIMED', 'ACTIVE'] } } }),
     countInvitable(ctx.institution.id),
@@ -1310,6 +1314,7 @@ async function AdminRoster({ ctx, searchParams }: ScreenProps) {
     workforce ? Promise.resolve({ state: 'off' as const }) : oktaView(ctx),
     workforce ? Promise.resolve({ state: 'off' as const }) : hivebriteView(ctx),
     workforce ? Promise.resolve({ state: 'off' as const }) : mailchimpView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : constantContactView(ctx),
   ])
   const base = process.env.NEXT_PUBLIC_APP_URL ?? 'https://launchyournextchapter.com'
   const example = `curl -X POST ${base}/api/v1/census \\
@@ -1512,6 +1517,14 @@ GET the same address to read your roster back (join status only).`
           connect={connectMailchimp.bind(null, slug)}
           syncNow={syncMailchimpNow.bind(null, slug)}
           disconnect={disconnectMailchimp.bind(null, slug)}
+        />
+        <ConstantContactPanel
+          view={constantContact}
+          notice={ccNotice}
+          connect={startConstantContactConnect.bind(null, slug)}
+          chooseList={chooseConstantContactList.bind(null, slug)}
+          syncNow={syncConstantContactNow.bind(null, slug)}
+          disconnect={disconnectConstantContact.bind(null, slug)}
         />
         <OrgKeysPanel
           keys={keys.map((k) => ({ ...k, createdAt: k.createdAt.toISOString(), lastUsedAt: k.lastUsedAt?.toISOString() ?? null, revokedAt: k.revokedAt?.toISOString() ?? null }))}
