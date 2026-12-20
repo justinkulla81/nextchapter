@@ -58,4 +58,15 @@ describe('rebuildHiringIndex phases', () => {
     expect(Object.keys(result)[0]).toBe('sweepAfter')
     expect(result).toMatchObject({ sweepAfter: 'https://b/1', sweep: { closed: 40, windows: 6 } })
   })
+
+  it('splits into the nightly upkeep half and the pricing half, which run every phase between them once', async () => {
+    db.close.mockResolvedValue(0)
+    const upkeep: string[] = []
+    const pricing: string[] = []
+    await rebuildHiringIndex({ since: new Date(0), now: new Date('2026-11-10T05:00:00Z'), part: 'upkeep', onStep: (s) => void upkeep.push(s) })
+    await rebuildHiringIndex({ since: new Date(0), now: new Date('2026-11-10T05:00:00Z'), part: 'pricing', onStep: (s) => void pricing.push(s) })
+    expect(upkeep).toEqual(['link', 'sync', 'close', 'sweep'])
+    expect(pricing).toEqual(['market', 'profiles'])
+    expect(db.sweep).toHaveBeenCalledTimes(1)
+  })
 })
