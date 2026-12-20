@@ -12,10 +12,10 @@ import { stateCode } from '@/lib/pivots/load'
 import { readSearchExpansion } from '@/lib/profile/search-expansion'
 import { getAreaCatalog } from '@/lib/careers/local-pay-server'
 import { resolveArea } from '@/lib/careers/area'
-import { costsFor, shortName } from '@/lib/market/area-costs'
+import { costsFor } from '@/lib/market/area-costs'
 import type { JobContacts } from '@/lib/jobs/job-contacts'
 import { RELOCATE_PROGRAMS } from './programs'
-import { programsByMetro } from './planner'
+import { homeLabel, programsByMetro } from './planner'
 import type { FromAwayHelp, LocalHelp } from './from-away'
 
 // Who can help locally when applying from out of town, and whether a job is out of town for a member at all. Reads are
@@ -26,6 +26,7 @@ const PLACES = placeCounty as Record<string, string>
 const CBSA_OF_COUNTY = new Map(METROS.flatMap((m) => m.counties.map((f) => [f, m.cbsa] as const)))
 const PROGRAMS = programsByMetro(RELOCATE_PROGRAMS, (f) => CBSA_OF_COUNTY.get(f))
 
+const lowerFirst = (x: string) => `${x.charAt(0).toLowerCase()}${x.slice(1)}`
 const countyFipsOf = (city: string, st: string) => placeKeys(city).map((k) => PLACES[`${st}|${k}`]).find(Boolean) ?? null
 
 /** The workforce board for a town, as a link to its page on our site. Null when the state's boards are not on file. */
@@ -48,7 +49,7 @@ export async function localHelpFor(city: string, st: string, cbsa: string | null
   const program = cbsa ? PROGRAMS.get(cbsa) : undefined
   const board = await boardFor(city, st).catch(() => null)
   return [
-    ...(program ? [{ name: program.program, href: `/rankings/cities-that-pay-you-to-move/${program.slug}`, what: `${program.offer.charAt(0).toLowerCase()}${program.offer.slice(1)}`, external: false }] : []),
+    ...(program ? [{ name: program.program, href: `/rankings/cities-that-pay-you-to-move/${program.slug}`, what: lowerFirst(program.offer.replace(/^no cash:\s*/i, '')), external: false }] : []),
     ...(board ? [board] : []),
   ]
 }
@@ -81,7 +82,7 @@ export async function fromAwayForJob(profile: HomeProfile, posting: AwayPosting,
   return {
     city: place.city,
     st: place.state,
-    homeName: home ? shortName(home.name) : null,
+    homeName: home ? homeLabel(home.name, !!area.metro) : null,
     moveBy: readSearchExpansion(profile.searchExpansion).moveBy ?? null,
     help: await localHelpFor(place.city, place.state, jobCbsa),
     contact: known ? { name: known.name, email: known.email, title: known.title } : null,

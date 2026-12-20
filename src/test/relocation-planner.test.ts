@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { metroTown, moveMonthLabel, newestByMetro, programsByMetro, rankPlaces, standOutOf, MIN_OPEN, type PlannerPlace } from '@/lib/relocate/planner'
+import { homeLabel, metroTown, moveMonthLabel, newestByMetro, programsByMetro, rankPlaces, standOutOf, MIN_OPEN, type PlannerPlace } from '@/lib/relocate/planner'
 import { fromAwayDrafts, moveMonthOptions, noteMailto } from '@/lib/relocate/from-away'
 import { isAwayFrom } from '@/lib/relocate/from-away-server'
 import { readSearchExpansion } from '@/lib/profile/search-expansion'
@@ -135,5 +135,13 @@ describe('applying from out of town', () => {
     expect(isAwayFrom({ cbsa: '14460', st: 'MA' }, { cbsa: '14460', st: 'NH' })).toBe(false)
     expect(isAwayFrom({ cbsa: null, st: 'MA' }, { cbsa: null, st: 'MA' })).toBe(false)
     expect(isAwayFrom({ cbsa: null, st: null }, { cbsa: '31140', st: 'KY' })).toBe(false)
+  })
+})
+
+describe('homeLabel', () => {
+  it('names a metro by its main town and state, a state by its name', () => {
+    expect(homeLabel('Boston-Cambridge-Newton, MA-NH', true)).toBe('Boston, MA')
+    expect(homeLabel('Louisville/Jefferson County, KY-IN Metro Area', true)).toBe('Louisville, KY')
+    expect(homeLabel('Vermont', false)).toBe('Vermont')
   })
 })
