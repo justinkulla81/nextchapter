@@ -17,8 +17,9 @@ export const EIGHTFOLD_WINDOW_PAGES = 12
 /** Eightfold answers 429 "Please try again later" to a career site called faster than about every 4 seconds (measured 2026-12-19, with some 429s still at 4.2 s);
  *  each board is read on its own, at this spacing, all boards at once. */
 export const EIGHTFOLD_SPACING_MS = 5_000
+/** Every request finishes by these (getJson): listing by 175 s, job pages by 255 s, leaving ~45 s of the route's 300 s for the writes. */
 export const EIGHTFOLD_LIST_BUDGET_MS = 175_000
-export const EIGHTFOLD_TOTAL_BUDGET_MS = 270_000
+export const EIGHTFOLD_TOTAL_BUDGET_MS = 255_000
 export const EIGHTFOLD_MAX_NEW_PER_BOARD = 12
 
 /** The pages a run reads: 0, then window (hour mod windows); a board of at most one window is read whole. */

@@ -48,12 +48,18 @@ export interface EightfoldFeedResult {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-/** One paced JSON request to a board; on a 429 waits and tries once more. null when it cannot be read. */
-async function getJson<T>(url: string, res: EightfoldFeedResult): Promise<T | null> {
+/**
+ * One paced JSON request to a board; on a 429 waits and tries once more. null when it cannot be read, or when its wait and request
+ * would not finish by `deadline`: a request started just before the budget used to run on for up to ~65 s (spacing, a 429, a 20 s
+ * wait, a second try) and took the run to 291 s of its 300 s (2026-12-20).
+ */
+async function getJson<T>(url: string, res: EightfoldFeedResult, deadline: number): Promise<T | null> {
   for (let attempt = 0; attempt < 2; attempt++) {
-    await sleep(attempt ? 20_000 : EIGHTFOLD_SPACING_MS)
+    const wait = attempt ? 20_000 : EIGHTFOLD_SPACING_MS
+    if (Date.now() + wait + 2_000 > deadline) return null
+    await sleep(wait)
     const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), 20_000)
+    const timer = setTimeout(() => controller.abort(), Math.min(20_000, deadline - Date.now()))
     try {
       const r = await fetch(url, { signal: controller.signal, headers: { 'User-Agent': USER_AGENT, Accept: 'application/json', 'Accept-Language': 'en-US' } })
       const body = await r.text()
@@ -71,9 +77,9 @@ async function getJson<T>(url: string, res: EightfoldFeedResult): Promise<T | nu
 
 type SearchAnswer = { data?: { count?: number; positions?: EightfoldListJob[] } }
 
-async function searchPage(board: EightfoldBoard, page: number, res: EightfoldFeedResult): Promise<SearchAnswer['data'] | null> {
+async function searchPage(board: EightfoldBoard, page: number, res: EightfoldFeedResult, deadline: number): Promise<SearchAnswer['data'] | null> {
   const q = new URLSearchParams({ domain: board.domain, query: '', location: 'United States', start: String(page * EIGHTFOLD_PAGE), sort_by: 'timestamp' })
-  const d = await getJson<SearchAnswer>(`https://${board.host}/api/pcsx/search?${q}`, res)
+  const d = await getJson<SearchAnswer>(`https://${board.host}/api/pcsx/search?${q}`, res, deadline)
   if (!d?.data?.positions) return null
   res.pages += 1
   return d.data
@@ -81,7 +87,7 @@ async function searchPage(board: EightfoldBoard, page: number, res: EightfoldFee
 
 /** The run's pages of a board; whole is true only when every page of a board small enough for one run was read. */
 async function listBoard(board: EightfoldBoard, now: Date, deadline: number, res: EightfoldFeedResult): Promise<{ jobs: EightfoldListJob[]; whole: boolean; count: number } | null> {
-  const first = await searchPage(board, 0, res)
+  const first = await searchPage(board, 0, res, deadline)
   if (!first) return null
   const all = new Map<string, EightfoldListJob>()
   const add = (js: EightfoldListJob[]) => js.forEach((j) => { if (j.id != null && usPlace(j)) all.set(String(j.id), j) })
@@ -90,7 +96,7 @@ async function listBoard(board: EightfoldBoard, now: Date, deadline: number, res
   let whole = plan.whole
   for (const page of plan.pages.slice(1)) {
     if (Date.now() > deadline) { whole = false; break }
-    const p = await searchPage(board, page, res)
+    const p = await searchPage(board, page, res, deadline)
     if (!p) { whole = false; break }
     add(p.positions!)
     if (p.positions!.length < EIGHTFOLD_PAGE) break
@@ -138,7 +144,7 @@ async function readBoard(board: EightfoldBoard, now: Date, started: number, expi
   for (const job of candidates) {
     if (Date.now() - started > EIGHTFOLD_TOTAL_BUDGET_MS) { res.stoppedAtBudget = true; return }
     const q = new URLSearchParams({ position_id: String(job.id), domain: board.domain, hl: 'en' })
-    const d = await getJson<{ data?: { jobDescription?: string; name?: string } }>(`https://${board.host}/api/pcsx/position_details?${q}`, res)
+    const d = await getJson<{ data?: { jobDescription?: string; name?: string } }>(`https://${board.host}/api/pcsx/position_details?${q}`, res, started + EIGHTFOLD_TOTAL_BUDGET_MS)
     const desc = d?.data?.jobDescription
     if (!desc) continue
     res.fetched += 1
