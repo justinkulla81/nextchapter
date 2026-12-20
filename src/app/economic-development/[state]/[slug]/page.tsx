@@ -10,6 +10,7 @@ import { areaHiring, claimSlugFor, getOrgPage, isOrgStateSlug, renamedOrgSlug } 
 import { stateName } from '@/lib/seo/states'
 import { orgPageTitle } from '@/lib/seo/org-page-rules'
 import { titleMeta } from '@/lib/seo/title'
+import { orgPlaceStandings } from '@/lib/rankings/place-lists-data'
 
 // One page per organization, built on first visit and refreshed daily. A page below the content bar
 // (src/lib/seo/org-page-rules.ts) renders but is noindex and left out of the sitemap.
@@ -44,7 +45,7 @@ export default async function Page({ params }: { params: Params }) {
     if (isOrgStateSlug(state)) redirect(`/economic-development/${state}`)
     notFound()
   }
-  const [hiring, claim, notices, brand, own] = await Promise.all([areaHiring(p.row.state, p.area), claimSlugFor('ECON_DEV', p.row.id, p.row.aliasIds), noticesForOrgPage(p), getOrgBrand('ECON_DEV', p.row.id), publishedContentForSource('ECON_DEV', p.row.id)])
+  const [hiring, claim, notices, brand, own, standings] = await Promise.all([areaHiring(p.row.state, p.area), claimSlugFor('ECON_DEV', p.row.id, p.row.aliasIds), noticesForOrgPage(p), getOrgBrand('ECON_DEV', p.row.id), publishedContentForSource('ECON_DEV', p.row.id), orgPlaceStandings(p).catch(() => null)])
   const events = await eventsForEmployerNames(hiring.employers.map((e) => e.name)).catch(() => [])
-  return <OrgPageView page={p} path={`/economic-development/${state}/${slug}`} hiring={hiring} claimSlug={claim} notices={notices} events={events} brand={brand?.pair ?? null} own={own} />
+  return <OrgPageView page={p} path={`/economic-development/${state}/${slug}`} hiring={hiring} claimSlug={claim} notices={notices} events={events} brand={brand?.pair ?? null} own={own} placeStandings={standings} />
 }

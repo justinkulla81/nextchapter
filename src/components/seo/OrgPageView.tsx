@@ -39,7 +39,7 @@ const ROOT_NAME = { JOB_CENTER: 'American Job Centers', ECON_DEV: 'Economic deve
 
 /** The page for an American Job Center or an economic development organization. */
 export function OrgPageView({ page, path, hiring, claimSlug, h1, notices, events, brand = null, peopleCount = null, own = null, wageHistory = null, placeStandings = null }: {
-  /** Where the area's metro or state stands on the place rankings (workforce boards and job centers). */
+  /** Where the area's metro or state stands on the place rankings (workforce boards, job centers and economic development pages). */
   placeStandings?: { metro: string | null; standings: PlaceStanding[] } | null
   /** BLS QCEW jobs and pay history for the area (workforce boards only). */
   wageHistory?: WageHistory | null
