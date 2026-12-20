@@ -121,6 +121,8 @@ unreadable from a session). To query either API, POST to `https://launchyournext
 Body: `{"host":"api.census.gov","path":"/data/timeseries/bds","query":{"get":"...","for":"us:1"}}` (GET, key added) or
 `{"host":"api.bls.gov","path":"/publicAPI/v2/timeseries/data/","body":{"seriesid":[...],"startyear":"2024","endyear":"2026"}}` (POST, key added).
 Never print the token. A new keyed API gets a host added to that route, not a request to the owner.
+To run a cron job that is safe to repeat (`RERUN_SAFE_JOBS`, the same as the Job health "Run now"), POST `{"job":"<name>"}` with the same
+token to `https://launchyournextchapter.com/api/admin/ops-cron`; it waits for the job and returns its status.
 
 ## Working style
 
