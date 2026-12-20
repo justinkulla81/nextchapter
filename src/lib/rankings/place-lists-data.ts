@@ -21,7 +21,7 @@ export const metroName = (cbsa: string) => FILE.metroNames[cbsa] ?? null
 const load = memoTtl(6 * 60 * 60_000, () => 'all', () => readBoardFigure<{ builtAt: string; metros: MetroStat[] }>('metro-stats'))
 export const loadMetroStats = (): Promise<{ builtAt: string; metros: MetroStat[] } | null> => load().catch(() => null)
 
-/** Where a workforce board's or job center's area stands on the place rankings: its metro (the one holding at least half of its
+/** Where a workforce board's, job center's or economic development organization's area stands on the place rankings: its metro (the one holding at least half of its
  *  counties), else, statewide or outside a metro, its state. Null when it is on no list. */
 export async function orgPlaceStandings(p: OrgPage): Promise<{ metro: string | null; standings: PlaceStanding[] } | null> {
   const metros = (await loadMetroStats())?.metros ?? []
