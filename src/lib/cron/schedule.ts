@@ -88,7 +88,7 @@ export function cronSchedules(): CronSchedule[] {
  * candidates, coaches or recruiters are deliberately absent.
  */
 export const RERUN_SAFE_JOBS: ReadonlySet<string> = new Set([
-  'crm-sync', 'gmail-sync', 'warn-sync', 'layoff-news', 'ats-job-board-feed', 'company-signals', 'company-events', 'company-outcomes', 'company-graph', 'company-hiring-index',
+  'crm-sync', 'gmail-sync', 'warn-sync', 'layoff-news', 'ats-job-board-feed', 'company-signals', 'company-events', 'company-outcomes', 'company-graph', 'company-hiring-index', 'company-hiring-pricing',
   'funding-opportunities', 'content-drafts', 'catalog-seeds', 'federal-contracts', 'board-bids', 'competitor-awards', 'news-discovery', 'likely-openings',
   'workforce-boards', 'workforce-board-intel', 'refresh-youtube-content', 'conference-recheck',
   'expire-job-postings', 'benefits-network-expire-listings', 'board-reverify', 'phenom-feed', 'eightfold-feed', 'amazon-feed', 'schoolspring-feed', 'oracle-national-feed', 'interfolio-feed', 'applitrack-feed', 'workday-national-feed', 'employer-sitemap-feed', 'population-snapshot',

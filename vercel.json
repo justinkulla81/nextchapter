@@ -205,6 +205,10 @@
       "schedule": "20 8 * * *"
     },
     {
+      "path": "/api/cron/company-hiring-pricing",
+      "schedule": "40 8 * * *"
+    },
+    {
       "path": "/api/cron/bundle-contracts",
       "schedule": "20 9 * * *"
     },
