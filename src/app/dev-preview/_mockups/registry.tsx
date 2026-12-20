@@ -32,6 +32,7 @@ import { MoneyRunway, MoneyDeadlines, MoneyEntrepreneur } from './money'
 import { CareerStoryShortMock, CareerStoryShortEmpty } from './career-story'
 import { PeopleNew, PeopleFull, MoveWithPlaces, MoveEmpty } from './people-move-short'
 import { RelocationPlannerSolo, RelocationPlannerPartner, RelocationPlannerNoHome } from './relocation-planner'
+import { RelocationStandOut, JobFromAway } from './relocation-standout'
 import { RelocationPlannerLiveSolo, RelocationPlannerLivePartner, RelocationPlannerLiveNoRole } from './relocation-planner-live'
 import { StatsTabsMock } from './stats-tabs'
 import { SearchStrategySimple } from './strategy'
@@ -271,6 +272,8 @@ export const MOCKUPS: Mockup[] = [
   { path: 'jobs/market/relocation-planner-live', place: 'Jobs', title: 'Relocation planner, the built page: real metros, costs and programs, made-up job counts', replaces: '/dashboard/move-plan Places and costs as the first tab', Component: RelocationPlannerLiveSolo },
   { path: 'jobs/market/relocation-planner-live-partner', place: 'Jobs', title: 'Relocation planner, the built page, with a partner who shares their work', replaces: '/dashboard/move-plan with a partner', Component: RelocationPlannerLivePartner },
   { path: 'jobs/market/relocation-planner-live-no-role', place: 'Jobs', title: 'Relocation planner, the built page, role not known yet', replaces: 'none (new state)', Component: RelocationPlannerLiveNoRole },
+  { path: 'jobs/market/relocation-standout', place: 'Jobs', title: 'Relocation planner: where you would stand out, the cities in your search, and applying from out of town (sample data)', replaces: 'the Most jobs for you button (folded into Best for you)', Component: RelocationStandOut },
+  { path: 'jobs/find/job-from-away', place: 'Jobs', title: 'A job in another city: applying from out of town (sample data)', replaces: 'the generic Are you willing to relocate? answer in the apply kit, for jobs outside the member area', Component: JobFromAway },
   { path: 'network/circles/move-empty', place: 'Network', title: 'Your move plan, no places yet (sample data)', replaces: '/dashboard/move-plan with no places: the form is open', Component: MoveEmpty },
   { path: 'learn/path/story-short', place: 'Learn', title: 'Career story: the story and one action, where it could go, one fold (the built page, sample data)', replaces: '/dashboard/my-career: the outline Add a chapter button, the privacy badge, the phase bar and list shown together on every door, the always-open pause calculator and People like you (now one fold), and the doors, pause and peers cards under an empty story', Component: CareerStoryShortMock },
   { path: 'learn/path/story-short-empty', place: 'Learn', title: 'Career story, shortened: no history yet (sample data)', replaces: 'the empty card plus the doors, pause and peers cards below it', Component: CareerStoryShortEmpty },
