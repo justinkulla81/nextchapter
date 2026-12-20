@@ -4,12 +4,14 @@ import { GET as market_size } from '../market-size/route'
 import { GET as company_hiring_index } from '../company-hiring-index/route'
 import { GET as pay_data } from '../pay-data/route'
 
-// Jobs run in this order, lightest first, so one slow job at the end cannot hold up the rest.
+// Jobs run in this order, lightest first, so one slow job at the end cannot hold up the rest. pivot-market is last: since
+// metro areas were added it is the longest (about four minutes), and on 2026-12-20 it ran past the limit first in line,
+// so the three jobs after it never started.
 export const maxDuration = 800
 
 export const GET = cronBundle({
-  'pivot-market': pivot_market,
   'market-size': market_size,
-  'company-hiring-index': company_hiring_index,
   'pay-data': pay_data,
+  'company-hiring-index': company_hiring_index,
+  'pivot-market': pivot_market,
 })
