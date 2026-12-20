@@ -21,6 +21,7 @@ import { countyIndexable, getCountyPage, getPlaceLinker, placeUrl } from '@/lib/
 import { placeJsonLd } from '@/lib/places/jsonld'
 import { PlaceSignals } from '@/components/places/PlaceSignals'
 import { PlaceRanks } from '@/components/rankings/PlaceRanks'
+import { AreaPlaceStandings } from '@/components/seo/PlaceStandings'
 import { titleMeta } from '@/lib/seo/title'
 import { settingImage } from '@/lib/places/place-image'
 
@@ -87,6 +88,7 @@ export default async function CountyPlacePage({ params }: { params: Promise<{ st
       <YourState label="jobs" current={code} />
       <EconomySection id="economy" title={`${c.name} economy`} labor={c} scope={c.name} />
       <PlaceRanks placeKey={c.fips} scope={c.name} />
+      <AreaPlaceStandings state={code} fips={[c.fips]} stateLabel={name} />
       <PlaceSignals scope={c.name} fips={[c.fips]} boardIds={d.boards.map((b) => b.id)} workforceHref="#workforce" />
 
       <LayoffsSection id="layoffs" title={`${c.name} layoffs`} scope={c.name} stats={d.layoffs} notices={d.notices}
