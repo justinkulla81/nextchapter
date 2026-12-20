@@ -8,6 +8,12 @@
     },
     "src/app/api/cron/bundle-hourly-light/route.ts": {
       "memory": 4096
+    },
+    "src/app/api/cron/bundle-market-data/route.ts": {
+      "memory": 4096
+    },
+    "src/app/api/cron/pivot-market/route.ts": {
+      "memory": 4096
     }
   },
   "ignoreCommand": "sh scripts/vercel-ignore-build.sh",
