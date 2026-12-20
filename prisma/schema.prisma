@@ -13359,6 +13359,7 @@ model Institution {
   populiConnection InstitutionPopuliConnection?
   hubSpotConnection InstitutionHubSpotConnection?
   canvasConnection  InstitutionCanvasConnection?
+  moodleConnection  InstitutionMoodleConnection?
   prospectFlags     ProspectFlag[]
   resilienceFunds   ResilienceFund[]
   caseloads         CaseloadAssignment[]
@@ -19944,6 +19945,30 @@ model InstitutionCanvasConnection {
   connectedAt   DateTime    @default(now())
   /// PENDING (waiting for the sign-in), CONNECTED or NEEDS_RECONNECT.
   status        String      @default("PENDING")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+/// Moodle connection (src/lib/higher-ed/moodle/): a web service token the college's Moodle admin creates, and the
+/// cohort to bring in. Read only.
+model InstitutionMoodleConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// The site address, possibly with a path (https://school.edu/moodle).
+  baseUrl       String
+  /// Encrypted web service token.
+  token         String
+  cohortId      String
+  cohortName    String
+  /// ALUM or STUDENT: what the cohort holds.
+  affiliation   String      @default("ALUM")
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED or NEEDS_RECONNECT.
+  status        String      @default("CONNECTED")
   lastError     String?
   lastSyncAt    DateTime?
   createdAt     DateTime    @default(now())
