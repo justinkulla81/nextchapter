@@ -10,6 +10,7 @@ import { buildEntryFigures } from '@/lib/entry-roles/live'
 import { buildRoleFigures } from '@/lib/seo/role-figures'
 import { buildOrgJobStats } from '@/lib/seo/org-pages'
 import { buildFreshCountsByFunction } from '@/lib/jobs/fresh-jobs-peek'
+import { refreshDemoSnapshot } from '@/lib/demo/louisville-talent-data'
 
 // The whole-board scans (10-65 s each over ~650k live postings), run one at a time instead of on public pages:
 // top employers, the workforce page counts, the jobs-by-AI-exposure split, the place job counts and the job-title
@@ -72,6 +73,8 @@ const STEPS: readonly (readonly [string, () => Promise<void>])[] = [
 const ROLE_STEPS: readonly (readonly [string, () => Promise<void>])[] = [
   ['entry-roles', refreshEntryRoleFigures],
   ['roles', refreshRoleFigures],
+  // The One Louisville demo's four-metro snapshot (src/lib/demo/louisville-talent-data.ts): ~3 MB and under a minute a run.
+  ['louisville-demo', refreshDemoSnapshot],
 ]
 
 export const refreshBoardFigures = () => runSteps(STEPS)

@@ -450,6 +450,8 @@ const nextConfig: NextConfig = {
       // Next answers a per-request page with "private, no-store", which ignores a Cache-Control set here, so these pages were
       // never cached (checked live 2026-10-27: x-vercel-cache MISS every time). Vercel-CDN-Cache-Control is read by Vercel's CDN
       // alone and is not overridden; the browser still gets no-store.
+      // The One Louisville demo reads one stored snapshot; the CDN keeps each market's page 10 minutes so visits rarely reach a server.
+      { source: "/demo/louisville-talent", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=600, stale-while-revalidate=3600" }] },
       ...["/jobs/title", "/jobs/entry-level", "/salaries", "/tools/pay-check", "/roles"].map((source) => ({ source, headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=21600, stale-while-revalidate=86400" }] })),
       // The bare /jobs board (newest openings, the same for everyone) is rendered per request because it reads searchParams, so the
       // CDN answered MISS on every crawler and visitor hit (checked live 2026-11-25). Kept 10 minutes, with a stale copy served for an
