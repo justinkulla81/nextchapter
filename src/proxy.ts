@@ -218,7 +218,9 @@ function routeOrgHosts(request: NextRequest, host: string, pathname: string): Pr
     const m = pathname.match(/^\/(workforce|highered)(\/.*)?$/)
     if (m) return NextResponse.redirect(`${orgOrigin(m[1] as 'workforce' | 'highered')}${m[2] ?? '/'}${search}`, 308)
     // /demo on the main site has no page of its own (404 alerts 2026-11-19): it is the workforce demo, like /demo/workforce.
-    if (pathname === '/demo' || pathname === '/demo/workforce') return NextResponse.redirect(`${orgOrigin('workforce')}/demo${search}`, 308)
+    // Any other /demo/<name> (a typed guess such as /demo/louisville-talent, 404 alert 2026-12-19) lands on the same page
+    // rather than a 404: the demo picker, where a prospect builds or opens their region's demo.
+    if (pathname === '/demo' || pathname.startsWith('/demo/')) return NextResponse.redirect(`${orgOrigin('workforce')}/demo${search}`, 308)
     return null // /i/<slug>/... moves in its layout, which knows the org's kind
   }
 

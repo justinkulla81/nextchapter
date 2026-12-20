@@ -134,6 +134,15 @@ export const COLLEGE_INTEGRATIONS: CollegeIntegration[] = [
     connect: 'Your Moodle administrator turns on web services and creates a read-only token for a service with three functions.',
   },
   {
+    key: 'brightspace',
+    name: 'Brightspace',
+    vendor: 'D2L',
+    kind: 'Learning management system',
+    reads: 'The people in a Brightspace role you choose, such as Student, with the Org Defined ID from your records system.',
+    writes: null,
+    connect: 'Your Brightspace administrator registers an OAuth app for NextChapter, and an admin signs in with Brightspace once.',
+  },
+  {
     key: 'encompass',
     name: 'Encompass',
     vendor: 'Anthology',

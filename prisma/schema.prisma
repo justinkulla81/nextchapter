@@ -13360,6 +13360,7 @@ model Institution {
   hubSpotConnection InstitutionHubSpotConnection?
   canvasConnection  InstitutionCanvasConnection?
   moodleConnection  InstitutionMoodleConnection?
+  brightspaceConnection InstitutionBrightspaceConnection?
   prospectFlags     ProspectFlag[]
   resilienceFunds   ResilienceFund[]
   caseloads         CaseloadAssignment[]
@@ -19969,6 +19970,33 @@ model InstitutionMoodleConnection {
   connectedAt   DateTime    @default(now())
   /// CONNECTED or NEEDS_RECONNECT.
   status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+/// D2L Brightspace connection (src/lib/higher-ed/brightspace/): the college's own registered OAuth 2.0 app and an
+/// admin's refresh token (single use: replaced on every refresh). Read only.
+model InstitutionBrightspaceConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// school.brightspace.com or the college's own Brightspace domain.
+  host          String
+  clientId      String
+  /// Encrypted client secret.
+  clientSecret  String
+  /// Encrypted OAuth refresh token; null until an admin signs in.
+  refreshToken  String?
+  /// The organization-level role to bring in (Student, Learner, Alumni).
+  roleName      String      @default("Student")
+  /// ALUM or STUDENT: what the role holds.
+  affiliation   String      @default("STUDENT")
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// PENDING (waiting for the sign-in), CONNECTED or NEEDS_RECONNECT.
+  status        String      @default("PENDING")
   lastError     String?
   lastSyncAt    DateTime?
   createdAt     DateTime    @default(now())
