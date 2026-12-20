@@ -46,11 +46,12 @@ export function payLabel(p: FractionalPlatform): string {
   if (!p.pay) return p.payReported ? `Not published (reported: ${p.payReported.text.split(',')[0]})` : 'Not published'
   const { low, high } = p.pay
   if (low != null && high != null && low !== high) return `$${low}–$${high} an hour`
+  if (low != null && low === high) return `About $${low} an hour`
   if (high != null) return `Up to $${high} an hour`
   return `From $${low} an hour`
 }
 
-export const ratingLabel = (p: FractionalPlatform) => (p.rating ? `${p.rating.stars.toFixed(1)} of 5 (${p.rating.reviews.toLocaleString('en-US')} reviews)` : 'No Trustpilot rating')
+export const ratingLabel = (p: FractionalPlatform) => (p.rating ? `${p.rating.stars.toFixed(1)} of 5 (${p.rating.reviews.toLocaleString('en-US')} ${p.rating.reviews === 1 ? 'review' : 'reviews'})` : 'No Trustpilot rating')
 
 /** Platforms most like this one: the same kind first, then the most professions in common. */
 export function alternatives(p: FractionalPlatform, n = 6): FractionalPlatform[] {
