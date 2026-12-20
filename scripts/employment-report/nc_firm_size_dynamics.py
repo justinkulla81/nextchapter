@@ -46,7 +46,7 @@ def bed(first_year, last_year):
 
 def bds(year):
     d = ops({'host': 'api.census.gov', 'path': '/data/timeseries/bds', 'query': {
-        'get': 'EMPSZFI,FIRM,EMP,JOB_CREATION,JOB_DESTRUCTION,JOB_CREATION_RATE,JOB_DESTRUCTION_RATE', 'for': 'us:1', 'YEAR': str(year)}})
+        'get': 'EMPSZFI,EMPSZFI_LABEL,FIRM,EMP,JOB_CREATION,JOB_DESTRUCTION,JOB_CREATION_RATE,JOB_DESTRUCTION_RATE', 'for': 'us:1', 'YEAR': str(year)}})
     return d[0], d[1:]
 
 
