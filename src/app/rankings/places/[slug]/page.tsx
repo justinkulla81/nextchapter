@@ -4,8 +4,10 @@ import { notFound } from 'next/navigation'
 import { SeoPage, H2, LINK } from '@/components/seo/SeoPage'
 import { TrackedLink } from '@/components/marketing/TrackedLink'
 import { RANKINGS_HERO } from '@/lib/rankings/art'
-import { PLACE_LISTS, PLACES_PATH, fmtDollars, placeListBySlug, placeListPath, rankEmployerPlaces, rankMetric, rankProgramPlaces, type EmployerRow, type NewGradEmployer, type PlaceList, type ProgramRow } from '@/lib/rankings/place-lists'
-import { NEW_GRAD_CHECKED, NEW_GRAD_EMPLOYERS, PLACES_CHECKED, PLACE_PROGRAMS, RESEARCHED_METROS, loadMetroStats, metroName } from '@/lib/rankings/place-lists-data'
+import { PLACE_LISTS, PLACES_PATH, fmtDollars, placeListBySlug, placeListPath, rankEmployerPlaces, rankMetric, rankProgramPlaces, rankRemotePlaces, remoteWorkerPrograms, type EmployerRow, type RemoteRow, type NewGradEmployer, type PlaceList, type ProgramRow } from '@/lib/rankings/place-lists'
+import { NEW_GRAD_CHECKED, NEW_GRAD_EMPLOYERS, PLACES_CHECKED, PLACE_PROGRAMS, RESEARCHED_METROS, loadMetroStats, metroName, remoteMetroOf } from '@/lib/rankings/place-lists-data'
+import { STATUS_LABEL } from '@/lib/relocate/programs'
+import { LIST_PATH as RELOCATE_PATH, placePath as relocatePath } from '@/lib/relocate/score'
 import { SITE_URL } from '@/lib/seo/facts'
 import { employerSlug } from '@/lib/seo/employer-slug'
 import { titleMeta } from '@/lib/seo/title'
@@ -27,6 +29,7 @@ const TALENT_LIST = 'places-attracting-ai-talent-and-investment'
 const EMPLOYER_LIST = 'cities-where-employers-hiring-new-graduates-are-based'
 
 function describe(l: PlaceList): string {
+  if (l.kind === 'remote') return `${l.what} Every metro and state with one, linked to our page on each program.`
   if (l.kind === 'employers') return `${l.what} Every US metro and state where one is headquartered.`
   return l.kind === 'programs'
     ? `${l.what} The largest ${RESEARCHED_METROS} US metros and every state, with each program linked to its source.`
@@ -50,7 +53,18 @@ export default async function PlaceListPage({ params }: Props) {
   let body: React.ReactNode
   let items: { name: string; position: number }[] = []
   let lede: React.ReactNode
-  if (l.kind === 'employers') {
+  if (l.kind === 'remote') {
+    const { metros, states } = rankRemotePlaces(remoteWorkerPrograms(), await remoteMetroOf().catch(() => () => null))
+    items = states.slice(0, 50).map((r, i) => ({ name: r.place, position: i + 1 }))
+    const top = states[0]
+    lede = <>{l.what} {top ? <>{top.place} has the most ({top.count}). </> : null}Each program is on our <Link prefetch={false} href={RELOCATE_PATH} className={LINK}>cities that pay you to move</Link> ranking, with its terms, jobs and costs.</>
+    body = (
+      <>
+        <RemoteTable id="states" title="States" rows={states} slug={l.slug} />
+        <RemoteTable id="metros" title="Metros" rows={metros} slug={l.slug} />
+      </>
+    )
+  } else if (l.kind === 'employers') {
     const { metros, states } = rankEmployerPlaces(NEW_GRAD_EMPLOYERS)
     items = metros.slice(0, 50).map((r, i) => ({ name: r.place, position: i + 1 }))
     const top = metros[0]
@@ -104,7 +118,9 @@ export default async function PlaceListPage({ params }: Props) {
       {body}
       <section aria-labelledby="method">
         <h2 id="method" className={H2}>How we built it</h2>
-        {l.kind === 'employers' ? (
+        {l.kind === 'remote' ? (
+          <p className="mt-2 max-w-3xl text-sm">We read each remote-worker program on its own page or its MakeMyMove listing and keep the ones still taking people (open, on a waitlist, or not yet confirmed open). A place is ranked on how many programs it has, then on the most cash one pays. Metros are Census core-based statistical areas; a program in a county outside a metro counts only for its state. Check a program&rsquo;s page before you rely on it, because amounts and rules change.</p>
+        ) : l.kind === 'employers' ? (
           <p className="mt-2 max-w-3xl text-sm">We counted every open job on our board, read from employers&rsquo; own career sites, that is entry level or early career, or whose posting says no experience is needed, and kept the employers with at least 60. Staffing and recruiting firms, government agencies and school districts are left out, and an employer&rsquo;s divisions are counted together. Each employer is placed at its US headquarters, read from its own site or filings; the jobs themselves can be anywhere. Metros are Census core-based statistical areas.</p>
         ) : l.kind === 'programs' ? (
           <p className="mt-2 max-w-3xl text-sm">We read each program on its own page: the state, city, county, college or sponsor that runs it. Where a site blocked reading, we used the best news source and mark the program &ldquo;not confirmed on the official page&rdquo;. Programs that have ended or are paused are left out. A place is ranked on the number of programs{l.byDollars ? ' after the money named' : ''}; check a program&rsquo;s page before you rely on it, because amounts and deadlines change. Metros are the {RESEARCHED_METROS} largest by population (Census core-based statistical areas).</p>
@@ -127,6 +143,32 @@ function hiringBy(scope: 'metro' | 'state'): Map<string, NewGradEmployer[]> {
 }
 
 const openingsLabel = (e: NewGradEmployer) => `${e.openings.toLocaleString('en-US')} entry-level opening${e.openings === 1 ? '' : 's'}${e.noExperience ? `, ${e.noExperience.toLocaleString('en-US')} saying no experience needed` : ''}`
+
+const cashLabel = (p: { cash: number | null; value: number | null }) => (p.cash ? `$${p.cash.toLocaleString('en-US')} cash` : p.value ? 'perks, no cash' : 'relocation help, no cash')
+
+function RemoteTable({ id, title, rows, slug }: { id: string; title: string; rows: RemoteRow[]; slug: string }) {
+  if (!rows.length) return null
+  return (
+    <section aria-labelledby={id}>
+      <h2 id={id} className={H2}>{title}</h2>
+      <ol className="mt-3 space-y-4">
+        {rows.map((r) => (
+          <li key={r.key} className="rounded-lg border border-border bg-white p-4">
+            <p className="font-semibold text-navy">{r.rank}. {r.place} <span className="text-sm font-normal text-muted-foreground">· {r.count} program{r.count === 1 ? '' : 's'}{r.topCash ? ` · up to $${r.topCash.toLocaleString('en-US')}` : ''}</span></p>
+            <ul className="mt-2 space-y-1 text-sm">
+              {r.programs.map((p) => (
+                <li key={p.slug}>
+                  <TrackedLink href={relocatePath(p.slug)} prefetch={false} className={LINK} event="place_ranking_remote_program_opened" properties={{ list: slug, scope: r.scope, place: r.key, program: p.slug }}>{p.place.includes(`, ${p.st}`) ? p.place : `${p.place}, ${p.st}`}</TrackedLink>
+                  <span className="text-muted-foreground"> ({p.program})</span>: {cashLabel(p)}{p.value && p.value !== p.cash ? `, package worth $${p.value.toLocaleString('en-US')}` : ''}{p.status !== 'open' && p.status !== 'active' ? <span className="text-xs text-muted-foreground"> · {STATUS_LABEL[p.status].toLowerCase()}</span> : null}
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
 
 function EmployerTable({ id, title, rows, slug }: { id: string; title: string; rows: EmployerRow[]; slug: string }) {
   if (!rows.length) return null

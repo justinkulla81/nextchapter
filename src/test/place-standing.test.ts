@@ -41,3 +41,12 @@ describe('the metro a job city names', () => {
     expect(metroForCity(null, 'KY', metros)).toBeNull()
   })
 })
+
+describe('remote-worker programs in the standings', () => {
+  it('gives a state its rank on the remote-worker list when the area has no metro program', () => {
+    const out = placeStandings({ metro: null, state: 'WV' }, [], [], () => null, [], () => null)
+    const r = out.find((x) => x.slug === 'places-recruiting-remote-workers-to-move-there')
+    expect(r?.unit).toBe('states')
+    expect(r?.detail).toMatch(/Ascend WV/)
+  })
+})

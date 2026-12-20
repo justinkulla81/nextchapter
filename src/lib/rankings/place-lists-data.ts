@@ -8,6 +8,7 @@ import employersFile from '@/lib/rankings/data/new-grad-employers.json'
 import type { NewGradEmployer } from '@/lib/rankings/place-lists'
 import { metroForCity, metroForCounties, placeStandings, type PlaceStanding } from '@/lib/rankings/place-standing'
 import type { OrgPage } from '@/lib/seo/org-pages'
+import { getRelocateSnapshot } from '@/lib/relocate/store'
 
 // Data use: the place programs are a bundled file (no database read). The metric lists and the workforce board pages read the
 // one 'metro-stats' BoardFigure row (~0.4 MB), held 6 hours per instance: 4 reads a day × a few instances × 0.4 MB, under 0.02 GB a day.
@@ -29,12 +30,20 @@ export const NEW_GRAD_MIN_OPENINGS = EMPLOYERS_FILE.minOpenings
 const load = memoTtl(6 * 60 * 60_000, () => 'all', () => readBoardFigure<{ builtAt: string; metros: MetroStat[] }>('metro-stats'))
 export const loadMetroStats = (): Promise<{ builtAt: string; metros: MetroStat[] } | null> => load().catch(() => null)
 
+/** The metro each remote-worker program place sits in, from the relocation snapshot (one BoardFigure row, held an hour per
+ *  instance by its store). An empty map before the snapshot carries metro codes: the programs then count for their state only. */
+export async function remoteMetroOf(): Promise<(slug: string) => { cbsa: string; name: string } | null> {
+  const snap = await getRelocateSnapshot()
+  const by = new Map((snap?.areas ?? []).flatMap((a) => (a.areaKind === 'metro' && a.cbsa ? [[a.slug, { cbsa: a.cbsa, name: a.areaName.replace(/ metro area$/, '') }] as const] : [])))
+  return (slug) => by.get(slug) ?? null
+}
+
 /** Where an area stands on the place rankings: its metro (the one holding at least half of its counties), else, statewide or
  *  outside a metro, its state. Null when it is on no list. */
 export async function areaPlaceStandings(area: { state: string; fips: string[]; statewide?: boolean }): Promise<{ metro: string | null; standings: PlaceStanding[] } | null> {
-  const metros = (await loadMetroStats())?.metros ?? []
+  const [metros, remote] = await Promise.all([loadMetroStats().then((x) => x?.metros ?? []), remoteMetroOf()])
   const metro = area.statewide ? null : metroForCounties(area.fips, metros)
-  const standings = placeStandings({ metro, state: area.state }, PLACE_PROGRAMS, metros, metroName, NEW_GRAD_EMPLOYERS)
+  const standings = placeStandings({ metro, state: area.state }, PLACE_PROGRAMS, metros, metroName, NEW_GRAD_EMPLOYERS, remote)
   return standings.length ? { metro: metro ? metro.name : null, standings } : null
 }
 
@@ -48,9 +57,9 @@ const cityStandings = memoTtl(
   6 * 60 * 60_000,
   (city: string, state: string) => `${city.toLowerCase()}|${state}`,
   async (city: string, state: string) => {
-    const metros = (await loadMetroStats())?.metros ?? []
+    const [metros, remote] = await Promise.all([loadMetroStats().then((x) => x?.metros ?? []), remoteMetroOf()])
     const metro = metroForCity(city, state, metros)
-    const standings = placeStandings({ metro, state }, PLACE_PROGRAMS, metros, metroName, NEW_GRAD_EMPLOYERS)
+    const standings = placeStandings({ metro, state }, PLACE_PROGRAMS, metros, metroName, NEW_GRAD_EMPLOYERS, remote)
     return standings.length ? { metro: metro ? metro.name : null, standings } : null
   },
 )
