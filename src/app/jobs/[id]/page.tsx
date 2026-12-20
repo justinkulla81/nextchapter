@@ -29,9 +29,8 @@ import { isFractionalJob } from '@/lib/jobs/work-type'
 import { datePostedOf, descriptionParagraphs, isDirectJob, isIndexableJob, isRemoteJob, isStaleJob, jobPageIndexable, jobPostingJsonLd, payLabel, placeLabel } from '@/lib/jobs/public-job-page'
 import { pagesShownInSearch } from '@/lib/seo/shown-in-search'
 import { ClosedJobView } from '@/components/jobs/ClosedJobView'
-import { getClosedJobContext, getPublicJob, similarJobsAtCompany, similarJobsLike } from '@/lib/jobs/public-job-page-server'
+import { getClosedJobContext, getJobPageTags, getPublicJob, similarJobsAtCompany, similarJobsLike } from '@/lib/jobs/public-job-page-server'
 import { employerPath, isCompanyOfferedToSearch } from '@/lib/seo/employer-pages'
-import { prisma } from '@/lib/prisma'
 import { getTitleIndex, titlePlaceKeys } from '@/lib/seo/job-titles'
 import { baseTitle, titleSlug } from '@/lib/seo/job-title-rules'
 import { placeKey, type TitlePlace } from '@/lib/seo/job-title-places'
@@ -60,7 +59,7 @@ export const dynamic = 'force-dynamic'
 
 type Params = Promise<{ id: string }>
 
-const loadJob = cache((id: string) => getPublicJob(id))
+const loadJob = cache((id: string) => getPublicJob(id, { sharedRow: true }))
 
 async function indexTagFor(job: NonNullable<Awaited<ReturnType<typeof loadJob>>>): Promise<boolean> {
   if (isStaleJob(job)) return false
@@ -124,9 +123,7 @@ export default async function PublicJobPage({ params }: { params: Params }) {
   const excerpt = isExcerpt(job.description)
   const remote = isRemoteJob(job)
   // Where the job sits on the industry and function pages. A failed read just leaves the links out.
-  const tags = await prisma.exclusiveJobPosting
-    .findUnique({ where: { id: job.id }, select: { industry: true, targetFunction: true, socCode: true, level: true, skills: true, company: { select: { id: true, canonicalNameNormalized: true, sizeBand: true } } } })
-    .catch(() => null)
+  const tags = await getJobPageTags(job.id).catch(() => null)
   // The employer's own page lists every open role it has; link to it when that page is offered to search engines.
   const employerHref =
     tags?.company && (await isCompanyOfferedToSearch(tags.company.id).catch(() => false)) ? employerPath(tags.company.canonicalNameNormalized, tags.company.id) : null
