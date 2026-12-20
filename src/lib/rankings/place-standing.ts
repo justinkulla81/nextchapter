@@ -5,6 +5,9 @@ import type { MetroStat } from '@/lib/rankings/metro-places'
 import { mostlyInside, type PlaceProgram } from '@/lib/workforce/peer-compare'
 import { PLACE_LISTS, placeListPath, rankMetric, rankProgramPlaces } from '@/lib/rankings/place-lists'
 
+/** "Laid off per 1,000" → "laid off per 1,000"; an acronym ("AI exposure") stays as it is. */
+const lowerFirst = (x: string) => (/^[A-Z][a-z]/.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x)
+
 export interface PlaceStanding { slug: string; href: string; list: string; rank: number; of: number; unit: 'metros' | 'states'; detail: string }
 
 /** The metro holding at least half of the area's counties (the one holding the most), else null. */
@@ -34,7 +37,7 @@ export function placeStandings(area: { metro: MetroStat | null; state: string },
     } else if (metro) {
       const rows = rankMetric(l, metros, Infinity)
       const r = rows.find((x) => x.cbsa === metro.cbsa)
-      if (r) out.push({ slug: l.slug, href: placeListPath(l.slug), list: l.h1, rank: r.rank, of: rows.length, unit: 'metros', detail: `${l.show(r.value)} ${l.valueLabel.toLowerCase()}` })
+      if (r) out.push({ slug: l.slug, href: placeListPath(l.slug), list: l.h1, rank: r.rank, of: rows.length, unit: 'metros', detail: `${l.show(r.value)} ${lowerFirst(l.valueLabel)}` })
     }
   }
   return out
