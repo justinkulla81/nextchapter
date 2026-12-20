@@ -6,7 +6,7 @@ export interface CollegeIntegration {
   key: string
   name: string
   vendor: string
-  kind: 'Advancement CRM' | 'Admissions CRM' | 'Admissions and advancement CRM' | 'Student information system' | 'Learning management system' | 'Directory' | 'Alumni engagement platform'
+  kind: 'Advancement CRM' | 'Admissions CRM' | 'Admissions and advancement CRM' | 'Student information system' | 'Learning management system' | 'Directory' | 'Alumni engagement platform' | 'Email marketing'
   /** What comes in each night. */
   reads: string
   /** What goes back, if the college turns it on. Null: nothing is written to the system. */
@@ -177,6 +177,15 @@ export const COLLEGE_INTEGRATIONS: CollegeIntegration[] = [
     reads: 'The people in an Okta group you choose, such as your alumni group, with the employee number as the student ID.',
     writes: null,
     connect: 'An Okta admin with the Read-Only Administrator role creates an API token.',
+  },
+  {
+    key: 'mailchimp',
+    name: 'Mailchimp',
+    vendor: 'Intuit Mailchimp',
+    kind: 'Email marketing',
+    reads: 'The members of a Mailchimp audience you choose, such as your alumni list, with a student ID and class year field when the audience has them; unsubscribes carry over as do not contact.',
+    writes: null,
+    connect: 'An account owner or admin creates an API key.',
   },
   {
     key: 'hivebrite',

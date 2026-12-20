@@ -13369,6 +13369,7 @@ model Institution {
   blackboardConnection  InstitutionBlackboardConnection?
   oktaConnection        InstitutionOktaConnection?
   hivebriteConnection   InstitutionHivebriteConnection?
+  mailchimpConnection   InstitutionMailchimpConnection?
   prospectFlags     ProspectFlag[]
   resilienceFunds   ResilienceFund[]
   caseloads         CaseloadAssignment[]
@@ -20162,6 +20163,29 @@ model InstitutionHivebriteConnection {
   cursorPage    Int?
   cursorSince   DateTime?
   passStartedAt DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+/// A college's Mailchimp audience, read with its own API key (src/lib/higher-ed/mailchimp/).
+model InstitutionMailchimpConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// Encrypted API key (its suffix is the data center).
+  apiKey        String
+  /// us6 and the like: the API host is <dataCenter>.api.mailchimp.com.
+  dataCenter    String
+  listId        String
+  listName      String
+  /// ALUM or STUDENT: what the audience holds.
+  affiliation   String      @default("ALUM")
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED or NEEDS_RECONNECT (the key was disabled or deleted).
+  status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
 }
