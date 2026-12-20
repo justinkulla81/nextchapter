@@ -13358,6 +13358,7 @@ model Institution {
   peopleSoftConnection InstitutionPeopleSoftConnection?
   populiConnection InstitutionPopuliConnection?
   hubSpotConnection InstitutionHubSpotConnection?
+  canvasConnection  InstitutionCanvasConnection?
   prospectFlags     ProspectFlag[]
   resilienceFunds   ResilienceFund[]
   caseloads         CaseloadAssignment[]
@@ -19921,4 +19922,30 @@ model EmployerCoverage {
   siteJobs   Int
   heldOpen   Int
   measuredAt DateTime @default(now())
+}
+
+/// Canvas LMS connection (src/lib/higher-ed/canvas/): the college's own API developer key and a Canvas admin's
+/// OAuth refresh token. Read only: the account's users with a student enrollment come in as students each night.
+model InstitutionCanvasConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// school.instructure.com or the college's own Canvas domain.
+  host          String
+  /// The developer key's Client ID.
+  clientId      String
+  /// Encrypted developer key secret ("Key").
+  clientSecret  String
+  /// Encrypted OAuth refresh token; null until a Canvas admin signs in.
+  refreshToken  String?
+  /// The Canvas user who signed in.
+  canvasUser    String?
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// PENDING (waiting for the sign-in), CONNECTED or NEEDS_RECONNECT.
+  status        String      @default("PENDING")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
 }
