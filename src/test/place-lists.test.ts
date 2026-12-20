@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { MetroStat } from '@/lib/rankings/metro-places'
 import type { PlaceProgram } from '@/lib/workforce/peer-compare'
-import { PLACE_LISTS, placeListBySlug, rankEmployerPlaces, rankMetric, rankProgramPlaces } from '@/lib/rankings/place-lists'
+import { PLACE_LISTS, placeListBySlug, rankEmployerPlaces, rankMetric, rankProgramPlaces, rankRemotePlaces, remoteWorkerPrograms } from '@/lib/rankings/place-lists'
+import type { RelocateProgram } from '@/lib/relocate/programs'
 import employersFile from '@/lib/rankings/data/new-grad-employers.json'
 
 const pp = (over: Partial<PlaceProgram>): PlaceProgram => ({
@@ -61,5 +62,20 @@ describe('where the employers hiring new graduates are based', () => {
       expect(x.hqState).toMatch(/^[A-Z]{2}$/)
       expect(x.openings).toBeGreaterThanOrEqual(file.minOpenings)
     }
+  })
+})
+
+describe('places recruiting remote workers', () => {
+  const p = (slug: string, st: string, cash: number | null, over: Partial<RelocateProgram> = {}) => ({ slug, place: slug, st, city: slug, program: `P ${slug}`, sponsor: null, cash, value: null, pays: '', tracks: ['remote'], eligibility: '', status: 'open', url: '', checked: '2026-12-10', ...over }) as RelocateProgram
+  it('keeps live remote-track programs only', () => {
+    const xs = [p('a', 'WV', 12000), p('b', 'WV', 5000, { status: 'closed' }), p('c', 'KS', 15000, { tracks: ['local_job'] })]
+    expect(remoteWorkerPrograms(xs).map((x) => x.slug)).toEqual(['a'])
+    expect(remoteWorkerPrograms().length).toBeGreaterThan(30)
+  })
+  it('ranks states by programs then top cash, and metros only where the snapshot names one', () => {
+    const xs = [p('tulsa', 'OK', 10000), p('morgantown', 'WV', 12000), p('elkins', 'WV', 12000), p('topeka', 'KS', 15000)]
+    const { metros, states } = rankRemotePlaces(xs, (slug) => (slug === 'tulsa' ? { cbsa: '46140', name: 'Tulsa, OK' } : slug === 'morgantown' ? { cbsa: '34060', name: 'Morgantown, WV' } : null))
+    expect(states.map((r) => [r.key, r.count])).toEqual([['WV', 2], ['KS', 1], ['OK', 1]])
+    expect(metros.map((r) => r.key)).toEqual(['34060', '46140'])
   })
 })
