@@ -27,8 +27,8 @@ export function PlaceStandings({ standings, areaName }: { standings: PlaceStandi
   )
 }
 
-/** Loads and renders an area's place rankings from its counties (city and county pages). Renders nothing when it is on no list. */
-export async function AreaPlaceStandings({ state, fips, stateLabel }: { state: string; fips: string[]; stateLabel: string }) {
-  const r = await areaPlaceStandings({ state, fips }).catch(() => null)
+/** Loads and renders an area's place rankings from its counties (city and county pages), or a state's (statewide). Renders nothing when it is on no list. */
+export async function AreaPlaceStandings({ state, fips, stateLabel, statewide }: { state: string; fips: string[]; stateLabel: string; statewide?: boolean }) {
+  const r = await areaPlaceStandings({ state, fips, statewide }).catch(() => null)
   return r ? <PlaceStandings standings={r.standings} areaName={r.metro ? `the ${r.metro} area` : stateLabel} /> : null
 }

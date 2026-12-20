@@ -16,6 +16,7 @@ import { stateFromSlug, stateName } from '@/lib/seo/states'
 import { getPlaceLinker, getStatePage, placeUrl } from '@/lib/places/places'
 import { placeJsonLd } from '@/lib/places/jsonld'
 import { PlaceSignals } from '@/components/places/PlaceSignals'
+import { AreaPlaceStandings } from '@/components/seo/PlaceStandings'
 import { titleMeta } from '@/lib/seo/title'
 import { stateImage } from '@/lib/places/place-image'
 
@@ -80,6 +81,7 @@ export default async function StatePlacePage({ params }: { params: Promise<{ sta
       <YourState label="jobs" current={code} />
       {d.area && <EconomySection id="economy" title={`${name} economy`} labor={d.area} scope={name} />}
       <PlaceSignals scope={name} fips={d.counties.map((c) => c.fips)} boardIds={d.boards.map((b) => b.id)} workforceHref="#workforce" />
+      <AreaPlaceStandings state={code} fips={[]} statewide stateLabel={name} />
 
       <LayoffsSection id="layoffs" title={`${name} layoffs`} scope={name} stats={d.layoffs} notices={d.recentNotices}
         trackerHref={d.layoffs.notices > 0 ? `/layoffs/${state}` : null} placeHref={linkPlace} />
