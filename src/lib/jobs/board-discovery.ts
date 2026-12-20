@@ -19,7 +19,9 @@ import { CC_COLLINFO, harvestCrawl } from '@/lib/jobs/common-crawl-index'
 
 const BUDGET_MS = 250_000
 const CRAWLS_KEPT = 3
-const WORKDAY_CHECKS_PER_RUN = 800
+const WORKDAY_CHECKS_PER_RUN = 300
+const WORKDAY_WORKERS = 2
+const WORKDAY_PAUSE_MS = 1_000
 
 export interface BoardDiscoveryResult {
   crawlsRead: string[]
@@ -29,6 +31,7 @@ export interface BoardDiscoveryResult {
   boardsAdded: number
   workdayChecked: number
   workdayLive: number
+  workdayRateLimited?: boolean
   stoppedAtBudget: boolean
   error?: string
 }
@@ -41,7 +44,9 @@ function knownWorkdayTenants(): Set<string> {
 
 type WorkdayFacet = { descriptor?: string; count?: number; values?: WorkdayFacet[] }
 
-async function checkWorkday(key: string): Promise<{ ok: boolean; jobs: number; us: number | null }> {
+type WorkdayCheck = { ok: boolean; rateLimited: boolean; jobs: number; us: number | null; firstPath: string | null }
+
+async function checkWorkday(key: string): Promise<WorkdayCheck> {
   const [tenant, wd, site] = key.split('|')
   try {
     const r = await fetch(`https://${tenant}.${wd}.myworkdayjobs.com/wday/cxs/${tenant}/${site}/jobs`, {
@@ -50,14 +55,33 @@ async function checkWorkday(key: string): Promise<{ ok: boolean; jobs: number; u
       body: JSON.stringify({ appliedFacets: {}, limit: 1, offset: 0, searchText: '' }),
       signal: AbortSignal.timeout(20_000),
     })
-    if (!r.ok) return { ok: false, jobs: 0, us: null }
-    const d = (await r.json()) as { total?: number; facets?: WorkdayFacet[] }
+    // Workday answers 429 (or 503) to too many requests from one address: that says nothing about the site, so it is checked again later.
+    if (r.status === 429 || r.status === 503) return { ok: false, rateLimited: true, jobs: 0, us: null, firstPath: null }
+    if (!r.ok) return { ok: false, rateLimited: false, jobs: 0, us: null, firstPath: null }
+    const d = (await r.json()) as { total?: number; facets?: WorkdayFacet[]; jobPostings?: { externalPath?: string }[] }
     const counts: number[] = []
     const walk = (vs: WorkdayFacet[] | undefined) => { for (const v of vs ?? []) { if (/^united states/i.test(v.descriptor ?? '')) counts.push(v.count ?? 0); walk(v.values) } }
     for (const f of d.facets ?? []) walk(f.values)
-    return { ok: true, jobs: d.total ?? 0, us: counts.length ? Math.max(...counts) : null }
+    return { ok: true, rateLimited: false, jobs: d.total ?? 0, us: counts.length ? Math.max(...counts) : null, firstPath: d.jobPostings?.[0]?.externalPath ?? null }
   } catch {
-    return { ok: false, jobs: 0, us: null }
+    return { ok: false, rateLimited: false, jobs: 0, us: null, firstPath: null }
+  }
+}
+
+/** The employer a Workday job names itself (the job page's hiringOrganization), for a tenant we hold no jobs from yet. */
+async function workdayHiringOrg(key: string, path: string): Promise<string | null> {
+  const [tenant, wd, site] = key.split('|')
+  try {
+    const r = await fetch(`https://${tenant}.${wd}.myworkdayjobs.com/wday/cxs/${tenant}/${site}${path}`, {
+      headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
+      signal: AbortSignal.timeout(20_000),
+    })
+    if (!r.ok) return null
+    const d = (await r.json()) as { hiringOrganization?: { name?: string } }
+    const name = d.hiringOrganization?.name?.trim()
+    return name && name.length > 1 ? name : null
+  } catch {
+    return null
   }
 }
 
@@ -80,8 +104,10 @@ async function checkWorkdayBoards(started: number, res: BoardDiscoveryResult): P
   const known = knownWorkdayTenants()
   const liveTenants = new Set<string>()
   let next = 0
-  await Promise.all(Array.from({ length: 8 }, async () => {
-    while (next < boards.length) {
+  let limited = false
+  // Two at a time with a pause: eight at once drew 429s from Workday for most sites (2026-12-20, 1,265 marked dead that were not).
+  await Promise.all(Array.from({ length: WORKDAY_WORKERS }, async () => {
+    while (next < boards.length && !limited) {
       if (Date.now() - started > BUDGET_MS) { res.stoppedAtBudget = true; return }
       const b = boards[next++]
       const [tenant, wd] = b.key.split('|')
@@ -91,12 +117,18 @@ async function checkWorkdayBoards(started: number, res: BoardDiscoveryResult): P
         continue
       }
       const c = await checkWorkday(b.key)
+      if (c.rateLimited) {
+        // Stop for this run; the site stays new and is checked next run.
+        limited = true
+        res.workdayRateLimited = true
+        return
+      }
       res.workdayChecked += 1
       const live = c.ok && c.jobs > 0 && (c.us ?? 1) > 0
       // One live site per tenant is kept (a tenant's other sites list the same jobs or internal ones).
       const dupe = live && liveTenants.has(tenant)
       if (live && !dupe) { liveTenants.add(tenant); res.workdayLive += 1 }
-      const employer = live && !dupe ? await workdayEmployer(tenant, wd) : null
+      const employer = live && !dupe ? ((await workdayEmployer(tenant, wd)) ?? (c.firstPath ? await workdayHiringOrg(b.key, c.firstPath) : null)) : null
       await prisma.discoveredBoard.update({
         where: { id: b.id },
         data: {
@@ -109,6 +141,7 @@ async function checkWorkdayBoards(started: number, res: BoardDiscoveryResult): P
           nextReadAt: new Date(now.getTime() + nextReadDelayMs(c.us ?? c.jobs, c.ok)),
         },
       })
+      await new Promise((r) => setTimeout(r, WORKDAY_PAUSE_MS))
     }
   }))
 }

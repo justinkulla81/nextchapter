@@ -94,7 +94,9 @@ export function keysInBlock(text: string, system: BoardSystem, prefix: string): 
     if (j < 0) continue
     let o: { url?: string; status?: string }
     try { o = JSON.parse(line.slice(j)) } catch { continue }
-    if (!o.url || (o.status && !/^[23]/.test(o.status))) continue
+    // Any status: a page that errored still names its board (Common Crawl holds most Lever pages as errors), and every board is checked
+    // through its own job API before anything is read from it.
+    if (!o.url) continue
     const k = DISCOVERY[system].key(o.url)
     if (k) out.push(k)
   }

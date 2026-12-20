@@ -26,7 +26,7 @@ describe('Common Crawl index', () => {
       'io,greenhouse,job-boards)/embed/job_board?for=beta 20261201 {"url": "https://job-boards.greenhouse.io/embed/job_board?for=beta", "status": "200"}',
       'io,greenhouse,job-boards)/gone 20261201 {"url": "https://job-boards.greenhouse.io/gone", "status": "404"}',
     ].join('\n')
-    expect(keysInBlock(text, 'greenhouse', 'io,greenhouse,job-boards)/')).toEqual(['acme', 'beta'])
+    expect(keysInBlock(text, 'greenhouse', 'io,greenhouse,job-boards)/')).toEqual(['acme', 'beta', 'gone'])
     expect(DISCOVERY.workday.key('https://capitalone.wd12.myworkdayjobs.com/en-US/Capital_One/job/McLean-VA/x')).toBe('capitalone|wd12|Capital_One')
     expect(DISCOVERY.ashby.key('https://jobs.ashbyhq.com/Notion%20Labs/abc')).toBe('notion labs')
     expect(DISCOVERY.smartrecruiters.key('https://jobs.smartrecruiters.com/AbbVie/3743990017551276-msl')).toBe('abbvie')
