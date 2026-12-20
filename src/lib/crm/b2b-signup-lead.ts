@@ -3,7 +3,7 @@ import { after } from 'next/server'
 import type { CrmOrgType, CrmPersonRole, Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { addContactToCrm } from '@/lib/crm/add-contact'
-import { findEmailOwner } from '@/lib/crm/email-owner'
+import { findEmailOwner, isEmailTaken } from '@/lib/crm/email-owner'
 import { goalsForRoles } from '@/lib/crm/goals'
 import { isRealOrgName } from '@/lib/crm/normalize'
 import { isRoleAddress } from '@/lib/email/generic-address'
@@ -100,17 +100,24 @@ export async function fileB2bSignupLead(lead: B2bSignupLead): Promise<{ personId
         personId = owner.id
       } else {
         const [firstName, ...rest] = fullName.split(' ')
-        const person = await prisma.crmPerson.create({
-          data: {
-            fullName, firstName, lastName: rest.length ? rest[rest.length - 1] : null, email: stored, emails: stored ? [stored] : [],
-            phone: lead.phone ?? null, roles, goals, priority: 'P0', notes: lead.note,
-            // No organization to go on: a human should look.
-            needsCompletion: true,
-          },
-          select: { id: true },
-        })
-        personId = person.id
-        created = true
+        try {
+          const person = await prisma.crmPerson.create({
+            data: {
+              fullName, firstName, lastName: rest.length ? rest[rest.length - 1] : null, email: stored, emails: stored ? [stored] : [],
+              phone: lead.phone ?? null, roles, goals, priority: 'P0', notes: lead.note,
+              // No organization to go on: a human should look.
+              needsCompletion: true,
+            },
+            select: { id: true },
+          })
+          personId = person.id
+          created = true
+        } catch (error) {
+          // The same address was filed a moment ago (a double submit): use that person.
+          const racer = stored && isEmailTaken(error) ? await findEmailOwner(stored) : null
+          if (!racer) throw error
+          personId = racer.id
+        }
       }
     }
 
