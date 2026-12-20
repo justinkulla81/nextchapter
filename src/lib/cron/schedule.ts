@@ -62,7 +62,7 @@ export const CRON_BUNDLES: Readonly<Record<string, readonly string[]>> = {
   'bundle-hourly-light': ['egress-watch', 'indexnow-layoffs', 'mailing-verify', 'mailing-open-reconcile', 'topic-snapshots', 'layoff-outreach', 'layoff-backfill', 'warn-webhooks', 'direct-reverify'],
   'bundle-every-5': ['lead-lifecycle', 'mailing-send', 'social-filings', 'slow-page-alert', 'inbox-receipts'],
   'bundle-data-light': ['ceo-speaking', 'higher-ed-nightly', 'blackbaud-sync', 'slate-sync', 'workday-sync', 'encompass-sync', 'dataverse-sync', 'recruit-sync', 'advance-sync', 'salesforce-sync', 'anthology-student-sync', 'peoplesoft-sync', 'populi-sync', 'hubspot-sync', 'canvas-sync', 'moodle-sync', 'brightspace-sync', 'entra-sync', 'google-groups-sync', 'blackboard-sync', 'catalog-seeds', 'landed-to-managing', 'events-refresh', 'funding-opportunities', 'expire-job-postings', 'likely-openings', 'ellucian-sync'],
-  'bundle-market-data': ['pivot-market', 'market-size', 'company-hiring-index', 'pay-data'],
+  'bundle-market-data': ['market-size', 'pay-data', 'company-hiring-index', 'pivot-market'],
   'bundle-contracts': ['competitor-awards', 'board-bids', 'federal-contracts'],
   'bundle-late-morning': ['mailing-drafts', 'staff-agents', 'news-discovery', 'seo-title-tests', 'competitor-board-trace'],
 }

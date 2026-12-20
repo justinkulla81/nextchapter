@@ -143,7 +143,7 @@ async function resolveHints(rows: PivotRow[], titleRoles: (title: string) => str
  * whole board when there is no usable copy or it was last read whole a week ago (pivot-rows.ts). Aggregates in memory, then swaps the
  * table's contents in one transaction so members never see a half-built set.
  */
-export async function rebuildPivotMarketStats(now = new Date()): Promise<{ rowsRead: number; carried: boolean; changed?: number; rechecked?: number; descriptionsRead: number; statsWritten: number; ms: number }> {
+export async function rebuildPivotMarketStats(now = new Date(), onStage: (stage: string) => unknown = () => undefined): Promise<{ rowsRead: number; carried: boolean; changed?: number; rechecked?: number; descriptionsRead: number; statsWritten: number; ms: number }> {
   const started = Date.now()
   const carried = snapshotsDisabled()
     ? null
@@ -152,6 +152,7 @@ export async function rebuildPivotMarketStats(now = new Date()): Promise<{ rowsR
         return null
       })
   const rows = carried?.rows ?? (await readAllPivotRows(now))
+  await onStage(carried ? `rows carried (${carried.changed} changed)` : `board read whole (${rows.length} rows)`)
   const titleRoles = memo(rolesForTitle)
   const descriptionsRead = await resolveHints(rows, titleRoles)
 
@@ -161,6 +162,7 @@ export async function rebuildPivotMarketStats(now = new Date()): Promise<{ rowsR
     return isInternshipJob({ employmentType: key.slice(0, cut) || null, title: key.slice(cut + 1) })
   })
   const stats = aggregateMarketRows(rows.filter((r) => !internKey(`${r.employmentType ?? ''}|${r.title}`)) as MarketInputRow[], now, titleRoles)
+  await onStage(`aggregated (${stats.length} stats)`)
   const computedAt = new Date()
   await prisma.$transaction(
     async (tx) => {
@@ -171,6 +173,7 @@ export async function rebuildPivotMarketStats(now = new Date()): Promise<{ rowsR
     },
     { timeout: 120_000 }
   )
+  await onStage('stats written')
   if (!snapshotsDisabled()) {
     const at = now.getTime()
     const parts: (() => unknown)[] = []

@@ -17,7 +17,7 @@ export const PLANNER_FILTERS: PlannerFilter[] = ['both', 'standout', 'pays', 'co
 /** The newest openings for the member's role sampled per place for "Where you'd stand out". */
 export const STANDOUT_SAMPLE = 25
 /** A place needs at least this many sampled openings to rank on stand-out. */
-export const STANDOUT_MIN_SAMPLE = 5
+export const STANDOUT_MIN_SAMPLE = 10
 
 export interface PlannerProgram {
   slug: string
@@ -118,7 +118,8 @@ export function programsByMetro(programs: RelocateProgram[], cbsaOfCounty: (fips
 export function plannerScore(p: PlannerPlace, filter: PlannerFilter, partnered: boolean): number | null {
   if (p.you < MIN_OPEN) return null
   const jobs = Math.log1p(p.you)
-  const share = p.sampled ? p.strong / (p.sampled + 5) : 0
+  // Shrunk toward zero on a small sample, so 5 of 8 does not outrank 14 of 25.
+  const share = p.sampled ? p.strong / (p.sampled + 10) : 0
   if (filter === 'standout') {
     if (p.sampled < STANDOUT_MIN_SAMPLE || p.strong === 0) return null
     // Share of openings that fit strongly (shrunk toward zero on a small sample), less a little for crowded places.
