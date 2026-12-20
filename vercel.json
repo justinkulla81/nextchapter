@@ -249,6 +249,10 @@
       "schedule": "23 */12 * * *"
     },
     {
+      "path": "/api/cron/applitrack-feed",
+      "schedule": "41 */4 * * *"
+    },
+    {
       "path": "/api/cron/schoolspring-feed",
       "schedule": "34 */6 * * *"
     },
