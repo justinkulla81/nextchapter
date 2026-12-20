@@ -5,6 +5,7 @@ import { normalizeOrgName } from '@/lib/text/org-name-match'
 import { normalizeEmail } from '@/lib/crm/sync-matching'
 import { goalsForRoles } from '@/lib/crm/goals'
 import { notesWithRef, type RfpContact, type RfpRef } from './rfp-contacts-core'
+import { findEmailOwner } from '@/lib/crm/email-owner'
 
 export { cleanContact, contactsFromText, grantsGovContact, parseContactLine, type RfpContact, type RfpRef } from './rfp-contacts-core'
 
@@ -37,8 +38,9 @@ export async function fileRfpContact(input: {
   const nameKey = `${c.fullName.toLowerCase().replace(/[^a-z\s]/g, '').replace(/\s+/g, ' ').trim()}|${org.canonicalNameNormalized ?? normalizeOrgName(org.name)}`
   const select = { id: true, email: true, emails: true, phone: true, notes: true, roles: true, goals: true, emailSource: true } as const
 
+  const owner = email ? await findEmailOwner(email) : null
   const existing =
-    (email && await prisma.crmPerson.findFirst({ where: { deletedAt: null, OR: [{ email }, { emails: { has: email } }] }, select })) ||
+    (owner && await prisma.crmPerson.findUnique({ where: { id: owner.id }, select })) ||
     await prisma.crmPerson.findFirst({ where: { deletedAt: null, fullName: { equals: c.fullName, mode: 'insensitive' }, affiliations: { some: { orgId } } }, select }) ||
     await prisma.crmPerson.findFirst({ where: { deletedAt: null, normalizedKey: nameKey }, select }) ||
     null

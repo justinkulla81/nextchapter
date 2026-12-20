@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma'
 import { isRealOrgName } from '@/lib/crm/normalize'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
 import { CONTACT_AUDIENCE_SHORT } from '@/lib/contact/constants'
+import { findEmailOwner } from '@/lib/crm/email-owner'
 
 /** Where /contact messages are emailed. Override with CONTACT_FORWARD_TO. */
 const FORWARD_TO = process.env.CONTACT_FORWARD_TO || 'justin@launchyournextchapter.com'
@@ -26,8 +27,9 @@ const ROLE_FOR: Record<ContactAudience, CrmPersonRole | null> = {
 export async function fileContactInCrm(sub: ContactSubmission): Promise<string | null> {
   try {
     const email = sub.email.trim().toLowerCase()
-    let person = await prisma.crmPerson.findFirst({
-      where: { deletedAt: null, OR: [{ email }, { emails: { has: email } }] },
+    const owner = await findEmailOwner(email)
+    let person = !owner ? null : await prisma.crmPerson.findUnique({
+      where: { id: owner.id },
       select: { id: true, roles: true, affiliations: { select: { id: true }, take: 1 } },
     })
     const role = ROLE_FOR[sub.audience]
