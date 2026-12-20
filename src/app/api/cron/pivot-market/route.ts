@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server'
+import { revalidateTag } from 'next/cache'
+import { MARKET_STATS_TAG } from '@/lib/pivots/market-stats'
 import { withCronRun } from '@/lib/cron/run'
 import { rebuildPivotMarketStats } from '@/lib/pivots/rebuild-market-stats'
 
@@ -10,5 +12,6 @@ export const maxDuration = 300
 // Rerun-safe: it rebuilds the whole table each time.
 export const GET = withCronRun('pivot-market', async () => {
   const result = await rebuildPivotMarketStats()
+  revalidateTag(MARKET_STATS_TAG, { expire: 0 })
   return NextResponse.json(result)
 })
