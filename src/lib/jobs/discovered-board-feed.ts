@@ -36,7 +36,7 @@ async function openJobsEstimate(): Promise<number | null> {
   } catch { return null }
 }
 
-const SMART_DETAILS_PER_RUN = 500
+const SMART_DETAILS_PER_RUN = 1500
 const SMART_MAX_PAGES = 20
 
 const SOURCE_NAME: Record<string, string> = { greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', smartrecruiters: 'SmartRecruiters' }

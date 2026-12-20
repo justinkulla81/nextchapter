@@ -204,7 +204,7 @@ export function nextReadDelayMs(usJobs: number | null, ok: boolean): number {
 
 // New jobs a discovered-board run may add: at most DISCOVERED_MAX_NEW_PER_RUN, and none once the board reaches the cap the owner
 // set (about 600k open jobs; raise BOARD_OPEN_JOBS_CAP once they agree). No estimate means no new rows.
-export const DISCOVERED_MAX_NEW_PER_RUN = 1500
+export const DISCOVERED_MAX_NEW_PER_RUN = 5000
 export const BOARD_OPEN_JOBS_CAP_DEFAULT = 600_000
 export function newRowsAllowed(openJobs: number | null, cap: number): number {
   if (openJobs == null) return 0
