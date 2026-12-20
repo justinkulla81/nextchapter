@@ -4,6 +4,8 @@ import { memoTtl } from '@/lib/db/heavy'
 import type { MetroStat } from '@/lib/rankings/metro-places'
 import type { PlaceProgram } from '@/lib/workforce/peer-compare'
 import placesFile from '@/lib/workforce/data/place-programs.json'
+import { metroForCounties, placeStandings, type PlaceStanding } from '@/lib/rankings/place-standing'
+import type { OrgPage } from '@/lib/seo/org-pages'
 
 // Data use: the place programs are a bundled file (no database read). The metric lists and the workforce board pages read the
 // one 'metro-stats' BoardFigure row (~0.4 MB), held 6 hours per instance: 4 reads a day × a few instances × 0.4 MB, under 0.02 GB a day.
@@ -18,3 +20,12 @@ export const metroName = (cbsa: string) => FILE.metroNames[cbsa] ?? null
 // Held 6 hours per server instance: the figure is rebuilt monthly, and the workforce board pages read it too.
 const load = memoTtl(6 * 60 * 60_000, () => 'all', () => readBoardFigure<{ builtAt: string; metros: MetroStat[] }>('metro-stats'))
 export const loadMetroStats = (): Promise<{ builtAt: string; metros: MetroStat[] } | null> => load().catch(() => null)
+
+/** Where a workforce board's or job center's area stands on the place rankings: its metro (the one holding at least half of its
+ *  counties), else, statewide or outside a metro, its state. Null when it is on no list. */
+export async function orgPlaceStandings(p: OrgPage): Promise<{ metro: string | null; standings: PlaceStanding[] } | null> {
+  const metros = (await loadMetroStats())?.metros ?? []
+  const metro = p.area.statewide ? null : metroForCounties(p.area.counties.map((c) => c.fips).filter((f): f is string => !!f), metros)
+  const standings = placeStandings({ metro, state: p.row.state }, PLACE_PROGRAMS, metros, metroName)
+  return standings.length ? { metro: metro ? metro.name : null, standings } : null
+}
