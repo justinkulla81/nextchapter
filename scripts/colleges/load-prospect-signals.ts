@@ -9,7 +9,8 @@
  *   OPERATING_DEFICIT IPEDS revenue below expenses (CollegeProfile, value = deficit / expenses)
  *   LIFETIME_CAREER, CAREER_GUARANTEE, PROGRAM_CUTS, LEADERSHIP_CHANGE  researched facts (scripts/colleges/data/*.json)
  *   COMPETITOR_CUSTOMER  named customer of a product sold to college career or alumni offices (ProductCompetitor.customers)
- *   OES_LEARNING_HOUSE   partner school of The Learning House (Wiley) or OES (Orbis Education Services)
+ *   OES_LEARNING_HOUSE   partner school of The Learning House (Wiley) or OES (Online Education Services, Australia; no US
+ *                        partners found as of 2026-12). Daniel Kalef worked at OES, so its partners may know him
  *   OPM_PARTNER          worked with another online program manager (2U, Academic Partnerships, Everspring, Noodle, ...)
  *   INNOVATION_MEMBER    University Innovation Alliance, C-BEN, ASU+GSV insights board, lifelong-learning commitments
  *   CONFERENCE_PRESENCE  presented or exhibited at a higher-ed conference (UPCEA, ASU+GSV, CASE, AASCU, OLC, CIC)
