@@ -4,6 +4,7 @@
 // (src/lib/privacy/reporting.ts); no person is named. A college keeps its own board report (AdminBoard).
 
 import { BoardWageHistory } from '@/components/seo/BoardWageHistory'
+import { AiWorkforceSection } from '@/components/workforce/AiWorkforceSection'
 import Link from 'next/link'
 import type { WorkspaceContext } from '@/lib/higher-ed/access'
 import { orgBasePath, orgKindOf } from '@/lib/higher-ed/workspaces'
@@ -320,6 +321,7 @@ function Market({ r, settingsHref }: { r: MarketTracker; settingsHref: string })
         {r.layoffs.notices > 0 && ` ${r.layoffs.notices} layoff ${r.layoffs.notices === 1 ? 'notice' : 'notices'} filed in your region this month.`}
       </p>
       {r.history && <div className="pt-4"><BoardWageHistory history={r.history} areaName="your region" heading="h3" missing={r.history.missing} /></div>}
+      {r.ai && <div className="pt-4"><AiWorkforceSection data={r.ai} heading="h3" headline={false} /></div>}
     </section>
   )
 }

@@ -13,7 +13,7 @@ import { SpinnerCursor } from '@/components/ui/spinner-cursor'
 import { cn } from '@/lib/utils'
 import type { RosterRow } from '@/lib/workforce/bulk-invite'
 import { reportCountText } from '@/lib/privacy/reporting'
-import { PROGRESS_STEPS, furthestStep, nextReminderAt, notStarted, progressCounts, reminderDue, shareableSummary, type ProgressPerson } from '@/lib/workforce/rapid-onboarding-shared'
+import { PROGRESS_STEPS, RETRAINING_SEAT_USD, furthestStep, nextReminderAt, notStarted, progressCounts, reminderDue, seatsCost, shareableSummary, type ProgressPerson, type RetrainingSeats } from '@/lib/workforce/rapid-onboarding-shared'
 import { BulkInviteForm } from './BulkInviteForm'
 
 type Result = { ok?: boolean; error?: string; message?: string }
@@ -39,6 +39,7 @@ export function RapidOnboardingView({
   canEdit,
   backHref,
   actions,
+  retraining = null,
   now = new Date(),
 }: {
   slug: string
@@ -51,6 +52,8 @@ export function RapidOnboardingView({
     invite: (text: string) => Promise<Result>
     remind: (memberIds: string[] | null) => Promise<Result>
   }
+  /** Retraining seats offered and started for this layoff (distinct people); null hides the line. */
+  retraining?: RetrainingSeats | null
   now?: Date
 }) {
   const counts = progressCounts(people)
@@ -124,6 +127,16 @@ export function RapidOnboardingView({
           ))}
         </ol>
 
+        {retraining && (
+          <p className="text-sm">
+            <span className="font-medium">Retraining seats:</span> {retraining.offered.toLocaleString()} offered, {retraining.started.toLocaleString()} started
+            {retraining.started > 0 && <> · ${seatsCost(retraining.started, RETRAINING_SEAT_USD).toLocaleString()} at ${RETRAINING_SEAT_USD} a seat started</>}
+            <span className="block text-xs text-muted-foreground">
+              A seat is offered on the plan of anyone whose role is highly AI-exposed when your catalog has a short course for it, and counts as started when they open the course. Only seats started are charged.
+            </span>
+          </p>
+        )}
+
         {people.length ? (
           <div className="space-y-2">
             <div role="group" aria-label="Show" className="flex gap-2">
@@ -196,9 +209,9 @@ export function RapidOnboardingView({
         </h3>
         <p className="text-xs text-muted-foreground">Counts only, with any count under 10 held back, so no one can be picked out. Fine to send the employer or your board.</p>
         <div className="flex flex-wrap items-start gap-3">
-          <pre className="whitespace-pre-wrap rounded-md bg-card p-3 text-xs">{shareableSummary(summary.employer, counts, (n) => reportCountText(n))}</pre>
+          <pre className="whitespace-pre-wrap rounded-md bg-card p-3 text-xs">{shareableSummary(summary.employer, counts, (n) => reportCountText(n), retraining)}</pre>
           <CopyButton
-            text={shareableSummary(summary.employer, counts, (n) => reportCountText(n))}
+            text={shareableSummary(summary.employer, counts, (n) => reportCountText(n), retraining)}
             label="Copy the summary"
             onCopy={() => posthog.capture('rapid_summary_copied', { rapidResponseId: summary.id, slug })}
           />

@@ -13,6 +13,7 @@ import { moverInterest } from './relocation-network-server'
 import { buildAttraction, readHousehold, readIntent, sampleAttraction, timingBucket, type IncomingPerson } from './edo-attraction'
 import { loadMoveCounts } from './move-verification-data'
 import { areaWageHistory } from './county-wage-history'
+import { loadAiWorkforce } from './ai-retraining-data'
 import { yearPeriod, type AnnualReportInput } from './annual-report'
 import { REGIONS } from '@/lib/regions/regions'
 import { loadRegionJobs } from '@/lib/regions/region-board-server'
@@ -238,8 +239,12 @@ async function build(institutionId: string, key: ReportKey, previous: boolean) {
       const layoffs = await regionLayoffs(inst.profile, previous ? new Date(current.to.getTime() - DAY) : now).catch(() => ({ notices: 0, workers: 0, prevWorkers: 0 }))
       // The region's own counties summed from the bundled QCEW file (src/lib/workforce/data/county-wage-history.json): no database read.
       const areas = regionAreas(readProfile(inst.profile).region)
-      const history = areas.length ? await areaWageHistory(areas).catch(() => null) : null
-      return { key, report: { ...buildMarketTracker(own ? figuresOf(own) : null, tracked.map(figuresOf), layoffs, current, edition), history }, regionName: own?.name ?? null }
+      const [history, ai] = await Promise.all([
+        areas.length ? areaWageHistory(areas).catch(() => null) : Promise.resolve(null),
+        // Stored figures and the cached OEWS and exposure tables only (ai-retraining-data.ts).
+        loadAiWorkforce(inst).catch(() => null),
+      ])
+      return { key, report: { ...buildMarketTracker(own ? figuresOf(own) : null, tracked.map(figuresOf), layoffs, current, edition), history, ai }, regionName: own?.name ?? null }
     }
     case 'employer': {
       const [report, movers, noticed] = await Promise.all([
@@ -398,5 +403,6 @@ export async function loadAnnualReportInput(institutionId: string, back = 0, now
     employers: { members: companies, connected, hiring },
     members: { total: membersTotal, joinedInYear },
     partners: { total: partnerKinds.reduce((n, k) => n + k._count._all, 0), byKind: partnerKinds.map((k) => ({ kind: k.kind, n: k._count._all })).sort((a, b) => b.n - a.n), claimed: partnersClaimed },
+    ai: await loadAiWorkforce(inst).catch(() => null),
   }
 }

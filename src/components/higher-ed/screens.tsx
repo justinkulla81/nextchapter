@@ -20,6 +20,7 @@ import { HubSkillsGaps, HubTalent } from './screens-hub-skills'
 import { HubNetwork } from './screens-hub-network'
 import { HubCompare } from './screens-hub-compare'
 import { HubIndustries } from './screens-hub-industries'
+import { HubAiWorkforce } from './screens-hub-ai'
 import { HubNewcomers } from './screens-newcomers'
 import { PartnerOverview, PartnerShared } from './screens-partner'
 import { HubEmployerJobs, HubGroupJobs, HubRegionJobs } from './screens-hub-jobs'
@@ -2269,6 +2270,7 @@ export const WORKSPACE_SCREENS: Record<string, ComponentType<ScreenProps>> = {
   'hub:region': Region,
   'hub:compare': HubCompare,
   'hub:industries': HubIndustries,
+  'hub:aiwork': HubAiWorkforce,
   'hub:newcomers': HubNewcomers,
   'employer:overview': CompanyOverview,
   'employer:applicants': CompanyApplicants,

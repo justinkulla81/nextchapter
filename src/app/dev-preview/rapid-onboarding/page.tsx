@@ -61,6 +61,7 @@ export default function RapidOnboardingPreview() {
         canEdit
         backHref="#"
         actions={actions}
+        retraining={{ offered: 7, started: 4 }}
         now={NOW}
       />
     </main>

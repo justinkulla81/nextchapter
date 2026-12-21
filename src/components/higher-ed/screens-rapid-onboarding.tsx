@@ -8,6 +8,7 @@ import type { WorkspaceContext } from '@/lib/higher-ed/access'
 import { mainOrigin } from '@/lib/org-hosts'
 import { canOnboardRoster } from '@/lib/workforce/rapid-onboarding-shared'
 import { rapidProgress, rapidSummary } from '@/lib/workforce/rapid-onboarding'
+import { retrainingCounts } from '@/lib/workforce/ai-retraining-data'
 import { inviteRapidRoster, previewRapidRoster, remindRapid } from '@/app/i/[slug]/(portal)/rapid-onboarding-actions'
 import { RapidOnboardingView } from './RapidOnboarding'
 
@@ -15,7 +16,7 @@ export async function RapidOnboardingScreen({ ctx, id, ws, backHref }: { ctx: Wo
   const slug = ctx.institution.slug
   const summary = await rapidSummary(ctx.institution.id, id)
   if (!summary) return <EmptyState icon={Users} title="That offer is gone" description="It may have been removed. Go back to the list of layoffs." />
-  const people = await rapidProgress(ctx.institution.id, id)
+  const [people, retraining] = await Promise.all([rapidProgress(ctx.institution.id, id), retrainingCounts(id, summary.createdAt).catch(() => null)])
   return (
     <RapidOnboardingView
       slug={slug}
@@ -23,6 +24,7 @@ export async function RapidOnboardingScreen({ ctx, id, ws, backHref }: { ctx: Wo
       people={people}
       canEdit={canOnboardRoster(ctx.tokens, ctx.readOnly)}
       backHref={backHref}
+      retraining={retraining}
       actions={{ check: previewRapidRoster.bind(null, slug, ws, id), invite: inviteRapidRoster.bind(null, slug, ws, id), remind: remindRapid.bind(null, slug, ws, id) }}
     />
   )

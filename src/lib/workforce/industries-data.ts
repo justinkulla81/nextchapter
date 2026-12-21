@@ -13,6 +13,8 @@ import { cityFromAddress, placeKey, placeKeys } from '@/lib/workforce/places'
 import { mapNoticeSectors } from '@/lib/warn/industry-sector-run'
 import { isSectorCode, type SectorCode } from '@/lib/warn/industry-sector'
 import { orgMarkets } from './org-markets'
+import { PAY } from '@/lib/seo/job-titles'
+import { MIN_SIMILARITY, type AiBySoc, type AiPay, type SimilarBySoc } from './ai-retraining'
 import { shortMetroName } from './org-markets-rules'
 import {
   INDUSTRY_SECTORS, matchOccupations, readLayoffMin, readTodosDone, readTrackedIndustries, regionSectors, industryTodos, weekIndex, industryOccupations,
@@ -27,7 +29,8 @@ import {
 //                               sector, narrow (~200 B), ~1,700 rows = ~0.35 MB a run, plus two counts on the noticeDate index.
 //   'industry-recruit:<cbsa>'   the region's open jobs by occupation and the newest five in each industry occupation (~60 KB),
 //                               rebuilt daily for each region an organization tracks industries in: the place index (~2,000
-//                               rows x ~40 B) and one aggregate over the region's live postings (~600 rows x ~150 B back).
+//                               rows x ~40 B) and one aggregate over the region's live postings (~600 rows x ~150 B back), plus
+//                               the O*NET-similar occupations of the staffing-pattern occupations (~1,600 rows x ~120 B, 0.2 MB).
 // The daily job (runIndustryLayoffs, cron industry-layoffs) adds the sector pass (~0.12 MB) and one Institution read: about 0.6 MB
 // a day for one tracking region, ~0.15 MB more per extra region. A portal view or landing page reads stored rows only (~120 KB).
 
@@ -214,6 +217,12 @@ export interface RegionRecruit {
   openBySoc: Record<string, number>
   /** The newest five openings in each occupation an industry's staffing pattern lists. */
   jobs: RecruitJob[]
+  /** Openings read from their full text, and of those the ones asking for a specific AI skill, by six-digit SOC (AI and retraining layer). */
+  aiBySoc?: AiBySoc
+  /** Posted pay on white-collar full-text openings, AI-skill against no AI mention. */
+  aiPay?: AiPay | null
+  /** O*NET-similar occupations with open jobs here, for each staffing-pattern occupation (the layoff's next step). */
+  similar?: SimilarBySoc
 }
 
 /** Every occupation in any industry's staffing pattern (~130 codes). */
@@ -225,25 +234,68 @@ export async function buildRegionRecruit(cbsa: string, now = new Date()): Promis
   const { placeCounty } = await loadCountyContext()
   const pairs = await metroPairs(metro, statesForCounties(metro.counties), placeCounty)
   if (!pairs.length) return { builtAt: now.toISOString(), cbsa, openBySoc: {}, jobs: [] }
-  type Row = { kind: 'n' | 'job'; soc: string; n: number; id: string | null; title: string | null; company: string | null; city: string | null; smin: number | null; smax: number | null; period: string | null }
+  // full / ai / pay / mention feed the AI and retraining layer (./ai-retraining.ts): the same pass, four more narrow columns.
+  type Row = {
+    kind: 'n' | 'job' | 'pay'; soc: string; n: number; nfull: number | null; nai: number | null; id: string | null; title: string | null; company: string | null
+    city: string | null; smin: number | null; smax: number | null; period: string | null
+  }
   const rows = await bounded((tx) => tx.$queryRaw<Row[]>`
     WITH j AS MATERIALIZED (
       SELECT id, title, "companyName" AS company, "locationCity" AS city, left("socCode", 7) AS soc, "createdAt" AS at,
-        "salaryMin" AS smin, "salaryMax" AS smax, "payPeriod" AS period
+        "salaryMin" AS smin, "salaryMax" AS smax, "payPeriod" AS period,
+        COALESCE("aiBasis" IN ('full', 'twin'), false) AS full_text, cardinality("aiSkillGroups") > 0 AS ai_skill, "aiMention" AS mention,
+        ${PAY} AS pay
       FROM "ExclusiveJobPosting" ${joinPairs(pairs)} WHERE ${LIVE} AND "socCode" IS NOT NULL
     )
-    (SELECT 'n' AS kind, soc, count(*)::int AS n, NULL AS id, NULL AS title, NULL AS company, NULL AS city, NULL::float AS smin, NULL::float AS smax, NULL AS period FROM j GROUP BY soc)
+    (SELECT 'n' AS kind, soc, count(*)::int AS n, count(*) FILTER (WHERE full_text)::int AS nfull, count(*) FILTER (WHERE full_text AND ai_skill)::int AS nai,
+      NULL AS id, NULL AS title, NULL AS company, NULL AS city, NULL::float AS smin, NULL::float AS smax, NULL AS period FROM j GROUP BY soc)
     UNION ALL
-    (SELECT 'job', soc, 0, id, title, company, city, smin, smax, period FROM (
+    (SELECT 'job', soc, 0, NULL, NULL, id, title, company, city, smin, smax, period FROM (
       SELECT j.*, row_number() OVER (PARTITION BY soc ORDER BY at DESC) AS rn FROM j WHERE soc = ANY(${PATTERN_SOCS}::text[])
-    ) x WHERE rn <= 5)`)
+    ) x WHERE rn <= 5)
+    UNION ALL
+    (SELECT 'pay', side, count(*)::int, NULL, NULL, NULL, NULL, NULL, NULL, percentile_cont(0.5) WITHIN GROUP (ORDER BY pay)::float8, NULL, NULL FROM (
+      SELECT CASE WHEN ai_skill THEN 'ai' WHEN mention = false THEN 'base' END AS side, pay FROM j
+      WHERE full_text AND pay BETWEEN 20000 AND 1500000 AND left(soc, 2) BETWEEN '11' AND '29'
+    ) p WHERE side IS NOT NULL GROUP BY side)`)
   const openBySoc: Record<string, number> = {}
+  const aiBySoc: AiBySoc = {}
+  const aiPay: AiPay = { nAi: 0, medAi: null, nBase: 0, medBase: null }
   const jobs: RecruitJob[] = []
   for (const r of rows) {
-    if (r.kind === 'n') openBySoc[r.soc] = r.n
-    else if (r.id && r.title) jobs.push({ id: r.id, title: r.title, company: r.company ?? '', city: r.city, soc: r.soc, pay: payText(r.smin, r.smax, r.period) })
+    if (r.kind === 'n') {
+      openBySoc[r.soc] = r.n
+      if (r.nfull) aiBySoc[r.soc] = { full: r.nfull, ai: r.nai ?? 0 }
+    } else if (r.kind === 'pay') {
+      if (r.soc === 'ai') { aiPay.nAi = r.n; aiPay.medAi = r.smin }
+      else { aiPay.nBase = r.n; aiPay.medBase = r.smin }
+    } else if (r.id && r.title) jobs.push({ id: r.id, title: r.title, company: r.company ?? '', city: r.city, soc: r.soc, pay: payText(r.smin, r.smax, r.period) })
   }
-  return { builtAt: now.toISOString(), cbsa, openBySoc, jobs }
+  const similar = await similarWithOpenings(openBySoc).catch((e) => { console.error('[industry-layoffs] similar occupations', e instanceof Error ? e.message : e); return {} })
+  return { builtAt: now.toISOString(), cbsa, openBySoc, jobs, aiBySoc, aiPay, similar }
+}
+
+/**
+ * O*NET-similar occupations (OccupationSimilarity, built offline from the O*NET file) for every staffing-pattern occupation, kept
+ * where the region has open jobs: the layoff's next step reads them from the stored figure. Twelve per source at most: ~1,600
+ * narrow rows (~0.2 MB) a run.
+ */
+async function similarWithOpenings(openBySoc: Record<string, number>): Promise<SimilarBySoc> {
+  const rows = await prisma.$queryRaw<{ src: string; dst: string; score: number; shared: string[] }[]>`
+    SELECT src, dst, score, shared FROM (
+      SELECT left("socCode", 7) AS src, left("similarSocCode", 7) AS dst, score, "sharedSkills"[1:2] AS shared,
+        row_number() OVER (PARTITION BY left("socCode", 7) ORDER BY score DESC) AS rn
+      FROM "OccupationSimilarity"
+      WHERE left("socCode", 7) = ANY(${PATTERN_SOCS}::text[]) AND score >= ${MIN_SIMILARITY} AND left("socCode", 7) <> left("similarSocCode", 7)
+    ) x WHERE rn <= 12`
+  const out: SimilarBySoc = {}
+  for (const r of rows) {
+    if (!openBySoc[r.dst]) continue
+    const list = (out[r.src] ??= [])
+    if (list.some((x) => x.soc === r.dst) || list.length >= 6) continue
+    list.push({ soc: r.dst, score: r.score, shared: r.shared ?? [] })
+  }
+  return out
 }
 
 const buildRecruitOnce = memoTtl(10 * 60_000, (cbsa: string) => cbsa, async (cbsa: string) => {

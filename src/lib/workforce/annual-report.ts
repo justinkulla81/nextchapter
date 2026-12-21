@@ -9,6 +9,7 @@
 
 import { reportCountText } from '@/lib/privacy/reporting'
 import type { MoveSection, Period } from './edo-reports'
+import { aiAnnualFigures, type AiWorkforce } from './ai-retraining'
 
 const fmtDay = (d: Date) => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(d)
 const num = (n: number) => n.toLocaleString('en-US')
@@ -42,6 +43,8 @@ export interface AnnualReportInput {
   employers: { members: number; connected: number; hiring: number }
   members: { total: number; joinedInYear: number }
   partners: { total: number; byKind: { kind: string; n: number }[]; claimed: number }
+  /** AI and your workforce (./ai-retraining.ts), as it stands on the day the report is built; absent when no region is set. */
+  ai?: AiWorkforce | null
 }
 
 export interface AnnualReport {
@@ -143,6 +146,11 @@ export function buildAnnualReport(i: AnnualReportInput): AnnualReport {
       { label: 'Partners who claimed their page', value: num(i.partners.claimed), source: `Partners who accepted the invitation. Read ${built}.` },
     ],
   })
+
+  const ai = i.ai ? aiAnnualFigures(i.ai) : []
+  if (ai.length) {
+    sections.push({ key: 'ai', title: 'AI and the region’s workforce', figures: ai, note: `White-collar jobs (SOC groups 11 to 29), as read on ${built}. AI exposure measures AI use seen at work now, not a forecast of job loss.` })
+  }
 
   return {
     title: `${i.period.year} report to funders and the state`,

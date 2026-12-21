@@ -47,6 +47,7 @@ async function loadRapid(institutionId: string, id: string) {
       isActive: true,
       memberCompanyId: true,
       warnNoticeId: true,
+      createdAt: true,
       warnNotice: { select: { noticeDate: true, effectiveDate: true, state: true, county: true } },
       institution: { select: { id: true, slug: true, name: true, programBrandName: true, plan: true, profile: true, orgType: true, isDemo: true } },
       _count: { select: { participants: true } },
@@ -396,7 +397,7 @@ export function rapidProgress(institutionId: string, id: string): Promise<Progre
 /** The offer for the staff page header. */
 export async function rapidSummary(institutionId: string, id: string) {
   const r = await loadRapid(institutionId, id)
-  return r ? { id: r.id, title: r.title, employer: r.employerName, seats: r.seats, isActive: r.isActive, signedUpCount: r._count.participants, orgName: rapidOrgName(r), slug: r.institution.slug, isDemo: r.institution.isDemo, noticeDate: r.warnNotice?.noticeDate ?? null } : null
+  return r ? { id: r.id, title: r.title, employer: r.employerName, seats: r.seats, isActive: r.isActive, signedUpCount: r._count.participants, orgName: rapidOrgName(r), slug: r.institution.slug, isDemo: r.institution.isDemo, noticeDate: r.warnNotice?.noticeDate ?? null, createdAt: r.createdAt } : null
 }
 
 /**
