@@ -9,7 +9,7 @@ import { partnerHosts } from '@/lib/regions/board-visits'
 import { canonical } from '@/lib/seo/canonical'
 import { SITE_URL } from '@/lib/seo/facts'
 import { titleMeta } from '@/lib/seo/title'
-import { BOARD_PAGE_SIZE, boardQuery, isFiltered, parseBoardFilter } from '@/lib/regions/region-board'
+import { BOARD_PAGE_SIZE, boardQuery, industryNote, isFiltered, parseBoardFilter } from '@/lib/regions/region-board'
 import { loadRegionBoard, payCompareMetros } from '@/lib/regions/region-board-server'
 import { portalHostOn, portalOrigin } from '@/lib/portal-hosts'
 import { regionBoardPath, regionBySlug } from '@/lib/regions/regions'
@@ -72,10 +72,10 @@ export default async function RegionJobsPage({ params, searchParams }: { params:
       <section id="jobs" className="mt-8 space-y-5">
         {board ? (
           <>
-            <RegionBoardFilters region={region.slug} basePath={path} filter={filter} facets={board.facets} counties={region.counties} industries={region.industries} metros={payCompareMetros()} alertsPath={`${path}/alerts`} />
+            <RegionBoardFilters region={region.slug} basePath={path} filter={filter} facets={board.facets} counties={region.counties} industries={board.choices.industries} internships={board.choices.internships} metros={payCompareMetros()} alertsPath={`${path}/alerts`} />
             <RegionBoardResults region={region.slug} jobs={board.jobs} total={board.total} filter={filter} pages={board.pages} basePath={path} counties={region.counties} fromName={board.fromName} fitUrl={fitUrl} signInUrl={signInUrl} />
             <p className="text-xs text-muted-foreground">
-              {region.industriesNote} AI-skill jobs are postings that ask for AI tools or skills. Level is the employer’s, else read from the
+              {region.industriesNote} {industryNote(board.choices.unclassified)} AI-skill jobs are postings that ask for AI tools or skills. Level is the employer’s, else read from the
               title. Remote and hybrid are the jobs that say so; the rest count as on-site. Pay stated means the posting gives a figure;
               hourly pay counts as 2,080 hours a year.
               {!isFiltered(filter) && (

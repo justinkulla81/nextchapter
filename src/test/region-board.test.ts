@@ -7,7 +7,7 @@ import { INDUSTRY_BUCKET_NAMES } from '@/lib/constants/industry-buckets'
 import { PUBLIC_JOB_ROW_RULES_SQL } from '@/lib/jobs/public-job-page-server'
 import { REGION_JOB_RULES_SQL } from '@/lib/regions/region-board-server'
 import {
-  EMPTY_FILTER, activeChips, alertFilter, annualPay, boardFacets, boardLevelOf, boardPage, boardQuery, boardWorkOf, filterRegionJobs, isFiltered, isInternship, isSavedSearch,
+  EMPTY_FILTER, BOARD_MIN_CHOICE, activeChips, boardChoices, industryFromSoc, industryNote, pagerPages, alertFilter, annualPay, boardFacets, boardLevelOf, boardPage, boardQuery, boardWorkOf, filterRegionJobs, isFiltered, isInternship, isSavedSearch,
   metroTownName, parseBoardFilter, payCompareLabel, payLabel, regionCountyOf, regionIndustryOf, savedSearchLabel, savedSearchQuery, sortByFit, type RegionJob,
 } from '@/lib/regions/region-board'
 import { REGIONS, regionBySlug, regionFromCampaign } from '@/lib/regions/regions'
@@ -81,7 +81,11 @@ describe('board filters', () => {
   it('parses a URL safely', () => {
     expect(parseBoardFilter(lou, { county: '21111', industry: 'technology', kind: 'ai', page: '3' })).toEqual({ ...EMPTY_FILTER, county: '21111', industry: 'technology', kind: 'ai', page: 3 })
     expect(parseBoardFilter(lou, { county: '99999', industry: 'x', kind: 'y', page: '-2' })).toEqual(EMPTY_FILTER)
-    expect(parseBoardFilter(lou, { page: '9999' }).page).toBe(20)
+    expect(parseBoardFilter(lou, { page: '9999' }).page).toBe(800)
+    expect(parseBoardFilter(lou, { page: '111' }).page).toBe(111)
+    // The retired food and beverage group's links land on manufacturing, which took its jobs.
+    expect(parseBoardFilter(lou, { industry: 'food-beverage' }).industry).toBe('advanced-manufacturing')
+    expect(alertFilter(lou, { searchQ: 'chemist', industry: 'food-beverage' }).industry).toBe('advanced-manufacturing')
     expect(parseBoardFilter(lou, { q: '  senior   nurse ', level: 'senior', work: 'remote', posted: '7', minpay: '80000', paid: '1', reloc: '1', member: '1', featured: '1', sort: 'fit', from: '16980' })).toEqual({
       ...EMPTY_FILTER, q: 'senior nurse', level: 'senior', work: 'remote', posted: '7', minPay: 80000, paid: true, reloc: true, member: true, featured: true, sort: 'fit', from: '16980',
     })
@@ -152,6 +156,9 @@ describe('board filters', () => {
     expect(boardLevelOf('SENIOR_IC')).toBe('senior')
     expect(boardLevelOf('VP')).toBe('exec')
     expect(boardLevelOf('ENTRY_IC')).toBe('entry')
+    // Two to five years' experience ("Data Engineer II", "Electrical Engineer") is mid level, not entry.
+    expect(boardLevelOf('EARLY_IC')).toBe('mid')
+    expect(boardLevelOf('INTERN')).toBe('entry')
     expect(boardLevelOf(null)).toBeNull()
     expect(boardWorkOf('remote', 'Analyst', null)).toBe('remote')
     expect(boardWorkOf(null, 'Analyst (Hybrid)', null)).toBe('hybrid')
@@ -260,5 +267,54 @@ describe('region sign-ups', () => {
     const a = relocationIntentOf({ relocationIntent: { region: 'louisville-ky', intent: 'yes', timing: '0_3', household: 'just_me', source: 'board', at: '' } })
     expect(relocationForOrg(a, false)).toBeNull()
     expect(relocationForOrg(a, true)).toEqual(a)
+  })
+})
+
+describe('board fixes (2026-12-21)', () => {
+  const job = (i: number, o: Partial<RegionJob> = {}): RegionJob => ({ id: `j${i}`, title: 'Analyst', company: 'Acme', city: 'Louisville', state: 'KY', county: '21111', industry: 'healthcare', intern: false, ai: false, at: '2026-12-01T00:00:00Z', pay: null, ...o })
+
+  it('reaches every page: first, last and the pages around the current one', () => {
+    expect(pagerPages(1, 1)).toEqual([1])
+    expect(pagerPages(1, 111)).toEqual([1, 2, 3, null, 111])
+    expect(pagerPages(50, 111)).toEqual([1, null, 48, 49, 50, 51, 52, null, 111])
+    expect(pagerPages(111, 111)).toEqual([1, null, 109, 110, 111])
+    const rows = Array.from({ length: 2771 }, (_, i) => i)
+    const { pages } = boardPage(rows, 1, 25)
+    expect(pages).toBe(111)
+    expect(boardPage(rows, 111, 25).rows).toEqual([2750, 2751, 2752, 2753, 2754, 2755, 2756, 2757, 2758, 2759, 2760, 2761, 2762, 2763, 2764, 2765, 2766, 2767, 2768, 2769, 2770])
+  })
+
+  it('offers an industry and the Internships kind only with enough jobs in the region', () => {
+    const jobs = [
+      ...Array.from({ length: BOARD_MIN_CHOICE }, (_, i) => job(i)),
+      ...Array.from({ length: 3 }, (_, i) => job(100 + i, { industry: 'education' })),
+      ...Array.from({ length: 4 }, (_, i) => job(200 + i, { industry: null })),
+      ...Array.from({ length: 5 }, (_, i) => job(300 + i, { intern: true })),
+    ]
+    const c = boardChoices(jobs, lou, EMPTY_FILTER)
+    expect(c.industries.map((i) => i.slug)).toEqual(['healthcare'])
+    expect(c.internships).toBe(false)
+    expect(c.unclassified).toBe(4)
+    // The chosen one always stays, so a visitor can see and remove it.
+    expect(boardChoices(jobs, lou, { industry: 'education', kind: 'internships' })).toMatchObject({ internships: true })
+    expect(boardChoices(jobs, lou, { industry: 'education', kind: 'all' }).industries.map((i) => i.slug)).toEqual(['healthcare', 'education'])
+    expect(industryNote(4)).toBe('4 jobs are not classified by industry yet; they show under All industries. Industries with fewer than 25 jobs are not listed.')
+  })
+
+  it('counts the jobs that state pay beside the pay filter, whatever minimum is chosen', () => {
+    const jobs = [job(1, { payTop: 90_000 }), job(2, { payTop: 50_000 }), job(3)]
+    expect(boardFacets(jobs, EMPTY_FILTER).payStated).toBe(2)
+    expect(boardFacets(jobs, { ...EMPTY_FILTER, minPay: 80_000 }).payStated).toBe(2)
+    expect(boardFacets(jobs, { ...EMPTY_FILTER, county: '18019' }).payStated).toBe(0)
+  })
+
+  it('classifies a job with no industry from its employer, then its occupation', () => {
+    expect(regionIndustryOf(lou, null, { company: 'Healthcare & Hospital Systems' })).toBe('healthcare')
+    expect(regionIndustryOf(lou, 'industrial', { company: 'Healthcare & Hospital Systems' })).toBe('advanced-manufacturing')
+    expect(regionIndustryOf(lou, null, { company: null, soc: '25-2031' })).toBe('education')
+    expect(regionIndustryOf(lou, null, { soc: '13-2011' })).toBeNull()
+    expect(regionIndustryOf(lou, 'Consumer Packaged Goods')).toBe('advanced-manufacturing')
+    expect(industryFromSoc('29-1141')).toBe('Healthcare & Hospital Systems')
+    expect(industryFromSoc('11-1021')).toBeNull()
   })
 })
