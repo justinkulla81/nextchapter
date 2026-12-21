@@ -20,6 +20,7 @@ export async function loadAiPayPremium(): Promise<FunctionPremium[]> {
     WHERE "status" = 'approved' AND "archivedAt" IS NULL AND "institutionScopeId" IS NULL
       AND "distribution" <> 'EXCLUDED' AND "disclosure" = 'OPEN'
       AND "salaryMin" IS NOT NULL AND "salaryMax" IS NOT NULL
+      AND COALESCE("employmentType", '') NOT IN ('internship', 'co_op', 'coop')
     LIMIT 60000`
   const rows = computeAiPayPremium(postings)
   cache = { at: Date.now(), rows }

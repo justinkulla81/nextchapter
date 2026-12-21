@@ -22,6 +22,7 @@ const CRAWLS_KEPT = 3
 const WORKDAY_CHECKS_PER_RUN = 300
 const WORKDAY_WORKERS = 2
 const WORKDAY_PAUSE_MS = 1_000
+const WORKDAY_MAX_REFUSALS = 5
 
 export interface BoardDiscoveryResult {
   crawlsRead: string[]
@@ -31,7 +32,7 @@ export interface BoardDiscoveryResult {
   boardsAdded: number
   workdayChecked: number
   workdayLive: number
-  workdayRateLimited?: boolean
+  workdayRateLimited?: number
   stoppedAtBudget: boolean
   error?: string
 }
@@ -51,7 +52,7 @@ async function checkWorkday(key: string): Promise<WorkdayCheck> {
   try {
     const r = await fetch(`https://${tenant}.${wd}.myworkdayjobs.com/wday/cxs/${tenant}/${site}/jobs`, {
       method: 'POST',
-      headers: { 'User-Agent': USER_AGENT, 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: { 'User-Agent': USER_AGENT, 'Content-Type': 'application/json', Accept: 'application/json', 'Accept-Language': 'en-US' },
       body: JSON.stringify({ appliedFacets: {}, limit: 1, offset: 0, searchText: '' }),
       signal: AbortSignal.timeout(20_000),
     })
@@ -96,9 +97,9 @@ async function workdayEmployer(tenant: string, wd: string): Promise<string | nul
 
 async function checkWorkdayBoards(started: number, res: BoardDiscoveryResult): Promise<void> {
   const boards = await prisma.discoveredBoard.findMany({
-    where: { system: 'workday', status: 'new' },
+    where: { system: 'workday', status: 'new', nextReadAt: { lte: new Date() } },
     select: { id: true, key: true },
-    orderBy: { firstSeenAt: 'asc' },
+    orderBy: { nextReadAt: 'asc' },
     take: WORKDAY_CHECKS_PER_RUN,
   })
   const known = knownWorkdayTenants()
@@ -118,10 +119,13 @@ async function checkWorkdayBoards(started: number, res: BoardDiscoveryResult): P
       }
       const c = await checkWorkday(b.key)
       if (c.rateLimited) {
-        // Stop for this run; the site stays new and is checked next run.
-        limited = true
-        res.workdayRateLimited = true
-        return
+        // Workday refuses some sites at a time, not every site (the national Workday feed reads most of its sites in the same hours):
+        // this one stays new and waits a day, and the run goes on to others, stopping after a few refusals.
+        res.workdayRateLimited = (res.workdayRateLimited ?? 0) + 1
+        await prisma.discoveredBoard.update({ where: { id: b.id }, data: { nextReadAt: new Date(now.getTime() + 86_400_000) } })
+        if (res.workdayRateLimited >= WORKDAY_MAX_REFUSALS) limited = true
+        await new Promise((r) => setTimeout(r, WORKDAY_PAUSE_MS * 3))
+        continue
       }
       res.workdayChecked += 1
       const live = c.ok && c.jobs > 0 && (c.us ?? 1) > 0
