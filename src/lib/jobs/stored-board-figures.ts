@@ -42,6 +42,8 @@ export type BoardFigureKey =
   | `role:${string}`
   | `pay-data-snapshot:${string}`
   | 'demo-louisville-talent'
+  | 'ui-claims'
+  | 'org-weekly-history'
   | `metro-track:${string}`
 
 /**

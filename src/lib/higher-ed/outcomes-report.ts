@@ -1,17 +1,17 @@
 // The college's public Career Outcomes report, outcomes by major, and the
-// trustee dashboard. Counts only. Anything under MIN_CELL_SIZE is withheld,
+// trustee dashboard. Counts only. Anything under 10 (REPORT_MIN_CELL, docs/privacy-reporting.md) is withheld,
 // employers and titles come only from alumni who share their outcome, and
 // the giving lift appears only when the ROI rules allow it (both groups 30+).
 
 import 'server-only'
 import { prisma } from '@/lib/prisma'
-import { MIN_CELL_SIZE } from '@/lib/admin/cell-suppression'
+import { reportCount, reportShare } from '@/lib/privacy/reporting'
+import { OUTCOMES_MIN_CELL, majorShown, outcomeFigures } from './outcomes-figures'
 import { roiReport } from './roi'
 import { peerBenchmark } from './peers'
 import { donorReport } from './fund'
 
 const DAY = 86_400_000
-const atLeast = (n: number) => (n >= MIN_CELL_SIZE ? n : null)
 
 export type OutcomesReport = {
   year: number
@@ -23,7 +23,7 @@ export type OutcomesReport = {
   medianDaysToLand: number | null
   helpedShare: number | null // of those who answered "Did the college help?"
   promotions: number | null
-  topEmployers: { employer: string; n: number }[] // each at least MIN_CELL_SIZE... see below
+  topEmployers: { employer: string; n: number }[] // each at least OUTCOMES_MIN_CELL alumni
   programsCompleted: number | null
   mentorCalls: number | null
   liftPoints: number | null
@@ -45,30 +45,32 @@ export async function outcomesReport(institutionId: string, now = new Date()): P
     roiReport(institutionId, now),
     peerBenchmark(inst),
   ])
-  const days = flags.map((f) => (f.placedAt!.getTime() - f.startedAt.getTime()) / DAY).sort((a, b) => a - b)
-  const median = days.length >= MIN_CELL_SIZE ? Math.round(days[Math.floor(days.length / 2)]) : null
+  const promotions = await prisma.prospectFlag.count({ where: { institutionId, type: 'PROMOTION_VP_PLUS', detectedAt: { gte: from, lte: now } } })
   const answered = reports.filter((r) => r.helpedByInstitution !== null)
-  // Employers where at least MIN_CELL_SIZE alumni who share their outcome
+  const figures = outcomeFigures({
+    joined,
+    landed: new Set(reports.map((r) => r.memberId)).size,
+    daysToLand: flags.map((f) => (f.placedAt!.getTime() - f.startedAt.getTime()) / DAY),
+    answered: answered.length,
+    helped: answered.filter((r) => r.helpedByInstitution).length,
+    promotions,
+    programsCompleted,
+    mentorCalls,
+  })
+  // Employers where at least OUTCOMES_MIN_CELL alumni who share their outcome
   // landed this year: no single person is identifiable.
   const employers = await prisma.$queryRaw<{ employer: string; n: number }[]>`
     select d.employer, count(distinct o."memberId")::int as n
     from public."OutcomeReport" o join private.v_member_directory d on d."memberId" = o."memberId"
     where d."institutionId" = ${institutionId} and d."shareOutcome" and d.employer is not null and o."reportedAt" >= ${from} and o."reportedAt" <= ${now}
-    group by d.employer having count(distinct o."memberId") >= ${MIN_CELL_SIZE} order by n desc limit 10`
-  const promotions = await prisma.prospectFlag.count({ where: { institutionId, type: 'PROMOTION_VP_PLUS', detectedAt: { gte: from, lte: now } } })
+    group by d.employer having count(distinct o."memberId") >= ${OUTCOMES_MIN_CELL} order by n desc limit 10`
   return {
     year: now.getUTCFullYear(),
     from,
     to: now,
     members,
-    joined: atLeast(joined),
-    landed: atLeast(new Set(reports.map((r) => r.memberId)).size),
-    medianDaysToLand: median,
-    helpedShare: answered.length >= MIN_CELL_SIZE ? answered.filter((r) => r.helpedByInstitution).length / answered.length : null,
-    promotions: atLeast(promotions),
+    ...figures,
     topEmployers: employers,
-    programsCompleted: atLeast(programsCompleted),
-    mentorCalls: atLeast(mentorCalls),
     liftPoints: roi.roi.lift,
     peers,
   }
@@ -78,7 +80,7 @@ export type MajorOutcome = { major: string; alumni: number; employers: { employe
 
 // "What W&J economics grads do": per major with enough alumni, the employers
 // and titles at least two of them share (roster employer, or the NextChapter
-// one for alumni who share it). A major with fewer than MIN_CELL_SIZE alumni
+// one for alumni who share it). A major with fewer than OUTCOMES_MIN_CELL alumni
 // on the roster isn't shown at all.
 export async function outcomesByMajor(institutionId: string, onlyMajor?: string): Promise<MajorOutcome[]> {
   const rows = await prisma.$queryRaw<{ major: string; employer: string | null; title: string | null }[]>`
@@ -93,7 +95,7 @@ export async function outcomesByMajor(institutionId: string, onlyMajor?: string)
     return [...m.entries()].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 6)
   }
   return [...by.entries()]
-    .filter(([, xs]) => xs.length >= MIN_CELL_SIZE)
+    .filter(([, xs]) => majorShown(xs.length))
     .map(([major, xs]) => ({
       major,
       alumni: xs.length,
@@ -103,7 +105,7 @@ export async function outcomesByMajor(institutionId: string, onlyMajor?: string)
     .sort((a, b) => b.alumni - a.alumni)
 }
 
-// One page for the president and trustees.
+// One page for the president and trustees: shown outside the college's staff, so every count follows the same rule.
 export async function boardDashboard(institutionId: string, now = new Date()) {
   const [report, roi, fund, transition, events] = await Promise.all([
     outcomesReport(institutionId, now),
@@ -113,5 +115,15 @@ export async function boardDashboard(institutionId: string, now = new Date()) {
     prisma.eventRsvp.count({ where: { event: { institutionId }, checkedInAt: { gte: new Date(now.getTime() - 365 * DAY) } } }),
   ])
   const joined = await prisma.institutionMember.count({ where: { institutionId, status: { in: ['CLAIMED', 'ACTIVE'] } } })
-  return { report, roi: roi.roi, fy: roi.fy, fund, inTransition: transition, eventAttendance: events, participation: report.members ? joined / report.members : null, joined }
+  return {
+    report,
+    roi: roi.roi,
+    fy: roi.fy,
+    fund: { fund: fund.fund, awards: reportCount(fund.awards), placed: reportCount(fund.placed) },
+    inTransition: reportCount(transition),
+    eventAttendance: reportCount(events),
+    participation: reportShare(joined, report.members),
+    joined: reportCount(joined),
+    members: reportCount(report.members),
+  }
 }

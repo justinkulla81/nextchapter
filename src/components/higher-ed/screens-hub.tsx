@@ -19,6 +19,10 @@ import { CONTACT_ROLE_LABELS, companyContacts, parseContactRoles } from '@/lib/w
 import { openCompanyRequests } from '@/lib/workforce/company-requests'
 import { REQUEST_KIND_LABELS, offerLabel } from '@/lib/workforce/contact-roles'
 import { BriefCard } from './BriefCard'
+import { MemberProfileEditor } from './MemberProfileEditor'
+import { ClaimsNextToLayoffs } from '@/components/workforce/ClaimsNextToLayoffs'
+import { WeeklyEmailCard } from './WeeklyEmailCard'
+import { weeklyEmailOn } from '@/lib/workforce/weekly-email'
 import { readLocal } from '@/lib/workforce/local'
 import { readTrackedMarkets } from '@/lib/workforce/setup-sequence'
 import { SetupSequence } from './SetupSequence'
@@ -274,12 +278,15 @@ export async function HubHome({ ctx, base }: Props) {
   )
 }
 
-export async function HubCompanies({ ctx }: Props) {
+export async function HubCompanies({ ctx, searchParams }: Props & { searchParams: { edit?: string } }) {
   const [rows, contacts, requests] = await Promise.all([memberCompanies(ctx.institution.id), companyContacts(ctx.institution.id), openCompanyRequests(ctx.institution.id)])
   const slug = ctx.institution.slug
   const companyName = new Map(rows.map((c) => [c.id, c.name]))
+  // ?edit=<member company>: its public profile editor, above the list.
+  const editing = !ctx.readOnly && searchParams?.edit ? rows.find((c) => c.id === searchParams.edit) : undefined
   return (
     <div className="space-y-6">
+      {editing && <MemberProfileEditor slug={slug} as="org" member={{ id: editing.id, name: editing.name }} orgName={ctx.institution.programBrandName ?? ctx.institution.name} />}
       {requests.length > 0 && (
         <section aria-labelledby="company-requests" className="space-y-2">
           <h2 id="company-requests" className="text-base font-semibold">
@@ -338,6 +345,11 @@ export async function HubCompanies({ ctx }: Props) {
                   <td className="min-w-40 px-3 py-2">
                     <span className="font-medium">{c.name}</span>
                     {c.industry && <span className="block text-xs text-muted-foreground">{c.industry}</span>}
+                    {!ctx.readOnly && (
+                      <Link href={`/i/${slug}/hub/companies?edit=${c.id}`} className="block text-xs font-medium text-primary hover:underline">
+                        Public profile
+                      </Link>
+                    )}
                   </td>
                   <td className="px-3 py-2 text-muted-foreground">{[c.city, c.state].filter(Boolean).join(', ') || '—'}</td>
                   <td className="px-3 py-2 tabular-nums">{small(c.participants)}</td>
@@ -425,7 +437,10 @@ export async function HubLayoffs({ ctx, searchParams }: Props) {
     seatPoolLeft(ctx.institution.id),
     seatRequests(ctx.institution.id),
   ])
-  const flow = await loadFlowData(ctx.institution.id, rows.map((r) => r.id))
+  const [flow, instRow] = await Promise.all([
+    loadFlowData(ctx.institution.id, rows.map((r) => r.id)),
+    prisma.institution.findUnique({ where: { id: ctx.institution.id }, select: { profile: true, enabledFeatures: true, orgType: true } }),
+  ])
   return (
     <div className="space-y-6">
       {requests.length > 0 && (
@@ -505,6 +520,7 @@ export async function HubLayoffs({ ctx, searchParams }: Props) {
           </ul>
         </section>
       )}
+      {instRow && <ClaimsNextToLayoffs inst={instRow} />}
     </div>
   )
 }
@@ -713,6 +729,9 @@ export async function WorkforceOverview({ ctx, searchParams }: Props) {
           ))}
         </ol>
       </details>
+      {inst.orgType === 'ECONOMIC_DEVELOPMENT' && !ctx.units?.length && (
+        <WeeklyEmailCard slug={inst.slug} orgId={id} on={weeklyEmailOn(inst.enabledFeatures)} canEdit={ctx.tokens.has('INSTITUTION_ADMIN') && !ctx.readOnly} />
+      )}
       <dl className="grid gap-x-6 gap-y-3 rounded-lg border border-border bg-card p-4 sm:grid-cols-2">
         {facts.map(([k, v]) => (
           <div key={k}>
