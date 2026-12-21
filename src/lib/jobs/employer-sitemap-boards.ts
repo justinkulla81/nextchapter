@@ -16,6 +16,19 @@ export interface EmployerSitemapBoard {
   state?: string
   /** Avature sites publish no job sitemap: their search page (paged with jobOffset) lists the jobs instead. */
   search?: string
+  /** New job pages fetched per run (default SITEMAP_MAX_NEW_PER_BOARD): a large board that is all in one region. */
+  maxNew?: number
+  /**
+   * The Louisville region (regional-employer-boards.ts) by the town each job link names ("/job/louisville/...",
+   * "...-us-ky-louisville-..."): 'first' fetches those links before the rest, 'only' fetches no other (a national board of
+   * restaurant or store jobs whose regional office jobs are what we want).
+   */
+  region?: 'first' | 'only'
+  /**
+   * Url prefixes of the same employer's other job system (its Workday board, which the crawler reads): a job whose title is
+   * already live there is not added again from this site.
+   */
+  alsoHeld?: string[]
 }
 
 export const EMPLOYER_SITEMAP_BOARDS: readonly EmployerSitemapBoard[] = [
@@ -77,7 +90,7 @@ export const EMPLOYER_SITEMAP_BOARDS: readonly EmployerSitemapBoard[] = [
   { employer: "L'Or\u00e9al", host: "careers.loreal.com", sitemaps: ["https://careers.loreal.com/sitemap.xml"], match: "/en/job/" }, // Radancy, 1,454 job links
   { employer: "Cargill", host: "careers.cargill.com", sitemaps: ["https://careers.cargill.com/sitemap.xml"], match: "/en/job/" }, // Radancy, 1,444 job links
   { employer: "Northwestern Medicine", host: "jobs.nm.org", sitemaps: ["https://jobs.nm.org/sitemap.xml"], match: "/job/" }, // Radancy, 1,406 job links
-  { employer: "ScionHealth", host: "jobs.scionhealth.com", sitemaps: ["https://jobs.scionhealth.com/sitemap.xml"], match: "/job/" }, // Radancy, 1,298 job links
+  { employer: "ScionHealth", host: "jobs.scionhealth.com", sitemaps: ["https://jobs.scionhealth.com/sitemap.xml"], match: "/job/", region: 'first' }, // Radancy, 1,298 job links (31 in the Louisville region, its headquarters)
   { employer: "IKEA", host: "jobs.ikea.com", sitemaps: ["https://jobs.ikea.com/sitemap.xml"], match: "/en/job/" }, // Radancy, 1,207 job links
   { employer: "Aldi US", host: "careers.aldi.us", sitemaps: ["https://careers.aldi.us/sitemap.xml"], match: "/job/" }, // Radancy, 1,129 job links
   { employer: "Ford", host: "www.careers.ford.com", sitemaps: ["https://www.careers.ford.com/sitemap.xml"], match: "/en/job/" }, // Radancy, 835 job links
@@ -450,4 +463,10 @@ export const EMPLOYER_SITEMAP_BOARDS: readonly EmployerSitemapBoard[] = [
   { employer: "Atria Senior Living", host: "www.atriacareers.com", sitemaps: ["https://www.atriacareers.com/careers-sitemap.xml"], match: "/careers/" }, // 919 job links
   { employer: "Forvis Mazars", host: "forvis.avature.net", sitemaps: ["https://forvis.avature.net/experiencedcareers/sitemap_index.xml"], match: "/experiencedcareers/JobDetail/", format: 'avature' }, // Avature
   { employer: "Jacobs", host: "careers.jacobs.com", sitemaps: [], match: '/careers/JobDetail/', format: 'avature', search: "https://careers.jacobs.com/en_US/careers/SearchJobs/" }, // Avature
+  // Louisville coverage gaps (2026-12-21). UofL Health's Workday board (uoflhealth.wd1) answers automated readers with a Cloudflare
+  // bot check, so its own career site (NAS Activate, robots allow all) is read instead: ~480 jobs, all in the region. Papa John's
+  // restaurant and headquarters jobs (jobs.papajohns.com, ~4,500 links): only the region's are fetched; its corporate jobs are on
+  // Workday (papajohns.wd1), read by the crawler.
+  { employer: "UofL Health", host: "careers.uoflhealth.org", sitemaps: ["https://careers.uoflhealth.org/sitemap.xml"], match: "/jobs/", maxNew: 120, alsoHeld: ["https://uoflhealth.wd1.myworkdayjobs.com/"] }, // NAS Activate, 482 job links
+  { employer: "Papa John's", host: "jobs.papajohns.com", sitemaps: ["https://jobs.papajohns.com/sitemap.xml"], match: "/job/", region: 'only', alsoHeld: ["https://papajohns.wd1.myworkdayjobs.com/"] }, // 4,548 job links, 94 in the region
 ]

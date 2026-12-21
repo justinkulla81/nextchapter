@@ -81,6 +81,11 @@ const local = (host: string, site: string, employer: string, place = LOU): Workd
 // A national board's place is 'United States': a job whose own location cannot be read is then never taken as local.
 const national = (host: string, site: string, employer: string, searchText = 'Louisville'): WorkdayBoard & RegionalBoard => ({ host, site, employer, place: 'United States', searchText })
 
+// 2026-12-21: Workday's job API on the wd1, wd3 and wd5 hosts (UofL Health, Baptist Health, GE Appliances, Brown-Forman, Papa
+// John's, Fifth Third, Humana, the University of Louisville) answers our servers with a Cloudflare bot check (cf-mitigated:
+// challenge), so those boards list nothing here; only wd12/wd108 boards were read on 2026-12-16. They stay listed so a board that
+// answers again is read; the jobs come from the crawler, from the employer's own career site where one carries job data
+// (UofL Health: employer-sitemap-boards.ts), or from the employer (docs/louisville/outreach-blocked-employers.csv).
 export const REGIONAL_WORKDAY_BOARDS: (WorkdayBoard & RegionalBoard)[] = [
   // Headquartered or mostly in the region: the whole board is read and each job's location checked.
   local('haier.wd3', 'GE_Appliances', 'GE Appliances'),

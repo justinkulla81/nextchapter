@@ -1,4 +1,5 @@
 // The employer sitemap feed's pure rules (no database, no network). The job is src/lib/jobs/employer-sitemap-feed.ts.
+import { regionPlace } from '@/lib/jobs/regional-employer-boards'
 
 /** Boards are split into this many groups; a run (every 2 hours) reads one, so each board is read once a day (2026-12-20: ~420 boards). */
 export const SITEMAP_GROUPS = 12
@@ -11,8 +12,11 @@ export const SITEMAP_BUDGET_MS = 250_000
 export const SITEMAP_MIN_JOBS = 5
 export const SKIP_RETRY_DAYS = 30
 
+/** A sitemap's <loc> links. A space inside a link (UofL Health's "...-ref-JR 2026-115924") is kept, written as %20. */
 export function locsOf(xml: string): string[] {
-  return [...xml.matchAll(/<loc>\s*(?:<!\[CDATA\[)?\s*([^<\s\]]+)/gi)].map((m) => m[1].replace(/&amp;/g, '&'))
+  return [...xml.matchAll(/<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]]+?)\s*(?:\]\]>)?\s*<\/loc>/gi)]
+    .map((m) => m[1].replace(/&amp;/g, '&').replace(/\s+/g, '%20'))
+    .filter(Boolean)
 }
 
 export function isSitemapIndex(xml: string): boolean {
@@ -73,4 +77,20 @@ export const normTitle = (t: string) => t.toLowerCase().replace(/&/g, ' and ').r
 export function boardsForSitemapRun<B>(boards: readonly B[], now: Date): B[] {
   const g = Math.floor(now.getTime() / 7_200_000) % SITEMAP_GROUPS
   return boards.filter((_, i) => i % SITEMAP_GROUPS === g)
+}
+
+/** True when a job link's path names a Louisville-region town ("/job/louisville/...", "...-us-ky-louisville-2002-papa-johns-blvd/"). */
+export function linkInRegion(url: string): boolean {
+  try {
+    return regionPlace(decodeURIComponent(new URL(url).pathname).replace(/[-_/+]+/g, ' ')) !== null
+  } catch {
+    return false
+  }
+}
+
+/** The new links a run fetches: the region's first (or only), then the rest, up to the board's cap. */
+export function sitemapCandidates(fresh: string[], opts: { region?: 'first' | 'only'; max: number }): string[] {
+  if (!opts.region) return fresh.slice(0, opts.max)
+  const near = fresh.filter(linkInRegion)
+  return (opts.region === 'only' ? near : [...near, ...fresh.filter((u) => !linkInRegion(u))]).slice(0, opts.max)
 }
