@@ -125,6 +125,13 @@ Never print the token. A new keyed API gets a host added to that route, not a re
 To run a cron job that is safe to repeat (`RERUN_SAFE_JOBS`, the same as the Job health "Run now"), POST `{"job":"<name>"}` with the same
 token to `https://launchyournextchapter.com/api/admin/ops-cron`; it waits for the job and returns its status.
 
+## Every feature: automated, lightweight, inexpensive, easy to maintain
+
+Owner rule (2026-12-21). Every idea and build must be automated (no new staff or owner work to keep it running), lightweight (reuse
+what exists; no new infrastructure or email stream where an existing one can carry it), inexpensive (state its AI, email, function and
+database cost; templates before AI calls) and easy to maintain (nothing that breaks quietly when a third party changes). When an idea
+or a part of one breaks this, call it out plainly before building and reconsider the feature, its design or whether to include it.
+
 ## Working style
 
 Do not add, offer or promise things the company is not required to provide in

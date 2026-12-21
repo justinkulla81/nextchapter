@@ -12655,6 +12655,12 @@ model WarnNotice {
   /// NAICS sector text as published — this is what makes it filterable to
   /// the industries our candidates actually work in.
   industry         String?
+  /// The NAICS sector ("52", "31-33"), worked out once from the filing's industry code, else the Company's industry
+  /// (src/lib/warn/industry-sector.ts); null when neither places it, never guessed. sectorSource: 'filing' or 'company'.
+  /// sectorCheckedAt is set when it was looked at, found or not. SQL: prisma/manual/2026-12-21_warn-notice-sector.sql.
+  naicsSector      String?
+  sectorSource     String?
+  sectorCheckedAt  DateTime?
   /// Country the job cuts are in, ISO 3166-1 alpha-2 ("US", "GB"). Null for a state filing (its state says it: always US) and for
   /// a reported layoff whose country is not stated or spans several. countryCheckedAt is set once it has been looked up, found or
   /// not, so it is asked once.
@@ -12728,6 +12734,8 @@ model WarnNotice {
   @@index([workforceBoardId, noticeDate])
   @@index([companyId])
   @@index([companyMatchStatus])
+  /// The industry tracker reads a sector's notices by date (src/lib/workforce/industries-data.ts).
+  @@index([naicsSector, noticeDate])
   /// The WARN webhooks read notices fetched since each subscription's cursor (src/lib/warn/webhooks.ts).
   @@index([fetchedAt])
 }
@@ -16927,6 +16935,57 @@ model MemberCompany {
   @@unique([institutionId, name])
 }
 
+// The employer relocation network (src/lib/workforce/relocation-network.ts). Applied by hand:
+// prisma/manual/2026-12-21_employer_relocation_network.sql. Plain ids, no relations, so ExclusiveJobPosting and Institution are untouched.
+// A job's relocation tag: open_to_relocators | remote_then_move (employer or staff) | assistance_mentioned (the import's text detector).
+model JobRelocationTag {
+  postingId        String
+  tag              String
+  source           String // employer | staff | detected
+  moveWithinMonths Int?
+  phrase           String?
+  institutionId    String?
+  setBy            String?
+  createdAt        DateTime @default(now())
+
+  @@id([postingId, tag])
+  @@index([tag, createdAt(sort: Desc)])
+}
+
+// A member employer's pledge: "We consider candidates relocating to <areaLabel>", for all its jobs. pledgedAt null = invited only.
+model EmployerRelocationPledge {
+  id              String    @id @default(cuid())
+  institutionId   String
+  memberCompanyId String
+  companyId       String?
+  areaLabel       String
+  pledgedAt       DateTime?
+  recordedBy      String?
+  recordedByRole  String? // employer | staff
+  withdrawnAt     DateTime?
+  withdrawnBy     String?
+  invitedAt       DateTime?
+  invitedBy       String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([institutionId, memberCompanyId])
+  @@index([companyId])
+}
+
+// Each monthly mover-interest report an organization reviewed and sent to a member employer.
+model EmployerMoverReportSend {
+  id              String   @id @default(cuid())
+  institutionId   String
+  memberCompanyId String
+  month           String // YYYY-MM
+  sentTo          String
+  sentBy          String
+  sentAt          DateTime @default(now())
+
+  @@index([institutionId, month])
+}
+
 // A workforce org's household (owner, 2026-12-21): a participant moving with a partner who also needs a job shares this
 // link themselves (copy or their own email; NextChapter never sends it). The partner's sign-up through it joins the
 // household, and the organization counts households, not people, as relocation grants do. One link per inviter.
@@ -16964,6 +17023,50 @@ model MemberCompanyProfile {
   updatedAt           DateTime      @default(now())
 
   @@index([institutionId])
+}
+
+// A member company's hiring plan (owner, 2026-12-21): FREE | HIRING | HIRING_PRO (src/lib/employer/hiring-plans.ts), set by
+// NextChapter staff or the organization's admin; no row = Free. chamberMember false = on the list but not a member (no member
+// rate). requested* records an "Upgrade" request. Plain ids, no relations: read and written with raw SQL, fail-soft.
+// Applied by hand: prisma/manual/2026-12-21-employer-plans.sql.
+model EmployerPlanSetting {
+  memberCompanyId  String    @id
+  institutionId    String
+  plan             String    @default("FREE")
+  billing          String    @default("MONTH")
+  chamberMember    Boolean   @default(true)
+  requestedPlan    String?
+  requestedBilling String?
+  requestedAt      DateTime?
+  setBy            String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @default(now())
+
+  @@index([institutionId])
+}
+
+// The light applicant tracker (Hiring and up): one row per applicant to an employer's job, with the employer's own stage and
+// note. applicationId = a NativeJobApplication sent on NextChapter; null = added by hand (name and email typed by the employer).
+// HIRED rows are the organization's "filled through the board" counts. Never shown to the applicant. Raw SQL, fail-soft.
+// Applied by hand: prisma/manual/2026-12-21-employer-plans.sql.
+model EmployerApplicant {
+  id                String    @id
+  applicationId     String?   @unique
+  postingId         String
+  employerProfileId String
+  memberCompanyId   String?
+  institutionId     String?
+  name              String?
+  email             String?
+  stage             String    @default("NEW")
+  note              String?   @db.Text
+  hiredAt           DateTime?
+  updatedBy         String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @default(now())
+
+  @@index([postingId])
+  @@index([employerProfileId])
 }
 
 // What a member company asks its workforce org for, outside layoff seats (owner, 2026-11-17): TRAINING (an L&D contact
@@ -20509,6 +20612,12 @@ model NewcomerResource {
   /// Where a suggested row came from ("relocate:louisville-ky", "catalog:<id>", "board:<id>"); null for rows staff typed or imported.
   source        String?
   suggested     Boolean     @default(false)
+  /// Movers can apply through the organization ("Apply through One Louisville"); the application lands as a request.
+  acceptsApplications Boolean @default(false)
+  /// Who it is for, for "Am I eligible?". Null or empty means anyone: remote (keeps their job) or local_job; buy or rent; fields.
+  workTrack     String?
+  housing       String?
+  fields        String[]    @default([])
   createdBy     String?
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
@@ -20529,6 +20638,16 @@ model NewcomerIntroRequest {
   fromName      String?
   note          String?
   userId        String?
+  /// intro ("Talk to <org>") or application ("Apply through <org>" for one incentive).
+  kind          String      @default("intro")
+  resourceId    String?
+  resourceTitle String?
+  /// The mover's "Am I eligible?" answers (work, housing, field, household), as they gave them.
+  answers       Json?
+  /// remote: moving and keeping their job (counts as a recruited household when they move); local_job; null when not said.
+  track         String?
+  /// One business day after the request: the team's reply target.
+  replyBy       DateTime?
   /// OPEN until a staff member marks it answered.
   status        String      @default("OPEN")
   answeredBy    String?

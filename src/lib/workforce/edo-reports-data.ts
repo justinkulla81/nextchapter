@@ -5,13 +5,17 @@ import { readProfile, regionAreas } from '@/lib/higher-ed/profile'
 import { countyOfProgram } from '@/lib/relocate/match'
 import { loadCountyContext } from '@/lib/workforce/county-context-data'
 import { getMetroStats, ownMetroFor } from '@/lib/workforce/peer-compare-data'
-import { noticeInRegion, regionFromProfileAreas } from '@/lib/warn/region-export-rules'
+import { countyKey, noticeInRegion, regionFromProfileAreas } from '@/lib/warn/region-export-rules'
 import type { MetroStat } from '@/lib/rankings/metro-places'
 import { readLocal } from '@/lib/workforce/local'
 import { marketJobs } from '@/lib/workforce/market-jobs'
+import { moverInterest } from './relocation-network-server'
 import { buildAttraction, readHousehold, readIntent, sampleAttraction, timingBucket, type IncomingPerson } from './edo-attraction'
 import { loadMoveCounts } from './move-verification-data'
 import { areaWageHistory } from './county-wage-history'
+import { yearPeriod, type AnnualReportInput } from './annual-report'
+import { REGIONS } from '@/lib/regions/regions'
+import { loadRegionJobs } from '@/lib/regions/region-board-server'
 import { moveSettingsFrom } from './move-verification'
 import {
   OTHER, REGION, UNKNOWN, buildBoardSummary, moveSection, type MoversReport, buildCampaignReport, buildEmployerReport, buildGrantReport, buildMarketTracker, monthKey, periodsFor,
@@ -187,6 +191,7 @@ async function loadIncoming(institutionId: string, own: MetroStat | null, tracke
       household: readHousehold(plan?.household),
       keywords: c?.resumeKeywords ?? [],
       field: c?.primaryFunction ?? null,
+      candidateId: m.candidateId!,
     }
   })
 }
@@ -230,7 +235,11 @@ async function build(institutionId: string, key: ReportKey, previous: boolean) {
       return { key, report: { ...buildMarketTracker(own ? figuresOf(own) : null, tracked.map(figuresOf), layoffs, current, edition), history }, regionName: own?.name ?? null }
     }
     case 'employer': {
-      return { key, report: await employerReport(institutionId, own, metros, current, prior), regionName: own?.name ?? null }
+      const [report, movers] = await Promise.all([
+        employerReport(institutionId, own, metros, current, prior),
+        moverRows(institutionId, own, tracked, metros, current).catch(() => []),
+      ])
+      return { key, report: { ...report, movers }, regionName: own?.name ?? null }
     }
     case 'movers': {
       const settings = moveSettingsFrom(inst.enabledFeatures, inst.orgType)
@@ -286,8 +295,96 @@ async function employerReport(institutionId: string, own: MetroStat | null, metr
   )
 }
 
+// ── Movers' interest in each member employer's jobs (relocation-network.ts) ──
+
+/** The organization's movers: its people who plan or consider a move and live outside its region, with the market they come from. */
+async function moverRows(institutionId: string, own: MetroStat | null, tracked: MetroStat[], metros: MetroStat[], period: Period) {
+  const people = await loadIncoming(institutionId, own, tracked, metros)
+  const movers = people
+    .filter((p) => p.candidateId && (p.intent === 'yes' || p.intent === 'maybe') && p.market !== REGION)
+    .map((p) => ({ candidateId: p.candidateId!, market: p.market }))
+  const name = (k: string) => (k === OTHER ? 'Other markets' : k === UNKNOWN ? 'Location not given' : metros.find((m) => m.cbsa === k)?.name ?? k)
+  return moverInterest(institutionId, movers, period, name)
+}
+
+/** One month of the mover-interest report for every member employer, held 10 minutes (staff open it to review and send). */
+export const loadMoverMonth = memoTtl(
+  10 * 60_000,
+  (institutionId: string, period: Period) => `${institutionId}|${period.from.toISOString()}`,
+  async (institutionId: string, period: Period) => {
+    const { own, tracked, metros } = await orgBasics(institutionId)
+    return moverRows(institutionId, own, tracked, metros, period)
+  },
+)
+
 const held = memoTtl(10 * 60_000, (institutionId: string, key: ReportKey, previous: boolean) => `${institutionId}|${key}|${previous ? 1 : 0}`, build)
 
 /** One report for one organization, held 10 minutes. The campaign report is read fresh (two grouped counts) so new spend shows at once. */
 export const loadEdoReport = (institutionId: string, key: ReportKey, previous: boolean) => (key === 'campaign' ? build(institutionId, key, previous) : held(institutionId, key, previous))
 export type LoadedEdoReport = Awaited<ReturnType<typeof build>>
+
+// ── The year's report (annual-report.ts builds it, annual-report-pdf.tsx draws it) ─────────────────────────────────────────
+// Data use per download: the people rows above (One Louisville: 210 × ~200 B), the year's WARN notices in the region's states
+// (at most 5,000 × ~100 B), two grouped campaign counts, the mover check-ins (at most 3,000 × ~250 B), the shared region-board
+// snapshot (already held an hour for the board) and a handful of counts. Under 1 MB a download, a few downloads a year.
+
+/** Everything the year's report prints, read for one organization and one calendar year (`back` 0 is this year so far). */
+export async function loadAnnualReportInput(institutionId: string, back = 0, now = new Date()): Promise<AnnualReportInput> {
+  const period = yearPeriod(now, back)
+  const { inst, metros, own, tracked } = await orgBasics(institutionId)
+  const within = (d: Date | null | undefined) => !!d && d >= period.from && d < period.to
+  const region = REGIONS.find((r) => r.orgName.toLowerCase() === inst.name.trim().toLowerCase()) ?? null
+  // The region's own county list when it has one (One Louisville's 12 counties in KY and IN), else the profile region.
+  const areas = region
+    ? region.states.map((st) => ({ state: st, counties: region.counties.filter((c) => c.state === st).map((c) => countyKey(c.name)) }))
+    : regionFromProfileAreas(regionAreas(readProfile(inst.profile).region))
+  const settings = moveSettingsFrom(inst.enabledFeatures, inst.orgType)
+  const [people, campaigns, warn, rapidResponses, rapidReached, moves, jobs, companies, connected, hiring, membersTotal, joinedInYear, partnerKinds, partnersClaimed] = await Promise.all([
+    loadPeople(institutionId, own, tracked, metros),
+    campaignCounts(institutionId, period.from, period.to),
+    areas.length
+      ? prisma.warnNotice.findMany({
+          where: { dismissedAt: null, state: { in: areas.map((a) => a.state) }, OR: [{ noticeDate: { gte: period.from, lt: period.to } }, { noticeDate: null, effectiveDate: { gte: period.from, lt: period.to } }] },
+          select: { state: true, county: true, employees: true },
+          take: 5000,
+        })
+      : Promise.resolve([]),
+    prisma.rapidResponse.count({ where: { institutionId, createdAt: { gte: period.from, lt: period.to } } }),
+    prisma.institutionMember.count({ where: { institutionId, rapidResponse: { createdAt: { gte: period.from, lt: period.to } } } }),
+    loadMoveCounts(institutionId, settings, period).catch(() => null),
+    region ? loadRegionJobs(region).then((rows) => rows.filter((j) => !j.intern).length).catch(() => null) : Promise.resolve(null),
+    prisma.memberCompany.count({ where: { institutionId } }),
+    prisma.memberCompany.count({ where: { institutionId, employerProfileId: { not: null } } }),
+    prisma.memberCompany.count({ where: { institutionId, hiring: true } }),
+    prisma.institutionMember.count({ where: { institutionId, status: { not: 'OPTED_OUT' } } }),
+    prisma.institutionMember.count({ where: { institutionId, status: { not: 'OPTED_OUT' }, claimedAt: { gte: period.from, lt: period.to } } }),
+    prisma.ecosystemPartner.groupBy({ by: ['kind'], where: { institutionId }, _count: { _all: true } }),
+    prisma.ecosystemPartner.count({ where: { institutionId, claimedAt: { not: null } } }),
+  ])
+  const inRegion = warn.filter((r) => noticeInRegion(r, areas))
+  const visits = [...campaigns.values()].reduce((n, c) => n + c.visits, 0)
+  const signups = [...campaigns.values()].reduce((n, c) => n + c.signups, 0)
+  const joined = people.filter((p) => within(p.joinedAt))
+  return {
+    orgName: inst.name,
+    regionName: region?.name ?? readProfile(inst.profile).region?.name ?? own?.name ?? null,
+    period,
+    builtAt: now,
+    moves: moves?.available ? moveSection(moves.counts, settings.recruited) : null,
+    people: {
+      reached: people.filter((p) => within(p.listedAt)).length,
+      signedUp: joined.length,
+      resumes: people.filter((p) => within(p.firstResumeAt)).length,
+      qualified: joined.filter((p) => p.market !== REGION && p.market !== UNKNOWN && p.openToMove && !!p.firstResumeAt).length,
+      applications: people.reduce((n, p) => n + p.applications.filter((d) => within(d)).length, 0),
+      hires: people.filter((p) => within(p.landedAt)).length,
+    },
+    campaigns: { links: readCampaignLinks(inst.enabledFeatures).length, visits, signups, trackingFrom: CAMPAIGN_TRACKING_FROM },
+    layoffs: { notices: inRegion.length, workers: inRegion.reduce((n, r) => n + (r.employees ?? 0), 0), states: areas.map((a) => a.state) },
+    rapid: { responses: rapidResponses, reached: rapidReached },
+    jobs: { live: jobs, board: region?.name ?? null, readAt: now },
+    employers: { members: companies, connected, hiring },
+    members: { total: membersTotal, joinedInYear },
+    partners: { total: partnerKinds.reduce((n, k) => n + k._count._all, 0), byKind: partnerKinds.map((k) => ({ kind: k.kind, n: k._count._all })).sort((a, b) => b.n - a.n), claimed: partnersClaimed },
+  }
+}

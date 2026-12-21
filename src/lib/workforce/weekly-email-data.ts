@@ -16,11 +16,13 @@ import OrgWeeklyEmail from '@/emails/org-weekly'
 import { orgMarkets } from './org-markets'
 import { DEFAULT_TRACKED_MARKETS, metroStates, shortMetroName } from './org-markets-rules'
 import { claimsSummary, type ClaimsFigure } from './ui-claims'
-import { buildWeeklyEmail, previousWeek, weekOf, weeklyEmailKey, withWeek, type MetroWeek, type OrgWeek, type WeeklyEmail, type WeeklyHistory } from './weekly-email'
+import { buildWeeklyEmail, previousWeek, weekOf, weeklyEmailKey, withWeek, type IndustryWeek, type MetroWeek, type OrgWeek, type WeeklyEmail, type WeeklyHistory } from './weekly-email'
+import { industryTodos, industryWords, matchOccupations, placeText, readLayoffMin, readTodosDone, readTrackedIndustries, type IndustryLayoffsFigure } from './industries'
+import { loadIndustryLayoffs, regionRecruitStored } from './industries-data'
 
 // The Monday "what changed" email (./weekly-email.ts) for economic development organizations that turned it on
 // (Institution.enabledFeatures.weeklyEmail). Data use per run: the stored figures (metro-stats ~0.4 MB held an hour, the One
-// Louisville snapshot ~60 KB and a 'metro-track:<cbsa>' row ~15 KB per tracked metro, 'ui-claims' ~100 KB, 'org-weekly-history' < 5 KB), WARN notices of the last 14 days in the metros'
+// Louisville snapshot ~60 KB and a 'metro-track:<cbsa>' row ~15 KB per tracked metro, 'ui-claims' ~100 KB, 'org-weekly-history' < 5 KB, 'industry-layoffs' ~60 KB and an 'industry-recruit:<cbsa>' row ~60 KB for an organization that tracks industries), WARN notices of the last 14 days in the metros'
 // states (narrow, at most 2,000 rows x ~200 B = 0.4 MB) and two member counts per organization. Once a week: ~1 MB.
 
 const DAY = 86_400_000
@@ -36,6 +38,8 @@ interface Shared {
   history: WeeklyHistory | null
   /** Notices of the last 14 days, by state. */
   notices: Map<string, Notice[]>
+  /** Layoffs by industry nationwide (the stored 'industry-layoffs' figure), for organizations that track industries. */
+  industries: IndustryLayoffsFigure | null
 }
 
 async function loadNotices(states: string[], now: Date): Promise<Map<string, Notice[]>> {
@@ -159,7 +163,19 @@ async function emailFor(org: Org, shared: Shared): Promise<WeeklyEmail | null> {
     ...(m.region ? [metroWeek(m.region, 'region', m.region.cbsa, shared)] : []),
     ...m.tracked.map((t) => metroWeek(t, 'market', m.region?.cbsa ?? null, shared)),
   ])
-  return buildWeeklyEmail(org.programBrandName ?? org.name, metros, await orgWeek(org.id, shared.now))
+  return buildWeeklyEmail(org.programBrandName ?? org.name, metros, await orgWeek(org.id, shared.now), await industryWeek(org, m.region?.cbsa ?? null, shared))
+}
+
+/** The week's largest layoff in an industry the organization tracks, at or above its to-do size (stored figures only). */
+async function industryWeek(org: Org, regionCbsa: string | null, shared: Shared): Promise<IndustryWeek | null> {
+  const tracked = readTrackedIndustries(org.enabledFeatures)
+  if (!tracked.length || !shared.industries) return null
+  const cut = shared.now.getTime() - 7 * DAY
+  const e = industryTodos(shared.industries, tracked, readLayoffMin(org.enabledFeatures), readTodosDone(org.enabledFeatures), shared.now)
+    .find((x) => Date.parse(`${x.date}T12:00:00Z`) >= cut)
+  if (!e) return null
+  const recruit = regionCbsa ? await regionRecruitStored(regionCbsa) : null
+  return { eventId: e.id, employer: e.employer, workers: e.workers, place: placeText(e), industry: industryWords(e.sector), matchedOpenJobs: matchOccupations(e.sector, recruit?.openBySoc ?? {}).open }
 }
 
 async function loadShared(orgs: Org[], now: Date): Promise<Shared> {
@@ -171,8 +187,8 @@ async function loadShared(orgs: Org[], now: Date): Promise<Shared> {
   const states = [...new Set(markets.flatMap((x) => [...(x.region ? metroStates(x.region) : []), ...x.tracked.flatMap(metroStates)]))]
   // Louisville and the default markets always, so their history starts before any organization turns the email on.
   const cbsas = [LOUISVILLE_CBSA, ...DEFAULT_TRACKED_MARKETS, ...markets.flatMap((x) => [...(x.region ? [x.region.cbsa] : []), ...x.tracked.map((t) => t.cbsa)])]
-  const [tracks, notices] = await Promise.all([loadTracks(cbsas), loadNotices(states, now)])
-  return { now, tracks, claims, history, notices }
+  const [tracks, notices, industries] = await Promise.all([loadTracks(cbsas), loadNotices(states, now), loadIndustryLayoffs()])
+  return { now, tracks, claims, history, notices, industries }
 }
 
 async function send(org: Org, email: WeeklyEmail, to: { id: string; email: string }, preview: boolean): Promise<boolean> {

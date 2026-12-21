@@ -46,7 +46,7 @@ export async function addNewcomerItemAction(slug: string, raw: Record<string, un
       data: { ...v.value, verifiedOn: toDate(v.value.verifiedOn), institutionId, position: (last?.position ?? -1) + 1, createdBy: ctx.userId },
       select: { id: true },
     })
-    captureServerEvent(ctx.userId, 'newcomer_incentive_added', { orgId: institutionId, itemId: row.id, kind: v.value.kind, level: v.value.level, active: v.value.active, source: 'staff' })
+    captureServerEvent(ctx.userId, 'newcomer_incentive_added', { orgId: institutionId, itemId: row.id, kind: v.value.kind, level: v.value.level, active: v.value.active, source: 'staff', acceptsApplications: v.value.acceptsApplications, workTrack: v.value.workTrack })
     if (v.value.active) captureServerEvent(ctx.userId, 'newcomer_incentive_published', { orgId: institutionId, itemId: row.id, published: true, suggested: false })
     await recordInstitutionAudit(ctx, 'newcomer.item_added', { type: 'newcomer_resource', id: row.id, detail: { title: v.value.title } })
     done(slug)
@@ -64,7 +64,7 @@ export async function updateNewcomerItemAction(slug: string, id: string, raw: Re
     // Editing a suggestion is checking it: it stops being "suggested" once staff save it.
     await prisma.newcomerResource.update({ where: { id }, data: { ...v.value, verifiedOn: toDate(v.value.verifiedOn), suggested: false } })
     if (before.active !== v.value.active) captureServerEvent(ctx.userId, 'newcomer_incentive_published', { orgId: ctx.institution.id, itemId: id, published: v.value.active, suggested: before.suggested })
-    captureServerEvent(ctx.userId, 'newcomer_incentive_edited', { orgId: ctx.institution.id, itemId: id, kind: v.value.kind, level: v.value.level })
+    captureServerEvent(ctx.userId, 'newcomer_incentive_edited', { orgId: ctx.institution.id, itemId: id, kind: v.value.kind, level: v.value.level, acceptsApplications: v.value.acceptsApplications, workTrack: v.value.workTrack, housing: v.value.housing, fields: v.value.fields })
     await recordInstitutionAudit(ctx, 'newcomer.item_edited', { type: 'newcomer_resource', id, detail: { title: v.value.title } })
     done(slug)
     return { ok: true, message: `Saved "${v.value.title}".` }

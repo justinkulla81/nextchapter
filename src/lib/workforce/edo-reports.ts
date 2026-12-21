@@ -5,6 +5,7 @@
 // Privacy (src/lib/privacy/reporting.ts, docs/privacy-reporting.md): counts of people under 10 never print, no person is
 // named, and residents' skills are never reported. Employers and markets are named; people are counted.
 
+import type { MoverInterestRow } from './relocation-network'
 import type { AttractionReport } from './edo-attraction'
 import type { AreaWageHistory } from './county-wage-history'
 import { RECRUITED_RULES, moveLines, type MoveCounts, type MoveLine, type RecruitedRule } from './move-verification'
@@ -411,6 +412,8 @@ export interface EmployerReport {
   period: Period
   headline: Headline
   rows: { name: string; connected: boolean; applicants: ReportCell; relocating: ReportCell; relocatingShare: number | null }[]
+  /** Movers' interest in each member employer's jobs (relocation-network.ts), attached by the loader. */
+  movers?: MoverInterestRow[]
 }
 
 export function buildEmployerReport(employers: EmployerInput[], period: Period): EmployerReport {
@@ -482,7 +485,15 @@ export function csvRows(report: GrantReport | BoardSummary | CampaignReport | Ma
     }
     case 'employer': {
       const r = report as EmployerReport
-      return r.rows.map((x) => ({ ...head, employer: x.name, hiring_login: x.connected ? 'connected' : 'not connected', applicants: x.applicants.text, relocating_applicants: x.relocating.text }))
+      const movers = new Map((r.movers ?? []).map((m) => [m.name, m]))
+      return r.rows.map((x) => {
+        const m = movers.get(x.name)
+        return {
+          ...head, employer: x.name, hiring_login: x.connected ? 'connected' : 'not connected', applicants: x.applicants.text, relocating_applicants: x.relocating.text,
+          movers_who_looked: m?.people.text ?? null, movers_opened: m?.opened.text ?? null, movers_saved: m?.saved.text ?? null, movers_applied: m?.applied.text ?? null,
+          movers_from: m?.markets.map((k) => `${k.name} (${k.cell.text})`).join('; ') ?? null,
+        }
+      })
     }
   }
 }

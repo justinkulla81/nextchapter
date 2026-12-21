@@ -19,6 +19,7 @@ import { WfReports } from './screens-reports'
 import { HubSkillsGaps, HubTalent } from './screens-hub-skills'
 import { HubNetwork } from './screens-hub-network'
 import { HubCompare } from './screens-hub-compare'
+import { HubIndustries } from './screens-hub-industries'
 import { HubNewcomers } from './screens-newcomers'
 import { PartnerOverview, PartnerShared } from './screens-partner'
 import { HubEmployerJobs, HubGroupJobs, HubRegionJobs } from './screens-hub-jobs'
@@ -27,6 +28,7 @@ import { HubEcosystem } from './screens-hub-ecosystem'
 import { AcademicPeers, AcademicPrograms, AcademicState } from './screens-academic'
 import { AcademicAtRisk, AcademicEmployers, AcademicRetraining, AcademicSkills } from './screens-academic-insights'
 import { CompanyOverview, CompanySupport, CompanyGrants, CompanyTraining, CompanyColleges, CompanyWorkforce } from './screens-company'
+import { CompanyApplicants, CompanyPlan, HubEmployerPlans } from './screens-employer-plans'
 import { readComms } from '@/lib/census/comms-settings'
 import { CommsToggles, OrgKeysPanel } from '@/components/census/OrgKeysPanel'
 import { makeCollegeKey, saveCollegeComms, turnOffCollegeKey } from '@/app/i/[slug]/(portal)/census-actions'
@@ -226,7 +228,7 @@ import { removeStaff, resendStaffInvite } from '@/app/i/[slug]/(portal)/staff-ac
 import { ActionButton } from './CommunityForms'
 import { addEarlyCareerRoleAction, addRecruitingDateAction, archiveEarlyCareerRoleAction, removeRecruitingDateAction, saveCoreRecruiter, archiveAlumniJob, addTargetCompany, inviteStaff, postAlumniJob, removeTargetCompany, saveBranding, saveCollegeSettings, saveOfficeNames, uploadCrmFile } from '@/app/i/[slug]/(portal)/staff-actions'
 
-export type ScreenSearchParams = { response?: string; bb?: string; canvas?: string; cc?: string; brightspace?: string; field?: string; purpose?: string; q?: string; page?: string; status?: string; transition?: string; member?: string; industry?: string; fn?: string; edit?: string; group?: string; company?: string; track?: string; need?: string; r?: string; period?: string; notice?: string } & CommunityParams
+export type ScreenSearchParams = { response?: string; bb?: string; canvas?: string; cc?: string; brightspace?: string; field?: string; purpose?: string; q?: string; page?: string; status?: string; transition?: string; member?: string; industry?: string; fn?: string; edit?: string; group?: string; company?: string; track?: string; need?: string; r?: string; period?: string; notice?: string; event?: string } & CommunityParams
 type ScreenProps = { ctx: WorkspaceContext; searchParams: ScreenSearchParams; base: string }
 
 const dateFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
@@ -2252,8 +2254,12 @@ export const WORKSPACE_SCREENS: Record<string, ComponentType<ScreenProps>> = {
   'partnerview:shared': PartnerShared,
   'hub:region': Region,
   'hub:compare': HubCompare,
+  'hub:industries': HubIndustries,
   'hub:newcomers': HubNewcomers,
   'employer:overview': CompanyOverview,
+  'employer:applicants': CompanyApplicants,
+  'employer:plan': CompanyPlan,
+  'hub:plans': HubEmployerPlans,
   'employer:support': CompanySupport,
   'employer:training': CompanyTraining,
   'employer:grants': CompanyGrants,

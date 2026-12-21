@@ -25,6 +25,9 @@ import { campusJobs } from '@/lib/higher-ed/campus-jobs'
 import { StatTile } from './StatTile'
 import { ConfirmActionButton } from './ConfirmActionButton'
 import { EmployerDecision, EmployerRoleForm, IntroAnswerButtons, IntroAskButton } from './NetworkControls'
+import { JobRelocationTagControl } from './RelocationControls'
+import { isCommittedMover, moversFirst, settableTagOf, type JobTagRow } from '@/lib/workforce/relocation-network'
+import { moveIntentsByMember, tagsForPostings } from '@/lib/workforce/relocation-network-server'
 import { TalentExchangeSection } from './screens-member-loops'
 
 type Props = { ctx: WorkspaceContext; base: string; searchParams?: { q?: string } }
@@ -245,6 +248,9 @@ export async function EmployerDossiersWithIntros({ ctx }: Props) {
     )
   }
   const status = employerProfileId ? await introStatusFor(employerProfileId, rows.map((r) => r.memberId)) : new Map()
+  // Movers first, among the people who chose to share their profile only (rows come from the consent view).
+  const intents = workforce ? await moveIntentsByMember(ctx.institution.id, rows.map((r) => r.memberId)).catch(() => new Map()) : new Map<string, import('@/lib/workforce/edo-attraction').MoveIntent | null>()
+  const ordered = moversFirst(rows, intents)
   return (
     <div className="space-y-4">
       {exchange}
@@ -253,8 +259,11 @@ export async function EmployerDossiersWithIntros({ ctx }: Props) {
         with hiring employers. Ask for an introduction; each person says yes or no, and you see their email only if they say yes.
         {ctx.readOnly && employerProfileId && ' This is a read-only preview, so the button to ask is hidden.'}
       </p>
+      {ordered.some((r) => isCommittedMover(intents.get(r.memberId))) && (
+        <p className="text-sm text-muted-foreground">People who said at sign-up that they plan to move to the area come first.</p>
+      )}
       <ul className="grid gap-3 sm:grid-cols-2">
-      {rows.map((r) => {
+      {ordered.map((r) => {
         const s = status.get(r.memberId)
         return (
           <li key={r.memberId} className="space-y-3 rounded-lg border border-border bg-card p-4">
@@ -298,6 +307,8 @@ export async function EmployerPage({ ctx }: Props) {
   const counts = await alumniAtCompanies(ctx.institution.id, [{ companyId: null, normalized: normalizeOrgName(profile.companyName) }])
   const alumni = [...counts.values()][0] ?? 0
   const featured = link?.packageTier === 'FEATURED' && link.featuredUntil && link.featuredUntil > new Date()
+  // A workforce organization's member employer marks its own jobs open to relocators (relocation-network.ts).
+  const relocTags = workforce ? await tagsForPostings(roles.map((r) => r.id)) : new Map<string, JobTagRow[]>()
   return (
     <div className="space-y-6">
       <section aria-label="Your page" className="flex items-center gap-4 rounded-lg border border-border bg-card p-4">
@@ -329,10 +340,15 @@ export async function EmployerPage({ ctx }: Props) {
         {roles.length ? (
           <ul className="divide-y divide-border rounded-lg border border-border bg-card text-sm">
             {roles.map((r) => (
-              <li key={r.id} className="flex justify-between gap-2 p-3">
-                <span>
-                  {r.title}
-                  {r.location ? ` · ${r.location}` : ''}
+              <li key={r.id} className="flex flex-wrap justify-between gap-2 p-3">
+                <span className="space-y-1">
+                  <span className="block">
+                    {r.title}
+                    {r.location ? ` · ${r.location}` : ''}
+                  </span>
+                  {workforce && !ctx.readOnly && r.status !== 'rejected' && (
+                    <JobRelocationTagControl slug={ctx.institution.slug} postingId={r.id} title={r.title} by="employer" current={settableTagOf(relocTags.get(r.id))?.tag ?? null} months={settableTagOf(relocTags.get(r.id))?.months ?? null} />
+                  )}
                 </span>
                 <span className="text-muted-foreground">
                   {r.status === 'approved' && !r.institutionScopeId ? 'Live on the public board' : employerRoleStatusLabel(r.status, ctx.institution.name)} · {fmt(r.createdAt)}

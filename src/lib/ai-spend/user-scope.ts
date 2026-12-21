@@ -7,6 +7,7 @@ import { captureServerEvent } from '@/lib/posthog/server'
 import { estimateCallCostUsd, worstCaseCostUsd, type ModelUsage, type RequestShape } from './price'
 import { fullModelLimitUsd, hardStopUsd, lighterModel, lighterRequest, ORG_ALERT_SERVICE, orgPolicyFrom, thresholdsPassed, tierFor, type OrgBudgetNoticeKind, type OrgBudgetPolicy, type Tier } from './org-pool'
 import { notifyOrgBudget, type OrgBudgetNotice } from './org-pool-notify'
+import { addRunCost, currentAiRun } from './run-cost'
 import {
   aiBudgetErrorOf,
   AiBudgetError,
@@ -68,6 +69,12 @@ const storage = new AsyncLocalStorage<AiScope>()
 export const currentAiScope = (): AiScope | undefined => storage.getStore()
 
 export const SYSTEM_SCOPE: AiScope = { userId: null, orgId: null, feature: 'system', mode: 'background', pool: 'system' }
+
+/** The scope for a call made outside any named scope: inside a cron or job run, the system pool under `cron:<job>`, else plain "system". */
+export function defaultSystemScope(): AiScope {
+  const run = currentAiRun()
+  return run ? { ...SYSTEM_SCOPE, feature: `cron:${run.job}` } : SYSTEM_SCOPE
+}
 
 // ── Small per-instance caches ────────────────────────────────────────────────
 
@@ -423,6 +430,7 @@ export function settleAiCall(r: AiReservation, outcome: { usage: ModelUsage; mod
   if ('failed' in outcome) {
     const kept = outcome.sent ? r.units : 0
     keep(Promise.allSettled([outcome.sent ? Promise.resolve() : moveAll(keys, -r.units), kept > 0 ? bumpCounter(featureCostService(scope.feature), month, kept) : Promise.resolve(0)]))
+    if (kept > 0) addRunCost(unitsToUsd(kept))
     writeLedger({ scope, month, model: r.model, usage: null, costUsd: unitsToUsd(kept), reservedUsd: r.worstUsd, status: outcome.sent ? 'failed_kept' : 'failed_released' })
     return
   }
@@ -433,6 +441,7 @@ export function settleAiCall(r: AiReservation, outcome: { usage: ModelUsage; mod
   const delta = actual - r.units
   if (delta > 0) captureServerEvent(scope.userId ?? 'server-ai', 'ai_cost_over_reservation', { feature: scope.feature, model, worstUsd: r.worstUsd, costUsd })
   keep(Promise.allSettled([moveAll(keys, delta), bumpCounter(featureCostService(scope.feature), month, actual)]))
+  addRunCost(costUsd)
   writeLedger({ scope, month, model, usage: outcome.usage, costUsd, reservedUsd: r.worstUsd, status: 'settled' })
   captureServerEvent(scope.userId ?? 'server-ai', 'model_call_cost', {
     feature: scope.feature,
