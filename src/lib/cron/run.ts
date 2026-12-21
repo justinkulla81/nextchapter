@@ -119,3 +119,28 @@ export function withCronRun(job: string, handler: Handler, opts: { recordResult?
     }
   }
 }
+
+/**
+ * A ledger row for a job started outside Vercel's cron (EXTERNAL_JOBS in schedule.ts), written once the call has finished, so the
+ * watchdog and Job health judge it like a cron. Best-effort: a failed write never changes the call's answer.
+ */
+export async function recordExternalRun(
+  job: string,
+  run: { status: 'OK' | 'FAILED'; startedAt: Date; error?: string | null; detail?: string | null; trigger?: string }
+): Promise<void> {
+  const finishedAt = new Date()
+  await prisma.cronRun
+    .create({
+      data: {
+        job,
+        status: run.status,
+        trigger: run.trigger ?? 'schedule',
+        startedAt: run.startedAt,
+        finishedAt,
+        durationMs: finishedAt.getTime() - run.startedAt.getTime(),
+        error: run.error?.slice(0, 2000) ?? null,
+        detail: run.detail?.slice(0, 2000) ?? null,
+      },
+    })
+    .catch((e) => console.error('Cron ledger: could not record', job, e))
+}
