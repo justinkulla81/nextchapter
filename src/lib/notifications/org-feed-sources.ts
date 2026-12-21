@@ -247,7 +247,8 @@ export async function notifyPartnerJoined(institutionId: string, p: { partnerId:
 }
 
 /**
- * The cost-cap build's notices (src/lib/ai-spend/org-feed-hook.ts posts them; this is its sink). Each links to Admin › Budget and
+ * The cost-cap build's notices. Not called since 2026-12-21: the AI budget is internal and its notices email NextChapter's admins
+ * (src/lib/ai-spend/org-pool-notify.ts). src/lib/ai-spend/org-feed-hook.ts, unused, still points here. Each links to Admin › Budget and
  * usage (AI_BUDGET_HREF, inside the portal); 100% and later are 'action'. One notice per kind per month (the 80% and 100% marks,
  * a pause) or per day (a downshift, a blocked overage), so a busy day does not fill the feed.
  */

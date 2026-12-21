@@ -138,7 +138,6 @@ import { FirstFiveYearsCard, isRecentGrad } from './FirstFiveYearsCard'
 import { AdminConnections } from './screens-connections'
 import { AdminLayoffData } from './screens-layoff-data'
 import { AdminExports } from './screens-exports'
-import { AdminAiBudget } from './screens-ai-budget'
 import { AdminPublicPage } from '@/components/public-page/screens-public-page'
 import { listPartnerAudit } from '@/lib/partners/audit'
 import { PartnerActivity } from '@/components/partners/PartnerActivity'
@@ -2202,7 +2201,6 @@ export const WORKSPACE_SCREENS: Record<string, ComponentType<ScreenProps>> = {
   'admin:publicpage': AdminPublicPage,
   'admin:layoffdata': AdminLayoffData,
   'admin:exports': AdminExports,
-  'admin:ai-budget': AdminAiBudget,
   // A workforce organization's Admin pages that moved (owner, 2026-11-18); a college keeps them in Admin.
   'wfhub:publicpage': AdminPublicPage,
   'wfhub:branding': AdminBranding,

@@ -2,7 +2,7 @@ import 'server-only'
 import { prisma } from '@/lib/prisma'
 import { featureCostService, ORG_COST_SERVICE, SYSTEM_COST_SERVICE, systemCapFromEnv, USER_COST_SERVICE, unitsToUsd, userCapsFromEnv } from './user-budget'
 import { orgPolicy } from './user-scope'
-import { blocksStarted, fullModelLimitUsd, hardStopUsd, type AiBudgetMode } from './org-pool'
+import { fullModelLimitUsd, hardStopUsd } from './org-pool'
 
 // The month's real AI cost from the enforcing counters (ApiUsageCounter), for
 // https://launchyournextchapter.com/support/admin/ai-spend: per member, per organization, per feature, and the system pool.
@@ -19,7 +19,7 @@ export interface AiSpendReport {
   paidUserCapUsd: number
   users: { userId: string; name: string | null; usd: number }[]
   /** budgetUsd is the included base; fullLimitUsd where calls move to the lighter model; hardStopUsd where they pause. */
-  orgs: { orgId: string; name: string | null; usd: number; budgetUsd: number; mode: AiBudgetMode; overageBlocks: number; blocksStarted: number; fullLimitUsd: number; hardStopUsd: number; tier: 'full' | 'lighter' | 'paused' }[]
+  orgs: { orgId: string; name: string | null; usd: number; budgetUsd: number; fullLimitUsd: number; hardStopUsd: number; tier: 'full' | 'lighter' | 'paused' }[]
   features: { feature: string; usd: number }[]
 }
 
@@ -60,9 +60,6 @@ export async function loadAiSpendReport(month: string): Promise<AiSpendReport> {
         name: orgName.get(idOf(r.period)) ?? null,
         usd,
         budgetUsd: p.baseUsd,
-        mode: p.mode,
-        overageBlocks: p.overageBlocks,
-        blocksStarted: blocksStarted(p, usd),
         fullLimitUsd: full,
         hardStopUsd: stop,
         tier: usd >= stop ? 'paused' : usd > full ? 'lighter' : 'full',

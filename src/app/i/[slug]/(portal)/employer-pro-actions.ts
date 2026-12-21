@@ -1,7 +1,7 @@
 'use server'
 
 // Hiring Pro tools for a member company (src/lib/employer/pro-tools-server.ts): colleagues and locations, the careers page, the
-// company's own job system. Each checks the company's plan (planAllows); a demo saves nothing.
+// company's own job system (free on every plan). Each checks the company's plan (planAllows); a demo saves nothing.
 
 import { revalidatePath } from 'next/cache'
 import { captureServerEvent } from '@/lib/posthog/server'
@@ -126,7 +126,7 @@ export async function saveCareersPageAction(slug: string, color: string, intro: 
 }
 
 export async function connectJobSystemAction(slug: string, link: string): Promise<ProResult> {
-  const r = await proCompany(slug, 'ats_feed')
+  const r = await proCompany(slug, 'career_site_jobs')
   if ('error' in r) return { error: r.error }
   const sys = careerSystemOf(link)
   if ('error' in sys) return { error: sys.error }

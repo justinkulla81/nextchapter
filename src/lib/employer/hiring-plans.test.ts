@@ -12,7 +12,10 @@ describe('employer hiring plans', () => {
     expect(planAllows('FREE', 'applicant_tracker')).toBe(false)
     expect(planAllows('HIRING', 'applicant_tracker')).toBe(true)
     expect(planAllows('HIRING_PRO', 'post_jobs')).toBe(true)
-    expect(planAllows('HIRING', 'ats_feed')).toBe(false)
+    expect(planAllows('HIRING', 'pay_data')).toBe(false)
+    // Reading an employer's own career site is free on every plan, never sold.
+    for (const p of ['FREE', 'HIRING', 'HIRING_PRO'] as const) expect(planAllows(p, 'career_site_jobs')).toBe(true)
+    expect(HIRING_PLANS.map((p) => p.blurb).join(' ')).not.toMatch(/job system/i)
     expect(featuresOf('HIRING_PRO')).toHaveLength(18)
     expect(upgradesFrom('HIRING').map((p) => p.key)).toEqual(['HIRING_PRO'])
   })

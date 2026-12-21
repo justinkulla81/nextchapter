@@ -103,8 +103,7 @@ export function orgOfUser(userId: string): Promise<string | null> {
 
 /**
  * The organization's AI budget: the base from its AiOrgBudget row (NextChapter admins; a missing table or row reads as the
- * $300 default) and the mode its admin chose (enabledFeatures.aiBudget; unreadable reads as locked, the safe default).
- * Throws when the organization cannot be read, so the caller fails closed.
+ * $300 default). Internal only: organizations never see or set it.
  */
 export function orgPolicy(orgId: string): Promise<OrgBudgetPolicy> {
   return policyCache(orgId, async () => {
@@ -116,12 +115,11 @@ export function orgPolicy(orgId: string): Promise<OrgBudgetPolicy> {
     } catch {
       // The table is not there yet: the default base.
     }
-    const inst = await prisma.institution.findUnique({ where: { id: orgId }, select: { enabledFeatures: true } })
-    return orgPolicyFrom({ baseUsd, enabledFeatures: inst?.enabledFeatures ?? null })
+    return orgPolicyFrom({ baseUsd })
   })
 }
 
-/** Forget a cached policy on this instance (the admin just changed it). Other instances pick it up within 5 minutes. */
+/** Forget a cached policy on this instance (a NextChapter admin just changed it). Other instances pick it up within 5 minutes. */
 export function forgetOrgPolicy(orgId: string): void {
   policyCache.forget(orgId)
 }
@@ -292,7 +290,7 @@ async function moveAll(keys: Keys, by: number): Promise<void> {
 // counter (one row per threshold, first increment wins) settles it across instances.
 const noticesSent = new Set<string>()
 async function sendOnce(n: OrgBudgetNotice): Promise<void> {
-  const key = `${orgCostPeriod(n.orgId, n.month)}:${n.kind}${n.block ? `:${n.block}` : ''}`
+  const key = `${orgCostPeriod(n.orgId, n.month)}:${n.kind}`
   if (noticesSent.has(key)) return
   if (noticesSent.size > 10_000) noticesSent.clear()
   noticesSent.add(key)
@@ -300,7 +298,7 @@ async function sendOnce(n: OrgBudgetNotice): Promise<void> {
 }
 
 function orgNotices(policy: OrgBudgetPolicy, orgId: string, month: string, spentUsd: number, extra: { kind: OrgBudgetNoticeKind; fromModel?: string; toModel?: string }[]): void {
-  const base = { orgId, month, spentUsd, baseUsd: policy.baseUsd, approvedBlocks: policy.mode === 'overage' ? policy.overageBlocks : 0 }
+  const base = { orgId, month, spentUsd, baseUsd: policy.baseUsd }
   const all = [...thresholdsPassed(policy, spentUsd), ...extra].map((t) => ({ ...base, ...t }))
   for (const n of all) keep(sendOnce(n).catch((error) => console.error('AI budget notice failed:', error)))
 }
@@ -322,7 +320,7 @@ const worse = (a: Tier, b: Tier): Tier => (a === 'paused' || b === 'paused' ? 'p
  * is past its ceiling, or when the counters cannot be written.
  *
  * Member work, after the counters include this call at the requested model's worst case:
- *   - within the member's cap and the organization's full-model limit (base, plus approved overage): the requested model;
+ *   - within the member's cap and the organization's full-model limit (its base): the requested model;
  *   - past either: the lighter model (Opus to Sonnet, Sonnet to Haiku), reserved at the lighter model's worst case;
  *   - past either hard stop even on the lighter model: refused.
  */
@@ -388,7 +386,7 @@ export async function reserveAiCall(scope: AiScope, req: RequestShape): Promise<
     } catch (error) {
       console.error('AI budget: organization budget unreadable:', error)
       if (scope.mode !== 'never_block') return refuse('unavailable')
-      policy = orgPolicyFrom({ baseUsd: orgCapFromEnv(), enabledFeatures: null })
+      policy = orgPolicyFrom({ baseUsd: orgCapFromEnv() })
     }
     orgTier = tierFor({ afterFullUsd: unitsToUsd(orgAfter), afterLighterUsd: unitsToUsd(orgAfter - saving), fullLimitUsd: fullModelLimitUsd(policy), hardStopUsd: hardStopUsd(policy) })
   }

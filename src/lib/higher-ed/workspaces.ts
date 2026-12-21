@@ -539,8 +539,6 @@ export const WORKSPACES: WorkspaceConfig[] = [
       { key: 'privacy', label: 'Privacy requests', comingIn: null, institutionOnly: true },
       // Everything the organization owns as CSV, in one place (src/components/higher-ed/screens-exports.tsx).
       { key: 'exports', label: 'Export your data', comingIn: null, institutionOnly: true },
-      // This month's AI use and the admin's choice past the included budget (src/components/higher-ed/screens-ai-budget.tsx).
-      { key: 'ai-budget', label: 'Budget and usage', comingIn: null, institutionOnly: true },
       // WARN notices for the organization's region: CSV/JSON download and webhooks (src/lib/warn/region-export.ts, webhooks.ts).
       { key: 'layoffdata', label: 'Layoff data feed', comingIn: null, orgKind: 'college', institutionOnly: true },
     ],

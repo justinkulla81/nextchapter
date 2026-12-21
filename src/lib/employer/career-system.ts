@@ -1,4 +1,4 @@
-// Reading a member company's careers link into the job system behind it (Hiring Pro, pro-tools-server.ts). Pure, but server side:
+// Reading a member company's careers link into the job system behind it (free on every plan, pro-tools-server.ts). Pure, but server side:
 // it reuses board discovery's key readers (common-crawl-index.ts), so a board we already know is the same DiscoveredBoard row.
 
 import { parseBoardLink, type FeedProvider } from '@/lib/workforce/job-feeds'
