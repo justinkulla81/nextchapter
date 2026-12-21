@@ -258,13 +258,37 @@ async function Campaign({ r, ctx }: { r: CampaignReport; ctx: WorkspaceContext }
         )}
         <p className="text-xs text-muted-foreground">Cost per sign-up shows once a link has {REPORT_MIN_CELL} or more sign-ups in the month.</p>
       </section>
+      {r.alumni.rows.length > 0 && (
+        <section aria-labelledby="camp-alumni" className="space-y-2">
+          <h3 id="camp-alumni" className="text-base font-semibold">Alumni campaigns</h3>
+          <p className="text-sm text-muted-foreground">
+            Each partner college’s “Come home” link and invitations, for its alumni who live outside the region. Kept out of the headline and the links above. {r.alumni.signups.text} signed up, {r.alumni.visits.toLocaleString('en-US')} visits.
+          </p>
+          <div className="overflow-x-auto rounded-lg border border-border">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/50">
+                <tr>{['College campaign', 'Visits', 'Sign-ups'].map((h, i) => <th key={h} scope="col" className={cn('px-3 py-2 font-medium', i > 0 ? 'text-right' : 'text-left')}>{h}</th>)}</tr>
+              </thead>
+              <tbody>
+                {r.alumni.rows.map((x) => (
+                  <tr key={x.key} className="border-t border-border">
+                    <td className="px-3 py-2 font-medium">{x.label}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{x.visits.toLocaleString('en-US')}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{x.signups.text}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
       {!ctx.readOnly && (
         <section aria-labelledby="camp-edit" className="space-y-4 print:hidden">
           <h3 id="camp-edit" className="sr-only">Manage campaign links</h3>
           {links.length > 0 && (
             <details className="rounded-lg border border-border bg-card p-4">
               <summary className="cursor-pointer text-sm font-medium">Enter spend for {r.period.label}</summary>
-              <div className="pt-3"><CampaignSpendForm slug={slug} month={monthKey(r.period)} monthLabel={r.period.label} links={links.map((l) => ({ key: l.key, label: l.label, spend: spend[l.key] ?? null }))} /></div>
+              <div className="pt-3"><CampaignSpendForm slug={slug} month={monthKey(r.period)} monthLabel={r.period.label} links={links.filter((l) => !l.partnerId).map((l) => ({ key: l.key, label: l.label, spend: spend[l.key] ?? null }))} /></div>
             </details>
           )}
           <details className="rounded-lg border border-border bg-card p-4" open={links.length === 0}>

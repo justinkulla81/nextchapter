@@ -248,6 +248,8 @@ export async function answerMover(slug: string, id: string, sig: string, input: 
     institutionId: row.institutionId, checkInId: id, step: row.step, moved, job, addressConfirmed: !!inRegion, employerNamed: !!employer,
     employerConsent: consent, memberCompany: !!memberCompanyId, changed: row.status === 'ANSWERED',
   })
+  // A college's Come home alum who moved: the college's first one goes in the feed (src/lib/alumni/come-home-server.ts).
+  if (moved === 'yes') await import('@/lib/alumni/come-home-server').then((m) => m.notifyIfAlumMoved(row.institutionId, row.member.candidateId ?? null)).catch((e) => console.error('[move-verification] alumni feed', e))
   if (inRegion) {
     const earlier = await prisma.moverCheckIn.count({ where: { institutionId: row.institutionId, addressInRegion: true, id: { not: id } } })
     if (!earlier) await notifyMoveEvent(row.institutionId, { kind: 'first_confirmed_move', checkInId: id, county: region.counties.find((c) => c.state === st && c.key === ck)?.name ?? null }, moversHref(slug))

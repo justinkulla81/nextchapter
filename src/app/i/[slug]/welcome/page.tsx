@@ -7,6 +7,9 @@ import { findMemberByEmail, findMemberByToken } from '@/lib/higher-ed/join'
 import { InstitutionMark } from '@/components/higher-ed/InstitutionMark'
 import { WelcomeForm } from '@/components/higher-ed/WelcomeForm'
 import { completeWelcome } from './actions'
+import { cookies } from 'next/headers'
+import { CAMPAIGN_COOKIE, campaignFromCookie } from '@/lib/workforce/edo-reports'
+import { cameHomeVia, regionNameOf } from '@/lib/alumni/come-home-server'
 
 export const metadata: Metadata = { robots: { index: false, follow: false } }
 
@@ -18,13 +21,18 @@ export default async function WelcomePage({ params, searchParams }: { params: Pr
   if (!user?.email) redirect(`/auth/login?next=${encodeURIComponent(`/i/${slug}/welcome${t ? `?t=${t}` : ''}`)}`)
   const inst = await prisma.institution.findUnique({
     where: { slug },
-    select: { id: true, name: true, programBrandName: true, logoUrl: true, accentColor: true, orgType: true },
+    select: { id: true, slug: true, name: true, programBrandName: true, logoUrl: true, accentColor: true, orgType: true, profile: true, enabledFeatures: true },
   })
   if (!inst) notFound()
   const byToken = t ? await findMemberByToken(slug, t) : null
   const member = byToken && byToken.email === user.email.toLowerCase() ? byToken : await findMemberByEmail(inst.id, user.email)
   if (member?.candidateId && (member.status === 'CLAIMED' || member.status === 'ACTIVE')) redirect(`/i/${slug}/candidate`)
   const accent = inst.accentColor ?? '#2e7d5b'
+  // Came in through a college's Come home campaign: two more questions (src/lib/alumni/come-home.ts). Fail-soft.
+  const via = member && inst.orgType !== 'COLLEGE'
+    ? await cameHomeVia(inst.id, member.id, campaignFromCookie((await cookies()).get(CAMPAIGN_COOKIE)?.value, slug)).catch(() => null)
+    : null
+  const comeHome = via ? { college: via.college, region: regionNameOf(inst) } : undefined
 
   return (
     <div className="min-h-screen bg-background" style={{ ['--primary' as string]: accent, ['--primary-foreground' as string]: readableTextOn(accent) }}>
@@ -39,7 +47,7 @@ export default async function WelcomePage({ params, searchParams }: { params: Pr
               <h1 className="text-2xl font-semibold tracking-tight">Welcome{member.firstName ? `, ${member.firstName}` : ''}</h1>
               <p className="mt-1 text-sm text-muted-foreground">{inst.orgType === 'COLLEGE' ? 'Two choices' : 'A few choices'} about what {inst.name} sees. You can change them any time.</p>
             </div>
-            <WelcomeForm action={completeWelcome.bind(null, slug, t ?? null)} collegeName={inst.name} workforce={inst.orgType !== 'COLLEGE'} />
+            <WelcomeForm action={completeWelcome.bind(null, slug, t ?? null)} collegeName={inst.name} workforce={inst.orgType !== 'COLLEGE'} comeHome={comeHome} />
           </>
         ) : (
           <div className="space-y-2">

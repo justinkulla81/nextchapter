@@ -36,7 +36,11 @@ export function FromCityPicker({ options, value, orgId }: { options: { code: str
         onChange={(e) => {
           const code = e.target.value
           posthog.capture('newcomer_from_city_chosen', { orgId, fromCbsa: code || null })
-          start(() => router.replace(code ? `?from=${code}` : '?', { scroll: false }))
+          // Keeps the page's other choices on the address (the Come home page's link and field).
+          const q = new URLSearchParams(window.location.search)
+          if (code) q.set('from', code)
+          else q.delete('from')
+          start(() => router.replace(`?${q.toString()}`, { scroll: false }))
         }}
       >
         <option value="">Choose your metro area</option>

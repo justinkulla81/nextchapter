@@ -169,7 +169,11 @@ function marketRows(people: PersonRow[], markets: MarketName[], count: (p: Perso
   return order.map((o) => ({ ...o, counts: count(people.filter((p) => bucket(p) === o.key)) }))
 }
 
-export function buildGrantReport(people: PersonRow[], markets: MarketName[], period: Period, prior: Period, collected: typeof NOT_COLLECTED = NOT_COLLECTED, moves: MoveSection | null = null): GrantReport {
+/**
+ * `alumniSignups`: sign-ups this period through colleges' "Come home" alumni campaigns (src/lib/alumni/come-home.ts), printed as
+ * their own line and never blended into another; null leaves the line out (no alumni campaign yet).
+ */
+export function buildGrantReport(people: PersonRow[], markets: MarketName[], period: Period, prior: Period, collected: typeof NOT_COLLECTED = NOT_COLLECTED, moves: MoveSection | null = null, alumniSignups: number | null = null): GrantReport {
   const joined = (p: Period) => people.filter((x) => within(x.joinedAt, p))
   const cur = joined(period)
   const prev = joined(prior)
@@ -195,6 +199,7 @@ export function buildGrantReport(people: PersonRow[], markets: MarketName[], per
     lines: [
       line('reached', 'Reached (added to your list)', reached),
       line('signed_up', 'Signed up', cur.length),
+      ...(alumniSignups === null ? [] : [line('alumni_campaigns', 'Alumni campaigns: signed up', alumniSignups, 'Alumni of partner colleges who live outside the region, through each college’s “Come home” link or invitation. Also counted in Signed up.')]),
       line('resumes', 'Uploaded a résumé', resumes),
       line('qualified', 'Qualified interest', interest, 'Signed up this period, lives outside your region, open to moving, résumé on file.'),
       { key: 'relocation_timing', label: 'Relocation timing', cell: null, text: notYet(collected.relocationTiming), note: 'When people plan to move. The question is not asked yet.' },
@@ -252,39 +257,51 @@ export interface CampaignLink {
   family?: string
   /** A link made for an event: its date ("2027-02-12") and place. The link lands on the event page (/events/e/<slug>/<key>). */
   event?: { date: string; place: string }
+  /** A college's "Come home" alumni campaign (src/lib/alumni/come-home.ts): the college, an EcosystemPartner id. Reported on its own line. */
+  partnerId?: string
 }
 export interface CampaignCounts { visits: number; signups: number }
 
+export type CampaignRow = { key: string; label: string; market: string; visits: number; signups: ReportCell; spend: number | null; costPerSignup: number | null }
+
 export interface CampaignReport {
   period: Period
+  /** Paid and posted links only: alumni campaigns are never blended into it. */
   headline: Headline
-  rows: { key: string; label: string; market: string; visits: number; signups: ReportCell; spend: number | null; costPerSignup: number | null }[]
+  rows: CampaignRow[]
+  /** Colleges' "Come home" alumni campaigns (src/lib/alumni/come-home.ts), their own line and their own rows. */
+  alumni: { visits: number; signups: ReportCell; rows: CampaignRow[] }
   trackingFrom: string
 }
 
 export function buildCampaignReport(links: CampaignLink[], cur: Map<string, CampaignCounts>, prev: Map<string, CampaignCounts>, spend: Record<string, number>, period: Period, marketName: (key: string | null) => string, trackingFrom: string): CampaignReport {
   const get = (m: Map<string, CampaignCounts>, k: string) => m.get(k) ?? { visits: 0, signups: 0 }
-  const signups = columnOf(links.map((l) => get(cur, l.key).signups))
-  const rows = links.map((l, i) => {
-    const c = get(cur, l.key)
-    const s = spend[l.key] ?? null
-    return {
-      key: l.key, label: l.label, market: marketName(l.market), visits: c.visits, signups: signups[i], spend: s,
-      // Only on a safe count: dollars divided by a small number gives the number away.
-      costPerSignup: s !== null && signups[i].value ? s / (signups[i].value as number) : null,
-    }
-  })
-  const total = links.reduce((n, l) => n + get(cur, l.key).signups, 0)
-  const totalPrev = links.reduce((n, l) => n + get(prev, l.key).signups, 0)
-  const anyPrev = links.some((l) => prev.has(l.key))
+  const rowsOf = (ls: CampaignLink[]): CampaignRow[] => {
+    const signups = columnOf(ls.map((l) => get(cur, l.key).signups))
+    return ls.map((l, i) => {
+      const c = get(cur, l.key)
+      const s = spend[l.key] ?? null
+      return {
+        key: l.key, label: l.label, market: l.partnerId ? 'Alumni outside the region' : marketName(l.market), visits: c.visits, signups: signups[i], spend: s,
+        // Only on a safe count: dollars divided by a small number gives the number away.
+        costPerSignup: s !== null && signups[i].value ? s / (signups[i].value as number) : null,
+      }
+    })
+  }
+  const paid = links.filter((l) => !l.partnerId)
+  const alumni = links.filter((l) => !!l.partnerId)
+  const total = paid.reduce((n, l) => n + get(cur, l.key).signups, 0)
+  const totalPrev = paid.reduce((n, l) => n + get(prev, l.key).signups, 0)
+  const anyPrev = paid.some((l) => prev.has(l.key))
   return {
     period,
-    rows,
+    rows: rowsOf(paid),
+    alumni: { visits: alumni.reduce((n, l) => n + get(cur, l.key).visits, 0), signups: cellOf(alumni.reduce((n, l) => n + get(cur, l.key).signups, 0)), rows: rowsOf(alumni) },
     trackingFrom,
     headline: {
       label: 'Sign-ups from your links',
       value: reportCountText(total),
-      why: whyItMoved('Sign-ups from your links', total, anyPrev || totalPrev > 0 ? totalPrev : null, links.map((l) => ({ name: l.label, cur: get(cur, l.key).signups, prev: get(prev, l.key).signups }))),
+      why: whyItMoved('Sign-ups from your links', total, anyPrev || totalPrev > 0 ? totalPrev : null, paid.map((l) => ({ name: l.label, cur: get(cur, l.key).signups, prev: get(prev, l.key).signups }))),
     },
   }
 }
@@ -299,13 +316,14 @@ export function readCampaignLinks(enabledFeatures: unknown): CampaignLink[] {
   const raw = (enabledFeatures as { campaignLinks?: unknown } | null)?.campaignLinks
   if (!Array.isArray(raw)) return []
   return raw
-    .filter((x): x is { key: string; label: string; market?: unknown; target?: unknown; family?: unknown; event?: unknown } => !!x && typeof x === 'object' && typeof (x as { key?: unknown }).key === 'string' && typeof (x as { label?: unknown }).label === 'string')
+    .filter((x): x is { key: string; label: string; market?: unknown; target?: unknown; family?: unknown; event?: unknown; partnerId?: unknown } => !!x && typeof x === 'object' && typeof (x as { key?: unknown }).key === 'string' && typeof (x as { label?: unknown }).label === 'string')
     .map((x) => {
       const ev = x.event as { date?: unknown; place?: unknown } | null | undefined
       return {
         key: x.key, label: x.label, market: typeof x.market === 'string' && x.market ? x.market : null, target: typeof x.target === 'string' ? cleanTarget(x.target) : null,
         ...(typeof x.family === 'string' && /^\d{2}$/.test(x.family) ? { family: x.family } : {}),
         ...(ev && typeof ev.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(ev.date) && typeof ev.place === 'string' ? { event: { date: ev.date, place: ev.place.slice(0, 120) } } : {}),
+        ...(typeof x.partnerId === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x.partnerId) ? { partnerId: x.partnerId } : {}),
       }
     })
     .slice(0, CAMPAIGN_LINK_LIMIT)
@@ -463,7 +481,8 @@ export function csvRows(report: GrantReport | BoardSummary | CampaignReport | Ma
     }
     case 'campaign': {
       const r = report as CampaignReport
-      return r.rows.map((x) => ({ ...head, link: x.label, market: x.market, visits: x.visits, signups: x.signups.text, spend_usd: x.spend, cost_per_signup_usd: x.costPerSignup === null ? null : Math.round(x.costPerSignup * 100) / 100 }))
+      const row = (kind: string) => (x: CampaignRow) => ({ ...head, kind, link: x.label, market: x.market, visits: x.visits, signups: x.signups.text, spend_usd: x.spend, cost_per_signup_usd: x.costPerSignup === null ? null : Math.round(x.costPerSignup * 100) / 100 })
+      return [...r.rows.map(row('Campaign link')), ...r.alumni.rows.map(row('Alumni campaign'))]
     }
     case 'market': {
       const r = report as MarketTracker
