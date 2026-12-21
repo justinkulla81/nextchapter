@@ -23,6 +23,7 @@ export type HomeNoteKind =
   | 'passive_to_active'
   | 'next_step'
   | 'first_week'
+  | 'relocation_prompt'
   | 'got_hired'
   | 'search_playbook'
   | 'culture_survey'
@@ -53,6 +54,12 @@ export interface HomeNoteInputs {
    */
   nextStep?: boolean
   firstWeek: FirstWeekStep | null
+  /**
+   * "Suggested on NextChapter" (src/lib/regions/relocation-prompt.ts): the member said they would move and a partner region is hiring
+   * in their field with pay that goes further. On the days it wins it takes the place of the got-hired prompt, the search playbook
+   * and the culture survey. "Not now" or opening it holds it back a week.
+   */
+  relocationPrompt?: boolean
   gotHired: boolean
   searchPlaybook: boolean
 }
@@ -81,6 +88,7 @@ export function pickHomeNote(i: HomeNoteInputs): HomeNoteKind {
   if (i.passiveToActive) return 'passive_to_active'
   if (i.nextStep) return 'next_step'
   if (i.firstWeek) return 'first_week'
+  if (i.relocationPrompt) return 'relocation_prompt'
   if (i.gotHired) return 'got_hired'
   if (i.searchPlaybook) return 'search_playbook'
   return 'culture_survey'

@@ -22,6 +22,8 @@ interface MarketDigestCandidateEmailProps {
     seen: { companyName: string; jobTitle: string }[]
     nudge: { companyName: string; jobTitle: string; mailtoUrl: string; copyUrl: string } | null
   } | null
+  /** "Suggested on NextChapter" (src/lib/regions/relocation-prompt.ts): one partner region hiring in the member's field, at most once a week. */
+  relocation?: { title: string; text: string; url: string } | null
   dashboardUrl: string
   unsubscribeUrl: string
 }
@@ -40,6 +42,7 @@ export default function MarketDigestCandidateEmail({
   tip = null,
   courses = [],
   noticed = null,
+  relocation = null,
   dashboardUrl,
   unsubscribeUrl,
 }: MarketDigestCandidateEmailProps) {
@@ -123,6 +126,11 @@ export default function MarketDigestCandidateEmail({
             {` (${[c.sponsor, c.level, c.free ? 'free' : null].filter(Boolean).join(', ')})`}
           </Lead>
         ))}
+        {relocation && (
+          <Lead>
+            <strong>{relocation.title}.</strong> {relocation.text} <a href={relocation.url}>See the jobs and the help</a>
+          </Lead>
+        )}
         <Button campaign="market_digest" href={dashboardUrl}>Go to your dashboard</Button>
       </Card>
     </CardEmail>

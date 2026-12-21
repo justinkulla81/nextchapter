@@ -14,6 +14,7 @@ import type { AdviceTip } from '@/lib/advice/advice-inbox'
 import { sourceLabel, tipHasLink } from '@/lib/advice/advice-text'
 import type { WeeklyNoticedInput } from '@/lib/get-noticed/rules'
 import { followUpMailto } from '@/lib/get-noticed/rules'
+import { payLine, promptTitle, suggestedHref, type RegionMatch } from '@/lib/regions/relocation-prompt'
 
 export async function sendMarketDigestCandidateEmail(
   candidate: { id: string; userId: string; firstName: string | null },
@@ -22,7 +23,8 @@ export async function sendMarketDigestCandidateEmail(
   introCopy?: string | null,
   newCourses: NewCourseMatch[] = [],
   tip: AdviceTip | null = null,
-  noticed: WeeklyNoticedInput | null = null
+  noticed: WeeklyNoticedInput | null = null,
+  relocation: RegionMatch | null = null
 ) {
   if (!process.env.RESEND_API_KEY) {
     console.warn('RESEND_API_KEY is not set — skipping candidate market digest email.')
@@ -63,6 +65,11 @@ export async function sendMarketDigestCandidateEmail(
       }
     : null
 
+  // "Suggested on NextChapter": the member's page for the region, through the click route under its own key.
+  const relocationLine = relocation
+    ? { title: promptTitle(relocation), text: `${payLine(relocation)} ${relocation.orgName} helps people who move there.`, url: buildEmailClickUrl(appUrl, candidate.id, 'MARKET_UPDATE_RELOCATION', `${appUrl}${suggestedHref(relocation.region, 'email')}`) }
+    : null
+
   const resend = createResend(process.env.RESEND_API_KEY)
   const { error } = await resend.emails.send({
     from: 'NextChapter <support@launchyournextchapter.com>',
@@ -91,6 +98,7 @@ export async function sendMarketDigestCandidateEmail(
         : null,
       courses,
       noticed: noticedLines,
+      relocation: relocationLine,
       dashboardUrl,
       unsubscribeUrl,
     }),

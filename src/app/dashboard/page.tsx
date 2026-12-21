@@ -72,6 +72,9 @@ import { earlyCareerAudience } from '@/lib/early-career/audience'
 import { EarlyCareerHomeModule } from '@/components/dashboard/early-career/EarlyCareerHomeModule'
 import { pickHomeNote, simpleNote, withinDaysOf } from '@/lib/redesign/home-note'
 import { loadMemberNextStep, nextStepEntry } from '@/lib/workforce/ai-retraining-data'
+import { loadRelocationPrompt, mightMove, recordPromptShown } from '@/lib/regions/relocation-prompt-server'
+import { promptCopy } from '@/lib/regions/relocation-prompt'
+import { notInterestedInRegion, snoozeRelocationPrompt } from './relocate/actions'
 import { getUnviewedCoachUpdate } from '@/lib/coach/session-notes-service'
 import { withBlockerStep } from '@/lib/personalization/blocker-step'
 import { HomeNote } from '@/components/candidate/HomeNote'
@@ -458,6 +461,11 @@ export default async function DashboardPage() {
   const memberNext = nextStepEntry(profile.journeyDetails)
     ? await timedWithin('home', 'nextStep', profile.id, loadMemberNextStep(profile.id, profile.journeyDetails).catch(() => null), null)
     : null
+  // "Suggested on NextChapter" (src/lib/regions/relocation-prompt.ts): a partner region hiring in the member's field, only for members
+  // who said they would move (a check on the profile already read). From the region board's shared snapshot, within the badge deadline.
+  const relocPrompt = mightMove(profile)
+    ? await timedWithin('home', 'relocationPrompt', profile.id, loadRelocationPrompt(profile, 'home').catch(() => null), null)
+    : null
   const note = pickHomeNote({
     needsCoachingForm,
     hireabilityScore: hireabilityFirst(profile.journeyDetails) && !isSearchStrategyGateComplete(profile),
@@ -473,6 +481,7 @@ export default async function DashboardPage() {
     passiveToActive: !!passiveToActivePrompt,
     nextStep: !!memberNext,
     firstWeek,
+    relocationPrompt: !!relocPrompt,
     gotHired: showGotHiredCTA,
     searchPlaybook: !!searchPlaybook,
   })
@@ -490,7 +499,15 @@ export default async function DashboardPage() {
     })
   }
   const nextStepNote = note === 'next_step' && memberNext ? { title: memberNext.note.title, why: memberNext.note.why, startLabel: memberNext.note.startLabel, startHref: memberNext.note.startHref, whyDetail: memberNext.note.whyDetail } : null
-  const plain = nextStepNote ?? simpleNote(note, { firstName, firstWeek, motivations: profile.motivations, coachFirstName: coachUpdate?.coachFirstName })
+  const reloc = note === 'relocation_prompt' && relocPrompt ? relocPrompt : null
+  const relocCopy = reloc ? promptCopy(reloc, 'home') : null
+  if (reloc) after(() => recordPromptShown(profile.id, reloc, 'home'))
+  const relocNote = relocCopy ? { title: relocCopy.title, why: relocCopy.why, startLabel: relocCopy.startLabel, startHref: relocCopy.startHref, whyDetail: relocCopy.whyDetail } : null
+  // "Not now" waits a week on the server too; "Not interested in <region>" is for good.
+  const noteExtras = reloc && relocCopy
+    ? { onNotNow: snoozeRelocationPrompt.bind(null, reloc.region, 'home'), alsoDismiss: { label: relocCopy.notInterestedLabel, action: notInterestedInRegion.bind(null, reloc.region, 'home') } }
+    : {}
+  const plain = nextStepNote ?? relocNote ?? simpleNote(note, { firstName, firstWeek, motivations: profile.motivations, coachFirstName: coachUpdate?.coachFirstName })
   const toneSet = profile.coachingStylePreference !== null
   // The week's minutes box sits under the headline for members who search and see points (the senior overlay hides them). It carries
   // the week of the search, so the eyebrow drops " · Week N of your search" when the box is there.
@@ -526,6 +543,7 @@ export default async function DashboardPage() {
           variant="paper"
           asideSlot={showWeekBox ? <Suspense fallback={null}><HomeNoteAside {...weekProps} /></Suspense> : undefined}
           {...plain}
+          {...noteExtras}
         />
       ) : (
         <>
