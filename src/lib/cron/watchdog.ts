@@ -4,6 +4,7 @@ import { createResend } from '@/lib/email/resend-client'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { RERUN_SAFE_JOBS, watchedSchedules } from './schedule'
 import { invokeCron } from './invoke'
+import { runDailyReaderCheck } from '@/lib/jobs/reader-health'
 import { assessJob, forgiveOneOff, STUCK_AFTER_MS, UNHEALTHY, type JobHealth } from './health'
 
 const ALERT_TO = 'justin@launchyournextchapter.com'
@@ -160,7 +161,11 @@ export async function runJobWatchdog(now = new Date()) {
 
   await prisma.cronRun.deleteMany({ where: { startedAt: { lt: new Date(now.getTime() - KEEP_DAYS * 86_400_000) } } })
 
-  const result = { marked_timed_out: cutoff.count, retried, unhealthy: bad.length, alerted: emailed ? toAlert.length : 0 }
+  // Once a day: count each employer job source's open jobs and flag broken readers (src/lib/jobs/reader-health.ts). Skipped on a
+  // tick that spent its time on a retry; the next tick takes it.
+  const readers = retried.length ? null : await runDailyReaderCheck(now)
+
+  const result = { marked_timed_out: cutoff.count, retried, unhealthy: bad.length, alerted: emailed ? toAlert.length : 0, readers }
   if (cutoff.count || toAlert.length || retried.length) {
     captureServerEvent('cron', 'job_health_checked', { ...result, jobs: bad.map((s) => ({ job: s.job, health: s.health })) })
   }

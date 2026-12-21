@@ -1,4 +1,5 @@
 import { USER_AGENT, htmlToText, type FeedPosting } from '@/lib/jobs/gov-feed-core'
+import { noteAnswer } from '@/lib/jobs/reader-health-rules'
 import type { BoardAdapter, BoardPost } from '@/lib/jobs/gov-board-core'
 import { statesFromLocation } from '@/lib/pay/market-pay'
 import { worthFetching, yearlyPayFrom } from '@/lib/jobs/gov-workday-core'
@@ -33,8 +34,10 @@ async function call(url: string, init: RequestInit, timeoutMs: number): Promise<
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
     const res = await fetch(url, { ...init, signal: controller.signal, headers: { 'User-Agent': USER_AGENT, 'Accept-Language': 'en-US', ...(init.headers ?? {}) } })
+    noteAnswer(url, res.status, res.headers.get('cf-mitigated'))
     return res.ok ? await res.text() : null
   } catch {
+    noteAnswer(url, 0)
     return null
   } finally {
     clearTimeout(timer)

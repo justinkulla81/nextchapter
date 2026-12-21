@@ -20371,6 +20371,33 @@ model EmployerCoverage {
   @@index([region])
 }
 
+/// Job reader health (src/lib/jobs/reader-health.ts): one row per job source (readerKey: the url host, plus the board slug on shared
+/// hosts such as boards.greenhouse.io) per day, the open jobs we show from it. Written inside the database once a day by the
+/// job-health watchdog; kept 21 days. prisma/manual/2026-12-21-reader-health.sql
+model ReaderSourceDay {
+  day       DateTime @db.Date
+  key       String
+  employer  String?
+  companyId String?
+  openJobs  Int
+
+  @@id([day, key])
+}
+
+/// Each employer reader's last outcome (recorded by the feeds, fail-soft) and its current flag (drop | failing | blocked).
+model ReaderSourceHealth {
+  key         String    @id
+  employer    String?
+  lastReadAt  DateTime?
+  lastOkAt    DateTime?
+  lastFailAt  DateTime?
+  lastFailure String?
+  failStreak  Int       @default(0)
+  flagKind    String?
+  flaggedAt   DateTime?
+  updatedAt   DateTime  @default(now()) @updatedAt
+}
+
 /// An employer job board found in Common Crawl's public index (src/lib/jobs/board-discovery.ts): Greenhouse, Lever, Ashby,
 /// SmartRecruiters and Workday boards. The discovered-board feed reads the live ones in turn (nextReadAt).
 /// prisma/manual/2026-12-20-discovered-board.sql

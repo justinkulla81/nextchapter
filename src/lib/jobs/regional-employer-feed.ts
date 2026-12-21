@@ -1,5 +1,6 @@
 import 'server-only'
 import { runBoardFeed, type BoardFeedResult } from '@/lib/jobs/gov-board-feed'
+import { noteAnswer } from '@/lib/jobs/reader-health-rules'
 import type { BoardAdapter } from '@/lib/jobs/gov-board-core'
 import { decodeEntities, htmlToText, USER_AGENT, type FeedPosting } from '@/lib/jobs/gov-feed-core'
 import { boardPrefix, fetchDetail, jobUrl, listBoard, yearlyPayFrom, type WorkdayBoard, type WorkdayListing } from '@/lib/jobs/gov-workday-core'
@@ -71,8 +72,10 @@ async function getJson(url: string, timeoutMs = 20_000): Promise<unknown | null>
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
     const res = await fetch(url, { signal: controller.signal, headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' } })
+    noteAnswer(url, res.status, res.headers.get('cf-mitigated'))
     return res.ok ? await res.json() : null
   } catch {
+    noteAnswer(url, 0)
     return null
   } finally {
     clearTimeout(timer)

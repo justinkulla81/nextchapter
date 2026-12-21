@@ -1,5 +1,7 @@
 import 'server-only'
 import { prisma } from '@/lib/prisma'
+import { recordReaderRead } from '@/lib/jobs/reader-health'
+import { lastFailureFor, noteAnswer } from '@/lib/jobs/reader-health-rules'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { linkPostingsToCompanies } from '@/lib/companies/posting-company'
 import { boardRow, htmlToText, judge, THIRTY_DAYS_MS, USER_AGENT, type FeedPosting, type KeptJob } from '@/lib/jobs/gov-feed-core'
@@ -62,11 +64,13 @@ async function getJson<T>(url: string, res: EightfoldFeedResult, deadline: numbe
     const timer = setTimeout(() => controller.abort(), Math.min(20_000, deadline - Date.now()))
     try {
       const r = await fetch(url, { signal: controller.signal, headers: { 'User-Agent': USER_AGENT, Accept: 'application/json', 'Accept-Language': 'en-US' } })
+      noteAnswer(url, r.status, r.headers.get('cf-mitigated'))
       const body = await r.text()
       if (isRateLimited(r.status, body)) { res.rateLimited += 1; continue }
       if (!r.ok) return null
       return JSON.parse(body) as T
     } catch {
+      noteAnswer(url, 0)
       return null
     } finally {
       clearTimeout(timer)
@@ -106,6 +110,8 @@ async function listBoard(board: EightfoldBoard, now: Date, deadline: number, res
 
 async function readBoard(board: EightfoldBoard, now: Date, started: number, expiresAt: Date, res: EightfoldFeedResult, kept: KeptJob[]): Promise<void> {
   const listed = await listBoard(board, now, started + EIGHTFOLD_LIST_BUDGET_MS, res)
+  const siteUrl = `https://${board.host}/`
+  await recordReaderRead({ url: siteUrl, employer: board.employer, ok: !!listed, failure: listed ? null : lastFailureFor(siteUrl) })
   if (!listed) { res.failedHosts.push(board.host); return }
   res.usJobs += listed.jobs.length
   const listedUrls = new Set(listed.jobs.map((j) => eightfoldJobUrl(board.host, j.id!)))
