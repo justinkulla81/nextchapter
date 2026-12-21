@@ -1,6 +1,7 @@
 import { screenImportedJob } from '@/lib/jobs/import-screen'
 import { fullDescriptionOf, skillsFrom } from '@/lib/jobs/posting-text'
 import { feedPlace } from '@/lib/jobs/feed-place'
+import { US_STATES } from '@/lib/constants/us-states'
 
 // Shared by the government job feeds (NEOGOV, K12JobSpot, USAJOBS): fetching, JobPosting parsing, the board's import
 // screen and the shape of a job-board row. No database access here, so the same code can be run by a script.
@@ -23,7 +24,7 @@ export async function fetchText(url: string, timeoutMs: number): Promise<string 
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
-    const res = await fetch(url, { signal: controller.signal, headers: { 'User-Agent': USER_AGENT, Accept: 'text/html,application/xml,application/json' } })
+    const res = await fetch(url, { signal: controller.signal, headers: { 'User-Agent': USER_AGENT, Accept: 'text/html,application/xml,text/xml,application/json;q=0.9,*/*;q=0.8' } })
     return res.ok ? await res.text() : null
   } catch {
     return null
@@ -53,6 +54,8 @@ export interface FeedPosting {
 type Address = { addressLocality?: string; addressRegion?: string }
 
 /** The JobPosting JSON-LD block of a job page, as a posting; null when the page has none. */
+const STATE_BY_NAME = new Map(US_STATES.map((s) => [s.name.toLowerCase(), s.code]))
+
 export function parseJobPostingLd(page: string): FeedPosting | null {
   let posting: Record<string, unknown> | null = null
   // NEOGOV writes the type with an encoded plus ("application/ld&#x2B;json") since about 2026-11-16.
@@ -67,10 +70,11 @@ export function parseJobPostingLd(page: string): FeedPosting | null {
   const place = posting.jobLocation as { address?: Address } | { address?: Address }[] | undefined
   const addr: Address = (Array.isArray(place) ? place[0]?.address : place?.address) ?? {}
   const region = (addr.addressRegion ?? '').trim()
-  const state = /^[A-Z]{2}$/.test(region) ? region : null
+  // Phenom sites (Humana) write the state's name ("Kentucky"), not its code.
+  const state = /^[A-Z]{2}$/.test(region) ? region : (STATE_BY_NAME.get(region.toLowerCase()) ?? null)
   let city = (addr.addressLocality ?? '').split(',')[0].trim()
   if (/\d{5}/.test(city)) city = ''
-  const location = [city, region].filter(Boolean).join(', ') || null
+  const location = [city, state ?? region].filter(Boolean).join(', ') || null
   const value = ((posting.baseSalary as { value?: { minValue?: number; maxValue?: number; unitText?: string } } | undefined)?.value) ?? {}
   const yearly = String(value.unitText ?? '').toUpperCase() === 'YEAR' && Number(value.minValue) > 0
   const posted = typeof posting.datePosted === 'string' ? new Date(posting.datePosted) : null
