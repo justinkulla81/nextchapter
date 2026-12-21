@@ -98,7 +98,7 @@ export async function bulkInviteStaff(slug: string, text: string, defaultPreset:
   }
   const presets = [...new Set(rows.map((r) => r.preset))]
   captureServerEvent(ctx.userId, 'staff_bulk_invited', { institutionId: ctx.institution.id, rows: rows.length, sent, failed: failed.length, presets })
-  if (sent) stepDone(ctx, 'team', { sent })
+  if (sent) stepDone(ctx, 'people', { sent })
   revalidatePath(`/i/${slug}`, 'layout')
   return { ok: sent > 0, message: sent ? `Sent ${sent} invite${sent === 1 ? '' : 's'}. Each person gets a sign-in link by email.` : undefined, error: sent ? undefined : failed[0]?.reason, failed }
 }
@@ -212,7 +212,7 @@ export async function importMemberCompanies(slug: string, text: string, option: 
     }
   }
   captureServerEvent(ctx.userId, 'member_companies_imported', { institutionId: ctx.institution.id, rows: rows.length, added: r.count, alreadyListed: rows.length - r.count, invitePosters, postersInvited: invited })
-  if (r.count) stepDone(ctx, 'members', { added: r.count })
+  if (r.count) stepDone(ctx, 'partners', { added: r.count, what: 'members' })
   revalidatePath(`/i/${slug}`, 'layout')
   const msg = [`Added ${r.count.toLocaleString()} compan${r.count === 1 ? 'y' : 'ies'}`, rows.length - r.count ? `${(rows.length - r.count).toLocaleString()} already on your list` : null, invited ? `invited ${invited} to post jobs (${EMPLOYER_POSTER.does.toLowerCase()})` : null].filter(Boolean).join(', ')
   return { ok: true, message: `${msg}.`, failed }

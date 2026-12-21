@@ -13497,6 +13497,8 @@ model Institution {
   mailchimpConnection   InstitutionMailchimpConnection?
   constantContactConnection InstitutionConstantContactConnection?
   emmaConnection        InstitutionEmmaConnection?
+  newcomerResources     NewcomerResource[]
+  newcomerIntroRequests NewcomerIntroRequest[]
   prospectFlags     ProspectFlag[]
   resilienceFunds   ResilienceFund[]
   caseloads         CaseloadAssignment[]
@@ -18192,6 +18194,10 @@ model InternshipPosting {
   companyId       String?
   location        String?
   locationState   String? // US 2-letter
+  // The town and covered metro (CBSA) the location names (src/lib/internships/geocode.ts), so a metro filter works.
+  // Null when the text names no known town. prisma/manual/internship-posting-geocode.sql.
+  locationCity    String?
+  cbsaCode        String?
   remote          Boolean   @default(false)
   // Field of study it suits (src/lib/internships/fields.ts): business, engineering, software, data, finance, ...
   field           String?
@@ -18216,6 +18222,7 @@ model InternshipPosting {
   @@index([archivedAt, field])
   @@index([institutionId])
   @@index([addedBy, lastConfirmedAt])
+  @@index([cbsaCode])
 }
 
 // Who did what in a partner portal: exports, brand and team changes, demo access.
@@ -20476,6 +20483,59 @@ model InstitutionEmmaConnection {
   lastSyncAt    DateTime?
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
+}
+
+/// Newcomer welcome (owner, 2026-12-21): an organization's list of incentives and resources for people moving to its region,
+/// shown on its public welcome page (/i/<slug>/newcomers) once staff turn an item on. Suggested rows (seeded from our relocation
+/// programs, benefits catalog and workforce boards) start off and say "check before publishing". Talent Hub › Newcomer welcome.
+model NewcomerResource {
+  id            String      @id @default(cuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// incentive (money or perks, grouped by level) or link (a newcomer resource the org points people to: Live in Lou, the workforce board).
+  kind          String      @default("incentive")
+  /// state, county, city, employer, college or other.
+  level         String      @default("other")
+  title         String
+  whoQualifies  String?
+  /// As the source says it ("Up to $25,000"); never a figure we made up.
+  amount        String?
+  url           String?
+  /// The day staff last checked the item on its own page.
+  verifiedOn    DateTime?   @db.Date
+  /// Published on the welcome page. Off by default, and always off for suggested rows until staff turn them on.
+  active        Boolean     @default(false)
+  position      Int         @default(0)
+  /// Where a suggested row came from ("relocate:louisville-ky", "catalog:<id>", "board:<id>"); null for rows staff typed or imported.
+  source        String?
+  suggested     Boolean     @default(false)
+  createdBy     String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([institutionId, source])
+  @@index([institutionId, position])
+}
+
+/// A mover's "Talk to <org>" request from the welcome page: a to-do for the organization's staff until someone answers it.
+model NewcomerIntroRequest {
+  id            String      @id @default(cuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  name          String
+  email         String
+  /// The metro area they are moving from (CBSA code) and its name, when they picked one.
+  fromCbsa      String?
+  fromName      String?
+  note          String?
+  userId        String?
+  /// OPEN until a staff member marks it answered.
+  status        String      @default("OPEN")
+  answeredBy    String?
+  answeredAt    DateTime?
+  createdAt     DateTime    @default(now())
+
+  @@index([institutionId, status, createdAt])
 }
 
 // Someone moving to the region, flagged by a partner (county, college, employer, workforce board, a neighboring chamber), a member
