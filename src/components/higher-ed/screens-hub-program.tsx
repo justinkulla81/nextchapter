@@ -13,6 +13,7 @@ import { prisma } from '@/lib/prisma'
 import { regionNotices } from '@/lib/higher-ed/rapid-response'
 import { readLocal } from '@/lib/workforce/local'
 import { hubLayoffs, memberCompanies, small } from '@/lib/workforce/hub'
+import { employerKey } from '@/lib/regions/board-owner'
 import { marketJobs } from '@/lib/workforce/market-jobs'
 import { BENEFITS, DEMAND_SKILLS, FUNNEL, LANES, ORIGINS, RESPONSE_STEPS, rand01, randInt } from '@/lib/workforce/program-content'
 import { StatTile } from './StatTile'
@@ -398,13 +399,16 @@ export async function HubRapid({ ctx }: Props) {
             {layoffs.filter((l) => l.isActive).map((l) => {
               const affected = l.seats ?? 0
               const consented = Math.round(affected * (0.3 + rand01(seed, `pc${l.id}`) * 0.25))
+              // Never the laid-off employer itself, by its member company or by name.
+              const laidOff = new Set([l.memberCompany?.name, l.employerName, l.warnNotice?.employer].filter((n): n is string => !!n).map(employerKey))
+              const matches = hiring.filter((h) => h.id !== l.memberCompany?.id && !laidOff.has(employerKey(h.name)))
               return (
                 <li key={l.id} className="rounded-lg border border-border bg-card p-4 text-sm">
                   <p className="font-medium">
                     {l.memberCompany?.name ?? l.employerName}: {affected.toLocaleString()} affected, {small(consented)} agreed to be introduced
                   </p>
                   <p className="mt-1 text-muted-foreground">
-                    {hiring.map((h, i) => `${h.name} (${randInt(seed, `h${l.id}${i}`, 2, 9)} open roles match)`).join(' · ')}
+                    {matches.length ? matches.map((h, i) => `${h.name} (${randInt(seed, `h${l.id}${i}`, 2, 9)} open roles match)`).join(' · ') : 'No other member company is hiring yet.'}
                   </p>
                 </li>
               )

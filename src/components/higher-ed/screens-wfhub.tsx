@@ -124,7 +124,7 @@ export async function WfPartners({ ctx, base }: Props) {
   return (
     <div className="space-y-8">
       <p className="max-w-3xl text-sm text-muted-foreground">
-        Everyone in your region’s team: sister organizations (economic development, the workforce board, job centers, chambers), nonprofits, funders, colleges and employers. Add and invite them under Talent Hub › Partners › Ecosystem, or from Your network.
+        Everyone in your region’s team: sister organizations (economic development, the workforce board, job centers, chambers), nonprofits, funders, colleges and employers. Add and invite them on Partner Hub › Ecosystem, or from Partner Hub › Your network.
       </p>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label="Partners" value={partners.length} />

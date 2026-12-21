@@ -227,7 +227,8 @@ export function RegionBoardFilters({ region, basePath, filter, facets, counties,
 
       <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label="Kind of job" className="flex flex-wrap gap-2">
-          {BOARD_KINDS.map((k) => (
+          {/* A kind with no jobs is left out (a zero Internships choice leads nowhere), unless it is the one chosen. */}
+          {BOARD_KINDS.filter((k) => k.kind === 'all' || filter.kind === k.kind || (facets.kinds[k.kind] ?? 0) > 0).map((k) => (
             <button key={k.kind} type="button" aria-pressed={filter.kind === k.kind} onClick={() => go({ kind: k.kind }, 'kind')} className={pill(filter.kind === k.kind)}>
               {k.label} <Count v={facets.kinds[k.kind]} />
             </button>

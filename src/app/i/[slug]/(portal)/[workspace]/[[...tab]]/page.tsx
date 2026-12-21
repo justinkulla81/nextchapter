@@ -172,7 +172,7 @@ export default async function WorkspacePage({
               </nav>
             )}
             {shown.length > 1 && (
-              <nav aria-label={`${officeLabel(config, kind, officeNames)} sections`} className="flex gap-1 overflow-x-auto border-b border-border">
+              <nav aria-label={`${officeLabel(config, kind, officeNames)} sections`} className="flex flex-wrap gap-x-1 border-b border-border">
                 {shown.map((t) => (
                   <Link key={t.key} href={hrefOf(t)} aria-current={t.key === active.key ? 'page' : undefined} className={link(t.key === active.key)}>
                     {labelFor(t, kind)}

@@ -1,4 +1,4 @@
-// Talent Hub › Partners › Ecosystem: the directory of colleges, employers and providers in the region, an invitation link for each, the
+// Partner Hub › Ecosystem: the directory of colleges, employers and providers in the region, an invitation link for each, the
 // requests to join that come back, and the steward's confirm or decline. Invitations are copied and sent by the steward; nothing is
 // emailed from here. A claim is a request: it gives the partner no access.
 
