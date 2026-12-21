@@ -7,8 +7,13 @@ import {
   adpDetail, adpLocations, adpUrl, listAdp, type AdpBoard, type AdpJob,
   amazonPosting, amazonUrl, bambooDetail, bambooLocation, bambooUrl, breezyDetail, breezyLocations, breezyUrl, jibeLocation, jibePosting, jibeUrl,
   listAmazon, listBamboo, listBreezy, listJibe, listNeogovPlace, listPhenom, neogovDetail, neogovUrl, NEOGOV_JOB_PREFIX, phenomDetail, phenomUrl,
+  jobviteDetail, jobviteUrl, listJobvite, type JobviteJob,
+  isolvedPosting, isolvedUrl, jazzDetail, jazzUrl, listIsolved, listJazz, listWorkable, workableLocations, workablePosting, workableUrl,
+  type IsolvedBoard, type JazzJob, type WorkableJob,
   type AmazonBoard, type AmazonJob, type BambooJob, type BreezyJob, type JibeBoard, type JibeJob, type NeogovJob, type NeogovPlaceBoard, type PhenomBoard, type PhenomJob, type SlugBoard,
 } from '@/lib/jobs/regional-ats-core'
+import { smartRecruiters as smartRecruitersAdapter, srLocation, type SrListing } from '@/lib/jobs/competitor-board-employer-feed'
+import { recordRegionCoverage, type RegionTowns } from '@/lib/jobs/employer-coverage'
 import { regionalJudge, regionalWorthPrivate, regionalWorthPublic } from '@/lib/jobs/regional-screen'
 import { statesFromLocation } from '@/lib/pay/market-pay'
 import { detailUkg, listUkg, ukgLocation, ukgUrl, type UkgBoard } from '@/lib/jobs/gov-ukg-core'
@@ -17,12 +22,18 @@ import {
   inRegion,
   neogovPlace,
   regionPlace,
+  REGION_TOWN_NAMES,
   REGIONAL_ADP_BOARDS,
   REGIONAL_AMAZON_BOARDS,
   REGIONAL_ASHBY_BOARDS,
   REGIONAL_BAMBOOHR_BOARDS,
   REGIONAL_BREEZY_BOARDS,
   REGIONAL_GREENHOUSE_BOARDS,
+  REGIONAL_ISOLVED_BOARDS,
+  REGIONAL_JOBVITE_BOARDS,
+  REGIONAL_SMARTRECRUITERS_BOARDS,
+  REGIONAL_JAZZHR_BOARDS,
+  REGIONAL_WORKABLE_BOARDS,
   REGIONAL_JIBE_BOARDS,
   REGIONAL_NEOGOV_BOARDS,
   REGIONAL_PHENOM_BOARDS,
@@ -33,7 +44,8 @@ import {
 } from '@/lib/jobs/regional-employer-boards'
 
 // Weekly (in bundle-gov-jobs-2). The open jobs of a region's large employers, read from each employer's own job system
-// (Workday, UKG, Oracle Recruiting, Greenhouse, Ashby, Jibe, Phenom, Amazon, Breezy, BambooHR, ADP Workforce Now, NEOGOV), kept to the jobs located in
+// (Workday, UKG, Oracle Recruiting, Greenhouse, Ashby, Jibe, Phenom, Amazon, Breezy, BambooHR, ADP Workforce Now, NEOGOV,
+// Workable, JazzHR, isolved Hire/ApplicantPro), kept to the jobs located in
 // the region (regional-employer-boards.ts), through the same import screen as every other feed. Started for the One
 // Louisville pilot (2026-12-10).
 //
@@ -81,11 +93,13 @@ function posting(employer: string, title: string, location: string, html: string
 }
 
 /** The Louisville region (12 counties, regional-employer-boards.ts) and its boards. */
-export const LOUISVILLE: FeedRegion = { id: '31140', inRegion, place: regionPlace, neogovPlace }
+export const LOUISVILLE: FeedRegion = { id: '31140', inRegion, place: regionPlace, neogovPlace, towns: REGION_TOWN_NAMES }
 const LOUISVILLE_BOARDS: RegionBoards = {
   workday: REGIONAL_WORKDAY_BOARDS, greenhouse: REGIONAL_GREENHOUSE_BOARDS, ukg: REGIONAL_UKG_BOARDS, oracle: REGIONAL_ORACLE_BOARDS,
   ashby: REGIONAL_ASHBY_BOARDS, jibe: REGIONAL_JIBE_BOARDS, phenom: REGIONAL_PHENOM_BOARDS, amazon: REGIONAL_AMAZON_BOARDS,
   breezy: REGIONAL_BREEZY_BOARDS, bamboohr: REGIONAL_BAMBOOHR_BOARDS, neogov: REGIONAL_NEOGOV_BOARDS, adp: REGIONAL_ADP_BOARDS,
+  workable: REGIONAL_WORKABLE_BOARDS, jazzhr: REGIONAL_JAZZHR_BOARDS, isolved: REGIONAL_ISOLVED_BOARDS,
+  smartrecruiters: REGIONAL_SMARTRECRUITERS_BOARDS, jobvite: REGIONAL_JOBVITE_BOARDS,
 }
 
 /** Keeps only jobs whose detail names a region town, and stamps that town and state on the posting (locationCity, locationState). */
@@ -107,6 +121,35 @@ export interface FeedRegion {
   place: (location: string | null | undefined) => { city: string; state: string } | null
   /** NEOGOV gives some places as a ZIP code; the region's reading of those (default: place). */
   neogovPlace?: (location: string) => { city: string; state: string } | null
+  /** The towns rows of the region are stored under (locationState, locationCity); with it, each board's coverage is recorded. */
+  towns?: RegionTowns
+}
+
+/** A list row the list alone cannot place ("3 Locations"): left out of the site's regional count. */
+const unplaced = (data: unknown): boolean => {
+  const d = (data ?? {}) as { locationsText?: string; location?: string }
+  return /^\d+ locations$/i.test(d.locationsText ?? d.location ?? '')
+}
+
+/**
+ * Records, for each board whose list was read to the end, the jobs it lists in the region against our open rows from it located
+ * there (EmployerCoverage, region columns): the region coverage meter (region-coverage.ts). Two counts per board, weekly.
+ */
+export function withRegionCoverage<B extends RegionalBoard>(a: BoardAdapter<B>, region: FeedRegion, system: string): BoardAdapter<B> {
+  const towns = region.towns
+  if (!towns) return a
+  return {
+    ...a,
+    list: async (b, deadline) => {
+      const listed = await a.list(b, deadline)
+      if (listed.complete) {
+        const prefix = a.prefix(b)
+        const regionSiteJobs = listed.posts.filter((p) => !unplaced(p.data)).length
+        await recordRegionCoverage({ system, host: prefix.replace(/^https?:\/\//, '').replace(/\/$/, ''), employer: b.employer, siteJobs: regionSiteJobs, prefix, region: region.id, towns, regionSiteJobs })
+      }
+      return listed
+    },
+  }
 }
 
 /** One region's boards by job system (regional-employer-boards.ts for Louisville; metro-boards.json for the other metros). */
@@ -123,6 +166,11 @@ export interface RegionBoards {
   bamboohr?: (SlugBoard & RegionalBoard)[]
   neogov?: (NeogovPlaceBoard & RegionalBoard)[]
   adp?: (AdpBoard & RegionalBoard & { category?: 'employer' | 'public_sector' })[]
+  workable?: (SlugBoard & RegionalBoard)[]
+  jazzhr?: (SlugBoard & RegionalBoard)[]
+  isolved?: (IsolvedBoard & RegionalBoard)[]
+  smartrecruiters?: (RegionalBoard & { token: string })[]
+  jobvite?: (SlugBoard & RegionalBoard)[]
 }
 
 type GhJob = { title: string; absolute_url: string; location?: { name?: string }; content?: string; updated_at?: string }
@@ -367,7 +415,99 @@ export function regionAdapters(region: FeedRegion, boards: RegionBoards, addedBy
   const regionalAdpAdapter = adpAdapter((boards.adp ?? []).filter((b) => b.category !== 'public_sector'), 'employer')
   const regionalAdpPublicAdapter = adpAdapter((boards.adp ?? []).filter((b) => b.category === 'public_sector'), 'public_sector')
 
+  // Workable, JazzHR and isolved Hire (small employers, 2026-12-21): the list names each job's town (isolved's list reads the
+  // job pages themselves, so the town and text are already in hand).
+  const regionalWorkableAdapter: BoardAdapter<SlugBoard & RegionalBoard> = {
+    addedBy,
+    sourceName: 'Workable',
+    sourceCategory: 'employer',
+    knownFromAnySource: true,
+    boards: boards.workable ?? [],
+    prefix: (b) => workableUrl(b, ''),
+    urlOf: (b, p) => workableUrl(b, p.key),
+    list: async (b) => {
+      const { posts, complete } = await listWorkable(b)
+      return { posts: posts.filter((p) => workableLocations(p.data as WorkableJob).some(region.inRegion)), complete }
+    },
+    detail: async (b, p) => {
+      const j = p.data as WorkableJob
+      return workablePosting(b, j, workableLocations(j).find(region.inRegion) ?? b.place)
+    },
+    ...screens,
+  }
+  const regionalJazzAdapter: BoardAdapter<SlugBoard & RegionalBoard> = {
+    addedBy,
+    sourceName: 'JazzHR',
+    sourceCategory: 'employer',
+    knownFromAnySource: true,
+    boards: boards.jazzhr ?? [],
+    prefix: (b) => jazzUrl(b, ''),
+    urlOf: (b, p) => jazzUrl(b, p.key),
+    list: async (b) => {
+      const { posts, complete } = await listJazz(b)
+      return { posts: posts.filter((p) => region.inRegion((p.data as JazzJob).location)), complete }
+    },
+    detail: (b, p) => jazzDetail(b, p.data as JazzJob),
+    ...screens,
+  }
+  function isolvedAdapter(boards: (IsolvedBoard & RegionalBoard)[], sourceCategory: string): BoardAdapter<IsolvedBoard & RegionalBoard> {
+    return {
+      addedBy,
+      sourceName: 'isolved Hire',
+      sourceCategory,
+      knownFromAnySource: true,
+      boards,
+      prefix: (b) => isolvedUrl(b, ''),
+      urlOf: (b, p) => isolvedUrl(b, p.key),
+      list: async (b, deadline) => {
+        const { posts, complete } = await listIsolved(b, deadline)
+        return { posts: posts.filter((p) => region.inRegion(isolvedPosting(p).location)), complete }
+      },
+      detail: async (_b, p) => isolvedPosting(p),
+      ...screens,
+    }
+  }
+  // SmartRecruiters (Eurofins): the competitor feed's reader (the public postings API and each job's text), kept to the region.
+  const sr = smartRecruitersAdapter((boards.smartrecruiters ?? []).map((b) => ({ ...b, states: ['KY', 'IN'] })))
+  const regionalSmartRecruitersAdapter: BoardAdapter<RegionalBoard & { token: string; states: string[] }> = {
+    ...sr,
+    addedBy,
+    list: async (b, deadline) => {
+      const { posts, complete } = await sr.list(b, deadline)
+      return { posts: posts.filter((p) => region.inRegion(srLocation((p.data as SrListing).location))), complete }
+    },
+    ...screens,
+  }
+  // Jobvite (Samtec): the list names each job's towns (a job can name several, the region's among them).
+  const regionalJobviteAdapter: BoardAdapter<SlugBoard & RegionalBoard> = {
+    addedBy,
+    sourceName: 'Jobvite',
+    sourceCategory: 'employer',
+    knownFromAnySource: true,
+    boards: boards.jobvite ?? [],
+    prefix: (b) => jobviteUrl(b, ''),
+    urlOf: (b, p) => jobviteUrl(b, p.key),
+    list: async (b, deadline) => {
+      const { posts, complete } = await listJobvite(b, deadline)
+      // "4 Locations" cannot be judged from the list; the job page's own towns decide those.
+      return { posts: posts.filter((p) => { const l = (p.data as JobviteJob).location; return region.inRegion(l) || /^\d+ locations$/i.test(l) }), complete }
+    },
+    detail: (b, p) => jobviteDetail(b, p.data as JobviteJob, (towns) => {
+      const place = towns.map((t) => region.place(t)).find(Boolean)
+      return place ? `${place.city}, ${place.state}` : null
+    }),
+    ...screens,
+  }
+  const regionalIsolvedAdapter = isolvedAdapter((boards.isolved ?? []).filter((b) => b.category !== 'public_sector'), 'employer')
+  const regionalIsolvedPublicAdapter = isolvedAdapter((boards.isolved ?? []).filter((b) => b.category === 'public_sector'), 'public_sector')
+
   return {
+    workable: regionalWorkableAdapter,
+    jazzhr: regionalJazzAdapter,
+    isolved: regionalIsolvedAdapter,
+    isolvedPublic: regionalIsolvedPublicAdapter,
+    smartrecruiters: regionalSmartRecruitersAdapter,
+    jobvite: regionalJobviteAdapter,
     ukg: regionalUkgAdapter,
     oracle: regionalOracleAdapter,
     greenhouse: regionalGreenhouseAdapter,
@@ -388,13 +528,14 @@ export function regionAdapters(region: FeedRegion, boards: RegionBoards, addedBy
 export type RegionAdapters = ReturnType<typeof regionAdapters>
 export type RegionalEmployerFeedResult = Record<keyof RegionAdapters, BoardFeedResult>
 
-/** One region's weekly run: the systems side by side, then Workday with the rest of the budget (about 4 minutes in all). */
+/** One region's weekly run: the systems side by side (75 s), then Workday with the rest of the budget (about 4.5 minutes in all). */
 export async function runRegionFeed(region: FeedRegion, boards: RegionBoards, addedBy: string = ADDED_BY): Promise<RegionalEmployerFeedResult> {
   const a = regionAdapters(region, boards, addedBy)
-  const run = <B>(x: BoardAdapter<B>, opts: { listBudgetMs: number; totalBudgetMs: number; maxNew: number }) => runBoardFeed(withRegionPlace(x, region), opts)
+  const run = <B extends RegionalBoard>(x: BoardAdapter<B>, opts: { listBudgetMs: number; totalBudgetMs: number; maxNew: number }) =>
+    runBoardFeed(withRegionPlace(withRegionCoverage(x, region, x.sourceName.toLowerCase().replace(/[^a-z0-9]+/g, '_')), region), opts)
   // Jibe waits 5 s between pages, as its robots.txt asks.
   const small = { listBudgetMs: 20_000, totalBudgetMs: 25_000, maxNew: 100 }
-  const [ukg, oracle, greenhouse, ashby, jibe, phenom, amazon, breezy, bamboohr, bamboohrPublic, neogov, adp, adpPublic] = await Promise.all([
+  const [ukg, oracle, greenhouse, ashby, jibe, phenom, amazon, breezy, bamboohr, bamboohrPublic, neogov, adp, adpPublic, workable, jazzhr, isolved, isolvedPublic, smartrecruiters, jobvite] = await Promise.all([
     run(a.ukg, { listBudgetMs: 40_000, totalBudgetMs: 70_000, maxNew: 200 }),
     run(a.oracle, { listBudgetMs: 40_000, totalBudgetMs: 70_000, maxNew: 200 }),
     run(a.greenhouse, small),
@@ -408,9 +549,16 @@ export async function runRegionFeed(region: FeedRegion, boards: RegionBoards, ad
     run(a.neogov, { listBudgetMs: 30_000, totalBudgetMs: 60_000, maxNew: 100 }),
     run(a.adp, { listBudgetMs: 30_000, totalBudgetMs: 60_000, maxNew: 100 }),
     run(a.adpPublic, { listBudgetMs: 15_000, totalBudgetMs: 30_000, maxNew: 30 }),
+    run(a.workable, { listBudgetMs: 15_000, totalBudgetMs: 30_000, maxNew: 60 }),
+    run(a.jazzhr, { listBudgetMs: 15_000, totalBudgetMs: 45_000, maxNew: 60 }),
+    // isolved's list reads each job page a second apart.
+    run(a.isolved, { listBudgetMs: 70_000, totalBudgetMs: 75_000, maxNew: 100 }),
+    run(a.isolvedPublic, { listBudgetMs: 70_000, totalBudgetMs: 75_000, maxNew: 50 }),
+    run(a.smartrecruiters, { listBudgetMs: 40_000, totalBudgetMs: 60_000, maxNew: 60 }),
+    run(a.jobvite, { listBudgetMs: 20_000, totalBudgetMs: 45_000, maxNew: 60 }),
   ])
-  const workday = await run(a.workday, { listBudgetMs: 90_000, totalBudgetMs: 150_000, maxNew: 900 })
-  return { workday, ukg, oracle, greenhouse, ashby, jibe, phenom, amazon, breezy, bamboohr, bamboohrPublic, neogov, adp, adpPublic }
+  const workday = await run(a.workday, { listBudgetMs: 120_000, totalBudgetMs: 190_000, maxNew: 900 })
+  return { workday, ukg, oracle, greenhouse, ashby, jibe, phenom, amazon, breezy, bamboohr, bamboohrPublic, neogov, adp, adpPublic, workable, jazzhr, isolved, isolvedPublic, smartrecruiters, jobvite }
 }
 
 export async function runRegionalEmployerFeed(): Promise<RegionalEmployerFeedResult> {
