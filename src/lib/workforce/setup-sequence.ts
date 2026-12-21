@@ -7,7 +7,7 @@
 // by id in src/components/higher-ed/SetupSequence.tsx (STEP_BODIES). To add a step: a definition here, a body there.
 // Pure and client-safe.
 
-export const SETUP_STEP_KEYS = ['org', 'people', 'region', 'markets', 'campaign', 'rules', 'partners'] as const
+export const SETUP_STEP_KEYS = ['org', 'people', 'region', 'markets', 'industries', 'campaign', 'rules', 'partners'] as const
 export type SetupStepKey = (typeof SETUP_STEP_KEYS)[number]
 
 export const isSetupStepKey = (v: unknown): v is SetupStepKey => typeof v === 'string' && (SETUP_STEP_KEYS as readonly string[]).includes(v)
@@ -19,6 +19,8 @@ export interface SetupFacts {
   orgSaved: boolean
   region: { label: string; radiusMiles: number | null } | null
   trackedMarkets: string[]
+  /** NAICS sectors in enabledFeatures.trackedIndustries (src/lib/workforce/industries.ts); optional for callers that predate the step. */
+  trackedIndustries?: string[]
   campaigns: number
   rulesSaved: boolean
   otherStaff: number
@@ -87,6 +89,15 @@ export const SETUP_STEPS: StepDef[] = [
     how: 'Search for a city and add it. Each switch shows its first numbers as you turn it on.',
     done: (f) => f.trackedMarkets.length > 0,
     payoff: (f) => `Tracking ${plural(f.trackedMarkets.length, 'market')}.`,
+  },
+  {
+    // Sits with the markets: the same question (whom do we recruit?) asked by industry instead of by city (owner, 2026-12-21).
+    key: 'industries',
+    title: 'Pick the industries you recruit from',
+    why: () => 'Your region’s biggest industries, by jobs and against the US. When one of them has a layoff anywhere in the country, you see the open jobs here those workers fit.',
+    how: 'Keep the suggested industries or pick your own, up to six. Each layoff in them comes with a landing page, a campaign link and drafted posts.',
+    done: (f) => (f.trackedIndustries?.length ?? 0) > 0,
+    payoff: (f) => `Tracking ${plural(f.trackedIndustries?.length ?? 0, 'industry', 'industries')}.`,
   },
   {
     key: 'campaign',

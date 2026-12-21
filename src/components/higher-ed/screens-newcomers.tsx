@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { mainOrigin } from '@/lib/org-hosts'
 import { listNewcomerItems, newcomerSuggestions, openIntroRequests } from '@/lib/newcomers/store'
 import { CopyButton } from '@/components/ui/copy-button'
+import { answersLine, readAnswers, replyStatus } from '@/lib/newcomers/core'
 import {
   addNewcomerItemAction, addNewcomerSuggestionsAction, answerIntroRequestAction, importNewcomerCsvAction, moveNewcomerItemAction,
   removeNewcomerItemAction, setNewcomerItemActiveAction, updateNewcomerItemAction,
@@ -37,6 +38,8 @@ export async function HubNewcomers({ ctx }: Props) {
     answer: answerIntroRequestAction.bind(null, slug),
   }
   const orgName = ctx.institution.programBrandName ?? ctx.institution.name
+  const now = new Date()
+  const overdue = requests.filter((r) => replyStatus(r.replyBy ?? null, now)?.overdue).length
   return (
     <div className="space-y-6">
       <div className="space-y-1">
@@ -61,14 +64,14 @@ export async function HubNewcomers({ ctx }: Props) {
 
       <section id="intro-requests" aria-labelledby="intro-h" className="space-y-2 rounded-lg border border-amber-200 bg-amber-50/60 p-4">
         <h3 id="intro-h" className="font-semibold">
-          Introduction requests to answer{requests.length ? ` (${requests.length})` : ''}
+          Requests to answer{requests.length ? ` (${requests.length}${overdue ? `, ${overdue} overdue` : ''})` : ''}
         </h3>
         {requests.length === 0 ? (
-          <p className="text-sm text-muted-foreground">None waiting. When someone asks for an introduction on your welcome page, it shows here.</p>
+          <p className="text-sm text-muted-foreground">None waiting. Introductions and applications from your welcome page show here, each with a reply target of one business day.</p>
         ) : (
           <ul className="divide-y divide-border rounded-lg border border-border bg-card">
             {requests.map((r) => (
-              <IntroRequestRow key={r.id} r={{ ...r, createdAt: day.format(r.createdAt) }} orgName={orgName} actions={actions} canEdit={canEdit} orgId={orgId} />
+              <IntroRequestRow key={r.id} r={{ ...r, createdAt: day.format(r.createdAt), answers: answersLine(readAnswers(r.answers)), remote: r.track === 'remote', due: replyStatus(r.replyBy ?? null, now) }} orgName={orgName} actions={actions} canEdit={canEdit} orgId={orgId} />
             ))}
           </ul>
         )}

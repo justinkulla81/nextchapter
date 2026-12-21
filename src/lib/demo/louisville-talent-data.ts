@@ -41,21 +41,21 @@ const trackKey = (cbsa: string) => `metro-track:${cbsa}` as BoardFigureKey
 /** "31" → "31-33": WARN filings give a two-digit code; the county data and the match groups use the combined sectors. */
 const sectorCode = (s: string | null) => (s == null ? null : ['31', '32', '33'].includes(s) ? '31-33' : ['44', '45'].includes(s) ? '44-45' : ['48', '49'].includes(s) ? '48-49' : s)
 
-async function bounded<T>(run: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+export async function bounded<T>(run: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
   return prisma.$transaction(async (tx) => {
     await tx.$executeRawUnsafe(`SET LOCAL statement_timeout = '120s'`)
     return run(tx)
   }, { timeout: 280_000, maxWait: 15_000 })
 }
 
-const payText = (min: number | null, max: number | null, period: string | null) => {
+export const payText = (min: number | null, max: number | null, period: string | null) => {
   if (!min || (period !== 'year' && period !== 'hour')) return null
   const f = (n: number) => (period === 'hour' ? `$${n.toFixed(n % 1 ? 2 : 0)}` : `$${Math.round(n / 1000)}k`)
   return `${f(min)}${max && max > min ? `–${f(max)}` : ''} ${period === 'hour' ? 'an hour' : 'a year'}`
 }
 
 interface StatRow { cbsa: string; payMed: number | null; openingsPer1k: number | null; layoffsPer1k: number | null; longCommute: number | null; enrollPer1k: number | null }
-type Pair = { st: string; city: string }
+export type Pair = { st: string; city: string }
 
 /** The metro list for the picker: code and name only (~20 KB for the 387 metros). */
 export async function metroOptions(): Promise<MetroOption[]> {
@@ -63,7 +63,7 @@ export async function metroOptions(): Promise<MetroOption[]> {
 }
 
 /** The (state, city) pairs the board names that sit in the metro's counties. */
-async function metroPairs(metro: Metro, states: string[], placeCounty: Record<string, string>): Promise<Pair[]> {
+export async function metroPairs(metro: Metro, states: string[], placeCounty: Record<string, string>): Promise<Pair[]> {
   const counties = new Set(metro.counties)
   const rows = await bounded((tx) => tx.$queryRaw<Pair[]>`
     SELECT DISTINCT "locationState" AS st, lower("locationCity") AS city FROM "ExclusiveJobPosting"
@@ -75,9 +75,9 @@ async function metroPairs(metro: Metro, states: string[], placeCounty: Record<st
 }
 
 // No table alias: PUBLIC_JOB_LIVE_SQL names "ExclusiveJobPosting".id.
-const joinPairs = (pairs: Pair[]) => Prisma.sql`JOIN unnest(${pairs.map((p) => p.st)}::text[], ${pairs.map((p) => p.city)}::text[]) AS m(st, city)
+export const joinPairs = (pairs: Pair[]) => Prisma.sql`JOIN unnest(${pairs.map((p) => p.st)}::text[], ${pairs.map((p) => p.city)}::text[]) AS m(st, city)
   ON "ExclusiveJobPosting"."locationState" = m.st AND lower("ExclusiveJobPosting"."locationCity") = m.city`
-const LIVE = Prisma.sql`${PUBLIC_JOB_STATIC_SQL} AND ${PUBLIC_JOB_LIVE_SQL}`
+export const LIVE = Prisma.sql`${PUBLIC_JOB_STATIC_SQL} AND ${PUBLIC_JOB_LIVE_SQL}`
 const DEGREE = Prisma.sql`left("socCode", 7) = ANY(${DEGREE_SOCS}::text[])`
 
 /** The relocation programs (src/lib/relocate/programs.ts) whose place sits in the metro, closed ones left out. */

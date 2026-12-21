@@ -21,6 +21,7 @@ import { nextSetupStep, type SetupStep, type SetupStepKey } from '@/lib/workforc
 import { MODULES, PARTNER_STEP_KEYS, activeModules, campaignHref, newId, newlyActive, progressLine, type Campaign, type DraftKind, type ModuleKey, type ProgramState, type Rules } from '@/lib/workforce/program-builder'
 import type { BuilderData } from '@/lib/workforce/program-builder-data'
 import { BulkInviteForm } from './BulkInviteForm'
+import { IndustryPicker } from './IndustryControls'
 import { StaffMfaSetting } from './StaffMfaSetting'
 import { CampaignStep, MarketCard, MarketsStep, OrgStep, RegionStep, RulesStep, type Markets, type OrgDraft } from './program-builder/ProgramSteps'
 import { SetupTodos, type SetupTodosActions } from './program-builder/SetupTodos'
@@ -38,6 +39,8 @@ export interface SetupSequenceProps {
     saveOrg: (f: FormData) => Promise<Result>
     saveRegion: (r: ProgramState['region']) => Promise<Result>
     saveMarkets: (m: Markets, opts?: { completeStep?: boolean }) => Promise<Result>
+    /** The Industries step (src/lib/workforce/industries.ts): up to six sectors and the layoff size that makes a to-do. */
+    saveIndustries?: (codes: string[], layoffMin: number) => Promise<Result>
     saveCampaigns: (c: Campaign[]) => Promise<Result>
     startCampaign: (cbsa: string, headline: string) => Promise<Result & { campaign?: Campaign }>
     saveRules: (r: Rules) => Promise<Result>
@@ -340,6 +343,17 @@ const STEP_BODIES: Record<SetupStepKey, (c: BodyCtx) => ReactNode> = {
       <a href={c.p.hrefs.region} className={buttonVariants({ variant: 'cta' })} onClick={() => posthog.capture('setup_step_action_clicked', { slug: c.p.data.slug, step: 'region' })}>Set your city first</a>
     ),
   markets: (c) => <MarketsStep data={c.p.data} markets={c.markets} setMarkets={c.setMarkets} />,
+  industries: (c) => {
+    const ind = c.p.data.industries
+    if (!ind) return <p className="text-sm text-muted-foreground">Set your region first: the suggestions come from its industries.</p>
+    const save = async (codes: string[], layoffMin: number): Promise<Result> => {
+      if (!c.p.actions?.saveIndustries) return { ok: true, message: 'This is a demo: your industries are kept on this screen only.' }
+      const r = await c.p.actions.saveIndustries(codes, layoffMin)
+      if (r?.ok) c.markDone('industries')
+      return r
+    }
+    return <IndustryPicker suggested={ind.suggested} others={ind.others} tracked={ind.tracked} layoffMin={ind.layoffMin} save={save} />
+  },
   campaign: (c) => <CampaignStep data={c.p.data} markets={c.markets} campaigns={c.campaigns} setCampaigns={c.setCampaigns} links={c.links} onStart={c.startCampaign} />,
   rules: (c) => (
     <div className="space-y-6">
