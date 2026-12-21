@@ -70,6 +70,7 @@ const STATIC_PAGES: { path: string; updated: string; freq: Freq; priority: numbe
   { path: '/layoffs/week', updated: '2026-10-27', freq: 'daily', priority: 0.6 },
   { path: '/layoffs/this-week', updated: '2026-10-27', freq: 'daily', priority: 0.7 },
   { path: '/jobs', updated: '2026-10-22', freq: 'daily', priority: 0.8 },
+  { path: '/jobs/internships', updated: '2026-12-21', freq: 'daily', priority: 0.7 },
   { path: '/about', updated: '2026-10-06', freq: 'monthly', priority: 0.7 },
   { path: '/careers', updated: '2026-10-26', freq: 'weekly', priority: 0.7 },
   { path: '/how-it-works', updated: '2026-10-02', freq: 'monthly', priority: 0.6 },

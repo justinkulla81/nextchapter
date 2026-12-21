@@ -140,7 +140,7 @@ export async function searchPublicBoard(query: PublicBoardQuery): Promise<Public
     scope?.kind === 'industry' ? await industryPostingIds(scope.value) : undefined,
     query.relocators ? await openToRelocatorIds().catch(() => []) : undefined,
   )
-  // Internships live in the Higher Ed portals, not on member surfaces; the copy has no type column, so drop them by title.
+  // Internships have their own board (/jobs/internships), not this one; the copy has no type column, so drop them by title.
   const noIntern: Prisma.BoardLightRowWhereInput = {
     NOT: {
       OR: [

@@ -13,7 +13,7 @@
 import type { WorkdayBoard } from '@/lib/jobs/gov-workday-core'
 import type { UkgBoard } from '@/lib/jobs/gov-ukg-core'
 import type { OracleBoard } from '@/lib/jobs/gov-oracle-core'
-import type { AdpBoard, AmazonBoard, JibeBoard, NeogovPlaceBoard, PhenomBoard, SlugBoard } from '@/lib/jobs/regional-ats-core'
+import type { AdpBoard, AmazonBoard, IsolvedBoard, JibeBoard, NeogovPlaceBoard, PhenomBoard, SlugBoard } from '@/lib/jobs/regional-ats-core'
 
 export interface RegionalBoard {
   employer: string
@@ -64,6 +64,12 @@ export function regionPlace(location: string | null | undefined): { city: string
   const inTown = /\b(in|indiana)\b/.test(s) ? IN_TOWN.exec(s) : null
   if (inTown) return { city: titleCase(inTown[1].replace(/\s+/g, ' ')), state: 'IN' }
   return null
+}
+
+/** Every region town as regionPlace writes it on a row (locationCity), by state: the region's rows are counted by these. */
+export const REGION_TOWN_NAMES: { KY: string[]; IN: string[] } = {
+  KY: [...new Set(KY_TOWNS.map(titleCase))],
+  IN: [...new Set(IN_TOWNS.map(titleCase))],
 }
 
 /** True when a job location names a town in the Louisville region. */
@@ -120,6 +126,33 @@ export const REGIONAL_WORKDAY_BOARDS: (WorkdayBoard & RegionalBoard)[] = [
   { ...national('ivytech.wd1', 'Ivy_Tech_Careers', 'Ivy Tech Community College', 'Sellersburg'), public: true },
   national('cvshealth.wd1', 'CVS_Health_Careers', 'CVS Health'),
   national('target.wd5', 'targetcareers', 'Target'),
+  // Third round (2026-12-21): Workday sites from the crawler's tenant lists (scripts/jobsreport/sources/workday-*.json, 2,401
+  // sites) that answered a search for the region's towns with jobs located there: health care, accounting and consulting
+  // offices, plants and sales territories.
+  national('humana.wd5', 'CenterWell_External_Career_Site', 'CenterWell (Humana)'),
+  national('freseniusmedicalcare.wd3', 'fme', 'Fresenius Medical Care'),
+  national('sysco.wd5', 'syscocareers', 'Sysco'),
+  national('republic.wd5', 'Republic', 'Republic Services'),
+  national('conagrabrands.wd1', 'Careers_US', 'Conagra Brands'),
+  national('optioncare.wd1', 'OptionCare', 'Option Care Health'),
+  national('chewy.wd5', 'External', 'Chewy'),
+  national('comfortsystemsusa.wd1', 'Amteckcareers', 'Amteck'),
+  national('att.wd1', 'ATTGeneral', 'AT&T'),
+  national('smithnephew.wd5', 'External', 'Smith & Nephew'),
+  national('chemours.wd103', 'Chemours', 'Chemours'),
+  national('baird.wd1', 'Careers', 'Baird'),
+  national('pwc.wd3', 'US_Experienced_Careers', 'PwC'),
+  national('crowe.wd12', 'External_Careers', 'Crowe'),
+  national('aes.wd1', 'AES_US', 'AES'),
+  national('gsk.wd5', 'GSKCareers', 'GSK'),
+  national('cna.wd1', 'CNA_Careers', 'CNA'),
+  national('argenx.wd3', 'External_Careers', 'argenx'),
+  national('corebridgefinancial.wd1', 'CorebridgeFinancial', 'Corebridge Financial'),
+  national('colliers.wd3', 'Colliers-External-Career-Site', 'Colliers'),
+  national('optiv.wd5', 'Optiv_Careers', 'Optiv'),
+  national('abbott.wd5', 'abbottcareers', 'Abbott'),
+  national('lilly.wd115', 'LLY', 'Eli Lilly and Company'),
+  { ...national('campbellsville.wd1', 'CU', 'Campbellsville University'), public: true },
 ]
 
 export const REGIONAL_UKG_BOARDS: (UkgBoard & RegionalBoard)[] = [
@@ -130,6 +163,8 @@ export const REGIONAL_UKG_BOARDS: (UkgBoard & RegionalBoard)[] = [
   { host: 'recruiting.ultipro.com', tenant: 'GRA1017GRYT', guid: 'ae441110-89bd-444d-8ad2-b76c7b9db7a9', employer: 'Gray Media', place: LOU },
   { host: 'recruiting2.ultipro.com', tenant: 'HIG1010HIGG', guid: '445d7d1d-5db5-4658-8aa2-80a47743a0c0', employer: 'Higginbotham', place: LOU },
   { host: 'recruiting.ultipro.com', tenant: 'PAR1025PNATB', guid: '78198a68-8e94-4f76-b970-3a27214b2ee3', employer: 'Park National Bank', place: LOU },
+  { host: 'recruiting.ultipro.com', tenant: 'MEY1000MEYER', guid: '7a970c3d-b076-4042-8735-673b5e5508ac', employer: 'Meyer Corporation', place: 'Jeffersonville, IN' },
+  { host: 'recruiting.ultipro.com', tenant: 'RUM1000RUMP', guid: '22b92ea2-fdf4-497d-abd0-f9fa2b1b666b', employer: 'Rumpke', place: LOU },
   { host: 'recruiting.ultipro.com', tenant: 'ENT1009ECIL', guid: '1b4be54c-315b-446b-8e3d-1d8f4a7814a3', employer: 'The Cordish Companies', place: LOU },
 ]
 
@@ -142,6 +177,8 @@ export const REGIONAL_ORACLE_BOARDS: (OracleBoard & RegionalBoard)[] = [
   // Kroger's national board, read within 40 miles of downtown Louisville (its Louisville division office and stores). Site CX
   // is the one its career site links to (and the crawler stores).
   { host: 'eluq.fa.us2.oraclecloud.com', site: 'CX', employer: 'Kroger', place: LOU, near: LOUISVILLE_40_MILES },
+  // Rogers Group's quarries and offices, within 40 miles (2026-12-21).
+  { host: 'hdhf.fa.us6.oraclecloud.com', site: 'CX_2001', employer: 'Rogers Group', place: LOU, near: LOUISVILLE_40_MILES },
 ]
 
 export const REGIONAL_GREENHOUSE_BOARDS: (RegionalBoard & { token: string })[] = [
@@ -225,4 +262,29 @@ export const REGIONAL_BAMBOOHR_BOARDS: (SlugBoard & RegionalBoard)[] = [
   { slug: 'idainc', employer: 'ID&A, Inc.', place: LOU },
   { slug: 'solidlight', employer: 'Solid Light', place: LOU },
   { slug: 'cityofjeff', employer: 'City of Jeffersonville', place: 'Jeffersonville, IN', category: 'public_sector', public: true },
+]
+
+// Small employers on Workable, JazzHR and isolved Hire (ApplicantPro), found from their own careers pages (2026-12-21).
+export const REGIONAL_WORKABLE_BOARDS: (SlugBoard & RegionalBoard)[] = [
+  { slug: 'ohm-advisors', employer: 'OHM Advisors', place: LOU },
+  { slug: 'dean-dorton', employer: 'Dean Dorton', place: LOU },
+]
+export const REGIONAL_JAZZHR_BOARDS: (SlugBoard & RegionalBoard)[] = [
+  { slug: 'boyshaven', employer: 'Boys & Girls Haven', place: LOU },
+  { slug: 'akebonobrakecorporation', employer: 'Akebono Brake', place: 'Elizabethtown, KY' },
+]
+export const REGIONAL_ISOLVED_BOARDS: (IsolvedBoard & RegionalBoard)[] = [
+  { host: 'hchin.applicantpro.com', employer: 'Harrison County Hospital', place: 'Corydon, IN' },
+  { host: 'kycad.applicantpro.com', employer: 'Kentucky College of Art and Design', place: LOU },
+  // Southern Indiana public employers on isolved's ApplicantPool sites (2026-12-21).
+  { host: 'clarkgov.applicantpool.com', employer: 'Clark County, Indiana', place: 'Jeffersonville, IN', category: 'public_sector', public: true },
+  { host: 'cityofnewalbany.applicantpool.com', employer: 'City of New Albany', place: 'New Albany, IN', category: 'public_sector', public: true },
+]
+// SmartRecruiters (read through the public postings API, kept to the region's towns).
+export const REGIONAL_SMARTRECRUITERS_BOARDS: (RegionalBoard & { token: string })[] = [
+  { token: 'Eurofins', employer: 'Eurofins', place: LOU },
+]
+// Jobvite: Samtec's headquarters and plants in New Albany.
+export const REGIONAL_JOBVITE_BOARDS: (SlugBoard & RegionalBoard)[] = [
+  { slug: 'samtec', employer: 'Samtec', place: 'New Albany, IN' },
 ]

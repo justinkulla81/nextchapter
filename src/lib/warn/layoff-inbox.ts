@@ -1,5 +1,5 @@
 import 'server-only'
-import Anthropic from '@anthropic-ai/sdk'
+import { getAnthropicClient } from '@/lib/anthropic'
 import { prisma } from '@/lib/prisma'
 import { createResend } from '@/lib/email/resend-client'
 import { readDivision } from './division'
@@ -79,7 +79,7 @@ export async function fileEmailedLayoff(args: {
   let layoff: EmailedLayoff | undefined
   let noticeId: string | undefined
   try {
-    const msg = await new Anthropic().messages.create(buildLayoffExtractRequest(args.subject, args.body, today))
+    const msg = await getAnthropicClient().messages.create(buildLayoffExtractRequest(args.subject, args.body, today))
     const read = parseLayoffExtraction(msg.content.find((b) => b.type === 'text')?.text ?? '', today)
     if (!read.ok) {
       outcome = read.reason

@@ -13,6 +13,8 @@ import { fetchJobPosting } from '@/lib/jobs/fetch-job-posting'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { estimateActionEffort } from '@/lib/weekly/action-effort'
 import { getCurrentWeekSprint, autoCompleteEngagementAction } from '@/lib/weekly/sprint'
+import { withUserAiOr } from '@/lib/ai-spend/user-scope'
+import { aiBudgetMessage } from '@/lib/ai-spend/user-budget'
 
 async function getAuthedProfile() {
   const supabase = await createClient()
@@ -105,7 +107,12 @@ export async function requestToughAnswer(question: string): Promise<string | nul
   const profile = await getAuthedProfile()
   if (!profile) return null
 
-  return generateToughAnswer(profile.id, question)
+  try {
+    return await generateToughAnswer(profile.id, question)
+  } catch (error) {
+    if (aiBudgetMessage(error)) return null
+    throw error
+  }
 }
 
 export async function requestToughAnswerFeedback(
@@ -116,7 +123,7 @@ export async function requestToughAnswerFeedback(
   const profile = await getAuthedProfile()
   if (!profile) return null
 
-  const evaluation = await evaluatePracticeAnswer(question, answerText, profile.activeJobDescription)
+  const evaluation = await withUserAiOr({ userId: profile.id, feature: 'practice_answer_review' }, () => evaluatePracticeAnswer(question, answerText, profile.activeJobDescription), () => null)
   captureServerEvent(profile.id, 'tough_question_answered', { redraftCount })
   await creditInterviewPrepAction(profile.id)
   return evaluation
@@ -131,7 +138,7 @@ export async function requestPracticeEvaluation(
   if (!profile) return null
   if (!answerText.trim()) return null
 
-  const evaluation = await evaluatePracticeAnswer(question, answerText, profile.activeJobDescription)
+  const evaluation = await withUserAiOr({ userId: profile.id, feature: 'practice_answer_review' }, () => evaluatePracticeAnswer(question, answerText, profile.activeJobDescription), () => null)
   captureServerEvent(profile.id, 'interview_response_submitted', { redraftCount })
   await creditInterviewPrepAction(profile.id)
   return evaluation
@@ -159,7 +166,7 @@ export async function requestThankYouEmail(input: ThankYouEmailInput): Promise<s
   const profile = await getAuthedProfile()
   if (!profile) return null
 
-  const note = await generateThankYouEmail({ ...input, jobDescription: profile.activeJobDescription })
+  const note = await withUserAiOr({ userId: profile.id, feature: 'thank_you_note' }, () => generateThankYouEmail({ ...input, jobDescription: profile.activeJobDescription }), () => null)
   captureServerEvent(profile.id, 'thank_you_note_generated')
   return note
 }

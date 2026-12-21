@@ -9,6 +9,7 @@ import { getTaxonomy } from '@/lib/careers/taxonomy'
 import { resolveCandidateOccupation, occupationForRoleText } from '@/lib/careers/candidate-occupation'
 import { skillIdsFromKeywords } from '@/lib/careers/alias-server'
 import { buildSkillGapGrounding, groundingPromptBlock, type SkillGapGrounding } from '@/lib/careers/grounding'
+import { withUserAiOr } from '@/lib/ai-spend/user-scope'
 
 export interface SkillGapSuggestions {
   // Skills a candidate at this level/function typically has that this
@@ -191,7 +192,8 @@ export async function getOrGenerateSkillGapSuggestions(candidateId: string): Pro
   const viewed = (source: 'generated' | 'fallback') =>
     captureServerEvent(candidateId, 'skill_gap_viewed', { candidateId, targetSoc: grounding?.targetSoc ?? null, fromSoc: grounding?.sourceSoc ?? null, grounded: grounding !== null, source })
 
-  const generated = await generateViaLLM(profile, grounding)
+  // Past the member's monthly AI budget this shows nothing new (null), the same as a failed call.
+  const generated = await withUserAiOr({ userId: candidateId, feature: 'skill_gap_suggestions' }, () => generateViaLLM(profile, grounding), () => null)
   if (!generated) {
     // The model call failed. If O*NET named concrete tools for the target role,
     // show those rather than nothing. Not cached, so the next visit retries.

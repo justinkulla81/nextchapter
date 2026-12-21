@@ -23,7 +23,9 @@ import { Prisma } from '@prisma/client'
 import { reconcileBoardLightRows } from '@/lib/jobs/board-light-rows'
 import { importBenefitsFields } from '@/lib/jobs/benefits'
 import { writeJobBenefits } from '@/lib/jobs/great-employers-data'
+import { isUsLocation } from '@/lib/jobs/us-location'
 import { isInternshipJob } from '@/lib/jobs/work-type'
+import { INTERNSHIP_LEVEL, professionalInternship } from '@/lib/internships/professional'
 import { DIRECT_MAX_AGE_DAYS, FRESH_DAYS_DEFAULT, FRESH_DAYS_SENIOR, seniorWindowLevels } from '@/lib/jobs/job-status'
 import { levelsInGroup, SENIORITY_GROUPS } from '@/lib/jobs/job-seniority'
 import { stampVerified } from '@/lib/jobs/liveness-store'
@@ -187,6 +189,8 @@ interface ImportRequestBody {
   // 'bulk_import' rows among them confirmed and live again, writes nothing else, reads no posting text, and answers with the urls it
   // held (the sender posts the rest in full).
   confirmUrls?: string[]
+  // Professional internships are kept (stored with employmentType 'internship') unless this is false.
+  keepInternships?: boolean
 }
 
 function isValidJob(job: unknown): job is ImportJobInput {
@@ -195,9 +199,10 @@ function isValidJob(job: unknown): job is ImportJobInput {
   return typeof j.title === 'string' && j.title.trim().length > 0 && typeof j.companyName === 'string' && j.companyName.trim().length > 0 && typeof j.url === 'string' && j.url.trim().length > 0
 }
 
-type Screened = { job: ImportJobInput; level: string }
+// internship: a professional internship or co-op kept by professionalInternship (stored with employmentType 'internship').
+type Screened = { job: ImportJobInput; level: string; internship?: boolean }
 
-function screen(jobs: unknown[]) {
+function screen(jobs: unknown[], keepInternships = true) {
   const kept: Screened[] = []
   const skipped: { url: string | null; reason: string }[] = []
   const seen = new Set<string>()
@@ -208,10 +213,18 @@ function screen(jobs: unknown[]) {
     }
     if (seen.has(job.url)) continue
     seen.add(job.url)
-    // Internships never go on the member board; they have their own table and
-    // import (/api/admin/internships/import) and show only in Higher Ed portals.
-    if (isInternshipJob({ title: job.title, employmentType: job.employmentType })) {
-      skipped.push({ url: job.url, reason: 'internship (use /api/admin/internships/import)' })
+    // Internships are a journey of the core product (owner, 2026-12-21; docs/internship-journey.md): a professional one
+    // (degree-track field, professionalInternship) is kept nationally with employmentType 'internship' at the entry level,
+    // for the student board, the Higher Ed portals and org boards that opt in. The mid-career member board, alumni jobs
+    // and job-search emails still drop that type (notInternshipWhere, isInternshipJob). Other internships stay out.
+    // keepInternships: false (or NATIONAL_INTERNSHIPS=off) turns it off for a run.
+    if (isInternshipJob({ title: job.title, employmentType: job.employmentType }) || professionalInternship(job.title)) {
+      const location = cleanLocation(job.location)
+      if (keepInternships && professionalInternship(job.title) && isUsLocation(location)) {
+        kept.push({ job, level: INTERNSHIP_LEVEL, internship: true })
+      } else {
+        skipped.push({ url: job.url, reason: keepInternships ? 'internship outside a degree-track field (or outside the US)' : 'internship (internships off for this run)' })
+      }
       continue
     }
     const verdict = screenImportedJob(job.title, job.location, { schoolContext: job.schoolContext === true, recentGraduate: job.pathwaysRecentGraduates === true, description: job.description, companyName: job.companyName })
@@ -239,7 +252,7 @@ function yearsRequiredOf(description: string | null | undefined) {
   return { yearsRequired: years ? (years as unknown as Prisma.InputJsonValue) : Prisma.DbNull }
 }
 
-function rowData({ job, level }: Screened) {
+function rowData({ job, level, internship }: Screened) {
   const optional = importOptionalFields(job)
   const sentFunction = 'function' in job && job.function !== undefined ? functionLabelForTitle(job.function, job.title) : null
   return {
@@ -288,6 +301,7 @@ function rowData({ job, level }: Screened) {
       ? { trainingPhrase: typeof job.trainingPhrase === 'string' && job.trainingPhrase.trim() ? job.trainingPhrase.trim().slice(0, 240) : null }
       : {}),
     ...(typeof job.directListing === 'boolean' ? { directListing: job.directListing } : {}),
+    ...(internship ? { employmentType: 'internship' } : {}),
   }
 }
 
@@ -564,7 +578,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: '"jobs" must be an array' }, { status: 400 })
   }
 
-  const screened = screen(body.jobs)
+  const screened = screen(body.jobs, body.keepInternships !== false && process.env.NATIONAL_INTERNSHIPS !== 'off')
   const skipped = screened.skipped
   // Second copies of a role already listed elsewhere: collapsed, never on the board.
   const isDuplicate = (k: Screened) => typeof k.job.duplicateOf === 'string' && !!k.job.duplicateOf.trim() && k.job.duplicateOf.trim() !== k.job.url
@@ -680,7 +694,8 @@ export async function POST(request: NextRequest) {
   }))
   const collapsed = await collapseDuplicates(collapsePlan, now)
   const priceUrls = new Set([...toCreate, ...edits, ...unlinked].map((k) => k.job.url))
-  await recordOpenings(kept.filter((k) => !staysClosed(k)), (k) => existingByUrl.get(k.job.url)?.companyId ?? companyIds.get(rowData(k).companyName) ?? null, now, priceUrls)
+  // An internship is not a job opening: the hiring index and company opening history leave it out.
+  await recordOpenings(kept.filter((k) => !staysClosed(k) && !k.internship), (k) => existingByUrl.get(k.job.url)?.companyId ?? companyIds.get(rowData(k).companyName) ?? null, now, priceUrls)
   await recordBenefits(kept)
   // "Relocation assistance mentioned" (relocation-network.ts): only new or changed jobs, whose full text is in this payload. Fails soft.
   await recordRelocationMentions([...toCreate, ...edits].map((k) => ({ url: k.job.url, description: k.job.description })))

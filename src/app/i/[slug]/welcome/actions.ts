@@ -6,7 +6,9 @@ import { prisma } from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/supabase/get-current-user'
 import { completeJoin, findMemberByEmail, findMemberByToken } from '@/lib/higher-ed/join'
 import { captureServerEvent } from '@/lib/posthog/server'
+import { markPartnerJoined } from '@/lib/workforce/household'
 import { CAMPAIGN_COOKIE, campaignFromCookie } from '@/lib/workforce/edo-reports'
+import { startRapidOnboarding } from '@/lib/workforce/rapid-onboarding'
 
 export async function completeWelcome(slug: string, token: string | null, _prev: { error?: string } | null, formData: FormData): Promise<{ error?: string }> {
   const user = await getCurrentUser()
@@ -28,8 +30,21 @@ export async function completeWelcome(slug: string, token: string | null, _prev:
     ...(inst.orgType !== 'COLLEGE' ? { shareDossier: yes('shareDossier') } : {}),
   }
   const { candidateId } = await completeJoin({ member, userId: user.id, choices })
+  // A partner who signed up on a participant's household link: the household is complete (src/lib/workforce/household.ts).
+  const household = await markPartnerJoined(member.id)
+  if (household) captureServerEvent(candidateId, 'household_partner_joined', { institutionId: inst.id, slug, memberId: member.id })
   // Credited to the campaign link they came in through (Workforce Hub › Reports › Campaign report), when there is one.
   const campaignLink = campaignFromCookie((await cookies()).get(CAMPAIGN_COOKIE)?.value, slug)
   captureServerEvent(candidateId, 'he_member_joined', { institutionId: inst.id, slug, viaToken: !!byToken, ...choices, ...(campaignLink ? { campaignLink } : {}) })
+  // Came in through a layoff (a rapid response sign-up or roster): the question flow, with the layoff already answered, starts
+  // at the résumé (docs/onboarding-flow.md). Fail-soft: a problem here still lands them in the portal.
+  const rapidResponseId = await startRapidOnboarding({ candidateId, memberId: member.id, email: user.email }).catch((err) => {
+    console.error('[welcome] rapid onboarding', err)
+    return null
+  })
+  if (rapidResponseId) {
+    captureServerEvent(candidateId, 'rapid_onboarding_started', { rapidResponseId, institutionId: inst.id, slug, viaToken: !!byToken })
+    redirect('/onboarding')
+  }
   redirect('/dashboard')
 }

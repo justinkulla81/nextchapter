@@ -10,6 +10,7 @@ import { captureServerEvent } from '@/lib/posthog/server'
 import { flagIfDuplicateAccount } from '@/lib/onboarding/duplicate-check'
 import { readParseState, updateParse, clearParse } from '@/lib/resume/parse-state'
 import { RESUME_NOT_REJECTED } from '@/lib/resume/not-rejected'
+import { withUserAi } from '@/lib/ai-spend/user-scope'
 
 const NO_CONTACT_REASON =
   "We couldn't find your name and email address on this resume — please upload a version with your contact information at the top."
@@ -31,7 +32,12 @@ const BASELINE_WAIT_MS = 2000
  * The same steps and the same model calls as before, so the cost per résumé is unchanged; a retry after a
  * failure skips the steps already done.
  */
+/** Sign-up résumé parsing. Its model calls count toward the member's monthly AI budget but are never blocked by it. */
 export async function runResumeParse(profileId: string, attempt: string): Promise<void> {
+  return withUserAi({ userId: profileId, feature: 'resume_parse', mode: 'never_block' }, () => runResumeParseInScope(profileId, attempt))
+}
+
+async function runResumeParseInScope(profileId: string, attempt: string): Promise<void> {
   const started = Date.now()
   let stage = 'start'
   // Milliseconds since the start, by stage: carried on resume_parse_completed so the long pole is visible.

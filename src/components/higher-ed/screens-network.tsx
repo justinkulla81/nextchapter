@@ -28,6 +28,7 @@ import { EmployerDecision, EmployerRoleForm, IntroAnswerButtons, IntroAskButton 
 import { JobRelocationTagControl } from './RelocationControls'
 import { isCommittedMover, moversFirst, settableTagOf, type JobTagRow } from '@/lib/workforce/relocation-network'
 import { moveIntentsByMember, tagsForPostings } from '@/lib/workforce/relocation-network-server'
+import { TalentExchangeSection } from './screens-member-loops'
 
 type Props = { ctx: WorkspaceContext; base: string; searchParams?: { q?: string } }
 
@@ -125,7 +126,8 @@ export async function IntroRequestsCard({ ctx }: { ctx: WorkspaceContext }) {
         {intros.map((i) => (
           <li key={i.id} className="space-y-2">
             <p className="text-sm">
-              <span className="font-medium">{i.employerProfile.companyName}</span> saw the Dossier you share with employers.
+              <span className="font-medium">{i.employerProfile.companyName}</span>{' '}
+              {ctx.institution.orgType === 'COLLEGE' ? 'saw the Dossier you share with employers.' : 'is hiring and saw your profile. Say yes and you each see the other’s contact details.'}
               {i.note && <span className="block text-muted-foreground">&ldquo;{i.note}&rdquo;</span>}
             </p>
             {!ctx.readOnly && <IntroAnswerButtons slug={ctx.institution.slug} requestId={i.id} />}
@@ -218,8 +220,9 @@ export async function CareerEmployers({ ctx }: Props) {
 
 export async function EmployerDossiersWithIntros({ ctx }: Props) {
   // A workforce org's member company sees shared Dossiers only while hiring.
+  let company: Awaited<ReturnType<typeof memberCompanyFor>> = null
   if (ctx.institution.orgType !== 'COLLEGE') {
-    const c = await memberCompanyFor(ctx)
+    const c = (company = await memberCompanyFor(ctx))
     if (!c?.hiring) {
       return (
         <EmptyState
@@ -231,16 +234,26 @@ export async function EmployerDossiersWithIntros({ ctx }: Props) {
     }
   }
   const [rows, employerProfileId] = await Promise.all([listEmployerDossiers(ctx), employerProfileFor(ctx)])
+  const workforce = ctx.institution.orgType !== 'COLLEGE'
+  // The talent exchange first: people other member companies laid off, without their names (src/lib/workforce/talent-exchange.ts).
+  const exchange = workforce ? (
+    <TalentExchangeSection ctx={ctx} companyId={company?.id ?? null} employerProfileId={employerProfileId} namedMemberIds={rows.map((r) => r.memberId)} />
+  ) : null
   if (!rows.length) {
-    return <EmptyState icon={Users} title="No shared Dossiers yet" description="Members appear here only after they choose to share their Dossier with employers." />
+    return (
+      <div className="space-y-6">
+        {exchange}
+        <EmptyState icon={Users} title="No shared Dossiers yet" description="Members appear here only after they choose to share their Dossier with employers." />
+      </div>
+    )
   }
   const status = employerProfileId ? await introStatusFor(employerProfileId, rows.map((r) => r.memberId)) : new Map()
-  const workforce = ctx.institution.orgType !== 'COLLEGE'
   // Movers first, among the people who chose to share their profile only (rows come from the consent view).
   const intents = workforce ? await moveIntentsByMember(ctx.institution.id, rows.map((r) => r.memberId)).catch(() => new Map()) : new Map<string, import('@/lib/workforce/edo-attraction').MoveIntent | null>()
   const ordered = moversFirst(rows, intents)
   return (
     <div className="space-y-4">
+      {exchange}
       <p className="max-w-2xl text-sm text-muted-foreground">
         {rows.length.toLocaleString()} {workforce ? `people in ${ctx.institution.programBrandName ?? ctx.institution.name}` : 'members'} chose to share their profile
         with hiring employers. Ask for an introduction; each person says yes or no, and you see their email only if they say yes.

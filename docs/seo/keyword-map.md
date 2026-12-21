@@ -9,7 +9,7 @@ Page families (one page per state, employer, job and so on) get their title, des
 
 Pages with no target phrase (legal, security, editorial, per-item pages): `/privacy-policy`, `/terms`, `/security`, `/editorial-standards`, `/authors/:slug`, `/reports/replication`, `/news/:slug`, `/reports/:edition`, `/insights/:slug`, `/start`, `/network`.
 
-265 clusters, 1644 phrases.
+266 clusters, 1652 phrases.
 
 | Owner page | Kind | Primary phrase | Searcher wants | Other phrases it owns |
 | --- | --- | --- | --- | --- |
@@ -107,6 +107,7 @@ Pages with no target phrase (legal, security, editorial, per-item pages): `/priv
 | `/ai-training` | page | AI training for workforce programs | Organizations buying AI upskilling | AI upskilling; AI reskilling; AI courses for laid off workers; AI training for colleges; AI training for employers; AI skills gap |
 | `/ai-retraining` | page | best AI retraining programs | Job seekers looking for AI retraining | AI retraining; AI reskilling programs; online AI courses for career changers; in person AI training; AI upskilling for professionals |
 | `/jobs` | page | job search | Find open jobs | find jobs; job board; white collar jobs; professional jobs; executive jobs; senior level jobs; remote professional jobs; jobs with salary; manager jobs; director jobs |
+| `/jobs/internships` | page | internships | Find an internship or co-op | summer internships; paid internships; internships for college students; co-op jobs; finance internships; engineering internships; internships near me |
 | `/jobs/:id` | family | {job title} jobs at {company} | One specific opening | {job title} {city}; {company} {job title} salary; {job title} remote |
 | `/employers/:slug` | family | {company} jobs | Jobs and pay at one employer | {company} salaries; {company} open roles; {company} hiring; {company} careers openings |
 | `/topics/job-search-strategy` | page | job search strategy | How to run a job search | career search; how to search for a job; job search tips; job search plan; job search tracker; job hunting |
@@ -735,6 +736,12 @@ Title is shown before the site suffix " | NextChapter".
 - Title: Job Search: Live Professional Jobs, Checked Open
 - Description: Search live professional and executive jobs taken from employers’ own career sites and checked to still be open. Filter by location and remote.
 - H1: Job search: live professional jobs
+
+### `/jobs/internships`
+
+- Title: Internships for Students and New Grads, by Deadline
+- Description: Paid, professional internships and co-ops at US employers: finance, engineering, software, data, marketing and more. Soonest deadline first, with term and pay.
+- H1: Internships for students and new grads, soonest deadline first
 
 ### `/topics/job-search-strategy`
 

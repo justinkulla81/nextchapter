@@ -1,5 +1,6 @@
 'use server'
 
+import { isValidAvailability, isValidGradYear, isValidStateCode } from '@/lib/crucible/employers/candidate-filters'
 import { cookies } from 'next/headers'
 import { after } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
@@ -598,7 +599,21 @@ export async function forgetCrucibleSession(): Promise<void> {
   cookieStore.delete(SESSION_COOKIE)
 }
 
-export async function submitCrucibleResume(sessionId: string, file: File | null, shareConsent: boolean): Promise<void> {
+export interface CrucibleShareDetails {
+  // Yes to employers seeing the answers and AI conversation, not just the resume.
+  shareWork: boolean
+  city?: string
+  state?: string
+  gradYear?: number | null
+  availability?: string
+}
+
+export async function submitCrucibleResume(
+  sessionId: string,
+  file: File | null,
+  shareConsent: boolean,
+  details?: CrucibleShareDetails
+): Promise<void> {
   const session = await requireSession(sessionId)
 
   let filePath: string | null = null
@@ -646,13 +661,33 @@ export async function submitCrucibleResume(sessionId: string, file: File | null,
       resumeFileName: fileName,
       resumeShareConsent,
       resumeShareConsentAt: resumeShareConsent ? new Date() : null,
+      workShareConsentAt: resumeShareConsent && details?.shareWork ? new Date() : null,
+      ...(resumeShareConsent ? cleanShareDetails(details) : {}),
       ...(filePath ? { leaderboardDisplayName, leaderboardNameDecidedAt: new Date() } : {}),
       state: 'SCORED',
       completedAt: new Date(),
     },
   })
 
-  captureServerEvent(session.candidateId ?? session.id, 'crucible_resume', { uploaded: !!filePath, shareConsent: resumeShareConsent })
+  captureServerEvent(session.candidateId ?? session.id, 'crucible_resume', {
+    uploaded: !!filePath,
+    shareConsent: resumeShareConsent,
+    shareWork: resumeShareConsent && !!details?.shareWork,
+    gaveLocation: resumeShareConsent && !!details?.state,
+    gaveGradYear: resumeShareConsent && !!details?.gradYear,
+    availability: resumeShareConsent ? (details?.availability ?? null) : null,
+  })
+}
+
+// Only well-formed values are stored: a state code from the list, a
+// graduation year in range, one of the availability choices.
+function cleanShareDetails(d?: CrucibleShareDetails) {
+  if (!d) return {}
+  const city = d.city?.trim().slice(0, 80) || null
+  const state = d.state && isValidStateCode(d.state) ? d.state : null
+  const gradYear = d.gradYear && isValidGradYear(d.gradYear) ? d.gradYear : null
+  const availability = d.availability && isValidAvailability(d.availability) ? d.availability : null
+  return { locationCity: city, locationState: state, gradYear, availability }
 }
 
 // Leaderboard display name for a candidate who skipped uploading a resume
