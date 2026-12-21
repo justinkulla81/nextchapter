@@ -79,7 +79,7 @@ export async function runBoardFeed<B>(adapter: BoardAdapter<B>, opts: { listBudg
       res.fetched += 1
       const v = (adapter.judge ?? judge)(posting, now)
       if (!v.keep) { res.skippedByScreen += 1; continue }
-      kept.push({ url: adapter.urlOf(board, post), posting, level: v.level, location: v.location })
+      kept.push({ url: adapter.urlOf(board, post), posting: v.employmentType ? { ...posting, employmentType: v.employmentType } : posting, level: v.level, location: v.location })
     }
   }
   await Promise.all(Array.from({ length: 6 }, worker))

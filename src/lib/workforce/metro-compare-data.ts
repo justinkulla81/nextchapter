@@ -33,6 +33,7 @@ const rolesByCounty = ttlCached(10 * 60 * 1000, async (socMajor: string | null) 
     prisma.$queryRaw<{ st: string; city: string; n: bigint }[]>`
       select "locationState" st, "locationCity" city, count(*) n from "ExclusiveJobPosting"
        where status = 'approved' and "archivedAt" is null and "locationState" is not null and "locationCity" is not null
+         and coalesce("employmentType", '') not in ('internship', 'co_op', 'coop')
          and (${socMajor}::text is null or regexp_replace(coalesce("socCode", ''), '\\D', '', 'g') like ${socMajor ?? ''} || '%')
        group by 1, 2`,
     loadCountyContext(),
