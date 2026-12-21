@@ -42,9 +42,9 @@ export const FEATURE_LABELS: Record<HiringFeature, string> = {
   introductions: 'Introductions from the organization’s staff',
   job_stats: 'Views and applications for each job',
   // Owner decision 2026-12-21: on Free a member employer sees counts only; who the people are unlocks on Hiring.
-  shared_people: 'See who the people who chose to share are, and ask each for an introduction',
+  shared_people: 'See the Dossiers of the people who chose to share, and ask each for an introduction',
   featured_jobs: 'Featured and pinned jobs',
-  applicant_tracker: 'An applicant tracker for each job',
+  applicant_tracker: 'An applicant tracker for each job, with the Dossier of each applicant from the board who shares it',
   talent_search: 'Search job seekers who opted in, including people moving to the region',
   hiring_report: 'A hiring report, with jobs filled through the board, and an export',
   multi_location: 'Several locations and users',
@@ -54,6 +54,9 @@ export const FEATURE_LABELS: Record<HiringFeature, string> = {
   relocation_incentives: 'Help with relocation incentives for new hires',
   outplacement_discount: '10% off outplacement seats',
 }
+
+/** A feature label mid-sentence: first letter lowercased, names like Dossier left as written. */
+export const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
 
 export interface HiringPlan {
   key: HiringPlanKey

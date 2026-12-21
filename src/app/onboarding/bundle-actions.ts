@@ -183,7 +183,7 @@ export async function submitWhere(_prev: BundleFormState, formData: FormData): P
   const relocationIntent = arrived?.region ? relocationIntentFrom((k) => formData.get(k), arrived.region, arrived.regionVia ?? 'board') : null
   if (relocationIntent) {
     captureServerEvent(candidateId, 'relocation_intent_set', {
-      candidateId, region: relocationIntent.region, intent: relocationIntent.intent, timing: relocationIntent.timing, household: relocationIntent.household, source: relocationIntent.source,
+      candidateId, region: relocationIntent.region, intent: relocationIntent.intent, timing: relocationIntent.timing, household: relocationIntent.household, livedBefore: relocationIntent.livedBefore, source: relocationIntent.source,
     })
   }
   const movingThere = (arrived?.situation === 'relocating' || relocationIntent?.intent === 'yes') && openToRelocation

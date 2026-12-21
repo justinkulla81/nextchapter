@@ -338,7 +338,7 @@ async function tellOrgSeen(flagId: string, companyName: string, jobTitle: string
     await notifyOrg(f.institutionId, {
       // Not yet in ORG_NOTIFICATION_KINDS (src/lib/notifications/ is another build's): it shows under All, labelled "Update".
       kind: 'application_seen' as Kind,
-      title: `${companyName} opened a candidate profile shared from your board`,
+      title: `${companyName} opened a Dossier shared from your board`,
       body: `Someone who applied for ${jobTitle} asked us to let them know. The count is in your Employer report.`,
       href: '/workforce-hub/board?r=employer',
       dedupeKey: `application_seen:${flagId}`,

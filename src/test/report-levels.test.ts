@@ -20,6 +20,12 @@ describe('movers, returners and locals', () => {
     expect(originFrom({ market: REGION, comeHome: false, intent: 'no' })).toBe('local')
     expect(originFrom({ market: '31140', comeHome: false, intent: null })).toBe('mover')
     expect(originFrom({ market: UNKNOWN, comeHome: false, intent: null })).toBe('unknown')
+    // "Have you lived in the <region> area before?": yes makes a returner; no or skipped keeps the rule before it.
+    expect(originFrom({ market: OTHER, comeHome: false, intent: 'yes', livedBefore: 'yes' })).toBe('returner')
+    expect(originFrom({ market: OTHER, comeHome: false, intent: 'maybe', livedBefore: 'yes' })).toBe('returner')
+    expect(originFrom({ market: OTHER, comeHome: false, intent: 'yes', livedBefore: 'no' })).toBe('mover')
+    expect(originFrom({ market: OTHER, comeHome: false, intent: 'yes', livedBefore: null })).toBe('mover')
+    expect(originFrom({ market: REGION, comeHome: false, intent: 'no', livedBefore: 'yes' })).toBe('local')
   })
   it('splits counts, and withholds both cells of a pair when one is small', () => {
     const s = originSplit([...many(20, { origin: 'mover' }), ...many(12, { origin: 'returner' }), ...many(30, { origin: 'local' }), ...many(15, { origin: 'unknown' })])
