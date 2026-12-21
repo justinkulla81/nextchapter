@@ -5,7 +5,7 @@ import { cookies, headers } from 'next/headers'
 import { DEMO_ALUM_COOKIE } from '@/lib/higher-ed/demo-alumni-shared'
 import { notFound, redirect } from 'next/navigation'
 import { getInstitutionAccess } from '@/lib/higher-ed/access'
-import { demoPersonasFor, orgHostKindOf, labelFor, lockedWorkspacesFor, officeLabel, officeNamesOf, orgBasePath, orgKindOf, tabsFor, TIER_LABELS, workspaceFeaturesOf, WORKSPACES } from '@/lib/higher-ed/workspaces'
+import { demoPersonasFor, orgHostKindOf, labelFor, tabForOrgType, lockedWorkspacesFor, officeLabel, officeNamesOf, orgBasePath, orgKindOf, tabsFor, TIER_LABELS, workspaceFeaturesOf, WORKSPACES } from '@/lib/higher-ed/workspaces'
 import { modulesFrom } from '@/lib/higher-ed/modules'
 import { signOutOrg } from './session-actions'
 import { CanonicalOrgUrl } from '@/components/higher-ed/CanonicalOrgUrl'
@@ -103,7 +103,7 @@ export default async function InstitutionPortalLayout({
     for (const key of ['hub', 'business', 'education', 'wfhub', 'partnerhub'] as const) {
       const item = railItems.find((r) => r.key === key)
       if (!item) continue
-      const tabs = tabsFor(access.tokens, key, modules, 'workforce').filter((t) => (!t.demoOnly || institution.isDemo) && (!t.from || access.workspaces.includes(t.from.workspace)) && (!t.hideWhenWorkspace || !access.workspaces.includes(t.hideWhenWorkspace)) && (!t.institutionOnly || !access.units?.length))
+      const tabs = tabsFor(access.tokens, key, modules, 'workforce').filter((t) => (!t.demoOnly || institution.isDemo) && tabForOrgType(t, institution.orgType) && (!t.from || access.workspaces.includes(t.from.workspace)) && (!t.hideWhenWorkspace || !access.workspaces.includes(t.hideWhenWorkspace)) && (!t.institutionOnly || !access.units?.length))
       const href = (k: string) => (k === tabs[0]?.key ? item.href : `${item.href}/${k}`)
       const groups = [...new Set(tabs.map((t) => t.group).filter((g): g is string => !!g))]
       item.children = groups.length
