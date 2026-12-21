@@ -14,6 +14,9 @@ import { memberCompanyFor } from '@/lib/workforce/company-portal'
 import { prisma } from '@/lib/prisma'
 import { HubBanner } from '@/components/higher-ed/HubBanner'
 import { readProfile } from '@/lib/higher-ed/profile'
+import { heldFeatureOn } from '@/lib/workforce/held-features'
+import { planAllows } from '@/lib/employer/hiring-plans'
+import { planOf } from '@/lib/employer/hiring-plan-server'
 
 // A rapid response roster sends up to 500 invitations from a server action on this page, one email at a time (about a minute).
 export const maxDuration = 300
@@ -48,8 +51,15 @@ export default async function WorkspacePage({
   const officeNames = officeNamesOf(instRow?.enabledFeatures)
   const hubHero = readProfile(instRow?.profile).hubHeroes?.[config.key]
   const base0 = `${orgBasePath(slug, ctx.institution.orgType)}/${config.homePath}`
+  // The applicant tracker is on hold (src/lib/workforce/held-features.ts): a member company on Free does not see the tab unless the
+  // organization turned it on; a plan that includes it keeps it. Two small reads, on the employer view only.
+  const showApplicants = config.key !== 'employer' || heldFeatureOn(instRow?.enabledFeatures, 'applicantTracker')
+    || (await (async () => {
+      const c = await memberCompanyFor(ctx).catch(() => null)
+      return c ? planAllows((await planOf(c.id, ctx.institution.isDemo).catch(() => null))?.plan ?? 'FREE', 'applicant_tracker') : false
+    })())
   const tabs = tabsFor(ctx.tokens, config.key, await loadModules(ctx.institution.id), kind).filter(
-    (t) => (!t.demoOnly || ctx.institution.isDemo) && (!t.pitchHidden || !ctx.institution.isDemo || kind !== 'college') && (!t.from || ctx.workspaces.includes(t.from.workspace)) && (t.key !== 'groups' || framed) && (!t.hideWhenWorkspace || !ctx.workspaces.includes(t.hideWhenWorkspace)) && (!t.institutionOnly || !ctx.units?.length),
+    (t) => (!t.demoOnly || ctx.institution.isDemo) && (!t.pitchHidden || !ctx.institution.isDemo || kind !== 'college') && (!t.from || ctx.workspaces.includes(t.from.workspace)) && (t.key !== 'groups' || framed) && (!t.hideWhenWorkspace || !ctx.workspaces.includes(t.hideWhenWorkspace)) && (!t.institutionOnly || !ctx.units?.length) && (t.key !== 'applicants' || showApplicants),
   )
   const activeKey = tab?.[0] ?? tabs[0]?.key
   // A tab hidden here (a duplicate whose screen another open workspace holds, or an edge case hidden on a sales demo)

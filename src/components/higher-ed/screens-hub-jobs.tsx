@@ -13,6 +13,8 @@ import { MAX_FEATURED } from '@/lib/workforce/featured-jobs'
 import { PUBLIC_STATE_LABEL, needsConfirm, postedThroughLabel, publicJobState, publicJobsDefault } from '@/lib/workforce/public-org-jobs'
 import { providerLabel } from '@/lib/workforce/job-feeds'
 import { ORG_PENDING, hoursWaiting, waitedLabel } from '@/lib/workforce/employer-jobs'
+import { jobApprovalFrom } from '@/lib/workforce/job-approval'
+import { JobApprovalSetting } from '@/components/workforce/JobApprovalSetting'
 import { tagsForPostings } from '@/lib/workforce/relocation-network-server'
 import { primaryTag, settableTagOf, tagLabel, type JobTagRow } from '@/lib/workforce/relocation-network'
 import { JobRelocationTagControl } from './RelocationControls'
@@ -360,7 +362,11 @@ export async function HubEmployerJobs({ ctx }: Props) {
   })
   const waiting = rows.filter((r) => r.status === ORG_PENDING)
   const decided = rows.filter((r) => r.status !== ORG_PENDING).slice(0, 20)
-  const relocTags = await tagsForPostings(decided.map((r) => r.id))
+  const [relocTags, instRow] = await Promise.all([
+    tagsForPostings(decided.map((r) => r.id)),
+    prisma.institution.findUnique({ where: { id: ctx.institution.id }, select: { enabledFeatures: true } }),
+  ])
+  const approval = jobApprovalFrom(instRow?.enabledFeatures)
   const statusWord = (s: string, isPublic: boolean) => (s === 'approved' ? (isPublic ? 'Live on the public board' : 'Live for your group') : s === 'rejected' ? 'Not approved' : 'Waiting for NextChapter review')
   return (
     <div className="space-y-8">
@@ -372,6 +378,8 @@ export async function HubEmployerJobs({ ctx }: Props) {
         <StatTile label="With NextChapter" value={rows.filter((r) => r.status === 'pending').length} note="You approved; being checked" />
         <StatTile label="Live" value={rows.filter((r) => r.status === 'approved').length} note={`${rows.filter((r) => r.status === 'approved' && !r.institutionScopeId).length} on the public board`} />
       </div>
+
+      <JobApprovalSetting slug={slug} institutionId={ctx.institution.id} autoApproveMembers={approval.autoApproveMembers} readOnly={ctx.readOnly} />
 
       <section className="space-y-3" aria-labelledby="ej-wait">
         <h2 id="ej-wait" className="text-base font-semibold">

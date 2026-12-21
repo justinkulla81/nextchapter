@@ -12,6 +12,7 @@ import { captureServerEvent } from '@/lib/posthog/server'
 import { allowByIp, allowByTarget, DAY_MS, HOUR_MS, RATE_LIMITED_MESSAGE } from '@/lib/security/rate-limit'
 import { addBusinessDays, readAnswers, trackOf, validateIntro, type EligibilityAnswers } from '@/lib/newcomers/core'
 import { isMissingColumn, isMissingTable, notifyOrgOfIntro } from '@/lib/newcomers/store'
+import { heldFeatureOn } from '@/lib/workforce/held-features'
 import { metroOptions } from '@/lib/market/area-costs'
 
 export type IntroResult = { ok: boolean; message: string }
@@ -19,7 +20,7 @@ export type IntroResult = { ok: boolean; message: string }
 type Input = { name: string; email: string; note: string; fromCbsa: string | null; website: string; answers?: unknown }
 
 async function submit(slug: string, input: Input, kind: 'intro' | 'application', resourceId: string | null): Promise<IntroResult> {
-  const inst = await prisma.institution.findUnique({ where: { slug }, select: { id: true, name: true, programBrandName: true } })
+  const inst = await prisma.institution.findUnique({ where: { slug }, select: { id: true, name: true, programBrandName: true, enabledFeatures: true } })
   if (!inst) return { ok: false, message: 'This welcome page is no longer available.' }
   const orgName = inst.programBrandName ?? inst.name
   // A filled hidden field is a bot: say thanks, store nothing.
@@ -28,6 +29,8 @@ async function submit(slug: string, input: Input, kind: 'intro' | 'application',
   if (!v.ok) return { ok: false, message: v.error }
   let resource: { id: string; title: string } | null = null
   if (kind === 'application') {
+    // On hold unless the organization turned it on (src/lib/workforce/held-features.ts).
+    if (!heldFeatureOn(inst.enabledFeatures, 'newcomerApplyThrough')) return { ok: false, message: `Use "Talk to ${orgName}" below instead.` }
     try {
       resource = resourceId
         ? await prisma.newcomerResource.findFirst({ where: { id: resourceId, institutionId: inst.id, active: true, acceptsApplications: true }, select: { id: true, title: true } })

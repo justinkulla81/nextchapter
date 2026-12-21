@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import {
-  EMPLOYER_LINK_PURPOSE, MOVER_LINK_PURPOSE, addressInRegion, cleanStartMonth, cleanZip, countMoves, employerAskBlock, employerEmail, isRecruited,
+  EMPLOYER_LINK_PURPOSE, MOVER_LINK_PURPOSE, RESEND_PREFIX, addressInRegion, employerResendBlock, cleanStartMonth, cleanZip, countMoves, employerAskBlock, employerEmail, isRecruited,
   livesInRegion, moveLines, moveSettingsFrom, moverEmail, moverStatus, stepsToSchedule, stopReason, zipState,
   type MoveRegion, type MoverRow,
 } from '@/lib/workforce/move-verification'
@@ -183,6 +183,18 @@ describe('consent gating', () => {
     expect(employerAskBlock(base, null)).toMatch(/no contact email/)
     expect(employerAskBlock({ ...base, job: 'elsewhere' }, 'pat.lee@example.com')).toMatch(/not reported a job in the region/)
     expect(employerAskBlock({ ...base, employerStatus: 'REQUESTED' }, 'pat.lee@example.com')).toMatch(/Already asked/)
+  })
+  it('lets staff resend once, while the employer has not answered', () => {
+    const r = { ...base, employerResent: false }
+    expect(employerResendBlock({ ...r, employerStatus: 'REQUESTED' }, 'pat.lee@example.com')).toBeNull()
+    expect(employerResendBlock({ ...r, employerStatus: 'REQUESTED', employerResent: true }, 'pat.lee@example.com')).toMatch(/Already resent once/)
+    expect(employerResendBlock({ ...r, employerStatus: 'YES' }, 'pat.lee@example.com')).toMatch(/already answered/)
+    expect(employerResendBlock(r, 'pat.lee@example.com')).toBeNull() // the automatic email could not go out: staff can send it
+    expect(employerResendBlock({ ...r, employerConsent: false }, 'pat.lee@example.com')).toMatch(/did not agree/)
+  })
+  it('marks the resend on the row', () => {
+    expect(moverStatus([row({ answeredAt: ago(2), job: 'region', employer: 'Acme', employerConsent: true, employerStatus: 'REQUESTED', employerRequestedBy: `${RESEND_PREFIX}pat@org.example.com` })]).employerResent).toBe(true)
+    expect(moverStatus([row({ answeredAt: ago(2), job: 'region', employer: 'Acme', employerConsent: true, employerStatus: 'REQUESTED', employerRequestedBy: 'system:auto' })]).employerResent).toBe(false)
   })
   it('a changed answer without the checkbox drops consent (moverStatus reads the latest job row)', () => {
     const s = moverStatus([

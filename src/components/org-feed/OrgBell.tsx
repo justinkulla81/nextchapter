@@ -11,7 +11,8 @@ import type { OrgFeedItem } from '@/lib/notifications/org-feed-kinds'
 
 // The bell in the org portal's header: the unread count, and the latest 10 when opened. Opening it does not mark anything read
 // (read is shared by the organization's staff, so a glance by one person should not hide an item from the rest); clicking an item
-// or "Mark all read" does. It asks for new items every ~50 seconds while the tab is visible.
+// or "Mark all read" does. It asks for new items every 3 minutes while the tab is visible, and
+// right away when the tab becomes visible again.
 export function OrgBell({ slug, institutionId, feedHref, preview }: { slug: string; institutionId: string; feedHref: string; preview?: { items: OrgFeedItem[]; unread: number; open?: boolean } }) {
   const feed = useOrgFeed(slug, preview ? { ...preview, available: true } : null, !preview)
   const [open, setOpen] = useState(!!preview?.open)
