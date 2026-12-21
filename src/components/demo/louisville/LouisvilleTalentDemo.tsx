@@ -1,5 +1,6 @@
 'use client'
 
+import { RegionCoverageLine } from '@/components/regions/RegionCoverageLine'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -27,10 +28,12 @@ const MORE_ROWS = new Set(['enroll'])
 /** A market's "who to recruit" list shows only with this many matched employers; fewer reads as a gap, not a finding. */
 const MIN_MATCHES = 3
 
-export function LouisvilleTalentDemo({ snapshot, metros, initialMarkets, initialTracks, arrivedFrom, headline = null }: {
+export function LouisvilleTalentDemo({ snapshot, metros, initialMarkets, initialTracks, arrivedFrom, headline = null, coverage = null }: {
   snapshot: DemoSnapshot; metros: MetroOption[]; initialMarkets: string[]; initialTracks: MarketTrack[]; arrivedFrom: string | null
   /** A campaign's own headline, from the program builder; shown only for the market the link came from. */
   headline?: string | null
+  /** The Louisville board's coverage as jobs and named employers (src/lib/regions/region-coverage.ts), never a percentage. */
+  coverage?: { line: string; how: string } | null
 }) {
   const [markets, setMarkets] = useState<string[]>(initialMarkets)
   const [market, setMarket] = useState<string>(arrivedFrom && initialMarkets.includes(arrivedFrom) ? arrivedFrom : initialMarkets[0])
@@ -121,6 +124,7 @@ export function LouisvilleTalentDemo({ snapshot, metros, initialMarkets, initial
           Louisville set against the markets you choose to track, the professionals there who were just laid off, and the ad landing page that turns them into
           tracked applicants. Built from public data and NextChapter&apos;s live job board.
         </p>
+        {coverage && <RegionCoverageLine line={coverage.line} how={coverage.how} regionSlug="louisville-ky" placement="demo" />}
         <MarketBar markets={markets} market={market} metros={metros} loads={loads} cityOf={cityOf} onChoose={choose} onAdd={add} onRemove={remove} />
         <Button variant="cta" nativeButton={false} render={<a href="#landing" />} onClick={() => posthog.capture('demo_landing_previewed', { demo: DEMO, market, via: 'header' })}>
           Preview the {city} ad landing page

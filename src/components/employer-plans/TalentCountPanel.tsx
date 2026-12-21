@@ -7,7 +7,8 @@ import { posthog } from '@/lib/posthog/client'
 // A Free member employer's view of the people who share with hiring companies: the count, and the way to see who they are
 // (the plan page, where Hiring is the next plan to ask for). Owner decision, 2026-12-21.
 
-export function TalentCountPanel(props: { line: string; planHref: string; companyId: string; orgId: string; count: number; planLabel: string; previewNote?: string | null }) {
+/** `demand`: the line is the region's demand (the match count is under the privacy threshold), not the people who share. */
+export function TalentCountPanel(props: { line: string; planHref: string; companyId: string; orgId: string; count: number; planLabel: string; demand?: boolean; previewNote?: string | null }) {
   return (
     <section aria-labelledby="talent-count" className="max-w-2xl space-y-3 rounded-lg border border-primary/40 bg-card p-6">
       {props.previewNote && (
@@ -20,14 +21,16 @@ export function TalentCountPanel(props: { line: string; planHref: string; compan
         {props.line}
       </h2>
       <p className="text-sm text-muted-foreground">
-        These are people who chose to share their profile with hiring companies. On {props.planLabel} you see who they are and can ask each one for an introduction; they say yes or no, and you see their email only if they say yes.
+        {props.demand
+          ? `Counted from the job seekers in the program, never by name. On ${props.planLabel} you see each one who chooses to share their candidate profile with hiring companies and can ask for an introduction; they say yes or no, and you see their email only if they say yes.`
+          : `These are people who chose to share their candidate profile with hiring companies. On ${props.planLabel} you see who they are and can ask each one for an introduction; they say yes or no, and you see their email only if they say yes.`}
       </p>
       <Link
         href={props.planHref}
-        onClick={() => posthog.capture('employer_talent_upgrade_clicked', { companyId: props.companyId, orgId: props.orgId, count: props.count })}
+        onClick={() => posthog.capture('employer_talent_upgrade_clicked', { companyId: props.companyId, orgId: props.orgId, count: props.count, demand: !!props.demand })}
         className="inline-flex h-10 items-center rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground"
       >
-        See who they are
+        {props.demand ? 'See who shares a profile' : 'See who they are'}
       </Link>
     </section>
   )

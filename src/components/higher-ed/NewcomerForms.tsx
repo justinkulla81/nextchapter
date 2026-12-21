@@ -144,7 +144,7 @@ function ItemForm({ initial, submitLabel, onSubmit, onCancel, disabled, applyThr
           </fieldset>
           {/* "Apply through <org>" is on hold (src/lib/workforce/held-features.ts); the saved value is kept as it is. */}
           {applyThrough && <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Applications">
-            <span className="text-sm">Movers can apply through your team:</span>
+            <span className="text-sm">Relocators can apply through your team:</span>
             <Button type="button" size="sm" variant={d.acceptsApplications ? 'default' : 'outline'} aria-pressed={d.acceptsApplications} onClick={() => set('acceptsApplications', true)}>
               Yes
             </Button>

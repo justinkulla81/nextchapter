@@ -32,7 +32,7 @@ export function MemberProfileSection({ p, track = true, headingClass = 'text-xl 
           </h2>
         </div>
         {p.considersRelocation && (
-          <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-900">Considers relocating candidates</span>
+          <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-900">Considers relocators</span>
         )}
       </div>
       {p.about && <p className="mt-4 max-w-3xl text-sm">{p.about}</p>}

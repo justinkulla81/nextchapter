@@ -333,7 +333,7 @@ export function suggestedLines(c: SuggestedCounts): SuggestedLine[] {
     { key: 'prompted', label: 'Shown your region', text: reportCountText(c.prompted), note: 'On their Home page or in their weekly email.' },
     { key: 'clicked', label: 'Opened it', text: reportCountText(c.clicked), note: 'Looked at the jobs and the help with moving.' },
     { key: 'optedIn', label: 'Asked for your help moving', text: reportCountText(c.optedIn), note: 'Joined your list and made their privacy choices.' },
-    { key: 'moved', label: 'Moved (address confirmed)', text: reportCountText(c.moved), note: 'From the mover check-ins.' },
+    { key: 'moved', label: 'Moved (address confirmed)', text: reportCountText(c.moved), note: 'From the relocator check-ins.' },
   ]
 }
 

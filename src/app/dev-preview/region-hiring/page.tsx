@@ -1,4 +1,6 @@
 import { HiringTrendsPanel } from '@/components/regions/HiringTrendsPanel'
+import { RegionCoverageLine } from '@/components/regions/RegionCoverageLine'
+import { coverageHowWeCount, coverageLine } from '@/lib/regions/region-coverage'
 import { buildHiringRows, readHistory, type HiringJob, type StoredHiringRow } from '@/lib/regions/hiring-history'
 import { regionBySlug, type RegionConfig } from '@/lib/regions/regions'
 
@@ -23,6 +25,9 @@ function sampleRows(region: RegionConfig, count: number): StoredHiringRow[] {
   return rows
 }
 
+/** Sample coverage (made up): the line the Hiring trends page leads with. */
+const SAMPLE_COVERAGE = { jobs: 2812, employers: 1403, named: ['Norton Healthcare', 'Humana', 'Jefferson County Public Schools'], more: 1400 }
+
 export default async function Page({ searchParams }: { searchParams: Promise<{ months?: string }> }) {
   const region = regionBySlug('louisville-ky')!
   const count = Math.max(1, Math.min(12, Number((await searchParams).months) || 7))
@@ -31,6 +36,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
     <main className="mx-auto max-w-5xl space-y-4 p-6">
       <p className="rounded bg-amber-50 px-3 py-2 text-xs text-amber-900">Dev preview: sample figures, made up for layout.</p>
       <h1 className="text-2xl font-semibold tracking-tight">Hiring trends</h1>
+      <RegionCoverageLine line={coverageLine(SAMPLE_COVERAGE)!} how={coverageHowWeCount(region.name)} regionSlug={region.slug} placement="org_portal" />
       <HiringTrendsPanel institutionId="preview" region={region} history={readHistory(rows)} updatedAt={new Date().toISOString()} boardHref="/jobs/region/louisville-ky" />
     </main>
   )

@@ -31,7 +31,7 @@ export async function shareWithEmployerAction(trackedJobId: string, placement: '
   if (!r.ok) return r
   captureServerEvent(id, 'flag_offer_accepted', { trackedJobId, placement })
   revalidatePath('/dashboard')
-  return { ok: true, message: `Done. ${r.companyName} will see that you applied, with your Dossier. We’ll tell you when they open it.` }
+  return { ok: true, message: `Done. Your profile is shared with ${r.companyName}, with a note that you applied. We’ll tell you if they open it.` }
 }
 
 export async function declineFlagOfferAction(trackedJobId: string, placement: 'home' | 'apply_check'): Promise<NoticedResult> {
@@ -52,5 +52,5 @@ export async function stopSharingAction(flagId: string): Promise<NoticedResult> 
   if (!r) return { ok: false, error: 'We could not find that. Refresh the page and try again.' }
   captureServerEvent(id, 'flag_withdrawn', { flagId })
   revalidatePath('/dashboard')
-  return { ok: true, message: `Stopped. ${r.companyName} can no longer open your Dossier from our link.` }
+  return { ok: true, message: `Stopped. ${r.companyName} can no longer open your profile from our link.` }
 }

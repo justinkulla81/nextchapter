@@ -174,7 +174,7 @@ function marketRows(people: PersonRow[], markets: MarketName[], count: (p: Perso
 /** Applications flagged to member employers and how many the employer opened (Get noticed, src/lib/get-noticed/). Counts only. */
 export interface NoticedCounts { flagged: number; seen: number }
 
-export const NOTICED_NOTE = 'People from your board who applied in a member employer’s own system and let it know; seen means the employer opened the Dossier they shared.'
+export const NOTICED_NOTE = 'People from your board who applied in a member employer’s own system and shared their profile with it; opened means the employer opened that candidate profile.'
 
 /** The two Get noticed counts as report cells, under the privacy rule (counts under 10 withheld). */
 export function noticedCells(n: NoticedCounts | null): { flagged: ReportCell; seen: ReportCell } | null {
