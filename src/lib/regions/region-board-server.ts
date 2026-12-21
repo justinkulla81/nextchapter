@@ -16,8 +16,8 @@ import { loadOwnerCuration, loadOwnerMemberKeys } from './board-owner-server'
 
 // Database side of the region board (/jobs/region/<slug> and its embed).
 //
-// Data use: one narrow read of the region's states' live public jobs (KY + IN: ~10,800 rows on 2026-12-21, ~260 B each with the
-// filter columns, ~2.8 MB), kept an hour in the shared data cache, so ~24 reads a day (~70 MB) whatever the traffic; every filter, count
+// Data use: one narrow read of the region's states' live public jobs (KY + IN: ~10,800 rows on 2026-12-21, ~270 B each with the
+// filter columns and the occupation code, ~2.9 MB), kept an hour in the shared data cache, so ~24 reads a day (~70 MB) whatever the traffic; every filter, count
 // and sort is then worked out in memory from that one snapshot, with no read of its own; the in-memory filter then keeps the
 // region's counties. Each rendered page then reads its own 25 rows with PUBLIC_JOB_LIST_SELECT (~1 KB each, no posting text) and the
 // description-length ids; the CDN keeps each page address an hour (next.config.ts).
@@ -48,6 +48,7 @@ type SnapRow = {
   id: string; title: string; company: string; st: string; city: string; industry: string | null; et: string | null; ai: boolean; at: Date
   smin: number | null; smax: number | null; period: string | null
   level: string | null; wa: string | null; loc: string | null; tf: string | null; tl: string | null; trp: string | null; tloc: string | null
+  soc: string | null
 }
 
 /** The fit fields with the empty ones left out (most are empty), so the shared snapshot stays narrow. */
@@ -63,7 +64,7 @@ async function readSnapshot(region: RegionConfig): Promise<RegionJob[]> {
                cardinality("aiSkillGroups") > 0 AS ai, COALESCE("postedAt", "createdAt") AS at,
                "salaryMin" AS smin, "salaryMax" AS smax, "payPeriod" AS period,
                level, "workArrangement" AS wa, location AS loc, "targetFunction" AS tf, "targetLevel" AS tl,
-               "targetRemotePolicy" AS trp, "targetLocation" AS tloc
+               "targetRemotePolicy" AS trp, "targetLocation" AS tloc, left("socCode", 7) AS soc
         FROM "ExclusiveJobPosting"
         WHERE ${REGION_JOB_RULES_SQL} AND ${PUBLIC_JOB_LIVE_SQL}
           AND "locationState" = ANY(${region.states}) AND "locationCity" IS NOT NULL
@@ -92,6 +93,7 @@ async function readSnapshot(region: RegionConfig): Promise<RegionJob[]> {
       payLow: annualPay(r.smin ?? r.smax, r.period),
       level: boardLevelOf(r.level) ?? boardLevelOf(classifyTitleRung(r.title).rung),
       work: boardWorkOf(r.wa, r.title, r.loc),
+      ...(r.soc && /^\d{2}-\d{4}$/.test(r.soc) ? { soc: r.soc } : {}),
       // The fit score's posting side, only when it says more than the title and place already do.
       fit: lean({ loc: r.loc, tf: r.tf, tl: r.tl, trp: r.trp, tloc: r.tloc, lv: r.level }),
     })
@@ -101,7 +103,7 @@ async function readSnapshot(region: RegionConfig): Promise<RegionJob[]> {
 
 /** The region's live jobs, newest first: shared across instances for an hour, and held on each instance for ten minutes. */
 export const loadRegionJobs = memoTtl(10 * 60_000, (r: RegionConfig) => r.slug, (region: RegionConfig) =>
-  sharedLoad(`region-board:${region.slug}:v2`, 3600, () => readSnapshot(region), { reviveDates: false }),
+  sharedLoad(`region-board:${region.slug}:v3`, 3600, () => readSnapshot(region), { reviveDates: false }),
 )
 
 export interface RegionBoardJob extends RegionJob {

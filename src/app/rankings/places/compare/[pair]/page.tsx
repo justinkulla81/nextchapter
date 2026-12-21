@@ -11,10 +11,13 @@ import { cityFacts, metrosStatsBuiltAt, publishedPairs, resolvePair } from '@/li
 import { cityJobs, payText } from '@/lib/places/city-jobs'
 import { SITE_URL } from '@/lib/seo/facts'
 import { titleMeta } from '@/lib/seo/title'
+import { PartnerCompareCredit } from '@/components/partners/PartnerCompareCredit'
+import { loadPartnerBenefits } from '@/lib/regions/partner-benefits-server'
+import { partnerForPair } from '@/lib/regions/partner-benefits'
 
 // "<A> vs <B>" for two metro areas (/rankings/places/compare/louisville-ky-vs-dallas-tx): what things cost, pay after housing, open
 // jobs, layoffs, commutes and unemployment, with the winner of each row, losses included, and the live jobs in A. Any pair of metros
-// resolves; only COMPARE_PAIRS are linked and in the sitemap. Rendered per request and cached at the CDN for six hours
+// resolves; only the published pairs (COMPARE_PAIRS and each region partner's markets, publishedPairs) are linked and in the sitemap. Rendered per request and cached at the CDN for six hours
 // (next.config.ts), so page loads do not reach the database (figures: compare-cities-data.ts).
 
 export const dynamic = 'force-dynamic'
@@ -46,7 +49,9 @@ export default async function ComparePairPage({ params }: Props) {
   const path = comparePath(metroSlug(r.a.name), metroSlug(r.b.name))
   if (`${COMPARE_PATH}/${pair}` !== path) permanentRedirect(path)
 
-  const [a, b, builtAt, pairs] = await Promise.all([cityFacts(r.a), cityFacts(r.b), metrosStatsBuiltAt(), publishedPairs()])
+  const [a, b, builtAt, pairs, partnerFig] = await Promise.all([cityFacts(r.a), cityFacts(r.b), metrosStatsBuiltAt(), publishedPairs(), loadPartnerBenefits()])
+  // A region partner whose region is A and who recruits from B gets the credit (src/lib/regions/partner-benefits.ts).
+  const partner = partnerForPair(partnerFig, r.a.cbsa, r.b.cbsa, path)
   const jobs = await cityJobs(a.state, a.city, null, 12)
   const rows: CompareRow[] = compareCities(a, b)
   const verdict = verdictLine(a, b, rows)
@@ -95,6 +100,10 @@ export default async function ComparePairPage({ params }: Props) {
         </div>
         {a.unemployment?.period && <p className="mt-2 text-xs text-muted-foreground">Unemployment for {a.unemployment.period}. Job board figures from {builtAt ? monthYear(builtAt) : 'the latest monthly scan'}.</p>}
       </section>
+
+      {partner && partnerFig && (
+        <PartnerCompareCredit partner={partner} market={r.b.cbsa} marketName={b.city} page={path} builtAt={partnerFig.builtAt} />
+      )}
 
       {jobs.length > 0 && (
         <section aria-labelledby="jobs">

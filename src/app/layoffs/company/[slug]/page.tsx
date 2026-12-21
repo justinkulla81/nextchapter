@@ -57,6 +57,8 @@ import { submitJourneyLead } from '@/lib/leads/actions'
 import { STATE_UI } from '@/lib/data/state-ui'
 import { TREATMENT_PHRASE } from '@/lib/severance/calc'
 import { severanceByState } from '@/lib/severance/state-groups'
+import { PartnerHiringBox } from '@/components/partners/PartnerHiringBox'
+import { partnerBoxForPage } from '@/lib/regions/partner-benefits-server'
 
 // Pages are built on first visit and refreshed daily; there are over a
 // thousand employers, too many to prerender on every deploy.
@@ -224,6 +226,8 @@ export default async function CompanyLayoffsPage({ params }: { params: Promise<{
   // Dated markup for search and AI answer engines: when the page's facts last changed, and the plain answers to what people ask.
   const modified = (ann && ann.latest > c.latest ? ann.latest : c.latest).toISOString().slice(0, 10)
   const path = `/layoffs/company/${slug}`
+  // A region partner recruiting from the market of this employer's notice (stored figure, no read of its own; null for most pages).
+  const partnerBox = hasNotices ? await partnerBoxForPage({ kind: 'company', slug, path }).catch(() => null) : null
   const headline = recentAnn ? `${c.name} layoffs and buyouts: what was announced` : layoffsCompanySeo(c.name).h1
   const latestAnn = recentAnn?.items[0]
   const variant = landingVariant({
@@ -371,6 +375,8 @@ export default async function CompanyLayoffsPage({ params }: { params: Promise<{
               announcements: ann?.items.map((a) => ({ kind: a.kind, date: a.date })) ?? [],
             })}
           />
+
+          {partnerBox && <PartnerHiringBox box={partnerBox} page={path} />}
 
           <section aria-labelledby="affected" className="mt-12 rounded-xl border border-border bg-white p-6">
             <h2 id="affected" className="text-xl font-semibold tracking-tight text-navy">More for people at {c.name}</h2>
