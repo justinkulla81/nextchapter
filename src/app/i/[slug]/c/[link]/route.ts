@@ -1,7 +1,8 @@
-import { NextResponse, type NextRequest } from 'next/server'
+import { NextResponse, after, type NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { CAMPAIGN_COOKIE, campaignTarget, readCampaignLinks } from '@/lib/workforce/edo-reports'
+import { notifyCampaignVisit } from '@/lib/notifications/org-feed-sources'
 
 // A campaign link an organization puts in an ad or a post (Workforce Hub › Reports › Campaign report): counts the visit for
 // the link and its market, remembers the link for 30 days so a sign-up is credited to it (he_member_joined), and sends the
@@ -19,6 +20,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (!BOT.test(ua) && !request.headers.get('next-router-prefetch')) {
     const visitor = `campaign:${crypto.randomUUID()}`
     captureServerEvent(visitor, 'campaign_link_visited', { institutionId: inst.id, slug, campaignLink: found.key, market: found.market })
+    // The first visit and the milestones go in the organization's feed; counted after the redirect is sent.
+    after(() => notifyCampaignVisit(inst.id, { key: found.key, label: found.label }))
     res.cookies.set(CAMPAIGN_COOKIE, `${slug}|${found.key}`, { maxAge: 30 * 86_400, httpOnly: true, sameSite: 'lax', secure: true, path: '/' })
   }
   res.headers.set('Cache-Control', 'no-store')

@@ -7,6 +7,7 @@ import { getCurrentUser } from '@/lib/supabase/get-current-user'
 import { completeJoin, findMemberByEmail, findMemberByToken } from '@/lib/higher-ed/join'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { CAMPAIGN_COOKIE, campaignFromCookie } from '@/lib/workforce/edo-reports'
+import { notifyMemberJoined } from '@/lib/notifications/org-feed-sources'
 
 export async function completeWelcome(slug: string, token: string | null, _prev: { error?: string } | null, formData: FormData): Promise<{ error?: string }> {
   const user = await getCurrentUser()
@@ -31,5 +32,7 @@ export async function completeWelcome(slug: string, token: string | null, _prev:
   // Credited to the campaign link they came in through (Workforce Hub › Reports › Campaign report), when there is one.
   const campaignLink = campaignFromCookie((await cookies()).get(CAMPAIGN_COOKIE)?.value, slug)
   captureServerEvent(candidateId, 'he_member_joined', { institutionId: inst.id, slug, viaToken: !!byToken, ...choices, ...(campaignLink ? { campaignLink } : {}) })
+  // The organization's "What's happening" feed (and the campaign link's sign-up milestones).
+  if (inst.orgType !== 'COLLEGE') await notifyMemberJoined(inst.id, { memberId: member.id, firstName: member.firstName ?? null, campaignLink })
   redirect('/dashboard')
 }
