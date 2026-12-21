@@ -115,6 +115,7 @@ function ecosystemSections(badges: Record<string, number>): NavSection[] {
         { href: '/support/admin/crm/colleges', label: 'Higher education' },
         { href: '/support/admin/crm/workforce-boards', label: 'Workforce boards' },
         { href: '/support/admin/crm/economic-development', label: 'Economic development' },
+        { href: '/support/admin/crm/chambers', label: 'Chambers' },
       ],
     },
     {

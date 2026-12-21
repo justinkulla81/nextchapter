@@ -56,7 +56,7 @@ export const CRON_BUNDLES: Readonly<Record<string, readonly string[]>> = {
   'bundle-wednesday': ['nudge-recruiter-network-unlock', 'win-back', 'competitor-boards'],
   'bundle-monday': ['layoff-roundup', 'senior-brief', 'outplacement-agent', 'course-scan', 'higher-ed-weekly', 'market-reality-snapshot', 'auto-assign-sprint', 'conference-recheck', 'population-snapshot', 'db-slow-query-report', 'employer-coverage-report', 'talent-digest', 'ui-claims', 'org-weekly-email', 'nen-weekly'],
   'bundle-gov-jobs': ['k12jobspot-feed', 'careersingov-feed', 'edjoin-feed', 'neogov-feed', 'gov-oracle-feed', 'gov-csod-feed', 'florida-state-feed', 'gov-workday-feed'],
-  'bundle-gov-jobs-2': ['gov-taleo-feed', 'gov-ukg-feed', 'gov-nyc-feed', 'gov-keps-feed', 'gov-calcareers-feed', 'jobsreport-neogov', 'regional-employer-feed'],
+  'bundle-gov-jobs-2': ['gov-taleo-feed', 'gov-ukg-feed', 'gov-nyc-feed', 'gov-keps-feed', 'gov-calcareers-feed', 'jobsreport-neogov', 'regional-employer-feed', 'chamber-prospects'],
   'bundle-sunday': ['project-domain-watch', 'partner-scores', 'workforce-boards', 'job-segments', 'newcomer-link-check', 'competitor-board-discovery'],
   'bundle-afternoon': ['lead-nurture', 'layoff-alerts', 'job-alerts', 'deadline-reminders', 'census-comms', 'notify-recruiters-new-candidates', 'backchannel-match', 'registration-reminders', 'interim-role-reverify', 'region-board-mail', 'mover-checkins'],
   'bundle-hourly-light': ['egress-watch', 'ai-spend-watch', 'not-found-held', 'indexnow-layoffs', 'mailing-verify', 'mailing-open-reconcile', 'topic-snapshots', 'layoff-outreach', 'layoff-backfill', 'warn-webhooks', 'org-feed', 'direct-reverify'],
@@ -120,6 +120,9 @@ export const RERUN_SAFE_JOBS: ReadonlySet<string> = new Set([
   'newcomer-link-check',
   // Reads the Vercel project's domains; emails only the owner, and only when one is not covered.
   'project-domain-watch',
+  // Rewrites the chamber list and scores; its Hunter lookups stop at the 200 the owner approved in total, so a second run spends nothing
+  // already spent, and it emails no one (src/lib/chambers/contacts.ts).
+  'chamber-prospects',
 ])
 
 /** The rankings job builds three packs of lists by default; the admin "Run now" can rebuild one group on its own (src/app/api/cron/rankings). */

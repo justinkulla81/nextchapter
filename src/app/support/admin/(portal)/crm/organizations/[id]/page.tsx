@@ -11,6 +11,7 @@ import { setTodoDone } from '../../todos/actions'
 import { CrmMeetLink } from '@/components/admin/CrmMeetLink'
 import { CrmGraduateOrganization } from '@/components/admin/CrmGraduateButtons'
 import { CrmCollegeProfile } from '@/components/admin/CrmCollegeProfile'
+import { CrmChamberProfile } from '@/components/admin/CrmChamberProfile'
 import { CrmOrgContext } from '@/components/admin/CrmOrgContext'
 import { CrmOrgQualitySelect } from '@/components/admin/CrmOrgQualitySelect'
 import { CrmDealStatusSelect } from '@/components/admin/CrmDealStatusSelect'
@@ -848,6 +849,8 @@ export default async function CrmOrganizationPage({ params }: { params: Promise<
         </Suspense>
 
         <CrmCollegeProfile orgId={org.id} />
+
+        <CrmChamberProfile orgId={org.id} />
 
         {org.investorProfile && (
           <section className="rounded-lg border border-border p-4">

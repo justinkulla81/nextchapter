@@ -15290,6 +15290,75 @@ model LocalPartnerOrg {
   @@index([kind, state])
 }
 
+/// A local US chamber of commerce, from the IRS Exempt Organizations Business Master File (plus chambers already in the CRM or
+/// filed as a local EDO that the IRS file names differently), with its metro, the economic development orgs there and a 0-100
+/// lead score. Kept by the chamber-prospects cron (src/lib/chambers/refresh.ts); prisma/manual/2026-12-21-chamber-prospects.sql.
+model ChamberProspect {
+  id                String    @id
+  /// IRS | CRM | LOCAL_EDO
+  source            String
+  ein               String?   @unique
+  name              String
+  nameKey           String
+  city              String?
+  state             String
+  zip               String?
+  /// LOCAL | STATE
+  scope             String    @default("LOCAL")
+  ntee              String?
+  subsection        String?
+  revenue           Float?
+  income            Float?
+  assets            Float?
+  rulingDate        String?
+  taxPeriod         String?
+  countyFips        String?
+  cbsa              String?
+  regionName        String?
+  website           String?
+  geoOrgLeadId      String?
+  crmOrganizationId String?
+  competitorBoardId String?
+  /// COMBINED | LINKED | STANDALONE
+  relation          String?
+  combinedEdoId     String?
+  relatedEdoIds     String[]  @default([])
+  relatedEdoName    String?
+  leadScore         Float?
+  leadBreakdown     Json?
+  scoredAt          DateTime?
+  leaderName        String?
+  leaderTitle       String?
+  leaderSource      String?
+  contactSearchedAt DateTime?
+  contactDomain     String?
+  /// deliverable | risky | none | no-domain
+  contactOutcome    String?
+  contactPersonId   String?
+  hunterCalls       Int       @default(0)
+  irsSeenAt         DateTime?
+  dismissedAt       DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @default(now())
+
+  @@index([leadScore(sort: Desc)])
+  @@index([state])
+  @@index([crmOrganizationId])
+  @@index([cbsa])
+}
+
+/// A county's migration from the Census Bureau's Population Estimates (co-est<year>-alldata.csv), read yearly by the
+/// chamber-prospects cron.
+model CountyMigration {
+  fips             String   @id
+  state            String
+  year             Int
+  population       Int?
+  domesticMig      Int?
+  internationalMig Int?
+  updatedAt        DateTime @default(now())
+}
+
 // A company an institution's career or advancement team has flagged as a target:
 // somewhere to place alumni, or to build a relationship with. Private to that
 // institution — never shown to members, candidates, or other institutions.
