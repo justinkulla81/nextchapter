@@ -11,6 +11,7 @@ import type { AreaWageHistory } from './county-wage-history'
 import type { AiWorkforce } from './ai-retraining'
 import { RECRUITED_RULES, moveLines, type MoveCounts, type MoveLine, type RecruitedRule } from './move-verification'
 import { REPORT_MIN_CELL, reportCount, reportCountText, reportShare, suppressColumn } from '@/lib/privacy/reporting'
+import { SUGGESTED_NOTE, SUGGESTED_TITLE, suggestedLines, type SuggestedCounts, type SuggestedLine } from '@/lib/regions/relocation-prompt'
 
 export type ReportKey = 'board' | 'attraction' | 'grant' | 'campaign' | 'market' | 'employer' | 'movers'
 
@@ -184,7 +185,7 @@ export function noticedCells(n: NoticedCounts | null): { flagged: ReportCell; se
  * `alumniSignups`: sign-ups this period through colleges' "Come home" alumni campaigns (src/lib/alumni/come-home.ts), printed as
  * their own line and never blended into another; null leaves the line out (no alumni campaign yet).
  */
-export function buildGrantReport(people: PersonRow[], markets: MarketName[], period: Period, prior: Period, collected: typeof NOT_COLLECTED = NOT_COLLECTED, moves: MoveSection | null = null, noticed: NoticedCounts | null = null, alumniSignups: number | null = null): GrantReport {
+export function buildGrantReport(people: PersonRow[], markets: MarketName[], period: Period, prior: Period, collected: typeof NOT_COLLECTED = NOT_COLLECTED, moves: MoveSection | null = null, noticed: NoticedCounts | null = null, alumniSignups: number | null = null, suggested: Suggested | null = null): GrantReport {
   const joined = (p: Period) => people.filter((x) => within(x.joinedAt, p))
   const cur = joined(period)
   const prev = joined(prior)
@@ -211,6 +212,7 @@ export function buildGrantReport(people: PersonRow[], markets: MarketName[], per
       line('reached', 'Reached (added to your list)', reached),
       line('signed_up', 'Signed up', cur.length),
       ...(alumniSignups === null ? [] : [line('alumni_campaigns', 'Alumni campaigns: signed up', alumniSignups, 'Alumni of partner colleges who live outside the region, through each college’s “Come home” link or invitation. Also counted in Signed up.')]),
+      ...(suggested ? [suggestedGrantLine(suggested)] : []),
       line('resumes', 'Uploaded a résumé', resumes),
       line('qualified', 'Qualified interest', interest, 'Signed up this period, lives outside your region, open to moving, résumé on file.'),
       { key: 'relocation_timing', label: 'Relocation timing', cell: null, text: notYet(collected.relocationTiming), note: 'When people plan to move. The question is not asked yet.' },
@@ -223,6 +225,28 @@ export function buildGrantReport(people: PersonRow[], markets: MarketName[], per
     ],
     moves,
     byMarket: rows.map((r, i) => ({ key: r.key, name: r.name, reached: reachedCol[i], signedUp: signedCol[i] })),
+  }
+}
+
+/**
+ * "Suggested on NextChapter" (src/lib/regions/relocation-prompt.ts): the organization's region suggested to job seekers anywhere on
+ * NextChapter. Its own line in every report, never blended into the campaign links. `sample`: the demo's made-up figures.
+ */
+export interface Suggested { counts: SuggestedCounts; sample: boolean }
+export interface SuggestedSection { title: string; note: string; lines: SuggestedLine[]; sample: boolean }
+
+export function suggestedSection(s: Suggested): SuggestedSection {
+  return { title: SUGGESTED_TITLE, note: SUGGESTED_NOTE, lines: suggestedLines(s.counts), sample: s.sample }
+}
+
+function suggestedGrantLine(s: Suggested): GrantLine {
+  const [shown, opened, asked, moved] = suggestedLines(s.counts)
+  return {
+    key: 'suggested_on_nextchapter',
+    label: `${SUGGESTED_TITLE}: asked for your help moving`,
+    cell: { value: reportCount(s.counts.optedIn), text: asked.text },
+    text: asked.text,
+    note: `${s.sample ? 'Sample figures. ' : ''}Shown your region: ${shown.text.toLowerCase()}; opened it: ${opened.text.toLowerCase()}; moved (address confirmed): ${moved.text.toLowerCase()}. Job seekers anywhere on NextChapter who said they would move. Also counted in Signed up once they join.`,
   }
 }
 
@@ -283,6 +307,8 @@ export interface CampaignReport {
   rows: CampaignRow[]
   /** Colleges' "Come home" alumni campaigns (src/lib/alumni/come-home.ts), their own line and their own rows. */
   alumni: { visits: number; signups: ReportCell; rows: CampaignRow[] }
+  /** "Suggested on NextChapter": its own section, not paid or posted links. Absent when the organization does not have it. */
+  suggested?: SuggestedSection | null
   trackingFrom: string
 }
 
@@ -498,7 +524,8 @@ export function csvRows(report: GrantReport | BoardSummary | CampaignReport | Ma
     case 'campaign': {
       const r = report as CampaignReport
       const row = (kind: string) => (x: CampaignRow) => ({ ...head, kind, link: x.label, market: x.market, visits: x.visits, signups: x.signups.text, spend_usd: x.spend, cost_per_signup_usd: x.costPerSignup === null ? null : Math.round(x.costPerSignup * 100) / 100 })
-      return [...r.rows.map(row('Campaign link')), ...r.alumni.rows.map(row('Alumni campaign'))]
+      const suggested = (r.suggested?.lines ?? []).map((l) => ({ ...head, kind: SUGGESTED_TITLE, link: l.label, market: 'Anywhere on NextChapter', visits: null, signups: l.text, spend_usd: null, cost_per_signup_usd: null }))
+      return [...r.rows.map(row('Campaign link')), ...r.alumni.rows.map(row('Alumni campaign')), ...suggested]
     }
     case 'market': {
       const r = report as MarketTracker
