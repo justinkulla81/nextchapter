@@ -24,3 +24,6 @@ CREATE TABLE IF NOT EXISTS "RegionHiringMonth" (
 );
 
 -- The Talent Hub reads one region's last 24 months: the primary key's leading columns serve it (regionSlug = ?, month >= ?).
+
+-- Server-only table (the app reads it as postgres): no client role reads it through the API.
+ALTER TABLE "RegionHiringMonth" ENABLE ROW LEVEL SECURITY;
