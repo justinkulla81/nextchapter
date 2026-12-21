@@ -26,8 +26,9 @@ const PAY = `(COALESCE("salaryMin", "salaryMax") + COALESCE("salaryMax", "salary
 export async function computeAiMarket(now = new Date()): Promise<AiMarketData> {
   // The live board is read once, into ai_post (narrow columns, ~530k rows in Dec 2026); the counts, shares, pay cells, AI items, tools
   // and the industry, state and level breakdowns all read it. Eleven separate scans of the board took the run from ~105 s to 191 s
-  // by 2026-12-19 against its 300 s limit; one build measured 33 s and each grouping off it under a second.
-  const { counts, shares, cells, items, tools, dimensions } = await prisma.$transaction(
+  // by 2026-12-19 against its 300 s limit; one build measured 33-44 s and each grouping off it under a second. The entry-level
+  // numbers read it too (they had their own 43 s scan until 2026-12-21).
+  const { counts, shares, cells, items, tools, dimensions, entry } = await prisma.$transaction(
     async (tx) => {
       await tx.$executeRawUnsafe(`SET LOCAL statement_timeout = 240000`)
       await tx.$executeRawUnsafe(`CREATE TEMP TABLE ai_post ON COMMIT DROP AS
@@ -36,7 +37,12 @@ export async function computeAiMarket(now = new Date()): Promise<AiMarketData> {
           "aiMention" AS mention,
           ("paySource" IN ('posted', 'text') AND ("salaryMin" IS NOT NULL OR "salaryMax" IS NOT NULL)
             AND COALESCE("payPeriod", 'year') IN ('year', 'hour', 'day', 'week', 'month')) AS pay_ok,
-          ${PAY} AS pay, "aiSkillItems" AS items, "aiToolsNamed" AS tools
+          ${PAY} AS pay, "aiSkillItems" AS items, "aiToolsNamed" AS tools,
+          COALESCE(upper("locationCountry"), 'US') = 'US' AS us, COALESCE("crawlerFingerprint", "id") AS role_key,
+          "lastVerifiedAt" AS verified_at, "createdAt" AS created_at, COALESCE("employerSector", 'private') AS sec,
+          "level" IN ('ENTRY_IC', 'EARLY_IC') AS ent,
+          'no_experience_ok' = ANY("postingSignals") AS sig_no_exp, 'training_provided' = ANY("postingSignals") AS sig_training,
+          'entry_ai' = ANY("postingSignals") AS sig_entry_ai, 'entry_ai_preferred' = ANY("postingSignals") AS sig_entry_ai_pref
         FROM "ExclusiveJobPosting" WHERE ${LIVE}`)
 
       const [counts] = await tx.$queryRawUnsafe<
@@ -85,7 +91,19 @@ export async function computeAiMarket(now = new Date()): Promise<AiMarketData> {
           await tx.$executeRawUnsafe(`ROLLBACK TO SAVEPOINT ai_dims`)
           return undefined
         })
-      return { counts, shares, cells, items, tools, dimensions }
+      // Entry-level numbers (entry-market-server.ts), off the same ai_post. Never let them fail the snapshot.
+      await tx.$executeRawUnsafe(`SAVEPOINT ai_entry`)
+      const entry = await computeEntryMarket(tx)
+        .then(async (e) => {
+          await tx.$executeRawUnsafe(`RELEASE SAVEPOINT ai_entry`)
+          return e
+        })
+        .catch(async (error) => {
+          console.error('AI market entry-level numbers failed', error)
+          await tx.$executeRawUnsafe(`ROLLBACK TO SAVEPOINT ai_entry`)
+          return undefined
+        })
+      return { counts, shares, cells, items, tools, dimensions, entry }
     },
     { timeout: 280_000, maxWait: 20_000 }
   )
@@ -108,11 +126,6 @@ export async function computeAiMarket(now = new Date()): Promise<AiMarketData> {
     items,
     tools,
     functionLabels: CRAWLER_FUNCTION_LABEL,
-  })
-  // Entry-level numbers (entry-market-server.ts). Never let them fail the snapshot.
-  const entry = await computeEntryMarket().catch((error) => {
-    console.error('AI market entry-level numbers failed', error)
-    return undefined
   })
   return { ...market, ...(dimensions ? { dimensions } : {}), ...(entry ? { entry } : {}) }
 }
