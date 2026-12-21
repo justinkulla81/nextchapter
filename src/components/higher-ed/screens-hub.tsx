@@ -19,6 +19,7 @@ import { CONTACT_ROLE_LABELS, companyContacts, parseContactRoles } from '@/lib/w
 import { openCompanyRequests } from '@/lib/workforce/company-requests'
 import { REQUEST_KIND_LABELS, offerLabel } from '@/lib/workforce/contact-roles'
 import { BriefCard } from './BriefCard'
+import { MemberProfileEditor } from './MemberProfileEditor'
 import { ClaimsNextToLayoffs } from '@/components/workforce/ClaimsNextToLayoffs'
 import { WeeklyEmailCard } from './WeeklyEmailCard'
 import { weeklyEmailOn } from '@/lib/workforce/weekly-email'
@@ -261,12 +262,15 @@ export async function HubHome({ ctx, base }: Props) {
   )
 }
 
-export async function HubCompanies({ ctx }: Props) {
+export async function HubCompanies({ ctx, searchParams }: Props & { searchParams: { edit?: string } }) {
   const [rows, contacts, requests] = await Promise.all([memberCompanies(ctx.institution.id), companyContacts(ctx.institution.id), openCompanyRequests(ctx.institution.id)])
   const slug = ctx.institution.slug
   const companyName = new Map(rows.map((c) => [c.id, c.name]))
+  // ?edit=<member company>: its public profile editor, above the list.
+  const editing = !ctx.readOnly && searchParams?.edit ? rows.find((c) => c.id === searchParams.edit) : undefined
   return (
     <div className="space-y-6">
+      {editing && <MemberProfileEditor slug={slug} as="org" member={{ id: editing.id, name: editing.name }} orgName={ctx.institution.programBrandName ?? ctx.institution.name} />}
       {requests.length > 0 && (
         <section aria-labelledby="company-requests" className="space-y-2">
           <h2 id="company-requests" className="text-base font-semibold">
@@ -325,6 +329,11 @@ export async function HubCompanies({ ctx }: Props) {
                   <td className="min-w-40 px-3 py-2">
                     <span className="font-medium">{c.name}</span>
                     {c.industry && <span className="block text-xs text-muted-foreground">{c.industry}</span>}
+                    {!ctx.readOnly && (
+                      <Link href={`/i/${slug}/hub/companies?edit=${c.id}`} className="block text-xs font-medium text-primary hover:underline">
+                        Public profile
+                      </Link>
+                    )}
                   </td>
                   <td className="px-3 py-2 text-muted-foreground">{[c.city, c.state].filter(Boolean).join(', ') || '—'}</td>
                   <td className="px-3 py-2 tabular-nums">{small(c.participants)}</td>

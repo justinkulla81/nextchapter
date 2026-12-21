@@ -19,6 +19,8 @@ import { loadEdoReport } from '@/lib/workforce/edo-reports-data'
 import type { AttractionReport } from '@/lib/workforce/edo-attraction'
 import { AdminBoard } from './screens-lifecycle'
 import { PrintButton } from './PrintButton'
+import { homeMetro } from '@/lib/places/home-metro'
+import { eventPath } from '@/lib/campaigns/campaign-links'
 import { AddCampaignLinkForm, CampaignLinkActions, CampaignSpendForm, ReportCsvLink, ReportLink } from './ReportForms'
 
 type Props = { ctx: WorkspaceContext; searchParams: { r?: string; period?: string }; base: string }
@@ -209,6 +211,8 @@ async function Campaign({ r, ctx }: { r: CampaignReport; ctx: WorkspaceContext }
   const metros = (await getMetroStats())?.metros ?? []
   const options = [...metros].sort((a, b) => b.population - a.population).slice(0, 150).map((m) => ({ cbsa: m.cbsa, name: m.name })).sort((a, b) => a.name.localeCompare(b.name))
   const before = r.period.from.getTime() < new Date(r.trackingFrom).getTime()
+  const home = await homeMetro(inst?.enabledFeatures)
+  const eventOf = new Map(links.filter((l) => l.event).map((l) => [l.key, eventPath(slug, l.key)]))
   return (
     <>
       <section aria-labelledby="camp-links" className="space-y-2">
@@ -234,7 +238,7 @@ async function Campaign({ r, ctx }: { r: CampaignReport; ctx: WorkspaceContext }
                     <td className="px-3 py-2 text-right tabular-nums">{usd(x.spend)}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{x.costPerSignup === null ? '—' : usd(x.costPerSignup)}</td>
                     <td className="px-3 py-2">
-                      {!ctx.readOnly && <CampaignLinkActions slug={slug} linkKey={x.key} label={x.label} url={`https://launchyournextchapter.com/i/${slug}/c/${x.key}`} />}
+                      {!ctx.readOnly && <CampaignLinkActions slug={slug} linkKey={x.key} label={x.label} url={`https://launchyournextchapter.com/i/${slug}/c/${x.key}`} eventHref={eventOf.has(x.key) ? `https://launchyournextchapter.com${eventOf.get(x.key)}` : null} />}
                     </td>
                   </tr>
                 ))}
@@ -255,7 +259,7 @@ async function Campaign({ r, ctx }: { r: CampaignReport; ctx: WorkspaceContext }
           )}
           <details className="rounded-lg border border-border bg-card p-4" open={links.length === 0}>
             <summary className="cursor-pointer text-sm font-medium">Add a campaign link</summary>
-            <div className="pt-3"><AddCampaignLinkForm slug={slug} markets={options} /></div>
+            <div className="pt-3"><AddCampaignLinkForm slug={slug} markets={options} homeCity={home?.city ?? null} /></div>
           </details>
         </section>
       )}

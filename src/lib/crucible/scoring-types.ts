@@ -92,4 +92,6 @@ export interface CrucibleAiGradeResult {
   calls?: number
   // Gap between the two grades when it was graded twice; null otherwise.
   disagreement?: number | null
+  // Clarity of the writing, 0-100; null on a fallback.
+  clarity?: number | null
 }

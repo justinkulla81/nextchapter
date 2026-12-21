@@ -6,6 +6,10 @@ import { requireWorkspace } from '@/lib/higher-ed/access'
 import { prisma } from '@/lib/prisma'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { CAMPAIGN_LINK_LIMIT, cleanTarget, linkKey, readCampaignLinks } from '@/lib/workforce/edo-reports'
+import { isFamily, isLanding, landingTarget, parseEvent } from '@/lib/campaigns/campaign-links'
+import { comparePath, metroSlug } from '@/lib/places/compare-cities'
+import { homeMetro } from '@/lib/places/home-metro'
+import { loadMetros } from '@/lib/workforce/metro-compare-data'
 
 // Workforce Hub › Reports › Campaign report: the organization's campaign links and the spend it enters for each month.
 // Both live in Institution.enabledFeatures (campaignLinks, campaignSpend), so no new table. Admins only, never a read-only seat.
@@ -31,20 +35,36 @@ export async function addCampaignLink(slug: string, _prev: ReportResult, f: Form
   if (!label) return { error: 'Name the link, for example “Dallas LinkedIn ad”.' }
   const market = text(f, 'market')
   if (market && !/^\d{5}$/.test(market)) return { error: 'Pick a market from the list, or leave it as any market.' }
-  const rawTarget = text(f, 'target')
-  const target = rawTarget ? cleanTarget(rawTarget) : null
-  if (rawTarget && !target) return { error: 'The destination must be a page on launchyournextchapter.com, starting with “/” or “https://launchyournextchapter.com/”.' }
+  // Where it lands (src/lib/campaigns/campaign-links.ts): the region's jobs, the "<home> vs <market>" page, an event page, or a page typed in.
+  // A form without the choice (older pages) keeps the old rule: the typed page, else the portal.
+  const landsRaw = text(f, 'lands')
+  const lands = isLanding(landsRaw) ? landsRaw : 'page'
+  const family = text(f, 'family')
+  const rawTarget = lands === 'page' ? text(f, 'target') : ''
+  const custom = rawTarget ? cleanTarget(rawTarget) : null
+  if (rawTarget && !custom) return { error: 'The destination must be a page on launchyournextchapter.com, starting with “/” or “https://launchyournextchapter.com/”.' }
+  let event: { date: string; place: string } | undefined
+  if (lands === 'event') {
+    const e = parseEvent(text(f, 'eventDate'), text(f, 'eventPlace'))
+    if ('error' in e) return { error: e.error }
+    event = e.event
+  }
   const all = await features(ctx.institution.id)
   const links = readCampaignLinks(all)
   if (links.length >= CAMPAIGN_LINK_LIMIT) return { error: `An organization holds up to ${CAMPAIGN_LINK_LIMIT} campaign links. Remove one first.` }
   const base = linkKey(label) || 'link'
   let key = base
   for (let i = 2; links.some((l) => l.key === key); i++) key = `${base.slice(0, 36)}-${i}`
-  all.campaignLinks = [...links, { key, label, market: market || null, target }]
+  const [home, metros] = lands === 'jobs' || lands === 'compare' ? await Promise.all([homeMetro(all), loadMetros()]) : [null, []]
+  const m = market ? metros.find((x) => x.cbsa === market) : null
+  const landed = landingTarget({ lands, slug, key, home, market: market || null, marketSlug: m ? metroSlug(m.name) : null, custom, comparePath })
+  if ('error' in landed) return { error: landed.error }
+  const target = landed.target
+  all.campaignLinks = [...links, { key, label, market: market || null, target, ...(isFamily(family) ? { family } : {}), ...(event ? { event } : {}) }]
   await save(ctx.institution.id, all)
-  captureServerEvent(ctx.userId, 'campaign_link_added', { institutionId: ctx.institution.id, campaignLink: key, market: market || null, hasTarget: !!target })
+  captureServerEvent(ctx.userId, 'campaign_link_added', { institutionId: ctx.institution.id, campaignLink: key, market: market || null, hasTarget: !!target, lands, family: isFamily(family) ? family : null, isEvent: !!event })
   revalidatePath(`/i/${slug}`, 'layout')
-  return { ok: true, message: `Added. Share https://launchyournextchapter.com/i/${slug}/c/${key}` }
+  return { ok: true, message: `Added. It is in the list above: share https://launchyournextchapter.com/i/${slug}/c/${key}${event ? ' or print its QR code' : ''}, then click it to test it.` }
 }
 
 export async function removeCampaignLink(slug: string, key: string, _prev: ReportResult, _f: FormData): Promise<ReportResult> {
