@@ -57,7 +57,7 @@ import { PortalLookEmployer, PortalLookHigherEd, PortalLookWorkforce, PortalLook
 import { PublicNavPreview } from './public-nav'
 import { BoardBidsLive, CompetitorWinsLive } from './bids-live'
 import { WorkforcePeerCompare } from './workforce-peer-compare'
-import { ApplicantTrackerPreview, EmployerPlanPreview, MemberDirectoryPreview, OrgEmployerPlansPreview } from './employer-plans'
+import { ApplicantTrackerPreview, CareersPublicPreview, CareersSetupPreview, EmployerPlanPreview, MarketPreview, MemberDirectoryPreview, OrgEmployerPlansPreview, TalentSearchPreview, TeamPreview } from './employer-plans'
 import { PartnerInvite, PartnerYourPeople, PartnerMoving, PartnerMovingAsk, PartnerMovingWorth } from './partner'
 import { CoachSessionPrep, CoachSessionNotes } from './coach-session'
 import { CoachWhatCandidateSees } from './coach-candidate'
@@ -371,6 +371,11 @@ export const MOCKUPS: Mockup[] = [
   { path: 'workforce/employer-plan', place: 'Workforce portal', title: 'Employer view › Your plan (Free, member rate 20%)', replaces: 'new tab; adds Your plan, removes nothing', Component: EmployerPlanPreview },
   { path: 'workforce/applicants', place: 'Workforce portal', title: 'Employer view › Applicants (sample people)', replaces: 'new tab; adds Applicants, removes nothing', Component: ApplicantTrackerPreview },
   { path: 'workforce/org-employer-plans', place: 'Workforce portal', title: 'Talent Hub › Employer plans (sample companies)', replaces: 'new tab; adds Employer plans, removes nothing', Component: OrgEmployerPlansPreview },
+  { path: 'workforce/talent-search', place: 'Workforce portal', title: 'Employer view › Talent search (Hiring, sample people)', replaces: 'new tab; adds Talent search, removes nothing', Component: TalentSearchPreview },
+  { path: 'workforce/careers-setup', place: 'Workforce portal', title: 'Employer view › Careers page and job system (Hiring Pro)', replaces: 'new tab; adds Careers page, removes nothing', Component: CareersSetupPreview },
+  { path: 'workforce/careers-page', place: 'Public pages', title: 'A member company careers page on the organization site (sample)', replaces: 'new page', Component: CareersPublicPreview },
+  { path: 'workforce/pay-and-new-hires', place: 'Workforce portal', title: 'Employer view › Pay and new hires (Hiring Pro, sample)', replaces: 'new tab; adds Pay and new hires, removes nothing', Component: MarketPreview },
+  { path: 'workforce/colleagues', place: 'Workforce portal', title: 'Employer view › Colleagues and sites (Hiring Pro, sample)', replaces: 'new tab; adds Colleagues and sites, removes nothing', Component: TeamPreview },
   { path: 'workforce/member-directory', place: 'Public pages', title: 'Organization member directory (sample members)', replaces: 'new page', Component: MemberDirectoryPreview },
   { path: 'workforce/peer-compare', place: 'Workforce portal', title: 'Talent Hub › Compare with peers (sample metro figures)', replaces: 'new tab; adds a Market tab, removes nothing', Component: WorkforcePeerCompare },
   { path: 'admin/board-bids-live', place: 'Admin', title: 'CRM funding: workforce board bids (live rows)', replaces: 'new', Component: BoardBidsLive as unknown as ComponentType },

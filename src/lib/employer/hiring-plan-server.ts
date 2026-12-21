@@ -120,6 +120,29 @@ export async function saveOrgPlanSettings(institutionId: string, settings: Emplo
 
 // ── Upgrade requests: no checkout. The owner gets an email and a to-do; the organization sees the request on its Employer plans page.
 
+/**
+ * An employer's request that only NextChapter can act on (a plan change, a careers site to read): a to-do for the owner and an
+ * email to the owner. The same sourceRef twice files one to-do; a failed email leaves the to-do standing.
+ */
+export async function fileOwnerRequest(args: { title: string; notes: string; label: string; sourceRef: string }): Promise<void> {
+  await prisma.crmTask
+    .create({ data: { title: args.title.slice(0, 200), kind: 'ADMIN', area: 'sales-hiring', ownerEmail: ADMIN_NOTIFICATION_EMAIL, notes: args.notes, dueAt: new Date(Date.now() + 2 * 86_400_000), sourceRef: args.sourceRef } })
+    .catch(() => null)
+  try {
+    const html = emailDocument({
+      preheader: args.title,
+      label: args.label,
+      bodyHtml: args.notes
+        .split('\n')
+        .map((l) => `<p style="margin:0 0 12px">${escapeHtml(l)}</p>`)
+        .join(''),
+    })
+    await createResend(process.env.RESEND_API_KEY, 'admin').emails.send({ from: 'NextChapter Support <support@launchyournextchapter.com>', to: ADMIN_NOTIFICATION_EMAIL, subject: args.title, html, text: args.notes })
+  } catch (e) {
+    console.error('[employer-plans] owner email failed', args.sourceRef, e)
+  }
+}
+
 export async function requestUpgrade(args: {
   institutionId: string
   orgName: string
@@ -151,22 +174,7 @@ export async function requestUpgrade(args: {
     `Asked by ${args.by}.`,
     `Set the plan in the organization's portal: Talent Hub, Employer plans (${orgAppUrl(args.orgSlug, 'workforce', '/hub/plans')}).`,
   ].join('\n')
-  await prisma.crmTask
-    .create({ data: { title: title.slice(0, 200), kind: 'ADMIN', area: 'sales-hiring', ownerEmail: ADMIN_NOTIFICATION_EMAIL, notes, dueAt: new Date(Date.now() + 2 * 86_400_000), sourceRef: `employer-plan:${args.company.id}:${args.plan}:${new Date().toISOString().slice(0, 10)}` } })
-    .catch(() => null) // the same request twice in a day files one to-do
-  try {
-    const html = emailDocument({
-      preheader: title,
-      label: 'Employer plan request',
-      bodyHtml: notes
-        .split('\n')
-        .map((l) => `<p style="margin:0 0 12px">${escapeHtml(l)}</p>`)
-        .join(''),
-    })
-    await createResend(process.env.RESEND_API_KEY, 'admin').emails.send({ from: 'NextChapter Support <support@launchyournextchapter.com>', to: ADMIN_NOTIFICATION_EMAIL, subject: title, html, text: notes })
-  } catch (e) {
-    console.error('[employer-plans] request email failed', args.company.id, e) // the to-do and the stored request still stand
-  }
+  await fileOwnerRequest({ title, notes, label: 'Employer plan request', sourceRef: `employer-plan:${args.company.id}:${args.plan}:${new Date().toISOString().slice(0, 10)}` })
   return { ok: true, message: `Request sent. NextChapter and ${args.orgName} will set up ${label} and tell you when it is on. Nothing is charged until you agree the terms.` }
 }
 
@@ -232,6 +240,16 @@ export const memberDirectory = memoTtl(10 * 60_000, (institutionId: string) => i
   } catch {
     /* no profiles table yet: names only */
   }
+  // Hiring Pro companies that published a careers page (prisma/manual/2026-12-22-employer-pro-tools.sql; none before it runs).
+  const careers = new Set<string>()
+  try {
+    const rows = await prisma.$queryRaw<{ memberCompanyId: string }[]>`
+      SELECT "memberCompanyId" FROM "EmployerPlanSetting" WHERE "institutionId" = ${institutionId} AND "plan" = 'HIRING_PRO' AND "careersPublished" LIMIT 1000`
+    for (const r of rows) careers.add(r.memberCompanyId)
+  } catch {
+    /* no column yet */
+  }
+  const slug = (await prisma.institution.findUnique({ where: { id: institutionId }, select: { slug: true } }))?.slug
   const { employerPath } = await import('@/lib/seo/employer-pages')
   const entries = companies
     .filter((c) => plans.get(c.id)?.chamberMember !== false)
@@ -247,6 +265,7 @@ export const memberDirectory = memoTtl(10 * 60_000, (institutionId: string) => i
         about: p?.about ? p.about.slice(0, 280) : null,
         logoUrl: p?.logoUrl ?? c.employerProfile?.logoUrl ?? null,
         employerPath: p?.companyId && p.canonical ? employerPath(p.canonical, p.companyId) : null,
+        careersPath: slug && careers.has(c.id) ? `/i/${slug}/members/${c.id}` : null,
       }
     })
   return directoryOrder(entries)

@@ -61,6 +61,11 @@ export function MemberDirectory({ slug, orgName, entries }: { slug: string; orgN
               </p>
               <p className="text-xs text-muted-foreground">{[e.industry, [e.city, e.state].filter(Boolean).join(', ')].filter(Boolean).join(' · ')}</p>
               {e.about && <p className="line-clamp-3 text-sm text-muted-foreground">{e.about}</p>}
+              {e.careersPath && (
+                <Link href={e.careersPath} onClick={() => posthog.capture('member_directory_careers_opened', { slug, companyId: e.id })} className="text-sm font-medium text-primary hover:underline">
+                  Jobs and careers
+                </Link>
+              )}
             </div>
           </li>
         ))}

@@ -47,3 +47,7 @@ CREATE INDEX IF NOT EXISTS "EmployerApplicant_postingId_idx" ON "EmployerApplica
 CREATE INDEX IF NOT EXISTS "EmployerApplicant_employerProfileId_idx" ON "EmployerApplicant" ("employerProfileId");
 -- The organization's "filled through the board" counts.
 CREATE INDEX IF NOT EXISTS "EmployerApplicant_institution_hired_idx" ON "EmployerApplicant" ("institutionId", "hiredAt") WHERE "stage" = 'HIRED';
+
+-- Row level security on (as applied in production, 2026-12-21): the app reads both tables as the database owner; no API role reads them.
+ALTER TABLE "EmployerPlanSetting" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "EmployerApplicant" ENABLE ROW LEVEL SECURITY;
