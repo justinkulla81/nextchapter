@@ -2,6 +2,8 @@ import 'server-only'
 import { isInternshipJob } from '@/lib/jobs/work-type'
 import { prisma } from '@/lib/prisma'
 import { featuredFirst } from '@/lib/workforce/featured-jobs'
+import { isMover, openToRelocatorIds, tagsForPostings } from '@/lib/workforce/relocation-network-server'
+import { primaryTag, relocatorsFirst, tagLabel, type JobTagRow } from '@/lib/workforce/relocation-network'
 
 // Jobs an employer posted for one college's alumni only (ExclusiveJobPosting.institutionScopeId).
 // Visible to a member only through a claimed InstitutionMember row of that institution,
@@ -33,5 +35,20 @@ export async function listAlumniJobs(candidateId: string) {
     return { ...p, institutionName: names.get(p.institutionScopeId ?? p.postedThroughInstitutionId ?? f?.institutionId ?? '') ?? '', featuredAt: f?.createdAt ?? null, featuredBy: f ? (names.get(f.institutionId) ?? null) : null, featuredNote: f?.note ?? null }
   })
   // Internships are shown only in the college's Higher Ed portal, never on the member dashboard.
-  return featuredFirst(rows.filter((p) => !isInternshipJob(p)))
+  const listed = featuredFirst(rows.filter((p) => !isInternshipJob(p)))
+  // A member planning or considering a move sees jobs open to relocators first (relocation-network.ts), with the tag's words.
+  const [tags, open, mover] = await Promise.all([
+    tagsForPostings(listed.map((j) => j.id)).catch(() => new Map<string, JobTagRow[]>()),
+    openToRelocatorIds().catch(() => [] as string[]),
+    isMover(candidateId).catch(() => false),
+  ])
+  const openIds = new Set([...listed.filter((j) => tags.has(j.id)).map((j) => j.id), ...open.filter((id) => byId.has(id))])
+  return relocatorsFirst(
+    listed.map((j) => {
+      const t = primaryTag(tags.get(j.id) ?? [])
+      return { ...j, relocation: t ? tagLabel(t) : openIds.has(j.id) ? 'Employer considers relocating candidates' : null }
+    }),
+    openIds,
+    mover,
+  )
 }

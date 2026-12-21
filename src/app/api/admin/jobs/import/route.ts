@@ -30,6 +30,7 @@ import { stampVerified } from '@/lib/jobs/liveness-store'
 import { archiveInBatches } from '@/lib/jobs/archive-in-batches'
 import { planCollapses, type CollapsePlan, type PrimaryRow } from '@/lib/jobs/direct-replacement'
 import { recordExternalRun } from '@/lib/cron/run'
+import { recordRelocationMentions } from '@/lib/workforce/relocation-network-server'
 
 const levelsInAnyGroup = () => SENIORITY_GROUPS.flatMap((g) => levelsInGroup(g.key))
 
@@ -681,6 +682,8 @@ export async function POST(request: NextRequest) {
   const priceUrls = new Set([...toCreate, ...edits, ...unlinked].map((k) => k.job.url))
   await recordOpenings(kept.filter((k) => !staysClosed(k)), (k) => existingByUrl.get(k.job.url)?.companyId ?? companyIds.get(rowData(k).companyName) ?? null, now, priceUrls)
   await recordBenefits(kept)
+  // "Relocation assistance mentioned" (relocation-network.ts): only new or changed jobs, whose full text is in this payload. Fails soft.
+  await recordRelocationMentions([...toCreate, ...edits].map((k) => ({ url: k.job.url, description: k.job.description })))
 
   let archived = 0
   if (body.fullSync) {

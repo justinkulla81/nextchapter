@@ -23,6 +23,8 @@ export interface IncomingPerson {
   household: number | null
   keywords: string[]
   field: string | null
+  /** Set by the loader; the attraction report never reads it (the relocation network's mover report does). */
+  candidateId?: string
 }
 
 /** A plan-to-move answer, however the profile stores it (true, "yes", "maybe", "considering", "no"). */

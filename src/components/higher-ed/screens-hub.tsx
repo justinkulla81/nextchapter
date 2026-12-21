@@ -42,6 +42,7 @@ import { OrgHomeHero } from '@/components/partners/OrgHomeHero'
 import { seatPoolLeft } from '@/lib/workforce/seat-pool'
 import { teamSeatWhere, teamStep } from '@/lib/workforce/team-step'
 import { institutionEntitlements } from '@/lib/plans/entitlements'
+import { OrgRelocationNetwork } from './RelocationNetwork'
 
 type Props = { ctx: WorkspaceContext; searchParams: { q?: string; company?: string; step?: string; notice?: string }; base: string }
 
@@ -408,6 +409,7 @@ export async function HubCompanies({ ctx, searchParams }: Props & { searchParams
           )}
         </section>
       )}
+      <OrgRelocationNetwork ctx={ctx} />
     </div>
   )
 }

@@ -31,6 +31,8 @@ import { pagesShownInSearch } from '@/lib/seo/shown-in-search'
 import { ClosedJobView } from '@/components/jobs/ClosedJobView'
 import { postedThroughFor } from '@/lib/workforce/public-org-jobs-server'
 import { postedThroughLabel } from '@/lib/workforce/public-org-jobs'
+import { jobRelocation } from '@/lib/workforce/relocation-network-server'
+import { pledgeBadge, primaryTag, tagLabel, tagWhy } from '@/lib/workforce/relocation-network'
 import { getClosedJobContext, getJobPageTags, getPublicJob, similarJobsAtCompany, similarJobsLike } from '@/lib/jobs/public-job-page-server'
 import { employerPath, isCompanyOfferedToSearch } from '@/lib/seo/employer-pages'
 import { getTitleIndex, titlePlaceKeys } from '@/lib/seo/job-titles'
@@ -151,6 +153,9 @@ export default async function PublicJobPage({ params }: { params: Params }) {
   const recruiterSpace = fn?.name ?? industry ?? baseTitle(job.title)
   // A job an organization posted to the public board (One Louisville and the like) says so, with the employer named above it.
   const postedThrough = await postedThroughFor(job)
+  // Relocation (src/lib/workforce/relocation-network.ts): a tag on the job and its employer's pledge. Two keyed reads of tiny tables; empty on failure.
+  const relocation = await jobRelocation({ id: job.id, companyId: tags?.company?.id ?? null }).catch(() => ({ tags: [], pledge: null }))
+  const relocTag = primaryTag(relocation.tags)
   const askRecruiters = showRecruiterAsk({ title: job.title, description: job.description, companyName: job.companyName, level: tags?.level }, tags?.company?.sizeBand)
 
   return (
@@ -177,6 +182,12 @@ export default async function PublicJobPage({ params }: { params: Params }) {
               <p className="mt-0.5 text-sm font-medium text-muted-foreground">{postedThroughLabel(postedThrough.name)}</p>
             ) : (
               realBrand && <p className="mt-0.5 text-xs text-muted-foreground">Listing collected from {job.companyName}&apos;s career site. NextChapter is independent of {job.companyName}.</p>
+            )}
+            {(relocTag || relocation.pledge) && (
+              <p className="mt-1 flex flex-wrap gap-2 text-sm">
+                {relocTag && <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-900" title={tagWhy(relocTag, postedThrough?.name)}>{tagLabel(relocTag)}{relocTag.tag === 'assistance_mentioned' ? ' (found in the posting)' : ''}</span>}
+                {relocation.pledge && <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-900" title="The employer said so through its workforce organization.">{pledgeBadge(relocation.pledge.areaLabel)}</span>}
+              </p>
             )}
             <p className="mt-1 text-sm text-muted-foreground">
               {[place, pay, isFractionalJob(job) ? 'Fractional, part-time' : null, `Posted ${dateFmt.format(datePostedOf(job))}`].filter(Boolean).join(' · ')}

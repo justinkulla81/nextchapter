@@ -347,6 +347,18 @@ function Employers({ r }: { r: EmployerReport }) {
         />
       )}
       <p className="text-xs text-muted-foreground">Your own people who applied through NextChapter. Relocating means they live outside your metro.</p>
+      {r.movers && r.movers.length > 0 && (
+        <>
+          <h3 id="emp-movers" className="pt-4 text-base font-semibold">People moving here who looked at each employer’s jobs</h3>
+          <Table
+            head={['Employer', 'Movers', 'Opened a job', 'Saved a job', 'Applied', 'Moving from']}
+            rows={r.movers.map((m) => [m.name, m.people.text, m.opened.text, m.saved.text, m.applied.text, m.markets.length ? m.markets.map((x) => `${x.name} (${x.cell.text})`).join(', ') : '—'])}
+          />
+          <p className="text-xs text-muted-foreground">
+            Your people who plan or consider a move here and live outside your region. Counts only. Each employer gets its own row as a monthly report you review and send, from Talent Hub, Member companies.
+          </p>
+        </>
+      )}
     </section>
   )
 }
