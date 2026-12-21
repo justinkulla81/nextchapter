@@ -173,6 +173,9 @@
     },
     "mammoth": {
       "argparse": "^2.0.1"
+    },
+    "cheerio": {
+      "parse5": "^8.1.1"
     }
   }
 }
