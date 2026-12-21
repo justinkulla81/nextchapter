@@ -23,6 +23,7 @@ import { organizationBrandFor } from '@/lib/organizations/service'
 import { PortalHelpLauncher } from '@/components/portal/PortalHelpLauncher'
 import { SignOutForm } from '@/components/auth/SignOutForm'
 import { PortalTypeBar } from '@/components/partners/PortalTypeBar'
+import { OrgBell } from '@/components/org-feed/OrgBell'
 
 async function getTaglineAndFeatures(institutionId: string) {
   const row = await prisma.institution.findUnique({ where: { id: institutionId }, select: { profile: true, enabledFeatures: true } })
@@ -151,6 +152,10 @@ export default async function InstitutionPortalLayout({
             </p>
           </div>
           <div className="ml-auto flex items-center gap-4 text-sm">
+            {/* The "What's happening" bell: staff who can open Talent Hub (src/components/org-feed/OrgBell.tsx). */}
+            {orgKindOf(institution.orgType) === 'workforce' && access.workspaces.includes('hub') && (
+              <OrgBell slug={slug} institutionId={institution.id} feedHref={`${orgBasePath(slug, institution.orgType)}/hub/happening`} />
+            )}
             {!institution.isDemo && previews.length > 0 && (
               <span className="hidden items-center gap-3 md:flex">
                 <span className="text-muted-foreground">Preview</span>

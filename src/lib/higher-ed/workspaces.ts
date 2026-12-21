@@ -385,6 +385,8 @@ export const WORKSPACES: WorkspaceConfig[] = [
     orgKind: 'workforce',
     tabs: [
       { key: 'home', label: 'Home', comingIn: null, group: 'Home' },
+      // Everything that happened for the organization, live: layoffs, jobs to review, sign-ups, campaigns, funding (src/lib/notifications/org-notifications.ts).
+      { key: 'happening', label: "What's happening", comingIn: null, group: 'Home' },
       // The first thing a new organization does: link the organizations it knows, each link an invitation to claim a free page.
       // Everyone the organization helps, by track, with the benefits matched to each person (src/lib/workforce/people-crm.ts).
       { key: 'participants', label: 'People', comingIn: null, group: 'People' },
