@@ -7,11 +7,12 @@
 // 2. A monthly jobs report for the partner's region under its name (./partner-report.ts), in its portal and announced in its feed.
 // 3. A public "<Region> vs <Market>" comparison page for every market it follows, crediting it with a link to its board.
 //
-// Who gets them: a real organization (never a demo), on the paid plan, an economic development organization, with the Complete
+// Who gets them: a real organization (never a demo), on the paid plan, a chamber or economic development organization (./program-org-types.ts), with the Complete
 // package switched on by NextChapter staff (enabledFeatures.partnerPackage = 'complete'). A demo organization sees each benefit
 // as a preview in its own portal and never on a public page: the daily build reads only real partners.
 
 import { planOf } from '@/lib/plans/entitlements'
+import { isRegionalProgramOrg } from './program-org-types'
 
 export type PartnerPackage = 'essentials' | 'complete'
 
@@ -28,13 +29,13 @@ export interface PartnerOrgInput {
   enabledFeatures: unknown
 }
 
-/** The benefits are live: a real, paying economic development organization on the Complete package. */
+/** The benefits are live: a real, paying chamber or economic development organization on the Complete package. */
 export function partnerBenefitsOn(o: PartnerOrgInput): boolean {
-  return !o.isDemo && o.orgType === 'ECONOMIC_DEVELOPMENT' && planOf(o.plan) === 'PAID' && readPartnerPackage(o.enabledFeatures) === 'complete'
+  return !o.isDemo && isRegionalProgramOrg(o.orgType) && planOf(o.plan) === 'PAID' && readPartnerPackage(o.enabledFeatures) === 'complete'
 }
 
 /** The portal shows the benefits as a preview (made from the region's real jobs, never published): a demo organization. */
-export const partnerBenefitsPreview = (o: PartnerOrgInput) => o.isDemo && o.orgType === 'ECONOMIC_DEVELOPMENT'
+export const partnerBenefitsPreview = (o: PartnerOrgInput) => o.isDemo && isRegionalProgramOrg(o.orgType)
 
 // ── The stored figure ('partner-benefits', rebuilt daily) ──────────────
 

@@ -5,6 +5,7 @@ import { memoTtl } from '@/lib/db/heavy'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { planOf } from '@/lib/plans/entitlements'
 import { readPartnerPackage } from './partner-benefits'
+import { REGIONAL_PROGRAM_ORG_TYPES } from './program-org-types'
 import {
   GROWTH_ACTIVE_DAYS, GROWTH_REACHED_EVENT, growthPathApplies, growthTaskRef, growthThreshold, readGrowthPath,
   type GrowthPathView,
@@ -132,7 +133,7 @@ export async function growthPathFor(org: OrgRow): Promise<GrowthPathView | null>
  */
 export async function checkGrowthPaths(): Promise<{ checked: number; reached: number }> {
   const orgs = await prisma.institution.findMany({
-    where: { orgType: { in: ['ECONOMIC_DEVELOPMENT', 'CHAMBER'] }, isDemo: false, isSampleData: false },
+    where: { orgType: { in: [...REGIONAL_PROGRAM_ORG_TYPES] }, isDemo: false, isSampleData: false },
     select: { id: true, name: true, orgType: true, isDemo: true, plan: true, enabledFeatures: true, crmOrganizationId: true },
     take: 500,
   })

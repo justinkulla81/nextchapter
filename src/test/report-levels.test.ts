@@ -3,7 +3,7 @@ import {
   OTHER, REGION, UNKNOWN, REPORTS, buildActivityReport, buildBoardSummary, buildGrantReport, csvRows, gapLine, monthPeriod, originFrom, originSplit, quarterPeriod, type PersonRow,
 } from '@/lib/workforce/edo-reports'
 import { PLAN_ITEMS, completeItemForReport, completeItemForTab, completeMode, planItemsIn } from '@/lib/regions/plan-items'
-import { getWorkspace } from '@/lib/higher-ed/workspaces'
+import { getWorkspace, tabForOrgType } from '@/lib/higher-ed/workspaces'
 
 const NOW = new Date('2026-12-21T12:00:00Z')
 const d = (s: string) => new Date(`${s}T12:00:00Z`)
@@ -113,5 +113,21 @@ describe('the plan list', () => {
     expect(completeMode({ ...base, isDemo: false })).toBe('off')
     expect(completeMode({ ...base, isDemo: false, enabledFeatures: { partnerPackage: 'complete' } })).toBe('on')
     expect(completeMode({ ...base, isDemo: false, orgType: 'WORKFORCE_BOARD' })).toBe('na')
+    expect(completeMode({ ...base, isDemo: false, orgType: 'COLLEGE' })).toBe('na')
+  })
+  it('gates a chamber exactly as an economic development organization', () => {
+    const base = { plan: 'PAID', orgType: 'CHAMBER', enabledFeatures: {} }
+    expect(completeMode({ ...base, isDemo: true })).toBe('demo')
+    expect(completeMode({ ...base, isDemo: false })).toBe('off')
+    expect(completeMode({ ...base, isDemo: false, enabledFeatures: { partnerPackage: 'complete' } })).toBe('on')
+  })
+  it('shows "Your plan" to chambers and economic development organizations only', () => {
+    const plan = getWorkspace('wfhub')?.tabs.find((t) => t.key === 'plan')
+    expect(plan).toBeTruthy()
+    expect(tabForOrgType(plan!, 'CHAMBER')).toBe(true)
+    expect(tabForOrgType(plan!, 'ECONOMIC_DEVELOPMENT')).toBe(true)
+    expect(tabForOrgType(plan!, 'WORKFORCE_BOARD')).toBe(false)
+    expect(tabForOrgType(plan!, 'COLLEGE')).toBe(false)
+    expect(tabForOrgType(plan!, 'COMMUNITY_ORG')).toBe(false)
   })
 })

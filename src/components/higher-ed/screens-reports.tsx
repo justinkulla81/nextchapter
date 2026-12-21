@@ -15,6 +15,7 @@ import { REPORT_MIN_CELL } from '@/lib/privacy/reporting'
 import { FIRST_CHECKINS_LINE } from '@/lib/regions/portal-thresholds'
 import { PLAN_CONTACT_EMAIL } from '@/lib/plans/entitlements'
 import { getMetroStats } from '@/lib/workforce/peer-compare-data'
+import { isRegionalProgramOrg } from '@/lib/regions/program-org-types'
 import { completeItemForReport, completeMode, completeOpen, type CompleteMode, type PlanItem } from '@/lib/regions/plan-items'
 import { CompleteAskLine, CompletePreview, CompleteTag } from '@/components/plans/CompleteParts'
 import {
@@ -47,9 +48,9 @@ const num = (x: number | null, d = 1) => (x === null ? '—' : x.toFixed(d))
 export async function WfReports(props: Props) {
   const { ctx, searchParams, base } = props
   if (orgKindOf(ctx.institution.orgType) !== 'workforce') return <AdminBoard ctx={ctx} base={base} />
-  // Partner benefits (economic development organizations): its own panel, not one of the CSV reports.
-  const partnerView = searchParams.r === 'partner' && ctx.institution.orgType === 'ECONOMIC_DEVELOPMENT'
-  const isEdo = ctx.institution.orgType === 'ECONOMIC_DEVELOPMENT'
+  // Partner benefits (chambers and economic development organizations): its own panel, not one of the CSV reports.
+  const isEdo = isRegionalProgramOrg(ctx.institution.orgType)
+  const partnerView = searchParams.r === 'partner' && isEdo
   const key: ReportKey = isReportKey(searchParams.r) ? searchParams.r : isEdo ? 'activity' : 'board'
   const previous = searchParams.period === 'previous'
   const slug = ctx.institution.slug
