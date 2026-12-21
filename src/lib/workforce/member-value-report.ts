@@ -78,6 +78,18 @@ export function relocatorLine(people: number, areaLabel: string, orgName: string
   return { counted: false, text: demand ?? `People across ${areaLabel} use the ${orgName} board to find jobs like yours.` }
 }
 
+/**
+ * The Dossier line: how many people shared their Dossier (their candidate profile) with the member this quarter, when they told it
+ * they applied (Get noticed, src/lib/get-noticed/). A count only at REPORT_MIN_CELL or more; under it (zero and unknown included),
+ * what the member gets, with no number.
+ */
+export function dossierLine(shared: number | null): { counted: boolean; text: string } {
+  if (shared != null && shared >= REPORT_MIN_CELL) {
+    return { counted: true, text: `${shared.toLocaleString('en-US')} job seekers shared their Dossier (their candidate profile) with you when they applied.` }
+  }
+  return { counted: false, text: 'Job seekers can share their Dossier (their candidate profile) with you when they apply.' }
+}
+
 export type ValueCtaKind = 'post' | 'upgrade' | 'post_more'
 
 /**
@@ -105,6 +117,8 @@ export interface ValueSection {
   views: number
   applications: number
   relocators: { counted: boolean; text: string }
+  /** Dossiers shared with the member in the quarter: a count at REPORT_MIN_CELL or more, else what members get. */
+  dossiers: { counted: boolean; text: string }
   /** Raw relocator count, kept for the log (never printed under REPORT_MIN_CELL). */
   relocatorPeople: number
   /** First report for this member: board views and Apply clicks count from when each job was posted. */
@@ -132,6 +146,7 @@ export function valueSectionText(s: ValueSection): string[] {
     `Your ${s.quarterLabel} member report, brought to you by ${s.orgName}`,
     ...valueRows(s).map((r) => `${r.label}: ${r.value}`),
     s.relocators.text,
+    s.dossiers.text,
     ...(s.sincePosted ? ['This is your first report: views and Apply clicks count from when each job was posted.'] : []),
     `${s.cta.line} ${s.cta.href}`,
   ]

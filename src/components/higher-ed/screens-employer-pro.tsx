@@ -16,7 +16,7 @@ import { heldFeatureOn } from '@/lib/workforce/held-features'
 import { mainOrigin } from '@/lib/org-hosts'
 import { orgBasePath } from '@/lib/higher-ed/workspaces'
 import { EmptyState } from '@/components/ui/empty-state'
-import { FEATURE_LABELS, hiringPlan, planFor, type HiringFeature } from '@/lib/employer/hiring-plans'
+import { FEATURE_LABELS, hiringPlan, lowerFirst, planFor, type HiringFeature } from '@/lib/employer/hiring-plans'
 import { planOf } from '@/lib/employer/hiring-plan-server'
 import { toolAccess, type ToolAccess } from '@/lib/employer/pro-tools-rules'
 import { JOB_SYSTEM_LABEL } from '@/lib/employer/career-system'
@@ -47,7 +47,7 @@ function Locked({ ctx, feature, what }: Props & { feature: HiringFeature; what: 
       </h2>
       <p className="text-sm text-muted-foreground">{what}</p>
       <p className="text-sm text-muted-foreground">
-        {need.label} adds: {need.adds.map((f) => FEATURE_LABELS[f].toLowerCase()).join('; ')}.
+        {need.label} adds: {need.adds.map((f) => lowerFirst(FEATURE_LABELS[f])).join('; ')}.
       </p>
       <Link href={`${employerBase(ctx)}/plan`} className="inline-flex h-10 items-center rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground">
         See plans

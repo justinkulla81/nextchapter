@@ -32,6 +32,7 @@ export function MemberValueSection({ s }: { s: ValueSection }) {
       </Body>
       <FactList rows={valueRows(s)} />
       <Body>{s.relocators.text}</Body>
+      <Body>{s.dossiers.text}</Body>
       {/* A link, not a second green button: the email keeps one primary action. */}
       <Body>
         {s.cta.line}{' '}
@@ -41,7 +42,7 @@ export function MemberValueSection({ s }: { s: ValueSection }) {
       </Body>
       <Small>
         {s.sincePosted ? 'Your first report: views and Apply clicks count from when each job was posted. ' : ''}
-        Counts of people only, never names. A relocator count under 10 is not shown.
+        Counts of people only, never names. A relocator or Dossier count under 10 is not shown.
       </Small>
     </div>
   )

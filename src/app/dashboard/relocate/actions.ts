@@ -73,7 +73,7 @@ export async function optInToRegion(region: string, source: string, intent: stri
   // The plan to move: written for this region unless the member already gave an answer for another region (that one is kept).
   const current = relocationIntentOf(m.profile.journeyDetails)
   if (!current || current.region === region) {
-    const answer = JSON.stringify({ region, intent: plan, timing: current?.timing ?? null, household: current?.household ?? null, source: 'campaign', at: new Date().toISOString() })
+    const answer = JSON.stringify({ region, intent: plan, timing: current?.timing ?? null, household: current?.household ?? null, livedBefore: current?.livedBefore ?? null, source: 'campaign', at: new Date().toISOString() })
     await prisma.$executeRaw`UPDATE "CandidateProfile" SET "journeyDetails" = jsonb_set(COALESCE("journeyDetails", '{}'::jsonb), '{relocationIntent}', ${answer}::jsonb, true) WHERE id = ${m.profile.id}`
   }
   await savePromptState(m.profile.id, optedIn(promptStateOf(m.profile.journeyDetails), region, inst.id))
