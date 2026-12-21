@@ -7,7 +7,7 @@ import { INDUSTRY_BUCKET_NAMES } from '@/lib/constants/industry-buckets'
 import { PUBLIC_JOB_ROW_RULES_SQL } from '@/lib/jobs/public-job-page-server'
 import { REGION_JOB_RULES_SQL } from '@/lib/regions/region-board-server'
 import {
-  EMPTY_FILTER, BOARD_MIN_CHOICE, activeChips, boardChoices, industryFromSoc, industryNote, pagerPages, alertFilter, annualPay, boardFacets, boardLevelOf, boardPage, boardQuery, boardWorkOf, filterRegionJobs, isFiltered, isInternship, isSavedSearch,
+  EMPTY_FILTER, BOARD_LEVELS, BOARD_MIN_CHOICE, activeChips, boardChoices, industryFromSoc, industryNote, pagerPages, alertFilter, annualPay, boardFacets, boardLevelOf, boardPage, boardQuery, boardWorkOf, filterRegionJobs, isFiltered, isInternship, isSavedSearch,
   metroTownName, parseBoardFilter, payCompareLabel, payLabel, regionCountyOf, regionIndustryOf, savedSearchLabel, savedSearchQuery, sortByFit, type RegionJob,
 } from '@/lib/regions/region-board'
 import { REGIONS, regionBySlug, regionFromCampaign } from '@/lib/regions/regions'
@@ -156,8 +156,12 @@ describe('board filters', () => {
     expect(boardLevelOf('SENIOR_IC')).toBe('senior')
     expect(boardLevelOf('VP')).toBe('exec')
     expect(boardLevelOf('ENTRY_IC')).toBe('entry')
-    // Two to five years' experience ("Data Engineer II", "Electrical Engineer") is mid level, not entry.
-    expect(boardLevelOf('EARLY_IC')).toBe('mid')
+    // Two to five years' experience ("Data Engineer II", "Electrical Engineer") is in the first bucket, entry and early career.
+    expect(boardLevelOf('EARLY_IC')).toBe('entry')
+    expect(boardLevelOf('MID_IC')).toBe('mid')
+    expect(BOARD_LEVELS.find((l) => l.key === 'entry')!.label).toBe('Entry and early career')
+    expect(activeChips({ ...EMPTY_FILTER, level: 'entry' }, { counties: [], industries: [] }).map((c) => c.label)).toEqual(['Entry and early career'])
+    expect(activeChips({ ...EMPTY_FILTER, level: 'senior' }, { counties: [], industries: [] }).map((c) => c.label)).toEqual(['Senior level'])
     expect(boardLevelOf('INTERN')).toBe('entry')
     expect(boardLevelOf(null)).toBeNull()
     expect(boardWorkOf('remote', 'Analyst', null)).toBe('remote')

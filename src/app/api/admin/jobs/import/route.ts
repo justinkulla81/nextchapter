@@ -4,6 +4,7 @@ import { displayCompanyName } from '@/lib/text/org-name-match'
 import { cleanJobLocation as cleanLocation, parsePostedDate as postedDate, screenImportedJob } from '@/lib/jobs/import-screen'
 import { fullDescriptionOf, skillsFrom } from '@/lib/jobs/posting-text'
 import { linkPostingsToCompanies } from '@/lib/companies/posting-company'
+import { boardEmployerOverride } from '@/lib/jobs/board-employer-overrides'
 import { isBearerAuthorized } from '@/lib/auth/bearer-secret'
 import { buildOpeningRow, closeArchivedOpenings, upsertOpenings, type OpeningRow } from '@/lib/companies/job-openings'
 import { applyMarketPay } from '@/lib/companies/hiring-index'
@@ -278,7 +279,8 @@ function baseRowData({ job, level, internship }: Screened) {
     ...yearsRequiredOf(job.description),
     ...('recruiterName' in job && job.recruiterName !== undefined ? { recruiterName: importText(job.recruiterName, 120) } : {}),
     title: job.title.trim(),
-    companyName: displayCompanyName(job.companyName.trim()),
+    // A board the crawler files under the wrong employer (board-employer-overrides.ts) takes its owner's name.
+    companyName: boardEmployerOverride(job.url) ?? displayCompanyName(job.companyName.trim()),
     location: cleanLocation(job.location),
     // The full posting text (capped at 50k characters), not an excerpt: aggregator feeds
     // (Jooble, Talent.com) and Google for Jobs want the employer's whole description.

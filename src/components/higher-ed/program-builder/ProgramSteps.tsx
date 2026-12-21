@@ -231,7 +231,7 @@ export function RegionStep({ data, region, setRegion }: { data: BuilderData; reg
         <>
           <Big n={n0(jobs)} label={`jobs open in ${chosen.length} count${chosen.length === 1 ? 'y' : 'ies'}, counted from our job board`} />
           <dl className="grid grid-cols-2 gap-3 text-sm">
-            <div><dt className="text-muted-foreground">Entry-level</dt><dd className="font-semibold tabular-nums">{n0(entry)}</dd></div>
+            <div><dt className="text-muted-foreground">Entry and early career</dt><dd className="font-semibold tabular-nums">{n0(entry)}</dd></div>
             <div><dt className="text-muted-foreground">Colleges</dt><dd className="font-semibold tabular-nums">{n0(colleges)}</dd></div>
             <div><dt className="text-muted-foreground">In layoff notices, 90 days</dt><dd className="font-semibold tabular-nums">{n0(layoffs)}</dd></div>
             <div><dt className="text-muted-foreground">Employers missing</dt><dd className="font-semibold tabular-nums">{n0(missing)}</dd></div>
