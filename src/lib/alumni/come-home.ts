@@ -14,6 +14,7 @@ import { reportCount, reportCountText, REPORT_MIN_CELL } from '@/lib/privacy/rep
 import { isRoleAddress } from '@/lib/email/generic-address'
 import { parseCsv } from '@/lib/warn/csv'
 import type { RosterRow, RowStatus } from '@/lib/workforce/bulk-invite'
+import type { Intent, RelocationIntent } from '@/lib/regions/relocation-intent'
 
 /** The OutreachCampaign.audience of the invitations and sign-up links for one college: how the welcome step knows the source. */
 export const inviteAudience = (partnerId: string) => `comehome:${partnerId}`
@@ -27,6 +28,15 @@ export const partnerOfAudience = (audience: string | null | undefined): string |
 /** Where the campaign lands. */
 export const comeHomePath = (orgSlug: string, key: string) => `/i/${orgSlug}/come-home?c=${encodeURIComponent(key)}`
 export const COME_HOME_DETAILS_KEY = 'comeHome'
+
+/**
+ * The region's relocation answer from a Come home arrival's "Thinking about moving back?" (owner, 2026-12-21). A yes means they
+ * lived in the region (at least during college), so livedBefore is yes and the region's anonymous split counts them as a returner,
+ * whether or not they let the college count them: that consent governs what the college sees, not the region's counts.
+ */
+export function comeHomeRelocation(region: string, intent: Intent, at: string): RelocationIntent {
+  return { region, intent, timing: null, household: null, livedBefore: intent === 'yes' ? 'yes' : null, source: 'campaign', at }
+}
 
 /** The link for a college: "comehome-<college>", made unique against the organization's other links. */
 export function comeHomeLinkKey(partnerName: string, taken: ReadonlySet<string>): string {

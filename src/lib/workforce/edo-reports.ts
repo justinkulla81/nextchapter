@@ -136,7 +136,9 @@ export interface PersonRow {
 // Every count of people is split three ways (owner, 2026-12-21): the state grant counts only people from outside the region.
 // From what the person says at sign-up: a returner answered yes to "Have you lived in the <region> area before?" (asked after a yes or
 // maybe to "Moving to <region>?", journeyDetails.relocationIntent.livedBefore, owner 2026-12-21), or came in through a college's
-// "Come home" campaign and said yes to being counted (journeyDetails.comeHome for this organization); a mover answered yes or maybe
+// "Come home" campaign and either said yes to "Thinking about moving back?" (saved as livedBefore yes whether or not they let the
+// college count them: that consent governs what the college sees, not this anonymous split; come-home.ts comeHomeRelocation) or
+// said yes to being counted by the college (journeyDetails.comeHome for this organization); a mover answered yes or maybe
 // to "Moving to <region>?" or lives outside the region; a local lives in it. Someone who skipped the lived-before question and did
 // not come through a Come home campaign is counted by the rule before it: a mover when moving here or living outside the region.
 
