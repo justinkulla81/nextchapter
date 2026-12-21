@@ -10237,6 +10237,16 @@ model CrucibleSession {
   resumeShareConsent   Boolean   @default(false)
   resumeShareConsentAt DateTime?
 
+  // Phase 2: a separate yes to employers seeing the work itself (answers,
+  // feedback, the AI conversation). Rows that only agreed to the resume
+  // show scores but never the work.
+  workShareConsentAt DateTime?
+  // Optional, asked with the share consent; employers filter on them.
+  locationCity  String?
+  locationState String? // two-letter US state code
+  gradYear      Int?
+  availability  String? // NOW | SOON (within 3 months) | LATER
+
   // Auto-entry leaderboard (per direct instruction — no opt-in, unlike the
   // main app's CandidateProfile.leaderboardOptIn). If a resume was
   // uploaded, this is derived from it ("First L.", same anonymize() shape
@@ -10268,6 +10278,7 @@ model CrucibleSession {
   weeklyAttempts      CrucibleWeeklyAttempt[]
   contestEntries      CrucibleContestEntry[]
   employerResumeViews CrucibleEmployerResumeView[]
+  hiringOutcomes      CrucibleHiringOutcome[]
 
   @@index([email])
   @@index([source])
@@ -10339,8 +10350,9 @@ model CrucibleEmployerProfile {
   suspendedAt DateTime?
   suspendedBy String? // admin's email, for audit purposes
 
-  contests    CrucibleContest[]
-  resumeViews CrucibleEmployerResumeView[]
+  contests       CrucibleContest[]
+  resumeViews    CrucibleEmployerResumeView[]
+  hiringOutcomes CrucibleHiringOutcome[]
 
   @@index([functionInterest])
 }
@@ -10367,6 +10379,13 @@ model CrucibleContest {
 
   targetFunction CrucibleFunctionInterest? // null = open to every PASS + resume-share-consented candidate, regardless of function
   state          CrucibleContestState      @default(DRAFT)
+
+  // Phase 2 contest builder: AI turns the pasted problem into a candidate
+  // brief and a scoring rubric ({ brief, deliverable, criteria[], strongAnswer[] }).
+  // Entries are AI-graded only once the employer approves it.
+  brief           Json?
+  briefApprovedAt DateTime?
+  briefDraftCount Int       @default(0)
 
   createdAt   DateTime  @default(now())
   publishedAt DateTime?
@@ -10410,6 +10429,12 @@ model CrucibleContestEntry {
   shortlisted   Boolean   @default(false) // employer's own manual flag for their review list — no AI ranking in v1
   shortlistedAt DateTime?
 
+  // Phase 2: graded against the contest's approved rubric.
+  aiScore    Int?
+  aiGrade    Json? // { feedback, criteria: [{ name, score, note }], fallback }
+  gradedAt   DateTime?
+  gradeCount Int       @default(0)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -10421,6 +10446,29 @@ model CrucibleContestEntry {
 // scraping the directory: one row per (employerId, sessionId), so
 // re-viewing an already-seen candidate never counts twice against the
 // rolling 24h view cap enforced in application code.
+enum CrucibleHiringOutcomeStatus {
+  INTERVIEWED
+  HIRED
+  PERFORMING
+}
+
+// What happened after an employer met a candidate. The proof that scores
+// predict hiring success is built from these rows.
+model CrucibleHiringOutcome {
+  id         String                      @id @default(cuid())
+  employerId String
+  employer   CrucibleEmployerProfile     @relation(fields: [employerId], references: [id], onDelete: Cascade)
+  sessionId  String
+  session    CrucibleSession             @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  status     CrucibleHiringOutcomeStatus
+  contestId  String?
+  createdAt  DateTime                    @default(now())
+  updatedAt  DateTime                    @updatedAt
+
+  @@unique([employerId, sessionId])
+  @@index([status])
+}
+
 model CrucibleEmployerResumeView {
   id         String                  @id @default(cuid())
   employerId String
