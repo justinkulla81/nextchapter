@@ -7,7 +7,7 @@ import { captureServerEvent } from '@/lib/posthog/server'
 import { etplRows, wioaOn, wioaReport } from '@/lib/higher-ed/programs'
 import { memberExport } from '@/lib/higher-ed/data-requests'
 import { recordInstitutionAudit } from '@/lib/higher-ed/partner-audit'
-import { blockedExport, lockedReason } from '@/lib/plans/entitlements'
+import { blockedExport, lockedReason, PLAN_CONTACT_EMAIL } from '@/lib/plans/entitlements'
 import type { WorkspaceContext } from '@/lib/higher-ed/access'
 import { loadProgramsMarket } from '@/lib/higher-ed/programs-market-data'
 import { handleWarnExport, orgRegion } from '@/lib/warn/region-export'
@@ -23,6 +23,11 @@ import { BOARD_CSV_COLUMNS, boardCsvRows } from '@/lib/regions/board-owner'
 import { loadBoardResults } from '@/lib/regions/board-owner-server'
 import { loadNenPartnerData } from '@/lib/crucible/partners/cohort-data'
 import { cohortCsv } from '@/lib/crucible/partners/cohort-report'
+import { partnerBenefitsOn, partnerBenefitsPreview } from '@/lib/regions/partner-benefits'
+import { buildReportFor, loadPartnerReport } from '@/lib/regions/partner-benefits-server'
+import { editionMonth, isEditionMonth } from '@/lib/regions/partner-report'
+import { renderPartnerReportPdf } from '@/lib/regions/partner-report-pdf'
+import { regionForOrg } from '@/lib/regions/region-org'
 
 const UPDATES_COLUMNS = ['external_id', 'email', 'employer', 'title', 'start_date', 'in_transition', 'do_not_solicit', 'prospect_flag', 'engagement_tier', 'last_active', 'email_status'] as const
 const ETPL_COLUMNS = ['program', 'cip_code', 'credential_type', 'credential', 'hours', 'cost', 'modality', 'prerequisites', 'enrolled', 'completed', 'completion_rate', 'credential_rate', 'placement_rate_180d'] as const
@@ -254,6 +259,27 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     captureServerEvent(ctx.userId, 'annual_report_downloaded', { institutionId: ctx.institution.id, year: Number(year), back, sections: report.sections.length, bytes: pdf.length })
     await recordInstitutionAudit(ctx, 'export.annual_report', { type: 'export', detail: { year: Number(year) } })
     return new NextResponse(new Uint8Array(pdf), { headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${slug}-report-${year}.pdf"`, 'Cache-Control': 'no-store' } })
+  }
+
+  // Reports › Partner benefits: a region partner's monthly jobs report under its name, as a PDF. A partner on the Complete package
+  // downloads the stored edition (?month=YYYY-MM); a demo organization gets a preview built from today's figures, never stored.
+  if (kind === 'partner-report') {
+    const ctx = await requireWorkspace(slug, 'admin')
+    if (orgKindOf(ctx.institution.orgType) !== 'workforce') return NextResponse.json({ error: 'The jobs report is for economic development organizations.' }, { status: 404 })
+    const org = await prisma.institution.findUniqueOrThrow({ where: { id: ctx.institution.id }, select: { id: true, slug: true, name: true, plan: true, isDemo: true, orgType: true, logoUrl: true, enabledFeatures: true } })
+    const on = partnerBenefitsOn(org)
+    const preview = !on && partnerBenefitsPreview(org)
+    if (!on && !preview) return NextResponse.json({ error: `The monthly jobs report is part of the Complete package. Ask us to switch it on at ${PLAN_CONTACT_EMAIL}.` }, { status: 402 })
+    const region = regionForOrg(org.enabledFeatures)
+    if (!region) return NextResponse.json({ error: 'Set your region first: the report covers your region board’s counties.' }, { status: 404 })
+    const asked = _request.nextUrl.searchParams.get('month')
+    const month = isEditionMonth(asked) ? asked : editionMonth(new Date())
+    const report = on ? await loadPartnerReport(org.id, month) : await buildReportFor({ ...org, orgType: String(org.orgType) }, region, month)
+    if (!report) return NextResponse.json({ error: 'That month’s report is not ready yet. Each one is built in the first days of the next month.' }, { status: 404 })
+    const pdf = await renderPartnerReportPdf(report)
+    captureServerEvent(ctx.userId, 'partner_report_downloaded', { institutionId: org.id, month, preview, bytes: pdf.length })
+    if (!ctx.readOnly) await recordInstitutionAudit(ctx, 'export.partner_report', { type: 'export', detail: { month } })
+    return new NextResponse(new Uint8Array(pdf), { headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${slug}-jobs-report-${month}${preview ? '-preview' : ''}.pdf"`, 'Cache-Control': 'no-store' } })
   }
 
   return NextResponse.json({ error: 'Unknown export' }, { status: 404 })

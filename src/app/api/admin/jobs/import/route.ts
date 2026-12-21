@@ -24,6 +24,7 @@ import { reconcileBoardLightRows } from '@/lib/jobs/board-light-rows'
 import { importBenefitsFields } from '@/lib/jobs/benefits'
 import { writeJobBenefits } from '@/lib/jobs/great-employers-data'
 import { isUsLocation } from '@/lib/jobs/us-location'
+import { employerAliasPlace } from '@/lib/jobs/employer-place-aliases'
 import { isInternshipJob } from '@/lib/jobs/work-type'
 import { INTERNSHIP_LEVEL, professionalInternship } from '@/lib/internships/professional'
 import { DIRECT_MAX_AGE_DAYS, FRESH_DAYS_DEFAULT, FRESH_DAYS_SENIOR, seniorWindowLevels } from '@/lib/jobs/job-status'
@@ -252,7 +253,17 @@ function yearsRequiredOf(description: string | null | undefined) {
   return { yearsRequired: years ? (years as unknown as Prisma.InputJsonValue) : Prisma.DbNull }
 }
 
-function rowData({ job, level, internship }: Screened) {
+function rowData(k: Screened) {
+  const base = baseRowData(k)
+  // A campus or office name the crawler could not place ("Belknap Campus", "HQ_Louisville"): the town it stands for.
+  if (base.locationState) return base
+  const alias = employerAliasPlace(k.job.url, k.job.location)
+  return alias
+    ? { ...base, locationCity: alias.city, locationState: alias.state, locationCountry: 'US', locationStates: base.locationStates?.length ? base.locationStates : [alias.state] }
+    : base
+}
+
+function baseRowData({ job, level, internship }: Screened) {
   const optional = importOptionalFields(job)
   const sentFunction = 'function' in job && job.function !== undefined ? functionLabelForTitle(job.function, job.title) : null
   return {

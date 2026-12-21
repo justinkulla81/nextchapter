@@ -12,8 +12,10 @@
 // member of the organization gives.
 //
 // How often: one region at a time, in the one Home note slot and at most once a week in the Tuesday Market Update. "Not now" or
-// opening it waits a week; "Not interested in <region>" is for good; four emails in a row with no click stop the emails for that region.
-// Templated words only: no AI call.
+// opening it waits a week; "Not interested in <region>" is for good. Quiet after no response (owner, 2026-12-21): shown in 4 separate
+// weeks (Home and email together) with no response, the region goes quiet for 90 days; then it is shown once more as a check-in
+// ("Still thinking about a move?"), one week. A check-in with no response goes quiet another 90 days; after 2 ignored check-ins the
+// region stops for good. Any response (opening it, Not now) starts it over. Templated words only: no AI call.
 
 import type { Relocation } from '@/lib/journey/relocation'
 import type { SearchExpansion } from '@/lib/profile/search-expansion'
@@ -35,8 +37,12 @@ export const MIN_MATCHED_JOBS = 5
 export const MIN_PAID_JOBS = 3
 /** Days "Not now" and opening the prompt hold it back. */
 export const SNOOZE_DAYS = 7
-/** Emails in a row without a click before the emails stop suggesting that region. */
-export const MAX_UNOPENED_EMAILS = 4
+/** Separate weeks a region is shown with no response before it goes quiet. */
+export const QUIET_AFTER_WEEKS = 4
+/** Days a region stays quiet before the check-in. */
+export const QUIET_DAYS = 90
+/** Check-ins with no response before the region stops for good. */
+export const MAX_IGNORED_CHECKINS = 2
 
 export type PromptSource = 'home' | 'email'
 export const isPromptSource = (v: unknown): v is PromptSource => v === 'home' || v === 'email'
@@ -45,65 +51,137 @@ export const isPromptSource = (v: unknown): v is PromptSource => v === 'home' ||
 
 export const PROMPT_STATE_KEY = 'relocationPrompts'
 
+/** One region's no-response record, shared by Home and the email. */
+export interface RegionTrack {
+  /** Weeks (isoWeek) it was shown with no response since the last response or check-in. */
+  ignoredWeeks: string[]
+  /** Quiet until this time; once it passes, the next showing is a check-in. */
+  quietUntil: string | null
+  /** Check-ins shown with no response. */
+  ignoredCheckins: number
+  /** The week the current check-in was shown, while it waits for a response. */
+  checkinWeek: string | null
+  /** Stopped for good after MAX_IGNORED_CHECKINS ignored check-ins. */
+  stopped: boolean
+}
+
+export const EMPTY_TRACK: RegionTrack = { ignoredWeeks: [], quietUntil: null, ignoredCheckins: 0, checkinWeek: null, stopped: false }
+
 export interface PromptState {
   /** Regions the member said no to, for good. */
   notInterested: string[]
   /** Nothing is suggested before this time ("Not now", or the member opened one). */
   snoozedUntil: string | null
-  /** Emails sent with a region's prompt since the member last opened one, by region. */
-  emailed: Record<string, number>
+  /** The no-response record by region. */
+  tracks: Record<string, RegionTrack>
   /** The week (isoWeek) the last email prompt went out, so the email carries one a week at most. */
   emailWeek: string | null
   /** The member let the organization help with their move. */
   optedIn: { region: string; orgId: string; at: string } | null
 }
 
-export const EMPTY_PROMPT_STATE: PromptState = { notInterested: [], snoozedUntil: null, emailed: {}, emailWeek: null, optedIn: null }
+export const EMPTY_PROMPT_STATE: PromptState = { notInterested: [], snoozedUntil: null, tracks: {}, emailWeek: null, optedIn: null }
+
+function trackOf(v: unknown): RegionTrack {
+  const t = (v && typeof v === 'object' ? v : {}) as Partial<RegionTrack>
+  return {
+    ignoredWeeks: Array.isArray(t.ignoredWeeks) ? [...new Set(t.ignoredWeeks.filter((w): w is string => typeof w === 'string'))].slice(-QUIET_AFTER_WEEKS) : [],
+    quietUntil: typeof t.quietUntil === 'string' ? t.quietUntil : null,
+    ignoredCheckins: typeof t.ignoredCheckins === 'number' && t.ignoredCheckins > 0 ? Math.min(MAX_IGNORED_CHECKINS, Math.floor(t.ignoredCheckins)) : 0,
+    checkinWeek: typeof t.checkinWeek === 'string' ? t.checkinWeek : null,
+    stopped: t.stopped === true,
+  }
+}
 
 export function promptStateOf(journeyDetails: unknown): PromptState {
-  const v = (journeyDetails as Record<string, unknown> | null | undefined)?.[PROMPT_STATE_KEY] as Partial<PromptState> | undefined
-  if (!v || typeof v !== 'object') return { ...EMPTY_PROMPT_STATE, emailed: {} }
-  const emailed: Record<string, number> = {}
-  if (v.emailed && typeof v.emailed === 'object') for (const [k, n] of Object.entries(v.emailed)) if (typeof n === 'number' && n > 0) emailed[k] = Math.min(99, Math.floor(n))
+  const v = (journeyDetails as Record<string, unknown> | null | undefined)?.[PROMPT_STATE_KEY] as (Partial<PromptState> & Record<string, unknown>) | undefined
+  if (!v || typeof v !== 'object') return { ...EMPTY_PROMPT_STATE, tracks: {} }
+  const tracks: Record<string, RegionTrack> = {}
+  if (v.tracks && typeof v.tracks === 'object') for (const [k, t] of Object.entries(v.tracks)) tracks[k] = trackOf(t)
   const o = v.optedIn
   return {
     notInterested: Array.isArray(v.notInterested) ? [...new Set(v.notInterested.filter((s): s is string => typeof s === 'string'))].slice(0, 20) : [],
     snoozedUntil: typeof v.snoozedUntil === 'string' ? v.snoozedUntil : null,
-    emailed,
+    tracks,
     emailWeek: typeof v.emailWeek === 'string' ? v.emailWeek : null,
     optedIn: o && typeof o === 'object' && typeof o.region === 'string' && typeof o.orgId === 'string' ? { region: o.region, orgId: o.orgId, at: typeof o.at === 'string' ? o.at : '' } : null,
   }
 }
 
 const addDays = (now: Date, days: number) => new Date(now.getTime() + days * 86_400_000).toISOString()
+const withTrack = (s: PromptState, region: string, t: RegionTrack): PromptState => ({ ...s, tracks: { ...s.tracks, [region]: t } })
 
-/** "Not now", or the member opened the prompt: nothing for a week, and the email count for that region starts again. */
+/** A response ("Not now", or the member opened the prompt): nothing for a week, and the region's no-response record starts over. */
 export function snoozed(s: PromptState, region: string, now = new Date()): PromptState {
-  const emailed = { ...s.emailed }
-  delete emailed[region]
-  return { ...s, snoozedUntil: addDays(now, SNOOZE_DAYS), emailed }
+  return { ...withTrack(s, region, { ...EMPTY_TRACK }), snoozedUntil: addDays(now, SNOOZE_DAYS) }
 }
 
 /** "Not interested in <region>": never again for that region. */
 export const notInterested = (s: PromptState, region: string): PromptState => ({ ...s, notInterested: [...new Set([...s.notInterested, region])] })
 
-/** One more email carried the region's prompt this week. */
-export function emailedOnce(s: PromptState, region: string, now = new Date()): PromptState {
-  return { ...s, emailWeek: isoWeek(now), emailed: { ...s.emailed, [region]: (s.emailed[region] ?? 0) + 1 } }
-}
-
 export const optedIn = (s: PromptState, region: string, orgId: string, now = new Date()): PromptState => ({ ...s, optedIn: { region, orgId, at: now.toISOString() } })
 
-/** Whether a region may be suggested now, on this surface. */
+/** The email carried a prompt this week. */
+export const emailedThisWeek = (s: PromptState, now = new Date()): PromptState => ({ ...s, emailWeek: isoWeek(now) })
+
+/** The quick filters: said no, asked for help, stopped, paused, quiet, or (email) already sent this week. The weeks are counted by beforeShow. */
 export function mayPrompt(s: PromptState, region: string, source: PromptSource, now = new Date()): boolean {
   if (s.notInterested.includes(region)) return false
   if (s.optedIn?.region === region) return false
   if (s.snoozedUntil && new Date(s.snoozedUntil).getTime() > now.getTime()) return false
-  if (source === 'email') {
-    if (s.emailWeek === isoWeek(now)) return false
-    if ((s.emailed[region] ?? 0) >= MAX_UNOPENED_EMAILS) return false
-  }
+  const t = s.tracks[region]
+  if (t?.stopped) return false
+  if (t?.quietUntil && new Date(t.quietUntil).getTime() > now.getTime()) return false
+  if (source === 'email' && s.emailWeek === isoWeek(now)) return false
   return true
+}
+
+export type PromptEvent =
+  | { kind: 'quieted'; weeksIgnored: number; checkinNumber: number; final: boolean }
+  | { kind: 'checkin_shown'; checkinNumber: number }
+
+export interface ShowDecision {
+  /** Show it now. */
+  show: boolean
+  /** It is a check-in (its number, 1 or 2), for the words. */
+  checkin: number | null
+  /** The record after this showing (or after going quiet). */
+  state: PromptState
+  /** Whether `state` differs from the record read. */
+  changed: boolean
+  events: PromptEvent[]
+}
+
+/**
+ * Before a region is shown (Home or email; mayPrompt already passed). A new week with no response so far is counted; at
+ * QUIET_AFTER_WEEKS the region goes quiet instead of showing. Past the quiet time it is shown as a check-in for one week; a later
+ * week with no response counts the check-in as ignored and goes quiet again, or stops for good after MAX_IGNORED_CHECKINS.
+ */
+export function beforeShow(s: PromptState, region: string, now = new Date()): ShowDecision {
+  const t = s.tracks[region] ?? EMPTY_TRACK
+  const week = isoWeek(now)
+  const keep = { show: true, checkin: null, state: s, changed: false, events: [] }
+  if (t.stopped || (t.quietUntil && new Date(t.quietUntil).getTime() > now.getTime())) return { ...keep, show: false }
+  if (t.quietUntil) {
+    const checkinNumber = t.ignoredCheckins + 1
+    if (!t.checkinWeek) {
+      return { show: true, checkin: checkinNumber, state: withTrack(s, region, { ...t, checkinWeek: week }), changed: true, events: [{ kind: 'checkin_shown', checkinNumber }] }
+    }
+    if (t.checkinWeek === week) return { ...keep, checkin: checkinNumber }
+    // The check-in's week went by with no response.
+    const ignored = t.ignoredCheckins + 1
+    const final = ignored >= MAX_IGNORED_CHECKINS
+    const next: RegionTrack = final
+      ? { ignoredWeeks: [], quietUntil: null, ignoredCheckins: ignored, checkinWeek: null, stopped: true }
+      : { ignoredWeeks: [], quietUntil: addDays(now, QUIET_DAYS), ignoredCheckins: ignored, checkinWeek: null, stopped: false }
+    return { show: false, checkin: null, state: withTrack(s, region, next), changed: true, events: [{ kind: 'quieted', weeksIgnored: 1, checkinNumber: ignored, final }] }
+  }
+  if (t.ignoredWeeks.includes(week)) return keep
+  if (t.ignoredWeeks.length >= QUIET_AFTER_WEEKS) {
+    const next: RegionTrack = { ignoredWeeks: [], quietUntil: addDays(now, QUIET_DAYS), ignoredCheckins: 0, checkinWeek: null, stopped: false }
+    return { show: false, checkin: null, state: withTrack(s, region, next), changed: true, events: [{ kind: 'quieted', weeksIgnored: t.ignoredWeeks.length, checkinNumber: 0, final: false }] }
+  }
+  return { show: true, checkin: null, state: withTrack(s, region, { ...t, ignoredWeeks: [...t.ignoredWeeks, week] }), changed: true, events: [] }
 }
 
 // ── Who is open to the region ─────────────────────────────────────────────────────────────────────────────────────
@@ -152,6 +230,8 @@ export interface RegionMatch {
   homeName: string
   /** Price level there against home, as a percent difference (-10 = 10% lower). */
   priceDiff: number
+  /** Shown as a check-in after a quiet spell (its number), for the words. */
+  checkin?: number | null
 }
 
 /** The pay goes at least as far there: the region's prices are not higher than home's. */
@@ -202,7 +282,7 @@ export const suggestedHref = (region: string, source: PromptSource) => `/dashboa
 export const occupationPhrase = (fn: string) => fn.replace(/&/g, 'and').replace(/\s+/g, ' ').trim().toLowerCase()
 
 export function promptTitle(m: RegionMatch): string {
-  return `${m.town} is hiring in ${m.occupation}: ${m.jobs.toLocaleString('en-US')} open jobs that fit you`
+  return `${m.checkin ? 'Still thinking about a move? ' : ''}${m.town} is hiring in ${m.occupation}: ${m.jobs.toLocaleString('en-US')} open jobs that fit you`
 }
 
 /** The pay line: the dollar figure when there is one, else the price difference. */
@@ -227,7 +307,7 @@ export function promptCopy(m: RegionMatch, source: PromptSource): PromptCopy {
     why: `${payLine(m)} ${m.orgName} helps people who move there.`,
     startLabel: 'See the jobs and the help',
     startHref: suggestedHref(m.region, source),
-    whyDetail: `You said you would move for the right role, and ${m.town} has ${m.jobs.toLocaleString('en-US')} open jobs that fit your ${m.occupation} background. ${m.orgName}, the region’s economic development organization, asked NextChapter to suggest it. It does not see who you are unless you choose to let it help.`,
+    whyDetail: `${m.checkin ? 'We suggested it a few months ago and have not since; this is a check-in, and it will not repeat every week. ' : ''}You said you would move for the right role, and ${m.town} has ${m.jobs.toLocaleString('en-US')} open jobs that fit your ${m.occupation} background. ${m.orgName}, the region’s economic development organization, asked NextChapter to suggest it. It does not see who you are unless you choose to let it help.`,
     notInterestedLabel: `Not interested in ${m.town}`,
   }
 }

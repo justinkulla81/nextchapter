@@ -1,45 +1,45 @@
 section,employer,county,source of the large-employer claim,is_chamber_member,our live postings (region),our live postings (anywhere),career site URL,job system,their regional open count,status
-top employers,UPS,Jefferson,W;G;M,yes,2,8,,phenom,,"added (phenom reader, 2026-12-10)"
+top employers,UPS,Jefferson,W;G;M,yes,2,8,,phenom,,"added (phenom reader, 2026-12-10; checked 2026-12-21: UPS's board lists 26 jobs in the region, 8 professional, all read)"
 top employers,Norton Healthcare,Jefferson,W;G;M;N,no,35,39,https://nortonhealthcare.com/careers/,jibe,,"added (jibe reader, 2026-12-10)"
-top employers,UofL Health,Jefferson,W;M,yes,2,3,https://careers.uoflhealth.org/jobs,"workday, icims",481,added
+top employers,UofL Health,Jefferson,W;M,yes,2,3,https://careers.uoflhealth.org/jobs,"careers.uoflhealth.org (NAS Activate), uoflhealth.wd1",481,"added 2026-12-21 (employer sitemap reader: careers.uoflhealth.org sitemap, ~480 jobs, JobPosting data on each page; its Workday board uoflhealth.wd1 is behind a Cloudflare bot check, which is why only 1 job was live)"
 top employers,Ford Motor Company (Louisville Assembly and Kentucky Truck),Jefferson,W;G;N,no,24,938,https://www.careers.ford.com/en,"oracle, eightfold, radancy_mcloud",50,added
 top employers,Humana,Jefferson,W;G;N;M,yes,123,584,https://careers.humana.com/us/en,"workday, phenom",98,added
-top employers,Baptist Health,Jefferson,W;M;N,no,28,60,https://www.baptisthealth.com/careers,workday,915,added
+top employers,Baptist Health,Jefferson,W;M;N,no,28,60,https://www.baptisthealth.com/careers,workday,915,crawler only (workday bhs.wd1: Workday's job API answers our servers with a Cloudflare bot check (cf-mitigated: challenge) since about 2026-11-17; the careers page links only Workday; 27 live from the crawler; on the outreach list)
 top employers,Jefferson County Public Schools,Jefferson,G;M;N,yes,5,5,https://www.jefferson.kyschools.us/page/work-with-us,applitrack,,covered
 top employers,Kroger,Jefferson,W;M,yes,0,28,https://www.krogerfamilycareers.com/en/sites/CX_2001,oracle,,"added (oracle, 40 miles around Louisville, 2026-12-10; 0 of 212 regional jobs pass the screen today)"
-top employers,GE Appliances,Jefferson,W;N,no,48,54,https://careers.geappliances.com/pages/manufacturing-jobs,workday,76,added
-top employers,Louisville Metro Government,Jefferson,W;G,no,0,4,,,,unreadable (site answered 403)
-top employers,University of Louisville,Jefferson,W;M;N,yes,6,55,https://cardinalcareers-csm.symplicity.com/,workday,,"covered (workday: the government Workday feed reads it, without the town; the regional feed reads it too from 2026-12-10)"
-top employers,Commonwealth of Kentucky,Jefferson,N;K,no,6,56,https://kypersonnelcabinet.csod.com/ux/ats/careersite/49/home?c=kypersonnelcabinet,csod,,covered
+top employers,GE Appliances,Jefferson,W;N,no,48,54,https://careers.geappliances.com/pages/manufacturing-jobs,workday,76,"unreadable (workday haier.wd3: Workday's job API answers our servers with a Cloudflare bot check (cf-mitigated: challenge) since about 2026-11-17; careers.geappliances.com answers 403; its jobs reach us only through Jooble, about 37 regional; on the outreach list)"
+top employers,Louisville Metro Government,Jefferson,W;G,no,0,4,,governmentjobs.com (NEOGOV),,"covered (regional NEOGOV reader: 47 jobs listed near Louisville, 14 professional, read 2026-12-21; louisvilleky.gov answers 403)"
+top employers,University of Louisville,Jefferson,W;M;N,yes,6,55,https://cardinalcareers-csm.symplicity.com/,workday,,"covered (crawler reads uofl.wd1: 40 live, stored with campus names and no town; campus names now placed in Louisville at import, 2026-12-21, so they count on the region board after the crawler's next sync; our own Workday reader gets a Cloudflare bot check)"
+top employers,Commonwealth of Kentucky,Jefferson,N;K,no,6,56,https://kypersonnelcabinet.csod.com/ux/ats/careersite/49/home?c=kypersonnelcabinet,csod,,"covered (csod: 53 live statewide; most state jobs are in Frankfort, outside the 12 counties)"
 top employers,Amazon,Bullitt;Clark;Jefferson,N;K,no,19,7777,https://atoz.amazon/en-us/jobs/#origurl=https%3A%2F%2Fwww.amazon.jobs%2F,amazon.jobs,,"added (amazon.jobs reader, 2026-12-10)"
-top employers,Brown-Forman,Jefferson,W;N,no,5,17,https://careers.brown-forman.com,workday,12,added
+top employers,Brown-Forman,Jefferson,W;N,no,5,17,https://careers.brown-forman.com,workday,12,"covered (crawler reads bf.wd5: 13 live, 7 in Louisville; careers.brown-forman.com pages carry no job data)"
 top employers,Elevance Health (Anthem),Jefferson,W;M;N,yes,8,47,https://careers.elevancehealth.com,workday,26,added
-top employers,ScionHealth,Jefferson,W;N,no,9,58,https://jobs.scionhealth.com,"taleo, radancy_mcloud",,covered
-top employers,LG&E and KU Energy (PPL),Jefferson,W;N,no,24,61,https://lge-ku.com/careers/culture/our-company-culture,icims,,covered
-top employers,Robley Rex VA Medical Center,Jefferson,G;N,no,10,773,,,,covered
+top employers,ScionHealth,Jefferson,W;N,no,9,58,https://jobs.scionhealth.com,"taleo, radancy_mcloud",,"added (employer sitemap reader, 2026-12-20; region links fetched first from 2026-12-21: 31 regional links)"
+top employers,LG&E and KU Energy (PPL),Jefferson,W;N,no,24,61,https://lge-ku.com/careers/culture/our-company-culture,careers.pplweb.com,,"covered (the crawler reads careers.pplweb.com and stores the jobs under the name PPL: 11 live in KY/IN; the site's sitemap is empty, so no second reader)"
+top employers,Robley Rex VA Medical Center,Jefferson,G;N,no,10,773,,,,covered (USAJOBS: about 27 VA jobs in Louisville live)
 top employers,Yum! Brands,Jefferson,W;N;M,yes,11,55,https://jobs.yum.com,,,covered
 top employers,BrightSpring Health Services,Jefferson,W;N;M,yes,37,120,https://careers.brightspringhealth.com,icims,,covered
 top employers,Charter Communications (Spectrum),Jefferson,G;N,no,8,378,https://jobs.spectrum.com,radancy_mcloud,,covered
 top employers,Manna Inc.,Jefferson,G,no,0,1,,,,unreadable (site answered 403)
-top employers,Papa John's,Jefferson,M;N,yes,3,69,https://jobs.papajohns.com,workday,73,added
+top employers,Papa John's,Jefferson,M;N,yes,3,69,https://jobs.papajohns.com,"jobs.papajohns.com, workday",73,"added 2026-12-21 (employer sitemap reader, region links only: 94 regional links, mostly restaurant jobs the screen drops; corporate jobs are on workday papajohns.wd1, read by the crawler; its HQ_Louisville and store locations now placed at import)"
 top employers,Texas Roadhouse,Jefferson,M;N,yes,8,31,https://careers.becomearoadie.com/us/en,"workday, phenom",24,added
 top employers,Churchill Downs Inc.,Jefferson,M;N,yes,22,63,https://jobs.churchilldowns.com/,successfactors,,covered
 top employers,Republic Bank,Jefferson,M,yes,0,0,https://www.republicbank.com/careers/,ukg,9,added
 top employers,Stock Yards Bank & Trust,Jefferson,M;N,yes,3,0,https://www.syb.com/about/careers,dayforce,,covered
-top employers,Fort Knox (U.S. Army),Hardin;Meade;Bullitt,K;N,no,4,4,,,,covered
+top employers,Fort Knox (U.S. Army),Hardin;Meade;Bullitt,K;N,no,4,4,,,,"covered (USAJOBS: about 17 Fort Knox jobs live, placed at Fort Knox, KY)"
 top employers,U.S. Census Bureau National Processing Center,Clark,K,no,0,5,https://www.census.gov/about/census-careers.html,usajobs,,none_open (its usajobs jobs are read by the USAJOBS feed; none in the region pass the screen today)
 top employers,Archdiocese of Louisville,Jefferson,W,yes,0,0,,,,unreadable (robots.txt disallows)
 top employers,Louisville Water Company,Jefferson,N;K,no,4,4,https://louisvillewater.com/careers/,oracle,7,added
 top employers,Louisville MSD,Jefferson,K,no,0,0,https://louisvillemsd.org/careers,neogov,,none_open (its neogov jobs are read by the weekly NEOGOV feed; none in the region pass the screen today)
 top employers,TARC (Transit Authority of River City),Jefferson,K,no,2,2,https://www.ridetarc.org/about-us/careers/,adp,,covered
-top employers,Jefferson Community and Technical College,Jefferson,M,yes,0,0,https://jefferson.kctcs.edu/about/job-seekers/index.aspx,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
+top employers,Jefferson Community and Technical College,Jefferson,M,yes,0,0,https://jefferson.kctcs.edu/about/job-seekers/index.aspx,careers.kctcs.edu,,"unreadable (careers.kctcs.edu: its sitemap lists 326 jobs, 37 in the region, but each job page is behind an AWS WAF bot check; on the outreach list)"
 top employers,Bellarmine University,Jefferson,M;N,yes,2,2,https://www.bellarmine.edu/career-center/index.php,,,covered
 top employers,Spalding University,Jefferson,M,yes,0,0,https://spalding.edu/careers/,paycom,,unreadable (paycom: blocked to automated reading; on the outreach list)
 top employers,Sullivan University,Jefferson,M,yes,0,0,https://www.sullivan.edu/careers,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
 top employers,Southern Baptist Theological Seminary,Jefferson,N,no,3,3,https://inside.sbts.edu/human-resources/employment/,breezy,19 of 19,"added (breezy reader, 2026-12-10; 0 regional jobs pass the screen today)"
-top employers,Indiana University Southeast,Floyd,M,yes,1,18,https://southeast.iu.edu/academics/explore-careers/index.html,,,covered
+top employers,Indiana University Southeast,Floyd,M,yes,1,18,https://southeast.iu.edu/academics/explore-careers/index.html,workday (iu.wd1),,unreadable (Indiana University's Workday board iu.wd1: Workday's job API answers our servers with a Cloudflare bot check (cf-mitigated: challenge) since about 2026-11-17; on the outreach list)
 top employers,Ivy Tech Community College,Clark,M;N,yes,4,47,https://www.ivytech.edu/careers/,workday,,"added (workday, Sellersburg, 2026-12-10; 0 regional jobs pass the screen today)"
-top employers,Kentucky Community and Technical College System,Jefferson,M,yes,0,1,https://careers.kctcs.edu,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
+top employers,Kentucky Community and Technical College System,Jefferson,M,yes,0,1,https://careers.kctcs.edu,careers.kctcs.edu,,"unreadable (careers.kctcs.edu: its sitemap lists 326 jobs, 37 in the region, but each job page is behind an AWS WAF bot check; on the outreach list)"
 top employers,Oldham County Schools,Oldham,K,no,0,0,,,,unreadable (site answered 403)
 top employers,Bullitt County Public Schools,Bullitt,K,no,0,0,,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
 top employers,Hardin County Schools,Hardin,K,no,0,0,https://www2.careercruising.com/my/login/ilp,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
@@ -53,8 +53,8 @@ top employers,Greater Clark County Schools,Clark,K,no,0,0,,,,unreadable (no care
 top employers,New Albany-Floyd County Schools,Floyd,K,no,0,0,,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
 top employers,South Harrison Community Schools,Harrison,K,no,0,0,https://www.shcsc.k12.in.us/o/shcsc/page/careers,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
 top employers,West Clark Community Schools,Clark,K,no,0,0,,,,unreadable (site did not answer)
-top employers,Baptist Health Hardin,Hardin,K,no,14,30,https://www.baptisthealth.com/careers,workday,915,added
-top employers,Baptist Health Floyd,Floyd,K,yes,14,30,https://www.baptisthealth.com/careers,workday,915,added
+top employers,Baptist Health Hardin,Hardin,K,no,14,30,https://www.baptisthealth.com/careers,workday,915,crawler only (workday bhs.wd1: Workday's job API answers our servers with a Cloudflare bot check (cf-mitigated: challenge) since about 2026-11-17; on the outreach list)
+top employers,Baptist Health Floyd,Floyd,K,yes,14,30,https://www.baptisthealth.com/careers,workday,915,crawler only (workday bhs.wd1: Workday's job API answers our servers with a Cloudflare bot check (cf-mitigated: challenge) since about 2026-11-17; on the outreach list)
 top employers,Norton Clark Hospital,Clark,K,yes,0,0,https://nortonhealthcare.com/careers/,jibe,,"added (jibe reader, 2026-12-10; Norton Healthcare board)"
 top employers,Flaget Memorial Hospital (CommonSpirit),Nelson,K,no,0,169,https://www.commonspirit.careers/,"icims, radancy_mcloud",,unreadable (icims: no reader in our feeds yet)
 top employers,Harrison County Hospital,Harrison,K,no,0,0,https://www.hchin.org/careers/,applicantpro,,"added (applicantpro reader, 2026-12-21)"
@@ -78,12 +78,12 @@ top employers,Nazareth Home,Jefferson,M;N,yes,2,2,,,,covered
 top employers,Confluent Health,Jefferson,M;N,yes,2,3,https://confluenthealth.com/careers/,"icims, jibe",,covered
 top employers,Galen College of Nursing,Jefferson,M,yes,0,0,"https://www.careeronestop.org/Toolkit/Wages/find-salary.aspx?keyword=Registered%20Nurses&amp;soccode=291141&amp;location=Orlando,%20FL&amp;keywordSearched=Regis",,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
 top employers,McKesson,Bullitt;Jefferson,N,no,7,297,https://careers.mckesson.com/en,"workday, radancy_mcloud",7,added
-top employers,Fifth Third Bank,Jefferson,M;N,yes,4,243,,workday,6,added
+top employers,Fifth Third Bank,Jefferson,M;N,yes,4,243,,workday,6,"covered (crawler reads fifththird.wd5: 196 live nationally, 8 in KY/IN; Workday's job API answers our servers with a Cloudflare bot check (cf-mitigated: challenge) since about 2026-11-17)"
 top employers,PNC,Jefferson,M;N,yes,5,543,https://careers.pnc.com/global/en,"workday, phenom",29,added
 top employers,JPMorgan Chase,Jefferson,M;N,yes,10,3425,https://www.jpmorganchase.com/careers?redirect=careers_jpm,oracle,,covered
 top employers,Truist,Jefferson,M;N,yes,3,746,https://careers.truist.com/us/en,"workday, phenom",15,added
 top employers,U.S. Bank,Jefferson,M;N,yes,3,884,https://careers.usbank.com/global/en,"workday, phenom",10,added
-top employers,Wells Fargo,Jefferson,K,no,0,356,https://www.wellsfargojobs.com/,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
+top employers,Wells Fargo,Jefferson,K,no,0,356,https://www.wellsfargojobs.com/,"wellsfargojobs.com, workday",,"unreadable (wellsfargojobs.com job pages answer with a Cloudflare bot check after a few requests; the crawler holds 317 national jobs from wf.wd1, none in the region; on the outreach list)"
 top employers,Old National Bank,Jefferson,M,yes,1,125,https://www.oldnational.com/about-us/careers/,icims,,covered
 top employers,German American Bank,Jefferson;Floyd,M;N,yes,7,37,https://germanamerican.com/about-us/careers,,,covered
 top employers,First Financial Bank,Jefferson,M;N,yes,3,9,,,,covered
@@ -242,9 +242,9 @@ top employers,Oxmoor Auto Group,Jefferson,K,no,0,0,,,,unreadable (no careers pag
 top employers,Sam Swope Auto Group,Jefferson,K,no,0,0,,,,unreadable (robots.txt disallows)
 top employers,Whayne Supply,Jefferson,K,no,0,0,https://boydcat.com/company/careers/,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
 top employers,Kentucky Air National Guard,Jefferson,N,no,2,198,,,,covered
-top employers,U.S. Army Corps of Engineers Louisville District,Jefferson,K,no,0,0,,,,unreadable (robots.txt disallows)
+top employers,U.S. Army Corps of Engineers Louisville District,Jefferson,K,no,0,0,,,,covered (USAJOBS: 2 Louisville District jobs live; usace.army.mil itself disallows robots)
 top employers,U.S. Postal Service,Jefferson,K,no,0,2,https://jobs.usps.com,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
-top employers,Elizabethtown Community and Technical College,Hardin,K,no,0,0,https://careers.kctcs.edu/Elizabethtown,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
+top employers,Elizabethtown Community and Technical College,Hardin,K,no,0,0,https://careers.kctcs.edu/Elizabethtown,careers.kctcs.edu,,"unreadable (careers.kctcs.edu: its sitemap lists 326 jobs, 37 in the region, but each job page is behind an AWS WAF bot check; on the outreach list)"
 top employers,City of Elizabethtown,Hardin,K,no,0,0,,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
 top employers,Hardin County Government,Hardin,K,no,0,0,https://www.hardincountyky.gov/489/Job-Opportunities,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
 top employers,Clark County (IN) Government,Clark,K,no,0,0,https://co.clark.in.us/residents/clark-county-indiana-employment,,,"added (applicantpool reader, 2026-12-21)"
@@ -514,12 +514,12 @@ chamber members,Cherry Bekaert,Jefferson,One Louisville member; large employer l
 chamber members,BrightSpring Health Services,Jefferson,One Louisville member; large employer list,yes,30,113,https://careers.brightspringhealth.com,icims,,covered
 chamber members,"ADP, Inc.",Jefferson,One Louisville member; large employer list,yes,6,109,https://jobs.adp.com/en/,,,covered
 chamber members,Amgen Inc.,Jefferson,One Louisville member; large employer list,yes,1,74,https://careers.amgen.com/en,"workday, eightfold, radancy_mcloud",9,added
-chamber members,Papa Johns,Jefferson,One Louisville member; large employer list,yes,3,69,https://jobs.papajohns.com,workday,73,added
+chamber members,Papa Johns,Jefferson,One Louisville member; large employer list,yes,3,69,https://jobs.papajohns.com,"jobs.papajohns.com, workday",73,"added 2026-12-21 (employer sitemap reader, region links only; corporate jobs on workday via the crawler; HQ_Louisville now placed at import)"
 chamber members,AssuredPartners,Jefferson,One Louisville member; large employer list,yes,0,64,https://www.ajg.com/careers/,,,no_job_system
 chamber members,Publix Super Markets,outside the 12 counties,One Louisville member; large employer list,yes,0,62,https://jobs.publix.com,brassring,,unreadable (brassring: no reader in our feeds yet)
 chamber members,Churchill Downs Inc.,Jefferson,One Louisville member; large employer list,yes,17,56,https://jobs.churchilldowns.com/,successfactors,,covered
-chamber members,University of Louisville,Jefferson,One Louisville member; large employer list,yes,6,55,https://cardinalcareers-csm.symplicity.com/,,,covered
-chamber members,Baptist Health,Jefferson,One Louisville member; large employer list,yes,23,54,https://www.baptisthealth.com/careers,workday,915,added
+chamber members,University of Louisville,Jefferson,One Louisville member; large employer list,yes,6,55,https://cardinalcareers-csm.symplicity.com/,,,"covered (crawler reads uofl.wd1: 40 live, stored with campus names and no town; campus names now placed in Louisville at import, 2026-12-21, so they count on the region board after the crawler's next sync; our own Workday reader gets a Cloudflare bot check)"
+chamber members,Baptist Health,Jefferson,One Louisville member; large employer list,yes,23,54,https://www.baptisthealth.com/careers,workday,915,crawler only (workday bhs.wd1: Workday's job API answers our servers with a Cloudflare bot check (cf-mitigated: challenge) since about 2026-11-17; the careers page links only Workday; 27 live from the crawler; on the outreach list)
 chamber members,"Yum! Brands, Inc.",Jefferson,One Louisville member; large employer list,yes,9,53,https://jobs.yum.com,,,covered
 chamber members,Ivy Tech Community College,Clark,One Louisville member; large employer list,yes,4,47,https://www.ivytech.edu/careers/,workday,,covered
 chamber members,Norton Healthcare,Jefferson,One Louisville member; large employer list,yes,35,39,https://nortonhealthcare.com/careers/,jibe,,covered
@@ -552,7 +552,7 @@ chamber members,"Kentucky Derby Festival, Inc.",Jefferson,One Louisville member;
 chamber members,Park Community Credit Union,Jefferson,One Louisville member; large employer list,yes,1,1,https://parkcommunity.com/careers/,,,covered
 chamber members,"Park DuValle Community Health Center, Inc.",Jefferson,One Louisville member; large employer list,yes,1,1,,,,covered
 chamber members,The Brown Hotel,Jefferson,One Louisville member; large employer list,yes,1,1,https://www.brownhotel.com/hotel-jobs-louisville,,,covered
-chamber members,Kentucky Community and Technical College System,outside the 12 counties,One Louisville member; large employer list,yes,0,1,https://careers.kctcs.edu,,,no_job_system
+chamber members,Kentucky Community and Technical College System,outside the 12 counties,One Louisville member; large employer list,yes,0,1,https://careers.kctcs.edu,careers.kctcs.edu,,"unreadable (careers.kctcs.edu: its sitemap lists 326 jobs, 37 in the region, but each job page is behind an AWS WAF bot check; on the outreach list)"
 chamber members,Stock Yards Bank & Trust Company,Jefferson,One Louisville member; large employer list,yes,3,0,https://www.syb.com/about/careers,dayforce,,covered
 chamber members,"Jack Henry & Associates, Inc.",Jefferson,One Louisville member; large employer list,yes,2,0,https://careers.jackhenry.com,"avature, radancy_mcloud",,covered
 chamber members,ALoft Louisville Downtown,Jefferson,One Louisville member; large employer list,yes,0,0,https://careers.marriott.com,oracle,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
@@ -577,8 +577,8 @@ chamber members,Galen College of Nursing,Jefferson,One Louisville member; large 
 chamber members,Goodwill Kentucky,Jefferson,One Louisville member; large employer list,yes,0,0,https://goodwillky.org/jobs/,,,no_job_system
 chamber members,Grainger - Distribution Center,Jefferson,One Louisville member; large employer list,yes,0,0,https://jobs.grainger.com,successfactors,,unreadable (successfactors: no reader in our feeds yet)
 chamber members,Hosparus Health,Jefferson,One Louisville member; large employer list,yes,0,0,https://hosparushealth.org/careers/,,,no_job_system
-chamber members,Indiana University Southeast,Floyd,One Louisville member; large employer list,yes,0,0,https://southeast.iu.edu/academics/explore-careers/index.html,,,no_job_system
-chamber members,Jefferson Community and Technical College,Jefferson,One Louisville member; large employer list,yes,0,0,https://jefferson.kctcs.edu/about/job-seekers/index.aspx,,,no_job_system
+chamber members,Indiana University Southeast,Floyd,One Louisville member; large employer list,yes,0,0,https://southeast.iu.edu/academics/explore-careers/index.html,workday (iu.wd1),,unreadable (Indiana University's Workday board iu.wd1: Workday's job API answers our servers with a Cloudflare bot check (cf-mitigated: challenge) since about 2026-11-17; on the outreach list)
+chamber members,Jefferson Community and Technical College,Jefferson,One Louisville member; large employer list,yes,0,0,https://jefferson.kctcs.edu/about/job-seekers/index.aspx,careers.kctcs.edu,,"unreadable (careers.kctcs.edu: its sitemap lists 326 jobs, 37 in the region, but each job page is behind an AWS WAF bot check; on the outreach list)"
 chamber members,Jefferson County Farm Bureau,Jefferson,One Louisville member; large employer list,yes,0,0,https://www.kyfb.com/careers/,icims,,unreadable (icims: no reader in our feeds yet)
 chamber members,Kentucky Employers' Mutual Insurance (KEMI),Jefferson,One Louisville member; large employer list,yes,0,0,https://www.kemi.com/about-kemi/careers-at-kemi/,ukg,,"none_open (0 jobs in the region on its board, 2026-12-10)"
 chamber members,Kentucky Farm Bureau Federation,Jefferson,One Louisville member; large employer list,yes,0,0,https://www.kyfb.com/careers/,icims,,unreadable (icims: no reader in our feeds yet)
