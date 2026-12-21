@@ -20763,3 +20763,22 @@ model LayoffOutreach {
   @@index([institutionId, warnNoticeId])
   @@index([institutionId, kind, doneAt])
 }
+
+// A job posted through an organization's region board (ExclusiveJobPosting.postedThroughInstitutionId), counted for the board
+// owner's results (src/lib/regions/board-owner-server.ts): views and Apply clicks from the job page's beacon, and the employer's one
+// answer to "Filled? Through this board?" (yes | no | unsure). One row per posting; no foreign key, so a removed posting keeps its
+// counts. prisma/manual/2026-12-21-board-job-stat.sql.
+model BoardJobStat {
+  postingId     String    @id
+  institutionId String
+  views         Int       @default(0)
+  applyClicks   Int       @default(0)
+  filledAskedAt DateTime? @db.Timestamptz(6)
+  filled        String?
+  viaBoard      String?
+  answeredAt    DateTime? @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@index([institutionId])
+}
