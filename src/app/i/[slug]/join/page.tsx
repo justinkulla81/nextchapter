@@ -9,6 +9,7 @@ import { InstitutionMark } from '@/components/higher-ed/InstitutionMark'
 import { JoinButton } from '@/components/higher-ed/JoinButton'
 import { CollegeSignIn } from '@/components/higher-ed/CollegeSignIn'
 import { enabledProviders } from '@/lib/higher-ed/sso'
+import { rapidInviteOpened } from '@/lib/workforce/rapid-onboarding'
 
 export const metadata: Metadata = { robots: { index: false, follow: false } }
 
@@ -23,6 +24,8 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
   })
   if (!inst) notFound()
   const member = t ? await findMemberByToken(slug, t) : null
+  // An invitation from a rapid response roster or sign-up: the layoff leads the page (rapid-onboarding.ts).
+  const rapid = member?.sendId && !member.tokenUsed ? await rapidInviteOpened(member.sendId, slug).catch(() => null) : null
   const providers = await enabledProviders()
   const profile = readProfile(inst.profile)
   const hero = profile.heroImageUrl ?? profile.photos?.[0]?.url ?? null
@@ -42,8 +45,20 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
           <p className="font-semibold">{brand}</p>
         </div>
         <h1 className="text-2xl font-semibold tracking-tight">
-          {member?.firstName ? `${member.firstName}, ${inst.name} has your back` : `${inst.name} has your back`}
+          {rapid
+            ? `${member?.firstName ? `${member.firstName}, f` : 'F'}ree help after the ${rapid.employer} layoff`
+            : member?.firstName
+              ? `${member.firstName}, ${inst.name} has your back`
+              : `${inst.name} has your back`}
         </h1>
+        {rapid ? (
+          <ul className="space-y-2 text-sm text-muted-foreground">
+            <li>Your résumé read and scored, and a plan for each week.</li>
+            <li>Jobs near you that fit, and a weekly email with new ones.</li>
+            <li>The unemployment benefits and programs for your state.</li>
+            <li>The layoff is already filled in: you start at your résumé.</li>
+          </ul>
+        ) : (
         <ul className="space-y-2 text-sm text-muted-foreground">
           <li>A clear read on your job market, updated every week.</li>
           <li>A plan for this week, and coaching when you want it.</li>
@@ -53,11 +68,12 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
             <li>Alumni who&apos;ll take your call, and jobs posted just for {inst.name} alumni.</li>
           )}
         </ul>
+        )}
         <p className="text-sm text-muted-foreground">
           Free {workforce ? `from ${inst.name}` : `for ${inst.name} alumni`}. Your search stays yours: {inst.name} sees only what you choose to share, and you can change that any time.
         </p>
         {member && !member.tokenUsed ? (
-          <JoinButton slug={slug} token={t!} label={`Join ${brand}`} />
+          <JoinButton slug={slug} token={t!} label={rapid ? 'Start my free account' : `Join ${brand}`} />
         ) : member?.tokenUsed ? (
           <Link href={`/auth/login?next=${encodeURIComponent(`/i/${slug}/welcome`)}`} className="font-medium text-primary hover:underline">
             You&apos;ve joined already. Sign in

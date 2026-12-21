@@ -11,6 +11,7 @@ import { blockedExport, lockedReason } from '@/lib/plans/entitlements'
 import type { WorkspaceContext } from '@/lib/higher-ed/access'
 import { loadProgramsMarket } from '@/lib/higher-ed/programs-market-data'
 import { handleWarnExport, orgRegion } from '@/lib/warn/region-export'
+import { isOrgExportKind, ORG_EXPORT_COLUMNS, orgExportRows } from '@/lib/higher-ed/org-exports'
 import { csvRows, isReportKey } from '@/lib/workforce/edo-reports'
 import { loadEdoReport } from '@/lib/workforce/edo-reports-data'
 import { orgKindOf } from '@/lib/higher-ed/workspaces'
@@ -160,6 +161,19 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     captureServerEvent(ctx.userId, 'programs_market_export_downloaded', { institutionId: ctx.institution.id, rows: rows.length, edition: d.edition })
     await recordInstitutionAudit(ctx, 'export.programs', { type: 'export', detail: { rows: rows.length } })
     return new NextResponse(csv(PROGRAMS_COLUMNS, rows), { headers: csvContentHeaders(`${slug}-programs-vs-market-${stamp}.csv`) })
+  }
+
+  // Admin › Export your data: sign-ups, outreach campaigns, posted jobs, staff and partners (src/lib/higher-ed/org-exports.ts).
+  // Whole-organization files, so an admin of one school or department is sent to the organization admin.
+  if (isOrgExportKind(kind)) {
+    const ctx = await requireWorkspace(slug, 'admin')
+    if (ctx.units?.length) return NextResponse.json({ error: 'Ask your organization admin: this is a whole-organization download.' }, { status: 403 })
+    const blocked = exportBlock(ctx, kind)
+    if (blocked) return blocked
+    const rows = await orgExportRows(kind, ctx)
+    captureServerEvent(ctx.userId, 'org_export_downloaded', { kind, institutionId: ctx.institution.id, rows: rows.length })
+    await recordInstitutionAudit(ctx, `export.${kind.replace(/-/g, '_')}`, { type: 'export', detail: { rows: rows.length } })
+    return new NextResponse(csv(ORG_EXPORT_COLUMNS[kind], rows), { headers: csvContentHeaders(`${slug}-${kind}-${stamp}.csv`) })
   }
 
   // Workforce Hub › Reports: the report on screen as CSV. Counts under 10 are already withheld by the builder, so the file

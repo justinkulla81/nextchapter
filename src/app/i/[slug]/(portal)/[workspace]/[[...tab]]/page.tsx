@@ -15,6 +15,9 @@ import { prisma } from '@/lib/prisma'
 import { HubBanner } from '@/components/higher-ed/HubBanner'
 import { readProfile } from '@/lib/higher-ed/profile'
 
+// A rapid response roster sends up to 500 invitations from a server action on this page, one email at a time (about a minute).
+export const maxDuration = 300
+
 // Every workspace under /i/[slug]/<workspace>/<tab> (spec §4). One route,
 // driven by the WORKSPACES config, so a new workspace is config plus a
 // screen, not a new route tree. requireWorkspace() runs first, every time.

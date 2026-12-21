@@ -35,6 +35,7 @@ import { isDossierUnlocked } from '@/lib/scoring/dossier-unlock'
 import { aggregatorKind } from '@/lib/jobs/liveness'
 import { archiveDeadPostings, closeOpeningsQuietly } from '@/lib/jobs/liveness-store'
 import { markPostingWorking, POSTING_WORK_WINDOW_MS, runPostingWork } from '@/lib/jobs/posting-background'
+import { withUserAiOr } from '@/lib/ai-spend/user-scope'
 
 export type FormState = { error?: string } | undefined
 
@@ -461,13 +462,18 @@ export async function requestJobThankYouNote(jobPostingId: string, formData: For
     }
   }
 
-  const note = await generateThankYouEmail({
-    companyName,
-    roleTitle: 'the role',
-    discussionPoints: whatCameUp,
-    tone: 'professional',
-    jobDescription: jobPosting.extractedText,
-  })
+  const note = await withUserAiOr(
+    { userId: profile.id, feature: 'thank_you_note' },
+    () =>
+      generateThankYouEmail({
+        companyName,
+        roleTitle: 'the role',
+        discussionPoints: whatCameUp,
+        tone: 'professional',
+        jobDescription: jobPosting.extractedText,
+      }),
+    () => null,
+  )
 
   await prisma.jobPosting.update({
     where: { id: jobPostingId },
@@ -974,7 +980,7 @@ export async function requestNegotiationPracticeFeedback(
     scriptOpening: string
   }
 
-  const evaluation = await evaluateCounterOffer(draftText, advice)
+  const evaluation = await withUserAiOr({ userId: profile.id, feature: 'counter_offer_review' }, () => evaluateCounterOffer(draftText, advice), () => null)
   if (!evaluation) return null
 
   // Completing a real practice session (not just viewing generated advice)

@@ -2,6 +2,7 @@ import 'server-only'
 import { getAnthropicClient } from '@/lib/anthropic'
 import { prisma } from '@/lib/prisma'
 import { getCandidateLevelRank } from '@/lib/scoring/level-rank-service'
+import { withUserAi } from '@/lib/ai-spend/user-scope'
 
 const PROMPT_PREFIX = `Write a cover letter for this candidate, tailored specifically to this job posting. Ground every claim in their actual background below — never invent achievements, employers, or skills that aren't there. Keep it to 3-4 short paragraphs: an opening that names the role and why it fits, 1-2 paragraphs connecting specific real experience to what the posting asks for, and a brief closing. Plain prose only — no markdown, no placeholder brackets like "[Company Name]" (use the real company/role from the posting text). If the posting doesn't name a company, refer to "your team" instead of guessing.
 
@@ -42,34 +43,36 @@ ${latestResume?.extractedText ? `\nResume text:\n${latestResume.extractedText.sl
 `.trim()
 
   try {
-    const client = getAnthropicClient()
-    const stream = client.messages.stream({
-      model: 'claude-sonnet-5',
-      max_tokens: 2000,
-      messages: [
-        {
-          role: 'user',
-          content: `${PROMPT_PREFIX}Candidate profile:\n${candidateSummary}\n\nJob posting text:\n${jobPosting.extractedText}`,
-        },
-      ],
-    })
-    const message = await stream.finalMessage()
-    const text = message.content
-      .filter((block) => block.type === 'text')
-      .map((block) => block.text)
-      .join('')
+    await withUserAi({ userId: candidateId, feature: 'cover_letter' }, async () => {
+      const client = getAnthropicClient()
+      const stream = client.messages.stream({
+        model: 'claude-sonnet-5',
+        max_tokens: 2000,
+        messages: [
+          {
+            role: 'user',
+            content: `${PROMPT_PREFIX}Candidate profile:\n${candidateSummary}\n\nJob posting text:\n${jobPosting.extractedText}`,
+          },
+        ],
+      })
+      const message = await stream.finalMessage()
+      const text = message.content
+        .filter((block) => block.type === 'text')
+        .map((block) => block.text)
+        .join('')
 
-    if (!text) {
+      if (!text) {
+        await prisma.jobPosting.update({
+          where: { id: jobPostingId },
+          data: { coverLetterError: 'No cover letter returned from the model.' },
+        })
+        return
+      }
+
       await prisma.jobPosting.update({
         where: { id: jobPostingId },
-        data: { coverLetterError: 'No cover letter returned from the model.' },
+        data: { coverLetter: text, coverLetterError: null, coverLetterGeneratedAt: new Date() },
       })
-      return
-    }
-
-    await prisma.jobPosting.update({
-      where: { id: jobPostingId },
-      data: { coverLetter: text, coverLetterError: null, coverLetterGeneratedAt: new Date() },
     })
   } catch (error) {
     await prisma.jobPosting.update({

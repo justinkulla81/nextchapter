@@ -1,5 +1,5 @@
-// First-login setup for a workforce organization's administrator (owner brief, 2026-12-21): the launch checklist as a short
-// sequence, one step on screen at a time. Each step is done when its data exists, so the sequence resumes wherever the admin
+// First-login setup for a workforce organization's administrator (owner brief, 2026-12-21; order changed the same day to
+// organization, people, region, markets, campaign, rules, partners): the program builder, one step on screen at a time. Each step is done when its data exists, so the sequence resumes wherever the admin
 // left it; a step can be skipped (kept in Institution.enabledFeatures.setupSkipped) and opened again with ?step=<key>.
 //
 // This is the step registry: SETUP_STEPS is the ordered list of step definitions (id, title, why, how, completion check, payoff).
@@ -7,7 +7,7 @@
 // by id in src/components/higher-ed/SetupSequence.tsx (STEP_BODIES). To add a step: a definition here, a body there.
 // Pure and client-safe.
 
-export const SETUP_STEP_KEYS = ['region', 'markets', 'branding', 'team', 'partners', 'members'] as const
+export const SETUP_STEP_KEYS = ['org', 'people', 'region', 'markets', 'campaign', 'rules', 'partners'] as const
 export type SetupStepKey = (typeof SETUP_STEP_KEYS)[number]
 
 export const isSetupStepKey = (v: unknown): v is SetupStepKey => typeof v === 'string' && (SETUP_STEP_KEYS as readonly string[]).includes(v)
@@ -15,14 +15,21 @@ export const isSetupStepKey = (v: unknown): v is SetupStepKey => typeof v === 's
 export const MAX_TRACKED_MARKETS = 8
 
 export interface SetupFacts {
+  /** Logo or color set, or the organization step saved in the program builder. */
+  orgSaved: boolean
   region: { label: string; radiusMiles: number | null } | null
   trackedMarkets: string[]
-  branded: boolean
+  campaigns: number
+  rulesSaved: boolean
   otherStaff: number
   staffRoles: boolean
+  /** People on the team send list (enabledFeatures.setupDrafts.staff), not sent yet. */
+  staffDrafted: number
   partnersInvited: number
   partnersJoined: number
   memberCompanies: number
+  /** Organizations and companies on the partner and member send lists, not sent yet. */
+  partnersDrafted: number
 }
 
 export interface SetupStep {
@@ -47,55 +54,68 @@ interface StepDef {
   payoff: (f: SetupFacts) => string
 }
 
-/** The registry, in order. */
+/** The registry, in the owner's order (2026-12-21): organization, people, region, markets, campaign, rules, partners. */
 export const SETUP_STEPS: StepDef[] = [
   {
+    key: 'org',
+    title: 'Your organization',
+    why: () => 'Your name, logo, color and what you do. Every page your people, employers and partners open carries it.',
+    how: 'Check what is filled in, add a logo and a color, and save.',
+    done: (f) => f.orgSaved,
+    payoff: () => 'Your name and logo are on every page your people see.',
+  },
+  {
+    key: 'people',
+    title: 'Your team',
+    why: (f) => (f.staffRoles ? 'The colleagues who work the program with you.' : 'The free plan has one administrator. Inviting colleagues is part of the paid plan.'),
+    how: 'Paste a list or upload a spreadsheet and pick what each person can see and do. Nothing is sent until you press Send on your to-do list.',
+    done: (f) => f.otherStaff > 0 || f.staffDrafted > 0,
+    payoff: (f) => [f.otherStaff ? `${plural(f.otherStaff, 'colleague')} invited` : null, f.staffDrafted ? `${plural(f.staffDrafted, 'person', 'people')} on your send list` : null].filter(Boolean).join(', ') + '.',
+  },
+  {
     key: 'region',
-    title: 'Set your region',
-    why: () => 'A city and the miles around it. Local jobs rank first for your people, and a hire there counts as kept.',
-    how: 'Pick a city and a radius. Every job list and report starts from it.',
+    title: 'Your region',
+    why: () => 'The counties you serve and the jobs you care about. Jobs, layoff alerts and grants are counted from here.',
+    how: 'Pick your counties. The jobs, layoffs and colleges in them are counted as you choose.',
     done: (f) => !!f.region,
     payoff: (f) => `Jobs within ${f.region?.radiusMiles ?? 50} miles of ${f.region?.label} rank first.`,
   },
   {
     key: 'markets',
-    title: 'Pick the markets you track',
-    why: () => 'The metros you recruit from, compete with or send people to. You see their jobs, pay, cost of living and layoffs next to yours.',
-    how: 'Search for a metro and add it. Its first numbers show as soon as you save.',
+    title: 'Your markets',
+    why: () => 'The cities you recruit from. For each, switch on what you want to follow: layoffs, jobs, pay, incentives, retraining.',
+    how: 'Search for a city and add it. Each switch shows its first numbers as you turn it on.',
     done: (f) => f.trackedMarkets.length > 0,
     payoff: (f) => `Tracking ${plural(f.trackedMarkets.length, 'market')}.`,
   },
   {
-    key: 'branding',
-    title: 'Add your logo and color',
-    why: () => 'Every page your people, employers and partners open carries your name, not ours.',
-    how: 'Upload a logo and pick a color. Everyone sees it on their next page.',
-    done: (f) => f.branded,
-    payoff: () => 'Your logo and color are on every page your people see.',
+    key: 'campaign',
+    title: 'Your campaign',
+    why: () => 'A page of your live jobs for the people in one market, with a tracked link for your ads.',
+    how: 'Start one for a market, change the headline, and open the link on your phone to see your visit counted.',
+    done: (f) => f.campaigns > 0,
+    payoff: (f) => `${plural(f.campaigns, 'campaign')} running.`,
   },
   {
-    key: 'team',
-    title: 'Invite your team',
-    why: (f) => (f.staffRoles ? 'Your colleagues work the same people, companies and partners with you.' : 'The free plan has one administrator. Inviting colleagues is part of the paid plan.'),
-    how: 'Paste a list or upload a spreadsheet, pick what each person can see and do, check the preview, then send. Nothing goes out before you press send.',
-    done: (f) => f.otherStaff > 0,
-    payoff: (f) => `${plural(f.otherStaff, 'colleague')} invited.`,
+    key: 'rules',
+    title: 'Your rules',
+    why: () => 'A few choices about job posts, applicants, partner updates and sign-in. The safest option is already picked.',
+    how: 'Change any choice. What it means shows beside it.',
+    done: (f) => f.rulesSaved,
+    payoff: () => 'Your rules are set.',
   },
   {
     key: 'partners',
-    title: 'Invite your partners',
-    why: () => 'Counties, colleges, neighboring chambers and economic development partners. Each gets its own page in your network, free.',
-    how: 'Paste or upload your partners. Each contact gets an invitation; a partner without one gets a link for you to send.',
-    done: (f) => f.partnersInvited > 0,
-    payoff: (f) => `${plural(f.partnersInvited, 'organization')} invited${f.partnersJoined ? `, ${f.partnersJoined.toLocaleString()} joined` : ''}.`,
-  },
-  {
-    key: 'members',
-    title: 'Import your member companies',
-    why: () => 'Your member list as a spreadsheet. Their layoffs and openings show up for you first.',
-    how: 'Upload your member directory. Companies already on your list are left as they are.',
-    done: (f) => f.memberCompanies > 0,
-    payoff: (f) => `${plural(f.memberCompanies, 'member company', 'member companies')} on your list.`,
+    title: 'Your partners',
+    why: () => 'Counties, colleges, your workforce board, neighboring chambers and your member companies. Each gets its own page in your network, free.',
+    how: 'Paste or upload your partners and members. Nothing is sent until you press Send on your to-do list.',
+    done: (f) => f.partnersInvited > 0 || f.memberCompanies > 0 || f.partnersDrafted > 0,
+    payoff: (f) =>
+      [
+        f.partnersInvited ? `${plural(f.partnersInvited, 'organization')} invited${f.partnersJoined ? `, ${f.partnersJoined.toLocaleString()} joined` : ''}` : null,
+        f.memberCompanies ? `${plural(f.memberCompanies, 'member company', 'member companies')} on your list` : null,
+        f.partnersDrafted ? `${f.partnersDrafted.toLocaleString()} on your send list` : null,
+      ].filter(Boolean).join(', ') + '.',
   },
 ]
 

@@ -1,31 +1,22 @@
 'use client'
 
-import Link from 'next/link'
 import { useState, useTransition } from 'react'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { claimSeat } from '@/app/i/[slug]/rapid/[id]/actions'
+import { RapidSignedUp } from './RapidSignedUp'
 
 // A layoff seat from a workforce org: name and email, then join with that
 // email. Inputs stay filled if anything fails.
 export function SeatSignUpForm({ slug, id, orgName }: { slug: string; id: string; orgName: string }) {
   const [v, setV] = useState({ firstName: '', lastName: '', email: '' })
   const [pending, start] = useTransition()
-  const [done, setDone] = useState(false)
+  const [done, setDone] = useState<{ emailed?: boolean; joined?: boolean } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement>) => setV({ ...v, [k]: e.target.value })
-  if (done)
-    return (
-      <div role="status" className="space-y-3">
-        <p className="text-lg">Your seat is saved. Next, create your free NextChapter account with {v.email}.</p>
-        <Link href={`/i/${slug}/join`} className={buttonVariants({ size: 'lg' })}>
-          Create my account
-        </Link>
-        <p className="text-sm text-muted-foreground">{orgName} sees that you joined, and only what you choose to share about your search.</p>
-      </div>
-    )
+  if (done) return <RapidSignedUp slug={slug} email={v.email.trim()} orgName={orgName} emailed={done.emailed} joined={done.joined} lead="Your seat is saved." />
   return (
     <div className={cn('space-y-4', pending && 'cursor-wait')}>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -50,7 +41,7 @@ export function SeatSignUpForm({ slug, id, orgName }: { slug: string; id: string
             setError(null)
             const r = await claimSeat(slug, id, v)
             if (r.error) setError(r.error)
-            else setDone(true)
+            else setDone({ emailed: r.emailed, joined: r.joined })
           })
         }
       >

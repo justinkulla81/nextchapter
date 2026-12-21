@@ -144,10 +144,10 @@ const lever = (boards: (Local & { token: string })[]): BoardAdapter<Local & { to
   },
 })
 
-type SrListing = { id: string; name: string; location?: { city?: string; region?: string; fullLocation?: string }; releasedDate?: string; typeOfEmployment?: { label?: string } }
+export type SrListing = { id: string; name: string; location?: { city?: string; region?: string; fullLocation?: string }; releasedDate?: string; typeOfEmployment?: { label?: string } }
 type SrDetail = { jobAd?: { sections?: Record<string, { title?: string; text?: string }> } }
-const srLocation = (l: SrListing['location']) => l?.fullLocation ?? [l?.city, l?.region].filter(Boolean).join(', ')
-const smartRecruiters = (boards: (Local & { token: string })[]): BoardAdapter<Local & { token: string }> => localOnly({
+export const srLocation = (l: SrListing['location']) => l?.fullLocation ?? [l?.city, l?.region].filter(Boolean).join(', ')
+export const smartRecruiters = (boards: (Local & { token: string })[]): BoardAdapter<Local & { token: string }> => localOnly({
   ...base,
   sourceName: 'SmartRecruiters',
   boards,

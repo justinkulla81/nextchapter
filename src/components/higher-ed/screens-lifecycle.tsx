@@ -39,6 +39,8 @@ import { AnswerIntro, AskIntro, BookSlot, CancelSlot, CheckInToggle, EventForm, 
 import { PrintButton } from './PrintButton'
 import { collegeTimeZone, formatInZone, zoneLabel } from '@/lib/higher-ed/time-zone'
 import { loadModules } from './screens-community'
+import { RapidOnboardingScreen } from './screens-rapid-onboarding'
+import { canOnboardRoster } from '@/lib/workforce/rapid-onboarding-shared'
 
 async function zoneOf(institutionId: string) {
   const i = await prisma.institution.findUniqueOrThrow({ where: { id: institutionId }, select: { enabledFeatures: true, profile: true } })
@@ -46,7 +48,7 @@ async function zoneOf(institutionId: string) {
   return { tz, label: zoneLabel(tz), when: (d: Date) => formatInZone(d, tz) }
 }
 
-type Props = { ctx: WorkspaceContext; base: string; searchParams?: { q?: string; group?: string } }
+type Props = { ctx: WorkspaceContext; base: string; searchParams?: { q?: string; group?: string; response?: string } }
 
 const day = (d: Date) => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(d))
 const yr = (y: number | null) => (y ? ` ’${String(y).slice(2)}` : '')
@@ -700,12 +702,16 @@ export async function WorkforceEtpl({ ctx }: Props) {
   )
 }
 
-export async function WorkforceRapid({ ctx }: Props) {
+export async function WorkforceRapid({ ctx, base, searchParams }: Props) {
+  // One offer's onboarding: invite the employer's list, and who has started (screens-rapid-onboarding.tsx).
+  // Also shown in Talent Hub as "Rapid response" (hub:responses).
+  const here = ctx.workspace === 'hub' ? { ws: 'hub' as const, tab: 'responses' } : { ws: 'workforce' as const, tab: 'rapid' }
+  if (searchParams?.response) return <RapidOnboardingScreen ctx={ctx} id={searchParams.response} ws={here.ws} backHref={`${base}/${here.tab}`} />
   const id = ctx.institution.id
   const [notices, responses, programs] = await Promise.all([regionNotices(id), listRapidResponses(id), listPrograms(id)])
   const eligible = programs.filter((p) => p.isActive && p.cohorts.length).map((p) => ({ id: p.id, name: `${p.name}${p.wioaEligible ? ' (WIOA-eligible)' : ''}` }))
-  const canEdit = !ctx.readOnly && ['WORKFORCE_PARTNER', 'EXEC_ED', 'INSTITUTION_ADMIN'].some((r) => ctx.tokens.has(r as 'EXEC_ED'))
-  const base = process.env.NEXT_PUBLIC_APP_URL || ''
+  const canEdit = canOnboardRoster(ctx.tokens, ctx.readOnly)
+  const origin = process.env.NEXT_PUBLIC_APP_URL || ''
   return (
     <div className="space-y-8">
       <p className="max-w-3xl text-sm text-muted-foreground">
@@ -725,7 +731,11 @@ export async function WorkforceRapid({ ctx }: Props) {
                   <span className="block text-xs text-muted-foreground">
                     Sign-up page:{' '}
                     <a href={`/i/${ctx.institution.slug}/rapid/${r.id}`} target="_blank" className="text-primary hover:underline">
-                      {base}/i/{ctx.institution.slug}/rapid/{r.id}
+                      {origin}/i/{ctx.institution.slug}/rapid/{r.id}
+                    </a>
+                    {' · '}
+                    <a href={`${base}/${here.tab}?response=${r.id}`} className="text-primary hover:underline">
+                      Onboard people and see who has started
                     </a>
                   </span>
                 </span>
