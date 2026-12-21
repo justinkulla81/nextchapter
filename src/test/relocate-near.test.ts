@@ -12,6 +12,10 @@ describe('remote-worker programs for a city page', () => {
     expect(r.here.map((x) => x.slug)).toEqual(['avon'])
     expect(r.inState.map((x) => x.slug)).toEqual(['terre-haute', 'muncie'])
   })
+  it('takes every county of a metro, for a job page', () => {
+    expect(remoteProgramsFor({ state: 'IN', fips: ['18063', '18057'] }, programs, areas).here.map((x) => x.slug)).toEqual(['avon'])
+    expect(remoteProgramsFor({ state: 'IN', fips: [] }, programs, areas).here).toEqual([])
+  })
   it('falls back to a program county code before the snapshot carries counties, and has nothing in other states', () => {
     expect(remoteProgramsFor({ state: 'WV', fips: '54083' }, programs, []).here.map((x) => x.slug)).toEqual(['elkins'])
     expect(remoteProgramsFor({ state: 'TX', fips: '48453' }, programs, areas)).toEqual({ here: [], inState: [] })
