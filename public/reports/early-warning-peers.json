@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-21",
+ "generated": "2026-12-21",
  "names": {
   "USA": "United States",
   "GBR": "United Kingdom",
@@ -732,4950 +732,11 @@
     "month": "2026-10",
     "youth": 13.7,
     "total": 6.7
-   }
-  ],
-  "NLD": [
-   {
-    "month": "2015-01",
-    "total": 8.3,
-    "youth": 13.1
    },
    {
-    "month": "2015-02",
-    "total": 8.1,
-    "youth": 12.5
-   },
-   {
-    "month": "2015-03",
-    "total": 8.1,
-    "youth": 12.4
-   },
-   {
-    "month": "2015-04",
-    "total": 8.1,
-    "youth": 12.4
-   },
-   {
-    "month": "2015-05",
-    "total": 8.0,
-    "youth": 12.5
-   },
-   {
-    "month": "2015-06",
-    "total": 7.9,
-    "youth": 12.5
-   },
-   {
-    "month": "2015-07",
-    "total": 7.7,
-    "youth": 12.6
-   },
-   {
-    "month": "2015-08",
-    "total": 7.7,
-    "youth": 12.5
-   },
-   {
-    "month": "2015-09",
-    "total": 7.8,
-    "youth": 12.7
-   },
-   {
-    "month": "2015-10",
-    "total": 7.9,
-    "youth": 12.8
-   },
-   {
-    "month": "2015-11",
-    "total": 7.7,
-    "youth": 12.5
-   },
-   {
-    "month": "2015-12",
-    "total": 7.6,
-    "youth": 12.4
-   },
-   {
-    "month": "2016-01",
-    "total": 7.4,
-    "youth": 12.4
-   },
-   {
-    "month": "2016-02",
-    "total": 7.5,
-    "youth": 12.5
-   },
-   {
-    "month": "2016-03",
-    "total": 7.4,
-    "youth": 12.6
-   },
-   {
-    "month": "2016-04",
-    "total": 7.4,
-    "youth": 12.5
-   },
-   {
-    "month": "2016-05",
-    "total": 7.2,
-    "youth": 12.4
-   },
-   {
-    "month": "2016-06",
-    "total": 7.1,
-    "youth": 12.1
-   },
-   {
-    "month": "2016-07",
-    "total": 7.0,
-    "youth": 12.1
-   },
-   {
-    "month": "2016-08",
-    "total": 6.8,
-    "youth": 11.9
-   },
-   {
-    "month": "2016-09",
-    "total": 6.7,
-    "youth": 11.8
-   },
-   {
-    "month": "2016-10",
-    "total": 6.6,
-    "youth": 11.8
-   },
-   {
-    "month": "2016-11",
-    "total": 6.6,
-    "youth": 11.6
-   },
-   {
-    "month": "2016-12",
+    "month": "2026-11",
     "total": 6.4,
-    "youth": 11.5
-   },
-   {
-    "month": "2017-01",
-    "total": 6.4,
-    "youth": 11.2
-   },
-   {
-    "month": "2017-02",
-    "total": 6.3,
-    "youth": 11.1
-   },
-   {
-    "month": "2017-03",
-    "total": 6.2,
-    "youth": 11.0
-   },
-   {
-    "month": "2017-04",
-    "total": 6.1,
-    "youth": 11.0
-   },
-   {
-    "month": "2017-05",
-    "total": 6.1,
-    "youth": 10.5
-   },
-   {
-    "month": "2017-06",
-    "total": 6.0,
-    "youth": 10.4
-   },
-   {
-    "month": "2017-07",
-    "total": 5.9,
-    "youth": 10.3
-   },
-   {
-    "month": "2017-08",
-    "total": 5.7,
-    "youth": 10.3
-   },
-   {
-    "month": "2017-09",
-    "total": 5.7,
-    "youth": 10.0
-   },
-   {
-    "month": "2017-10",
-    "total": 5.5,
-    "youth": 9.5
-   },
-   {
-    "month": "2017-11",
-    "total": 5.4,
-    "youth": 9.4
-   },
-   {
-    "month": "2017-12",
-    "total": 5.4,
-    "youth": 9.6
-   },
-   {
-    "month": "2018-01",
-    "total": 5.2,
-    "youth": 9.1
-   },
-   {
-    "month": "2018-02",
-    "total": 5.1,
-    "youth": 8.9
-   },
-   {
-    "month": "2018-03",
-    "total": 5.0,
-    "youth": 8.7
-   },
-   {
-    "month": "2018-04",
-    "total": 4.9,
-    "youth": 8.6
-   },
-   {
-    "month": "2018-05",
-    "total": 4.9,
-    "youth": 8.7
-   },
-   {
-    "month": "2018-06",
-    "total": 4.9,
-    "youth": 9.0
-   },
-   {
-    "month": "2018-07",
-    "total": 4.9,
-    "youth": 9.1
-   },
-   {
-    "month": "2018-08",
-    "total": 4.9,
-    "youth": 9.5
-   },
-   {
-    "month": "2018-09",
-    "total": 4.8,
-    "youth": 9.2
-   },
-   {
-    "month": "2018-10",
-    "total": 4.7,
-    "youth": 8.9
-   },
-   {
-    "month": "2018-11",
-    "total": 4.6,
-    "youth": 8.6
-   },
-   {
-    "month": "2018-12",
-    "total": 4.6,
-    "youth": 8.4
-   },
-   {
-    "month": "2019-01",
-    "total": 4.6,
-    "youth": 8.3
-   },
-   {
-    "month": "2019-02",
-    "total": 4.4,
-    "youth": 8.2
-   },
-   {
-    "month": "2019-03",
-    "total": 4.4,
-    "youth": 8.2
-   },
-   {
-    "month": "2019-04",
-    "total": 4.3,
-    "youth": 7.9
-   },
-   {
-    "month": "2019-05",
-    "total": 4.3,
-    "youth": 8.1
-   },
-   {
-    "month": "2019-06",
-    "total": 4.4,
-    "youth": 8.4
-   },
-   {
-    "month": "2019-07",
-    "total": 4.4,
-    "youth": 8.5
-   },
-   {
-    "month": "2019-08",
-    "total": 4.5,
-    "youth": 8.7
-   },
-   {
-    "month": "2019-09",
-    "total": 4.5,
-    "youth": 8.9
-   },
-   {
-    "month": "2019-10",
-    "total": 4.5,
-    "youth": 9.0
-   },
-   {
-    "month": "2019-11",
-    "total": 4.5,
-    "youth": 9.0
-   },
-   {
-    "month": "2019-12",
-    "total": 4.3,
-    "youth": 8.4
-   },
-   {
-    "month": "2020-01",
-    "total": 4.1,
-    "youth": 8.1
-   },
-   {
-    "month": "2020-02",
-    "total": 4.0,
-    "youth": 8.0
-   },
-   {
-    "month": "2020-03",
-    "total": 4.1,
-    "youth": 8.2
-   },
-   {
-    "month": "2020-04",
-    "total": 4.5,
-    "youth": 10.3
-   },
-   {
-    "month": "2020-05",
-    "total": 4.6,
-    "youth": 11.0
-   },
-   {
-    "month": "2020-06",
-    "total": 5.4,
-    "youth": 12.2
-   },
-   {
-    "month": "2020-07",
-    "total": 5.5,
-    "youth": 12.2
-   },
-   {
-    "month": "2020-08",
-    "total": 5.5,
-    "youth": 12.3
-   },
-   {
-    "month": "2020-09",
-    "total": 5.4,
-    "youth": 12.0
-   },
-   {
-    "month": "2020-10",
-    "total": 5.3,
-    "youth": 11.4
-   },
-   {
-    "month": "2020-11",
-    "total": 5.0,
-    "youth": 10.8
-   },
-   {
-    "month": "2020-12",
-    "total": 4.9,
-    "youth": 10.9
-   },
-   {
-    "month": "2021-01",
-    "total": 4.7,
-    "youth": 10.6
-   },
-   {
-    "month": "2021-02",
-    "total": 4.7,
-    "youth": 10.8
-   },
-   {
-    "month": "2021-03",
-    "total": 4.6,
-    "youth": 10.4
-   },
-   {
-    "month": "2021-04",
-    "total": 4.5,
-    "youth": 10.3
-   },
-   {
-    "month": "2021-05",
-    "total": 4.4,
-    "youth": 10.1
-   },
-   {
-    "month": "2021-06",
-    "total": 4.2,
-    "youth": 9.3
-   },
-   {
-    "month": "2021-07",
-    "total": 4.1,
-    "youth": 8.8
-   },
-   {
-    "month": "2021-08",
-    "total": 4.2,
-    "youth": 9.0
-   },
-   {
-    "month": "2021-09",
-    "total": 4.1,
-    "youth": 9.0
-   },
-   {
-    "month": "2021-10",
-    "total": 3.9,
-    "youth": 8.5
-   },
-   {
-    "month": "2021-11",
-    "total": 3.7,
-    "youth": 7.8
-   },
-   {
-    "month": "2021-12",
-    "total": 3.8,
-    "youth": 7.8
-   },
-   {
-    "month": "2022-01",
-    "total": 3.6,
-    "youth": 7.6
-   },
-   {
-    "month": "2022-02",
-    "total": 3.4,
-    "youth": 7.3
-   },
-   {
-    "month": "2022-03",
-    "total": 3.3,
-    "youth": 7.1
-   },
-   {
-    "month": "2022-04",
-    "total": 3.2,
-    "youth": 6.9
-   },
-   {
-    "month": "2022-05",
-    "total": 3.3,
-    "youth": 7.2
-   },
-   {
-    "month": "2022-06",
-    "total": 3.4,
-    "youth": 7.5
-   },
-   {
-    "month": "2022-07",
-    "total": 3.6,
-    "youth": 7.8
-   },
-   {
-    "month": "2022-08",
-    "total": 3.8,
-    "youth": 8.6
-   },
-   {
-    "month": "2022-09",
-    "total": 3.8,
-    "youth": 8.4
-   },
-   {
-    "month": "2022-10",
-    "total": 3.7,
-    "youth": 7.8
-   },
-   {
-    "month": "2022-11",
-    "total": 3.6,
-    "youth": 7.8
-   },
-   {
-    "month": "2022-12",
-    "total": 3.5,
-    "youth": 7.5
-   },
-   {
-    "month": "2023-01",
-    "total": 3.6,
-    "youth": 7.8
-   },
-   {
-    "month": "2023-02",
-    "total": 3.5,
-    "youth": 7.8
-   },
-   {
-    "month": "2023-03",
-    "total": 3.5,
-    "youth": 8.0
-   },
-   {
-    "month": "2023-04",
-    "total": 3.4,
-    "youth": 7.9
-   },
-   {
-    "month": "2023-05",
-    "total": 3.5,
-    "youth": 8.2
-   },
-   {
-    "month": "2023-06",
-    "total": 3.5,
-    "youth": 8.3
-   },
-   {
-    "month": "2023-07",
-    "total": 3.6,
-    "youth": 8.6
-   },
-   {
-    "month": "2023-08",
-    "total": 3.6,
-    "youth": 8.7
-   },
-   {
-    "month": "2023-09",
-    "total": 3.7,
-    "youth": 8.8
-   },
-   {
-    "month": "2023-10",
-    "total": 3.6,
-    "youth": 8.4
-   },
-   {
-    "month": "2023-11",
-    "total": 3.5,
-    "youth": 8.2
-   },
-   {
-    "month": "2023-12",
-    "total": 3.6,
-    "youth": 8.1
-   },
-   {
-    "month": "2024-01",
-    "total": 3.6,
-    "youth": 8.2
-   },
-   {
-    "month": "2024-02",
-    "total": 3.7,
-    "youth": 8.7
-   },
-   {
-    "month": "2024-03",
-    "total": 3.6,
-    "youth": 8.7
-   },
-   {
-    "month": "2024-04",
-    "total": 3.7,
-    "youth": 8.7
-   },
-   {
-    "month": "2024-05",
-    "total": 3.6,
-    "youth": 8.4
-   },
-   {
-    "month": "2024-06",
-    "total": 3.6,
-    "youth": 8.6
-   },
-   {
-    "month": "2024-07",
-    "total": 3.6,
-    "youth": 8.6
-   },
-   {
-    "month": "2024-08",
-    "total": 3.7,
-    "youth": 8.9
-   },
-   {
-    "month": "2024-09",
-    "total": 3.7,
-    "youth": 9.0
-   },
-   {
-    "month": "2024-10",
-    "total": 3.7,
-    "youth": 8.9
-   },
-   {
-    "month": "2024-11",
-    "total": 3.7,
-    "youth": 8.7
-   },
-   {
-    "month": "2024-12",
-    "total": 3.7,
-    "youth": 8.7
-   },
-   {
-    "month": "2025-01",
-    "total": 3.8,
-    "youth": 8.9
-   },
-   {
-    "month": "2025-02",
-    "total": 3.8,
-    "youth": 8.8
-   },
-   {
-    "month": "2025-03",
-    "total": 3.9,
-    "youth": 8.9
-   },
-   {
-    "month": "2025-04",
-    "total": 3.8,
-    "youth": 8.8
-   },
-   {
-    "month": "2025-05",
-    "total": 3.8,
-    "youth": 8.8
-   },
-   {
-    "month": "2025-06",
-    "total": 3.8,
-    "youth": 8.7
-   },
-   {
-    "month": "2025-07",
-    "total": 3.8,
-    "youth": 8.4
-   },
-   {
-    "month": "2025-08",
-    "total": 3.9,
-    "youth": 8.6
-   },
-   {
-    "month": "2025-09",
-    "total": 4.0,
-    "youth": 8.8
-   },
-   {
-    "month": "2025-10",
-    "total": 4.0,
-    "youth": 9.0
-   },
-   {
-    "month": "2025-11",
-    "total": 4.0,
-    "youth": 9.1
-   },
-   {
-    "month": "2025-12",
-    "total": 4.0,
-    "youth": 9.2
-   },
-   {
-    "month": "2026-01",
-    "total": 4.0,
-    "youth": 9.3
-   },
-   {
-    "month": "2026-02",
-    "total": 4.1,
-    "youth": 9.2
-   },
-   {
-    "month": "2026-03",
-    "total": 4.0,
-    "youth": 8.9
-   },
-   {
-    "month": "2026-04",
-    "total": 3.9,
-    "youth": 8.7
-   },
-   {
-    "month": "2026-05",
-    "total": 3.9,
-    "youth": 8.7
-   },
-   {
-    "month": "2026-06",
-    "total": 3.8,
-    "youth": 8.5
-   },
-   {
-    "month": "2026-07",
-    "total": 4.0,
-    "youth": 8.6
-   },
-   {
-    "month": "2026-08",
-    "total": 4.0,
-    "youth": 8.8
-   },
-   {
-    "month": "2026-09",
-    "total": 4.0,
-    "youth": 8.8
-   }
-  ],
-  "SWE": [
-   {
-    "month": "2015-01",
-    "total": 7.9,
-    "youth": 20.6
-   },
-   {
-    "month": "2015-02",
-    "total": 8.0,
-    "youth": 21.4
-   },
-   {
-    "month": "2015-03",
-    "total": 7.7,
-    "youth": 20.0
-   },
-   {
-    "month": "2015-04",
-    "total": 7.9,
-    "youth": 20.4
-   },
-   {
-    "month": "2015-05",
-    "total": 7.7,
-    "youth": 19.8
-   },
-   {
-    "month": "2015-06",
-    "total": 7.6,
-    "youth": 20.9
-   },
-   {
-    "month": "2015-07",
-    "total": 7.2,
-    "youth": 19.3
-   },
-   {
-    "month": "2015-08",
-    "total": 7.0,
-    "youth": 18.2
-   },
-   {
-    "month": "2015-09",
-    "total": 7.5,
-    "youth": 19.6
-   },
-   {
-    "month": "2015-10",
-    "total": 7.3,
-    "youth": 19.2
-   },
-   {
-    "month": "2015-11",
-    "total": 7.0,
-    "youth": 16.9
-   },
-   {
-    "month": "2015-12",
-    "total": 7.3,
-    "youth": 18.4
-   },
-   {
-    "month": "2016-01",
-    "total": 7.1,
-    "youth": 18.9
-   },
-   {
-    "month": "2016-02",
-    "total": 7.2,
-    "youth": 18.8
-   },
-   {
-    "month": "2016-03",
-    "total": 7.4,
-    "youth": 18.9
-   },
-   {
-    "month": "2016-04",
-    "total": 6.9,
-    "youth": 18.3
-   },
-   {
-    "month": "2016-05",
-    "total": 7.3,
-    "youth": 19.8
-   },
-   {
-    "month": "2016-06",
-    "total": 6.8,
-    "youth": 16.5
-   },
-   {
-    "month": "2016-07",
-    "total": 6.9,
-    "youth": 18.3
-   },
-   {
-    "month": "2016-08",
-    "total": 7.2,
-    "youth": 18.6
-   },
-   {
-    "month": "2016-09",
-    "total": 6.8,
-    "youth": 16.5
-   },
-   {
-    "month": "2016-10",
-    "total": 7.0,
-    "youth": 17.8
-   },
-   {
-    "month": "2016-11",
-    "total": 7.0,
-    "youth": 17.0
-   },
-   {
-    "month": "2016-12",
-    "total": 7.1,
-    "youth": 18.7
-   },
-   {
-    "month": "2017-01",
-    "total": 7.0,
-    "youth": 17.2
-   },
-   {
-    "month": "2017-02",
-    "total": 7.0,
-    "youth": 18.3
-   },
-   {
-    "month": "2017-03",
-    "total": 6.5,
-    "youth": 16.5
-   },
-   {
-    "month": "2017-04",
-    "total": 6.9,
-    "youth": 16.6
-   },
-   {
-    "month": "2017-05",
-    "total": 6.9,
-    "youth": 17.5
-   },
-   {
-    "month": "2017-06",
-    "total": 6.7,
-    "youth": 16.5
-   },
-   {
-    "month": "2017-07",
-    "total": 7.0,
-    "youth": 17.8
-   },
-   {
-    "month": "2017-08",
-    "total": 6.5,
-    "youth": 16.3
-   },
-   {
-    "month": "2017-09",
-    "total": 6.9,
-    "youth": 18.0
-   },
-   {
-    "month": "2017-10",
-    "total": 7.0,
-    "youth": 15.8
-   },
-   {
-    "month": "2017-11",
-    "total": 6.5,
-    "youth": 16.5
-   },
-   {
-    "month": "2017-12",
-    "total": 6.7,
-    "youth": 17.8
-   },
-   {
-    "month": "2018-01",
-    "total": 6.8,
-    "youth": 16.0
-   },
-   {
-    "month": "2018-02",
-    "total": 5.9,
-    "youth": 13.3
-   },
-   {
-    "month": "2018-03",
-    "total": 6.2,
-    "youth": 16.3
-   },
-   {
-    "month": "2018-04",
-    "total": 6.5,
-    "youth": 14.6
-   },
-   {
-    "month": "2018-05",
-    "total": 6.0,
-    "youth": 13.7
-   },
-   {
-    "month": "2018-06",
-    "total": 6.6,
-    "youth": 17.4
-   },
-   {
-    "month": "2018-07",
-    "total": 6.5,
-    "youth": 17.7
-   },
-   {
-    "month": "2018-08",
-    "total": 6.5,
-    "youth": 18.2
-   },
-   {
-    "month": "2018-09",
-    "total": 6.6,
-    "youth": 17.0
-   },
-   {
-    "month": "2018-10",
-    "total": 6.5,
-    "youth": 19.8
-   },
-   {
-    "month": "2018-11",
-    "total": 6.6,
-    "youth": 19.4
-   },
-   {
-    "month": "2018-12",
-    "total": 6.8,
-    "youth": 17.0
-   },
-   {
-    "month": "2019-01",
-    "total": 6.3,
-    "youth": 19.6
-   },
-   {
-    "month": "2019-02",
-    "total": 6.9,
-    "youth": 20.7
-   },
-   {
-    "month": "2019-03",
-    "total": 7.4,
-    "youth": 19.9
-   },
-   {
-    "month": "2019-04",
-    "total": 6.6,
-    "youth": 18.4
-   },
-   {
-    "month": "2019-05",
-    "total": 6.6,
-    "youth": 18.6
-   },
-   {
-    "month": "2019-06",
-    "total": 6.4,
-    "youth": 17.4
-   },
-   {
-    "month": "2019-07",
-    "total": 7.3,
-    "youth": 19.5
-   },
-   {
-    "month": "2019-08",
-    "total": 7.3,
-    "youth": 19.0
-   },
-   {
-    "month": "2019-09",
-    "total": 6.8,
-    "youth": 19.4
-   },
-   {
-    "month": "2019-10",
-    "total": 6.9,
-    "youth": 19.5
-   },
-   {
-    "month": "2019-11",
-    "total": 7.7,
-    "youth": 20.3
-   },
-   {
-    "month": "2019-12",
-    "total": 6.8,
-    "youth": 19.4
-   },
-   {
-    "month": "2020-01",
-    "total": 7.4,
-    "youth": 20.6
-   },
-   {
-    "month": "2020-02",
-    "total": 7.8,
-    "youth": 19.7
-   },
-   {
-    "month": "2020-03",
-    "total": 6.8,
-    "youth": 18.5
-   },
-   {
-    "month": "2020-04",
-    "total": 8.2,
-    "youth": 23.3
-   },
-   {
-    "month": "2020-05",
-    "total": 8.5,
-    "youth": 24.5
-   },
-   {
-    "month": "2020-06",
-    "total": 9.1,
-    "youth": 27.6
-   },
-   {
-    "month": "2020-07",
-    "total": 9.6,
-    "youth": 29.9
-   },
-   {
-    "month": "2020-08",
-    "total": 9.3,
-    "youth": 26.3
-   },
-   {
-    "month": "2020-09",
-    "total": 9.0,
-    "youth": 22.9
-   },
-   {
-    "month": "2020-10",
-    "total": 8.8,
-    "youth": 22.7
-   },
-   {
-    "month": "2020-11",
-    "total": 8.6,
-    "youth": 22.9
-   },
-   {
-    "month": "2020-12",
-    "total": 9.2,
-    "youth": 23.7
-   },
-   {
-    "month": "2021-01",
-    "total": 9.0,
-    "youth": 24.5
-   },
-   {
-    "month": "2021-02",
-    "total": 9.1,
-    "youth": 23.5
-   },
-   {
-    "month": "2021-03",
-    "total": 9.6,
-    "youth": 24.8
-   },
-   {
-    "month": "2021-04",
-    "total": 9.1,
-    "youth": 27.4
-   },
-   {
-    "month": "2021-05",
-    "total": 9.1,
-    "youth": 25.8
-   },
-   {
-    "month": "2021-06",
-    "total": 9.4,
-    "youth": 24.2
-   },
-   {
-    "month": "2021-07",
-    "total": 8.7,
-    "youth": 24.2
-   },
-   {
-    "month": "2021-08",
-    "total": 8.9,
-    "youth": 25.5
-   },
-   {
-    "month": "2021-09",
-    "total": 8.9,
-    "youth": 25.2
-   },
-   {
-    "month": "2021-10",
-    "total": 8.4,
-    "youth": 24.1
-   },
-   {
-    "month": "2021-11",
-    "total": 8.4,
-    "youth": 24.9
-   },
-   {
-    "month": "2021-12",
-    "total": 8.0,
-    "youth": 22.2
-   },
-   {
-    "month": "2022-01",
-    "total": 8.0,
-    "youth": 21.8
-   },
-   {
-    "month": "2022-02",
-    "total": 7.3,
-    "youth": 21.2
-   },
-   {
-    "month": "2022-03",
-    "total": 7.7,
-    "youth": 22.2
-   },
-   {
-    "month": "2022-04",
-    "total": 7.8,
-    "youth": 22.5
-   },
-   {
-    "month": "2022-05",
-    "total": 7.8,
-    "youth": 21.9
-   },
-   {
-    "month": "2022-06",
-    "total": 7.5,
-    "youth": 19.6
-   },
-   {
-    "month": "2022-07",
-    "total": 7.3,
-    "youth": 19.9
-   },
-   {
-    "month": "2022-08",
-    "total": 6.9,
-    "youth": 21.1
-   },
-   {
-    "month": "2022-09",
-    "total": 7.0,
-    "youth": 21.5
-   },
-   {
-    "month": "2022-10",
-    "total": 7.7,
-    "youth": 23.4
-   },
-   {
-    "month": "2022-11",
-    "total": 7.3,
-    "youth": 20.6
-   },
-   {
-    "month": "2022-12",
-    "total": 7.5,
-    "youth": 23.1
-   },
-   {
-    "month": "2023-01",
-    "total": 7.1,
-    "youth": 19.5
-   },
-   {
-    "month": "2023-02",
-    "total": 7.7,
-    "youth": 23.8
-   },
-   {
-    "month": "2023-03",
-    "total": 7.2,
-    "youth": 21.3
-   },
-   {
-    "month": "2023-04",
-    "total": 7.2,
-    "youth": 19.3
-   },
-   {
-    "month": "2023-05",
-    "total": 7.2,
-    "youth": 20.2
-   },
-   {
-    "month": "2023-06",
-    "total": 8.1,
-    "youth": 24.8
-   },
-   {
-    "month": "2023-07",
-    "total": 7.1,
-    "youth": 17.8
-   },
-   {
-    "month": "2023-08",
-    "total": 8.1,
-    "youth": 22.8
-   },
-   {
-    "month": "2023-09",
-    "total": 8.1,
-    "youth": 23.0
-   },
-   {
-    "month": "2023-10",
-    "total": 7.9,
-    "youth": 22.0
-   },
-   {
-    "month": "2023-11",
-    "total": 8.0,
-    "youth": 22.1
-   },
-   {
-    "month": "2023-12",
-    "total": 8.2,
-    "youth": 24.5
-   },
-   {
-    "month": "2024-01",
-    "total": 8.0,
-    "youth": 23.9
-   },
-   {
-    "month": "2024-02",
-    "total": 8.1,
-    "youth": 22.5
-   },
-   {
-    "month": "2024-03",
-    "total": 8.7,
-    "youth": 26.1
-   },
-   {
-    "month": "2024-04",
-    "total": 8.6,
-    "youth": 24.6
-   },
-   {
-    "month": "2024-05",
-    "total": 8.1,
-    "youth": 22.8
-   },
-   {
-    "month": "2024-06",
-    "total": 8.3,
-    "youth": 23.4
-   },
-   {
-    "month": "2024-07",
-    "total": 8.6,
-    "youth": 25.9
-   },
-   {
-    "month": "2024-08",
-    "total": 8.3,
-    "youth": 22.3
-   },
-   {
-    "month": "2024-09",
-    "total": 8.7,
-    "youth": 26.2
-   },
-   {
-    "month": "2024-10",
-    "total": 8.2,
-    "youth": 23.5
-   },
-   {
-    "month": "2024-11",
-    "total": 8.3,
-    "youth": 23.4
-   },
-   {
-    "month": "2024-12",
-    "total": 8.5,
-    "youth": 23.5
-   },
-   {
-    "month": "2025-01",
-    "total": 9.8,
-    "youth": 27.2
-   },
-   {
-    "month": "2025-02",
-    "total": 9.0,
-    "youth": 25.6
-   },
-   {
-    "month": "2025-03",
-    "total": 8.0,
-    "youth": 19.9
-   },
-   {
-    "month": "2025-04",
-    "total": 8.6,
-    "youth": 21.9
-   },
-   {
-    "month": "2025-05",
-    "total": 9.1,
-    "youth": 24.9
-   },
-   {
-    "month": "2025-06",
-    "total": 8.3,
-    "youth": 23.2
-   },
-   {
-    "month": "2025-07",
-    "total": 8.9,
-    "youth": 25.1
-   },
-   {
-    "month": "2025-08",
-    "total": 8.7,
-    "youth": 24.8
-   },
-   {
-    "month": "2025-09",
-    "total": 8.8,
-    "youth": 24.1
-   },
-   {
-    "month": "2025-10",
-    "total": 9.3,
-    "youth": 24.7
-   },
-   {
-    "month": "2025-11",
-    "total": 9.0,
-    "youth": 26.2
-   },
-   {
-    "month": "2025-12",
-    "total": 8.8,
-    "youth": 23.6
-   },
-   {
-    "month": "2026-01",
-    "total": 8.1,
-    "youth": 22.2
-   },
-   {
-    "month": "2026-02",
-    "total": 8.4,
-    "youth": 22.3
-   },
-   {
-    "month": "2026-03",
-    "total": 9.3,
-    "youth": 26.6
-   },
-   {
-    "month": "2026-04",
-    "total": 8.5,
-    "youth": 24.5
-   },
-   {
-    "month": "2026-05",
-    "total": 8.8,
-    "youth": 24.2
-   },
-   {
-    "month": "2026-06",
-    "total": 8.9,
-    "youth": 25.6
-   },
-   {
-    "month": "2026-07",
-    "total": 8.6,
-    "youth": 23.0
-   },
-   {
-    "month": "2026-08",
-    "total": 8.9,
-    "youth": 22.8
-   },
-   {
-    "month": "2026-09",
-    "total": 8.6,
-    "youth": 21.7
-   }
-  ],
-  "GBR": [
-   {
-    "month": "2015-01",
-    "total": 5.6,
-    "youth": 16.1
-   },
-   {
-    "month": "2015-02",
-    "total": 5.5,
-    "youth": 15.9
-   },
-   {
-    "month": "2015-03",
-    "total": 5.5,
-    "youth": 15.9
-   },
-   {
-    "month": "2015-04",
-    "total": 5.6,
-    "youth": 15.7
-   },
-   {
-    "month": "2015-05",
-    "total": 5.6,
-    "youth": 15.7
-   },
-   {
-    "month": "2015-06",
-    "total": 5.5,
-    "youth": 15.5
-   },
-   {
-    "month": "2015-07",
-    "total": 5.4,
-    "youth": 14.7
-   },
-   {
-    "month": "2015-08",
-    "total": 5.3,
-    "youth": 14.2
-   },
-   {
-    "month": "2015-09",
-    "total": 5.2,
-    "youth": 13.6
-   },
-   {
-    "month": "2015-10",
-    "total": 5.1,
-    "youth": 13.8
-   },
-   {
-    "month": "2015-11",
-    "total": 5.1,
-    "youth": 13.6
-   },
-   {
-    "month": "2015-12",
-    "total": 5.1,
-    "youth": 13.8
-   },
-   {
-    "month": "2016-01",
-    "total": 5.1,
-    "youth": 13.8
-   },
-   {
-    "month": "2016-02",
-    "total": 5.1,
-    "youth": 13.7
-   },
-   {
-    "month": "2016-03",
-    "total": 5.0,
-    "youth": 13.5
-   },
-   {
-    "month": "2016-04",
-    "total": 4.9,
     "youth": 13.4
-   },
-   {
-    "month": "2016-05",
-    "total": 4.9,
-    "youth": 13.6
-   },
-   {
-    "month": "2016-06",
-    "total": 4.9,
-    "youth": 13.7
-   },
-   {
-    "month": "2016-07",
-    "total": 5.0,
-    "youth": 13.8
-   },
-   {
-    "month": "2016-08",
-    "total": 4.8,
-    "youth": 13.3
-   },
-   {
-    "month": "2016-09",
-    "total": 4.8,
-    "youth": 13.0
-   },
-   {
-    "month": "2016-10",
-    "total": 4.8,
-    "youth": 12.7
-   },
-   {
-    "month": "2016-11",
-    "total": 4.7,
-    "youth": 12.5
-   },
-   {
-    "month": "2016-12",
-    "total": 4.7,
-    "youth": 12.3
-   },
-   {
-    "month": "2017-01",
-    "total": 4.6,
-    "youth": 12.5
-   },
-   {
-    "month": "2017-02",
-    "total": 4.6,
-    "youth": 12.4
-   },
-   {
-    "month": "2017-03",
-    "total": 4.5,
-    "youth": 12.5
-   },
-   {
-    "month": "2017-04",
-    "total": 4.4,
-    "youth": 12.5
-   },
-   {
-    "month": "2017-05",
-    "total": 4.4,
-    "youth": 12.3
-   },
-   {
-    "month": "2017-06",
-    "total": 4.3,
-    "youth": 12.1
-   },
-   {
-    "month": "2017-07",
-    "total": 4.3,
-    "youth": 12.2
-   },
-   {
-    "month": "2017-08",
-    "total": 4.3,
-    "youth": 12.0
-   },
-   {
-    "month": "2017-09",
-    "total": 4.2,
-    "youth": 12.0
-   },
-   {
-    "month": "2017-10",
-    "total": 4.3,
-    "youth": 12.2
-   },
-   {
-    "month": "2017-11",
-    "total": 4.4,
-    "youth": 12.4
-   },
-   {
-    "month": "2017-12",
-    "total": 4.3,
-    "youth": 12.3
-   },
-   {
-    "month": "2018-01",
-    "total": 4.2,
-    "youth": 12.1
-   },
-   {
-    "month": "2018-02",
-    "total": 4.2,
-    "youth": 12.0
-   },
-   {
-    "month": "2018-03",
-    "total": 4.2,
-    "youth": 11.8
-   },
-   {
-    "month": "2018-04",
-    "total": 4.2,
-    "youth": 12.0
-   },
-   {
-    "month": "2018-05",
-    "total": 4.0,
-    "youth": 11.3
-   },
-   {
-    "month": "2018-06",
-    "total": 4.0,
-    "youth": 11.3
-   },
-   {
-    "month": "2018-07",
-    "total": 4.0,
-    "youth": 10.9
-   },
-   {
-    "month": "2018-08",
-    "total": 4.1,
-    "youth": 11.2
-   },
-   {
-    "month": "2018-09",
-    "total": 4.1,
-    "youth": 11.4
-   },
-   {
-    "month": "2018-10",
-    "total": 4.0,
-    "youth": 11.7
-   },
-   {
-    "month": "2018-11",
-    "total": 4.0,
-    "youth": 11.8
-   },
-   {
-    "month": "2018-12",
-    "total": 3.9,
-    "youth": 11.5
-   },
-   {
-    "month": "2019-01",
-    "total": 4.0,
-    "youth": 11.3
-   },
-   {
-    "month": "2019-02",
-    "total": 3.8,
-    "youth": 11.0
-   },
-   {
-    "month": "2019-03",
-    "total": 3.8,
-    "youth": 11.2
-   },
-   {
-    "month": "2019-04",
-    "total": 3.8,
-    "youth": 11.5
-   },
-   {
-    "month": "2019-05",
-    "total": 3.9,
-    "youth": 11.6
-   },
-   {
-    "month": "2019-06",
-    "total": 3.9,
-    "youth": 11.6
-   },
-   {
-    "month": "2019-07",
-    "total": 3.9,
-    "youth": 11.8
-   },
-   {
-    "month": "2019-08",
-    "total": 3.9,
-    "youth": 11.9
-   },
-   {
-    "month": "2019-09",
-    "total": 3.8,
-    "youth": 11.4
-   },
-   {
-    "month": "2019-10",
-    "total": 3.8,
-    "youth": 11.4
-   },
-   {
-    "month": "2019-11",
-    "total": 3.7,
-    "youth": 11.2
-   },
-   {
-    "month": "2019-12",
-    "total": 3.9,
-    "youth": 11.7
-   },
-   {
-    "month": "2020-01",
-    "total": 3.9,
-    "youth": 11.8
-   },
-   {
-    "month": "2020-02",
-    "total": 4.1,
-    "youth": 12.4
-   },
-   {
-    "month": "2020-03",
-    "total": 4.1,
-    "youth": 12.8
-   },
-   {
-    "month": "2020-04",
-    "total": 4.1,
-    "youth": 13.0
-   },
-   {
-    "month": "2020-05",
-    "total": 4.1,
-    "youth": 13.0
-   },
-   {
-    "month": "2020-06",
-    "total": 4.4,
-    "youth": 13.9
-   },
-   {
-    "month": "2020-07",
-    "total": 4.6,
-    "youth": 14.7
-   },
-   {
-    "month": "2020-08",
-    "total": 5.0,
-    "youth": 15.2
-   },
-   {
-    "month": "2020-09",
-    "total": 5.2,
-    "youth": 15.2
-   },
-   {
-    "month": "2020-10",
-    "total": 5.2,
-    "youth": 14.8
-   },
-   {
-    "month": "2020-11",
-    "total": 5.3,
-    "youth": 14.8
-   },
-   {
-    "month": "2020-12",
-    "total": 5.2,
-    "youth": 14.7
-   },
-   {
-    "month": "2021-01",
-    "total": 5.0,
-    "youth": 14.6
-   },
-   {
-    "month": "2021-02",
-    "total": 4.9,
-    "youth": 13.7
-   },
-   {
-    "month": "2021-03",
-    "total": 4.8,
-    "youth": 13.6
-   },
-   {
-    "month": "2021-04",
-    "total": 4.8,
-    "youth": 13.3
-   },
-   {
-    "month": "2021-05",
-    "total": 4.7,
-    "youth": 12.9
-   },
-   {
-    "month": "2021-06",
-    "total": 4.6,
-    "youth": 12.9
-   },
-   {
-    "month": "2021-07",
-    "total": 4.5,
-    "youth": 12.4
-   },
-   {
-    "month": "2021-08",
-    "total": 4.4,
-    "youth": 11.9
-   },
-   {
-    "month": "2021-09",
-    "total": 4.3,
-    "youth": 11.4
-   },
-   {
-    "month": "2021-10",
-    "total": 4.2,
-    "youth": 11.2
-   },
-   {
-    "month": "2021-11",
-    "total": 4.2,
-    "youth": 11.3
-   },
-   {
-    "month": "2021-12",
-    "total": 4.1,
-    "youth": 11.4
-   },
-   {
-    "month": "2022-01",
-    "total": 3.9,
-    "youth": 11.4
-   },
-   {
-    "month": "2022-02",
-    "total": 3.8,
-    "youth": 10.7
-   },
-   {
-    "month": "2022-03",
-    "total": 3.8,
-    "youth": 10.9
-   },
-   {
-    "month": "2022-04",
-    "total": 3.7,
-    "youth": 10.3
-   },
-   {
-    "month": "2022-05",
-    "total": 3.8,
-    "youth": 10.3
-   },
-   {
-    "month": "2022-06",
-    "total": 3.6,
-    "youth": 9.3
-   },
-   {
-    "month": "2022-07",
-    "total": 3.6,
-    "youth": 9.4
-   },
-   {
-    "month": "2022-08",
-    "total": 3.7,
-    "youth": 10.0
-   },
-   {
-    "month": "2022-09",
-    "total": 3.8,
-    "youth": 10.7
-   },
-   {
-    "month": "2022-10",
-    "total": 3.9,
-    "youth": 11.4
-   },
-   {
-    "month": "2022-11",
-    "total": 3.9,
-    "youth": 11.8
-   },
-   {
-    "month": "2022-12",
-    "total": 3.9,
-    "youth": 11.2
-   },
-   {
-    "month": "2023-01",
-    "total": 4.0,
-    "youth": 11.5
-   },
-   {
-    "month": "2023-02",
-    "total": 4.0,
-    "youth": 11.7
-   },
-   {
-    "month": "2023-03",
-    "total": 3.9,
-    "youth": 11.3
-   },
-   {
-    "month": "2023-04",
-    "total": 4.0,
-    "youth": 11.4
-   },
-   {
-    "month": "2023-05",
-    "total": 4.2,
-    "youth": 12.3
-   },
-   {
-    "month": "2023-06",
-    "youth": 13.1,
-    "total": 4.4
-   },
-   {
-    "month": "2023-07",
-    "total": 4.3,
-    "youth": 13.0
-   },
-   {
-    "month": "2023-08",
-    "total": 4.1,
-    "youth": 11.9
-   },
-   {
-    "month": "2023-09",
-    "total": 4.0,
-    "youth": 12.0
-   },
-   {
-    "month": "2023-10",
-    "total": 4.0,
-    "youth": 12.4
-   },
-   {
-    "month": "2023-11",
-    "total": 3.9,
-    "youth": 11.9
-   },
-   {
-    "month": "2023-12",
-    "total": 4.1,
-    "youth": 12.3
-   },
-   {
-    "month": "2024-01",
-    "total": 4.2,
-    "youth": 12.8
-   },
-   {
-    "month": "2024-02",
-    "total": 4.3,
-    "youth": 13.2
-   },
-   {
-    "month": "2024-03",
-    "total": 4.4,
-    "youth": 13.6
-   },
-   {
-    "month": "2024-04",
-    "total": 4.4,
-    "youth": 13.9
-   },
-   {
-    "month": "2024-05",
-    "total": 4.2,
-    "youth": 13.5
-   },
-   {
-    "month": "2024-06",
-    "total": 4.2,
-    "youth": 14.5
-   },
-   {
-    "month": "2024-07",
-    "total": 4.1,
-    "youth": 13.8
-   },
-   {
-    "month": "2024-08",
-    "total": 4.3,
-    "youth": 14.6
-   },
-   {
-    "month": "2024-09",
-    "total": 4.2,
-    "youth": 13.6
-   },
-   {
-    "month": "2024-10",
-    "total": 4.4,
-    "youth": 14.4
-   },
-   {
-    "month": "2024-11",
-    "total": 4.4,
-    "youth": 14.7
-   },
-   {
-    "month": "2024-12",
-    "total": 4.4,
-    "youth": 14.6
-   },
-   {
-    "month": "2025-01",
-    "youth": 14.6,
-    "total": 4.5
-   },
-   {
-    "month": "2025-02",
-    "youth": 14.2,
-    "total": 4.6
-   },
-   {
-    "month": "2025-03",
-    "total": 4.6,
-    "youth": 14.4
-   },
-   {
-    "month": "2025-04",
-    "total": 4.7,
-    "youth": 14.2
-   },
-   {
-    "month": "2025-05",
-    "total": 4.7,
-    "youth": 14.3
-   },
-   {
-    "month": "2025-06",
-    "total": 4.7,
-    "youth": 14.3
-   },
-   {
-    "month": "2025-07",
-    "total": 4.8,
-    "youth": 14.6
-   },
-   {
-    "month": "2025-08",
-    "total": 5.0,
-    "youth": 15.3
-   },
-   {
-    "month": "2025-09",
-    "total": 5.1,
-    "youth": 15.9
-   },
-   {
-    "month": "2025-10",
-    "total": 5.1,
-    "youth": 15.9
-   },
-   {
-    "month": "2025-11",
-    "total": 5.2,
-    "youth": 16.1
-   },
-   {
-    "month": "2025-12",
-    "total": 5.2,
-    "youth": 16.1
-   },
-   {
-    "month": "2026-01",
-    "total": 4.9,
-    "youth": 15.9
-   },
-   {
-    "month": "2026-02",
-    "total": 5.0,
-    "youth": 16.2
-   },
-   {
-    "month": "2026-03",
-    "total": 4.9,
-    "youth": 16.2
-   },
-   {
-    "month": "2026-04",
-    "youth": 16.4,
-    "total": 4.9
-   },
-   {
-    "month": "2026-05",
-    "total": 4.9,
-    "youth": 16.2
-   },
-   {
-    "month": "2026-06",
-    "youth": 16.4,
-    "total": 4.9
-   },
-   {
-    "month": "2026-07",
-    "total": 4.7,
-    "youth": 15.6
-   },
-   {
-    "month": "2026-08",
-    "youth": 15.1,
-    "total": 4.6
-   }
-  ],
-  "FRA": [
-   {
-    "month": "2015-01",
-    "total": 10.4,
-    "youth": 26.5
-   },
-   {
-    "month": "2015-02",
-    "youth": 26.4,
-    "total": 10.4
-   },
-   {
-    "month": "2015-03",
-    "total": 10.4,
-    "youth": 26.2
-   },
-   {
-    "month": "2015-04",
-    "total": 10.4,
-    "youth": 25.9
-   },
-   {
-    "month": "2015-05",
-    "total": 10.5,
-    "youth": 25.9
-   },
-   {
-    "month": "2015-06",
-    "total": 10.4,
-    "youth": 25.8
-   },
-   {
-    "month": "2015-07",
-    "total": 10.3,
-    "youth": 25.9
-   },
-   {
-    "month": "2015-08",
-    "total": 10.3,
-    "youth": 26.1
-   },
-   {
-    "month": "2015-09",
-    "total": 10.3,
-    "youth": 26.3
-   },
-   {
-    "month": "2015-10",
-    "total": 10.3,
-    "youth": 26.3
-   },
-   {
-    "month": "2015-11",
-    "total": 10.3,
-    "youth": 26.3
-   },
-   {
-    "month": "2015-12",
-    "youth": 26.2,
-    "total": 10.3
-   },
-   {
-    "month": "2016-01",
-    "total": 10.3,
-    "youth": 26.3
-   },
-   {
-    "month": "2016-02",
-    "total": 10.4,
-    "youth": 26.4
-   },
-   {
-    "month": "2016-03",
-    "total": 10.2,
-    "youth": 26.1
-   },
-   {
-    "month": "2016-04",
-    "total": 10.1,
-    "youth": 25.7
-   },
-   {
-    "month": "2016-05",
-    "total": 10.0,
-    "youth": 25.8
-   },
-   {
-    "month": "2016-06",
-    "youth": 26.0,
-    "total": 10.0
-   },
-   {
-    "month": "2016-07",
-    "total": 9.8,
-    "youth": 26.2
-   },
-   {
-    "month": "2016-08",
-    "total": 9.9,
-    "youth": 26.8
-   },
-   {
-    "month": "2016-09",
-    "total": 9.9,
-    "youth": 26.4
-   },
-   {
-    "month": "2016-10",
-    "total": 10.1,
-    "youth": 26.1
-   },
-   {
-    "month": "2016-11",
-    "total": 10.1,
-    "youth": 25.6
-   },
-   {
-    "month": "2016-12",
-    "total": 10.0,
-    "youth": 24.8
-   },
-   {
-    "month": "2017-01",
-    "youth": 24.0,
-    "total": 9.8
-   },
-   {
-    "month": "2017-02",
-    "total": 9.6,
-    "youth": 23.8
-   },
-   {
-    "month": "2017-03",
-    "total": 9.6,
-    "youth": 24.1
-   },
-   {
-    "month": "2017-04",
-    "youth": 24.5,
-    "total": 9.6
-   },
-   {
-    "month": "2017-05",
-    "youth": 24.6,
-    "total": 9.6
-   },
-   {
-    "month": "2017-06",
-    "total": 9.5,
-    "youth": 24.3
-   },
-   {
-    "month": "2017-07",
-    "total": 9.6,
-    "youth": 23.6
-   },
-   {
-    "month": "2017-08",
-    "total": 9.6,
-    "youth": 23.1
-   },
-   {
-    "month": "2017-09",
-    "total": 9.3,
-    "youth": 22.4
-   },
-   {
-    "month": "2017-10",
-    "total": 9.1,
-    "youth": 22.7
-   },
-   {
-    "month": "2017-11",
-    "total": 9.0,
-    "youth": 22.7
-   },
-   {
-    "month": "2017-12",
-    "youth": 22.9,
-    "total": 9.1
-   },
-   {
-    "month": "2018-01",
-    "youth": 23.3,
-    "total": 9.3
-   },
-   {
-    "month": "2018-02",
-    "total": 9.3,
-    "youth": 23.2
-   },
-   {
-    "month": "2018-03",
-    "total": 9.3,
-    "youth": 22.8
-   },
-   {
-    "month": "2018-04",
-    "total": 9.2,
-    "youth": 22.2
-   },
-   {
-    "month": "2018-05",
-    "total": 9.1,
-    "youth": 21.9
-   },
-   {
-    "month": "2018-06",
-    "youth": 21.9,
-    "total": 9.1
-   },
-   {
-    "month": "2018-07",
-    "total": 9.0,
-    "youth": 22.2
-   },
-   {
-    "month": "2018-08",
-    "total": 8.9,
-    "youth": 22.3
-   },
-   {
-    "month": "2018-09",
-    "total": 8.9,
-    "youth": 22.0
-   },
-   {
-    "month": "2018-10",
-    "total": 8.8,
-    "youth": 21.4
-   },
-   {
-    "month": "2018-11",
-    "youth": 21.0,
-    "total": 8.8
-   },
-   {
-    "month": "2018-12",
-    "total": 8.8,
-    "youth": 21.0
-   },
-   {
-    "month": "2019-01",
-    "total": 8.8,
-    "youth": 21.2
-   },
-   {
-    "month": "2019-02",
-    "youth": 21.2,
-    "total": 8.8
-   },
-   {
-    "month": "2019-03",
-    "total": 8.7,
-    "youth": 21.2
-   },
-   {
-    "month": "2019-04",
-    "youth": 20.8,
-    "total": 8.6
-   },
-   {
-    "month": "2019-05",
-    "total": 8.5,
-    "youth": 20.5
-   },
-   {
-    "month": "2019-06",
-    "total": 8.5,
-    "youth": 20.2
-   },
-   {
-    "month": "2019-07",
-    "total": 8.4,
-    "youth": 19.6
-   },
-   {
-    "month": "2019-08",
-    "total": 8.3,
-    "youth": 19.3
-   },
-   {
-    "month": "2019-09",
-    "total": 8.2,
-    "youth": 19.9
-   },
-   {
-    "month": "2019-10",
-    "total": 8.2,
-    "youth": 21.6
-   },
-   {
-    "month": "2019-11",
-    "total": 8.2,
-    "youth": 22.2
-   },
-   {
-    "month": "2019-12",
-    "youth": 22.2,
-    "total": 8.3
-   },
-   {
-    "month": "2020-01",
-    "youth": 21.4,
-    "total": 8.2
-   },
-   {
-    "month": "2020-02",
-    "youth": 20.5,
-    "total": 7.9
-   },
-   {
-    "month": "2020-03",
-    "total": 7.6,
-    "youth": 20.6
-   },
-   {
-    "month": "2020-04",
-    "total": 7.6,
-    "youth": 22.6
-   },
-   {
-    "month": "2020-05",
-    "youth": 22.2,
-    "total": 7.0
-   },
-   {
-    "month": "2020-06",
-    "total": 7.4,
-    "youth": 22.4
-   },
-   {
-    "month": "2020-07",
-    "youth": 22.8,
-    "total": 8.7
-   },
-   {
-    "month": "2020-08",
-    "total": 9.1,
-    "youth": 22.5
-   },
-   {
-    "month": "2020-09",
-    "total": 9.0,
-    "youth": 22.0
-   },
-   {
-    "month": "2020-10",
-    "total": 8.3,
-    "youth": 20.7
-   },
-   {
-    "month": "2020-11",
-    "total": 8.1,
-    "youth": 20.7
-   },
-   {
-    "month": "2020-12",
-    "youth": 20.8,
-    "total": 8.0
-   },
-   {
-    "month": "2021-01",
-    "youth": 21.2,
-    "total": 8.1
-   },
-   {
-    "month": "2021-02",
-    "total": 8.2,
-    "youth": 21.4
-   },
-   {
-    "month": "2021-03",
-    "total": 8.2,
-    "youth": 20.9
-   },
-   {
-    "month": "2021-04",
-    "total": 8.2,
-    "youth": 20.2
-   },
-   {
-    "month": "2021-05",
-    "total": 8.0,
-    "youth": 19.2
-   },
-   {
-    "month": "2021-06",
-    "total": 7.9,
-    "youth": 19.0
-   },
-   {
-    "month": "2021-07",
-    "total": 8.0,
-    "youth": 19.1
-   },
-   {
-    "month": "2021-08",
-    "total": 7.9,
-    "youth": 18.8
-   },
-   {
-    "month": "2021-09",
-    "youth": 17.9,
-    "total": 7.7
-   },
-   {
-    "month": "2021-10",
-    "youth": 16.8,
-    "total": 7.6
-   },
-   {
-    "month": "2021-11",
-    "youth": 16.5,
-    "total": 7.5
-   },
-   {
-    "month": "2021-12",
-    "total": 7.4,
-    "youth": 16.7
-   },
-   {
-    "month": "2022-01",
-    "total": 7.3,
-    "youth": 16.4
-   },
-   {
-    "month": "2022-02",
-    "youth": 16.9,
-    "total": 7.4
-   },
-   {
-    "month": "2022-03",
-    "youth": 17.4,
-    "total": 7.5
-   },
-   {
-    "month": "2022-04",
-    "youth": 17.9,
-    "total": 7.6
-   },
-   {
-    "month": "2022-05",
-    "total": 7.5,
-    "youth": 18.1
-   },
-   {
-    "month": "2022-06",
-    "total": 7.5,
-    "youth": 18.2
-   },
-   {
-    "month": "2022-07",
-    "total": 7.4,
-    "youth": 17.9
-   },
-   {
-    "month": "2022-08",
-    "total": 7.3,
-    "youth": 17.8
-   },
-   {
-    "month": "2022-09",
-    "total": 7.1,
-    "youth": 17.1
-   },
-   {
-    "month": "2022-10",
-    "total": 7.2,
-    "youth": 16.9
-   },
-   {
-    "month": "2022-11",
-    "youth": 16.9,
-    "total": 7.2
-   },
-   {
-    "month": "2022-12",
-    "total": 7.2,
-    "youth": 16.9
-   },
-   {
-    "month": "2023-01",
-    "total": 7.1,
-    "youth": 16.8
-   },
-   {
-    "month": "2023-02",
-    "total": 7.1,
-    "youth": 16.7
-   },
-   {
-    "month": "2023-03",
-    "total": 7.1,
-    "youth": 16.8
-   },
-   {
-    "month": "2023-04",
-    "total": 7.3,
-    "youth": 17.0
-   },
-   {
-    "month": "2023-05",
-    "total": 7.3,
-    "youth": 17.1
-   },
-   {
-    "month": "2023-06",
-    "total": 7.4,
-    "youth": 17.4
-   },
-   {
-    "month": "2023-07",
-    "total": 7.5,
-    "youth": 17.8
-   },
-   {
-    "month": "2023-08",
-    "total": 7.5,
-    "youth": 17.9
-   },
-   {
-    "month": "2023-09",
-    "youth": 17.4,
-    "total": 7.4
-   },
-   {
-    "month": "2023-10",
-    "total": 7.5,
-    "youth": 17.2
-   },
-   {
-    "month": "2023-11",
-    "total": 7.6,
-    "youth": 17.4
-   },
-   {
-    "month": "2023-12",
-    "total": 7.7,
-    "youth": 17.7
-   },
-   {
-    "month": "2024-01",
-    "total": 7.6,
-    "youth": 18.2
-   },
-   {
-    "month": "2024-02",
-    "total": 7.5,
-    "youth": 18.3
-   },
-   {
-    "month": "2024-03",
-    "total": 7.4,
-    "youth": 18.0
-   },
-   {
-    "month": "2024-04",
-    "total": 7.3,
-    "youth": 17.5
-   },
-   {
-    "month": "2024-05",
-    "total": 7.4,
-    "youth": 17.7
-   },
-   {
-    "month": "2024-06",
-    "total": 7.5,
-    "youth": 18.8
-   },
-   {
-    "month": "2024-07",
-    "total": 7.5,
-    "youth": 20.1
-   },
-   {
-    "month": "2024-08",
-    "total": 7.5,
-    "youth": 20.6
-   },
-   {
-    "month": "2024-09",
-    "total": 7.5,
-    "youth": 20.2
-   },
-   {
-    "month": "2024-10",
-    "total": 7.4,
-    "youth": 19.0
-   },
-   {
-    "month": "2024-11",
-    "total": 7.3,
-    "youth": 18.3
-   },
-   {
-    "month": "2024-12",
-    "total": 7.3,
-    "youth": 18.2
-   },
-   {
-    "month": "2025-01",
-    "total": 7.3,
-    "youth": 18.5
-   },
-   {
-    "month": "2025-02",
-    "total": 7.5,
-    "youth": 20.1
-   },
-   {
-    "month": "2025-03",
-    "total": 7.6,
-    "youth": 18.9
-   },
-   {
-    "month": "2025-04",
-    "total": 7.5,
-    "youth": 18.9
-   },
-   {
-    "month": "2025-05",
-    "total": 7.6,
-    "youth": 19.2
-   },
-   {
-    "month": "2025-06",
-    "total": 7.7,
-    "youth": 19.1
-   },
-   {
-    "month": "2025-07",
-    "total": 7.8,
-    "youth": 19.1
-   },
-   {
-    "month": "2025-08",
-    "total": 7.8,
-    "youth": 19.6
-   },
-   {
-    "month": "2025-09",
-    "total": 7.9,
-    "youth": 20.3
-   },
-   {
-    "month": "2025-10",
-    "total": 8.0,
-    "youth": 21.3
-   },
-   {
-    "month": "2025-11",
-    "total": 7.9,
-    "youth": 21.3
-   },
-   {
-    "month": "2025-12",
-    "total": 8.0,
-    "youth": 21.2
-   },
-   {
-    "month": "2026-01",
-    "total": 8.0,
-    "youth": 21.0
-   },
-   {
-    "month": "2026-02",
-    "total": 8.2,
-    "youth": 21.0
-   },
-   {
-    "month": "2026-03",
-    "total": 8.2,
-    "youth": 21.3
-   },
-   {
-    "month": "2026-04",
-    "total": 8.3,
-    "youth": 21.7
-   },
-   {
-    "month": "2026-05",
-    "total": 8.4,
-    "youth": 21.7
-   },
-   {
-    "month": "2026-06",
-    "total": 8.3,
-    "youth": 21.4
-   },
-   {
-    "month": "2026-07",
-    "total": 8.3,
-    "youth": 21.0
-   },
-   {
-    "month": "2026-08",
-    "total": 8.3,
-    "youth": 20.8
-   },
-   {
-    "month": "2026-09",
-    "total": 8.5,
-    "youth": 21.9
-   }
-  ],
-  "ESP": [
-   {
-    "month": "2015-01",
-    "total": 23.4,
-    "youth": 50.5
-   },
-   {
-    "month": "2015-02",
-    "total": 23.1,
-    "youth": 49.9
-   },
-   {
-    "month": "2015-03",
-    "total": 22.9,
-    "youth": 49.6
-   },
-   {
-    "month": "2015-04",
-    "total": 22.7,
-    "youth": 49.1
-   },
-   {
-    "month": "2015-05",
-    "total": 22.5,
-    "youth": 48.9
-   },
-   {
-    "month": "2015-06",
-    "total": 22.3,
-    "youth": 48.6
-   },
-   {
-    "month": "2015-07",
-    "total": 21.9,
-    "youth": 48.5
-   },
-   {
-    "month": "2015-08",
-    "total": 21.6,
-    "youth": 48.3
-   },
-   {
-    "month": "2015-09",
-    "total": 21.4,
-    "youth": 47.7
-   },
-   {
-    "month": "2015-10",
-    "youth": 46.8,
-    "total": 21.2
-   },
-   {
-    "month": "2015-11",
-    "total": 20.9,
-    "youth": 45.9
-   },
-   {
-    "month": "2015-12",
-    "total": 20.8,
-    "youth": 45.7
-   },
-   {
-    "month": "2016-01",
-    "total": 20.5,
-    "youth": 45.1
-   },
-   {
-    "month": "2016-02",
-    "total": 20.4,
-    "youth": 45.4
-   },
-   {
-    "month": "2016-03",
-    "total": 20.3,
-    "youth": 45.4
-   },
-   {
-    "month": "2016-04",
-    "total": 20.3,
-    "youth": 46.4
-   },
-   {
-    "month": "2016-05",
-    "total": 20.2,
-    "youth": 46.3
-   },
-   {
-    "month": "2016-06",
-    "total": 19.9,
-    "youth": 45.6
-   },
-   {
-    "month": "2016-07",
-    "youth": 44.1,
-    "total": 19.6
-   },
-   {
-    "month": "2016-08",
-    "total": 19.3,
-    "youth": 43.3
-   },
-   {
-    "month": "2016-09",
-    "total": 19.1,
-    "youth": 42.9
-   },
-   {
-    "month": "2016-10",
-    "total": 18.9,
-    "youth": 42.9
-   },
-   {
-    "month": "2016-11",
-    "total": 18.8,
-    "youth": 43.3
-   },
-   {
-    "month": "2016-12",
-    "total": 18.5,
-    "youth": 42.2
-   },
-   {
-    "month": "2017-01",
-    "total": 18.3,
-    "youth": 41.2
-   },
-   {
-    "month": "2017-02",
-    "total": 18.2,
-    "youth": 40.5
-   },
-   {
-    "month": "2017-03",
-    "total": 18.0,
-    "youth": 40.2
-   },
-   {
-    "month": "2017-04",
-    "youth": 39.8,
-    "total": 17.7
-   },
-   {
-    "month": "2017-05",
-    "total": 17.4,
-    "youth": 39.4
-   },
-   {
-    "month": "2017-06",
-    "total": 17.1,
-    "youth": 38.4
-   },
-   {
-    "month": "2017-07",
-    "total": 16.9,
-    "youth": 37.4
-   },
-   {
-    "month": "2017-08",
-    "total": 16.7,
-    "youth": 36.7
-   },
-   {
-    "month": "2017-09",
-    "total": 16.7,
-    "youth": 37.0
-   },
-   {
-    "month": "2017-10",
-    "total": 16.7,
-    "youth": 37.5
-   },
-   {
-    "month": "2017-11",
-    "youth": 37.5,
-    "total": 16.6
-   },
-   {
-    "month": "2017-12",
-    "total": 16.6,
-    "youth": 37.2
-   },
-   {
-    "month": "2018-01",
-    "total": 16.4,
-    "youth": 36.2
-   },
-   {
-    "month": "2018-02",
-    "total": 16.2,
-    "youth": 35.6
-   },
-   {
-    "month": "2018-03",
-    "total": 15.9,
-    "youth": 34.8
-   },
-   {
-    "month": "2018-04",
-    "total": 15.7,
-    "youth": 34.7
-   },
-   {
-    "month": "2018-05",
-    "total": 15.5,
-    "youth": 34.6
-   },
-   {
-    "month": "2018-06",
-    "total": 15.2,
-    "youth": 34.1
-   },
-   {
-    "month": "2018-07",
-    "total": 15.0,
-    "youth": 33.9
-   },
-   {
-    "month": "2018-08",
-    "total": 14.8,
-    "youth": 33.7
-   },
-   {
-    "month": "2018-09",
-    "total": 14.7,
-    "youth": 33.6
-   },
-   {
-    "month": "2018-10",
-    "total": 14.7,
-    "youth": 33.8
-   },
-   {
-    "month": "2018-11",
-    "total": 14.6,
-    "youth": 33.4
-   },
-   {
-    "month": "2018-12",
-    "total": 14.4,
-    "youth": 33.7
-   },
-   {
-    "month": "2019-01",
-    "total": 14.3,
-    "youth": 34.3
-   },
-   {
-    "month": "2019-02",
-    "total": 14.2,
-    "youth": 34.4
-   },
-   {
-    "month": "2019-03",
-    "total": 14.2,
-    "youth": 34.0
-   },
-   {
-    "month": "2019-04",
-    "total": 14.2,
-    "youth": 33.2
-   },
-   {
-    "month": "2019-05",
-    "total": 14.3,
-    "youth": 33.1
-   },
-   {
-    "month": "2019-06",
-    "total": 14.2,
-    "youth": 32.5
-   },
-   {
-    "month": "2019-07",
-    "total": 14.2,
-    "youth": 32.4
-   },
-   {
-    "month": "2019-08",
-    "total": 14.1,
-    "youth": 32.3
-   },
-   {
-    "month": "2019-09",
-    "total": 14.0,
-    "youth": 31.7
-   },
-   {
-    "month": "2019-10",
-    "total": 14.0,
-    "youth": 31.1
-   },
-   {
-    "month": "2019-11",
-    "total": 13.9,
-    "youth": 30.7
-   },
-   {
-    "month": "2019-12",
-    "total": 13.8,
-    "youth": 30.7
-   },
-   {
-    "month": "2020-01",
-    "total": 13.8,
-    "youth": 31.6
-   },
-   {
-    "month": "2020-02",
-    "total": 13.6,
-    "youth": 31.9
-   },
-   {
-    "month": "2020-03",
-    "total": 14.5,
-    "youth": 33.9
-   },
-   {
-    "month": "2020-04",
-    "total": 15.3,
-    "youth": 37.2
-   },
-   {
-    "month": "2020-05",
-    "total": 15.5,
-    "youth": 39.4
-   },
-   {
-    "month": "2020-06",
-    "total": 16.0,
-    "youth": 41.9
-   },
-   {
-    "month": "2020-07",
-    "total": 16.2,
-    "youth": 41.6
-   },
-   {
-    "month": "2020-08",
-    "total": 16.5,
-    "youth": 41.9
-   },
-   {
-    "month": "2020-09",
-    "total": 16.4,
-    "youth": 41.0
-   },
-   {
-    "month": "2020-10",
-    "total": 16.3,
-    "youth": 40.4
-   },
-   {
-    "month": "2020-11",
-    "total": 16.2,
-    "youth": 40.0
-   },
-   {
-    "month": "2020-12",
-    "total": 16.2,
-    "youth": 40.2
-   },
-   {
-    "month": "2021-01",
-    "total": 15.9,
-    "youth": 39.0
-   },
-   {
-    "month": "2021-02",
-    "total": 15.7,
-    "youth": 38.6
-   },
-   {
-    "month": "2021-03",
-    "total": 15.5,
-    "youth": 38.1
-   },
-   {
-    "month": "2021-04",
-    "total": 15.7,
-    "youth": 39.4
-   },
-   {
-    "month": "2021-05",
-    "total": 15.7,
-    "youth": 38.5
-   },
-   {
-    "month": "2021-06",
-    "total": 15.6,
-    "youth": 36.9
-   },
-   {
-    "month": "2021-07",
-    "total": 15.2,
-    "youth": 33.8
-   },
-   {
-    "month": "2021-08",
-    "total": 14.8,
-    "youth": 31.5
-   },
-   {
-    "month": "2021-09",
-    "youth": 30.6,
-    "total": 14.3
-   },
-   {
-    "month": "2021-10",
-    "total": 13.9,
-    "youth": 31.5
-   },
-   {
-    "month": "2021-11",
-    "total": 13.5,
-    "youth": 31.6
-   },
-   {
-    "month": "2021-12",
-    "total": 13.3,
-    "youth": 31.1
-   },
-   {
-    "month": "2022-01",
-    "total": 13.3,
-    "youth": 30.1
-   },
-   {
-    "month": "2022-02",
-    "total": 13.2,
-    "youth": 29.4
-   },
-   {
-    "month": "2022-03",
-    "total": 13.3,
-    "youth": 29.5
-   },
-   {
-    "month": "2022-04",
-    "total": 13.2,
-    "youth": 29.3
-   },
-   {
-    "month": "2022-05",
-    "total": 12.9,
-    "youth": 28.5
-   },
-   {
-    "month": "2022-06",
-    "total": 12.9,
-    "youth": 29.6
-   },
-   {
-    "month": "2022-07",
-    "total": 12.7,
-    "youth": 29.8
-   },
-   {
-    "month": "2022-08",
-    "total": 12.8,
-    "youth": 30.9
-   },
-   {
-    "month": "2022-09",
-    "youth": 30.6,
-    "total": 12.9
-   },
-   {
-    "month": "2022-10",
-    "total": 13.1,
-    "youth": 29.7
-   },
-   {
-    "month": "2022-11",
-    "total": 13.2,
-    "youth": 29.4
-   },
-   {
-    "month": "2022-12",
-    "total": 13.2,
-    "youth": 29.3
-   },
-   {
-    "month": "2023-01",
-    "total": 13.1,
-    "youth": 29.4
-   },
-   {
-    "month": "2023-02",
-    "total": 12.9,
-    "youth": 29.6
-   },
-   {
-    "month": "2023-03",
-    "total": 12.5,
-    "youth": 29.2
-   },
-   {
-    "month": "2023-04",
-    "total": 12.1,
-    "youth": 28.3
-   },
-   {
-    "month": "2023-05",
-    "total": 12.0,
-    "youth": 28.3
-   },
-   {
-    "month": "2023-06",
-    "total": 11.9,
-    "youth": 28.0
-   },
-   {
-    "month": "2023-07",
-    "total": 12.0,
-    "youth": 28.0
-   },
-   {
-    "month": "2023-08",
-    "total": 12.0,
-    "youth": 27.9
-   },
-   {
-    "month": "2023-09",
-    "total": 12.0,
-    "youth": 28.4
-   },
-   {
-    "month": "2023-10",
-    "total": 12.0,
-    "youth": 29.1
-   },
-   {
-    "month": "2023-11",
-    "total": 12.0,
-    "youth": 29.1
-   },
-   {
-    "month": "2023-12",
-    "total": 11.9,
-    "youth": 28.7
-   },
-   {
-    "month": "2024-01",
-    "total": 11.9,
-    "youth": 28.0
-   },
-   {
-    "month": "2024-02",
-    "youth": 27.3,
-    "total": 11.7
-   },
-   {
-    "month": "2024-03",
-    "youth": 26.7,
-    "total": 11.7
-   },
-   {
-    "month": "2024-04",
-    "total": 11.6,
-    "youth": 26.7
-   },
-   {
-    "month": "2024-05",
-    "total": 11.6,
-    "youth": 26.7
-   },
-   {
-    "month": "2024-06",
-    "total": 11.5,
-    "youth": 26.7
-   },
-   {
-    "month": "2024-07",
-    "total": 11.4,
-    "youth": 27.0
-   },
-   {
-    "month": "2024-08",
-    "total": 11.3,
-    "youth": 26.6
-   },
-   {
-    "month": "2024-09",
-    "total": 11.1,
-    "youth": 26.1
-   },
-   {
-    "month": "2024-10",
-    "total": 10.9,
-    "youth": 25.6
-   },
-   {
-    "month": "2024-11",
-    "total": 10.8,
-    "youth": 25.4
-   },
-   {
-    "month": "2024-12",
-    "total": 10.8,
-    "youth": 25.7
-   },
-   {
-    "month": "2025-01",
-    "youth": 26.2,
-    "total": 10.8
-   },
-   {
-    "month": "2025-02",
-    "total": 10.8,
-    "youth": 26.2
-   },
-   {
-    "month": "2025-03",
-    "total": 10.8,
-    "youth": 26.0
-   },
-   {
-    "month": "2025-04",
-    "total": 10.6,
-    "youth": 24.8
-   },
-   {
-    "month": "2025-05",
-    "total": 10.6,
-    "youth": 24.6
-   },
-   {
-    "month": "2025-06",
-    "youth": 24.6,
-    "total": 10.6
-   },
-   {
-    "month": "2025-07",
-    "total": 10.6,
-    "youth": 25.1
-   },
-   {
-    "month": "2025-08",
-    "total": 10.5,
-    "youth": 25.1
-   },
-   {
-    "month": "2025-09",
-    "total": 10.4,
-    "youth": 24.7
-   },
-   {
-    "month": "2025-10",
-    "total": 10.2,
-    "youth": 24.1
-   },
-   {
-    "month": "2025-11",
-    "total": 10.1,
-    "youth": 23.6
-   },
-   {
-    "month": "2025-12",
-    "total": 10.2,
-    "youth": 23.7
-   },
-   {
-    "month": "2026-01",
-    "total": 10.3,
-    "youth": 24.0
-   },
-   {
-    "month": "2026-02",
-    "total": 10.3,
-    "youth": 24.3
-   },
-   {
-    "month": "2026-03",
-    "total": 10.3,
-    "youth": 24.3
-   },
-   {
-    "month": "2026-04",
-    "total": 10.2,
-    "youth": 24.0
-   },
-   {
-    "month": "2026-05",
-    "total": 10.2,
-    "youth": 24.0
-   },
-   {
-    "month": "2026-06",
-    "total": 10.2,
-    "youth": 23.4
-   },
-   {
-    "month": "2026-07",
-    "youth": 22.8,
-    "total": 10.2
-   },
-   {
-    "month": "2026-08",
-    "youth": 22.7,
-    "total": 10.2
-   },
-   {
-    "month": "2026-09",
-    "total": 10.3,
-    "youth": 22.8
-   }
-  ],
-  "DEU": [
-   {
-    "month": "2015-01",
-    "total": 4.5,
-    "youth": 7.7
-   },
-   {
-    "month": "2015-02",
-    "total": 4.5,
-    "youth": 7.6
-   },
-   {
-    "month": "2015-03",
-    "total": 4.5,
-    "youth": 7.6
-   },
-   {
-    "month": "2015-04",
-    "total": 4.4,
-    "youth": 7.5
-   },
-   {
-    "month": "2015-05",
-    "total": 4.4,
-    "youth": 7.5
-   },
-   {
-    "month": "2015-06",
-    "total": 4.4,
-    "youth": 7.5
-   },
-   {
-    "month": "2015-07",
-    "total": 4.3,
-    "youth": 7.5
-   },
-   {
-    "month": "2015-08",
-    "total": 4.3,
-    "youth": 7.5
-   },
-   {
-    "month": "2015-09",
-    "total": 4.3,
-    "youth": 7.5
-   },
-   {
-    "month": "2015-10",
-    "total": 4.2,
-    "youth": 7.5
-   },
-   {
-    "month": "2015-11",
-    "total": 4.2,
-    "youth": 7.5
-   },
-   {
-    "month": "2015-12",
-    "total": 4.2,
-    "youth": 7.6
-   },
-   {
-    "month": "2016-01",
-    "total": 4.1,
-    "youth": 7.6
-   },
-   {
-    "month": "2016-02",
-    "total": 4.1,
-    "youth": 7.6
-   },
-   {
-    "month": "2016-03",
-    "total": 4.0,
-    "youth": 7.6
-   },
-   {
-    "month": "2016-04",
-    "total": 4.0,
-    "youth": 7.6
-   },
-   {
-    "month": "2016-05",
-    "total": 4.0,
-    "youth": 7.6
-   },
-   {
-    "month": "2016-06",
-    "total": 4.0,
-    "youth": 7.5
-   },
-   {
-    "month": "2016-07",
-    "total": 3.9,
-    "youth": 7.5
-   },
-   {
-    "month": "2016-08",
-    "total": 3.9,
-    "youth": 7.4
-   },
-   {
-    "month": "2016-09",
-    "total": 3.8,
-    "youth": 7.3
-   },
-   {
-    "month": "2016-10",
-    "total": 3.7,
-    "youth": 7.2
-   },
-   {
-    "month": "2016-11",
-    "total": 3.7,
-    "youth": 7.2
-   },
-   {
-    "month": "2016-12",
-    "total": 3.7,
-    "youth": 7.2
-   },
-   {
-    "month": "2017-01",
-    "total": 3.7,
-    "youth": 7.1
-   },
-   {
-    "month": "2017-02",
-    "total": 3.6,
-    "youth": 7.1
-   },
-   {
-    "month": "2017-03",
-    "total": 3.6,
-    "youth": 7.1
-   },
-   {
-    "month": "2017-04",
-    "total": 3.6,
-    "youth": 7.0
-   },
-   {
-    "month": "2017-05",
-    "total": 3.6,
-    "youth": 6.9
-   },
-   {
-    "month": "2017-06",
-    "total": 3.5,
-    "youth": 6.9
-   },
-   {
-    "month": "2017-07",
-    "total": 3.5,
-    "youth": 6.8
-   },
-   {
-    "month": "2017-08",
-    "total": 3.5,
-    "youth": 6.8
-   },
-   {
-    "month": "2017-09",
-    "total": 3.4,
-    "youth": 6.8
-   },
-   {
-    "month": "2017-10",
-    "total": 3.4,
-    "youth": 6.8
-   },
-   {
-    "month": "2017-11",
-    "total": 3.4,
-    "youth": 6.8
-   },
-   {
-    "month": "2017-12",
-    "total": 3.4,
-    "youth": 6.9
-   },
-   {
-    "month": "2018-01",
-    "total": 3.3,
-    "youth": 6.9
-   },
-   {
-    "month": "2018-02",
-    "total": 3.3,
-    "youth": 6.9
-   },
-   {
-    "month": "2018-03",
-    "total": 3.3,
-    "youth": 6.8
-   },
-   {
-    "month": "2018-04",
-    "total": 3.2,
-    "youth": 6.8
-   },
-   {
-    "month": "2018-05",
-    "total": 3.2,
-    "youth": 6.7
-   },
-   {
-    "month": "2018-06",
-    "total": 3.2,
-    "youth": 6.6
-   },
-   {
-    "month": "2018-07",
-    "total": 3.2,
-    "youth": 6.5
-   },
-   {
-    "month": "2018-08",
-    "total": 3.2,
-    "youth": 6.5
-   },
-   {
-    "month": "2018-09",
-    "total": 3.1,
-    "youth": 6.4
-   },
-   {
-    "month": "2018-10",
-    "total": 3.1,
-    "youth": 6.3
-   },
-   {
-    "month": "2018-11",
-    "total": 3.1,
-    "youth": 6.2
-   },
-   {
-    "month": "2018-12",
-    "total": 3.1,
-    "youth": 6.2
-   },
-   {
-    "month": "2019-01",
-    "total": 3.0,
-    "youth": 6.1
-   },
-   {
-    "month": "2019-02",
-    "total": 3.0,
-    "youth": 6.0
-   },
-   {
-    "month": "2019-03",
-    "total": 3.0,
-    "youth": 6.0
-   },
-   {
-    "month": "2019-04",
-    "total": 2.9,
-    "youth": 6.0
-   },
-   {
-    "month": "2019-05",
-    "total": 2.9,
-    "youth": 6.0
-   },
-   {
-    "month": "2019-06",
-    "total": 2.9,
-    "youth": 6.0
-   },
-   {
-    "month": "2019-07",
-    "total": 2.9,
-    "youth": 6.1
-   },
-   {
-    "month": "2019-08",
-    "total": 2.9,
-    "youth": 6.2
-   },
-   {
-    "month": "2019-09",
-    "total": 2.9,
-    "youth": 6.3
-   },
-   {
-    "month": "2019-10",
-    "total": 2.9,
-    "youth": 6.4
-   },
-   {
-    "month": "2019-11",
-    "total": 3.0,
-    "youth": 6.5
-   },
-   {
-    "month": "2019-12",
-    "total": 3.1,
-    "youth": 6.7
-   },
-   {
-    "month": "2020-01",
-    "total": 3.2,
-    "youth": 6.9
-   },
-   {
-    "month": "2020-02",
-    "total": 3.3,
-    "youth": 7.1
-   },
-   {
-    "month": "2020-03",
-    "total": 3.4,
-    "youth": 7.4
-   },
-   {
-    "month": "2020-04",
-    "total": 3.5,
-    "youth": 7.6
-   },
-   {
-    "month": "2020-05",
-    "total": 3.7,
-    "youth": 7.9
-   },
-   {
-    "month": "2020-06",
-    "total": 3.8,
-    "youth": 8.1
-   },
-   {
-    "month": "2020-07",
-    "total": 3.8,
-    "youth": 8.3
-   },
-   {
-    "month": "2020-08",
-    "total": 3.9,
-    "youth": 8.4
-   },
-   {
-    "month": "2020-09",
-    "total": 3.8,
-    "youth": 8.4
-   },
-   {
-    "month": "2020-10",
-    "total": 3.8,
-    "youth": 8.4
-   },
-   {
-    "month": "2020-11",
-    "total": 3.8,
-    "youth": 8.4
-   },
-   {
-    "month": "2020-12",
-    "total": 3.8,
-    "youth": 8.3
-   },
-   {
-    "month": "2021-01",
-    "total": 3.9,
-    "youth": 8.2
-   },
-   {
-    "month": "2021-02",
-    "total": 3.9,
-    "youth": 8.0
-   },
-   {
-    "month": "2021-03",
-    "total": 3.9,
-    "youth": 7.8
-   },
-   {
-    "month": "2021-04",
-    "total": 3.8,
-    "youth": 7.5
-   },
-   {
-    "month": "2021-05",
-    "total": 3.7,
-    "youth": 7.3
-   },
-   {
-    "month": "2021-06",
-    "total": 3.6,
-    "youth": 7.0
-   },
-   {
-    "month": "2021-07",
-    "total": 3.5,
-    "youth": 6.7
-   },
-   {
-    "month": "2021-08",
-    "total": 3.4,
-    "youth": 6.5
-   },
-   {
-    "month": "2021-09",
-    "total": 3.4,
-    "youth": 6.3
-   },
-   {
-    "month": "2021-10",
-    "total": 3.4,
-    "youth": 6.2
-   },
-   {
-    "month": "2021-11",
-    "total": 3.4,
-    "youth": 6.1
-   },
-   {
-    "month": "2021-12",
-    "youth": 6.0,
-    "total": 3.4
-   },
-   {
-    "month": "2022-01",
-    "total": 3.3,
-    "youth": 5.9
-   },
-   {
-    "month": "2022-02",
-    "total": 3.2,
-    "youth": 5.9
-   },
-   {
-    "month": "2022-03",
-    "total": 3.2,
-    "youth": 5.8
-   },
-   {
-    "month": "2022-04",
-    "total": 3.1,
-    "youth": 5.8
-   },
-   {
-    "month": "2022-05",
-    "total": 3.1,
-    "youth": 5.9
-   },
-   {
-    "month": "2022-06",
-    "total": 3.1,
-    "youth": 5.9
-   },
-   {
-    "month": "2022-07",
-    "total": 3.1,
-    "youth": 5.9
-   },
-   {
-    "month": "2022-08",
-    "total": 3.1,
-    "youth": 5.9
-   },
-   {
-    "month": "2022-09",
-    "total": 3.1,
-    "youth": 5.9
-   },
-   {
-    "month": "2022-10",
-    "total": 3.1,
-    "youth": 5.9
-   },
-   {
-    "month": "2022-11",
-    "total": 3.1,
-    "youth": 5.9
-   },
-   {
-    "month": "2022-12",
-    "total": 3.1,
-    "youth": 5.9
-   },
-   {
-    "month": "2023-01",
-    "total": 3.1,
-    "youth": 5.8
-   },
-   {
-    "month": "2023-02",
-    "total": 3.0,
-    "youth": 5.8
-   },
-   {
-    "month": "2023-03",
-    "total": 3.0,
-    "youth": 5.8
-   },
-   {
-    "month": "2023-04",
-    "total": 3.0,
-    "youth": 5.8
-   },
-   {
-    "month": "2023-05",
-    "total": 3.0,
-    "youth": 5.8
-   },
-   {
-    "month": "2023-06",
-    "total": 3.0,
-    "youth": 5.8
-   },
-   {
-    "month": "2023-07",
-    "youth": 5.8,
-    "total": 3.0
-   },
-   {
-    "month": "2023-08",
-    "total": 3.1,
-    "youth": 5.8
-   },
-   {
-    "month": "2023-09",
-    "total": 3.1,
-    "youth": 5.8
-   },
-   {
-    "month": "2023-10",
-    "total": 3.1,
-    "youth": 5.9
-   },
-   {
-    "month": "2023-11",
-    "total": 3.2,
-    "youth": 5.9
-   },
-   {
-    "month": "2023-12",
-    "total": 3.2,
-    "youth": 6.0
-   },
-   {
-    "month": "2024-01",
-    "total": 3.2,
-    "youth": 6.1
-   },
-   {
-    "month": "2024-02",
-    "youth": 6.2,
-    "total": 3.3
-   },
-   {
-    "month": "2024-03",
-    "total": 3.3,
-    "youth": 6.3
-   },
-   {
-    "month": "2024-04",
-    "total": 3.4,
-    "youth": 6.5
-   },
-   {
-    "month": "2024-05",
-    "total": 3.4,
-    "youth": 6.6
-   },
-   {
-    "month": "2024-06",
-    "total": 3.4,
-    "youth": 6.6
-   },
-   {
-    "month": "2024-07",
-    "total": 3.4,
-    "youth": 6.7
-   },
-   {
-    "month": "2024-08",
-    "total": 3.4,
-    "youth": 6.8
-   },
-   {
-    "month": "2024-09",
-    "total": 3.4,
-    "youth": 6.8
-   },
-   {
-    "month": "2024-10",
-    "total": 3.4,
-    "youth": 6.8
-   },
-   {
-    "month": "2024-11",
-    "total": 3.4,
-    "youth": 6.8
-   },
-   {
-    "month": "2024-12",
-    "total": 3.5,
-    "youth": 6.8
-   },
-   {
-    "month": "2025-01",
-    "total": 3.5,
-    "youth": 6.8
-   },
-   {
-    "month": "2025-02",
-    "total": 3.6,
-    "youth": 6.8
-   },
-   {
-    "month": "2025-03",
-    "total": 3.6,
-    "youth": 6.8
-   },
-   {
-    "month": "2025-04",
-    "total": 3.7,
-    "youth": 6.8
-   },
-   {
-    "month": "2025-05",
-    "total": 3.7,
-    "youth": 6.8
-   },
-   {
-    "month": "2025-06",
-    "total": 3.7,
-    "youth": 6.8
-   },
-   {
-    "month": "2025-07",
-    "youth": 6.9,
-    "total": 3.8
-   },
-   {
-    "month": "2025-08",
-    "total": 3.8,
-    "youth": 7.0
-   },
-   {
-    "month": "2025-09",
-    "total": 3.8,
-    "youth": 7.1
-   },
-   {
-    "month": "2025-10",
-    "total": 3.8,
-    "youth": 7.2
-   },
-   {
-    "month": "2025-11",
-    "total": 3.9,
-    "youth": 7.3
-   },
-   {
-    "month": "2025-12",
-    "total": 3.9,
-    "youth": 7.4
-   },
-   {
-    "month": "2026-01",
-    "total": 3.9,
-    "youth": 7.5
-   },
-   {
-    "month": "2026-02",
-    "total": 3.9,
-    "youth": 7.5
-   },
-   {
-    "month": "2026-03",
-    "total": 3.9,
-    "youth": 7.6
-   },
-   {
-    "month": "2026-04",
-    "total": 3.9,
-    "youth": 7.6
-   },
-   {
-    "month": "2026-05",
-    "total": 3.9,
-    "youth": 7.6
-   },
-   {
-    "month": "2026-06",
-    "total": 4.0,
-    "youth": 7.6
-   },
-   {
-    "month": "2026-07",
-    "total": 4.0,
-    "youth": 7.6
-   },
-   {
-    "month": "2026-08",
-    "total": 4.1,
-    "youth": 7.5
-   },
-   {
-    "month": "2026-09",
-    "total": 4.1,
-    "youth": 7.5
-   }
-  ],
-  "ITA": [
-   {
-    "month": "2015-01",
-    "total": 12.4,
-    "youth": 41.3
-   },
-   {
-    "month": "2015-02",
-    "youth": 42.7,
-    "total": 12.4
-   },
-   {
-    "month": "2015-03",
-    "total": 12.5,
-    "youth": 42.6
-   },
-   {
-    "month": "2015-04",
-    "total": 12.2,
-    "youth": 41.3
-   },
-   {
-    "month": "2015-05",
-    "total": 12.3,
-    "youth": 41.3
-   },
-   {
-    "month": "2015-06",
-    "youth": 42.4,
-    "total": 12.4
-   },
-   {
-    "month": "2015-07",
-    "total": 11.8,
-    "youth": 38.3
-   },
-   {
-    "month": "2015-08",
-    "total": 11.8,
-    "youth": 39.2
-   },
-   {
-    "month": "2015-09",
-    "total": 11.6,
-    "youth": 39.0
-   },
-   {
-    "month": "2015-10",
-    "total": 11.7,
-    "youth": 39.1
-   },
-   {
-    "month": "2015-11",
-    "total": 11.4,
-    "youth": 36.7
-   },
-   {
-    "month": "2015-12",
-    "total": 11.7,
-    "youth": 37.9
-   },
-   {
-    "month": "2016-01",
-    "total": 11.6,
-    "youth": 39.2
-   },
-   {
-    "month": "2016-02",
-    "total": 11.7,
-    "youth": 38.4
-   },
-   {
-    "month": "2016-03",
-    "total": 11.6,
-    "youth": 37.8
-   },
-   {
-    "month": "2016-04",
-    "total": 11.8,
-    "youth": 37.6
-   },
-   {
-    "month": "2016-05",
-    "total": 11.5,
-    "youth": 37.0
-   },
-   {
-    "month": "2016-06",
-    "total": 11.7,
-    "youth": 36.7
-   },
-   {
-    "month": "2016-07",
-    "total": 11.7,
-    "youth": 38.1
-   },
-   {
-    "month": "2016-08",
-    "total": 11.7,
-    "youth": 36.9
-   },
-   {
-    "month": "2016-09",
-    "total": 11.9,
-    "youth": 36.5
-   },
-   {
-    "month": "2016-10",
-    "total": 11.7,
-    "youth": 36.7
-   },
-   {
-    "month": "2016-11",
-    "total": 11.9,
-    "youth": 38.7
-   },
-   {
-    "month": "2016-12",
-    "total": 11.8,
-    "youth": 38.2
-   },
-   {
-    "month": "2017-01",
-    "total": 11.7,
-    "youth": 36.9
-   },
-   {
-    "month": "2017-02",
-    "total": 11.5,
-    "youth": 35.5
-   },
-   {
-    "month": "2017-03",
-    "total": 11.5,
-    "youth": 35.9
-   },
-   {
-    "month": "2017-04",
-    "total": 11.2,
-    "youth": 35.6
-   },
-   {
-    "month": "2017-05",
-    "total": 11.5,
-    "youth": 36.4
-   },
-   {
-    "month": "2017-06",
-    "total": 11.2,
-    "youth": 34.9
-   },
-   {
-    "month": "2017-07",
-    "youth": 34.8,
-    "total": 11.5
-   },
-   {
-    "month": "2017-08",
-    "total": 11.5,
-    "youth": 34.6
-   },
-   {
-    "month": "2017-09",
-    "total": 11.2,
-    "youth": 34.8
-   },
-   {
-    "month": "2017-10",
-    "total": 11.0,
-    "youth": 34.0
-   },
-   {
-    "month": "2017-11",
-    "total": 10.9,
-    "youth": 32.6
-   },
-   {
-    "month": "2017-12",
-    "total": 10.9,
-    "youth": 32.1
-   },
-   {
-    "month": "2018-01",
-    "total": 11.0,
-    "youth": 32.3
-   },
-   {
-    "month": "2018-02",
-    "total": 10.8,
-    "youth": 33.2
-   },
-   {
-    "month": "2018-03",
-    "total": 10.9,
-    "youth": 32.6
-   },
-   {
-    "month": "2018-04",
-    "total": 10.9,
-    "youth": 32.7
-   },
-   {
-    "month": "2018-05",
-    "total": 10.7,
-    "youth": 32.2
-   },
-   {
-    "month": "2018-06",
-    "youth": 32.7,
-    "total": 10.8
-   },
-   {
-    "month": "2018-07",
-    "total": 10.4,
-    "youth": 31.8
-   },
-   {
-    "month": "2018-08",
-    "total": 10.3,
-    "youth": 32.2
-   },
-   {
-    "month": "2018-09",
-    "total": 10.3,
-    "youth": 32.1
-   },
-   {
-    "month": "2018-10",
-    "total": 10.6,
-    "youth": 32.6
-   },
-   {
-    "month": "2018-11",
-    "total": 10.5,
-    "youth": 32.0
-   },
-   {
-    "month": "2018-12",
-    "total": 10.3,
-    "youth": 32.1
-   },
-   {
-    "month": "2019-01",
-    "total": 10.3,
-    "youth": 31.8
-   },
-   {
-    "month": "2019-02",
-    "total": 10.4,
-    "youth": 31.4
-   },
-   {
-    "month": "2019-03",
-    "total": 10.2,
-    "youth": 29.9
-   },
-   {
-    "month": "2019-04",
-    "total": 10.4,
-    "youth": 31.2
-   },
-   {
-    "month": "2019-05",
-    "total": 10.0,
-    "youth": 29.8
-   },
-   {
-    "month": "2019-06",
-    "total": 9.6,
-    "youth": 27.8
-   },
-   {
-    "month": "2019-07",
-    "total": 9.6,
-    "youth": 27.8
-   },
-   {
-    "month": "2019-08",
-    "total": 9.5,
-    "youth": 26.9
-   },
-   {
-    "month": "2019-09",
-    "total": 9.8,
-    "youth": 28.4
-   },
-   {
-    "month": "2019-10",
-    "total": 9.5,
-    "youth": 27.8
-   },
-   {
-    "month": "2019-11",
-    "total": 9.8,
-    "youth": 28.2
-   },
-   {
-    "month": "2019-12",
-    "total": 9.8,
-    "youth": 28.6
-   },
-   {
-    "month": "2020-01",
-    "total": 9.6,
-    "youth": 28.6
-   },
-   {
-    "month": "2020-02",
-    "total": 9.5,
-    "youth": 28.4
-   },
-   {
-    "month": "2020-03",
-    "total": 7.6,
-    "youth": 27.4
-   },
-   {
-    "month": "2020-04",
-    "total": 7.6,
-    "youth": 25.8
-   },
-   {
-    "month": "2020-05",
-    "total": 8.8,
-    "youth": 29.6
-   },
-   {
-    "month": "2020-06",
-    "total": 9.5,
-    "youth": 30.9
-   },
-   {
-    "month": "2020-07",
-    "total": 10.2,
-    "youth": 32.6
-   },
-   {
-    "month": "2020-08",
-    "total": 10.1,
-    "youth": 33.1
-   },
-   {
-    "month": "2020-09",
-    "total": 10.0,
-    "youth": 29.9
-   },
-   {
-    "month": "2020-10",
-    "total": 10.0,
-    "youth": 30.5
-   },
-   {
-    "month": "2020-11",
-    "total": 9.5,
-    "youth": 30.2
-   },
-   {
-    "month": "2020-12",
-    "total": 9.8,
-    "youth": 31.0
-   },
-   {
-    "month": "2021-01",
-    "total": 10.1,
-    "youth": 32.3
-   },
-   {
-    "month": "2021-02",
-    "youth": 32.4,
-    "total": 10.1
-   },
-   {
-    "month": "2021-03",
-    "total": 10.1,
-    "youth": 32.5
-   },
-   {
-    "month": "2021-04",
-    "total": 10.3,
-    "youth": 32.9
-   },
-   {
-    "month": "2021-05",
-    "total": 9.9,
-    "youth": 31.0
-   },
-   {
-    "month": "2021-06",
-    "total": 9.5,
-    "youth": 29.6
-   },
-   {
-    "month": "2021-07",
-    "total": 9.1,
-    "youth": 27.4
-   },
-   {
-    "month": "2021-08",
-    "total": 9.1,
-    "youth": 27.5
-   },
-   {
-    "month": "2021-09",
-    "total": 9.1,
-    "youth": 28.6
-   },
-   {
-    "month": "2021-10",
-    "total": 9.1,
-    "youth": 27.3
-   },
-   {
-    "month": "2021-11",
-    "total": 9.1,
-    "youth": 27.2
-   },
-   {
-    "month": "2021-12",
-    "total": 8.9,
-    "youth": 26.6
-   },
-   {
-    "month": "2022-01",
-    "total": 8.5,
-    "youth": 25.5
-   },
-   {
-    "month": "2022-02",
-    "youth": 24.5,
-    "total": 8.4
-   },
-   {
-    "month": "2022-03",
-    "total": 8.3,
-    "youth": 25.1
-   },
-   {
-    "month": "2022-04",
-    "total": 8.1,
-    "youth": 24.7
-   },
-   {
-    "month": "2022-05",
-    "total": 8.1,
-    "youth": 22.2
-   },
-   {
-    "month": "2022-06",
-    "total": 8.2,
-    "youth": 23.3
-   },
-   {
-    "month": "2022-07",
-    "total": 8.0,
-    "youth": 23.6
-   },
-   {
-    "month": "2022-08",
-    "youth": 22.6,
-    "total": 8.2
-   },
-   {
-    "month": "2022-09",
-    "total": 8.0,
-    "youth": 23.5
-   },
-   {
-    "month": "2022-10",
-    "total": 7.8,
-    "youth": 22.6
-   },
-   {
-    "month": "2022-11",
-    "total": 7.8,
-    "youth": 23.2
-   },
-   {
-    "month": "2022-12",
-    "total": 7.9,
-    "youth": 22.9
-   },
-   {
-    "month": "2023-01",
-    "total": 7.9,
-    "youth": 22.6
-   },
-   {
-    "month": "2023-02",
-    "total": 7.8,
-    "youth": 22.2
-   },
-   {
-    "month": "2023-03",
-    "total": 7.9,
-    "youth": 23.0
-   },
-   {
-    "month": "2023-04",
-    "total": 7.9,
-    "youth": 22.4
-   },
-   {
-    "month": "2023-05",
-    "total": 7.8,
-    "youth": 23.7
-   },
-   {
-    "month": "2023-06",
-    "total": 7.5,
-    "youth": 22.4
-   },
-   {
-    "month": "2023-07",
-    "total": 7.8,
-    "youth": 22.5
-   },
-   {
-    "month": "2023-08",
-    "total": 7.6,
-    "youth": 23.4
-   },
-   {
-    "month": "2023-09",
-    "total": 7.7,
-    "youth": 22.7
-   },
-   {
-    "month": "2023-10",
-    "total": 7.7,
-    "youth": 24.6
-   },
-   {
-    "month": "2023-11",
-    "total": 7.5,
-    "youth": 22.1
-   },
-   {
-    "month": "2023-12",
-    "total": 7.1,
-    "youth": 21.6
-   },
-   {
-    "month": "2024-01",
-    "total": 7.1,
-    "youth": 21.7
-   },
-   {
-    "month": "2024-02",
-    "total": 7.3,
-    "youth": 23.1
-   },
-   {
-    "month": "2024-03",
-    "total": 6.9,
-    "youth": 20.1
-   },
-   {
-    "month": "2024-04",
-    "total": 6.8,
-    "youth": 20.8
-   },
-   {
-    "month": "2024-05",
-    "total": 6.5,
-    "youth": 20.6
-   },
-   {
-    "month": "2024-06",
-    "total": 6.7,
-    "youth": 20.4
-   },
-   {
-    "month": "2024-07",
-    "total": 6.4,
-    "youth": 20.9
-   },
-   {
-    "month": "2024-08",
-    "total": 6.4,
-    "youth": 19.3
-   },
-   {
-    "month": "2024-09",
-    "total": 6.1,
-    "youth": 18.6
-   },
-   {
-    "month": "2024-10",
-    "total": 6.1,
-    "youth": 18.8
-   },
-   {
-    "month": "2024-11",
-    "total": 6.2,
-    "youth": 20.8
-   },
-   {
-    "month": "2024-12",
-    "total": 6.4,
-    "youth": 19.1
-   },
-   {
-    "month": "2025-01",
-    "total": 6.5,
-    "youth": 20.6
-   },
-   {
-    "month": "2025-02",
-    "total": 6.1,
-    "youth": 19.7
-   },
-   {
-    "month": "2025-03",
-    "total": 6.3,
-    "youth": 20.8
-   },
-   {
-    "month": "2025-04",
-    "total": 6.2,
-    "youth": 21.1
-   },
-   {
-    "month": "2025-05",
-    "total": 6.5,
-    "youth": 21.6
-   },
-   {
-    "month": "2025-06",
-    "total": 5.9,
-    "youth": 20.1
-   },
-   {
-    "month": "2025-07",
-    "total": 5.9,
-    "youth": 19.4
-   },
-   {
-    "month": "2025-08",
-    "total": 5.8,
-    "youth": 19.9
-   },
-   {
-    "month": "2025-09",
-    "total": 5.9,
-    "youth": 20.5
-   },
-   {
-    "month": "2025-10",
-    "total": 5.8,
-    "youth": 19.8
-   },
-   {
-    "month": "2025-11",
-    "total": 5.7,
-    "youth": 19.0
-   },
-   {
-    "month": "2025-12",
-    "total": 5.7,
-    "youth": 19.9
-   },
-   {
-    "month": "2026-01",
-    "total": 5.5,
-    "youth": 18.7
-   },
-   {
-    "month": "2026-02",
-    "total": 5.6,
-    "youth": 18.1
-   },
-   {
-    "month": "2026-03",
-    "total": 5.6,
-    "youth": 19.0
-   },
-   {
-    "month": "2026-04",
-    "total": 5.7,
-    "youth": 18.2
-   },
-   {
-    "month": "2026-05",
-    "total": 5.6,
-    "youth": 17.9
-   },
-   {
-    "month": "2026-06",
-    "total": 6.1,
-    "youth": 19.6
-   },
-   {
-    "month": "2026-07",
-    "total": 6.1,
-    "youth": 19.8
-   },
-   {
-    "month": "2026-08",
-    "total": 6.2,
-    "youth": 20.3
-   },
-   {
-    "month": "2026-09",
-    "total": 6.3,
-    "youth": 19.9
    }
   ],
   "USA": [
@@ -6361,28 +1422,5007 @@
    },
    {
     "month": "2026-06",
-    "total": 4.2,
-    "youth": 9.2
+    "youth": 9.2,
+    "total": 4.2
    },
    {
     "month": "2026-07",
-    "youth": 8.5,
-    "total": 4.1
+    "total": 4.1,
+    "youth": 8.5
    },
    {
     "month": "2026-08",
-    "total": 4.1,
-    "youth": 9.1
+    "youth": 9.1,
+    "total": 4.1
    },
    {
     "month": "2026-09",
-    "youth": 9.9,
+    "total": 4.2,
+    "youth": 9.9
+   },
+   {
+    "month": "2026-10",
+    "youth": 9.3,
+    "total": 4.1
+   },
+   {
+    "month": "2026-11",
+    "total": 4.0,
+    "youth": 9.3
+   }
+  ],
+  "NLD": [
+   {
+    "month": "2015-01",
+    "total": 8.3,
+    "youth": 13.1
+   },
+   {
+    "month": "2015-02",
+    "total": 8.1,
+    "youth": 12.5
+   },
+   {
+    "month": "2015-03",
+    "total": 8.1,
+    "youth": 12.4
+   },
+   {
+    "month": "2015-04",
+    "total": 8.1,
+    "youth": 12.4
+   },
+   {
+    "month": "2015-05",
+    "total": 8.0,
+    "youth": 12.5
+   },
+   {
+    "month": "2015-06",
+    "total": 7.9,
+    "youth": 12.5
+   },
+   {
+    "month": "2015-07",
+    "total": 7.7,
+    "youth": 12.6
+   },
+   {
+    "month": "2015-08",
+    "total": 7.7,
+    "youth": 12.5
+   },
+   {
+    "month": "2015-09",
+    "total": 7.8,
+    "youth": 12.7
+   },
+   {
+    "month": "2015-10",
+    "total": 7.9,
+    "youth": 12.8
+   },
+   {
+    "month": "2015-11",
+    "total": 7.7,
+    "youth": 12.5
+   },
+   {
+    "month": "2015-12",
+    "total": 7.6,
+    "youth": 12.4
+   },
+   {
+    "month": "2016-01",
+    "total": 7.4,
+    "youth": 12.4
+   },
+   {
+    "month": "2016-02",
+    "total": 7.5,
+    "youth": 12.5
+   },
+   {
+    "month": "2016-03",
+    "total": 7.4,
+    "youth": 12.6
+   },
+   {
+    "month": "2016-04",
+    "total": 7.4,
+    "youth": 12.5
+   },
+   {
+    "month": "2016-05",
+    "total": 7.2,
+    "youth": 12.4
+   },
+   {
+    "month": "2016-06",
+    "total": 7.1,
+    "youth": 12.1
+   },
+   {
+    "month": "2016-07",
+    "total": 7.0,
+    "youth": 12.1
+   },
+   {
+    "month": "2016-08",
+    "total": 6.8,
+    "youth": 11.9
+   },
+   {
+    "month": "2016-09",
+    "total": 6.7,
+    "youth": 11.8
+   },
+   {
+    "month": "2016-10",
+    "total": 6.6,
+    "youth": 11.8
+   },
+   {
+    "month": "2016-11",
+    "total": 6.6,
+    "youth": 11.6
+   },
+   {
+    "month": "2016-12",
+    "total": 6.4,
+    "youth": 11.5
+   },
+   {
+    "month": "2017-01",
+    "total": 6.4,
+    "youth": 11.2
+   },
+   {
+    "month": "2017-02",
+    "total": 6.3,
+    "youth": 11.1
+   },
+   {
+    "month": "2017-03",
+    "total": 6.2,
+    "youth": 11.0
+   },
+   {
+    "month": "2017-04",
+    "total": 6.1,
+    "youth": 11.0
+   },
+   {
+    "month": "2017-05",
+    "total": 6.1,
+    "youth": 10.5
+   },
+   {
+    "month": "2017-06",
+    "total": 6.0,
+    "youth": 10.4
+   },
+   {
+    "month": "2017-07",
+    "total": 5.9,
+    "youth": 10.3
+   },
+   {
+    "month": "2017-08",
+    "total": 5.7,
+    "youth": 10.3
+   },
+   {
+    "month": "2017-09",
+    "total": 5.7,
+    "youth": 10.0
+   },
+   {
+    "month": "2017-10",
+    "total": 5.5,
+    "youth": 9.5
+   },
+   {
+    "month": "2017-11",
+    "total": 5.4,
+    "youth": 9.4
+   },
+   {
+    "month": "2017-12",
+    "total": 5.4,
+    "youth": 9.6
+   },
+   {
+    "month": "2018-01",
+    "total": 5.2,
+    "youth": 9.1
+   },
+   {
+    "month": "2018-02",
+    "total": 5.1,
+    "youth": 8.9
+   },
+   {
+    "month": "2018-03",
+    "total": 5.0,
+    "youth": 8.7
+   },
+   {
+    "month": "2018-04",
+    "total": 4.9,
+    "youth": 8.6
+   },
+   {
+    "month": "2018-05",
+    "total": 4.9,
+    "youth": 8.7
+   },
+   {
+    "month": "2018-06",
+    "total": 4.9,
+    "youth": 9.0
+   },
+   {
+    "month": "2018-07",
+    "total": 4.9,
+    "youth": 9.1
+   },
+   {
+    "month": "2018-08",
+    "total": 4.9,
+    "youth": 9.5
+   },
+   {
+    "month": "2018-09",
+    "total": 4.8,
+    "youth": 9.2
+   },
+   {
+    "month": "2018-10",
+    "total": 4.7,
+    "youth": 8.9
+   },
+   {
+    "month": "2018-11",
+    "total": 4.6,
+    "youth": 8.6
+   },
+   {
+    "month": "2018-12",
+    "total": 4.6,
+    "youth": 8.4
+   },
+   {
+    "month": "2019-01",
+    "total": 4.6,
+    "youth": 8.3
+   },
+   {
+    "month": "2019-02",
+    "total": 4.4,
+    "youth": 8.2
+   },
+   {
+    "month": "2019-03",
+    "total": 4.4,
+    "youth": 8.2
+   },
+   {
+    "month": "2019-04",
+    "total": 4.3,
+    "youth": 7.9
+   },
+   {
+    "month": "2019-05",
+    "total": 4.3,
+    "youth": 8.1
+   },
+   {
+    "month": "2019-06",
+    "total": 4.4,
+    "youth": 8.4
+   },
+   {
+    "month": "2019-07",
+    "total": 4.4,
+    "youth": 8.5
+   },
+   {
+    "month": "2019-08",
+    "total": 4.5,
+    "youth": 8.7
+   },
+   {
+    "month": "2019-09",
+    "total": 4.5,
+    "youth": 8.9
+   },
+   {
+    "month": "2019-10",
+    "total": 4.5,
+    "youth": 9.0
+   },
+   {
+    "month": "2019-11",
+    "total": 4.5,
+    "youth": 9.0
+   },
+   {
+    "month": "2019-12",
+    "total": 4.3,
+    "youth": 8.4
+   },
+   {
+    "month": "2020-01",
+    "total": 4.1,
+    "youth": 8.1
+   },
+   {
+    "month": "2020-02",
+    "total": 4.0,
+    "youth": 8.0
+   },
+   {
+    "month": "2020-03",
+    "total": 4.1,
+    "youth": 8.2
+   },
+   {
+    "month": "2020-04",
+    "total": 4.5,
+    "youth": 10.3
+   },
+   {
+    "month": "2020-05",
+    "total": 4.6,
+    "youth": 11.0
+   },
+   {
+    "month": "2020-06",
+    "total": 5.4,
+    "youth": 12.2
+   },
+   {
+    "month": "2020-07",
+    "total": 5.5,
+    "youth": 12.2
+   },
+   {
+    "month": "2020-08",
+    "total": 5.5,
+    "youth": 12.3
+   },
+   {
+    "month": "2020-09",
+    "total": 5.4,
+    "youth": 12.0
+   },
+   {
+    "month": "2020-10",
+    "total": 5.3,
+    "youth": 11.4
+   },
+   {
+    "month": "2020-11",
+    "total": 5.0,
+    "youth": 10.8
+   },
+   {
+    "month": "2020-12",
+    "total": 4.9,
+    "youth": 10.9
+   },
+   {
+    "month": "2021-01",
+    "total": 4.7,
+    "youth": 10.6
+   },
+   {
+    "month": "2021-02",
+    "total": 4.7,
+    "youth": 10.8
+   },
+   {
+    "month": "2021-03",
+    "total": 4.6,
+    "youth": 10.4
+   },
+   {
+    "month": "2021-04",
+    "total": 4.5,
+    "youth": 10.3
+   },
+   {
+    "month": "2021-05",
+    "total": 4.4,
+    "youth": 10.1
+   },
+   {
+    "month": "2021-06",
+    "total": 4.2,
+    "youth": 9.3
+   },
+   {
+    "month": "2021-07",
+    "total": 4.1,
+    "youth": 8.8
+   },
+   {
+    "month": "2021-08",
+    "total": 4.2,
+    "youth": 9.0
+   },
+   {
+    "month": "2021-09",
+    "total": 4.1,
+    "youth": 9.0
+   },
+   {
+    "month": "2021-10",
+    "total": 3.9,
+    "youth": 8.5
+   },
+   {
+    "month": "2021-11",
+    "total": 3.7,
+    "youth": 7.8
+   },
+   {
+    "month": "2021-12",
+    "total": 3.8,
+    "youth": 7.8
+   },
+   {
+    "month": "2022-01",
+    "total": 3.6,
+    "youth": 7.6
+   },
+   {
+    "month": "2022-02",
+    "total": 3.4,
+    "youth": 7.3
+   },
+   {
+    "month": "2022-03",
+    "total": 3.3,
+    "youth": 7.1
+   },
+   {
+    "month": "2022-04",
+    "total": 3.2,
+    "youth": 6.9
+   },
+   {
+    "month": "2022-05",
+    "total": 3.3,
+    "youth": 7.2
+   },
+   {
+    "month": "2022-06",
+    "total": 3.4,
+    "youth": 7.5
+   },
+   {
+    "month": "2022-07",
+    "total": 3.6,
+    "youth": 7.8
+   },
+   {
+    "month": "2022-08",
+    "total": 3.8,
+    "youth": 8.6
+   },
+   {
+    "month": "2022-09",
+    "total": 3.8,
+    "youth": 8.4
+   },
+   {
+    "month": "2022-10",
+    "total": 3.7,
+    "youth": 7.8
+   },
+   {
+    "month": "2022-11",
+    "total": 3.6,
+    "youth": 7.8
+   },
+   {
+    "month": "2022-12",
+    "total": 3.5,
+    "youth": 7.5
+   },
+   {
+    "month": "2023-01",
+    "total": 3.6,
+    "youth": 7.8
+   },
+   {
+    "month": "2023-02",
+    "total": 3.5,
+    "youth": 7.8
+   },
+   {
+    "month": "2023-03",
+    "total": 3.5,
+    "youth": 8.0
+   },
+   {
+    "month": "2023-04",
+    "total": 3.4,
+    "youth": 7.9
+   },
+   {
+    "month": "2023-05",
+    "total": 3.5,
+    "youth": 8.2
+   },
+   {
+    "month": "2023-06",
+    "total": 3.5,
+    "youth": 8.3
+   },
+   {
+    "month": "2023-07",
+    "total": 3.6,
+    "youth": 8.6
+   },
+   {
+    "month": "2023-08",
+    "total": 3.6,
+    "youth": 8.7
+   },
+   {
+    "month": "2023-09",
+    "total": 3.7,
+    "youth": 8.8
+   },
+   {
+    "month": "2023-10",
+    "total": 3.6,
+    "youth": 8.4
+   },
+   {
+    "month": "2023-11",
+    "total": 3.5,
+    "youth": 8.2
+   },
+   {
+    "month": "2023-12",
+    "total": 3.6,
+    "youth": 8.1
+   },
+   {
+    "month": "2024-01",
+    "total": 3.6,
+    "youth": 8.2
+   },
+   {
+    "month": "2024-02",
+    "total": 3.7,
+    "youth": 8.7
+   },
+   {
+    "month": "2024-03",
+    "total": 3.6,
+    "youth": 8.7
+   },
+   {
+    "month": "2024-04",
+    "total": 3.7,
+    "youth": 8.7
+   },
+   {
+    "month": "2024-05",
+    "total": 3.6,
+    "youth": 8.4
+   },
+   {
+    "month": "2024-06",
+    "total": 3.6,
+    "youth": 8.6
+   },
+   {
+    "month": "2024-07",
+    "total": 3.6,
+    "youth": 8.6
+   },
+   {
+    "month": "2024-08",
+    "total": 3.7,
+    "youth": 8.9
+   },
+   {
+    "month": "2024-09",
+    "total": 3.7,
+    "youth": 9.0
+   },
+   {
+    "month": "2024-10",
+    "total": 3.7,
+    "youth": 8.9
+   },
+   {
+    "month": "2024-11",
+    "total": 3.7,
+    "youth": 8.7
+   },
+   {
+    "month": "2024-12",
+    "total": 3.7,
+    "youth": 8.7
+   },
+   {
+    "month": "2025-01",
+    "total": 3.8,
+    "youth": 8.9
+   },
+   {
+    "month": "2025-02",
+    "total": 3.8,
+    "youth": 8.8
+   },
+   {
+    "month": "2025-03",
+    "total": 3.9,
+    "youth": 8.9
+   },
+   {
+    "month": "2025-04",
+    "total": 3.8,
+    "youth": 8.8
+   },
+   {
+    "month": "2025-05",
+    "total": 3.8,
+    "youth": 8.8
+   },
+   {
+    "month": "2025-06",
+    "total": 3.8,
+    "youth": 8.7
+   },
+   {
+    "month": "2025-07",
+    "total": 3.8,
+    "youth": 8.4
+   },
+   {
+    "month": "2025-08",
+    "total": 3.9,
+    "youth": 8.6
+   },
+   {
+    "month": "2025-09",
+    "total": 4.0,
+    "youth": 8.8
+   },
+   {
+    "month": "2025-10",
+    "total": 4.0,
+    "youth": 9.0
+   },
+   {
+    "month": "2025-11",
+    "total": 4.0,
+    "youth": 9.1
+   },
+   {
+    "month": "2025-12",
+    "total": 4.0,
+    "youth": 9.2
+   },
+   {
+    "month": "2026-01",
+    "total": 4.0,
+    "youth": 9.3
+   },
+   {
+    "month": "2026-02",
+    "total": 4.1,
+    "youth": 9.2
+   },
+   {
+    "month": "2026-03",
+    "total": 4.0,
+    "youth": 8.9
+   },
+   {
+    "month": "2026-04",
+    "youth": 8.7,
+    "total": 3.9
+   },
+   {
+    "month": "2026-05",
+    "youth": 8.7,
+    "total": 3.9
+   },
+   {
+    "month": "2026-06",
+    "youth": 8.5,
+    "total": 3.8
+   },
+   {
+    "month": "2026-07",
+    "total": 4.0,
+    "youth": 8.6
+   },
+   {
+    "month": "2026-08",
+    "total": 4.0,
+    "youth": 8.8
+   },
+   {
+    "month": "2026-09",
+    "total": 4.0,
+    "youth": 8.8
+   },
+   {
+    "month": "2026-10",
+    "total": 4.0,
+    "youth": 9.2
+   }
+  ],
+  "GBR": [
+   {
+    "month": "2015-01",
+    "total": 5.6,
+    "youth": 16.1
+   },
+   {
+    "month": "2015-02",
+    "total": 5.5,
+    "youth": 15.9
+   },
+   {
+    "month": "2015-03",
+    "total": 5.5,
+    "youth": 15.9
+   },
+   {
+    "month": "2015-04",
+    "total": 5.6,
+    "youth": 15.7
+   },
+   {
+    "month": "2015-05",
+    "total": 5.6,
+    "youth": 15.7
+   },
+   {
+    "month": "2015-06",
+    "total": 5.5,
+    "youth": 15.5
+   },
+   {
+    "month": "2015-07",
+    "total": 5.4,
+    "youth": 14.7
+   },
+   {
+    "month": "2015-08",
+    "total": 5.3,
+    "youth": 14.2
+   },
+   {
+    "month": "2015-09",
+    "total": 5.2,
+    "youth": 13.6
+   },
+   {
+    "month": "2015-10",
+    "total": 5.1,
+    "youth": 13.8
+   },
+   {
+    "month": "2015-11",
+    "total": 5.1,
+    "youth": 13.6
+   },
+   {
+    "month": "2015-12",
+    "total": 5.1,
+    "youth": 13.8
+   },
+   {
+    "month": "2016-01",
+    "total": 5.1,
+    "youth": 13.8
+   },
+   {
+    "month": "2016-02",
+    "total": 5.1,
+    "youth": 13.7
+   },
+   {
+    "month": "2016-03",
+    "total": 5.0,
+    "youth": 13.5
+   },
+   {
+    "month": "2016-04",
+    "total": 4.9,
+    "youth": 13.4
+   },
+   {
+    "month": "2016-05",
+    "total": 4.9,
+    "youth": 13.6
+   },
+   {
+    "month": "2016-06",
+    "total": 4.9,
+    "youth": 13.7
+   },
+   {
+    "month": "2016-07",
+    "total": 5.0,
+    "youth": 13.8
+   },
+   {
+    "month": "2016-08",
+    "total": 4.8,
+    "youth": 13.3
+   },
+   {
+    "month": "2016-09",
+    "total": 4.8,
+    "youth": 13.0
+   },
+   {
+    "month": "2016-10",
+    "total": 4.8,
+    "youth": 12.7
+   },
+   {
+    "month": "2016-11",
+    "total": 4.7,
+    "youth": 12.5
+   },
+   {
+    "month": "2016-12",
+    "total": 4.7,
+    "youth": 12.3
+   },
+   {
+    "month": "2017-01",
+    "total": 4.6,
+    "youth": 12.5
+   },
+   {
+    "month": "2017-02",
+    "total": 4.6,
+    "youth": 12.4
+   },
+   {
+    "month": "2017-03",
+    "total": 4.5,
+    "youth": 12.5
+   },
+   {
+    "month": "2017-04",
+    "total": 4.4,
+    "youth": 12.5
+   },
+   {
+    "month": "2017-05",
+    "total": 4.4,
+    "youth": 12.3
+   },
+   {
+    "month": "2017-06",
+    "total": 4.3,
+    "youth": 12.1
+   },
+   {
+    "month": "2017-07",
+    "total": 4.3,
+    "youth": 12.2
+   },
+   {
+    "month": "2017-08",
+    "total": 4.3,
+    "youth": 12.0
+   },
+   {
+    "month": "2017-09",
+    "total": 4.2,
+    "youth": 12.0
+   },
+   {
+    "month": "2017-10",
+    "total": 4.3,
+    "youth": 12.2
+   },
+   {
+    "month": "2017-11",
+    "total": 4.4,
+    "youth": 12.4
+   },
+   {
+    "month": "2017-12",
+    "total": 4.3,
+    "youth": 12.3
+   },
+   {
+    "month": "2018-01",
+    "total": 4.2,
+    "youth": 12.1
+   },
+   {
+    "month": "2018-02",
+    "total": 4.2,
+    "youth": 12.0
+   },
+   {
+    "month": "2018-03",
+    "total": 4.2,
+    "youth": 11.8
+   },
+   {
+    "month": "2018-04",
+    "total": 4.2,
+    "youth": 12.0
+   },
+   {
+    "month": "2018-05",
+    "total": 4.0,
+    "youth": 11.3
+   },
+   {
+    "month": "2018-06",
+    "total": 4.0,
+    "youth": 11.3
+   },
+   {
+    "month": "2018-07",
+    "total": 4.0,
+    "youth": 10.9
+   },
+   {
+    "month": "2018-08",
+    "total": 4.1,
+    "youth": 11.2
+   },
+   {
+    "month": "2018-09",
+    "total": 4.1,
+    "youth": 11.4
+   },
+   {
+    "month": "2018-10",
+    "total": 4.0,
+    "youth": 11.7
+   },
+   {
+    "month": "2018-11",
+    "total": 4.0,
+    "youth": 11.8
+   },
+   {
+    "month": "2018-12",
+    "total": 3.9,
+    "youth": 11.5
+   },
+   {
+    "month": "2019-01",
+    "total": 4.0,
+    "youth": 11.3
+   },
+   {
+    "month": "2019-02",
+    "total": 3.8,
+    "youth": 11.0
+   },
+   {
+    "month": "2019-03",
+    "total": 3.8,
+    "youth": 11.2
+   },
+   {
+    "month": "2019-04",
+    "total": 3.8,
+    "youth": 11.5
+   },
+   {
+    "month": "2019-05",
+    "total": 3.9,
+    "youth": 11.6
+   },
+   {
+    "month": "2019-06",
+    "total": 3.9,
+    "youth": 11.6
+   },
+   {
+    "month": "2019-07",
+    "total": 3.9,
+    "youth": 11.8
+   },
+   {
+    "month": "2019-08",
+    "total": 3.9,
+    "youth": 11.9
+   },
+   {
+    "month": "2019-09",
+    "total": 3.8,
+    "youth": 11.4
+   },
+   {
+    "month": "2019-10",
+    "total": 3.8,
+    "youth": 11.4
+   },
+   {
+    "month": "2019-11",
+    "total": 3.7,
+    "youth": 11.2
+   },
+   {
+    "month": "2019-12",
+    "total": 3.9,
+    "youth": 11.7
+   },
+   {
+    "month": "2020-01",
+    "total": 3.9,
+    "youth": 11.8
+   },
+   {
+    "month": "2020-02",
+    "total": 4.1,
+    "youth": 12.4
+   },
+   {
+    "month": "2020-03",
+    "total": 4.1,
+    "youth": 12.8
+   },
+   {
+    "month": "2020-04",
+    "total": 4.1,
+    "youth": 13.0
+   },
+   {
+    "month": "2020-05",
+    "total": 4.1,
+    "youth": 13.0
+   },
+   {
+    "month": "2020-06",
+    "total": 4.4,
+    "youth": 13.9
+   },
+   {
+    "month": "2020-07",
+    "total": 4.6,
+    "youth": 14.7
+   },
+   {
+    "month": "2020-08",
+    "total": 5.0,
+    "youth": 15.2
+   },
+   {
+    "month": "2020-09",
+    "total": 5.2,
+    "youth": 15.2
+   },
+   {
+    "month": "2020-10",
+    "total": 5.2,
+    "youth": 14.8
+   },
+   {
+    "month": "2020-11",
+    "total": 5.3,
+    "youth": 14.8
+   },
+   {
+    "month": "2020-12",
+    "total": 5.2,
+    "youth": 14.7
+   },
+   {
+    "month": "2021-01",
+    "total": 5.0,
+    "youth": 14.6
+   },
+   {
+    "month": "2021-02",
+    "total": 4.9,
+    "youth": 13.7
+   },
+   {
+    "month": "2021-03",
+    "total": 4.8,
+    "youth": 13.6
+   },
+   {
+    "month": "2021-04",
+    "total": 4.8,
+    "youth": 13.3
+   },
+   {
+    "month": "2021-05",
+    "total": 4.7,
+    "youth": 12.9
+   },
+   {
+    "month": "2021-06",
+    "total": 4.6,
+    "youth": 12.9
+   },
+   {
+    "month": "2021-07",
+    "total": 4.5,
+    "youth": 12.4
+   },
+   {
+    "month": "2021-08",
+    "total": 4.4,
+    "youth": 11.9
+   },
+   {
+    "month": "2021-09",
+    "total": 4.3,
+    "youth": 11.4
+   },
+   {
+    "month": "2021-10",
+    "total": 4.2,
+    "youth": 11.2
+   },
+   {
+    "month": "2021-11",
+    "total": 4.2,
+    "youth": 11.3
+   },
+   {
+    "month": "2021-12",
+    "total": 4.1,
+    "youth": 11.4
+   },
+   {
+    "month": "2022-01",
+    "total": 3.9,
+    "youth": 11.4
+   },
+   {
+    "month": "2022-02",
+    "total": 3.8,
+    "youth": 10.7
+   },
+   {
+    "month": "2022-03",
+    "total": 3.8,
+    "youth": 10.9
+   },
+   {
+    "month": "2022-04",
+    "total": 3.7,
+    "youth": 10.3
+   },
+   {
+    "month": "2022-05",
+    "total": 3.8,
+    "youth": 10.3
+   },
+   {
+    "month": "2022-06",
+    "total": 3.6,
+    "youth": 9.3
+   },
+   {
+    "month": "2022-07",
+    "total": 3.6,
+    "youth": 9.4
+   },
+   {
+    "month": "2022-08",
+    "total": 3.7,
+    "youth": 10.0
+   },
+   {
+    "month": "2022-09",
+    "total": 3.8,
+    "youth": 10.7
+   },
+   {
+    "month": "2022-10",
+    "total": 3.9,
+    "youth": 11.4
+   },
+   {
+    "month": "2022-11",
+    "total": 3.9,
+    "youth": 11.8
+   },
+   {
+    "month": "2022-12",
+    "total": 3.9,
+    "youth": 11.2
+   },
+   {
+    "month": "2023-01",
+    "total": 4.0,
+    "youth": 11.5
+   },
+   {
+    "month": "2023-02",
+    "total": 4.0,
+    "youth": 11.7
+   },
+   {
+    "month": "2023-03",
+    "total": 3.9,
+    "youth": 11.3
+   },
+   {
+    "month": "2023-04",
+    "total": 4.0,
+    "youth": 11.4
+   },
+   {
+    "month": "2023-05",
+    "total": 4.2,
+    "youth": 12.3
+   },
+   {
+    "month": "2023-06",
+    "total": 4.4,
+    "youth": 13.1
+   },
+   {
+    "month": "2023-07",
+    "total": 4.3,
+    "youth": 13.0
+   },
+   {
+    "month": "2023-08",
+    "total": 4.1,
+    "youth": 11.9
+   },
+   {
+    "month": "2023-09",
+    "total": 4.0,
+    "youth": 12.0
+   },
+   {
+    "month": "2023-10",
+    "total": 4.0,
+    "youth": 12.4
+   },
+   {
+    "month": "2023-11",
+    "total": 3.9,
+    "youth": 11.9
+   },
+   {
+    "month": "2023-12",
+    "total": 4.1,
+    "youth": 12.3
+   },
+   {
+    "month": "2024-01",
+    "total": 4.2,
+    "youth": 12.8
+   },
+   {
+    "month": "2024-02",
+    "total": 4.3,
+    "youth": 13.2
+   },
+   {
+    "month": "2024-03",
+    "total": 4.4,
+    "youth": 13.6
+   },
+   {
+    "month": "2024-04",
+    "total": 4.4,
+    "youth": 13.9
+   },
+   {
+    "month": "2024-05",
+    "total": 4.2,
+    "youth": 13.5
+   },
+   {
+    "month": "2024-06",
+    "total": 4.2,
+    "youth": 14.5
+   },
+   {
+    "month": "2024-07",
+    "total": 4.1,
+    "youth": 13.8
+   },
+   {
+    "month": "2024-08",
+    "total": 4.3,
+    "youth": 14.6
+   },
+   {
+    "month": "2024-09",
+    "youth": 13.6,
     "total": 4.2
+   },
+   {
+    "month": "2024-10",
+    "total": 4.4,
+    "youth": 14.4
+   },
+   {
+    "month": "2024-11",
+    "total": 4.4,
+    "youth": 14.7
+   },
+   {
+    "month": "2024-12",
+    "total": 4.4,
+    "youth": 14.6
+   },
+   {
+    "month": "2025-01",
+    "youth": 14.6,
+    "total": 4.5
+   },
+   {
+    "month": "2025-02",
+    "youth": 14.2,
+    "total": 4.6
+   },
+   {
+    "month": "2025-03",
+    "total": 4.6,
+    "youth": 14.4
+   },
+   {
+    "month": "2025-04",
+    "total": 4.7,
+    "youth": 14.2
+   },
+   {
+    "month": "2025-05",
+    "total": 4.7,
+    "youth": 14.3
+   },
+   {
+    "month": "2025-06",
+    "total": 4.7,
+    "youth": 14.3
+   },
+   {
+    "month": "2025-07",
+    "total": 4.8,
+    "youth": 14.6
+   },
+   {
+    "month": "2025-08",
+    "total": 5.0,
+    "youth": 15.3
+   },
+   {
+    "month": "2025-09",
+    "total": 5.1,
+    "youth": 15.9
+   },
+   {
+    "month": "2025-10",
+    "total": 5.1,
+    "youth": 15.9
+   },
+   {
+    "month": "2025-11",
+    "total": 5.2,
+    "youth": 16.1
+   },
+   {
+    "month": "2025-12",
+    "total": 5.2,
+    "youth": 16.1
+   },
+   {
+    "month": "2026-01",
+    "total": 4.9,
+    "youth": 15.9
+   },
+   {
+    "month": "2026-02",
+    "total": 5.0,
+    "youth": 16.2
+   },
+   {
+    "month": "2026-03",
+    "youth": 16.2,
+    "total": 4.9
+   },
+   {
+    "month": "2026-04",
+    "total": 4.9,
+    "youth": 16.4
+   },
+   {
+    "month": "2026-05",
+    "youth": 16.2,
+    "total": 4.9
+   },
+   {
+    "month": "2026-06",
+    "total": 4.9,
+    "youth": 16.4
+   },
+   {
+    "month": "2026-07",
+    "youth": 15.6,
+    "total": 4.7
+   },
+   {
+    "month": "2026-08",
+    "total": 4.6,
+    "youth": 15.1
+   }
+  ],
+  "SWE": [
+   {
+    "month": "2015-01",
+    "total": 7.9,
+    "youth": 20.6
+   },
+   {
+    "month": "2015-02",
+    "total": 8.0,
+    "youth": 21.4
+   },
+   {
+    "month": "2015-03",
+    "total": 7.7,
+    "youth": 20.0
+   },
+   {
+    "month": "2015-04",
+    "total": 7.9,
+    "youth": 20.4
+   },
+   {
+    "month": "2015-05",
+    "total": 7.7,
+    "youth": 19.8
+   },
+   {
+    "month": "2015-06",
+    "total": 7.6,
+    "youth": 20.9
+   },
+   {
+    "month": "2015-07",
+    "total": 7.2,
+    "youth": 19.3
+   },
+   {
+    "month": "2015-08",
+    "total": 7.0,
+    "youth": 18.2
+   },
+   {
+    "month": "2015-09",
+    "total": 7.5,
+    "youth": 19.6
+   },
+   {
+    "month": "2015-10",
+    "total": 7.3,
+    "youth": 19.2
+   },
+   {
+    "month": "2015-11",
+    "total": 7.0,
+    "youth": 16.9
+   },
+   {
+    "month": "2015-12",
+    "total": 7.3,
+    "youth": 18.4
+   },
+   {
+    "month": "2016-01",
+    "total": 7.1,
+    "youth": 18.9
+   },
+   {
+    "month": "2016-02",
+    "total": 7.2,
+    "youth": 18.8
+   },
+   {
+    "month": "2016-03",
+    "total": 7.4,
+    "youth": 18.9
+   },
+   {
+    "month": "2016-04",
+    "total": 6.9,
+    "youth": 18.3
+   },
+   {
+    "month": "2016-05",
+    "total": 7.3,
+    "youth": 19.8
+   },
+   {
+    "month": "2016-06",
+    "total": 6.8,
+    "youth": 16.5
+   },
+   {
+    "month": "2016-07",
+    "total": 6.9,
+    "youth": 18.3
+   },
+   {
+    "month": "2016-08",
+    "total": 7.2,
+    "youth": 18.6
+   },
+   {
+    "month": "2016-09",
+    "total": 6.8,
+    "youth": 16.5
+   },
+   {
+    "month": "2016-10",
+    "total": 7.0,
+    "youth": 17.8
+   },
+   {
+    "month": "2016-11",
+    "total": 7.0,
+    "youth": 17.0
+   },
+   {
+    "month": "2016-12",
+    "total": 7.1,
+    "youth": 18.7
+   },
+   {
+    "month": "2017-01",
+    "total": 7.0,
+    "youth": 17.2
+   },
+   {
+    "month": "2017-02",
+    "total": 7.0,
+    "youth": 18.3
+   },
+   {
+    "month": "2017-03",
+    "total": 6.5,
+    "youth": 16.5
+   },
+   {
+    "month": "2017-04",
+    "total": 6.9,
+    "youth": 16.6
+   },
+   {
+    "month": "2017-05",
+    "total": 6.9,
+    "youth": 17.5
+   },
+   {
+    "month": "2017-06",
+    "total": 6.7,
+    "youth": 16.5
+   },
+   {
+    "month": "2017-07",
+    "total": 7.0,
+    "youth": 17.8
+   },
+   {
+    "month": "2017-08",
+    "total": 6.5,
+    "youth": 16.3
+   },
+   {
+    "month": "2017-09",
+    "total": 6.9,
+    "youth": 18.0
+   },
+   {
+    "month": "2017-10",
+    "total": 7.0,
+    "youth": 15.8
+   },
+   {
+    "month": "2017-11",
+    "total": 6.5,
+    "youth": 16.5
+   },
+   {
+    "month": "2017-12",
+    "total": 6.7,
+    "youth": 17.8
+   },
+   {
+    "month": "2018-01",
+    "total": 6.8,
+    "youth": 16.0
+   },
+   {
+    "month": "2018-02",
+    "total": 5.9,
+    "youth": 13.3
+   },
+   {
+    "month": "2018-03",
+    "total": 6.2,
+    "youth": 16.3
+   },
+   {
+    "month": "2018-04",
+    "total": 6.5,
+    "youth": 14.6
+   },
+   {
+    "month": "2018-05",
+    "total": 6.0,
+    "youth": 13.7
+   },
+   {
+    "month": "2018-06",
+    "total": 6.6,
+    "youth": 17.4
+   },
+   {
+    "month": "2018-07",
+    "total": 6.5,
+    "youth": 17.7
+   },
+   {
+    "month": "2018-08",
+    "total": 6.5,
+    "youth": 18.2
+   },
+   {
+    "month": "2018-09",
+    "total": 6.6,
+    "youth": 17.0
+   },
+   {
+    "month": "2018-10",
+    "total": 6.5,
+    "youth": 19.8
+   },
+   {
+    "month": "2018-11",
+    "total": 6.6,
+    "youth": 19.4
+   },
+   {
+    "month": "2018-12",
+    "total": 6.8,
+    "youth": 17.0
+   },
+   {
+    "month": "2019-01",
+    "total": 6.3,
+    "youth": 19.6
+   },
+   {
+    "month": "2019-02",
+    "total": 6.9,
+    "youth": 20.7
+   },
+   {
+    "month": "2019-03",
+    "total": 7.4,
+    "youth": 19.9
+   },
+   {
+    "month": "2019-04",
+    "total": 6.6,
+    "youth": 18.4
+   },
+   {
+    "month": "2019-05",
+    "total": 6.6,
+    "youth": 18.6
+   },
+   {
+    "month": "2019-06",
+    "total": 6.4,
+    "youth": 17.4
+   },
+   {
+    "month": "2019-07",
+    "total": 7.3,
+    "youth": 19.5
+   },
+   {
+    "month": "2019-08",
+    "total": 7.3,
+    "youth": 19.0
+   },
+   {
+    "month": "2019-09",
+    "total": 6.8,
+    "youth": 19.4
+   },
+   {
+    "month": "2019-10",
+    "total": 6.9,
+    "youth": 19.5
+   },
+   {
+    "month": "2019-11",
+    "total": 7.7,
+    "youth": 20.3
+   },
+   {
+    "month": "2019-12",
+    "total": 6.8,
+    "youth": 19.4
+   },
+   {
+    "month": "2020-01",
+    "total": 7.4,
+    "youth": 20.6
+   },
+   {
+    "month": "2020-02",
+    "total": 7.8,
+    "youth": 19.7
+   },
+   {
+    "month": "2020-03",
+    "total": 6.8,
+    "youth": 18.5
+   },
+   {
+    "month": "2020-04",
+    "total": 8.2,
+    "youth": 23.3
+   },
+   {
+    "month": "2020-05",
+    "total": 8.5,
+    "youth": 24.5
+   },
+   {
+    "month": "2020-06",
+    "total": 9.1,
+    "youth": 27.6
+   },
+   {
+    "month": "2020-07",
+    "total": 9.6,
+    "youth": 29.9
+   },
+   {
+    "month": "2020-08",
+    "total": 9.3,
+    "youth": 26.3
+   },
+   {
+    "month": "2020-09",
+    "total": 9.0,
+    "youth": 22.9
+   },
+   {
+    "month": "2020-10",
+    "total": 8.8,
+    "youth": 22.7
+   },
+   {
+    "month": "2020-11",
+    "total": 8.6,
+    "youth": 22.9
+   },
+   {
+    "month": "2020-12",
+    "total": 9.2,
+    "youth": 23.7
+   },
+   {
+    "month": "2021-01",
+    "total": 9.0,
+    "youth": 24.5
+   },
+   {
+    "month": "2021-02",
+    "total": 9.1,
+    "youth": 23.5
+   },
+   {
+    "month": "2021-03",
+    "total": 9.6,
+    "youth": 24.8
+   },
+   {
+    "month": "2021-04",
+    "total": 9.1,
+    "youth": 27.4
+   },
+   {
+    "month": "2021-05",
+    "total": 9.1,
+    "youth": 25.8
+   },
+   {
+    "month": "2021-06",
+    "total": 9.4,
+    "youth": 24.2
+   },
+   {
+    "month": "2021-07",
+    "total": 8.7,
+    "youth": 24.2
+   },
+   {
+    "month": "2021-08",
+    "total": 8.9,
+    "youth": 25.5
+   },
+   {
+    "month": "2021-09",
+    "total": 8.9,
+    "youth": 25.2
+   },
+   {
+    "month": "2021-10",
+    "total": 8.4,
+    "youth": 24.1
+   },
+   {
+    "month": "2021-11",
+    "total": 8.4,
+    "youth": 24.9
+   },
+   {
+    "month": "2021-12",
+    "total": 8.0,
+    "youth": 22.2
+   },
+   {
+    "month": "2022-01",
+    "total": 8.0,
+    "youth": 21.8
+   },
+   {
+    "month": "2022-02",
+    "total": 7.3,
+    "youth": 21.2
+   },
+   {
+    "month": "2022-03",
+    "total": 7.7,
+    "youth": 22.2
+   },
+   {
+    "month": "2022-04",
+    "total": 7.8,
+    "youth": 22.5
+   },
+   {
+    "month": "2022-05",
+    "total": 7.8,
+    "youth": 21.9
+   },
+   {
+    "month": "2022-06",
+    "youth": 19.6,
+    "total": 7.4
+   },
+   {
+    "month": "2022-07",
+    "total": 7.3,
+    "youth": 19.9
+   },
+   {
+    "month": "2022-08",
+    "total": 6.9,
+    "youth": 21.1
+   },
+   {
+    "month": "2022-09",
+    "total": 7.0,
+    "youth": 21.5
+   },
+   {
+    "month": "2022-10",
+    "total": 7.7,
+    "youth": 23.4
+   },
+   {
+    "month": "2022-11",
+    "total": 7.3,
+    "youth": 20.6
+   },
+   {
+    "month": "2022-12",
+    "total": 7.5,
+    "youth": 23.1
+   },
+   {
+    "month": "2023-01",
+    "total": 7.1,
+    "youth": 19.5
+   },
+   {
+    "month": "2023-02",
+    "total": 7.7,
+    "youth": 23.8
+   },
+   {
+    "month": "2023-03",
+    "total": 7.2,
+    "youth": 21.3
+   },
+   {
+    "month": "2023-04",
+    "total": 7.2,
+    "youth": 19.3
+   },
+   {
+    "month": "2023-05",
+    "total": 7.2,
+    "youth": 20.3
+   },
+   {
+    "month": "2023-06",
+    "total": 8.1,
+    "youth": 24.8
+   },
+   {
+    "month": "2023-07",
+    "total": 7.1,
+    "youth": 17.8
+   },
+   {
+    "month": "2023-08",
+    "total": 8.1,
+    "youth": 22.8
+   },
+   {
+    "month": "2023-09",
+    "total": 8.1,
+    "youth": 23.0
+   },
+   {
+    "month": "2023-10",
+    "total": 7.9,
+    "youth": 22.0
+   },
+   {
+    "month": "2023-11",
+    "total": 8.0,
+    "youth": 22.1
+   },
+   {
+    "month": "2023-12",
+    "total": 8.2,
+    "youth": 24.5
+   },
+   {
+    "month": "2024-01",
+    "total": 8.0,
+    "youth": 23.9
+   },
+   {
+    "month": "2024-02",
+    "total": 8.1,
+    "youth": 22.5
+   },
+   {
+    "month": "2024-03",
+    "total": 8.7,
+    "youth": 26.0
+   },
+   {
+    "month": "2024-04",
+    "total": 8.6,
+    "youth": 24.6
+   },
+   {
+    "month": "2024-05",
+    "total": 8.1,
+    "youth": 22.8
+   },
+   {
+    "month": "2024-06",
+    "total": 8.3,
+    "youth": 23.4
+   },
+   {
+    "month": "2024-07",
+    "total": 8.6,
+    "youth": 26.0
+   },
+   {
+    "month": "2024-08",
+    "total": 8.3,
+    "youth": 22.3
+   },
+   {
+    "month": "2024-09",
+    "youth": 26.2,
+    "total": 8.6
+   },
+   {
+    "month": "2024-10",
+    "total": 8.3,
+    "youth": 23.4
+   },
+   {
+    "month": "2024-11",
+    "total": 8.3,
+    "youth": 23.4
+   },
+   {
+    "month": "2024-12",
+    "total": 8.5,
+    "youth": 23.5
+   },
+   {
+    "month": "2025-01",
+    "total": 9.8,
+    "youth": 27.2
+   },
+   {
+    "month": "2025-02",
+    "total": 9.0,
+    "youth": 25.6
+   },
+   {
+    "month": "2025-03",
+    "total": 8.0,
+    "youth": 19.9
+   },
+   {
+    "month": "2025-04",
+    "total": 8.6,
+    "youth": 21.9
+   },
+   {
+    "month": "2025-05",
+    "total": 9.1,
+    "youth": 24.9
+   },
+   {
+    "month": "2025-06",
+    "total": 8.3,
+    "youth": 23.2
+   },
+   {
+    "month": "2025-07",
+    "total": 8.9,
+    "youth": 25.1
+   },
+   {
+    "month": "2025-08",
+    "youth": 24.8,
+    "total": 8.7
+   },
+   {
+    "month": "2025-09",
+    "youth": 24.1,
+    "total": 8.8
+   },
+   {
+    "month": "2025-10",
+    "total": 9.4,
+    "youth": 24.6
+   },
+   {
+    "month": "2025-11",
+    "total": 9.0,
+    "youth": 26.2
+   },
+   {
+    "month": "2025-12",
+    "total": 8.8,
+    "youth": 23.5
+   },
+   {
+    "month": "2026-01",
+    "total": 8.1,
+    "youth": 22.2
+   },
+   {
+    "month": "2026-02",
+    "total": 8.4,
+    "youth": 22.3
+   },
+   {
+    "month": "2026-03",
+    "youth": 26.6,
+    "total": 9.2
+   },
+   {
+    "month": "2026-04",
+    "total": 8.5,
+    "youth": 24.5
+   },
+   {
+    "month": "2026-05",
+    "total": 8.8,
+    "youth": 24.2
+   },
+   {
+    "month": "2026-06",
+    "total": 8.9,
+    "youth": 25.6
+   },
+   {
+    "month": "2026-07",
+    "total": 8.6,
+    "youth": 23.0
+   },
+   {
+    "month": "2026-08",
+    "total": 8.9,
+    "youth": 22.9
+   },
+   {
+    "month": "2026-09",
+    "youth": 21.7,
+    "total": 8.5
+   },
+   {
+    "month": "2026-10",
+    "total": 8.2,
+    "youth": 23.6
+   }
+  ],
+  "FRA": [
+   {
+    "month": "2015-01",
+    "total": 10.4,
+    "youth": 26.5
+   },
+   {
+    "month": "2015-02",
+    "youth": 26.4,
+    "total": 10.4
+   },
+   {
+    "month": "2015-03",
+    "total": 10.4,
+    "youth": 26.2
+   },
+   {
+    "month": "2015-04",
+    "total": 10.4,
+    "youth": 25.9
+   },
+   {
+    "month": "2015-05",
+    "total": 10.5,
+    "youth": 25.9
+   },
+   {
+    "month": "2015-06",
+    "total": 10.4,
+    "youth": 25.8
+   },
+   {
+    "month": "2015-07",
+    "total": 10.3,
+    "youth": 25.9
+   },
+   {
+    "month": "2015-08",
+    "total": 10.3,
+    "youth": 26.1
+   },
+   {
+    "month": "2015-09",
+    "total": 10.3,
+    "youth": 26.3
+   },
+   {
+    "month": "2015-10",
+    "total": 10.3,
+    "youth": 26.3
+   },
+   {
+    "month": "2015-11",
+    "total": 10.3,
+    "youth": 26.3
+   },
+   {
+    "month": "2015-12",
+    "youth": 26.2,
+    "total": 10.3
+   },
+   {
+    "month": "2016-01",
+    "total": 10.3,
+    "youth": 26.3
+   },
+   {
+    "month": "2016-02",
+    "total": 10.4,
+    "youth": 26.4
+   },
+   {
+    "month": "2016-03",
+    "total": 10.2,
+    "youth": 26.1
+   },
+   {
+    "month": "2016-04",
+    "total": 10.1,
+    "youth": 25.7
+   },
+   {
+    "month": "2016-05",
+    "total": 10.0,
+    "youth": 25.8
+   },
+   {
+    "month": "2016-06",
+    "youth": 26.0,
+    "total": 10.0
+   },
+   {
+    "month": "2016-07",
+    "total": 9.8,
+    "youth": 26.2
+   },
+   {
+    "month": "2016-08",
+    "total": 9.9,
+    "youth": 26.8
+   },
+   {
+    "month": "2016-09",
+    "total": 9.9,
+    "youth": 26.4
+   },
+   {
+    "month": "2016-10",
+    "total": 10.1,
+    "youth": 26.1
+   },
+   {
+    "month": "2016-11",
+    "total": 10.1,
+    "youth": 25.6
+   },
+   {
+    "month": "2016-12",
+    "total": 10.0,
+    "youth": 24.8
+   },
+   {
+    "month": "2017-01",
+    "youth": 24.0,
+    "total": 9.8
+   },
+   {
+    "month": "2017-02",
+    "total": 9.6,
+    "youth": 23.8
+   },
+   {
+    "month": "2017-03",
+    "total": 9.6,
+    "youth": 24.1
+   },
+   {
+    "month": "2017-04",
+    "youth": 24.5,
+    "total": 9.6
+   },
+   {
+    "month": "2017-05",
+    "youth": 24.6,
+    "total": 9.6
+   },
+   {
+    "month": "2017-06",
+    "total": 9.5,
+    "youth": 24.3
+   },
+   {
+    "month": "2017-07",
+    "total": 9.6,
+    "youth": 23.6
+   },
+   {
+    "month": "2017-08",
+    "total": 9.6,
+    "youth": 23.0
+   },
+   {
+    "month": "2017-09",
+    "total": 9.3,
+    "youth": 22.4
+   },
+   {
+    "month": "2017-10",
+    "total": 9.1,
+    "youth": 22.7
+   },
+   {
+    "month": "2017-11",
+    "total": 9.0,
+    "youth": 22.7
+   },
+   {
+    "month": "2017-12",
+    "youth": 22.9,
+    "total": 9.1
+   },
+   {
+    "month": "2018-01",
+    "youth": 23.3,
+    "total": 9.3
+   },
+   {
+    "month": "2018-02",
+    "total": 9.3,
+    "youth": 23.2
+   },
+   {
+    "month": "2018-03",
+    "total": 9.3,
+    "youth": 22.8
+   },
+   {
+    "month": "2018-04",
+    "total": 9.2,
+    "youth": 22.2
+   },
+   {
+    "month": "2018-05",
+    "total": 9.1,
+    "youth": 21.9
+   },
+   {
+    "month": "2018-06",
+    "youth": 21.9,
+    "total": 9.1
+   },
+   {
+    "month": "2018-07",
+    "total": 9.0,
+    "youth": 22.2
+   },
+   {
+    "month": "2018-08",
+    "total": 8.9,
+    "youth": 22.3
+   },
+   {
+    "month": "2018-09",
+    "total": 8.9,
+    "youth": 22.0
+   },
+   {
+    "month": "2018-10",
+    "total": 8.8,
+    "youth": 21.4
+   },
+   {
+    "month": "2018-11",
+    "youth": 21.0,
+    "total": 8.8
+   },
+   {
+    "month": "2018-12",
+    "total": 8.8,
+    "youth": 21.1
+   },
+   {
+    "month": "2019-01",
+    "total": 8.8,
+    "youth": 21.2
+   },
+   {
+    "month": "2019-02",
+    "youth": 21.2,
+    "total": 8.8
+   },
+   {
+    "month": "2019-03",
+    "total": 8.7,
+    "youth": 21.2
+   },
+   {
+    "month": "2019-04",
+    "youth": 20.8,
+    "total": 8.6
+   },
+   {
+    "month": "2019-05",
+    "total": 8.5,
+    "youth": 20.5
+   },
+   {
+    "month": "2019-06",
+    "total": 8.5,
+    "youth": 20.2
+   },
+   {
+    "month": "2019-07",
+    "total": 8.4,
+    "youth": 19.6
+   },
+   {
+    "month": "2019-08",
+    "total": 8.3,
+    "youth": 19.3
+   },
+   {
+    "month": "2019-09",
+    "total": 8.2,
+    "youth": 19.9
+   },
+   {
+    "month": "2019-10",
+    "total": 8.2,
+    "youth": 21.6
+   },
+   {
+    "month": "2019-11",
+    "total": 8.2,
+    "youth": 22.2
+   },
+   {
+    "month": "2019-12",
+    "youth": 22.2,
+    "total": 8.3
+   },
+   {
+    "month": "2020-01",
+    "youth": 21.4,
+    "total": 8.3
+   },
+   {
+    "month": "2020-02",
+    "youth": 20.5,
+    "total": 7.9
+   },
+   {
+    "month": "2020-03",
+    "total": 7.6,
+    "youth": 20.6
+   },
+   {
+    "month": "2020-04",
+    "total": 7.6,
+    "youth": 22.6
+   },
+   {
+    "month": "2020-05",
+    "youth": 22.2,
+    "total": 7.0
+   },
+   {
+    "month": "2020-06",
+    "total": 7.4,
+    "youth": 22.4
+   },
+   {
+    "month": "2020-07",
+    "youth": 22.8,
+    "total": 8.6
+   },
+   {
+    "month": "2020-08",
+    "total": 9.1,
+    "youth": 22.4
+   },
+   {
+    "month": "2020-09",
+    "total": 9.0,
+    "youth": 21.9
+   },
+   {
+    "month": "2020-10",
+    "total": 8.3,
+    "youth": 20.7
+   },
+   {
+    "month": "2020-11",
+    "total": 8.1,
+    "youth": 20.7
+   },
+   {
+    "month": "2020-12",
+    "youth": 20.8,
+    "total": 8.0
+   },
+   {
+    "month": "2021-01",
+    "youth": 21.2,
+    "total": 8.1
+   },
+   {
+    "month": "2021-02",
+    "total": 8.2,
+    "youth": 21.4
+   },
+   {
+    "month": "2021-03",
+    "total": 8.2,
+    "youth": 20.9
+   },
+   {
+    "month": "2021-04",
+    "total": 8.2,
+    "youth": 20.2
+   },
+   {
+    "month": "2021-05",
+    "total": 8.0,
+    "youth": 19.2
+   },
+   {
+    "month": "2021-06",
+    "total": 7.9,
+    "youth": 19.0
+   },
+   {
+    "month": "2021-07",
+    "total": 8.0,
+    "youth": 19.0
+   },
+   {
+    "month": "2021-08",
+    "total": 7.9,
+    "youth": 18.8
+   },
+   {
+    "month": "2021-09",
+    "youth": 17.9,
+    "total": 7.7
+   },
+   {
+    "month": "2021-10",
+    "youth": 16.8,
+    "total": 7.6
+   },
+   {
+    "month": "2021-11",
+    "youth": 16.5,
+    "total": 7.5
+   },
+   {
+    "month": "2021-12",
+    "total": 7.4,
+    "youth": 16.8
+   },
+   {
+    "month": "2022-01",
+    "total": 7.3,
+    "youth": 16.4
+   },
+   {
+    "month": "2022-02",
+    "youth": 16.9,
+    "total": 7.4
+   },
+   {
+    "month": "2022-03",
+    "youth": 17.4,
+    "total": 7.5
+   },
+   {
+    "month": "2022-04",
+    "youth": 17.9,
+    "total": 7.6
+   },
+   {
+    "month": "2022-05",
+    "total": 7.5,
+    "youth": 18.1
+   },
+   {
+    "month": "2022-06",
+    "total": 7.5,
+    "youth": 18.2
+   },
+   {
+    "month": "2022-07",
+    "total": 7.4,
+    "youth": 17.8
+   },
+   {
+    "month": "2022-08",
+    "total": 7.3,
+    "youth": 17.7
+   },
+   {
+    "month": "2022-09",
+    "total": 7.1,
+    "youth": 17.0
+   },
+   {
+    "month": "2022-10",
+    "total": 7.2,
+    "youth": 17.0
+   },
+   {
+    "month": "2022-11",
+    "youth": 16.9,
+    "total": 7.2
+   },
+   {
+    "month": "2022-12",
+    "total": 7.2,
+    "youth": 17.0
+   },
+   {
+    "month": "2023-01",
+    "total": 7.1,
+    "youth": 16.8
+   },
+   {
+    "month": "2023-02",
+    "total": 7.1,
+    "youth": 16.7
+   },
+   {
+    "month": "2023-03",
+    "total": 7.1,
+    "youth": 16.8
+   },
+   {
+    "month": "2023-04",
+    "total": 7.3,
+    "youth": 17.0
+   },
+   {
+    "month": "2023-05",
+    "total": 7.3,
+    "youth": 17.1
+   },
+   {
+    "month": "2023-06",
+    "total": 7.3,
+    "youth": 17.3
+   },
+   {
+    "month": "2023-07",
+    "total": 7.4,
+    "youth": 17.7
+   },
+   {
+    "month": "2023-08",
+    "total": 7.5,
+    "youth": 17.8
+   },
+   {
+    "month": "2023-09",
+    "total": 7.4,
+    "youth": 17.3
+   },
+   {
+    "month": "2023-10",
+    "total": 7.5,
+    "youth": 17.3
+   },
+   {
+    "month": "2023-11",
+    "total": 7.6,
+    "youth": 17.5
+   },
+   {
+    "month": "2023-12",
+    "total": 7.7,
+    "youth": 17.8
+   },
+   {
+    "month": "2024-01",
+    "total": 7.6,
+    "youth": 18.3
+   },
+   {
+    "month": "2024-02",
+    "total": 7.5,
+    "youth": 18.3
+   },
+   {
+    "month": "2024-03",
+    "total": 7.4,
+    "youth": 18.1
+   },
+   {
+    "month": "2024-04",
+    "total": 7.3,
+    "youth": 17.5
+   },
+   {
+    "month": "2024-05",
+    "total": 7.4,
+    "youth": 17.8
+   },
+   {
+    "month": "2024-06",
+    "total": 7.5,
+    "youth": 18.8
+   },
+   {
+    "month": "2024-07",
+    "total": 7.5,
+    "youth": 19.9
+   },
+   {
+    "month": "2024-08",
+    "total": 7.5,
+    "youth": 20.5
+   },
+   {
+    "month": "2024-09",
+    "total": 7.5,
+    "youth": 20.1
+   },
+   {
+    "month": "2024-10",
+    "total": 7.4,
+    "youth": 19.1
+   },
+   {
+    "month": "2024-11",
+    "total": 7.4,
+    "youth": 18.5
+   },
+   {
+    "month": "2024-12",
+    "total": 7.3,
+    "youth": 18.3
+   },
+   {
+    "month": "2025-01",
+    "total": 7.3,
+    "youth": 18.6
+   },
+   {
+    "month": "2025-02",
+    "youth": 20.1,
+    "total": 7.6
+   },
+   {
+    "month": "2025-03",
+    "total": 7.6,
+    "youth": 19.0
+   },
+   {
+    "month": "2025-04",
+    "total": 7.5,
+    "youth": 18.9
+   },
+   {
+    "month": "2025-05",
+    "total": 7.6,
+    "youth": 19.2
+   },
+   {
+    "month": "2025-06",
+    "total": 7.6,
+    "youth": 19.0
+   },
+   {
+    "month": "2025-07",
+    "total": 7.7,
+    "youth": 18.9
+   },
+   {
+    "month": "2025-08",
+    "total": 7.8,
+    "youth": 19.4
+   },
+   {
+    "month": "2025-09",
+    "total": 7.9,
+    "youth": 20.2
+   },
+   {
+    "month": "2025-10",
+    "total": 8.0,
+    "youth": 21.3
+   },
+   {
+    "month": "2025-11",
+    "total": 8.0,
+    "youth": 21.5
+   },
+   {
+    "month": "2025-12",
+    "total": 8.0,
+    "youth": 21.3
+   },
+   {
+    "month": "2026-01",
+    "total": 8.1,
+    "youth": 21.2
+   },
+   {
+    "month": "2026-02",
+    "total": 8.2,
+    "youth": 21.1
+   },
+   {
+    "month": "2026-03",
+    "total": 8.2,
+    "youth": 21.3
+   },
+   {
+    "month": "2026-04",
+    "youth": 21.7,
+    "total": 8.3
+   },
+   {
+    "month": "2026-05",
+    "total": 8.4,
+    "youth": 21.7
+   },
+   {
+    "month": "2026-06",
+    "total": 8.3,
+    "youth": 21.4
+   },
+   {
+    "month": "2026-07",
+    "total": 8.3,
+    "youth": 21.1
+   },
+   {
+    "month": "2026-08",
+    "total": 8.2,
+    "youth": 20.9
+   },
+   {
+    "month": "2026-09",
+    "total": 8.3,
+    "youth": 21.7
+   },
+   {
+    "month": "2026-10",
+    "total": 8.3,
+    "youth": 21.5
+   }
+  ],
+  "ESP": [
+   {
+    "month": "2015-01",
+    "total": 23.4,
+    "youth": 50.5
+   },
+   {
+    "month": "2015-02",
+    "total": 23.1,
+    "youth": 49.9
+   },
+   {
+    "month": "2015-03",
+    "total": 22.9,
+    "youth": 49.6
+   },
+   {
+    "month": "2015-04",
+    "total": 22.7,
+    "youth": 49.1
+   },
+   {
+    "month": "2015-05",
+    "total": 22.5,
+    "youth": 48.9
+   },
+   {
+    "month": "2015-06",
+    "total": 22.3,
+    "youth": 48.6
+   },
+   {
+    "month": "2015-07",
+    "total": 21.9,
+    "youth": 48.5
+   },
+   {
+    "month": "2015-08",
+    "total": 21.6,
+    "youth": 48.3
+   },
+   {
+    "month": "2015-09",
+    "total": 21.4,
+    "youth": 47.7
+   },
+   {
+    "month": "2015-10",
+    "youth": 46.8,
+    "total": 21.2
+   },
+   {
+    "month": "2015-11",
+    "total": 20.9,
+    "youth": 45.9
+   },
+   {
+    "month": "2015-12",
+    "total": 20.8,
+    "youth": 45.7
+   },
+   {
+    "month": "2016-01",
+    "total": 20.5,
+    "youth": 45.1
+   },
+   {
+    "month": "2016-02",
+    "total": 20.4,
+    "youth": 45.4
+   },
+   {
+    "month": "2016-03",
+    "total": 20.3,
+    "youth": 45.4
+   },
+   {
+    "month": "2016-04",
+    "total": 20.3,
+    "youth": 46.4
+   },
+   {
+    "month": "2016-05",
+    "total": 20.2,
+    "youth": 46.3
+   },
+   {
+    "month": "2016-06",
+    "total": 19.9,
+    "youth": 45.6
+   },
+   {
+    "month": "2016-07",
+    "youth": 44.1,
+    "total": 19.6
+   },
+   {
+    "month": "2016-08",
+    "total": 19.3,
+    "youth": 43.3
+   },
+   {
+    "month": "2016-09",
+    "total": 19.1,
+    "youth": 42.9
+   },
+   {
+    "month": "2016-10",
+    "total": 18.9,
+    "youth": 42.9
+   },
+   {
+    "month": "2016-11",
+    "total": 18.8,
+    "youth": 43.3
+   },
+   {
+    "month": "2016-12",
+    "total": 18.5,
+    "youth": 42.2
+   },
+   {
+    "month": "2017-01",
+    "youth": 41.2,
+    "total": 18.3
+   },
+   {
+    "month": "2017-02",
+    "total": 18.2,
+    "youth": 40.5
+   },
+   {
+    "month": "2017-03",
+    "total": 18.0,
+    "youth": 40.2
+   },
+   {
+    "month": "2017-04",
+    "youth": 39.8,
+    "total": 17.7
+   },
+   {
+    "month": "2017-05",
+    "total": 17.4,
+    "youth": 39.5
+   },
+   {
+    "month": "2017-06",
+    "total": 17.1,
+    "youth": 38.4
+   },
+   {
+    "month": "2017-07",
+    "total": 16.9,
+    "youth": 37.3
+   },
+   {
+    "month": "2017-08",
+    "total": 16.7,
+    "youth": 36.7
+   },
+   {
+    "month": "2017-09",
+    "total": 16.7,
+    "youth": 37.0
+   },
+   {
+    "month": "2017-10",
+    "total": 16.7,
+    "youth": 37.5
+   },
+   {
+    "month": "2017-11",
+    "youth": 37.5,
+    "total": 16.6
+   },
+   {
+    "month": "2017-12",
+    "total": 16.6,
+    "youth": 37.2
+   },
+   {
+    "month": "2018-01",
+    "total": 16.4,
+    "youth": 36.2
+   },
+   {
+    "month": "2018-02",
+    "total": 16.2,
+    "youth": 35.6
+   },
+   {
+    "month": "2018-03",
+    "total": 15.9,
+    "youth": 34.8
+   },
+   {
+    "month": "2018-04",
+    "total": 15.7,
+    "youth": 34.7
+   },
+   {
+    "month": "2018-05",
+    "total": 15.5,
+    "youth": 34.6
+   },
+   {
+    "month": "2018-06",
+    "total": 15.2,
+    "youth": 34.1
+   },
+   {
+    "month": "2018-07",
+    "total": 15.0,
+    "youth": 33.9
+   },
+   {
+    "month": "2018-08",
+    "total": 14.8,
+    "youth": 33.7
+   },
+   {
+    "month": "2018-09",
+    "total": 14.7,
+    "youth": 33.6
+   },
+   {
+    "month": "2018-10",
+    "total": 14.7,
+    "youth": 33.8
+   },
+   {
+    "month": "2018-11",
+    "total": 14.6,
+    "youth": 33.4
+   },
+   {
+    "month": "2018-12",
+    "total": 14.4,
+    "youth": 33.8
+   },
+   {
+    "month": "2019-01",
+    "total": 14.3,
+    "youth": 34.3
+   },
+   {
+    "month": "2019-02",
+    "total": 14.2,
+    "youth": 34.4
+   },
+   {
+    "month": "2019-03",
+    "total": 14.2,
+    "youth": 34.0
+   },
+   {
+    "month": "2019-04",
+    "total": 14.2,
+    "youth": 33.2
+   },
+   {
+    "month": "2019-05",
+    "total": 14.3,
+    "youth": 33.1
+   },
+   {
+    "month": "2019-06",
+    "total": 14.2,
+    "youth": 32.5
+   },
+   {
+    "month": "2019-07",
+    "total": 14.2,
+    "youth": 32.4
+   },
+   {
+    "month": "2019-08",
+    "total": 14.1,
+    "youth": 32.3
+   },
+   {
+    "month": "2019-09",
+    "total": 14.0,
+    "youth": 31.7
+   },
+   {
+    "month": "2019-10",
+    "total": 14.0,
+    "youth": 31.1
+   },
+   {
+    "month": "2019-11",
+    "total": 13.9,
+    "youth": 30.7
+   },
+   {
+    "month": "2019-12",
+    "total": 13.8,
+    "youth": 30.7
+   },
+   {
+    "month": "2020-01",
+    "total": 13.8,
+    "youth": 31.6
+   },
+   {
+    "month": "2020-02",
+    "total": 13.6,
+    "youth": 31.9
+   },
+   {
+    "month": "2020-03",
+    "total": 14.5,
+    "youth": 33.9
+   },
+   {
+    "month": "2020-04",
+    "total": 15.3,
+    "youth": 37.2
+   },
+   {
+    "month": "2020-05",
+    "total": 15.5,
+    "youth": 39.4
+   },
+   {
+    "month": "2020-06",
+    "total": 16.0,
+    "youth": 41.9
+   },
+   {
+    "month": "2020-07",
+    "total": 16.2,
+    "youth": 41.6
+   },
+   {
+    "month": "2020-08",
+    "total": 16.5,
+    "youth": 41.9
+   },
+   {
+    "month": "2020-09",
+    "total": 16.4,
+    "youth": 41.0
+   },
+   {
+    "month": "2020-10",
+    "total": 16.3,
+    "youth": 40.4
+   },
+   {
+    "month": "2020-11",
+    "total": 16.2,
+    "youth": 40.0
+   },
+   {
+    "month": "2020-12",
+    "total": 16.2,
+    "youth": 40.2
+   },
+   {
+    "month": "2021-01",
+    "total": 15.9,
+    "youth": 39.0
+   },
+   {
+    "month": "2021-02",
+    "total": 15.7,
+    "youth": 38.6
+   },
+   {
+    "month": "2021-03",
+    "total": 15.5,
+    "youth": 38.1
+   },
+   {
+    "month": "2021-04",
+    "total": 15.7,
+    "youth": 39.5
+   },
+   {
+    "month": "2021-05",
+    "total": 15.7,
+    "youth": 38.5
+   },
+   {
+    "month": "2021-06",
+    "total": 15.6,
+    "youth": 36.9
+   },
+   {
+    "month": "2021-07",
+    "total": 15.2,
+    "youth": 33.8
+   },
+   {
+    "month": "2021-08",
+    "total": 14.8,
+    "youth": 31.5
+   },
+   {
+    "month": "2021-09",
+    "youth": 30.6,
+    "total": 14.3
+   },
+   {
+    "month": "2021-10",
+    "total": 13.9,
+    "youth": 31.5
+   },
+   {
+    "month": "2021-11",
+    "total": 13.5,
+    "youth": 31.6
+   },
+   {
+    "month": "2021-12",
+    "total": 13.3,
+    "youth": 31.1
+   },
+   {
+    "month": "2022-01",
+    "total": 13.3,
+    "youth": 30.1
+   },
+   {
+    "month": "2022-02",
+    "total": 13.2,
+    "youth": 29.4
+   },
+   {
+    "month": "2022-03",
+    "total": 13.3,
+    "youth": 29.5
+   },
+   {
+    "month": "2022-04",
+    "total": 13.2,
+    "youth": 29.3
+   },
+   {
+    "month": "2022-05",
+    "total": 12.9,
+    "youth": 28.5
+   },
+   {
+    "month": "2022-06",
+    "total": 12.9,
+    "youth": 29.6
+   },
+   {
+    "month": "2022-07",
+    "total": 12.7,
+    "youth": 29.8
+   },
+   {
+    "month": "2022-08",
+    "total": 12.8,
+    "youth": 30.9
+   },
+   {
+    "month": "2022-09",
+    "total": 12.9,
+    "youth": 30.7
+   },
+   {
+    "month": "2022-10",
+    "total": 13.1,
+    "youth": 29.6
+   },
+   {
+    "month": "2022-11",
+    "total": 13.2,
+    "youth": 29.4
+   },
+   {
+    "month": "2022-12",
+    "total": 13.2,
+    "youth": 29.2
+   },
+   {
+    "month": "2023-01",
+    "total": 13.1,
+    "youth": 29.4
+   },
+   {
+    "month": "2023-02",
+    "total": 12.9,
+    "youth": 29.6
+   },
+   {
+    "month": "2023-03",
+    "total": 12.5,
+    "youth": 29.2
+   },
+   {
+    "month": "2023-04",
+    "total": 12.1,
+    "youth": 28.3
+   },
+   {
+    "month": "2023-05",
+    "total": 12.0,
+    "youth": 28.3
+   },
+   {
+    "month": "2023-06",
+    "total": 11.9,
+    "youth": 28.0
+   },
+   {
+    "month": "2023-07",
+    "youth": 28.0,
+    "total": 12.0
+   },
+   {
+    "month": "2023-08",
+    "total": 12.0,
+    "youth": 28.0
+   },
+   {
+    "month": "2023-09",
+    "total": 12.0,
+    "youth": 28.4
+   },
+   {
+    "month": "2023-10",
+    "total": 12.0,
+    "youth": 29.1
+   },
+   {
+    "month": "2023-11",
+    "total": 12.0,
+    "youth": 29.1
+   },
+   {
+    "month": "2023-12",
+    "total": 11.9,
+    "youth": 28.7
+   },
+   {
+    "month": "2024-01",
+    "total": 11.9,
+    "youth": 28.0
+   },
+   {
+    "month": "2024-02",
+    "youth": 27.3,
+    "total": 11.7
+   },
+   {
+    "month": "2024-03",
+    "youth": 26.7,
+    "total": 11.7
+   },
+   {
+    "month": "2024-04",
+    "total": 11.6,
+    "youth": 26.7
+   },
+   {
+    "month": "2024-05",
+    "total": 11.6,
+    "youth": 26.7
+   },
+   {
+    "month": "2024-06",
+    "total": 11.5,
+    "youth": 26.7
+   },
+   {
+    "month": "2024-07",
+    "total": 11.4,
+    "youth": 27.0
+   },
+   {
+    "month": "2024-08",
+    "total": 11.3,
+    "youth": 26.6
+   },
+   {
+    "month": "2024-09",
+    "total": 11.1,
+    "youth": 26.2
+   },
+   {
+    "month": "2024-10",
+    "total": 10.9,
+    "youth": 25.5
+   },
+   {
+    "month": "2024-11",
+    "total": 10.8,
+    "youth": 25.4
+   },
+   {
+    "month": "2024-12",
+    "total": 10.8,
+    "youth": 25.7
+   },
+   {
+    "month": "2025-01",
+    "youth": 26.2,
+    "total": 10.8
+   },
+   {
+    "month": "2025-02",
+    "total": 10.8,
+    "youth": 26.2
+   },
+   {
+    "month": "2025-03",
+    "total": 10.8,
+    "youth": 26.0
+   },
+   {
+    "month": "2025-04",
+    "total": 10.6,
+    "youth": 24.8
+   },
+   {
+    "month": "2025-05",
+    "total": 10.6,
+    "youth": 24.6
+   },
+   {
+    "month": "2025-06",
+    "youth": 24.6,
+    "total": 10.6
+   },
+   {
+    "month": "2025-07",
+    "total": 10.6,
+    "youth": 25.1
+   },
+   {
+    "month": "2025-08",
+    "total": 10.5,
+    "youth": 25.1
+   },
+   {
+    "month": "2025-09",
+    "total": 10.4,
+    "youth": 24.8
+   },
+   {
+    "month": "2025-10",
+    "total": 10.2,
+    "youth": 24.1
+   },
+   {
+    "month": "2025-11",
+    "total": 10.1,
+    "youth": 23.5
+   },
+   {
+    "month": "2025-12",
+    "total": 10.2,
+    "youth": 23.6
+   },
+   {
+    "month": "2026-01",
+    "youth": 24.0,
+    "total": 10.2
+   },
+   {
+    "month": "2026-02",
+    "total": 10.3,
+    "youth": 24.3
+   },
+   {
+    "month": "2026-03",
+    "total": 10.3,
+    "youth": 24.3
+   },
+   {
+    "month": "2026-04",
+    "total": 10.2,
+    "youth": 24.1
+   },
+   {
+    "month": "2026-05",
+    "total": 10.2,
+    "youth": 24.1
+   },
+   {
+    "month": "2026-06",
+    "total": 10.2,
+    "youth": 23.5
+   },
+   {
+    "month": "2026-07",
+    "total": 10.2,
+    "youth": 23.0
+   },
+   {
+    "month": "2026-08",
+    "total": 10.2,
+    "youth": 22.8
+   },
+   {
+    "month": "2026-09",
+    "total": 10.3,
+    "youth": 22.9
+   },
+   {
+    "month": "2026-10",
+    "total": 10.3,
+    "youth": 23.3
+   }
+  ],
+  "DEU": [
+   {
+    "month": "2015-01",
+    "total": 4.5,
+    "youth": 7.7
+   },
+   {
+    "month": "2015-02",
+    "total": 4.5,
+    "youth": 7.6
+   },
+   {
+    "month": "2015-03",
+    "total": 4.5,
+    "youth": 7.6
+   },
+   {
+    "month": "2015-04",
+    "total": 4.4,
+    "youth": 7.5
+   },
+   {
+    "month": "2015-05",
+    "total": 4.4,
+    "youth": 7.5
+   },
+   {
+    "month": "2015-06",
+    "total": 4.4,
+    "youth": 7.5
+   },
+   {
+    "month": "2015-07",
+    "total": 4.3,
+    "youth": 7.5
+   },
+   {
+    "month": "2015-08",
+    "total": 4.3,
+    "youth": 7.5
+   },
+   {
+    "month": "2015-09",
+    "total": 4.3,
+    "youth": 7.5
+   },
+   {
+    "month": "2015-10",
+    "total": 4.2,
+    "youth": 7.5
+   },
+   {
+    "month": "2015-11",
+    "total": 4.2,
+    "youth": 7.5
+   },
+   {
+    "month": "2015-12",
+    "total": 4.2,
+    "youth": 7.6
+   },
+   {
+    "month": "2016-01",
+    "total": 4.1,
+    "youth": 7.6
+   },
+   {
+    "month": "2016-02",
+    "total": 4.1,
+    "youth": 7.6
+   },
+   {
+    "month": "2016-03",
+    "total": 4.0,
+    "youth": 7.6
+   },
+   {
+    "month": "2016-04",
+    "total": 4.0,
+    "youth": 7.6
+   },
+   {
+    "month": "2016-05",
+    "total": 4.0,
+    "youth": 7.6
+   },
+   {
+    "month": "2016-06",
+    "total": 4.0,
+    "youth": 7.5
+   },
+   {
+    "month": "2016-07",
+    "total": 3.9,
+    "youth": 7.5
+   },
+   {
+    "month": "2016-08",
+    "total": 3.9,
+    "youth": 7.4
+   },
+   {
+    "month": "2016-09",
+    "total": 3.8,
+    "youth": 7.3
+   },
+   {
+    "month": "2016-10",
+    "total": 3.7,
+    "youth": 7.2
+   },
+   {
+    "month": "2016-11",
+    "total": 3.7,
+    "youth": 7.2
+   },
+   {
+    "month": "2016-12",
+    "total": 3.7,
+    "youth": 7.2
+   },
+   {
+    "month": "2017-01",
+    "total": 3.7,
+    "youth": 7.1
+   },
+   {
+    "month": "2017-02",
+    "total": 3.6,
+    "youth": 7.1
+   },
+   {
+    "month": "2017-03",
+    "total": 3.6,
+    "youth": 7.1
+   },
+   {
+    "month": "2017-04",
+    "total": 3.6,
+    "youth": 7.0
+   },
+   {
+    "month": "2017-05",
+    "total": 3.6,
+    "youth": 6.9
+   },
+   {
+    "month": "2017-06",
+    "total": 3.5,
+    "youth": 6.9
+   },
+   {
+    "month": "2017-07",
+    "total": 3.5,
+    "youth": 6.8
+   },
+   {
+    "month": "2017-08",
+    "total": 3.5,
+    "youth": 6.8
+   },
+   {
+    "month": "2017-09",
+    "total": 3.4,
+    "youth": 6.8
+   },
+   {
+    "month": "2017-10",
+    "total": 3.4,
+    "youth": 6.8
+   },
+   {
+    "month": "2017-11",
+    "total": 3.4,
+    "youth": 6.8
+   },
+   {
+    "month": "2017-12",
+    "total": 3.4,
+    "youth": 6.9
+   },
+   {
+    "month": "2018-01",
+    "total": 3.3,
+    "youth": 6.9
+   },
+   {
+    "month": "2018-02",
+    "total": 3.3,
+    "youth": 6.9
+   },
+   {
+    "month": "2018-03",
+    "total": 3.3,
+    "youth": 6.8
+   },
+   {
+    "month": "2018-04",
+    "total": 3.2,
+    "youth": 6.8
+   },
+   {
+    "month": "2018-05",
+    "total": 3.2,
+    "youth": 6.7
+   },
+   {
+    "month": "2018-06",
+    "total": 3.2,
+    "youth": 6.6
+   },
+   {
+    "month": "2018-07",
+    "total": 3.2,
+    "youth": 6.5
+   },
+   {
+    "month": "2018-08",
+    "total": 3.2,
+    "youth": 6.5
+   },
+   {
+    "month": "2018-09",
+    "total": 3.1,
+    "youth": 6.4
+   },
+   {
+    "month": "2018-10",
+    "total": 3.1,
+    "youth": 6.3
+   },
+   {
+    "month": "2018-11",
+    "total": 3.1,
+    "youth": 6.2
+   },
+   {
+    "month": "2018-12",
+    "total": 3.1,
+    "youth": 6.2
+   },
+   {
+    "month": "2019-01",
+    "total": 3.0,
+    "youth": 6.1
+   },
+   {
+    "month": "2019-02",
+    "total": 3.0,
+    "youth": 6.0
+   },
+   {
+    "month": "2019-03",
+    "total": 3.0,
+    "youth": 6.0
+   },
+   {
+    "month": "2019-04",
+    "total": 2.9,
+    "youth": 6.0
+   },
+   {
+    "month": "2019-05",
+    "total": 2.9,
+    "youth": 6.0
+   },
+   {
+    "month": "2019-06",
+    "total": 2.9,
+    "youth": 6.0
+   },
+   {
+    "month": "2019-07",
+    "total": 2.9,
+    "youth": 6.1
+   },
+   {
+    "month": "2019-08",
+    "total": 2.9,
+    "youth": 6.2
+   },
+   {
+    "month": "2019-09",
+    "total": 2.9,
+    "youth": 6.3
+   },
+   {
+    "month": "2019-10",
+    "total": 2.9,
+    "youth": 6.4
+   },
+   {
+    "month": "2019-11",
+    "total": 3.0,
+    "youth": 6.5
+   },
+   {
+    "month": "2019-12",
+    "total": 3.1,
+    "youth": 6.7
+   },
+   {
+    "month": "2020-01",
+    "total": 3.2,
+    "youth": 6.9
+   },
+   {
+    "month": "2020-02",
+    "total": 3.3,
+    "youth": 7.1
+   },
+   {
+    "month": "2020-03",
+    "total": 3.4,
+    "youth": 7.4
+   },
+   {
+    "month": "2020-04",
+    "total": 3.5,
+    "youth": 7.6
+   },
+   {
+    "month": "2020-05",
+    "total": 3.7,
+    "youth": 7.9
+   },
+   {
+    "month": "2020-06",
+    "total": 3.8,
+    "youth": 8.1
+   },
+   {
+    "month": "2020-07",
+    "total": 3.8,
+    "youth": 8.3
+   },
+   {
+    "month": "2020-08",
+    "total": 3.9,
+    "youth": 8.4
+   },
+   {
+    "month": "2020-09",
+    "total": 3.8,
+    "youth": 8.4
+   },
+   {
+    "month": "2020-10",
+    "total": 3.8,
+    "youth": 8.4
+   },
+   {
+    "month": "2020-11",
+    "total": 3.8,
+    "youth": 8.4
+   },
+   {
+    "month": "2020-12",
+    "total": 3.8,
+    "youth": 8.3
+   },
+   {
+    "month": "2021-01",
+    "total": 3.9,
+    "youth": 8.2
+   },
+   {
+    "month": "2021-02",
+    "total": 3.9,
+    "youth": 8.0
+   },
+   {
+    "month": "2021-03",
+    "total": 3.9,
+    "youth": 7.8
+   },
+   {
+    "month": "2021-04",
+    "total": 3.8,
+    "youth": 7.5
+   },
+   {
+    "month": "2021-05",
+    "total": 3.7,
+    "youth": 7.3
+   },
+   {
+    "month": "2021-06",
+    "total": 3.6,
+    "youth": 7.0
+   },
+   {
+    "month": "2021-07",
+    "total": 3.5,
+    "youth": 6.7
+   },
+   {
+    "month": "2021-08",
+    "total": 3.4,
+    "youth": 6.5
+   },
+   {
+    "month": "2021-09",
+    "total": 3.4,
+    "youth": 6.3
+   },
+   {
+    "month": "2021-10",
+    "total": 3.4,
+    "youth": 6.2
+   },
+   {
+    "month": "2021-11",
+    "total": 3.4,
+    "youth": 6.1
+   },
+   {
+    "month": "2021-12",
+    "youth": 6.0,
+    "total": 3.4
+   },
+   {
+    "month": "2022-01",
+    "total": 3.3,
+    "youth": 5.9
+   },
+   {
+    "month": "2022-02",
+    "total": 3.2,
+    "youth": 5.9
+   },
+   {
+    "month": "2022-03",
+    "total": 3.2,
+    "youth": 5.8
+   },
+   {
+    "month": "2022-04",
+    "total": 3.1,
+    "youth": 5.8
+   },
+   {
+    "month": "2022-05",
+    "total": 3.1,
+    "youth": 5.9
+   },
+   {
+    "month": "2022-06",
+    "total": 3.1,
+    "youth": 5.9
+   },
+   {
+    "month": "2022-07",
+    "total": 3.1,
+    "youth": 5.9
+   },
+   {
+    "month": "2022-08",
+    "total": 3.1,
+    "youth": 5.9
+   },
+   {
+    "month": "2022-09",
+    "total": 3.1,
+    "youth": 5.9
+   },
+   {
+    "month": "2022-10",
+    "total": 3.1,
+    "youth": 5.9
+   },
+   {
+    "month": "2022-11",
+    "total": 3.1,
+    "youth": 5.9
+   },
+   {
+    "month": "2022-12",
+    "total": 3.1,
+    "youth": 5.9
+   },
+   {
+    "month": "2023-01",
+    "total": 3.1,
+    "youth": 5.8
+   },
+   {
+    "month": "2023-02",
+    "total": 3.0,
+    "youth": 5.8
+   },
+   {
+    "month": "2023-03",
+    "total": 3.0,
+    "youth": 5.8
+   },
+   {
+    "month": "2023-04",
+    "total": 3.0,
+    "youth": 5.8
+   },
+   {
+    "month": "2023-05",
+    "total": 3.0,
+    "youth": 5.8
+   },
+   {
+    "month": "2023-06",
+    "total": 3.0,
+    "youth": 5.8
+   },
+   {
+    "month": "2023-07",
+    "youth": 5.8,
+    "total": 3.0
+   },
+   {
+    "month": "2023-08",
+    "total": 3.1,
+    "youth": 5.8
+   },
+   {
+    "month": "2023-09",
+    "total": 3.1,
+    "youth": 5.9
+   },
+   {
+    "month": "2023-10",
+    "total": 3.1,
+    "youth": 5.9
+   },
+   {
+    "month": "2023-11",
+    "total": 3.2,
+    "youth": 6.0
+   },
+   {
+    "month": "2023-12",
+    "total": 3.2,
+    "youth": 6.1
+   },
+   {
+    "month": "2024-01",
+    "total": 3.2,
+    "youth": 6.2
+   },
+   {
+    "month": "2024-02",
+    "total": 3.3,
+    "youth": 6.3
+   },
+   {
+    "month": "2024-03",
+    "total": 3.3,
+    "youth": 6.4
+   },
+   {
+    "month": "2024-04",
+    "total": 3.4,
+    "youth": 6.5
+   },
+   {
+    "month": "2024-05",
+    "total": 3.4,
+    "youth": 6.6
+   },
+   {
+    "month": "2024-06",
+    "total": 3.4,
+    "youth": 6.7
+   },
+   {
+    "month": "2024-07",
+    "total": 3.4,
+    "youth": 6.7
+   },
+   {
+    "month": "2024-08",
+    "total": 3.4,
+    "youth": 6.8
+   },
+   {
+    "month": "2024-09",
+    "total": 3.4,
+    "youth": 6.8
+   },
+   {
+    "month": "2024-10",
+    "total": 3.4,
+    "youth": 6.8
+   },
+   {
+    "month": "2024-11",
+    "total": 3.4,
+    "youth": 6.8
+   },
+   {
+    "month": "2024-12",
+    "total": 3.5,
+    "youth": 6.8
+   },
+   {
+    "month": "2025-01",
+    "total": 3.5,
+    "youth": 6.8
+   },
+   {
+    "month": "2025-02",
+    "total": 3.6,
+    "youth": 6.8
+   },
+   {
+    "month": "2025-03",
+    "total": 3.6,
+    "youth": 6.8
+   },
+   {
+    "month": "2025-04",
+    "total": 3.7,
+    "youth": 6.8
+   },
+   {
+    "month": "2025-05",
+    "total": 3.7,
+    "youth": 6.8
+   },
+   {
+    "month": "2025-06",
+    "total": 3.7,
+    "youth": 6.8
+   },
+   {
+    "month": "2025-07",
+    "youth": 6.9,
+    "total": 3.7
+   },
+   {
+    "month": "2025-08",
+    "total": 3.8,
+    "youth": 7.0
+   },
+   {
+    "month": "2025-09",
+    "total": 3.8,
+    "youth": 7.1
+   },
+   {
+    "month": "2025-10",
+    "total": 3.8,
+    "youth": 7.2
+   },
+   {
+    "month": "2025-11",
+    "total": 3.9,
+    "youth": 7.2
+   },
+   {
+    "month": "2025-12",
+    "total": 3.9,
+    "youth": 7.3
+   },
+   {
+    "month": "2026-01",
+    "total": 3.9,
+    "youth": 7.4
+   },
+   {
+    "month": "2026-02",
+    "total": 3.9,
+    "youth": 7.5
+   },
+   {
+    "month": "2026-03",
+    "total": 3.9,
+    "youth": 7.6
+   },
+   {
+    "month": "2026-04",
+    "total": 3.9,
+    "youth": 7.6
+   },
+   {
+    "month": "2026-05",
+    "total": 4.0,
+    "youth": 7.7
+   },
+   {
+    "month": "2026-06",
+    "total": 4.0,
+    "youth": 7.7
+   },
+   {
+    "month": "2026-07",
+    "total": 4.0,
+    "youth": 7.6
+   },
+   {
+    "month": "2026-08",
+    "total": 4.0,
+    "youth": 7.6
+   },
+   {
+    "month": "2026-09",
+    "total": 4.1,
+    "youth": 7.6
    },
    {
     "month": "2026-10",
     "total": 4.1,
-    "youth": 9.3
+    "youth": 7.6
+   }
+  ],
+  "ITA": [
+   {
+    "month": "2015-01",
+    "total": 12.4,
+    "youth": 41.2
+   },
+   {
+    "month": "2015-02",
+    "youth": 42.7,
+    "total": 12.4
+   },
+   {
+    "month": "2015-03",
+    "youth": 42.6,
+    "total": 12.5
+   },
+   {
+    "month": "2015-04",
+    "total": 12.2,
+    "youth": 41.3
+   },
+   {
+    "month": "2015-05",
+    "total": 12.3,
+    "youth": 41.2
+   },
+   {
+    "month": "2015-06",
+    "total": 12.4,
+    "youth": 42.5
+   },
+   {
+    "month": "2015-07",
+    "total": 11.8,
+    "youth": 38.3
+   },
+   {
+    "month": "2015-08",
+    "youth": 39.2,
+    "total": 11.8
+   },
+   {
+    "month": "2015-09",
+    "total": 11.6,
+    "youth": 39.0
+   },
+   {
+    "month": "2015-10",
+    "youth": 39.1,
+    "total": 11.7
+   },
+   {
+    "month": "2015-11",
+    "youth": 36.7,
+    "total": 11.4
+   },
+   {
+    "month": "2015-12",
+    "total": 11.7,
+    "youth": 37.9
+   },
+   {
+    "month": "2016-01",
+    "total": 11.6,
+    "youth": 39.2
+   },
+   {
+    "month": "2016-02",
+    "total": 11.7,
+    "youth": 38.4
+   },
+   {
+    "month": "2016-03",
+    "total": 11.6,
+    "youth": 37.8
+   },
+   {
+    "month": "2016-04",
+    "youth": 37.6,
+    "total": 11.8
+   },
+   {
+    "month": "2016-05",
+    "total": 11.5,
+    "youth": 37.0
+   },
+   {
+    "month": "2016-06",
+    "total": 11.7,
+    "youth": 36.7
+   },
+   {
+    "month": "2016-07",
+    "youth": 38.1,
+    "total": 11.7
+   },
+   {
+    "month": "2016-08",
+    "total": 11.7,
+    "youth": 36.9
+   },
+   {
+    "month": "2016-09",
+    "total": 11.9,
+    "youth": 36.5
+   },
+   {
+    "month": "2016-10",
+    "total": 11.7,
+    "youth": 36.6
+   },
+   {
+    "month": "2016-11",
+    "total": 11.9,
+    "youth": 38.8
+   },
+   {
+    "month": "2016-12",
+    "total": 11.8,
+    "youth": 38.3
+   },
+   {
+    "month": "2017-01",
+    "total": 11.7,
+    "youth": 36.9
+   },
+   {
+    "month": "2017-02",
+    "total": 11.5,
+    "youth": 35.5
+   },
+   {
+    "month": "2017-03",
+    "youth": 35.9,
+    "total": 11.5
+   },
+   {
+    "month": "2017-04",
+    "total": 11.2,
+    "youth": 35.5
+   },
+   {
+    "month": "2017-05",
+    "total": 11.5,
+    "youth": 36.4
+   },
+   {
+    "month": "2017-06",
+    "youth": 34.9,
+    "total": 11.2
+   },
+   {
+    "month": "2017-07",
+    "youth": 34.8,
+    "total": 11.5
+   },
+   {
+    "month": "2017-08",
+    "total": 11.5,
+    "youth": 34.7
+   },
+   {
+    "month": "2017-09",
+    "total": 11.2,
+    "youth": 34.8
+   },
+   {
+    "month": "2017-10",
+    "youth": 34.0,
+    "total": 11.0
+   },
+   {
+    "month": "2017-11",
+    "youth": 32.6,
+    "total": 10.9
+   },
+   {
+    "month": "2017-12",
+    "total": 10.9,
+    "youth": 32.1
+   },
+   {
+    "month": "2018-01",
+    "youth": 32.3,
+    "total": 11.0
+   },
+   {
+    "month": "2018-02",
+    "total": 10.8,
+    "youth": 33.2
+   },
+   {
+    "month": "2018-03",
+    "total": 10.9,
+    "youth": 32.6
+   },
+   {
+    "month": "2018-04",
+    "total": 10.9,
+    "youth": 32.8
+   },
+   {
+    "month": "2018-05",
+    "youth": 32.2,
+    "total": 10.7
+   },
+   {
+    "month": "2018-06",
+    "total": 10.8,
+    "youth": 32.8
+   },
+   {
+    "month": "2018-07",
+    "total": 10.4,
+    "youth": 31.8
+   },
+   {
+    "month": "2018-08",
+    "total": 10.3,
+    "youth": 32.1
+   },
+   {
+    "month": "2018-09",
+    "total": 10.3,
+    "youth": 32.1
+   },
+   {
+    "month": "2018-10",
+    "total": 10.6,
+    "youth": 32.6
+   },
+   {
+    "month": "2018-11",
+    "total": 10.5,
+    "youth": 32.0
+   },
+   {
+    "month": "2018-12",
+    "total": 10.3,
+    "youth": 32.1
+   },
+   {
+    "month": "2019-01",
+    "total": 10.3,
+    "youth": 31.8
+   },
+   {
+    "month": "2019-02",
+    "total": 10.4,
+    "youth": 31.4
+   },
+   {
+    "month": "2019-03",
+    "total": 10.2,
+    "youth": 29.9
+   },
+   {
+    "month": "2019-04",
+    "total": 10.4,
+    "youth": 31.3
+   },
+   {
+    "month": "2019-05",
+    "total": 10.0,
+    "youth": 29.9
+   },
+   {
+    "month": "2019-06",
+    "total": 9.6,
+    "youth": 27.7
+   },
+   {
+    "month": "2019-07",
+    "total": 9.6,
+    "youth": 27.9
+   },
+   {
+    "month": "2019-08",
+    "total": 9.5,
+    "youth": 26.8
+   },
+   {
+    "month": "2019-09",
+    "total": 9.8,
+    "youth": 28.3
+   },
+   {
+    "month": "2019-10",
+    "total": 9.5,
+    "youth": 27.8
+   },
+   {
+    "month": "2019-11",
+    "total": 9.8,
+    "youth": 28.2
+   },
+   {
+    "month": "2019-12",
+    "total": 9.8,
+    "youth": 28.7
+   },
+   {
+    "month": "2020-01",
+    "youth": 28.6,
+    "total": 9.6
+   },
+   {
+    "month": "2020-02",
+    "total": 9.5,
+    "youth": 28.4
+   },
+   {
+    "month": "2020-03",
+    "total": 7.6,
+    "youth": 27.3
+   },
+   {
+    "month": "2020-04",
+    "total": 7.6,
+    "youth": 25.7
+   },
+   {
+    "month": "2020-05",
+    "youth": 29.6,
+    "total": 8.7
+   },
+   {
+    "month": "2020-06",
+    "total": 9.5,
+    "youth": 30.8
+   },
+   {
+    "month": "2020-07",
+    "total": 10.2,
+    "youth": 32.7
+   },
+   {
+    "month": "2020-08",
+    "total": 10.1,
+    "youth": 33.2
+   },
+   {
+    "month": "2020-09",
+    "total": 10.0,
+    "youth": 29.8
+   },
+   {
+    "month": "2020-10",
+    "total": 10.0,
+    "youth": 30.5
+   },
+   {
+    "month": "2020-11",
+    "total": 9.5,
+    "youth": 30.2
+   },
+   {
+    "month": "2020-12",
+    "youth": 31.0,
+    "total": 9.8
+   },
+   {
+    "month": "2021-01",
+    "total": 10.1,
+    "youth": 32.4
+   },
+   {
+    "month": "2021-02",
+    "youth": 32.4,
+    "total": 10.1
+   },
+   {
+    "month": "2021-03",
+    "youth": 32.5,
+    "total": 10.1
+   },
+   {
+    "month": "2021-04",
+    "total": 10.3,
+    "youth": 32.9
+   },
+   {
+    "month": "2021-05",
+    "total": 9.9,
+    "youth": 31.0
+   },
+   {
+    "month": "2021-06",
+    "total": 9.5,
+    "youth": 29.6
+   },
+   {
+    "month": "2021-07",
+    "total": 9.1,
+    "youth": 27.4
+   },
+   {
+    "month": "2021-08",
+    "total": 9.1,
+    "youth": 27.5
+   },
+   {
+    "month": "2021-09",
+    "total": 9.1,
+    "youth": 28.6
+   },
+   {
+    "month": "2021-10",
+    "total": 9.1,
+    "youth": 27.3
+   },
+   {
+    "month": "2021-11",
+    "total": 9.1,
+    "youth": 27.2
+   },
+   {
+    "month": "2021-12",
+    "total": 8.9,
+    "youth": 26.6
+   },
+   {
+    "month": "2022-01",
+    "total": 8.5,
+    "youth": 25.4
+   },
+   {
+    "month": "2022-02",
+    "youth": 24.5,
+    "total": 8.4
+   },
+   {
+    "month": "2022-03",
+    "total": 8.3,
+    "youth": 25.1
+   },
+   {
+    "month": "2022-04",
+    "total": 8.1,
+    "youth": 24.7
+   },
+   {
+    "month": "2022-05",
+    "total": 8.1,
+    "youth": 22.1
+   },
+   {
+    "month": "2022-06",
+    "total": 8.2,
+    "youth": 23.4
+   },
+   {
+    "month": "2022-07",
+    "total": 8.0,
+    "youth": 23.6
+   },
+   {
+    "month": "2022-08",
+    "total": 8.1,
+    "youth": 22.5
+   },
+   {
+    "month": "2022-09",
+    "total": 8.0,
+    "youth": 23.5
+   },
+   {
+    "month": "2022-10",
+    "total": 7.8,
+    "youth": 22.6
+   },
+   {
+    "month": "2022-11",
+    "total": 7.8,
+    "youth": 23.2
+   },
+   {
+    "month": "2022-12",
+    "total": 7.9,
+    "youth": 22.9
+   },
+   {
+    "month": "2023-01",
+    "total": 7.9,
+    "youth": 22.6
+   },
+   {
+    "month": "2023-02",
+    "total": 7.8,
+    "youth": 22.2
+   },
+   {
+    "month": "2023-03",
+    "total": 7.9,
+    "youth": 23.0
+   },
+   {
+    "month": "2023-04",
+    "total": 7.9,
+    "youth": 22.4
+   },
+   {
+    "month": "2023-05",
+    "total": 7.8,
+    "youth": 23.7
+   },
+   {
+    "month": "2023-06",
+    "youth": 22.4,
+    "total": 7.5
+   },
+   {
+    "month": "2023-07",
+    "total": 7.8,
+    "youth": 22.5
+   },
+   {
+    "month": "2023-08",
+    "total": 7.6,
+    "youth": 23.5
+   },
+   {
+    "month": "2023-09",
+    "total": 7.7,
+    "youth": 22.7
+   },
+   {
+    "month": "2023-10",
+    "total": 7.7,
+    "youth": 24.6
+   },
+   {
+    "month": "2023-11",
+    "total": 7.5,
+    "youth": 22.1
+   },
+   {
+    "month": "2023-12",
+    "total": 7.1,
+    "youth": 21.6
+   },
+   {
+    "month": "2024-01",
+    "total": 7.1,
+    "youth": 21.7
+   },
+   {
+    "month": "2024-02",
+    "total": 7.3,
+    "youth": 23.1
+   },
+   {
+    "month": "2024-03",
+    "total": 6.9,
+    "youth": 20.1
+   },
+   {
+    "month": "2024-04",
+    "total": 6.8,
+    "youth": 20.8
+   },
+   {
+    "month": "2024-05",
+    "total": 6.5,
+    "youth": 20.6
+   },
+   {
+    "month": "2024-06",
+    "total": 6.7,
+    "youth": 20.4
+   },
+   {
+    "month": "2024-07",
+    "total": 6.4,
+    "youth": 20.9
+   },
+   {
+    "month": "2024-08",
+    "total": 6.4,
+    "youth": 19.3
+   },
+   {
+    "month": "2024-09",
+    "total": 6.1,
+    "youth": 18.5
+   },
+   {
+    "month": "2024-10",
+    "total": 6.1,
+    "youth": 18.7
+   },
+   {
+    "month": "2024-11",
+    "youth": 20.8,
+    "total": 6.2
+   },
+   {
+    "month": "2024-12",
+    "total": 6.4,
+    "youth": 19.1
+   },
+   {
+    "month": "2025-01",
+    "total": 6.5,
+    "youth": 20.6
+   },
+   {
+    "month": "2025-02",
+    "total": 6.1,
+    "youth": 19.7
+   },
+   {
+    "month": "2025-03",
+    "total": 6.3,
+    "youth": 20.9
+   },
+   {
+    "month": "2025-04",
+    "total": 6.2,
+    "youth": 21.1
+   },
+   {
+    "month": "2025-05",
+    "total": 6.5,
+    "youth": 21.7
+   },
+   {
+    "month": "2025-06",
+    "total": 5.9,
+    "youth": 20.2
+   },
+   {
+    "month": "2025-07",
+    "total": 5.9,
+    "youth": 19.4
+   },
+   {
+    "month": "2025-08",
+    "total": 5.8,
+    "youth": 19.9
+   },
+   {
+    "month": "2025-09",
+    "total": 5.9,
+    "youth": 20.6
+   },
+   {
+    "month": "2025-10",
+    "total": 5.7,
+    "youth": 19.1
+   },
+   {
+    "month": "2025-11",
+    "total": 5.7,
+    "youth": 18.9
+   },
+   {
+    "month": "2025-12",
+    "total": 5.7,
+    "youth": 19.9
+   },
+   {
+    "month": "2026-01",
+    "total": 5.5,
+    "youth": 18.7
+   },
+   {
+    "month": "2026-02",
+    "total": 5.7,
+    "youth": 18.2
+   },
+   {
+    "month": "2026-03",
+    "total": 5.7,
+    "youth": 19.2
+   },
+   {
+    "month": "2026-04",
+    "total": 5.7,
+    "youth": 18.5
+   },
+   {
+    "month": "2026-05",
+    "total": 5.7,
+    "youth": 18.3
+   },
+   {
+    "month": "2026-06",
+    "total": 6.2,
+    "youth": 20.2
+   },
+   {
+    "month": "2026-07",
+    "total": 6.1,
+    "youth": 20.7
+   },
+   {
+    "month": "2026-08",
+    "total": 6.3,
+    "youth": 21.4
+   },
+   {
+    "month": "2026-09",
+    "total": 6.4,
+    "youth": 21.0
+   },
+   {
+    "month": "2026-10",
+    "total": 6.5,
+    "youth": 21.8
    }
   ],
   "JPN": [
@@ -7073,8 +7113,8 @@
    },
    {
     "month": "2026-06",
-    "youth": 4.2,
-    "total": 2.5
+    "total": 2.5,
+    "youth": 4.2
    },
    {
     "month": "2026-07",
@@ -7090,6 +7130,11 @@
     "month": "2026-09",
     "total": 2.4,
     "youth": 3.5
+   },
+   {
+    "month": "2026-10",
+    "total": 2.4,
+    "youth": 3.2
    }
   ],
   "AUS": [
@@ -8859,6 +8904,14 @@
   {
    "period_end": "2026-11-15",
    "pct": 25.0
+  },
+  {
+   "period_end": "2026-11-29",
+   "pct": 24.6
+  },
+  {
+   "period_end": "2026-12-13",
+   "pct": 24.7
   }
  ]
 }
