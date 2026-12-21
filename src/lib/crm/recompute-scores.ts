@@ -132,6 +132,11 @@ export async function recomputeCrmScores(opts: { now?: Date; commit?: boolean } 
   const colleges = await prisma.$queryRaw<{ orgId: string; score: number }[]>`
     select "crmOrgId" as "orgId", score from "LocalCollege" where "crmOrgId" is not null and score is not null`
   for (const c of colleges) bump(c.orgId, Math.round(c.score * COLLEGE_WEIGHT * 10) / 10, 'works at a ranked college partner')
+  // A chamber of commerce ranks by its chamber lead score (src/lib/chambers/score.ts); ~6.5k narrow rows, only those linked to the CRM.
+  const chambers = await prisma.$queryRaw<{ orgId: string; score: number }[]>`
+    select "crmOrganizationId" as "orgId", max("leadScore") score from "ChamberProspect"
+    where "crmOrganizationId" is not null and "leadScore" is not null and "dismissedAt" is null group by 1`.catch(() => [])
+  for (const c of chambers) bump(c.orgId, c.score, 'works at a chamber of commerce on the ranked chamber list')
 
   // ── people ──
   const replies = await prisma.crmActivity.groupBy({
