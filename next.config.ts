@@ -263,6 +263,15 @@ const nextConfig: NextConfig = {
           .filter(([city]) => !seen.has(city) && seen.add(city))
           .map(([city, st]) => ({ source: `/cities/${city}`, destination: `/places/${st}/city/${city}`, permanent: true }))
       })(),
+      // A state's postal code with a city or county after it (/places/ky/city/louisville, 404 alert 2026-12-20) goes to the same
+      // page under the state's name (/places/kentucky/city/louisville). The bare /places/ky already moves in its own page.
+      ...Object.entries(STATE_NAMES).map(([code, name]) => ({
+        source: `/places/${code.toLowerCase()}/:path+`,
+        destination: `/places/${name.toLowerCase().replace(/[^a-z]+/g, '-')}/:path+`,
+        permanent: true,
+      })),
+      // /i has no page of its own (404 alert 2026-12-20): it is the college and workforce portal app, whose front door is its sign-in.
+      { source: '/i', destination: '/i/login', permanent: false },
       { source: '/cities', destination: '/places', permanent: true },
       { source: '/cities/:path*', destination: '/places', permanent: true },
       // The year page by its other names (/job-cuts-2026, /layoffs-2026 -> /layoffs/2026). Add the next year when its page exists.

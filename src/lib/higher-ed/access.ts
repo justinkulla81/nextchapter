@@ -14,6 +14,7 @@ import { DEMO_ALUM_COOKIE } from './demo-alumni-shared'
 import { DEMO_START_COOKIE } from './demo-start-shared'
 import { DEMO_PREVIEW_COOKIE, resolveDemoGuestAccess, resolveInstitutionAccess, WorkspaceAccessError, type InstitutionAccess } from './resolve'
 import { DEMO_GUEST_COOKIE, guestSlugs } from './demo-guest'
+import { staffMfaBlocks } from './staff-mfa'
 
 export * from './resolve'
 
@@ -71,6 +72,11 @@ export async function requireWorkspace(
   if (access === 'signed-out') redirect((await openDemo(slug)) ? `/i/${slug}/guest` : `/i/login?next=${encodeURIComponent(`/i/${slug}/${workspace}`)}`)
   if (!access) notFound()
   if (!access.workspaces.includes(workspace)) redirect(`${orgBasePath(slug, access.institution.orgType)}?denied=${workspace}`)
+  // The organization requires two-step login for staff: a staff seat's session must be at aal2 before any staff workspace
+  // opens. The people it serves (members, member companies, partners) are not asked.
+  if (staffMfaBlocks({ required: !!access.staffMfaRequired, mode: access.mode, via: access.via, staffSeats: access.staffUsers.length, workspace }) && (await getSessionAal('org')) !== 'aal2') {
+    redirect(`/i/mfa?next=${encodeURIComponent(`/i/${slug}/${workspace}`)}`)
+  }
 
   const readOnly = access.mode === 'demo-guest' || isReadOnlyIn(access.tokens, workspace)
   if (opts.write && readOnly) {

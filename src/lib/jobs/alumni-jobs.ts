@@ -17,11 +17,12 @@ export async function listAlumniJobs(candidateId: string) {
 
   const now = new Date()
   const live = { status: 'approved', archivedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] }
-  const select = { id: true, title: true, companyName: true, location: true, url: true, institutionScopeId: true, createdAt: true, employmentType: true } as const
+  const select = { id: true, title: true, companyName: true, location: true, url: true, institutionScopeId: true, postedThroughInstitutionId: true, createdAt: true, employmentType: true } as const
   // Jobs the organization featured (at most 10 each): the open-board job or its own group listing.
   const featuredRows = await prisma.featuredJob.findMany({ where: { institutionId: { in: [...names.keys()] } }, orderBy: { createdAt: 'desc' }, take: 50, select: { institutionId: true, postingId: true, note: true, createdAt: true } }).catch(() => [])
   const [scoped, featuredPostings] = await Promise.all([
-    prisma.exclusiveJobPosting.findMany({ where: { institutionScopeId: { in: [...names.keys()] }, ...live }, orderBy: { createdAt: 'desc' }, take: 100, select }),
+    // The group's own listings and the ones its organization sent to the public board (src/lib/workforce/public-org-jobs.ts).
+    prisma.exclusiveJobPosting.findMany({ where: { AND: [{ OR: [{ institutionScopeId: { in: [...names.keys()] } }, { postedThroughInstitutionId: { in: [...names.keys()] } }] }, live] }, orderBy: { createdAt: 'desc' }, take: 100, select }),
     featuredRows.length ? prisma.exclusiveJobPosting.findMany({ where: { id: { in: featuredRows.map((f) => f.postingId) }, ...live }, select }) : Promise.resolve([]),
   ])
   const feat = new Map<string, (typeof featuredRows)[number]>()
@@ -29,7 +30,7 @@ export async function listAlumniJobs(candidateId: string) {
   const byId = new Map([...scoped, ...featuredPostings].map((p) => [p.id, p]))
   const rows = [...byId.values()].map((p) => {
     const f = feat.get(p.id)
-    return { ...p, institutionName: names.get(p.institutionScopeId ?? f?.institutionId ?? '') ?? '', featuredAt: f?.createdAt ?? null, featuredBy: f ? (names.get(f.institutionId) ?? null) : null, featuredNote: f?.note ?? null }
+    return { ...p, institutionName: names.get(p.institutionScopeId ?? p.postedThroughInstitutionId ?? f?.institutionId ?? '') ?? '', featuredAt: f?.createdAt ?? null, featuredBy: f ? (names.get(f.institutionId) ?? null) : null, featuredNote: f?.note ?? null }
   })
   // Internships are shown only in the college's Higher Ed portal, never on the member dashboard.
   return featuredFirst(rows.filter((p) => !isInternshipJob(p)))
