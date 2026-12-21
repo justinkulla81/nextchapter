@@ -1317,6 +1317,7 @@ import { MARKETING_EXTRA_SCENARIOS } from './scenarios/marketing'
 import { DATA_EXTRA_SCENARIOS } from './scenarios/data'
 import { DESIGN_EXTRA_SCENARIOS } from './scenarios/design'
 import { BUSINESS_EXTRA_SCENARIOS } from './scenarios/business'
+import { INDUSTRY_SCENARIOS, industryScenarios } from './scenarios/industries'
 
 const EXTRA_SCENARIOS: Record<CrucibleVariantKey, CrucibleQaScenario[]> = {
   CODE: CODE_EXTRA_SCENARIOS,
@@ -1347,7 +1348,10 @@ export const CRUCIBLE_QA_POOL: Record<CrucibleVariantKey, Record<CrucibleTierKey
 
 // Picks a scenario at random from the tier's pool (server-side, at session
 // start and at each tier advance), avoiding `excludeIds` when it can.
-export function pickQaScenarioId(variant: CrucibleVariantKey, tier: CrucibleTierKey, excludeIds: string[] = []): string {
+// With an industry picked (Phase 4), its own scenarios come first on the tiers it has; hard mode stays on the track's pool.
+export function pickQaScenarioId(variant: CrucibleVariantKey, tier: CrucibleTierKey, excludeIds: string[] = [], industry?: string | null): string {
+  const fromIndustry = industryScenarios(industry, tier).filter((s) => !excludeIds.includes(s.id))
+  if (fromIndustry.length > 0) return fromIndustry[Math.floor(Math.random() * fromIndustry.length)].id
   const all = CRUCIBLE_QA_POOL[variant][tier]
   const fresh = all.filter((s) => !excludeIds.includes(s.id))
   const list = fresh.length > 0 ? fresh : all
@@ -1359,7 +1363,19 @@ export function pickQaScenarioId(variant: CrucibleVariantKey, tier: CrucibleTier
 // original scenario.
 export function getQaContent(variant: CrucibleVariantKey, tier: CrucibleTierKey, scenarioId?: string | null): CrucibleVariantContent {
   const list = CRUCIBLE_QA_POOL[variant][tier]
-  return (scenarioId ? list.find((s) => s.id === scenarioId) : undefined)?.content ?? list[0].content
+  const own = scenarioId ? list.find((s) => s.id === scenarioId) : undefined
+  if (own) return own.content
+  // An industry scenario is served on any track, so it is found by id across the industry library.
+  const industry = scenarioId ? INDUSTRY_SCENARIOS.find((s) => s.id === scenarioId && s.tier === tier) : undefined
+  return industry?.content ?? list[0].content
+}
+
+// Every scenario a session can be served, track pools and the industry library together (stats and the library page read this).
+export function allQaScenarios(): (CrucibleQaScenario & { variant: CrucibleVariantKey | null; industry: string | null })[] {
+  const tracks = (Object.keys(CRUCIBLE_QA_POOL) as CrucibleVariantKey[]).flatMap((v) =>
+    (['EASY', 'MEDIUM', 'HARD'] as CrucibleTierKey[]).flatMap((t) => CRUCIBLE_QA_POOL[v][t].map((s) => ({ ...s, variant: v, industry: null })))
+  )
+  return [...tracks, ...INDUSTRY_SCENARIOS.map((s) => ({ ...s, variant: null, industry: s.industry }))]
 }
 
 export const CRUCIBLE_BAND_LABEL = (score: number): string => {
@@ -1545,6 +1561,44 @@ export const CRUCIBLE_DATASET_TASK: Record<CrucibleTierKey, CrucibleDatasetTaskC
     ],
   },
 }
+
+// ── A real-data dataset (Phase 4): layoff notices and announcements NextChapter tracked, January through November 2026, by industry.
+// A fixed snapshot (aggregates only, no employer names), served at the standard level in place of the Stubs dataset for about half
+// of new sessions. The session keeps which one it got (CrucibleSession.datasetTaskId) so grading and re-reads match.
+export const NC_LAYOFFS_DATASET_ID = 'nc-layoffs-2026'
+
+export const NC_LAYOFFS_DATASET: CrucibleDatasetTaskContent = {
+  businessContext:
+    "A regional workforce board is building a new rapid-response team: staff who go on site the week a layoff is announced, to sign people up for unemployment, training and job help before their last day. Each staff member can run one layoff event at a time. The board chair wants to build the team's training around one industry, and looked at this national data: \"Information has by far the most workers laid off. That's our industry.\" You've been asked to check that reading before the board votes.",
+  datasetDescription:
+    "Real data: U.S. layoff notices and announcements with a headcount, January to November 2026, as tracked by NextChapter from state WARN filings and company announcements. Six industries, by number of notices and workers.",
+  columns: ['Industry', 'Layoff notices', 'Workers affected', 'Largest single notice', 'Typical notice (median workers)'],
+  rows: [
+    ['Information (tech, media, telecom)', 154, '190,373', '50,000', 128],
+    ['Manufacturing', 359, '57,757', '3,460', 76],
+    ['Finance and insurance', 116, '33,828', '5,000', 44],
+    ['Retail', 83, '28,484', '14,000', 61],
+    ['Health care', 168, '14,431', '1,037', 17],
+    ['Transportation and warehousing', 117, '11,719', '586', 80],
+  ],
+  instructions:
+    "Is the chair right? Which industry should the rapid-response team be built around, and why? Write a recommendation the board could read before its vote: a few sentences, with your reasoning.",
+  gradingRubric:
+    "A strong answer notices the chair is reading total workers, but rapid response is staffed per layoff event, so the number of notices (events) and their typical size matter more than the total. Information's total (190,373) is driven by a handful of huge announcements: the largest single notice alone is 50,000, about a quarter of the total, and those national announcements are spread across many sites and remote staff, where an on-site team can't reach most people. Manufacturing has the most events by far (359, more than twice Information's 154) with a typical size (76) that one on-site team handles well, so it is the strongest choice for an event-based team; the sharpest answers also note Transportation and warehousing has similar event sizes (80) and Health care has many events but small ones (17), and flag a limit of the data (national, not the board's region; notices without a headcount or industry are left out) and suggest checking the board's own region. A weak answer agrees with the chair from the total-workers column alone, or picks by a single column without saying why it fits how rapid response works.",
+  strongAnswer: [
+    'Sees that rapid response is staffed per layoff event, so the count of notices and their typical size matter more than total workers.',
+    "Spots that Information's total is driven by a few huge announcements (one notice alone is 50,000, about a quarter of it), mostly national and remote.",
+    'Recommends Manufacturing (359 events, typical size 76), and says to check the board\'s own region before deciding.',
+  ],
+}
+
+export function getDatasetTask(tier: CrucibleTierKey, datasetTaskId?: string | null): CrucibleDatasetTaskContent {
+  if (tier === 'MEDIUM' && datasetTaskId === NC_LAYOFFS_DATASET_ID) return NC_LAYOFFS_DATASET
+  return CRUCIBLE_DATASET_TASK[tier]
+}
+
+// About half of new sessions get the real-data dataset at the standard level.
+export const pickDatasetTaskId = (): string | null => (Math.random() < 0.5 ? NC_LAYOFFS_DATASET_ID : null)
 
 // ── Read-the-Results activity (universal, single scenario — no difficulty
 // ladder yet, unlike the other three activities). A test already ran and

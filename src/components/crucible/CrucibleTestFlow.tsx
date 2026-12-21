@@ -23,7 +23,7 @@ import {
 import {
   getQaContent,
   CRUCIBLE_PROMPT_TASK,
-  CRUCIBLE_DATASET_TASK,
+  getDatasetTask,
   CRUCIBLE_RESULTS_TASK,
   CRUCIBLE_FLUENCY_TASK,
   type CrucibleJobIntentKey,
@@ -32,6 +32,7 @@ import {
 import { CrucibleDesignMockup } from '@/components/crucible/CrucibleDesignMockup'
 import { CrucibleAiWorkspace } from '@/components/crucible/CrucibleAiWorkspace'
 import { CrucibleEmployedReport } from './CrucibleEmployedReport'
+import { CRUCIBLE_INDUSTRIES } from '@/lib/crucible/scenarios/industries'
 import { CrucibleResultExtras } from '@/components/crucible/CrucibleResultExtras'
 import { CrucibleShareDetails, EMPTY_SHARE_DETAILS, type CrucibleShareDetailsValue } from '@/components/crucible/CrucibleShareDetails'
 import type { CrucibleChecklistOption } from '@/lib/crucible/variants'
@@ -156,10 +157,13 @@ export function CrucibleTestFlow({
   skipResume: initialSkipResume,
   resume = null,
   cohortCode = null,
+  initialIndustry = null,
 }: {
   source: CrucibleSource
   // A partner's invite code from ?cohort=, already checked on the server.
   cohortCode?: string | null
+  // An industry from ?industry= (already checked on the server): preselects the industry dropdown.
+  initialIndustry?: string | null
   skipEmail: boolean
   skipResume: boolean
   // An attempt already in progress in this browser (read from the session
@@ -211,6 +215,8 @@ export function CrucibleTestFlow({
   const [promptTier, setPromptTier] = useState<CrucibleTierKey>(resume?.promptTier ?? 'EASY')
   const [promptText, setPromptText] = useState('')
   const [datasetTier, setDatasetTier] = useState<CrucibleTierKey>(resume?.datasetTier ?? 'EASY')
+  const [datasetTaskId, setDatasetTaskId] = useState<string | null>(resume?.datasetTaskId ?? null)
+  const [industry, setIndustry] = useState<string>(initialIndustry ?? '')
   const [analysisText, setAnalysisText] = useState('')
   const [resultsText, setResultsText] = useState('')
   const [fluencyPromptText, setFluencyPromptText] = useState('')
@@ -275,15 +281,16 @@ export function CrucibleTestFlow({
     setError(null)
     startTransition(async () => {
       try {
-        const started = await startCrucibleSession(source, intent, cohortCode)
+        const started = await startCrucibleSession(source, intent, cohortCode, industry || null)
         setSessionId(started.sessionId)
         setVariant(started.variant)
         setSkipEmail(started.skipEmail)
         setSkipResume(started.skipResume)
         if (started.email) setEmail(started.email)
         setQaScenarioId(started.qaScenarioId)
+        setDatasetTaskId(started.datasetTaskId)
         setJobIntent(intent)
-        posthog?.capture('crucible_fork_pick', { sessionId: started.sessionId, intent, variant: started.variant, source })
+        posthog?.capture('crucible_fork_pick', { sessionId: started.sessionId, intent, variant: started.variant, source, industry: industry || null })
         setStep('intro')
       } catch {
         setError('Could not start the challenge. Please try again.')
@@ -562,7 +569,7 @@ export function CrucibleTestFlow({
   // Cheap (six items), so worked out on each render; the seed keeps the order stable.
   const shuffledOptions = qaContent ? seededShuffle(qaContent.checklistOptions, `${sessionId ?? ''}:${qaScenarioId ?? qaTier}`) : []
   const promptContent = CRUCIBLE_PROMPT_TASK[promptTier]
-  const datasetContent = CRUCIBLE_DATASET_TASK[datasetTier]
+  const datasetContent = getDatasetTask(datasetTier, datasetTaskId)
   const resultsContent = CRUCIBLE_RESULTS_TASK
 
   return (
@@ -584,6 +591,23 @@ export function CrucibleTestFlow({
         <div className="space-y-6 text-center">
           <h1 className="text-2xl font-semibold text-foreground">What kind of work are you going for?</h1>
           <p className="text-muted-foreground">No wrong door — &quot;not sure yet&quot; is a first-class answer.</p>
+          <label className="mx-auto flex max-w-sm flex-col gap-1 text-left text-sm">
+            <span className="font-medium text-foreground">Industry you&apos;re aiming for (optional)</span>
+            <select
+              value={industry}
+              onChange={(e) => setIndustry(e.target.value)}
+              disabled={isPending}
+              className="rounded-md border border-border bg-white px-3 py-2"
+            >
+              <option value="">Any industry</option>
+              {CRUCIBLE_INDUSTRIES.map((i) => (
+                <option key={i.key} value={i.key}>
+                  {i.label}
+                </option>
+              ))}
+            </select>
+            <span className="text-xs text-muted-foreground">Pick one and the judging task is set in that industry.</span>
+          </label>
           <div className="grid gap-3 sm:grid-cols-2">
             {JOB_INTENT_OPTIONS.map((opt) => (
               <button
