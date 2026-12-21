@@ -22,7 +22,7 @@ import {
 //   - the "Open to relocators" id list: ≤5,000 tag ids + pledged employers' live job ids (≤500 each, ~30 B), held 10 minutes;
 //   - a job page: one indexed read of its tags and its employer's pledge (~200 B);
 //   - the monthly report: an organization's movers (≤5,000 × ~80 B), each member employer's live job ids (≤500), and their clicks, saves
-//     and applications (a few hundred rows), on staff request only.
+//     and applications (a few hundred rows), read once a month by the employer digest (mover-report-auto.ts) and when staff open it.
 // Well under 0.05 GB a day at today's traffic.
 
 const DAY = 86_400_000
@@ -265,16 +265,6 @@ export async function sendPledgeInvite(a: OrgSend) {
       create: { institutionId: a.institutionId, memberCompanyId: a.memberCompanyId, areaLabel, invitedAt: new Date(), invitedBy: a.by },
       update: { invitedAt: new Date(), invitedBy: a.by },
     })
-    .catch(quiet(null))
-  return r
-}
-
-/** The month's mover-interest report, as staff reviewed it. Logged per company and month. */
-export async function sendMoverReport(a: OrgSend & { month: string }) {
-  const r = await sendToCompany(a)
-  if ('error' in r) return r
-  await prisma.employerMoverReportSend
-    .create({ data: { institutionId: a.institutionId, memberCompanyId: a.memberCompanyId, month: a.month, sentTo: r.to, sentBy: a.by } })
     .catch(quiet(null))
   return r
 }

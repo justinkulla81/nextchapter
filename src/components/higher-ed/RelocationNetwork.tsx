@@ -7,7 +7,7 @@ import { prisma } from '@/lib/prisma'
 import { orgCallbackOrigin } from '@/lib/org-hosts'
 import { REPORT_MIN_CELL } from '@/lib/privacy/reporting'
 import { loadMoverMonth } from '@/lib/workforce/edo-reports-data'
-import { moverReportDraft, moverReportMonth, pledgeBadge, pledgeByLine, pledgeInviteDraft, pledgeReferralDraft, pledgeState, pledgeText, type MoverInterestRow } from '@/lib/workforce/relocation-network'
+import { moverReportMonth, pledgeBadge, pledgeByLine, pledgeInviteDraft, pledgeReferralDraft, pledgeState, pledgeText, type MoverInterestRow } from '@/lib/workforce/relocation-network'
 import { areaLabelFor, moverReportsSent, pledgeFor, pledgesForOrg, type PledgeRow } from '@/lib/workforce/relocation-network-server'
 import { OrgDraftForm, PledgeReferral, PledgeToggle } from './RelocationControls'
 
@@ -142,7 +142,7 @@ export function OrgRelocationNetworkView({ slug, readOnly, orgName, areaLabel, m
       <details className="rounded-lg border border-border bg-card p-4">
         <summary className="cursor-pointer text-sm font-medium text-primary">Monthly mover-interest reports, {month.label}</summary>
         <p className="mt-2 text-xs text-muted-foreground">
-          For each employer: how many people planning a move here opened, saved or applied to its jobs, and where they are moving from. Counts only; under {REPORT_MIN_CELL} shows as “Fewer than {REPORT_MIN_CELL}”. Review each one, then send it.
+          For each employer: how many people planning a move here opened, saved or applied to its jobs, and where they are moving from. Counts only; under {REPORT_MIN_CELL} shows as “Fewer than {REPORT_MIN_CELL}”. We send it automatically on the first Tuesday of each month, in the employer’s weekly email or, if it gets none, on its own to the contact on its company row. An employer no mover looked at gets nothing.
         </p>
         <ul className="mt-3 space-y-3">
           {companies.map((c) => {
@@ -150,17 +150,16 @@ export function OrgRelocationNetworkView({ slug, readOnly, orgName, areaLabel, m
             const when = sent.get(c.id)
             return (
               <li key={c.id} className="rounded-md border border-border p-3 text-sm">
-                <details>
-                  <summary className="cursor-pointer">
-                    <span className="font-medium">{c.name}</span>
-                    <span className="ml-2 text-xs text-muted-foreground">{row ? `${row.people.text} movers looked` : 'No jobs found for this employer yet'}{when ? ` · sent ${day(when)}` : ''}</span>
-                  </summary>
-                  {row && !ctx.readOnly && (
-                    <div className="pt-2">
-                      <OrgDraftForm slug={slug} kind="report" companyId={c.id} companyName={c.name} to={to(c)} draft={moverReportDraft({ orgName, areaLabel, monthLabel: month.label, row, contactName: c.contactName })} sentNote={when ? `Already sent for ${month.label} on ${day(when)}.` : null} />
-                    </div>
-                  )}
-                </details>
+                <p>
+                  <span className="font-medium">{c.name}</span>
+                  <span className="ml-2 text-xs text-muted-foreground">{row ? `${row.people.text} movers looked` : 'No jobs found for this employer yet'}{when ? ` · sent ${day(when)}` : row?.active ? ' · goes out on the first Tuesday' : ''}</span>
+                </p>
+                {row && row.active && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Opened {row.opened.text} · saved {row.saved.text} · applied {row.applied.text}
+                    {row.markets.length > 0 && ` · from ${row.markets.map((m) => `${m.name} (${m.cell.text})`).join(', ')}`}
+                  </p>
+                )}
               </li>
             )
           })}

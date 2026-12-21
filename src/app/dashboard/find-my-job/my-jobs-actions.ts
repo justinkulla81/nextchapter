@@ -15,6 +15,7 @@ import { candidatePlusProgress } from '@/lib/activity-log/log'
 import { isWorkType, WORK_TYPES, type WorkType } from '@/lib/jobs/work-type'
 import type { TrackRef } from '@/lib/jobs/my-jobs-data'
 import { changeStatus, upsertTracked } from '@/lib/jobs/change-status'
+import { offersFor, type FlagOffer } from '@/lib/get-noticed/server'
 
 type Result = { ok: true } | { ok: false; error: string }
 
@@ -104,7 +105,8 @@ export async function answerApplyPrompt(trackedJobId: string, answer: PromptAnsw
   return r.ok ? { ok: true } : r
 }
 
-export type ApplyPromptsResult = { ok: true; progress: string | null } | { ok: false; error: string }
+// offers: jobs whose employer is a member company that takes flags (Get noticed, src/lib/get-noticed/): "Let <company> know".
+export type ApplyPromptsResult = { ok: true; progress: string | null; offers?: FlagOffer[] } | { ok: false; error: string }
 
 /**
  * The batched "Did you apply?" prompt on the board and Home: one answer for one or more
@@ -149,8 +151,10 @@ export async function answerApplyPrompts(trackedJobIds: string[], answer: Prompt
   captureServerEvent(profile.id, 'apply_prompt_answered', { answer, count: tracked.length, jobIds: tracked.map((t) => t.sourceId) })
   revalidatePath('/dashboard')
   const progress = answer === 'applied' ? (await candidatePlusProgress(profile.id, 'applications')).line : null
+  const offers = answer === 'applied' ? await offersFor(profile.id, tracked.map((t) => t.id)) : []
+  if (offers.length) captureServerEvent(profile.id, 'flag_offer_shown', { count: offers.length, trackedJobIds: offers.map((o) => o.trackedJobId), placement: 'home' })
   done()
-  return { ok: true, progress }
+  return { ok: true, progress, offers }
 }
 
 /** Watch or stop watching a company (the Company Tracker watchlist). */

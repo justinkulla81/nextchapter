@@ -12745,6 +12745,13 @@ model WarnWebhookSubscription {
   active        Boolean               @default(true)
   /// Notices fetched after this are new to this webhook; moved forward as they are queued.
   cursorAt      DateTime              @default(now())
+  /// What it sends (src/lib/warn/webhook-events.ts): layoff, member_signed_up, intro_requested, move_confirmed for an organization;
+  /// applicant_flagged for a member employer. prisma/manual/2026-12-21-get-noticed.sql.
+  events          String[]            @default(["layoff"])
+  /// Set: a member employer's own webhook (its applicant_flagged events). Null: the organization's.
+  memberCompanyId String?
+  /// The organization events (sign-ups, intro requests, confirmed moves) after this are new to this webhook.
+  eventsCursorAt  DateTime            @default(now())
   createdBy     String?
   createdAt     DateTime              @default(now())
   updatedAt     DateTime              @updatedAt
@@ -12752,6 +12759,7 @@ model WarnWebhookSubscription {
 
   @@index([institutionId])
   @@index([active])
+  @@index([memberCompanyId])
 }
 
 /// One POST to a WarnWebhookSubscription: the new notices (or a test), tried up to 5 times with backoff by the hourly
@@ -17030,6 +17038,8 @@ model EmployerPlanSetting {
   requestedPlan    String?
   requestedBilling String?
   requestedAt      DateTime?
+  /// "Tell me when someone from the board applies". Null: the plan default (on for Hiring and up). prisma/manual/2026-12-21-get-noticed.sql.
+  flagDigest       Boolean?
   setBy            String?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @default(now())
@@ -17052,6 +17062,8 @@ model EmployerApplicant {
   email             String?
   stage             String    @default("NEW")
   note              String?   @db.Text
+  /// Null: applied on NextChapter or added by hand. FLAGGED: from the board, applied in the employer's own system (src/lib/get-noticed/).
+  source            String?
   hiredAt           DateTime?
   updatedBy         String?
   createdAt         DateTime  @default(now())
@@ -20701,4 +20713,35 @@ model LayoffOutreach {
 
   @@index([institutionId, warnNoticeId])
   @@index([institutionId, kind, doneAt])
+}
+
+/// Get noticed (src/lib/get-noticed/): a job seeker who applied in a member employer's own system tells that one company and shares
+/// their Dossier with it. consentAt set = the flag; declinedAt = "No thanks"; withdrawnAt = stopped sharing. Read and written by
+/// src/lib/get-noticed/server.ts only, fail-soft. No relations on purpose (keeps the big models' relation lists unchanged).
+/// prisma/manual/2026-12-21-get-noticed.sql.
+model ApplicationFlag {
+  id                  String    @id @default(cuid())
+  candidateId         String
+  trackedJobId        String    @unique
+  postingId           String
+  memberCompanyId     String
+  institutionId       String
+  employerProfileId   String?
+  jobTitle            String
+  companyName         String
+  appliedAt           DateTime
+  consentAt           DateTime?
+  declinedAt          DateTime?
+  withdrawnAt         DateTime?
+  employerApplicantId String?
+  digestSentAt        DateTime?
+  seenAt              DateTime?
+  seenToldAt          DateTime?
+  nudgeSentAt         DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([candidateId])
+  @@index([memberCompanyId, digestSentAt])
+  @@index([institutionId, seenAt])
 }

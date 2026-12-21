@@ -58,6 +58,7 @@ import { PublicNavPreview } from './public-nav'
 import { BoardBidsLive, CompetitorWinsLive } from './bids-live'
 import { WorkforcePeerCompare } from './workforce-peer-compare'
 import { ApplicantTrackerPreview, EmployerPlanPreview, MemberDirectoryPreview, OrgEmployerPlansPreview } from './employer-plans'
+import { ApplyCheckOfferPreview, ApplyCheckPreview, CandidateWeeklyNoticedPreview, EmployerApplicantsNoticedPreview, EmployerWeeklyNoticedPreview, FlaggedDossierPreview, HomeNoticedPreview, OrgWebhooksPreview } from './get-noticed'
 import { PartnerInvite, PartnerYourPeople, PartnerMoving, PartnerMovingAsk, PartnerMovingWorth } from './partner'
 import { CoachSessionPrep, CoachSessionNotes } from './coach-session'
 import { CoachWhatCandidateSees } from './coach-candidate'
@@ -371,6 +372,14 @@ export const MOCKUPS: Mockup[] = [
   { path: 'workforce/employer-plan', place: 'Workforce portal', title: 'Employer view › Your plan (Free, member rate 20%)', replaces: 'new tab; adds Your plan, removes nothing', Component: EmployerPlanPreview },
   { path: 'workforce/applicants', place: 'Workforce portal', title: 'Employer view › Applicants (sample people)', replaces: 'new tab; adds Applicants, removes nothing', Component: ApplicantTrackerPreview },
   { path: 'workforce/org-employer-plans', place: 'Workforce portal', title: 'Talent Hub › Employer plans (sample companies)', replaces: 'new tab; adds Employer plans, removes nothing', Component: OrgEmployerPlansPreview },
+  { path: 'get-noticed/home', place: 'Home', title: 'Get noticed: "Did you apply?" box with Let them know, Dossier viewed, follow-up note', replaces: 'adds lines inside the existing Did you apply? box; no new card. The "Logged in My jobs" confirmation shrinks to one line when an offer shows', Component: HomeNoticedPreview },
+  { path: 'get-noticed/apply-check', place: 'Jobs', title: 'Get noticed: "Did you apply?" opened from the weekly email', replaces: 'new page (one headline, one primary action); removes nothing', Component: ApplyCheckPreview },
+  { path: 'get-noticed/apply-check-offer', place: 'Jobs', title: 'Get noticed: after Yes, Let the employer know', replaces: 'new page state', Component: ApplyCheckOfferPreview },
+  { path: 'get-noticed/dossier', place: 'Workforce portal', title: 'Get noticed: the employer opens a flagged Dossier (signed link)', replaces: 'new page', Component: FlaggedDossierPreview },
+  { path: 'get-noticed/applicants', place: 'Workforce portal', title: 'Get noticed: Employer view › Applicants with flagged people and the setting', replaces: 'adds a collapsed-webhook section under the tracker; removes nothing', Component: EmployerApplicantsNoticedPreview },
+  { path: 'get-noticed/org-webhooks', place: 'Workforce portal', title: 'Get noticed: Admin › Layoff data feed › Webhooks with event types', replaces: 'the layoff-only webhook form', Component: OrgWebhooksPreview },
+  { path: 'get-noticed/email-candidate', place: 'Email', title: 'Get noticed: Tuesday Market Update lines', replaces: 'adds up to three lines to the existing email', Component: CandidateWeeklyNoticedPreview },
+  { path: 'get-noticed/email-employer', place: 'Email', title: 'Get noticed: Tuesday employer email with flagged applicants', replaces: 'adds a section to the existing email', Component: EmployerWeeklyNoticedPreview },
   { path: 'workforce/member-directory', place: 'Public pages', title: 'Organization member directory (sample members)', replaces: 'new page', Component: MemberDirectoryPreview },
   { path: 'workforce/peer-compare', place: 'Workforce portal', title: 'Talent Hub › Compare with peers (sample metro figures)', replaces: 'new tab; adds a Market tab, removes nothing', Component: WorkforcePeerCompare },
   { path: 'admin/board-bids-live', place: 'Admin', title: 'CRM funding: workforce board bids (live rows)', replaces: 'new', Component: BoardBidsLive as unknown as ComponentType },

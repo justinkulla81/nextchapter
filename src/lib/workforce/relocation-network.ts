@@ -238,6 +238,8 @@ export interface MoverInterestRow {
   applied: MoverInterestCell
   /** Markets the movers came from, each with at least REPORT_MIN_CELL people; smaller markets are folded into "Other markets". */
   markets: { name: string; cell: MoverInterestCell }[]
+  /** Whether any mover looked at all (no count; it decides whether the monthly section is sent). */
+  active: boolean
 }
 
 const cell = (n: number): MoverInterestCell => {
@@ -276,8 +278,15 @@ export function buildMoverInterestRow(company: { id: string; name: string }, act
     applied: cell(list.filter((p) => p.applied).length),
     // Nothing by market until the total itself can be shown.
     markets: list.length >= REPORT_MIN_CELL ? markets : [],
+    active: list.length > 0,
   }
 }
+
+/**
+ * Whether a weekly employer digest is the month's first, the one that carries last month's mover-interest section. The digest goes
+ * out on Tuesdays, so the first one falls on day 1 to 7 (UTC).
+ */
+export const isFirstDigestOfMonth = (now = new Date()) => now.getUTCDate() <= 7
 
 /** The month the monthly report covers when sent today: the last full calendar month (UTC). */
 export function moverReportMonth(now = new Date()): { key: string; label: string; from: Date; to: Date } {
@@ -287,7 +296,10 @@ export function moverReportMonth(now = new Date()): { key: string; label: string
   return { key, label: new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(from), from, to }
 }
 
-/** The email the organization reviews and sends to the employer. Counts only. */
+/**
+ * The monthly email to an employer that gets no weekly digest. Sent automatically on the first Tuesday of the month (owner, 2026-12-21:
+ * no staff review step). Counts only.
+ */
 export function moverReportDraft(a: { orgName: string; areaLabel: string; monthLabel: string; row: MoverInterestRow; contactName: string | null }): Draft {
   const r = a.row
   const hi = a.contactName?.trim() ? `Hi ${a.contactName.trim().split(/\s+/)[0]},` : 'Hello,'
@@ -305,7 +317,7 @@ export function moverReportDraft(a: { orgName: string; areaLabel: string; monthL
     lines.push('', 'Where they are moving from:')
     for (const m of r.markets) lines.push(`- ${m.name}: ${m.cell.text}`)
   }
-  lines.push('', `Counts of people only, never names. A count under ${REPORT_MIN_CELL} is shown as "Fewer than ${REPORT_MIN_CELL}".`, '', a.orgName)
+  lines.push('', `Counts of people only, never names. A count under ${REPORT_MIN_CELL} is shown as "Fewer than ${REPORT_MIN_CELL}".`, 'Reply to this email to stop these monthly reports.', '', a.orgName)
   return { subject: `People moving to ${a.areaLabel} who looked at ${possessive(r.name)} jobs, ${a.monthLabel}`, body: lines.join('\n') }
 }
 

@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { cn } from '@/lib/utils'
 import {
-  recordPledgeAction, sendMoverReportAction, sendPledgeInviteAction, setJobRelocationTagAction, setOwnJobRelocationTagAction, setOwnPledgeAction, type RelocResult,
+  recordPledgeAction, sendPledgeInviteAction, setJobRelocationTagAction, setOwnJobRelocationTagAction, setOwnPledgeAction, type RelocResult,
 } from '@/app/i/[slug]/(portal)/relocation-actions'
 import { MOVE_WINDOW_DEFAULT, mailtoOf, pledgeStep, pledgeText, type Draft, type SettableTag } from '@/lib/workforce/relocation-network'
 
@@ -121,9 +121,12 @@ export function PledgeStepBody({ slug, companyName, pledged, areaLabel }: { slug
   )
 }
 
-/** A drafted email staff review and send through the organization's email (an invitation to pledge, or the monthly report). */
-export function OrgDraftForm({ slug, kind, companyId, companyName, to, draft, sentNote }: { slug: string; kind: 'invite' | 'report'; companyId: string; companyName: string; to: string | null; draft: Draft; sentNote?: string | null }) {
-  const [state, action] = useActionState<RelocResult, FormData>((kind === 'invite' ? sendPledgeInviteAction : sendMoverReportAction).bind(null, slug), undefined)
+/**
+ * A drafted invitation to pledge that staff review and send through the organization's email. (The monthly mover-interest report
+ * goes out by itself: src/lib/workforce/mover-report-auto.ts.)
+ */
+export function OrgDraftForm({ slug, kind, companyId, companyName, to, draft, sentNote }: { slug: string; kind: 'invite'; companyId: string; companyName: string; to: string | null; draft: Draft; sentNote?: string | null }) {
+  const [state, action] = useActionState<RelocResult, FormData>(sendPledgeInviteAction.bind(null, slug), undefined)
   const id = `${kind}-${companyId}`
   return (
     <form action={action} className="space-y-2">
@@ -134,12 +137,12 @@ export function OrgDraftForm({ slug, kind, companyId, companyName, to, draft, se
       </div>
       <div className="space-y-1">
         <Label htmlFor={`${id}-body`}>Message</Label>
-        <textarea id={`${id}-body`} name="body" defaultValue={draft.body} rows={kind === 'invite' ? 11 : 13} className="w-full rounded-md border border-input bg-background p-2 text-sm" />
+        <textarea id={`${id}-body`} name="body" defaultValue={draft.body} rows={11} className="w-full rounded-md border border-input bg-background p-2 text-sm" />
       </div>
       <div className="flex flex-wrap items-center gap-3">
         {to ? (
           <SubmitButton size="sm" pendingLabel="Sending…">
-            {kind === 'invite' ? `Send invitation to ${to}` : `Send report to ${to}`}
+            {`Send invitation to ${to}`}
           </SubmitButton>
         ) : (
           <p className="text-xs text-muted-foreground">Add a contact email for {companyName} on its company row to send this.</p>
