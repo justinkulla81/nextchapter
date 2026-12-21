@@ -1,4 +1,4 @@
-// Hiring and Hiring Pro tools for member companies, pure parts (no database, no network; safe in client components): who may use
+// Hiring tools for member companies, pure parts (no database, no network; safe in client components): who may use
 // a tool, cleaning what a company types for its careers page and its locations, the talent search
 // filters, and picking the pay benchmark for a role. The plans themselves are in hiring-plans.ts.
 

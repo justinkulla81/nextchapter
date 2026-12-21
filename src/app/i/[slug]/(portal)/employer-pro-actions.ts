@@ -1,6 +1,6 @@
 'use server'
 
-// Hiring Pro tools for a member company (src/lib/employer/pro-tools-server.ts): colleagues and locations, the careers page, the
+// Hiring tools for a member company (src/lib/employer/pro-tools-server.ts): colleagues and locations, the careers page, the
 // company's own job system (free on every plan). Each checks the company's plan (planAllows); a demo saves nothing.
 
 import { revalidatePath } from 'next/cache'

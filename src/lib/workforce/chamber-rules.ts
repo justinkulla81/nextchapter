@@ -11,7 +11,7 @@ import { cleanDiscount } from '@/lib/employer/hiring-plans'
 
 /** Institution.enabledFeatures.employerPlans: the organization's own settings for its employers. */
 export interface EmployerPlanSettings {
-  /** Percent off Hiring and Hiring Pro for members (0 to 50). */
+  /** Percent off Hiring for members (0 to 50). */
   memberDiscountPct: number
   /** The public member directory is on (/i/<slug>/members). Off until the organization turns it on. */
   directory: boolean
@@ -59,7 +59,7 @@ export interface DirectoryEntry {
   about: string | null
   logoUrl: string | null
   employerPath: string | null
-  /** The company's careers page on the organization's site (Hiring Pro, published), relative to the site. */
+  /** The company's careers page on the organization's site (Hiring or Enterprise, published), relative to the site. */
   careersPath?: string | null
   /** Its open jobs on the organization's region board (the board's shared snapshot), null when the organization has no board. */
   openJobs?: number | null

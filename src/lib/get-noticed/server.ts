@@ -7,7 +7,7 @@ import { signLink, verifyLink } from '@/lib/email/signed-links'
 import { orgAppUrl } from '@/lib/org-hosts'
 import { orgHostKindOf } from '@/lib/higher-ed/workspaces'
 import { EMPLOYER_TAG } from '@/lib/higher-ed/employers'
-import { isHiringPlan, type HiringPlanKey } from '@/lib/employer/hiring-plans'
+import { readPlan, type HiringPlanKey } from '@/lib/employer/hiring-plans'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
 import { loadApplyPrompts } from '@/lib/jobs/my-jobs-data'
 import { queueApplicantFlagged } from '@/lib/warn/webhooks'
@@ -45,7 +45,7 @@ async function planFlags(ids: string[]): Promise<Map<string, { plan: HiringPlanK
   try {
     const rows = await prisma.$queryRaw<PlanFlag[]>`
       SELECT "memberCompanyId", "plan", "flagDigest" FROM "EmployerPlanSetting" WHERE "memberCompanyId" IN (${Prisma.join(ids)}) LIMIT 50`
-    return new Map(rows.map((r) => [r.memberCompanyId, { plan: isHiringPlan(r.plan) ? r.plan : 'FREE', flagDigest: r.flagDigest }]))
+    return new Map(rows.map((r) => [r.memberCompanyId, { plan: readPlan(r.plan) ?? 'FREE', flagDigest: r.flagDigest }]))
   } catch {
     return new Map()
   }

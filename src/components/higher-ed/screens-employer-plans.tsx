@@ -1,6 +1,6 @@
 // Employer hiring plans in the organization portal (src/lib/employer/hiring-plans.ts):
 //   Employer view › Your plan      the member company's plan, its prices (member rate applied) and "Ask for" the next plan
-//   Employer view › Applicants     the light applicant tracker (Hiring and up), with the hiring report and export
+//   Employer view › Applicants     the light applicant tracker (Hiring, Enterprise), with the hiring report and export
 //   Talent Hub › Employer plans    the organization's admin sets plans, members, sponsorships, the member rate and the directory
 
 import { Building2, Lock } from 'lucide-react'
@@ -44,7 +44,7 @@ export async function CompanyPlan({ ctx }: Props) {
     <div className="space-y-4">
       <p className="max-w-2xl text-sm text-muted-foreground">
         {c.name} is on <span className="font-medium text-foreground">{hiringPlan(plan.plan).label}</span> with {orgName(ctx)}.
-        {plan.plan === 'FREE' ? ' Hiring adds an applicant tracker for each job, featured jobs, talent search and a hiring report.' : ''}
+        {plan.plan === 'FREE' ? ' Hiring adds an applicant tracker for each job, featured jobs, talent search, pay data and a hiring report. Outplacement and Learning and development are plans of their own; Enterprise has all three.' : ''}
       </p>
       <PlanChooser
         slug={ctx.institution.slug}
@@ -56,7 +56,38 @@ export async function CompanyPlan({ ctx }: Props) {
         discountPct={settings.memberDiscountPct}
         readOnly={ctx.readOnly}
       />
+      <EmployerSideLinks plan={plan.plan} />
     </div>
+  )
+}
+
+/**
+ * Outplacement and Learning and development run on NextChapter's employer side (src/lib/employer/sections.ts), not in the
+ * organization's portal. A company whose plan has them gets their sign-in there once NextChapter sets them up: outplacement seats
+ * go on an outplacement contract (src/lib/admin/outplacement-contracts.ts), which invites the company's first administrator.
+ */
+function EmployerSideLinks({ plan }: { plan: Parameters<typeof planAllows>[0] }) {
+  const links = [
+    planAllows(plan, 'outplacement_seats') && { label: 'Outplacement', what: 'seats, the roster, the outcomes scorecard and the compliance pack', href: `${mainOrigin()}/employer/login` },
+    planAllows(plan, 'ai_skills_training') && { label: 'Learning and development', what: 'AI skills training, the skills gap, promotion preparation and internal roles', href: `${mainOrigin()}/employer/login?next=/employer/learning` },
+  ].filter((x): x is { label: string; what: string; href: string } => !!x)
+  if (!links.length) return null
+  return (
+    <section aria-labelledby="employer-side" className="max-w-2xl space-y-2 rounded-lg bg-muted/40 p-4">
+      <h2 id="employer-side" className="text-sm font-semibold">
+        Where to use the rest of your plan
+      </h2>
+      <ul className="space-y-1.5 text-sm">
+        {links.map((l) => (
+          <li key={l.label}>
+            <a href={l.href} className="font-medium text-primary hover:underline">
+              {l.label}
+            </a>
+            <span className="text-muted-foreground">: {l.what}. NextChapter sends your sign-in when it is set up.</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -189,7 +220,7 @@ export async function HubEmployerPlans({ ctx }: Props) {
     <div className="space-y-6">
       <section aria-label="Employer plans at a glance" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatTile label="Member companies" value={rows.length} />
-        <StatTile label="On Hiring or Hiring Pro" value={paying} />
+        <StatTile label="On a paid plan" value={paying} />
         <StatTile label="Sponsors" value={rows.filter((r) => r.sponsoredUntil).length} />
         <StatTile label="Filled through the board" value={filled.total} note="Hires employers marked in their trackers" />
       </section>

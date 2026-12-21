@@ -28,7 +28,7 @@ export const DOSSIER_LINK_DAYS = 90
 export const DIGEST_MAX = 25
 
 /**
- * "Tell me when someone from the board applies": on by default for Hiring and Hiring Pro, off for Free. A stored choice (the
+ * "Tell me when someone from the board applies": on by default for plans with the applicant tracker (Hiring, Enterprise), off for the rest. A stored choice (the
  * employer's own toggle) wins over the default.
  */
 export function flagDigestOn(plan: HiringPlanKey, stored: boolean | null | undefined): boolean {

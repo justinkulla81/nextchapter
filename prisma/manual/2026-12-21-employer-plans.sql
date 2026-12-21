@@ -8,7 +8,8 @@
 CREATE TABLE IF NOT EXISTS "EmployerPlanSetting" (
   "memberCompanyId"   TEXT PRIMARY KEY REFERENCES "MemberCompany"("id") ON DELETE CASCADE,
   "institutionId"     TEXT NOT NULL REFERENCES "Institution"("id") ON DELETE CASCADE,
-  -- FREE | HIRING | HIRING_PRO (src/lib/employer/hiring-plans.ts)
+  -- FREE | HIRING | OUTPLACEMENT | LEARNING | ENTERPRISE (src/lib/employer/hiring-plans.ts). HIRING_PRO, folded into HIRING on
+  -- 2026-12-21, is read as HIRING by the code; no row held it then.
   "plan"              TEXT NOT NULL DEFAULT 'FREE',
   -- MONTH | YEAR
   "billing"           TEXT NOT NULL DEFAULT 'MONTH',

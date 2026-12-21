@@ -4,7 +4,7 @@ import { LEVEL_LABELS, type NewcomerItem } from '@/lib/newcomers/core'
 import type { RoleGroupMarket, RolePay } from '@/lib/employer/pro-tools-types'
 import { CopyWelcomeLink, TrackedLink } from './ProTools'
 
-// Employer view › Pay and new hires (Hiring Pro): each role against posted pay, who else is hiring those roles in the state, and the
+// Employer view › Pay and new hires (Hiring): each role against posted pay, who else is hiring those roles in the state, and the
 // organization's published newcomer incentives to hand a new hire who is moving here. Data from pro-tools-server.ts (payAndMarket,
 // newHireIncentives); rendered here so the portal screen and its dev preview are the same.
 

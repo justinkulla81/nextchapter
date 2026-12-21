@@ -64,7 +64,7 @@ export function OrgEmployerPlansPreview() {
     <div className="space-y-6">
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatTile label="Member companies" value={4} />
-        <StatTile label="On Hiring or Hiring Pro" value={2} />
+        <StatTile label="On a paid plan" value={2} />
         <StatTile label="Sponsors" value={1} />
         <StatTile label="Filled through the board" value={7} note="Hires employers marked in their trackers" />
       </section>
@@ -76,10 +76,10 @@ export function OrgEmployerPlansPreview() {
         directory
         directoryUrl="https://launchyournextchapter.com/i/demo-one-louisville-e8d04/members"
         companies={[
-          { id: 'c1', name: 'Riverbend Health', industry: 'Health care', connected: true, plan: 'HIRING_PRO', billing: 'YEAR', member: true, sponsoredUntil: '2027-03-31T23:59:59Z', requested: null, filled: 4 },
+          { id: 'c1', name: 'Riverbend Health', industry: 'Health care', connected: true, plan: 'ENTERPRISE', billing: 'YEAR', member: true, sponsoredUntil: '2027-03-31T23:59:59Z', requested: null, filled: 4 },
           { id: 'c2', name: 'Ohio Valley Logistics', industry: 'Logistics', connected: true, plan: 'HIRING', billing: 'MONTH', member: true, sponsoredUntil: null, requested: null, filled: 3 },
           { id: 'c3', name: 'Bluegrass Credit Union', industry: 'Financial services', connected: true, plan: 'FREE', billing: 'MONTH', member: true, sponsoredUntil: null, requested: { plan: 'HIRING', billing: 'YEAR', at }, filled: 0 },
-          { id: 'c4', name: 'Derby City Software', industry: 'Technology', connected: false, plan: 'FREE', billing: 'MONTH', member: false, sponsoredUntil: null, requested: null, filled: 0 },
+          { id: 'c4', name: 'Derby City Software', industry: 'Technology', connected: false, plan: 'FREE', billing: 'MONTH', member: false, sponsoredUntil: null, requested: { plan: 'OUTPLACEMENT', billing: 'MONTH', at }, filled: 0 },
         ]}
       />
     </div>,
@@ -100,7 +100,7 @@ export function MemberDirectoryPreview() {
   )
 }
 
-// ── Hiring and Hiring Pro tools (sample data) ────────────────────────────────
+// ── Hiring tools (sample data) ────────────────────────────────
 
 const SLUG = 'demo-one-louisville-e8d04'
 const person = (memberId: string, name: string, field: string, level: string, city: string, state: string, moving = false, summary: string | null = null, intro: TalentView['intro'] = null): TalentView => ({

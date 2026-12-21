@@ -9,7 +9,7 @@ export const HELD_FEATURES = {
     note: 'Hidden from the organization. Support admin can still set the address up for it.',
   },
   proCareersPage: {
-    label: 'Hiring Pro careers page',
+    label: 'Member company careers page (Hiring plan)',
     note: 'The member company’s careers page on the organization’s site.',
   },
   applicantTracker: {

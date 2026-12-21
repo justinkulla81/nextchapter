@@ -1,9 +1,9 @@
-// Hiring and Hiring Pro tools in a member company's Employer view (src/lib/employer/pro-tools-server.ts), each gated by planAllows:
+// Hiring tools in a member company's Employer view (src/lib/employer/pro-tools-server.ts), each gated by planAllows:
 //   Talent search          (Hiring)      people who share their profile with hiring companies; filter by field, level, place, moving here
-//   Colleagues and sites   (Hiring Pro)  invite colleagues with the existing contact invite, and set each one's location
-//   Careers page           (Hiring Pro)  logo, colour and intro on the organization's site. The company's own job system link
+//   Colleagues and sites   (Hiring)      invite colleagues with the existing contact invite, and set each one's location
+//   Careers page           (Hiring)      logo, colour and intro on the organization's site. The company's own job system link
 //                          is free on every plan (owner, 2026-12-21: we read every employer's jobs for free)
-//   Pay and new hires      (Hiring Pro)  each role against posted pay, who else is hiring those roles, and incentives for hires who move here
+//   Pay and new hires      (Hiring)      each role against posted pay, who else is hiring those roles, and incentives for hires who move here
 // A demo shows each tool with its own data and a "preview" note; its saves change nothing.
 
 import { Building2, Lock } from 'lucide-react'
@@ -93,7 +93,7 @@ export async function CompanyTalent({ ctx }: Props) {
   )
 }
 
-// ── Colleagues and locations (Hiring Pro) ───────────────────────────────────
+// ── Colleagues and locations (Hiring) ───────────────────────────────────────
 
 export async function CompanyTeam({ ctx }: Props) {
   const g = await gate(ctx, 'multi_location')
@@ -119,7 +119,7 @@ export async function CompanyTeam({ ctx }: Props) {
   )
 }
 
-// ── Careers page (Hiring Pro) and job system (every plan) ──────────────────
+// ── Careers page (Hiring) and job system (every plan) ──────────────────────
 
 export async function CompanyCareers({ ctx }: Props) {
   const c = await memberCompanyFor(ctx)
@@ -149,7 +149,7 @@ export async function CompanyCareers({ ctx }: Props) {
   )
 }
 
-// ── Pay, who else is hiring, and help for new hires moving here (Hiring Pro) ─
+// ── Pay, who else is hiring, and help for new hires moving here (Hiring) ─
 
 export async function CompanyMarket({ ctx }: Props) {
   const c = await memberCompanyFor(ctx)
