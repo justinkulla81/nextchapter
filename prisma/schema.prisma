@@ -20457,6 +20457,12 @@ model NewcomerResource {
   /// Where a suggested row came from ("relocate:louisville-ky", "catalog:<id>", "board:<id>"); null for rows staff typed or imported.
   source        String?
   suggested     Boolean     @default(false)
+  /// Movers can apply through the organization ("Apply through One Louisville"); the application lands as a request.
+  acceptsApplications Boolean @default(false)
+  /// Who it is for, for "Am I eligible?". Null or empty means anyone: remote (keeps their job) or local_job; buy or rent; fields.
+  workTrack     String?
+  housing       String?
+  fields        String[]    @default([])
   createdBy     String?
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
@@ -20477,6 +20483,16 @@ model NewcomerIntroRequest {
   fromName      String?
   note          String?
   userId        String?
+  /// intro ("Talk to <org>") or application ("Apply through <org>" for one incentive).
+  kind          String      @default("intro")
+  resourceId    String?
+  resourceTitle String?
+  /// The mover's "Am I eligible?" answers (work, housing, field, household), as they gave them.
+  answers       Json?
+  /// remote: moving and keeping their job (counts as a recruited household when they move); local_job; null when not said.
+  track         String?
+  /// One business day after the request: the team's reply target.
+  replyBy       DateTime?
   /// OPEN until a staff member marks it answered.
   status        String      @default("OPEN")
   answeredBy    String?

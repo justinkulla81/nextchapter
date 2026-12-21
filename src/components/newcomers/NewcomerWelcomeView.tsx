@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { InstitutionMark } from '@/components/higher-ed/InstitutionMark'
 import { readableTextOn } from '@/lib/higher-ed/branding'
-import type { PublishedView } from '@/lib/newcomers/core'
-import { FromCityPicker, IncentiveLink, NewcomerIntroForm, NewcomerPageViewed, type IntroResult } from './NewcomerClient'
+import type { NewcomerItem, PublishedView } from '@/lib/newcomers/core'
+import { FromCityPicker, IncentiveLink, NewcomerHelp, NewcomerIntroForm, NewcomerPageViewed, type IntroResult, type RequestInput } from './NewcomerClient'
 
 /** One place's figures for the comparison. Any figure we do not have is null and its line is left out. */
 export interface PlaceFigures {
@@ -20,12 +20,16 @@ export interface NewcomerWelcomeProps {
   org: { id: string; name: string; logoUrl: string | null; accentColor: string | null }
   regionName: string
   view: PublishedView
+  /** The published items, for "Am I eligible?". */
+  items: NewcomerItem[]
   here: PlaceFigures | null
   from: PlaceFigures | null
   fromCbsa: string | null
   options: { code: string; name: string }[]
   sources: string
-  intro: (input: { name: string; email: string; note: string; fromCbsa: string | null; website: string }) => Promise<IntroResult>
+  intro: (input: RequestInput) => Promise<IntroResult>
+  /** "Apply through <org>" for an item that takes applications. */
+  apply: (resourceId: string, input: RequestInput) => Promise<IntroResult>
   signedIn?: { name: string | null; email: string | null } | null
   /** The one registration ask (NextStepBox) for public visitors; omitted when signed in. */
   ask?: ReactNode
@@ -108,33 +112,7 @@ export function NewcomerWelcomeView(p: NewcomerWelcomeProps) {
           <h2 id="help-h" className="text-lg font-semibold text-ink">
             Help for people who move here
           </h2>
-          {p.view.incentives.length === 0 ? (
-            <p className="text-base text-muted-foreground">{p.org.name} has not listed incentives yet. Ask them below what is on offer for your situation.</p>
-          ) : (
-            p.view.incentives.map((g) => (
-              <div key={g.level} className="space-y-2">
-                <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{g.label}</h3>
-                <ul className="divide-y divide-border rounded-2xl border border-border bg-white">
-                  {g.items.map((i) => (
-                    <li key={i.id} className="space-y-1 p-4">
-                      <p className="text-base font-semibold text-ink">
-                        {i.url ? (
-                          <IncentiveLink href={i.url} orgId={p.org.id} itemId={i.id} level={i.level} kind={i.kind}>
-                            {i.title}
-                          </IncentiveLink>
-                        ) : (
-                          i.title
-                        )}
-                      </p>
-                      {i.amount && <p className="text-base text-ink">{i.amount}</p>}
-                      {i.whoQualifies && <p className="text-sm text-muted-foreground">Who qualifies: {i.whoQualifies}</p>}
-                      {i.verifiedOn && <p className="text-xs text-muted-foreground">Checked {fmtDay(i.verifiedOn)}</p>}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))
-          )}
+          <NewcomerHelp view={p.view} items={p.items} orgId={p.org.id} orgName={p.org.name} fromCbsa={p.fromCbsa} apply={p.apply} signedIn={p.signedIn} />
         </section>
 
         <section id="talk" aria-labelledby="talk-h" className="scroll-mt-6 space-y-4 rounded-2xl border border-border bg-white p-5">
@@ -156,7 +134,7 @@ export function NewcomerWelcomeView(p: NewcomerWelcomeProps) {
               </ul>
             </div>
           )}
-          <p className="text-base text-ink">Tell {p.org.name} what you do and when you plan to move. Someone on their team writes back by email.</p>
+          <p className="text-base text-ink">Tell {p.org.name} what you do and when you plan to move. Someone on their team aims to write back by email within one business day.</p>
           <NewcomerIntroForm orgName={p.org.name} orgId={p.org.id} fromCbsa={p.fromCbsa} action={p.intro} signedInName={p.signedIn?.name} signedInEmail={p.signedIn?.email} />
         </section>
 
@@ -166,6 +144,5 @@ export function NewcomerWelcomeView(p: NewcomerWelcomeProps) {
   )
 }
 
-const fmtDay = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
