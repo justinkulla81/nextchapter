@@ -5,6 +5,7 @@ import { planAllows } from '@/lib/employer/hiring-plans'
 import { planOf } from '@/lib/employer/hiring-plan-server'
 import { careersPage } from '@/lib/employer/pro-tools-server'
 import { CareersPublicView } from '@/components/employer-plans/CareersPublicView'
+import { heldFeatureOn } from '@/lib/workforce/held-features'
 
 // A member company's careers page on its organization's site (Hiring Pro, owner 2026-12-21): its logo, colour and intro, and its open
 // jobs (public jobs link to their job page; jobs its own job system brought in link to its listing). Shown once the company publishes
@@ -14,8 +15,9 @@ import { CareersPublicView } from '@/components/employer-plans/CareersPublicView
 type Params = { params: Promise<{ slug: string; company: string }> }
 
 async function load(slug: string, company: string) {
-  const inst = await prisma.institution.findUnique({ where: { slug }, select: { id: true, name: true, programBrandName: true, logoUrl: true, isDemo: true } })
-  if (!inst) return null
+  const inst = await prisma.institution.findUnique({ where: { slug }, select: { id: true, name: true, programBrandName: true, logoUrl: true, isDemo: true, enabledFeatures: true } })
+  // On hold (src/lib/workforce/held-features.ts) until the organization turns it on.
+  if (!inst || !heldFeatureOn(inst.enabledFeatures, 'proCareersPage')) return null
   const page = await careersPage(inst.id, company)
   if (!page) return null
   const plan = await planOf(page.company.id, inst.isDemo)

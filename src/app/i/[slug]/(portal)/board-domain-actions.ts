@@ -7,6 +7,7 @@ import { cleanBoardHost } from '@/lib/regions/board-domain'
 import { checkBoardDomain } from '@/lib/regions/board-domain-vercel'
 import { hostTakenByOther, readBoardDomainFor, writeBoardDomain } from '@/lib/regions/board-domain-server'
 import { regionForOrg } from '@/lib/regions/region-org'
+import { heldFeatureOn } from '@/lib/workforce/held-features'
 
 export type BoardDomainState = { ok?: boolean; message?: string; error?: string } | undefined
 
@@ -21,6 +22,8 @@ export async function requestBoardDomain(slug: string, _prev: BoardDomainState, 
   if ('error' in cleaned) return { error: cleaned.error }
   const current = await readBoardDomainFor(ctx.institution.id)
   if (!current) return { error: 'This organization was not found.' }
+  // On hold (src/lib/workforce/held-features.ts): NextChapter sets the address up unless the organization has self-serve turned on.
+  if (!heldFeatureOn(current.enabledFeatures, 'boardDomainSelfServe') && !current.domain) return { error: 'Ask NextChapter to set up your own address: email support@launchyournextchapter.com.' }
   if (!regionForOrg(current.enabledFeatures)) return { error: 'Your organization has no region board yet. Ask NextChapter to set one up first.' }
   if (current.domain && current.domain.status !== 'requested') return { error: `${current.domain.host} is already connected. To change it, email support@launchyournextchapter.com.` }
   if (await hostTakenByOther(ctx.institution.id, cleaned.host)) return { error: 'Another organization already uses that address.' }

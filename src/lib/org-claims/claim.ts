@@ -13,6 +13,10 @@ import { CLAIM_TOKEN_DAYS, hashClaimToken, hashIp, newClaimToken, tokenState } f
 import { SITE_URL } from './urls'
 import { referralFor } from './related-orgs'
 import { urlForAppPath } from '@/lib/portal-hosts'
+import { signLink, verifyLink } from '@/lib/email/signed-links'
+import { fileJobSourceLink, needsJobSource, type JobSourceResult } from '@/lib/employer/job-source-ask-server'
+
+const JOB_SOURCE_CLAIM_PURPOSE = 'org-claim-job-source'
 
 /** At most this many claim requests per IP and per email address in an hour. */
 export const MAX_REQUESTS_PER_IP_PER_HOUR = 5
@@ -219,7 +223,11 @@ export function freeWorkspaceType(orgTypes: string[]): string | null {
 export const hasFreeWorkspace = (orgTypes: string[]) => freeWorkspaceType(orgTypes) !== null
 
 export type ConfirmResult =
-  | { status: 'verified'; orgName: string; slug: string | null; provisioned: boolean; awaitingApproval: boolean; section?: { key: EmployerSectionKey; outcome: SectionClaimOutcome } }
+  | {
+    status: 'verified'; orgName: string; slug: string | null; provisioned: boolean; awaitingApproval: boolean; section?: { key: EmployerSectionKey; outcome: SectionClaimOutcome }
+    /** An employer with no job source we read: the "Where do you post jobs?" ask, signed to this claim (src/lib/employer/job-source-ask.ts). */
+    jobSource?: { claimId: string; sig: string }
+  }
   | { status: 'already'; orgName: string; slug: string | null }
   | { status: 'expired' | 'invalid' }
 
@@ -275,5 +283,16 @@ export async function confirmOrgClaim(token: string): Promise<ConfirmResult> {
   } catch (e) {
     console.error('onClaimVerified failed', found.id, e)
   }
-  return { status: 'verified', orgName: found.crmOrganization.name, slug, provisioned, awaitingApproval, ...(sectionResult ? { section: sectionResult } : {}) }
+  // An employer we hold no job source for is asked once, here, where to find its jobs.
+  const askJobs = found.crmOrganization.orgTypes.map(String).includes('EMPLOYER') && (await needsJobSource(found.crmOrganization.name).catch(() => false))
+  const jobSource = askJobs ? { claimId: found.id, sig: signLink(JOB_SOURCE_CLAIM_PURPOSE, found.id) } : undefined
+  return { status: 'verified', orgName: found.crmOrganization.name, slug, provisioned, awaitingApproval, ...(sectionResult ? { section: sectionResult } : {}), ...(jobSource ? { jobSource } : {}) }
+}
+
+/** The claimant's answer to "Where do you post jobs?", right after confirming: signed to the verified claim, filed for the readers. */
+export async function answerClaimJobSource(claimId: string, sig: string, link: string): Promise<JobSourceResult> {
+  if (!verifyLink(sig, JOB_SOURCE_CLAIM_PURPOSE, claimId)) return { ok: false, error: 'This page has expired. Post your jobs directly here.' }
+  const claim = await prisma.orgClaim.findUnique({ where: { id: claimId }, select: { verifiedAt: true, crmOrganizationId: true, crmOrganization: { select: { name: true } } } })
+  if (!claim?.verifiedAt) return { ok: false, error: 'This page has expired. Post your jobs directly here.' }
+  return fileJobSourceLink({ employerName: claim.crmOrganization.name, raw: link, via: 'org_claim', distinctId: `org-claim:${claim.crmOrganizationId}` })
 }

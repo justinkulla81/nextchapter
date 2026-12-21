@@ -10,6 +10,7 @@ import { employerRoleError, requireEmployerRole, requireWorkspace } from '@/lib/
 import { memberCompanyFor } from '@/lib/workforce/company-portal'
 import { readProfileInput } from '@/lib/workforce/member-profile-rules'
 import { saveMemberProfile } from '@/lib/workforce/member-profile'
+import { fileJobSourceLink, type JobSourceResult } from '@/lib/employer/job-source-ask-server'
 
 export type ProfileFormState = { ok?: boolean; error?: string; message?: string } | undefined
 
@@ -49,4 +50,11 @@ export async function saveMemberProfileAction(slug: string, as: 'company' | 'org
   revalidatePath(`/i/${slug}`, 'layout')
   const where = r.employerPath ? `It shows on https://launchyournextchapter.com${r.employerPath} after the next site update, within 12 hours.` : 'We could not find this company’s employer page yet, so it shows here until we do.'
   return { ok: true, message: input.value.published ? `Saved and published. ${where}` : 'Saved. It stays hidden until you publish it.' }
+}
+
+/** "Where do you post jobs?" on the company's own profile, asked once when we read no jobs for it (src/lib/employer/job-source-ask.ts). */
+export async function memberJobSourceAction(slug: string, link: string): Promise<JobSourceResult> {
+  const who = await memberFor(slug, 'company', '')
+  if ('error' in who) return { ok: false, error: who.error ?? 'Sign in as the company to answer this.' }
+  return fileJobSourceLink({ employerName: who.member.name, raw: link, via: 'member_profile', distinctId: who.ctx.userId, institutionId: who.ctx.institution.id })
 }
