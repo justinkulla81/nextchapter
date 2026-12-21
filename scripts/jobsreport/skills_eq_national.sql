@@ -1,11 +1,13 @@
 -- National skills and emotional-intelligence (EQ) language, white-collar frame (SOC major groups 11 to 29), live postings.
+-- Internships are out of every count (employmentType internship, co_op or coop, any case; NULL kept), the same rule as
+-- notInternshipWhere (src/lib/internships/exclude.ts): since #2086 the national import stores professional internships here.
 -- Run once a month against production, read-only. Run 2026-11-24 for the November 2026 draft.
 -- Cost: query 1 and 3 read narrow columns of ~680k rows and return under 100 rows; query 2 reads descriptions of a ~4% block
 -- sample (~15k white-collar postings, ~75 MB of text inside the database, nothing large leaves it). Do not widen the sample or
 -- loop it: description text is the heaviest column. TABLESAMPLE SYSTEM picks whole blocks, so the sample is not strictly random.
 
 -- 1. Structured signals (postingSignals, from src/lib/jobs/posting-signals.ts) by AI mention, and skills coverage
-with b as (select "aiMention" aim, "postingSignals" ps, "skills" sk from "ExclusiveJobPosting" where "archivedAt" is null and "socCode" ~ '^(1[1-9]|2[0-9])-')
+with b as (select "aiMention" aim, "postingSignals" ps, "skills" sk from "ExclusiveJobPosting" where "archivedAt" is null and coalesce(lower("employmentType"),'') not in ('internship','co_op','coop') and "socCode" ~ '^(1[1-9]|2[0-9])-')
 select 'signals' k, coalesce(aim::text,'null') g, s val, count(*) n from b, unnest(case when ps is null or cardinality(ps)=0 then array['(none)'] else ps end) s group by 1,2,3
 union all select 'frame', coalesce(aim::text,'null'), 'total', count(*) from b group by 2
 union all select 'hasSkills', coalesce(aim::text,'null'), 'with skills', count(*) filter (where sk is not null and cardinality(sk)>0) from b group by 2
@@ -13,7 +15,7 @@ union all select 'avgSkills', coalesce(aim::text,'null'), 'avg count', round(avg
 
 -- 2. EQ and soft-skill words in posting text, by AI mention and level (sample)
 with b as (select "aiMention" aim, case when "level" in ('ENTRY_IC','EARLY_IC') then 'entry' when "level" in ('MID_IC','SENIOR_IC','PRINCIPAL') then 'ic' else 'mgr' end lv, lower("description") d
- from "ExclusiveJobPosting" tablesample system (4) where "archivedAt" is null and "socCode" ~ '^(1[1-9]|2[0-9])-' and "aiMention" is not null)
+ from "ExclusiveJobPosting" tablesample system (4) where "archivedAt" is null and coalesce(lower("employmentType"),'') not in ('internship','co_op','coop') and "socCode" ~ '^(1[1-9]|2[0-9])-' and "aiMention" is not null)
 select coalesce(aim::text,'all') aim, coalesce(lv,'all') lv, count(*) n,
  count(*) filter (where d ~ 'emotional intelligence|\meq\M|emotionally intelligent') eq,
  count(*) filter (where d ~ 'empath') empathy,
@@ -28,7 +30,7 @@ select coalesce(aim::text,'all') aim, coalesce(lv,'all') lv, count(*) n,
 from b group by grouping sets ((aim,lv),(aim),(lv),());
 
 -- 3. Named skills (tagged vocabulary) by AI mention, shares among postings that have a skills list
-with b as (select "aiMention" aim, "skills" sk from "ExclusiveJobPosting" where "archivedAt" is null and "socCode" ~ '^(1[1-9]|2[0-9])-' and cardinality("skills")>0 and "aiMention" is not null),
+with b as (select "aiMention" aim, "skills" sk from "ExclusiveJobPosting" where "archivedAt" is null and coalesce(lower("employmentType"),'') not in ('internship','co_op','coop') and "socCode" ~ '^(1[1-9]|2[0-9])-' and cardinality("skills")>0 and "aiMention" is not null),
  t as (select aim, count(*) tot from b group by aim), s as (select aim, lower(x) sk, count(*) n from b, unnest(sk) x group by 1,2)
 select s.aim, s.sk, s.n, round(100.0*s.n/t.tot,1) pct, t.tot from s join t using(aim) where s.n>=2000 order by s.aim, s.n desc;
 
@@ -37,14 +39,14 @@ select s.aim, s.sk, s.n, round(100.0*s.n/t.tot,1) pct, t.tot from s join t using
 with b as (select case when "level" in ('ENTRY_IC','EARLY_IC') then 'entry' when "level" in ('MID_IC','SENIOR_IC','PRINCIPAL') then 'ic' else 'mgr' end lv, coalesce("industry",'(none)') ind,
  (cardinality(coalesce("aiSkillItems",'{}'))=0 and cardinality(coalesce("aiToolsNamed",'{}'))=0 and cardinality(coalesce("aiSkillGroups",'{}'))=0) boiler,
  (cardinality(coalesce("aiToolsNamed",'{}'))>0) tools
- from "ExclusiveJobPosting" where "archivedAt" is null and "socCode" ~ '^(1[1-9]|2[0-9])-' and "aiMention" is true)
+ from "ExclusiveJobPosting" where "archivedAt" is null and coalesce(lower("employmentType"),'') not in ('internship','co_op','coop') and "socCode" ~ '^(1[1-9]|2[0-9])-' and "aiMention" is true)
 select coalesce(lv,'all') lv, case when grouping(ind)=1 then 'all' else ind end ind, count(*) n, count(*) filter (where boiler) boiler, count(*) filter (where tools) tools
 from b group by grouping sets ((lv),(ind),()) having count(*)>=1500 or (lv is not null);
 
 -- 5. Pay and benefits by employer industry (white-collar frame, live postings). Run 2026-11-24; one pass, narrow columns, ~20 rows out.
 with b as (select coalesce("industry",'(none)') ind, ("salaryMin" is not null) pay, case when "payPeriod"='year' and "salaryMin" between 20000 and 1000000 then ("salaryMin"+coalesce("salaryMax","salaryMin"))/2.0 end mid,
  (jsonb_typeof("benefits")='object' and "benefits"<>'{}'::jsonb) ben, ("benefits"->>'strong')='true' strong, ("benefits"->>'health')='true' health, ("benefits"->>'k401')='true' k401, ("benefits"->>'pto')='true' pto, ("benefits"->>'parental_leave')='true' parl, ("benefits"->>'tuition')='true' tui, ("benefits"->>'equity')='true' eq
- from "ExclusiveJobPosting" where "archivedAt" is null and "socCode" ~ '^(1[1-9]|2[0-9])-')
+ from "ExclusiveJobPosting" where "archivedAt" is null and coalesce(lower("employmentType"),'') not in ('internship','co_op','coop') and "socCode" ~ '^(1[1-9]|2[0-9])-')
 select case when grouping(ind)=1 then 'all' else ind end ind, count(*) n, count(*) filter (where pay) pay, count(mid) annual, round(percentile_cont(0.5) within group (order by mid)::numeric) med,
  count(*) filter (where ben) ben, count(*) filter (where strong) strong, count(*) filter (where health) health, count(*) filter (where k401) k401, count(*) filter (where pto) pto, count(*) filter (where parl) parl, count(*) filter (where tui) tui, count(*) filter (where eq) eq
 from b group by rollup(ind) order by 2 desc;
@@ -55,7 +57,7 @@ from b group by rollup(ind) order by 2 desc;
 with r as (select case when "level" in ('ENTRY_IC','EARLY_IC') then 'entry' when "level" in ('MID_IC','SENIOR_IC','PRINCIPAL') then 'ic' else 'mgr' end lv, coalesce("industry",'(none)') ind, coalesce("directListing",false) dl,
  greatest(coalesce("repostCount",0),coalesce("reopenCount",0)) prior, extract(epoch from (now()-"createdAt"))/86400 age,
  (coalesce("directListing",false) and "lastVerifiedAt" >= now()-interval '8 days') still
- from "ExclusiveJobPosting" where "archivedAt" is null and "socCode" ~ '^(1[1-9]|2[0-9])-'),
+ from "ExclusiveJobPosting" where "archivedAt" is null and coalesce(lower("employmentType"),'') not in ('internship','co_op','coop') and "socCode" ~ '^(1[1-9]|2[0-9])-'),
 g as (select *, case when prior>=2 then 'likely' when age>90 then (case when not still then 'likely' when prior=1 then 'likely' else 'watch' end) when prior=1 then 'watch' when age>60 then 'watch' else 'none' end gl,
  case when age<=30 then '0-30' when age<=60 then '31-60' when age<=90 then '61-90' when age<=180 then '91-180' else '181+' end ab from r)
 select case when grouping(lv)=0 then 'level' when grouping(ind)=0 then 'industry' when grouping(dl)=0 then 'direct' when grouping(ab)=0 then 'ageband' when grouping(prior)=0 then 'prior' when grouping(gl)=0 then 'overall' else 'total' end dim,
@@ -67,7 +69,7 @@ from g group by grouping sets ((lv),(ind),(dl),(ab),(prior),(gl),()) order by 1,
 with b as (select coalesce("employmentType",'(not stated)') et, case when "sourceCategory" in ('employer','government','education','nonprofit') then 'employer' when "sourceCategory" in ('aggregator') then 'aggregator' when "sourceCategory" = 'search_firm' then 'search firm' when "sourceCategory"='interim' then 'interim board' else 'venture, startup and other' end sc,
  case when "level" in ('ENTRY_IC','EARLY_IC') then 'entry' when "level" in ('MID_IC','SENIOR_IC','PRINCIPAL') then 'ic' else 'mgr' end lv, coalesce("industry",'(none)') ind, lower("title") t,
  ("salaryMin" is not null and "payPeriod"='hour') hourly
- from "ExclusiveJobPosting" where "archivedAt" is null and "socCode" ~ '^(1[1-9]|2[0-9])-')
+ from "ExclusiveJobPosting" where "archivedAt" is null and coalesce(lower("employmentType"),'') not in ('internship','co_op','coop') and "socCode" ~ '^(1[1-9]|2[0-9])-')
 select 'type' dim, et val, count(*) n, count(*) filter (where hourly) hourly from b group by 2
 union all select 'type_by_source', sc||' | '||et, count(*), 0 from b where et in ('contract','interim','fractional','temporary','per_diem','part_time') group by 2
 union all select 'source_total', sc, count(*), 0 from b group by 2
@@ -78,7 +80,7 @@ union all select 'title', k, count(*), 0 from (select unnest(array_remove(array[
 order by 1,3 desc;
 
 -- 7b: engagement language in posting text, 4% block sample (~15k white-collar postings, text read inside the database, aggregates out). Do not widen or loop.
-with b as (select coalesce("employmentType",'(not stated)') et, lower("description") d from "ExclusiveJobPosting" tablesample system (4) where "archivedAt" is null and "socCode" ~ '^(1[1-9]|2[0-9])-')
+with b as (select coalesce("employmentType",'(not stated)') et, lower("description") d from "ExclusiveJobPosting" tablesample system (4) where "archivedAt" is null and coalesce(lower("employmentType"),'') not in ('internship','co_op','coop') and "socCode" ~ '^(1[1-9]|2[0-9])-')
 select case when grouping(et)=1 then 'all' else et end et, count(*) n,
  count(*) filter (where d ~ '(1099|1-099|independent contractor)') c1099,
  count(*) filter (where d ~ 'freelanc') freelance,
@@ -94,11 +96,11 @@ from b group by rollup(et) order by 2 desc;
 -- Reads ~1,200 WarnNotice rows and one grouped pass over narrow ExclusiveJobPosting columns for companyId (about 375k rows), ~5 rows out. Run once; change the two dates for a new month.
 -- Company match is by companyId only (no site or occupation match), so "hiring while firing" means the same employer, not the same team.
 with l as (select "companyId" cid, sum(employees) cut, count(*) notices, bool_or(source::text='MANUAL_ANNOUNCEMENT') ann, bool_or(source::text<>'MANUAL_ANNOUNCEMENT') filing from "WarnNotice" where "noticeDate" >= '2026-08-26' and "noticeDate" <= '2026-11-24' and "dismissedAt" is null and employees > 0 and "companyId" is not null group by 1),
-p as (select "companyId" cid, count(*) n, count(*) filter (where "level" in ('ENTRY_IC','EARLY_IC')) entry, count(*) filter (where "level" in ('MID_IC','SENIOR_IC','PRINCIPAL')) ic, count(*) filter (where "level" not in ('ENTRY_IC','EARLY_IC','MID_IC','SENIOR_IC','PRINCIPAL')) mgr, count(*) filter (where "aiMention") ai from "ExclusiveJobPosting" where "archivedAt" is null and "socCode" ~ '^(1[1-9]|2[0-9])-' and "companyId" is not null group by 1),
+p as (select "companyId" cid, count(*) n, count(*) filter (where "level" in ('ENTRY_IC','EARLY_IC')) entry, count(*) filter (where "level" in ('MID_IC','SENIOR_IC','PRINCIPAL')) ic, count(*) filter (where "level" not in ('ENTRY_IC','EARLY_IC','MID_IC','SENIOR_IC','PRINCIPAL')) mgr, count(*) filter (where "aiMention") ai from "ExclusiveJobPosting" where "archivedAt" is null and coalesce(lower("employmentType"),'') not in ('internship','co_op','coop') and "socCode" ~ '^(1[1-9]|2[0-9])-' and "companyId" is not null group by 1),
 j as (select l.*, coalesce(p.n,0) n, coalesce(p.entry,0) entry, coalesce(p.ic,0) ic, coalesce(p.mgr,0) mgr, coalesce(p.ai,0) ai, case when cut<50 then 'a <50' when cut<250 then 'b 50-249' when cut<1000 then 'c 250-999' else 'd 1000+' end band from l left join p using(cid))
 select coalesce(band,'all') band, count(*) cos, count(*) filter (where n>0) hiring, sum(cut) cut, sum(cut) filter (where n>0) cut_hiring, sum(n) posts, sum(entry) entry, sum(ic) ic, sum(mgr) mgr, sum(ai) ai, percentile_cont(0.5) within group (order by n) filter (where n>0) med_posts, count(*) filter (where ann) ann, count(*) filter (where ann and n>0) ann_hiring, count(*) filter (where filing) filing, count(*) filter (where filing and n>0) filing_hiring from j group by rollup(band) order by 1;
 -- denominator: employers with a live white-collar posting
-select count(distinct "companyId") cos_with_posts from "ExclusiveJobPosting" where "archivedAt" is null and "socCode" ~ '^(1[1-9]|2[0-9])-' and "companyId" is not null;
+select count(distinct "companyId") cos_with_posts from "ExclusiveJobPosting" where "archivedAt" is null and coalesce(lower("employmentType"),'') not in ('internship','co_op','coop') and "socCode" ~ '^(1[1-9]|2[0-9])-' and "companyId" is not null;
 
 -- 9. Monthly trend inputs, run 2026-12-02. Reads: (a) AiMarketSnapshot, one row per week (7 rows, summary keys only), (b) WarnNotice monthly counts (~5k rows, grouped, 15 rows out).
 -- (a) select "computedAt"::date d, data->'counts' counts, data->'overall' overall, data->'entry'->'entry' entry, data->'entry'->'liveUs' live_us, data->'entry'->'entryAi' entry_ai
@@ -112,7 +114,7 @@ from "WarnNotice" where "noticeDate" >= '2025-09-01' and "noticeDate" < '2026-12
 
 -- 10. Value of EQ language: stated annual pay with and without EQ, raw and matched. Run 2026-12-03, once each, aggregates out (2 rows each).
 -- 10a: "values EQ" signal (postingSignals has high_eq), full white-collar live frame, annual pay $20k-$1M (midpoint of range). Matched = level x industry x 2-digit SOC cells with >=5 EQ and >=20 other postings, weighted by EQ postings.
-with b as (select hq, lv, ind, soc, mid from (select ('high_eq' = any(coalesce("postingSignals",'{}'))) hq, "level" lv, coalesce("industry",'(none)') ind, left("socCode",2) soc, ("salaryMin"+coalesce("salaryMax","salaryMin"))/2.0 mid from "ExclusiveJobPosting" where "archivedAt" is null and "socCode" ~ '^(1[1-9]|2[0-9])-' and "payPeriod"='year' and "salaryMin" between 20000 and 1000000) x),
+with b as (select hq, lv, ind, soc, mid from (select ('high_eq' = any(coalesce("postingSignals",'{}'))) hq, "level" lv, coalesce("industry",'(none)') ind, left("socCode",2) soc, ("salaryMin"+coalesce("salaryMax","salaryMin"))/2.0 mid from "ExclusiveJobPosting" where "archivedAt" is null and coalesce(lower("employmentType"),'') not in ('internship','co_op','coop') and "socCode" ~ '^(1[1-9]|2[0-9])-' and "payPeriod"='year' and "salaryMin" between 20000 and 1000000) x),
 cells as (select lv,ind,soc, count(*) filter (where hq) nh, count(*) filter (where not hq) nn, percentile_cont(0.5) within group (order by mid) filter (where hq) mh, percentile_cont(0.5) within group (order by mid) filter (where not hq) mn from b group by 1,2,3)
 select 'raw' k, count(*) filter (where hq) n_eq, count(*) filter (where not hq) n_no, round((percentile_cont(0.5) within group (order by mid) filter (where hq))::numeric) med_eq, round((percentile_cont(0.5) within group (order by mid) filter (where not hq))::numeric) med_no from b
 union all select 'matched', count(*) filter (where nh>=5 and nn>=20), sum(nh) filter (where nh>=5 and nn>=20)::int, round((sum(mh*nh) filter (where nh>=5 and nn>=20)/sum(nh) filter (where nh>=5 and nn>=20))::numeric), round((sum(mn*nh) filter (where nh>=5 and nn>=20)/sum(nh) filter (where nh>=5 and nn>=20))::numeric) from cells;
