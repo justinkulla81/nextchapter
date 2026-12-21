@@ -12,6 +12,7 @@ import { costsFor, metroOptions, shortName, valueInHomeDollars } from '@/lib/mar
 import { annualPay, boardFacets, boardLevelOf, boardPage, boardWorkOf, filterRegionJobs, isInternship, metroTownName, payCompareLabel, payLabel, regionCountyOf, regionIndustryOf, type BoardFilter, type RegionJob } from './region-board'
 import type { RegionConfig } from './regions'
 import { applyCuration, employerKey } from './board-owner'
+import { coverageHowWeCount, coverageLine, regionCoverage } from './region-coverage'
 import { loadOwnerCuration, loadOwnerMemberKeys } from './board-owner-server'
 
 // Database side of the region board (/jobs/region/<slug> and its embed).
@@ -203,4 +204,13 @@ export function withPayCompare<T extends RegionJob>(jobs: T[], region: RegionCon
   if (!home?.rpp || !here?.rpp) return { jobs, fromName: null }
   const name = metroTownName(shortName(home.name))
   return { jobs: jobs.map((j) => ({ ...j, payThere: payCompareLabel(j.payLow, j.payTop, (n) => valueInHomeDollars(n, home, here), name) })), fromName: name }
+}
+
+/**
+ * The region's coverage as jobs and named employers ("2,800 open jobs today from …"), from the board's own shared snapshot before
+ * the organization's curation (the region's hiring, not the board's choices). No read of its own.
+ */
+export async function loadRegionCoverage(region: RegionConfig): Promise<{ line: string; how: string } | null> {
+  const line = coverageLine(regionCoverage(await loadRegionJobs(region)))
+  return line ? { line, how: coverageHowWeCount(region.name) } : null
 }

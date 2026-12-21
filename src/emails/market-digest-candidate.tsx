@@ -61,7 +61,7 @@ export default function MarketDigestCandidateEmail({
         <Headline>Hi {firstName || 'there'}, here&apos;s this week&apos;s market update for your target role.</Headline>
         {noticed?.seen.map((s) => (
           <Lead key={`${s.companyName}-${s.jobTitle}`}>
-            <strong>Your Dossier was viewed by {s.companyName}</strong> ({s.jobTitle}).
+            <strong>{s.companyName} opened the profile you shared</strong> ({s.jobTitle}).
           </Lead>
         ))}
         {noticed?.prompt && (

@@ -38,7 +38,7 @@ export const FEATURE_LABELS: Record<HiringFeature, string> = {
   company_profile: 'A company profile',
   relocation_pledge: 'The relocation pledge and badge',
   shared_movers: 'How many people who chose to share match your jobs, and how many are moving here (a count)',
-  mover_note: 'A monthly note on interested movers',
+  mover_note: 'A monthly note on interested relocators',
   introductions: 'Introductions from the organization’s staff',
   job_stats: 'Views and applications for each job',
   // Owner decision 2026-12-21: on Free a member employer sees counts only; who the people are unlocks on Hiring.

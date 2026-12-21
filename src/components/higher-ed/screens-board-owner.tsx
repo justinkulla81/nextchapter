@@ -8,7 +8,8 @@ import type { WorkspaceContext } from '@/lib/higher-ed/access'
 import { pinBoardJob, setBoardMode, setEmployerOnBoard, setFilledAsk } from '@/app/i/[slug]/(portal)/board-owner-actions'
 import { applyCuration, boardEmployers, newsletterBlock, type BoardCuration } from '@/lib/regions/board-owner'
 import { loadBoardResults, loadCurationView, readInstitutionCuration, regionAlertCount, regionOwnedBy } from '@/lib/regions/board-owner-server'
-import { finishRegionPage, loadRegionJobs } from '@/lib/regions/region-board-server'
+import { finishRegionPage, loadRegionCoverage, loadRegionJobs } from '@/lib/regions/region-board-server'
+import { RegionCoverageLine } from '@/components/regions/RegionCoverageLine'
 import { regionBoardPath, regionEmbedPath, type RegionConfig } from '@/lib/regions/regions'
 import { BoardCurationView, BoardNewsView, BoardResultsView } from './BoardOwnerViews'
 
@@ -34,25 +35,28 @@ function Unavailable() {
 export async function HubBoardCuration({ ctx }: Props) {
   const region = regionOwnedBy(ctx.institution.slug)
   if (!region) return <NoRegion />
-  const view = await loadCurationView(region, ctx.institution.id, loadRegionJobs).catch(() => null)
+  const [view, coverage] = await Promise.all([loadCurationView(region, ctx.institution.id, loadRegionJobs).catch(() => null), loadRegionCoverage(region).catch(() => null)])
   if (!view) return <Unavailable />
   const slug = ctx.institution.slug
   const toJob = (j: { id: string; title: string; company: string; city: string; pinned: boolean }) => ({ id: j.id, title: j.title, company: j.company, city: j.city, pinned: j.pinned })
   return (
-    <BoardCurationView
-      regionName={region.name}
-      boardUrl={`${SITE}${regionBoardPath(region.slug)}`}
-      embedUrl={`${SITE}${regionEmbedPath(region.slug)}`}
-      curation={view.curation}
-      employers={view.employers}
-      jobs={view.jobs.map(toJob)}
-      pinnedJobs={view.jobs.filter((j) => j.pinned).map(toJob)}
-      shown={view.shown}
-      total={view.total}
-      readOnly={ctx.readOnly}
-      demo={ctx.institution.isDemo}
-      actions={{ mode: setBoardMode.bind(null, slug), employer: setEmployerOnBoard.bind(null, slug), pin: pinBoardJob.bind(null, slug), filledAsk: setFilledAsk.bind(null, slug) }}
-    />
+    <div className="space-y-6">
+      {coverage && <RegionCoverageLine line={coverage.line} how={coverage.how} regionSlug={region.slug} placement="board_curation" />}
+      <BoardCurationView
+        regionName={region.name}
+        boardUrl={`${SITE}${regionBoardPath(region.slug)}`}
+        embedUrl={`${SITE}${regionEmbedPath(region.slug)}`}
+        curation={view.curation}
+        employers={view.employers}
+        jobs={view.jobs.map(toJob)}
+        pinnedJobs={view.jobs.filter((j) => j.pinned).map(toJob)}
+        shown={view.shown}
+        total={view.total}
+        readOnly={ctx.readOnly}
+        demo={ctx.institution.isDemo}
+        actions={{ mode: setBoardMode.bind(null, slug), employer: setEmployerOnBoard.bind(null, slug), pin: pinBoardJob.bind(null, slug), filledAsk: setFilledAsk.bind(null, slug) }}
+      />
+    </div>
   )
 }
 

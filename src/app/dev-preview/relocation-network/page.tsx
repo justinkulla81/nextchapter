@@ -67,7 +67,7 @@ export default function RelocationNetworkPreview() {
         </ul>
       </section>
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Employer: shared profiles, movers first</h2>
+        <h2 className="text-xl font-semibold">Employer: shared candidate profiles, relocators first</h2>
         <p className="text-sm text-muted-foreground">People who said at sign-up that they plan to move to the area come first.</p>
         <ul className="grid gap-3 sm:grid-cols-3">
           {people.map((p) => (

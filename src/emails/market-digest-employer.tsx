@@ -60,12 +60,12 @@ export default function MarketDigestEmployerEmail({
         {flagged && flagged.items.length > 0 && (
           <>
             <Body>
-              <strong>These people from the board applied in your own system this week and asked us to let you know.</strong> Each shared their Dossier with you. Find them in your applicant system by name and job.
+              <strong>These people from the board applied in your own system this week and asked us to let you know.</strong> Each shared their candidate profile with you. Find them in your applicant system by name and job.
             </Body>
             <ul style={{ margin: '0 0 16px', paddingLeft: 20, fontSize: '16px', lineHeight: '1.6' }}>
               {flagged.items.map((f, i) => (
                 <li key={`${f.dossierUrl}-${i}`}>
-                  <strong>{f.name}</strong>, {f.jobTitle}, applied {f.appliedOn}. <a href={f.dossierUrl}>Open the Dossier</a>
+                  <strong>{f.name}</strong>, {f.jobTitle}, applied {f.appliedOn}. <a href={f.dossierUrl}>Open the candidate profile</a>
                 </li>
               ))}
             </ul>
@@ -80,7 +80,7 @@ export default function MarketDigestEmployerEmail({
         {movers.map((m) => (
           <div key={`${m.orgName}-${m.companyName}`}>
             <Body>
-              <strong>People moving to {m.areaLabel} who looked at {m.companyName} jobs in {m.monthLabel}</strong>, from {m.orgName}: {m.people} people. Opened a job: {m.opened}. Saved a job: {m.saved}. Applied: {m.applied}.
+              <strong>Relocators to {m.areaLabel} who looked at {m.companyName} jobs in {m.monthLabel}</strong>, from {m.orgName}: {m.people} people. Opened a job: {m.opened}. Saved a job: {m.saved}. Applied: {m.applied}.
               {m.markets.length > 0 && ` Moving from: ${m.markets.map((k) => `${k.name} (${k.text})`).join(', ')}.`}
             </Body>
           </div>

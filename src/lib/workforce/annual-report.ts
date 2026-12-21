@@ -74,10 +74,10 @@ export function buildAnnualReport(i: AnnualReportInput): AnnualReport {
     title: 'Recruited households and moves',
     figures: i.moves
       ? [
-          ...i.moves.lines.map((l) => ({ label: l.label, value: l.text, source: ours(`mover check-ins 30, 90 and 180 days after sign-up; ${l.note.replace(/\.$/, '').toLowerCase()}`) })),
+          ...i.moves.lines.map((l) => ({ label: l.label, value: l.text, source: ours(`relocator check-ins 30, 90 and 180 days after sign-up; ${l.note.replace(/\.$/, '').toLowerCase()}`) })),
           { label: 'People sent a check-in', value: i.moves.asked, source: ours('people who lived outside the region at sign-up and planned to move, sent at least one check-in') },
         ]
-      : [{ label: 'Recruited households', value: 'Not collected yet', source: `Mover check-ins start 30 days after sign-up. Read ${built}.` }],
+      : [{ label: 'Recruited households', value: 'Not collected yet', source: `Relocator check-ins start 30 days after sign-up. Read ${built}.` }],
     note: i.moves ? `Each level is counted on its own and never added together. Recruited households are counted as: ${i.moves.ruleLabel.toLowerCase()}.` : undefined,
   })
 

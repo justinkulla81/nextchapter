@@ -140,7 +140,7 @@ export function OrgRelocationNetworkView({ slug, readOnly, orgName, areaLabel, m
       )}
 
       <details className="rounded-lg border border-border bg-card p-4">
-        <summary className="cursor-pointer text-sm font-medium text-primary">Monthly mover-interest reports, {month.label}</summary>
+        <summary className="cursor-pointer text-sm font-medium text-primary">Monthly relocator-interest reports, {month.label}</summary>
         <p className="mt-2 text-xs text-muted-foreground">
           For each employer: how many people planning a move here opened, saved or applied to its jobs, and where they are moving from. Counts only; under {REPORT_MIN_CELL} shows as “Fewer than {REPORT_MIN_CELL}”. We send it automatically on the first Tuesday of each month, in the employer’s weekly email or, if it gets none, on its own to the contact on its company row. An employer no mover looked at gets nothing.
         </p>
@@ -152,7 +152,7 @@ export function OrgRelocationNetworkView({ slug, readOnly, orgName, areaLabel, m
               <li key={c.id} className="rounded-md border border-border p-3 text-sm">
                 <p>
                   <span className="font-medium">{c.name}</span>
-                  <span className="ml-2 text-xs text-muted-foreground">{row ? `${row.people.text} movers looked` : 'No jobs found for this employer yet'}{when ? ` · sent ${day(when)}` : row?.active ? ' · goes out on the first Tuesday' : ''}</span>
+                  <span className="ml-2 text-xs text-muted-foreground">{row ? `${row.people.text} relocators looked` : 'No jobs found for this employer yet'}{when ? ` · sent ${day(when)}` : row?.active ? ' · goes out on the first Tuesday' : ''}</span>
                 </p>
                 {row && row.active && (
                   <p className="mt-1 text-xs text-muted-foreground">

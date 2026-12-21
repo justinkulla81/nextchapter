@@ -1,5 +1,7 @@
 import 'server-only'
 import { prisma } from '@/lib/prisma'
+import { recordReaderRead } from '@/lib/jobs/reader-health'
+import { lastFailureFor, noteAnswer } from '@/lib/jobs/reader-health-rules'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { linkPostingsToCompanies } from '@/lib/companies/posting-company'
 import { boardRow, judge, THIRTY_DAYS_MS, USER_AGENT, type KeptJob } from '@/lib/jobs/gov-feed-core'
@@ -55,14 +57,18 @@ async function listPage(b: NationalWorkdayBoard, offset: number, appliedFacets: 
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 20_000)
     try {
-      const r = await fetch(`https://${b.host}.myworkdayjobs.com/wday/cxs/${tenant}/${b.site}/jobs`, {
+      const url = `https://${b.host}.myworkdayjobs.com/wday/cxs/${tenant}/${b.site}/jobs`
+      const r = await fetch(url, {
         method: 'POST',
         signal: controller.signal,
         headers: { 'User-Agent': USER_AGENT, Accept: 'application/json', 'Content-Type': 'application/json', 'Accept-Language': 'en-US' },
         body: JSON.stringify({ appliedFacets, limit: WORKDAY_PAGE, offset, searchText: '' }),
       })
+      noteAnswer(url, r.status, r.headers.get('cf-mitigated'))
       if (r.ok) return (await r.json()) as ListAnswer
+      await r.body?.cancel()
     } catch {
+      noteAnswer(`https://${b.host}.myworkdayjobs.com/`, 0)
       // retried once
     } finally {
       clearTimeout(timer)
@@ -137,7 +143,13 @@ export async function runWorkdayNationalFeed(now = new Date(), opts: { boards?: 
     while (nextBoard < boards.length) {
       const b = boards[nextBoard++]
       const listed = await listSite(b, started + WORKDAY_LIST_BUDGET_MS, res)
-      if (!listed) { res.failedSites.push(`${b.host}/${b.site}`); continue }
+      const siteUrl = `https://${b.host}.myworkdayjobs.com/${b.site}/`
+      if (!listed) {
+        res.failedSites.push(`${b.host}/${b.site}`)
+        await recordReaderRead({ url: siteUrl, employer: b.employer, ok: false, failure: lastFailureFor(siteUrl) ?? 'error' })
+        continue
+      }
+      await recordReaderRead({ url: siteUrl, employer: b.employer, ok: true })
       res.listed += listed.posts.length
       const board: WorkdayBoard = { ...b, place: 'United States' }
       const listedKeys = new Set(listed.posts.map((p) => workdayKey(p.externalPath.split('/').pop() ?? '')).filter(Boolean) as string[])

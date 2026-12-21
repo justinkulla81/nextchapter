@@ -128,7 +128,7 @@ describe('the employer pledge', () => {
   })
 
   it('the feed line says who did it', () => {
-    expect(relocationFeedItem({ kind: 'pledge', institutionId: 'i', memberCompanyId: 'c', companyName: 'Acme', by: 'employer' }).title).toBe('Acme now considers candidates relocating here')
+    expect(relocationFeedItem({ kind: 'pledge', institutionId: 'i', memberCompanyId: 'c', companyName: 'Acme', by: 'employer' }).title).toBe('Acme now considers relocators')
     expect(relocationFeedItem({ kind: 'job_tagged', institutionId: 'i', postingId: 'p', title: 'Analyst', companyName: 'Acme', tag: 'open_to_relocators', by: 'staff' }).title).toBe('Acme: Analyst is open to relocators')
   })
 })
@@ -201,7 +201,7 @@ describe('the mover-interest report: privacy threshold 10', () => {
   it('the email has counts only, never a person', () => {
     const r = buildMoverInterestRow(company, act(11, '16980'), name)
     const d = moverReportDraft({ orgName: 'One Louisville', areaLabel: 'the Louisville area', monthLabel: 'November 2026', row: r, contactName: null })
-    expect(d.body).toContain('People moving here who looked at your jobs: 11')
+    expect(d.body).toContain('Relocators who looked at your jobs: 11')
     expect(d.body).not.toMatch(/16980-/)
   })
 
@@ -232,7 +232,7 @@ describe('the mover-interest report: privacy threshold 10', () => {
       talent: { line: '24 people chose to share their profile with hiring companies, 11 of them moving to the Louisville area.', planLabel: 'Hiring', portalUrl: 'https://example.com/i/x/employer/plan' },
     })
     expect(d.body).toContain('24 people chose to share')
-    expect(d.body).toContain('On Hiring you see who they are')
+    expect(d.body).toContain('On Hiring you see the people who share their candidate profile')
     expect(d.body).toContain('https://example.com/i/x/employer/plan')
   })
 
