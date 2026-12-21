@@ -16,7 +16,7 @@ import { StatTile } from './StatTile'
 import { PlanChooser } from '@/components/employer-plans/PlanChooser'
 import { ApplicantTracker } from '@/components/employer-plans/ApplicantTracker'
 import { OrgEmployerPlans, type OrgPlanCompany } from '@/components/employer-plans/OrgEmployerPlans'
-import { FEATURE_LABELS, hiringPlan, planAllows, planFor } from '@/lib/employer/hiring-plans'
+import { FEATURE_LABELS, hiringPlan, lowerFirst, planAllows, planFor } from '@/lib/employer/hiring-plans'
 import { defaultPlanRow, filledCounts, orgPlanSettings, planOf, planRows, sponsorships } from '@/lib/employer/hiring-plan-server'
 import { trackerData } from '@/lib/employer/applicant-tracker-server'
 import { stageCounts } from '@/lib/employer/applicant-tracker-rules'
@@ -73,7 +73,7 @@ export async function CompanyApplicants({ ctx, base }: Props & { base?: string }
           The applicant tracker is part of {need.label}
         </h2>
         <p className="text-sm text-muted-foreground">
-          On Free you see views and applications for each job. {need.label} adds: {need.adds.map((f) => FEATURE_LABELS[f].toLowerCase()).join('; ')}.
+          On Free you see views and applications for each job. {need.label} adds: {need.adds.map((f) => lowerFirst(FEATURE_LABELS[f])).join('; ')}.
         </p>
         <Link href={`${base ?? `${orgBasePath(ctx.institution.slug, ctx.institution.orgType)}/employer`}/plan`} className="inline-flex h-10 items-center rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground">
           See plans
