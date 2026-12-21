@@ -68,6 +68,21 @@ export const CRON_BUNDLES: Readonly<Record<string, readonly string[]>> = {
 }
 
 /**
+ * Jobs that something outside Vercel's cron starts, watched like a cron: each call writes its own ledger row (recordExternalRun), so the
+ * watchdog emails when one fails or stops coming. ncrawl-finalize: the job crawler's last call to /api/admin/jobs/import, which archives
+ * the crawled postings the run did not find. It ran every 3-6 days in December 2026 (Dec 2, 5, 8, 14, 20); until it runs, listings the
+ * crawl dropped stay live. Overdue after 7 days without one, and failed when the site refuses it (the over-half-archived guard).
+ */
+export const EXTERNAL_JOBS: readonly CronSchedule[] = [
+  { job: 'ncrawl-finalize', path: '/api/admin/jobs/import', schedule: 'job crawler, every 3-6 days', maxGapMinutes: 7 * 1440 },
+]
+
+/** Every job the watchdog and Job health judge: the crons and the externally started jobs. */
+export function watchedSchedules(): CronSchedule[] {
+  return [...cronSchedules(), ...EXTERNAL_JOBS]
+}
+
+/**
  * Flag-gated jobs with a route but no cron while their flag is off, to save a slot (the limit is 100). Add the cron back
  * to vercel.json when switching one on: mobile-push (MOBILE_PUSH_ENABLED), supporter-digest (SUPPORTER_DIGEST_ENABLED),
  * conference-heads-up (CONFERENCE_HEADSUP_ENABLED).
