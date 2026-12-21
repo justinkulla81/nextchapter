@@ -66,6 +66,7 @@ import { getLearningPaths } from '@/lib/journey/learning-paths-data'
 import { nextStep } from '@/lib/journey/learning-paths'
 import { ApplyPrompts } from '@/components/dashboard/one-board/ApplyPrompts'
 import { loadApplyPrompts } from '@/lib/jobs/my-jobs-data'
+import { homeNoticed } from '@/lib/get-noticed/server'
 import { getResumeFixes } from '@/lib/reports/market-reality-sections'
 import { earlyCareerAudience } from '@/lib/early-career/audience'
 import { EarlyCareerHomeModule } from '@/components/dashboard/early-career/EarlyCareerHomeModule'
@@ -180,11 +181,13 @@ async function HomeNetworkSection({ candidateId }: { candidateId: string }) {
 }
 
 // "Did you apply?" for employer applications opened from the board in the last 7 days.
+// Get noticed (src/lib/get-noticed/) adds its lines to the same box: "Let <company> know", "viewed by" and the follow-up note.
 async function HomeApplyPrompts({ candidateId }: { candidateId: string }) {
-  const prompts = await loadApplyPrompts(candidateId).catch(() => [])
-  if (prompts.length === 0) return null
+  const [prompts, noticed] = await Promise.all([loadApplyPrompts(candidateId).catch(() => []), homeNoticed(candidateId)])
+  if (prompts.length === 0 && !noticed.offers.length && !noticed.seen.length && !noticed.nudges.length) return null
   return (
     <ApplyPrompts
+      noticed={noticed}
       prompts={prompts.map((p) => ({
         trackedJobId: p.trackedJobId,
         title: p.title,

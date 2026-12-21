@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { employerRoles } from '@/lib/higher-ed/employers'
 import { fromSnapshot, hiredAtFor, isApplicantStage, type ApplicantStage, type TrackedApplicant } from './applicant-tracker-rules'
 import { sampleApplicants } from './applicant-tracker-sample'
+import { flaggedForTracker } from '@/lib/get-noticed/server'
 
 // The light applicant tracker, stored (EmployerApplicant, prisma/manual/2026-12-21-employer-plans.sql), raw SQL and fail-soft.
 // Applicants come from two places: applications sent on NextChapter to the employer's jobs (NativeJobApplication, only what the
@@ -26,7 +27,7 @@ export interface TrackerData {
   sample: boolean
 }
 
-type Stored = { id: string; applicationId: string | null; postingId: string; name: string | null; email: string | null; stage: string; note: string | null; hiredAt: Date | null; createdAt: Date }
+type Stored = { id: string; applicationId: string | null; postingId: string; name: string | null; email: string | null; stage: string; note: string | null; hiredAt: Date | null; createdAt: Date; source: string | null }
 
 export async function employerJobs(institutionId: string, employerProfileId: string): Promise<TrackerJob[]> {
   const [scoped, own] = await Promise.all([
@@ -47,7 +48,7 @@ export async function employerJobs(institutionId: string, employerProfileId: str
 async function stored(employerProfileId: string): Promise<{ rows: Stored[]; notOn: boolean }> {
   try {
     const rows = await prisma.$queryRaw<Stored[]>`
-      SELECT "id", "applicationId", "postingId", "name", "email", "stage", "note", "hiredAt", "createdAt"
+      SELECT "id", "applicationId", "postingId", "name", "email", "stage", "note", "hiredAt", "createdAt", "source"
       FROM "EmployerApplicant" WHERE "employerProfileId" = ${employerProfileId} ORDER BY "createdAt" DESC LIMIT 2000`
     return { rows, notOn: false }
   } catch {
@@ -57,8 +58,19 @@ async function stored(employerProfileId: string): Promise<{ rows: Stored[]; notO
 
 const stageOf = (s: string | undefined): ApplicantStage => (s && isApplicantStage(s) ? s : 'NEW')
 
-export async function trackerData(args: { institutionId: string; employerProfileId: string; isDemo: boolean }): Promise<TrackerData> {
-  const jobs = await employerJobs(args.institutionId, args.employerProfileId)
+/**
+ * `flagged`: the member company and its portal address, so applicants who flagged an application made in the company's own system
+ * (src/lib/get-noticed/) show with the board job they applied to, even when the company did not post that job here.
+ */
+export async function trackerData(args: { institutionId: string; employerProfileId: string; isDemo: boolean; flagged?: { memberCompanyId: string; slug: string; orgType: Parameters<typeof flaggedForTracker>[2] } }): Promise<TrackerData> {
+  const [own, flags] = await Promise.all([
+    employerJobs(args.institutionId, args.employerProfileId),
+    args.flagged ? flaggedForTracker(args.flagged.memberCompanyId, args.flagged.slug, args.flagged.orgType) : Promise.resolve(new Map() as Awaited<ReturnType<typeof flaggedForTracker>>),
+  ])
+  const ownIds = new Set(own.map((j) => j.id))
+  const flaggedJobs = new Map<string, TrackerJob>()
+  for (const f of flags.values()) if (!ownIds.has(f.postingId) && !flaggedJobs.has(f.postingId)) flaggedJobs.set(f.postingId, { id: f.postingId, title: f.jobTitle, location: null, status: 'approved', createdAt: f.appliedAt })
+  const jobs = [...own, ...flaggedJobs.values()]
   if (!jobs.length) return { jobs, applicants: [], notOn: false, sample: false }
   const ids = jobs.map((j) => j.id)
   const [apps, mine] = await Promise.all([
@@ -79,7 +91,13 @@ export async function trackerData(args: { institutionId: string; employerProfile
     }),
     ...mine.rows
       .filter((r) => !r.applicationId && jobIds.has(r.postingId))
-      .map((r): TrackedApplicant => ({ id: `row:${r.id}`, postingId: r.postingId, source: 'ADDED', name: r.name ?? 'Applicant', email: r.email, phone: null, linkedInUrl: null, location: null, stage: stageOf(r.stage), note: r.note, appliedAt: r.createdAt, hiredAt: r.hiredAt })),
+      .map((r): TrackedApplicant => {
+        const f = r.source === 'FLAGGED' ? flags.get(r.id) : undefined
+        return {
+          id: `row:${r.id}`, postingId: r.postingId, source: f ? 'FLAGGED' : 'ADDED', name: r.name ?? 'Applicant', email: r.email, phone: null, linkedInUrl: null, location: null,
+          stage: stageOf(r.stage), note: r.note, appliedAt: f?.appliedAt ?? r.createdAt, hiredAt: r.hiredAt, ...(f ? { dossierUrl: f.dossierUrl, seen: !!f.seenAt } : {}),
+        }
+      }),
   ]
   if (!applicants.length && args.isDemo) return { jobs, applicants: sampleApplicants(jobs), notOn: mine.notOn, sample: true }
   return { jobs, applicants, notOn: mine.notOn, sample: false }

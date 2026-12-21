@@ -1,4 +1,4 @@
-import { Body, Card, CardEmail, Headline, MUTED, Wordmark } from '@/lib/email/card-layout'
+import { Body, Card, CardEmail, Headline, MUTED, Small, Wordmark } from '@/lib/email/card-layout'
 import { Button } from '@/lib/email/card-layout'
 
 interface CandidateMatchLine {
@@ -17,6 +17,22 @@ interface MarketDigestEmployerEmailProps {
   nuggetSummary: string | null
   portalUrl: string
   unsubscribeUrl: string
+  /** Get noticed (src/lib/get-noticed/): people from the board who applied in the employer's own system and flagged it. */
+  flagged?: { items: { name: string; jobTitle: string; appliedOn: string; dossierUrl: string }[]; more: number; trackerUrl: string | null } | null
+  /** First digest of the month: last month's mover-interest counts, one per member company (counts only, under 10 withheld). */
+  movers?: MoverLine[]
+}
+
+export interface MoverLine {
+  orgName: string
+  areaLabel: string
+  monthLabel: string
+  companyName: string
+  people: string
+  opened: string
+  saved: string
+  applied: string
+  markets: { name: string; text: string }[]
 }
 
 export default function MarketDigestEmployerEmail({
@@ -28,6 +44,8 @@ export default function MarketDigestEmployerEmail({
   nuggetSummary,
   portalUrl,
   unsubscribeUrl,
+  flagged = null,
+  movers = [],
 }: MarketDigestEmployerEmailProps) {
   return (
     <CardEmail
@@ -39,6 +57,35 @@ export default function MarketDigestEmployerEmail({
         <Wordmark label="Market digest employer" />
         <Headline>Your Weekly Market Digest</Headline>
         <Body>Hi {contactName || `the ${companyName} team`},</Body>
+        {flagged && flagged.items.length > 0 && (
+          <>
+            <Body>
+              <strong>These people from the board applied in your own system this week and asked us to let you know.</strong> Each shared their Dossier with you. Find them in your applicant system by name and job.
+            </Body>
+            <ul style={{ margin: '0 0 16px', paddingLeft: 20, fontSize: '16px', lineHeight: '1.6' }}>
+              {flagged.items.map((f, i) => (
+                <li key={`${f.dossierUrl}-${i}`}>
+                  <strong>{f.name}</strong>, {f.jobTitle}, applied {f.appliedOn}. <a href={f.dossierUrl}>Open the Dossier</a>
+                </li>
+              ))}
+            </ul>
+            {(flagged.more > 0 || flagged.trackerUrl) && (
+              <Body>
+                {flagged.more > 0 ? `And ${flagged.more} more. ` : ''}
+                {flagged.trackerUrl && <a href={flagged.trackerUrl}>See them all in your applicant tracker</a>}
+              </Body>
+            )}
+          </>
+        )}
+        {movers.map((m) => (
+          <div key={`${m.orgName}-${m.companyName}`}>
+            <Body>
+              <strong>People moving to {m.areaLabel} who looked at {m.companyName} jobs in {m.monthLabel}</strong>, from {m.orgName}: {m.people} people. Opened a job: {m.opened}. Saved a job: {m.saved}. Applied: {m.applied}.
+              {m.markets.length > 0 && ` Moving from: ${m.markets.map((k) => `${k.name} (${k.text})`).join(', ')}.`}
+            </Body>
+          </div>
+        ))}
+        {movers.length > 0 && <div style={{ marginBottom: 16 }}><Small>Counts of people only, never names. A count under 10 shows as &ldquo;Fewer than 10&rdquo;.</Small></div>}
         {matchLines.length > 0 && (
           <>
             <Body>Here&apos;s who&apos;s a match for what you&apos;re hiring this week.</Body>

@@ -15,7 +15,7 @@ import { PLAN_CONTACT_EMAIL } from '@/lib/plans/entitlements'
 import { getMetroStats } from '@/lib/workforce/peer-compare-data'
 import {
   REPORTS, fmtDay, isReportKey, monthKey, readCampaignLinks, readCampaignSpend,
-  type BoardSummary, type CampaignReport, type EmployerReport, type GrantReport, type Headline, type MarketTracker, type MoveSection, type MoversReport, type ReportKey,
+  NOTICED_NOTE, type BoardSummary, type CampaignReport, type EmployerReport, type GrantReport, type Headline, type MarketTracker, type MoveSection, type MoversReport, type ReportKey,
 } from '@/lib/workforce/edo-reports'
 import { STAGE_LABELS, monthLabel, moveSettingsFrom, type MoverStage } from '@/lib/workforce/move-verification'
 import { loadMovers, type MoverListItem } from '@/lib/workforce/move-verification-data'
@@ -361,6 +361,13 @@ function Employers({ r }: { r: EmployerReport }) {
         />
       )}
       <p className="text-xs text-muted-foreground">Your own people who applied through NextChapter. Relocating means they live outside your metro.</p>
+      {r.noticed && (
+        <>
+          <h3 id="emp-noticed" className="pt-4 text-base font-semibold">Applications seen by employers</h3>
+          <Table head={['Applications flagged to member employers', 'Seen by the employer']} rows={[[r.noticed.flagged.text, r.noticed.seen.text]]} />
+          <p className="text-xs text-muted-foreground">{NOTICED_NOTE} Counts only; under 10 is shown as fewer than 10.</p>
+        </>
+      )}
       {r.movers && r.movers.length > 0 && (
         <>
           <h3 id="emp-movers" className="pt-4 text-base font-semibold">People moving here who looked at each employer’s jobs</h3>
