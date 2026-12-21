@@ -47,6 +47,7 @@ import { seatPoolLeft } from '@/lib/workforce/seat-pool'
 import { RapidOnboardingScreen } from './screens-rapid-onboarding'
 import { teamSeatWhere, teamStep } from '@/lib/workforce/team-step'
 import { institutionEntitlements } from '@/lib/plans/entitlements'
+import { OrgRelocationNetwork } from './RelocationNetwork'
 import { ExchangeTotalsNote } from './screens-member-loops'
 
 type Props = { ctx: WorkspaceContext; searchParams: { q?: string; company?: string; step?: string; notice?: string; response?: string }; base: string }
@@ -431,6 +432,7 @@ export async function HubCompanies({ ctx, searchParams }: Props & { searchParams
           )}
         </section>
       )}
+      <OrgRelocationNetwork ctx={ctx} />
     </div>
   )
 }

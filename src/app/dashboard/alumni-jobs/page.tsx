@@ -43,8 +43,9 @@ export default async function AlumniJobsPage() {
                 )}
                 {j.institutionScopeId && <p className="text-sm text-ink">Posted for {j.institutionName ? `${j.institutionName} alumni` : 'alumni of your school'}, so you are in a smaller group of applicants.</p>}
                 <p className="text-sm text-muted-foreground">{[j.companyName, j.location].filter(Boolean).join(' · ')}</p>
+                {j.relocation && <p className="text-sm text-ink">{j.relocation}</p>}
               </div>
-              <ActionLink href={j.url} external event="alumni_job_opened" props={{ jobId: j.id, institution: j.institutionName, featured: !!j.featuredAt }}>
+              <ActionLink href={j.url} external event="alumni_job_opened" props={{ jobId: j.id, institution: j.institutionName, featured: !!j.featuredAt, relocation: j.relocation ?? null }}>
                 See the role
               </ActionLink>
             </li>

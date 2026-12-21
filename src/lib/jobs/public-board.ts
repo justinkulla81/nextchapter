@@ -9,6 +9,8 @@ import { isPublicJob, isStaleVerified } from '@/lib/jobs/public-job-page'
 import { PUBLIC_JOB_LIST_SELECT, withDescriptionStubs } from '@/lib/jobs/public-job-page-server'
 import { parseScope } from '@/lib/leads/alert-scope'
 import { industryRawValues } from '@/lib/seo/topics'
+import { openToRelocatorIds, tagsForPostings } from '@/lib/workforce/relocation-network-server'
+import { primaryTag, tagLabel, tagWhy, type JobTagRow } from '@/lib/workforce/relocation-network'
 
 // The homepage job board: an anonymous, unpersonalized search over the same live
 // board members see. No fit score, no ranking by who you are — newest first, then
@@ -42,6 +44,8 @@ export interface PublicBoardJob {
   url: string
   /** Our public page for the job (/jobs/[id]) when it has one (public-job-page.ts), else null. */
   pagePath: string | null
+  /** Its relocation line ("Open to relocators", "Relocation assistance mentioned"), when it has one (relocation-network.ts). */
+  relocation?: { label: string; why: string } | null
 }
 
 export interface PublicBoardResult {
@@ -67,9 +71,11 @@ export interface PublicBoardQuery {
   levels?: string[]
   /** The caller only wants the jobs, not the match count (the saved-search alerts): skips the count query and returns total 0. */
   skipTotal?: boolean
+  /** "Open to relocators": only jobs tagged so, or whose employer pledged (relocation-network.ts). Off by default. */
+  relocators?: boolean
 }
 
-export function cleanPublicQuery(raw: { q?: string | null; loc?: string | null; remote?: string | null }): PublicBoardQuery {
+export function cleanPublicQuery(raw: { q?: string | null; loc?: string | null; remote?: string | null; reloc?: string | null }): PublicBoardQuery {
   const clean = (v: string | null | undefined) => (v ?? '').replace(/\s+/g, ' ').trim().slice(0, 100)
   let loc = clean(raw.loc)
   let remote = raw.remote === '1' || raw.remote === 'true'
@@ -77,11 +83,12 @@ export function cleanPublicQuery(raw: { q?: string | null; loc?: string | null; 
     loc = ''
     remote = true
   }
-  return { q: clean(raw.q), loc, remote }
+  return { q: clean(raw.q), loc, remote, ...(raw.reloc === '1' ? { relocators: true } : {}) }
 }
 
-function publicWhere(query: PublicBoardQuery, industryIds?: string[]): Prisma.BoardLightRowWhereInput {
+function publicWhere(query: PublicBoardQuery, industryIds?: string[], relocatorIds?: string[]): Prisma.BoardLightRowWhereInput {
   const and: Prisma.BoardLightRowWhereInput[] = []
+  if (query.relocators) and.push({ id: { in: relocatorIds ?? [] } })
   // A job-page alert ("company:Acme", "title:...", "industry:...", see leads/alert-scope.ts) matches one field, not every word in two.
   const scope = parseScope(query.q)
   if (scope?.kind === 'company') and.push({ companyName: { equals: scope.value, mode: 'insensitive' } })
@@ -128,7 +135,11 @@ async function industryPostingIds(bucket: string): Promise<string[]> {
 
 export async function searchPublicBoard(query: PublicBoardQuery): Promise<PublicBoardResult> {
   const scope = parseScope(query.q)
-  const where = publicWhere(query, scope?.kind === 'industry' ? await industryPostingIds(scope.value) : undefined)
+  const where = publicWhere(
+    query,
+    scope?.kind === 'industry' ? await industryPostingIds(scope.value) : undefined,
+    query.relocators ? await openToRelocatorIds().catch(() => []) : undefined,
+  )
   // Internships have their own board (/jobs/internships), not this one; the copy has no type column, so drop them by title.
   const noIntern: Prisma.BoardLightRowWhereInput = {
     NOT: {
@@ -246,11 +257,24 @@ async function finishSearch(query: PublicBoardQuery, countedMatches: number, row
     })
     if (jobs.length === PUBLIC_BOARD_PAGE_SIZE) break
   }
+  await addRelocationLines(jobs)
   const full = jobs.length === PUBLIC_BOARD_PAGE_SIZE
   const last = jobs[jobs.length - 1]
   const consumed = full && last ? rows.findIndex((r) => r.id === last.id) + 1 : rows.length
   const nextOffset = full || rows.length === OVERFETCH ? (query.offset ?? 0) + consumed : null
   return { total: approxTotal, ...(capped ? { totalCapped: true } : {}), jobs, nextOffset }
+}
+
+// One primary-key read of the page's ≤12 tags, and the held "open to relocators" id list for pledged employers. Fails soft.
+async function addRelocationLines(jobs: PublicBoardJob[]) {
+  if (!jobs.length) return
+  const [tags, open] = await Promise.all([tagsForPostings(jobs.map((j) => j.id)).catch(() => new Map<string, JobTagRow[]>()), openToRelocatorIds().catch(() => [] as string[])])
+  const openSet = new Set(open)
+  for (const j of jobs) {
+    const t = primaryTag(tags.get(j.id) ?? [])
+    if (t) j.relocation = { label: tagLabel(t), why: tagWhy(t) }
+    else if (openSet.has(j.id)) j.relocation = { label: 'Employer considers relocating candidates', why: 'The employer told its workforce organization it considers candidates relocating to the area.' }
+  }
 }
 
 function roundCount(n: number): number {

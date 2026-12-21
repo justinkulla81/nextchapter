@@ -13,6 +13,15 @@ import { MAX_FEATURED } from '@/lib/workforce/featured-jobs'
 import { PUBLIC_STATE_LABEL, needsConfirm, postedThroughLabel, publicJobState, publicJobsDefault } from '@/lib/workforce/public-org-jobs'
 import { providerLabel } from '@/lib/workforce/job-feeds'
 import { ORG_PENDING, hoursWaiting, waitedLabel } from '@/lib/workforce/employer-jobs'
+import { tagsForPostings } from '@/lib/workforce/relocation-network-server'
+import { primaryTag, settableTagOf, tagLabel, type JobTagRow } from '@/lib/workforce/relocation-network'
+import { JobRelocationTagControl } from './RelocationControls'
+
+// The label of the relocation tag a row shows.
+const shownTag = (tags: JobTagRow[] | undefined) => {
+  const t = primaryTag(tags ?? [])
+  return t ? tagLabel(t) : null
+}
 
 type Props = { ctx: WorkspaceContext; searchParams: { q?: string; page?: string }; base: string }
 
@@ -167,6 +176,7 @@ export async function HubGroupJobs({ ctx }: Props) {
     return p ? [{ ...p, note: f.note }] : []
   })
   const featuredIds = new Set(featuredRows.map((f) => f.postingId))
+  const relocTags = await tagsForPostings(rows.map((r) => r.id))
   const [feeds, inst] = await Promise.all([
     prisma.groupJobFeed.findMany({ where: { institutionId: ctx.institution.id }, orderBy: { createdAt: 'asc' }, take: 25 }).catch(() => []),
     prisma.institution.findUniqueOrThrow({ where: { id: ctx.institution.id }, select: { enabledFeatures: true, orgType: true } }),
@@ -312,13 +322,17 @@ export async function HubGroupJobs({ ctx }: Props) {
                         </a>
                       )}
                       {r.status === 'rejected' && r.rejectionReason && <span className="block text-xs text-muted-foreground">{r.rejectionReason}</span>}
+                      {shownTag(relocTags.get(r.id)) && <span className="block text-xs text-emerald-800">{shownTag(relocTags.get(r.id))}</span>}
                     </td>
                     <td className="px-3 py-2">
                       {!ctx.readOnly && (
-                        <div className="flex flex-wrap items-center gap-2">
-                          {isPublicRow(r) && needsConfirm(pubState(r)) && <ConfirmOpenButton slug={slug} id={r.id} />}
-                          {isLive(r) && !featuredIds.has(r.id) && <FeatureJobButton slug={slug} postingId={r.id} title={r.title} featured={false} />}
-                          <ArchiveJobButton slug={slug} id={r.id} title={r.title} />
+                        <div className="space-y-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            {isPublicRow(r) && needsConfirm(pubState(r)) && <ConfirmOpenButton slug={slug} id={r.id} />}
+                            {isLive(r) && !featuredIds.has(r.id) && <FeatureJobButton slug={slug} postingId={r.id} title={r.title} featured={false} />}
+                            <ArchiveJobButton slug={slug} id={r.id} title={r.title} />
+                          </div>
+                          <JobRelocationTagControl slug={slug} postingId={r.id} title={r.title} by="staff" current={settableTagOf(relocTags.get(r.id))?.tag ?? null} months={settableTagOf(relocTags.get(r.id))?.months ?? null} />
                         </div>
                       )}
                     </td>
@@ -346,6 +360,7 @@ export async function HubEmployerJobs({ ctx }: Props) {
   })
   const waiting = rows.filter((r) => r.status === ORG_PENDING)
   const decided = rows.filter((r) => r.status !== ORG_PENDING).slice(0, 20)
+  const relocTags = await tagsForPostings(decided.map((r) => r.id))
   const statusWord = (s: string, isPublic: boolean) => (s === 'approved' ? (isPublic ? 'Live on the public board' : 'Live for your group') : s === 'rejected' ? 'Not approved' : 'Waiting for NextChapter review')
   return (
     <div className="space-y-8">
@@ -398,7 +413,7 @@ export async function HubEmployerJobs({ ctx }: Props) {
             <table className="w-full text-sm">
               <thead className="bg-muted/50">
                 <tr>
-                  {['Job', 'Employer', 'Where it stands'].map((h) => (
+                  {['Job', 'Employer', 'Where it stands', 'Relocation'].map((h) => (
                     <th key={h} className="px-3 py-2 text-left font-medium">
                       {h}
                     </th>
@@ -413,6 +428,13 @@ export async function HubEmployerJobs({ ctx }: Props) {
                     <td className="px-3 py-2">
                       {statusWord(j.status, !j.institutionScopeId)}
                       {j.status === 'rejected' && j.rejectionReason && <span className="block text-xs text-muted-foreground">{j.rejectionReason}</span>}
+                    </td>
+                    <td className="px-3 py-2">
+                      {ctx.readOnly || j.status === 'rejected' ? (
+                        <span className="text-xs text-muted-foreground">{shownTag(relocTags.get(j.id)) ?? '—'}</span>
+                      ) : (
+                        <JobRelocationTagControl slug={slug} postingId={j.id} title={j.title} by="staff" current={settableTagOf(relocTags.get(j.id))?.tag ?? null} months={settableTagOf(relocTags.get(j.id))?.months ?? null} />
+                      )}
                     </td>
                   </tr>
                 ))}
