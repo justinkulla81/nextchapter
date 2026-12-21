@@ -17,10 +17,11 @@ import { loadAiWorkforce } from './ai-retraining-data'
 import { yearPeriod, type AnnualReportInput } from './annual-report'
 import { REGIONS } from '@/lib/regions/regions'
 import { loadRegionJobs } from '@/lib/regions/region-board-server'
+import { suggestedFor } from '@/lib/regions/relocation-prompt-server'
 import { moveSettingsFrom } from './move-verification'
 import { seenCounts } from '@/lib/get-noticed/server'
 import {
-  OTHER, REGION, UNKNOWN, buildBoardSummary, moveSection, type MoversReport, buildCampaignReport, buildEmployerReport, buildGrantReport, buildMarketTracker, monthKey, periodsFor,
+  OTHER, REGION, UNKNOWN, buildBoardSummary, suggestedSection, moveSection, type MoversReport, buildCampaignReport, buildEmployerReport, buildGrantReport, buildMarketTracker, monthKey, periodsFor,
   readCampaignLinks, readCampaignSpend, readTrackedMarkets, noticedCells,
   type CampaignCounts, type MarketName, type MetroFigures, type Period, type PersonRow, type ReportKey,
 } from './edo-reports'
@@ -56,7 +57,7 @@ async function placeToMetro(metros: MetroStat[]) {
 }
 
 async function orgBasics(institutionId: string) {
-  const inst = await prisma.institution.findUniqueOrThrow({ where: { id: institutionId }, select: { id: true, name: true, profile: true, enabledFeatures: true, orgType: true } })
+  const inst = await prisma.institution.findUniqueOrThrow({ where: { id: institutionId }, select: { id: true, name: true, profile: true, enabledFeatures: true, orgType: true, isDemo: true, plan: true } })
   const stats = await getMetroStats()
   const metros = stats?.metros ?? []
   const own = metros.length ? await ownMetroFor(inst, metros).catch(() => null) : null
@@ -222,18 +223,23 @@ async function build(institutionId: string, key: ReportKey, previous: boolean) {
     }
     case 'grant': {
       const alumniKeys = readCampaignLinks(inst.enabledFeatures).filter((l) => l.partnerId).map((l) => l.key)
-      const [people, moves, noticed, counts] = await Promise.all([
+      const [people, moves, noticed, counts, suggested] = await Promise.all([
         loadPeople(institutionId, own, tracked, metros), movesFor(inst, current), seenCounts(institutionId, current.from, current.to),
         alumniKeys.length ? campaignCounts(institutionId, current.from, current.to) : Promise.resolve(null),
+        suggestedFor(inst, current.from, current.to).catch(() => null),
       ])
       const alumni = counts ? alumniKeys.reduce((n, k) => n + (counts.get(k)?.signups ?? 0), 0) : null
-      return { key, report: buildGrantReport(people, names, current, prior, undefined, moves, noticed, alumni), regionName: own?.name ?? null }
+      return { key, report: buildGrantReport(people, names, current, prior, undefined, moves, noticed, alumni, suggested), regionName: own?.name ?? null }
     }
     case 'campaign': {
       const links = readCampaignLinks(inst.enabledFeatures)
-      const [cur, prev] = await Promise.all([campaignCounts(institutionId, current.from, current.to), campaignCounts(institutionId, prior.from, prior.to)])
+      const [cur, prev, suggested] = await Promise.all([
+        campaignCounts(institutionId, current.from, current.to), campaignCounts(institutionId, prior.from, prior.to),
+        suggestedFor(inst, current.from, current.to).catch(() => null),
+      ])
       const name = (k: string | null) => (k ? metros.find((m) => m.cbsa === k)?.name ?? k : 'Any market')
-      return { key, report: buildCampaignReport(links, cur, prev, readCampaignSpend(inst.enabledFeatures, monthKey(current)), current, name, CAMPAIGN_TRACKING_FROM), regionName: own?.name ?? null }
+      const report = buildCampaignReport(links, cur, prev, readCampaignSpend(inst.enabledFeatures, monthKey(current)), current, name, CAMPAIGN_TRACKING_FROM)
+      return { key, report: { ...report, suggested: suggested ? suggestedSection(suggested) : null }, regionName: own?.name ?? null }
     }
     case 'market': {
       const layoffs = await regionLayoffs(inst.profile, previous ? new Date(current.to.getTime() - DAY) : now).catch(() => ({ notices: 0, workers: 0, prevWorkers: 0 }))
@@ -352,7 +358,7 @@ export async function loadAnnualReportInput(institutionId: string, back = 0, now
     ? region.states.map((st) => ({ state: st, counties: region.counties.filter((c) => c.state === st).map((c) => countyKey(c.name)) }))
     : regionFromProfileAreas(regionAreas(readProfile(inst.profile).region))
   const settings = moveSettingsFrom(inst.enabledFeatures, inst.orgType)
-  const [people, campaigns, warn, rapidResponses, rapidReached, moves, jobs, companies, connected, hiring, membersTotal, joinedInYear, partnerKinds, partnersClaimed] = await Promise.all([
+  const [people, campaigns, warn, rapidResponses, rapidReached, moves, jobs, companies, connected, hiring, membersTotal, joinedInYear, partnerKinds, partnersClaimed, suggested] = await Promise.all([
     loadPeople(institutionId, own, tracked, metros),
     campaignCounts(institutionId, period.from, period.to),
     areas.length
@@ -373,6 +379,7 @@ export async function loadAnnualReportInput(institutionId: string, back = 0, now
     prisma.institutionMember.count({ where: { institutionId, status: { not: 'OPTED_OUT' }, claimedAt: { gte: period.from, lt: period.to } } }),
     prisma.ecosystemPartner.groupBy({ by: ['kind'], where: { institutionId }, _count: { _all: true } }),
     prisma.ecosystemPartner.count({ where: { institutionId, claimedAt: { not: null } } }),
+    suggestedFor(inst, period.from, period.to).catch(() => null),
   ])
   const inRegion = warn.filter((r) => noticeInRegion(r, areas))
   const allLinks = readCampaignLinks(inst.enabledFeatures)
@@ -397,6 +404,7 @@ export async function loadAnnualReportInput(institutionId: string, back = 0, now
       hires: people.filter((p) => within(p.landedAt)).length,
     },
     campaigns: { links: allLinks.length - alumniKeys.size, visits, signups, trackingFrom: CAMPAIGN_TRACKING_FROM, alumni: { links: alumniKeys.size, signups: alumniSignups } },
+    suggested,
     layoffs: { notices: inRegion.length, workers: inRegion.reduce((n, r) => n + (r.employees ?? 0), 0), states: areas.map((a) => a.state) },
     rapid: { responses: rapidResponses, reached: rapidReached },
     jobs: { live: jobs, board: region?.name ?? null, readAt: now },

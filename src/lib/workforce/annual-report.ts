@@ -10,6 +10,7 @@
 import { reportCountText } from '@/lib/privacy/reporting'
 import type { MoveSection, Period } from './edo-reports'
 import { aiAnnualFigures, type AiWorkforce } from './ai-retraining'
+import { SUGGESTED_TITLE, suggestedLines, type SuggestedCounts } from '@/lib/regions/relocation-prompt'
 
 const fmtDay = (d: Date) => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(d)
 const num = (n: number) => n.toLocaleString('en-US')
@@ -37,6 +38,8 @@ export interface AnnualReportInput {
   people: { reached: number; signedUp: number; resumes: number; qualified: number; applications: number; hires: number }
   /** `alumni`: colleges' "Come home" alumni campaigns, kept out of the other figures and printed on their own line. */
   campaigns: { links: number; visits: number; signups: number; trackingFrom: string; alumni?: { links: number; signups: number } }
+  /** "Suggested on NextChapter" (src/lib/regions/relocation-prompt.ts): its own lines, never added to the campaign figures. */
+  suggested?: { counts: SuggestedCounts; sample: boolean } | null
   layoffs: { notices: number; workers: number; states: string[] }
   rapid: { responses: number; reached: number }
   jobs: { live: number | null; board: string | null; readAt: Date }
@@ -100,6 +103,13 @@ export function buildAnnualReport(i: AnnualReportInput): AnnualReport {
       { label: 'Sign-ups from campaign links', value: PEOPLE(i.campaigns.signups), source: ours(`sign-ups through the links, counted from ${i.campaigns.trackingFrom}`) },
       ...(i.campaigns.alumni?.links
         ? [{ label: 'Sign-ups from alumni campaigns', value: PEOPLE(i.campaigns.alumni.signups), source: ours(`alumni of ${i.campaigns.alumni.links === 1 ? 'a partner college' : `${i.campaigns.alumni.links} partner colleges`} living outside the region, through each college’s “Come home” link or invitation`) }]
+        : []),
+      ...(i.suggested
+        ? suggestedLines(i.suggested.counts).map((l) => ({
+            label: `${SUGGESTED_TITLE}: ${l.label.toLowerCase()}`,
+            value: l.text,
+            source: i.suggested!.sample ? `Sample figures for the demo. Read ${built}.` : ours(`job seekers anywhere on NextChapter who said they would move, whose field is hiring in the region; ${l.note.replace(/\.$/, '').toLowerCase()}`),
+          }))
         : []),
     ],
   })
