@@ -3,6 +3,7 @@
 // Career Services: Employers. Employer: Shared Dossiers with intro
 // requests, and their page and roles.
 
+import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { Briefcase, Building2, Star, Users } from 'lucide-react'
 import { prisma } from '@/lib/prisma'
@@ -13,7 +14,7 @@ import { MentorStatsScreen } from './MentorStatsScreen'
 import { EmployerCapstones } from './screens-programs'
 import { employerRoleStatusLabel } from '@/lib/workforce/employer-jobs'
 import { publicJobsDefault } from '@/lib/workforce/public-org-jobs'
-import { orgKindOf } from '@/lib/higher-ed/workspaces'
+import { orgBasePath, orgKindOf } from '@/lib/higher-ed/workspaces'
 import { collegeJobs, employerProfileFor, employerRoles, introStatusFor, listCollegeEmployers, pendingIntros } from '@/lib/higher-ed/employers'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
 import { inviteStudents, sendMentorInvites } from '@/app/i/[slug]/(portal)/network-actions'
@@ -29,6 +30,12 @@ import { JobRelocationTagControl } from './RelocationControls'
 import { isCommittedMover, moversFirst, settableTagOf, type JobTagRow } from '@/lib/workforce/relocation-network'
 import { moveIntentsByMember, tagsForPostings } from '@/lib/workforce/relocation-network-server'
 import { TalentExchangeSection } from './screens-member-loops'
+import { TalentCountPanel } from '@/components/employer-plans/TalentCountPanel'
+import { hiringPlan, planAllows, planFor } from '@/lib/employer/hiring-plans'
+import { planOf } from '@/lib/employer/hiring-plan-server'
+import { talentCountLine } from '@/lib/employer/talent-count'
+import { employerTalentCounts } from '@/lib/employer/talent-count-server'
+import { areaLabelFor } from '@/lib/workforce/relocation-network-server'
 
 type Props = { ctx: WorkspaceContext; base: string; searchParams?: { q?: string } }
 
@@ -233,6 +240,42 @@ export async function EmployerDossiersWithIntros({ ctx }: Props) {
       )
     }
   }
+  const workforce = ctx.institution.orgType !== 'COLLEGE'
+  // A member employer on Free sees counts only; who the people are unlocks on Hiring (owner decision 2026-12-21, planAllows).
+  if (workforce && company) {
+    const plan = await planOf(company.id, ctx.institution.isDemo)
+    const names = planAllows(plan.plan, 'shared_people')
+    if (!names || ctx.institution.isDemo) {
+      const employerProfileId = await employerProfileFor(ctx)
+      const [counts, areaLabel] = await Promise.all([employerTalentCounts(ctx, employerProfileId), areaLabelFor(ctx.institution.id)])
+      const need = hiringPlan(planFor('shared_people'))
+      const panel = (
+        <TalentCountPanel
+          line={talentCountLine(counts, areaLabel)}
+          planHref={`${orgBasePath(ctx.institution.slug, ctx.institution.orgType)}/employer/plan`}
+          companyId={company.id}
+          orgId={ctx.institution.id}
+          count={counts.matching}
+          planLabel={need.label}
+          previewNote={ctx.institution.isDemo ? (names ? `Demo preview: an employer on Free sees only this count. On ${hiringPlan(plan.plan).label}, the people are listed below.` : 'Demo preview: this is what an employer on Free sees.') : null}
+        />
+      )
+      if (!names) {
+        const exchange = <TalentExchangeSection ctx={ctx} companyId={company.id} employerProfileId={employerProfileId} namedMemberIds={[]} />
+        return (
+          <div className="space-y-6">
+            {exchange}
+            {panel}
+          </div>
+        )
+      }
+      return <DossierList ctx={ctx} company={company} lead={panel} />
+    }
+  }
+  return <DossierList ctx={ctx} company={company} lead={null} />
+}
+
+async function DossierList({ ctx, company, lead }: { ctx: WorkspaceContext; company: Awaited<ReturnType<typeof memberCompanyFor>>; lead: ReactNode }) {
   const [rows, employerProfileId] = await Promise.all([listEmployerDossiers(ctx), employerProfileFor(ctx)])
   const workforce = ctx.institution.orgType !== 'COLLEGE'
   // The talent exchange first: people other member companies laid off, without their names (src/lib/workforce/talent-exchange.ts).
@@ -242,6 +285,7 @@ export async function EmployerDossiersWithIntros({ ctx }: Props) {
   if (!rows.length) {
     return (
       <div className="space-y-6">
+        {lead}
         {exchange}
         <EmptyState icon={Users} title="No shared Dossiers yet" description="Members appear here only after they choose to share their Dossier with employers." />
       </div>
@@ -253,6 +297,7 @@ export async function EmployerDossiersWithIntros({ ctx }: Props) {
   const ordered = moversFirst(rows, intents)
   return (
     <div className="space-y-4">
+      {lead}
       {exchange}
       <p className="max-w-2xl text-sm text-muted-foreground">
         {rows.length.toLocaleString()} {workforce ? `people in ${ctx.institution.programBrandName ?? ctx.institution.name}` : 'members'} chose to share their profile

@@ -205,6 +205,19 @@ describe('the mover-interest report: privacy threshold 10', () => {
     expect(d.body).not.toMatch(/16980-/)
   })
 
+  it('a Free employer\'s note adds the count of people who share and where to see who (owner, 2026-12-21)', () => {
+    const r = buildMoverInterestRow(company, act(11, '16980'), name)
+    const plain = moverReportDraft({ orgName: 'One Louisville', areaLabel: 'the Louisville area', monthLabel: 'November 2026', row: r, contactName: null })
+    expect(plain.body).not.toContain('Hiring')
+    const d = moverReportDraft({
+      orgName: 'One Louisville', areaLabel: 'the Louisville area', monthLabel: 'November 2026', row: r, contactName: null,
+      talent: { line: '24 people chose to share their profile with hiring companies, 11 of them moving to the Louisville area.', planLabel: 'Hiring', portalUrl: 'https://example.com/i/x/employer/plan' },
+    })
+    expect(d.body).toContain('24 people chose to share')
+    expect(d.body).toContain('On Hiring you see who they are')
+    expect(d.body).toContain('https://example.com/i/x/employer/plan')
+  })
+
   it('covers the last full calendar month', () => {
     const m = moverReportMonth(new Date('2026-12-21T10:00:00Z'))
     expect(m.key).toBe('2026-11')
