@@ -1,7 +1,7 @@
 import 'server-only'
 import Anthropic from '@anthropic-ai/sdk'
 import { MessageStream } from '@anthropic-ai/sdk/lib/MessageStream'
-import { currentAiScope, reserveAiCall, settleAiCall, SYSTEM_SCOPE, type AiReservation } from '@/lib/ai-spend/user-scope'
+import { currentAiScope, defaultSystemScope, reserveAiCall, settleAiCall, type AiReservation } from '@/lib/ai-spend/user-scope'
 import type { RequestShape } from '@/lib/ai-spend/price'
 import { AiBudgetError } from '@/lib/ai-spend/user-budget'
 import { lighterRequest } from '@/lib/ai-spend/org-pool'
@@ -80,7 +80,7 @@ function instrument(c: Anthropic): Anthropic {
   RAW_CREATE.set(messages, create)
 
   const reservingCreate = (send: AnyFn) => (params: RequestShape & { stream?: boolean }, options?: unknown) => {
-    const scope = currentAiScope() ?? SYSTEM_SCOPE
+    const scope = currentAiScope() ?? defaultSystemScope()
     return reserveAiCall(scope, params).then((r) =>
       Promise.resolve(send(r.model !== params.model ? lighterRequest(params, r.model) : params, options)).then(
         (msg) => {
@@ -110,7 +110,7 @@ function instrument(c: Anthropic): Anthropic {
   beta.batches.create = refuse('beta.messages.batches.create') as unknown as typeof beta.batches.create
 
   messages.stream = ((params: RequestShape, options?: unknown) => {
-    const scope = currentAiScope() ?? SYSTEM_SCOPE
+    const scope = currentAiScope() ?? defaultSystemScope()
     let reservation: AiReservation | null = null
     let connected = false
     let settled = false

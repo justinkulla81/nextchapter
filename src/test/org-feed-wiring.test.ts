@@ -99,6 +99,8 @@ describe('newcomer intro requests', () => {
     await notifyOrgOfIntro({ institutionId: 'inst1', requestId: 'r1', name: 'Sample Person', fromName: 'Dallas, TX' })
     expect(notifyOrg).toHaveBeenCalledWith('inst1', expect.objectContaining({ kind: 'newcomer_intro', href: '/hub/newcomers#intro-requests', dedupeKey: 'newcomer_intro:r1' }))
     expect(newcomerIntroItem({ institutionId: 'i', requestId: 'r', name: ' ', fromName: null }).title).toBe('Someone asked to talk to you')
+    const app = newcomerIntroItem({ institutionId: 'i', requestId: 'r3', name: 'Sample Person', fromName: 'Dallas, TX', kind: 'application', resourceTitle: 'Live in Lou bonus', track: 'remote' })
+    expect(app).toMatchObject({ title: 'Sample Person applied for Live in Lou bonus through you', body: 'Moving from Dallas, TX, keeping their remote job. They applied from your newcomer welcome page.', dedupeKey: 'newcomer_application:r3' })
   })
   it('never throw into the request', async () => {
     notifyOrg.mockRejectedValueOnce(new Error('db down'))

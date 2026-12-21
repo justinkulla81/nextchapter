@@ -17062,6 +17062,50 @@ model MemberCompanyProfile {
   @@index([institutionId])
 }
 
+// A member company's hiring plan (owner, 2026-12-21): FREE | HIRING | HIRING_PRO (src/lib/employer/hiring-plans.ts), set by
+// NextChapter staff or the organization's admin; no row = Free. chamberMember false = on the list but not a member (no member
+// rate). requested* records an "Upgrade" request. Plain ids, no relations: read and written with raw SQL, fail-soft.
+// Applied by hand: prisma/manual/2026-12-21-employer-plans.sql.
+model EmployerPlanSetting {
+  memberCompanyId  String    @id
+  institutionId    String
+  plan             String    @default("FREE")
+  billing          String    @default("MONTH")
+  chamberMember    Boolean   @default(true)
+  requestedPlan    String?
+  requestedBilling String?
+  requestedAt      DateTime?
+  setBy            String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @default(now())
+
+  @@index([institutionId])
+}
+
+// The light applicant tracker (Hiring and up): one row per applicant to an employer's job, with the employer's own stage and
+// note. applicationId = a NativeJobApplication sent on NextChapter; null = added by hand (name and email typed by the employer).
+// HIRED rows are the organization's "filled through the board" counts. Never shown to the applicant. Raw SQL, fail-soft.
+// Applied by hand: prisma/manual/2026-12-21-employer-plans.sql.
+model EmployerApplicant {
+  id                String    @id
+  applicationId     String?   @unique
+  postingId         String
+  employerProfileId String
+  memberCompanyId   String?
+  institutionId     String?
+  name              String?
+  email             String?
+  stage             String    @default("NEW")
+  note              String?   @db.Text
+  hiredAt           DateTime?
+  updatedBy         String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @default(now())
+
+  @@index([postingId])
+  @@index([employerProfileId])
+}
+
 // What a member company asks its workforce org for, outside layoff seats (owner, 2026-11-17): TRAINING (an L&D contact
 // asks for a course or cohort for its people) or GRANT_PARTNER (a grants contact offers support for a grant or RFP:
 // a letter, a match, a hiring commitment, a training site). The org accepts or declines from Member companies.
@@ -20605,6 +20649,12 @@ model NewcomerResource {
   /// Where a suggested row came from ("relocate:louisville-ky", "catalog:<id>", "board:<id>"); null for rows staff typed or imported.
   source        String?
   suggested     Boolean     @default(false)
+  /// Movers can apply through the organization ("Apply through One Louisville"); the application lands as a request.
+  acceptsApplications Boolean @default(false)
+  /// Who it is for, for "Am I eligible?". Null or empty means anyone: remote (keeps their job) or local_job; buy or rent; fields.
+  workTrack     String?
+  housing       String?
+  fields        String[]    @default([])
   createdBy     String?
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
@@ -20625,6 +20675,16 @@ model NewcomerIntroRequest {
   fromName      String?
   note          String?
   userId        String?
+  /// intro ("Talk to <org>") or application ("Apply through <org>" for one incentive).
+  kind          String      @default("intro")
+  resourceId    String?
+  resourceTitle String?
+  /// The mover's "Am I eligible?" answers (work, housing, field, household), as they gave them.
+  answers       Json?
+  /// remote: moving and keeping their job (counts as a recruited household when they move); local_job; null when not said.
+  track         String?
+  /// One business day after the request: the team's reply target.
+  replyBy       DateTime?
   /// OPEN until a staff member marks it answered.
   status        String      @default("OPEN")
   answeredBy    String?

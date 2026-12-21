@@ -28,7 +28,8 @@ describe('classifyVisitPage', () => {
     ['/i/login', 'B2B login'],
     ['/talent/dashboard', 'B2B portal'],
     ['/recruiters/dashboard', 'B2B portal'],
-    ['/i/wju/members', 'B2B portal'],
+    ['/i/wju/alumni/members', 'B2B portal'],
+    ['/i/wju/members', 'Public page'],
     ['/i/wju/join', 'Candidate sign-up'],
     ['/i/wju/give', 'Public page'],
   ])('%s → %s', (path, expected) => {

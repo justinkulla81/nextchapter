@@ -119,6 +119,15 @@ export default async function InstitutionsAdminPage() {
                 />
               </details>
 
+              {orgKindOf(c.orgType) === 'workforce' && (
+                <p className="text-sm">
+                  <a href={`${PORTAL_ORIGIN}/i/${c.slug}/hub/plans`} className="font-medium text-primary hover:underline">
+                    Employer plans for its member companies
+                  </a>{' '}
+                  <span className="text-muted-foreground">(Free, Hiring, Hiring Pro; set there, with View as on a real organization)</span>
+                </p>
+              )}
+
               <details className="space-y-2">
                 <summary className="cursor-pointer text-sm font-medium">
                   Local market:{' '}
