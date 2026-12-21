@@ -117,9 +117,17 @@ export const PUBLIC_NAV: PublicNavMenu[] = [
           { label: 'Workforce boards', href: '/workforce-boards' },
           { label: 'Rapid response teams', href: '/for-rapid-response' },
           { label: 'American Job Centers', href: '/job-centers' },
-          { label: 'Economic development', href: '/economic-development' },
+          { label: 'Economic development directory', href: '/economic-development' },
           { label: 'Non-profits', href: '/nonprofits' },
           { label: 'Coaches', href: '/coaches' },
+        ],
+      },
+      {
+        // One entry for both buyer pages (owner, 2026-12-21): many buyers are both a chamber and an economic development organization.
+        heading: 'Chambers & economic development',
+        links: [
+          { label: 'Chambers of commerce', href: '/for-chambers', hint: 'A job board that gives members a reason to renew' },
+          { label: 'Economic development', href: '/for-economic-development', hint: 'Bring talent to your region, and prove it' },
         ],
       },
     ],

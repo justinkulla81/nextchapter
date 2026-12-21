@@ -3052,6 +3052,30 @@ export const KEYWORD_CLUSTERS: KeywordCluster[] = [
     },
   },
   {
+    id: 'chambers-landing',
+    intent: 'Chamber of commerce looks for a job board and member benefits for employers',
+    owner: '/for-chambers',
+    kind: 'page',
+    primary: 'chamber of commerce job board',
+    secondary: ['job board for chamber members', 'member benefits for employers'],
+    seo: {
+      title: 'Chamber of Commerce Job Board for Member Employers',
+      description: 'A job board for chamber members on your site: member employers post jobs free, get candidate Dossiers and a quarterly report from your chamber.',
+    },
+  },
+  {
+    id: 'economic-development-landing',
+    intent: 'Economic development organization looks for talent attraction and grant reporting',
+    owner: '/for-economic-development',
+    kind: 'page',
+    primary: 'talent attraction platform',
+    secondary: ['regional job board for economic development', 'talent recruitment grant reporting'],
+    seo: {
+      title: 'Talent Attraction Platform for Economic Development',
+      description: 'A regional job board on your site, movers, returners and locals counted for your talent recruitment grant, and the markets you recruit from tracked.',
+    },
+  },
+  {
     id: 'workforce-boards-hub',
     intent: 'Find a local workforce board or job center',
     owner: '/workforce-boards',
