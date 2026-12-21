@@ -367,6 +367,7 @@ function buildSections(badges: Record<string, number>): NavSection[] {
         { href: `${A}/education-outcomes`, label: 'Outcomes by college' },
         { href: `${A}/weekly-recognition`, label: 'Weekly recognition archive' },
         { href: `${A}/margin-dashboard`, label: 'Margin dashboard' },
+        { href: `${A}/ai-spend`, label: 'AI spend and budgets' },
         { href: `${A}/issues`, label: 'Resume issue analytics' },
         { href: `${A}/pedigree-signals`, label: 'Pedigree signals' },
         { href: `${A}/adzuna`, label: 'Adzuna market data' },

@@ -8,15 +8,19 @@ import { applyResumeImprovedRewrite } from '@/lib/scoring/rewrite-actions'
 import { maybeNotifyAdminOfNewCandidate } from '@/lib/email/send-admin-new-candidate-account'
 import { syncCandidateToCrm } from '@/lib/crm/candidate-sync'
 import { captureServerEvent } from '@/lib/posthog/server'
+import { withUserAi } from '@/lib/ai-spend/user-scope'
 
 // Everything that follows a new résumé but is not needed to show the next screen: the legacy and new-engine
 // analysis, the Market Reality refresh, the admin notice, the CRM mirror and the improvement baseline. Shared by
 // the dashboard upload (run in after()) and the onboarding background parse (run once the profile is filled).
-export async function runPostUploadAnalysis(
-  profileId: string,
-  resumeId: string,
-  previousResume: { atsScore: number | null; resultsScore: number | null; experienceScore: number | null } | null,
-): Promise<void> {
+type PreviousScores = { atsScore: number | null; resultsScore: number | null; experienceScore: number | null } | null
+
+/** Résumé analysis after an upload. Its model calls count toward the member's monthly AI budget but are never blocked by it. */
+export async function runPostUploadAnalysis(profileId: string, resumeId: string, previousResume: PreviousScores): Promise<void> {
+  return withUserAi({ userId: profileId, feature: 'resume_analysis', mode: 'never_block' }, () => runPostUploadAnalysisInScope(profileId, resumeId, previousResume))
+}
+
+async function runPostUploadAnalysisInScope(profileId: string, resumeId: string, previousResume: PreviousScores): Promise<void> {
   // §11 decision (additive, not destructive): computeResumeAnalysis (the
   // new 5-component engine's Experience/Resume scorer, resume-analysis/
   // compute.ts) now runs on every upload alongside the LEGACY analyzeResume
