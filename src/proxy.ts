@@ -15,6 +15,7 @@ import { markerDomain, memberStatus, MEMBER_MARKER_COOKIE, MEMBER_MARKER_MAX_AGE
 import { FIT_JOB_COOKIE, FIT_JOB_MAX_AGE_SECONDS, fitJobFromSearch } from '@/lib/jobs/fit-job-cookie'
 import { SERVER_COOKIES_SECURE } from '@/lib/supabase/cookie-options'
 import { MAIN_SITE_SEGMENTS, ORG_SUBDOMAINS_ON, mainOrigin, orgKindForHost, orgOrigin } from '@/lib/org-hosts'
+import { bareHost, isBoardHost } from '@/lib/regions/board-domain'
 
 export const ADMIN_HOST = 'admin.launchyournextchapter.com'
 const MAIN_HOSTS = new Set(['launchyournextchapter.com', 'www.launchyournextchapter.com'])
@@ -27,6 +28,22 @@ const MAIN_HOSTS = new Set(['launchyournextchapter.com', 'www.launchyournextchap
 export async function proxy(request: NextRequest, event: NextFetchEvent) {
   const host = request.headers.get('host') ?? ''
   const { pathname } = request.nextUrl
+
+  // An organization's job board on its own address (jobs.liveinlou.com; src/lib/regions/board-domain.ts): "/" is the board, in the
+  // organization's branding; any other page address goes back to "/". Assets, API routes and analytics pass through. Every host that
+  // is ours is excluded by isBoardHost, so nothing changes for the main site, the portals or the customer subdomains.
+  if (isBoardHost(host)) {
+    if (/^\/(_next|api|ingest|monitoring)(\/|$)/.test(pathname) || /\.[a-z0-9]+$/i.test(pathname)) return NextResponse.next()
+    if (pathname !== '/') {
+      const url = request.nextUrl.clone()
+      url.pathname = '/'
+      url.search = ''
+      return NextResponse.redirect(url, 307)
+    }
+    const url = request.nextUrl.clone()
+    url.pathname = `/org-board/${encodeURIComponent(bareHost(host))}`
+    return NextResponse.rewrite(url, { headers: { 'Vercel-CDN-Cache-Control': 'max-age=3600, stale-while-revalidate=86400' } })
+  }
 
   // AI visibility: note which named AI crawlers read which pages (src/lib/http/ai-crawlers.ts). Fire and forget, main
   // site only, and never on the tracking route itself.

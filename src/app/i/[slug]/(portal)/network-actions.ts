@@ -10,6 +10,9 @@ import { inviteMentors } from '@/lib/higher-ed/mentor-network'
 import { sendStudentInvites } from '@/lib/higher-ed/students'
 import { ORG_PENDING } from '@/lib/workforce/employer-jobs'
 import { isExchangeMember } from '@/lib/workforce/talent-exchange'
+import { memberCompanyFor } from '@/lib/workforce/company-portal'
+import { hiringPlan, planAllows, planFor } from '@/lib/employer/hiring-plans'
+import { planOf } from '@/lib/employer/hiring-plan-server'
 import { prisma } from '@/lib/prisma'
 import { orgKindOf } from '@/lib/higher-ed/workspaces'
 import { cityState } from '@/lib/workforce/local'
@@ -129,6 +132,12 @@ export async function askForIntro(slug: string, memberId: string, note: string):
   if (!ctx) return { error: employerRoleError('hiring') }
   const employerProfileId = await employerProfileFor(ctx)
   if (!employerProfileId) return { error: 'Your company isn’t approved at this college.' }
+  // A workforce organization's member employer asks by name only on Hiring and up (owner decision 2026-12-21, planAllows).
+  if (ctx.institution.orgType !== 'COLLEGE') {
+    const company = await memberCompanyFor(ctx)
+    const plan = company ? await planOf(company.id, ctx.institution.isDemo) : null
+    if (!plan || !planAllows(plan.plan, 'shared_people')) return { error: `Asking people by name is part of ${hiringPlan(planFor('shared_people')).label}. Ask for it under Your plan.` }
+  }
   const r = await requestIntro({ institutionId: ctx.institution.id, employerProfileId, memberId, requestedBy: ctx.userId, note: note.trim() })
   if ('error' in r) return { error: r.error }
   captureServerEvent(ctx.userId, 'he_intro_requested', { institutionId: ctx.institution.id, employerProfileId, requestId: r.id })

@@ -10,6 +10,10 @@ import { loadMoverMonth } from '@/lib/workforce/edo-reports-data'
 import { moverReportDraft, moverReportMonth, pledgeBadge, pledgeByLine, pledgeInviteDraft, pledgeReferralDraft, pledgeState, pledgeText, type MoverInterestRow } from '@/lib/workforce/relocation-network'
 import { areaLabelFor, moverReportsSent, pledgeFor, pledgesForOrg, type PledgeRow } from '@/lib/workforce/relocation-network-server'
 import { OrgDraftForm, PledgeReferral, PledgeToggle } from './RelocationControls'
+import { hiringPlan, planAllows, planFor } from '@/lib/employer/hiring-plans'
+import { defaultPlanRow, planRows } from '@/lib/employer/hiring-plan-server'
+import { talentCountLine } from '@/lib/employer/talent-count'
+import { orgSharedCounts } from '@/lib/employer/talent-count-server'
 
 const day = (d: Date) => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(d))
 
@@ -38,6 +42,9 @@ export async function OrgRelocationNetwork({ ctx }: { ctx: WorkspaceContext }) {
     moverReportsSent(id, month.key),
   ])
   if (!companies.length) return null
+  // Free member employers get the count of people who share with hiring companies in their note; who they are is on Hiring.
+  const [plans, shared] = await Promise.all([planRows(id), orgSharedCounts(id)])
+  const freeIds = new Set(companies.filter((c) => !planAllows((plans.get(c.id) ?? defaultPlanRow(c.id, ctx.institution.isDemo)).plan, 'shared_people')).map((c) => c.id))
   return (
     <OrgRelocationNetworkView
       slug={slug}
@@ -50,12 +57,14 @@ export async function OrgRelocationNetwork({ ctx }: { ctx: WorkspaceContext }) {
       pledges={pledges}
       report={report}
       sent={sent}
+      freeIds={freeIds}
+      talentLine={talentCountLine(shared, areaLabel)}
     />
   )
 }
 
 /** The section itself, from plain props (the dev preview renders it with sample data). */
-export function OrgRelocationNetworkView({ slug, readOnly, orgName, areaLabel, monthLabel, portalUrl, companies, pledges, report, sent }: {
+export function OrgRelocationNetworkView({ slug, readOnly, orgName, areaLabel, monthLabel, portalUrl, companies, pledges, report, sent, freeIds, talentLine }: {
   slug: string
   readOnly: boolean
   orgName: string
@@ -66,6 +75,9 @@ export function OrgRelocationNetworkView({ slug, readOnly, orgName, areaLabel, m
   pledges: Map<string, PledgeRow>
   report: MoverInterestRow[]
   sent: Map<string, Date>
+  /** Member employers on Free, whose note carries the count of people who share (talentLine) and where to see who. */
+  freeIds?: Set<string>
+  talentLine?: string
 }) {
   const ctx = { readOnly }
   const month = { label: monthLabel }
@@ -157,7 +169,7 @@ export function OrgRelocationNetworkView({ slug, readOnly, orgName, areaLabel, m
                   </summary>
                   {row && !ctx.readOnly && (
                     <div className="pt-2">
-                      <OrgDraftForm slug={slug} kind="report" companyId={c.id} companyName={c.name} to={to(c)} draft={moverReportDraft({ orgName, areaLabel, monthLabel: month.label, row, contactName: c.contactName })} sentNote={when ? `Already sent for ${month.label} on ${day(when)}.` : null} />
+                      <OrgDraftForm slug={slug} kind="report" companyId={c.id} companyName={c.name} to={to(c)} draft={moverReportDraft({ orgName, areaLabel, monthLabel: month.label, row, contactName: c.contactName, talent: talentLine && freeIds?.has(c.id) ? { line: talentLine, planLabel: hiringPlan(planFor('shared_people')).label, portalUrl: `${portalUrl}/employer/plan` } : null })} sentNote={when ? `Already sent for ${month.label} on ${day(when)}.` : null} />
                     </div>
                   )}
                 </details>

@@ -324,6 +324,11 @@ export const WORKSPACES: WorkspaceConfig[] = [
       { key: 'page', label: 'Employer page and roles', workforceLabel: 'Jobs you post', comingIn: null, requiredRoles: ['EMPLOYER', 'EMPLOYER:hiring'] },
       // The light applicant tracker (Hiring plan and up) and the company's plan (src/lib/employer/hiring-plans.ts, owner 2026-12-21).
       { key: 'applicants', label: 'Applicants', comingIn: null, orgKind: 'workforce', requiredRoles: ['EMPLOYER', 'EMPLOYER:hiring'] },
+      // Hiring and Hiring Pro tools (src/lib/employer/pro-tools-server.ts); each tab shows what it is and the plan that has it when locked.
+      { key: 'talent', label: 'Talent search', comingIn: null, orgKind: 'workforce', requiredRoles: ['EMPLOYER', 'EMPLOYER:hiring'] },
+      { key: 'careers', label: 'Careers page', comingIn: null, orgKind: 'workforce', requiredRoles: ['EMPLOYER', 'EMPLOYER:hiring'] },
+      { key: 'market', label: 'Pay and new hires', comingIn: null, orgKind: 'workforce', requiredRoles: ['EMPLOYER', 'EMPLOYER:hiring'] },
+      { key: 'team', label: 'Colleagues and sites', comingIn: null, orgKind: 'workforce', requiredRoles: ['EMPLOYER', 'EMPLOYER:hiring'] },
       { key: 'plan', label: 'Your plan', comingIn: null, orgKind: 'workforce', requiredRoles: ['EMPLOYER', 'EMPLOYER:hiring'] },
       // Layoff support comes last: the workspace starts with hiring and jobs.
       { key: 'support', label: 'Layoff support', comingIn: null, orgKind: 'workforce', requiredRoles: ['EMPLOYER', 'EMPLOYER:outplacement'] },
@@ -417,6 +422,8 @@ export const WORKSPACES: WorkspaceConfig[] = [
       { key: 'boardresults', label: 'Board results', comingIn: null, group: 'Jobs' },
       { key: 'boardnews', label: 'Newsletter and posts', comingIn: null, group: 'Jobs' },
       { key: 'region', label: 'Local market', comingIn: null, group: 'Market' },
+      // Open and new white-collar jobs by month for the organization's region board, with top employers, role families and a county map.
+      { key: 'hiring', label: 'Hiring trends', comingIn: null, group: 'Market' },
       { key: 'jobs', label: 'Jobs and skills', comingIn: null, demoOnly: true, group: 'Market' },
       { key: 'skillsgap', label: 'Skills gaps', comingIn: null, group: 'Market' },
       { key: 'talent', label: 'Talent snapshot', comingIn: null, group: 'Market' },

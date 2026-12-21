@@ -23,6 +23,8 @@ import { HubIndustries } from './screens-hub-industries'
 import { HubNewcomers } from './screens-newcomers'
 import { PartnerOverview, PartnerShared } from './screens-partner'
 import { HubEmployerJobs, HubGroupJobs, HubRegionJobs } from './screens-hub-jobs'
+import { HubHiringTrends } from './screens-hub-hiring'
+import { BoardDomainSection } from '@/components/regions/BoardDomainSection'
 import { HubHappening } from './screens-happening'
 import { HubBoardCuration, HubBoardNews, HubBoardResults } from './screens-board-owner'
 import { HubPartnerViews } from './screens-hub-partners'
@@ -31,6 +33,7 @@ import { AcademicPeers, AcademicPrograms, AcademicState } from './screens-academ
 import { AcademicAtRisk, AcademicEmployers, AcademicRetraining, AcademicSkills } from './screens-academic-insights'
 import { CompanyOverview, CompanySupport, CompanyGrants, CompanyTraining, CompanyColleges, CompanyWorkforce } from './screens-company'
 import { CompanyApplicants, CompanyPlan, HubEmployerPlans } from './screens-employer-plans'
+import { CompanyCareers, CompanyMarket, CompanyTalent, CompanyTeam } from './screens-employer-pro'
 import { readComms } from '@/lib/census/comms-settings'
 import { CommsToggles, OrgKeysPanel } from '@/components/census/OrgKeysPanel'
 import { makeCollegeKey, saveCollegeComms, turnOffCollegeKey } from '@/app/i/[slug]/(portal)/census-actions'
@@ -1717,6 +1720,7 @@ async function AdminBranding({ ctx }: ScreenProps) {
       }}
     />
     {ctx.tokens.has('INSTITUTION_ADMIN') && !ctx.readOnly && <OfficeNamesForm saveAction={saveOfficeNames.bind(null, ctx.institution.slug)} offices={offices} max={OFFICE_NAME_MAX} />}
+    {kind === 'workforce' && <BoardDomainSection ctx={ctx} enabledFeatures={i?.enabledFeatures} />}
     </div>
   )
 }
@@ -2247,6 +2251,7 @@ export const WORKSPACE_SCREENS: Record<string, ComponentType<ScreenProps>> = {
   'wfhub:grantlist': DevelopmentGrants,
   'hub:talent': HubTalent,
   'hub:regionjobs': HubRegionJobs,
+  'hub:hiring': HubHiringTrends,
   'hub:happening': HubHappening,
   'hub:groupjobs': HubGroupJobs,
   'hub:employerjobs': HubEmployerJobs,
@@ -2264,6 +2269,10 @@ export const WORKSPACE_SCREENS: Record<string, ComponentType<ScreenProps>> = {
   'hub:newcomers': HubNewcomers,
   'employer:overview': CompanyOverview,
   'employer:applicants': CompanyApplicants,
+  'employer:talent': CompanyTalent,
+  'employer:careers': CompanyCareers,
+  'employer:market': CompanyMarket,
+  'employer:team': CompanyTeam,
   'employer:plan': CompanyPlan,
   'hub:plans': HubEmployerPlans,
   'employer:support': CompanySupport,

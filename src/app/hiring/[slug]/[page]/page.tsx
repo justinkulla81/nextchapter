@@ -46,9 +46,13 @@ const loadLanding = cache(async (slug: string, page: string) => {
     city = titleCase(parsed.citySlug)
     cbsa = metros.find((m) => m.counties.includes(fips))?.cbsa ?? null
   }
-  const recruit = await regionRecruitStored(region.cbsa)
+  const [recruit, newcomers] = await Promise.all([
+    regionRecruitStored(region.cbsa),
+    // The organization's newcomer welcome page (/i/<slug>/newcomers), linked when it has a published item. One indexed count.
+    prisma.newcomerResource.count({ where: { institutionId: inst.id, active: true } }).catch(() => 0),
+  ])
   const match = matchOccupations(parsed.sector, recruit?.openBySoc ?? {})
-  return { inst: { id: inst.id, orgName: inst.programBrandName ?? inst.name }, region, sector: parsed.sector, city, state: parsed.state, cbsa, match, jobs: pickJobs(recruit?.jobs ?? [], match) }
+  return { inst: { id: inst.id, orgName: inst.programBrandName ?? inst.name }, newcomersPath: newcomers > 0 ? `/i/${slug}/newcomers` : null, region, sector: parsed.sector, city, state: parsed.state, cbsa, match, jobs: pickJobs(recruit?.jobs ?? [], match) }
 })
 
 /** The region's newest jobs in the matched occupations, the occupations with the most openings first, each title and company once. */
@@ -154,6 +158,11 @@ export default async function IndustryLandingPage({ params }: Props) {
             <Link prefetch={false} href={cmp.path} className={LINK}>The full comparison of {cmp.here} and {cmp.there}</Link>, with jobs, layoffs, commutes and unemployment, and where each figure comes from.
           </p>
         </section>
+      )}
+      {l.newcomersPath && (
+        <p className="text-sm">
+          Moving here? <Link prefetch={false} href={l.newcomersPath} className={LINK}>What {l.inst.orgName} offers people moving to {l.region.short}</Link>: incentives and resources for newcomers.
+        </p>
       )}
     </SeoPage>
   )

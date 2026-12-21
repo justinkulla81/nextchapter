@@ -274,7 +274,7 @@ export async function orgRegion(inst: { profile: unknown; enabledFeatures: unkno
   return { cbsa, name: metro.name, short: shortMetroName(metro.name), home }
 }
 
-// ── To-dos: the hook for organization notifications ──────────────────────
+// ── To-dos: organization notifications ───────────────────────────────────
 
 /** What a new layoff in a tracked industry tells the organization (kind industry_layoff, priority action). */
 export interface IndustryLayoffNotification {
@@ -290,12 +290,18 @@ export interface IndustryLayoffNotification {
 }
 
 /**
- * Delivers a to-do as an organization notification. OrgNotification and notifyOrg are another build that is not on main yet:
- * when they land, call notifyOrg(n) here. Until then the to-do shows on the Industry layoffs page and in the Monday email only.
+ * Delivers a to-do as an organization notification (the "What's happening" feed and the bell), one per organization and layoff
+ * (the dedupeKey). True when a new one was written. Never throws: notifyOrg is fail-soft, and the import is lazy so the feed's
+ * module stays out of this file's graph.
  */
 export async function deliverIndustryLayoffNotification(n: IndustryLayoffNotification): Promise<boolean> {
-  void n
-  return false
+  try {
+    const { notifyOrg } = await import('@/lib/notifications/org-notifications')
+    return await notifyOrg(n.institutionId, { kind: n.kind, title: n.title, body: n.body, href: n.path, dedupeKey: n.dedupeKey, priority: n.priority })
+  } catch (e) {
+    console.error('[industry-layoffs] feed notice failed', e instanceof Error ? e.message : e)
+    return false
+  }
 }
 
 // ── The daily job ────────────────────────────────────────────────────────
