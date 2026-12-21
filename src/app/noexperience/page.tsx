@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   // NextChapter" title template so the browser tab reads as its own brand.
   title: { absolute: 'noexperienceneeded.ai — Prove you\'re hireable' },
   description:
-    'An AI wrote real code. It looks done. It isn\'t. You\'re not taking a test — the AI is. You\'re the judge. Free, 15 minutes, use any AI you want.',
+    'An AI did the work. It looks done. It isn\'t. You\'re the judge. Five tasks, about 20 minutes, harder as you do well. Free, and use any AI you want.',
 }
 
 const REJECTION_PHRASES = [
@@ -33,7 +33,7 @@ const RULES = [
   },
   {
     title: 'Real verdict, real stakes.',
-    body: 'Do well → unlock the full assessment: a work sample employers actually read. Not yet → we\'ll show you exactly how to get there.',
+    body: 'Do well → get first access to the full assessment (opening soon): a work sample employers actually read. Not yet → we\'ll show you exactly what you missed.',
   },
 ]
 
@@ -90,12 +90,12 @@ export default async function CruciblePage({
       <section className="mx-auto max-w-4xl px-6 pt-16 pb-20 text-center">
         <p className="font-[family-name:var(--font-jetbrains-mono)] text-xs font-bold tracking-widest">
           <span className="text-[#C8FF1A]">NO EXPERIENCE NEEDED</span>
-          <span className="text-[#2EE6FF]"> · FREE · 15 MIN · USE ANY AI</span>
+          <span className="text-[#2EE6FF]"> · FREE · ABOUT 20 MIN · USE ANY AI</span>
         </p>
         <h1 className="mt-6 font-[family-name:var(--font-unbounded)] text-4xl leading-tight font-black tracking-tight text-[#F5F3EE] sm:text-6xl">
           Entry level. <span className="text-[#F5F3EE]/30 line-through">Five years&apos; experience required.</span>
           <br />
-          Prove them wrong in 15 minutes.
+          Prove them wrong in about 20 minutes.
         </h1>
         <Squiggle className="mt-2" />
         <p className="mx-auto mt-6 max-w-2xl text-lg text-[#F5F3EE]/70">
@@ -216,8 +216,8 @@ export default async function CruciblePage({
               How scoring works
             </summary>
             <div className="mt-4 space-y-2 text-sm text-[#F5F3EE]/70">
-              <p>Three short rounds: judge a real AI mistake, write a prompt that would fix a real page, and read a real dataset to make a real call.</p>
-              <p>Each one has a real answer worth catching, and one cosmetic distraction that isn&apos;t worth blocking over.</p>
+              <p>Five tasks, about 20 minutes: judge an AI&apos;s work, write a prompt that would fix a real page, read a real dataset, decide whether a test result holds up, and push a bland AI answer into a better one. Do well on a task and the next version is harder.</p>
+              <p>The judging task has one real problem worth catching, and one cosmetic distraction that isn&apos;t worth blocking over.</p>
               <p>
                 Chasing the distraction over the real issue costs points — calibration is part of judgment.
                 Disclosing which AI you used, and how, earns points too.
@@ -225,7 +225,7 @@ export default async function CruciblePage({
             </div>
           </details>
           <p className="mt-6 text-sm text-[#F5F3EE]/60">
-            Score 75+ and we offer the full 75-minute version — a real work sample you can send to employers.
+            Score 75+ and you get first access to the full assessment when it opens: a longer work sample you can send to employers.
             Below that, we show you exactly what you missed and how to close the gap. Either way, you see both
             paths.
           </p>
