@@ -21,7 +21,7 @@ const input = { name: 'Sam Rivera', email: 'nctest1@example.com', note: 'Moving 
 
 beforeEach(() => {
   vi.clearAllMocks()
-  m.instFind.mockResolvedValue({ id: 'org1', name: 'One Louisville', programBrandName: null })
+  m.instFind.mockResolvedValue({ id: 'org1', name: 'One Louisville', programBrandName: null, enabledFeatures: { heldFeatures: { newcomerApplyThrough: true } } })
   m.create.mockResolvedValue({ id: 'req1' })
   m.notify.mockResolvedValue(undefined)
 })
@@ -39,6 +39,14 @@ describe('apply through the organization', () => {
     expect(data.replyBy.getTime()).toBeGreaterThan(Date.now())
     expect(m.capture).toHaveBeenCalledWith('newcomer-intro:req1', 'newcomer_application_sent', expect.objectContaining({ orgId: 'org1', resourceId: 'res1', track: 'remote' }))
     expect(m.notify).toHaveBeenCalledWith(expect.objectContaining({ kind: 'application', track: 'remote' }))
+  })
+  it('is on hold unless the organization turned it on (held-features.ts), writing nothing', async () => {
+    m.instFind.mockResolvedValue({ id: 'org1', name: 'One Louisville', programBrandName: null, enabledFeatures: {} })
+    m.resFind.mockResolvedValue({ id: 'res1', title: 'Remote grant' })
+    const r = await applyNewcomerIncentiveAction('one-lou', 'res1', input)
+    expect(r.ok).toBe(false)
+    expect(m.resFind).not.toHaveBeenCalled()
+    expect(m.create).not.toHaveBeenCalled()
   })
   it('refuses an item that is hidden or not taking applications, writing nothing', async () => {
     m.resFind.mockResolvedValue(null)

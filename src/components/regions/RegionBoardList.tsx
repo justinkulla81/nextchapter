@@ -9,7 +9,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 
  * The region board's list. On our own page a job opens its job page (or the employer's posting for a job with no page of ours);
  * inside an embed every link is a full address that opens in a new tab, so the visitor never leaves the host site's page.
  */
-export function RegionBoardList({ region, jobs, total, filter, pages, basePath, countyName, embed = false }: {
+export function RegionBoardList({ region, jobs, total, filter, pages, basePath, countyName, fromName = null, order = 'newest first', embed = false }: {
   region: string
   jobs: RegionBoardJob[]
   total: number
@@ -17,6 +17,9 @@ export function RegionBoardList({ region, jobs, total, filter, pages, basePath, 
   pages: number
   basePath: string
   countyName: (fips: string) => string
+  /** The visitor's metro when they compare pay ("Chicago"), for the note on how the comparison is made. */
+  fromName?: string | null
+  order?: string
   embed?: boolean
 }) {
   if (jobs.length === 0) {
@@ -26,7 +29,7 @@ export function RegionBoardList({ region, jobs, total, filter, pages, basePath, 
         <p className="mt-1 text-muted-foreground">
           {filter.kind === 'internships'
             ? 'Employers here list few internships on their career sites. Try All jobs, or another county.'
-            : 'Try All counties or All industries; new jobs are added every day.'}
+            : 'Remove a filter above to see more; new jobs are added every day.'}
         </p>
       </div>
     )
@@ -35,7 +38,8 @@ export function RegionBoardList({ region, jobs, total, filter, pages, basePath, 
   return (
     <>
       <p className="mb-3 text-sm text-muted-foreground">
-        {total.toLocaleString('en-US')} open {total === 1 ? 'job' : 'jobs'}, newest first. Each was checked open on the employer’s own career site within the last two weeks.
+        {total.toLocaleString('en-US')} open {total === 1 ? 'job' : 'jobs'}, {order}. Each was checked open on the employer’s own career site within the last two weeks.
+        {fromName && ` “Like … in ${fromName}” is the same pay in ${fromName}’s prices (housing included), from the two places’ federal price levels.`}
       </p>
       <ul className="divide-y divide-border rounded-xl border border-border bg-white">
         {jobs.map((j) => (
@@ -45,19 +49,24 @@ export function RegionBoardList({ region, jobs, total, filter, pages, basePath, 
                 prefetch={false}
                 href={link(j.href)}
                 event="region_board_job_opened"
-                properties={{ region, jobId: j.id, pinned: !!j.pinned, county: j.county, industry: j.industry, kind: filter.kind, target: j.external ? 'employer_site' : 'job_page', embed }}
+                properties={{ region, jobId: j.id, pinned: !!j.pinned, county: j.county, industry: j.industry, kind: filter.kind, sort: filter.sort, fit: j.fitLabel ?? null, target: j.external ? 'employer_site' : 'job_page', embed }}
                 className="font-medium text-navy hover:underline"
               >
                 {j.title}
               </TrackedLink>
-              {j.pinned && <span className="ml-2 rounded-full bg-tint-mint px-2 py-0.5 text-xs font-medium text-navy">Featured</span>}
+              {j.pinned && <span className="ml-2 inline-block whitespace-nowrap rounded-full bg-tint-mint px-2 py-0.5 text-xs font-medium text-navy">Featured</span>}
+              {j.fitLabel && <span className="ml-2 inline-block whitespace-nowrap rounded-full bg-tint-sky px-2 py-0.5 text-xs font-medium text-navy">{j.fitLabel}</span>}
               <p className="text-sm text-muted-foreground">
                 {j.company} · {j.city}, {j.state} · {countyName(j.county)}
-                {j.ai && <span className="ml-2 rounded-full bg-tint-sky px-2 py-0.5 text-xs font-medium text-navy">AI skills</span>}
-                {j.intern && <span className="ml-2 rounded-full bg-tint-sun px-2 py-0.5 text-xs font-medium text-navy">Internship</span>}
+                {j.ai && <span className="ml-2 inline-block whitespace-nowrap rounded-full bg-tint-sky px-2 py-0.5 text-xs font-medium text-navy">AI skills</span>}
+                {j.intern && <span className="ml-2 inline-block whitespace-nowrap rounded-full bg-tint-sun px-2 py-0.5 text-xs font-medium text-navy">Internship</span>}
+                {j.reloc && <span className="ml-2 inline-block whitespace-nowrap rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-navy">Open to relocators</span>}
               </p>
             </div>
-            <p className="text-sm tabular-nums text-muted-foreground">{j.pay ? `${j.pay} · ` : ''}{day(j.at)}</p>
+            <div className="text-sm tabular-nums text-muted-foreground sm:text-right">
+              <p>{j.pay ? `${j.pay} · ` : ''}{day(j.at)}</p>
+              {j.payThere && <p className="text-xs text-ink">{j.payThere}</p>}
+            </div>
           </li>
         ))}
       </ul>

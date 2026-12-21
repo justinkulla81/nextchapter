@@ -32,6 +32,7 @@ import { GET as expire_job_postings } from '../expire-job-postings/route'
 import { GET as job_soc_fill } from '../job-soc-fill/route'
 import { GET as likely_openings } from '../likely-openings/route'
 import { GET as ellucian_sync } from '../ellucian-sync/route'
+import { GET as region_hiring_snapshot } from '../region-hiring-snapshot/route'
 
 // Jobs run in this order, lightest first, so one slow job at the end cannot hold up the rest.
 export const maxDuration = 800
@@ -71,6 +72,8 @@ export const GET = cronBundle({
   // Up to 240 s: places open jobs with no occupation code, after expiry has closed the stale ones.
   'job-soc-fill': job_soc_fill,
   'likely-openings': likely_openings,
+  // ~2 MB a run: this month's regional hiring history (src/lib/regions/hiring-history-server.ts).
+  'region-hiring-snapshot': region_hiring_snapshot,
   // Last: it reads for up to 150 s on purpose (resumable), so it never holds up the jobs above.
   'ellucian-sync': ellucian_sync,
 })

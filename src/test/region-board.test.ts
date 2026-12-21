@@ -7,7 +7,8 @@ import { INDUSTRY_BUCKET_NAMES } from '@/lib/constants/industry-buckets'
 import { PUBLIC_JOB_ROW_RULES_SQL } from '@/lib/jobs/public-job-page-server'
 import { REGION_JOB_RULES_SQL } from '@/lib/regions/region-board-server'
 import {
-  boardFacets, boardPage, boardQuery, filterRegionJobs, isInternship, parseBoardFilter, payLabel, regionCountyOf, regionIndustryOf, type RegionJob,
+  EMPTY_FILTER, activeChips, alertFilter, annualPay, boardFacets, boardLevelOf, boardPage, boardQuery, boardWorkOf, filterRegionJobs, isFiltered, isInternship, isSavedSearch,
+  metroTownName, parseBoardFilter, payCompareLabel, payLabel, regionCountyOf, regionIndustryOf, savedSearchLabel, savedSearchQuery, sortByFit, type RegionJob,
 } from '@/lib/regions/region-board'
 import { REGIONS, regionBySlug, regionFromCampaign } from '@/lib/regions/regions'
 import { arrivedFromDetails, arrivedFromForm, arrivedHiddenFields, parseArrivedFrom, placeStartHref } from '@/lib/onboarding/arrived-from'
@@ -78,14 +79,26 @@ const job = (over: Partial<RegionJob>): RegionJob => ({ id: Math.random().toStri
 
 describe('board filters', () => {
   it('parses a URL safely', () => {
-    expect(parseBoardFilter(lou, { county: '21111', industry: 'technology', kind: 'ai', page: '3' })).toEqual({ county: '21111', industry: 'technology', kind: 'ai', page: 3 })
-    expect(parseBoardFilter(lou, { county: '99999', industry: 'x', kind: 'y', page: '-2' })).toEqual({ county: null, industry: null, kind: 'all', page: 1 })
+    expect(parseBoardFilter(lou, { county: '21111', industry: 'technology', kind: 'ai', page: '3' })).toEqual({ ...EMPTY_FILTER, county: '21111', industry: 'technology', kind: 'ai', page: 3 })
+    expect(parseBoardFilter(lou, { county: '99999', industry: 'x', kind: 'y', page: '-2' })).toEqual(EMPTY_FILTER)
     expect(parseBoardFilter(lou, { page: '9999' }).page).toBe(20)
+    expect(parseBoardFilter(lou, { q: '  senior   nurse ', level: 'senior', work: 'remote', posted: '7', minpay: '80000', paid: '1', reloc: '1', member: '1', featured: '1', sort: 'fit', from: '16980' })).toEqual({
+      ...EMPTY_FILTER, q: 'senior nurse', level: 'senior', work: 'remote', posted: '7', minPay: 80000, paid: true, reloc: true, member: true, featured: true, sort: 'fit', from: '16980',
+    })
+    // Values not on the lists are dropped, never passed through.
+    expect(parseBoardFilter(lou, { level: 'boss', work: 'moon', posted: '3', minpay: '55555', paid: 'yes', sort: 'pay', from: 'chicago' })).toEqual(EMPTY_FILTER)
+    expect(parseBoardFilter(lou, { q: 'x'.repeat(200) }).q).toHaveLength(60)
   })
 
-  it('builds one address per filter, defaults left out', () => {
-    expect(boardQuery({ county: null, industry: null, kind: 'all', page: 1 })).toBe('')
+  it('builds one address per filter, defaults left out, keys in one order', () => {
+    expect(boardQuery(EMPTY_FILTER)).toBe('')
+    expect(isFiltered(EMPTY_FILTER)).toBe(false)
     expect(boardQuery({ county: '21111', kind: 'internships', page: 2 })).toBe('?county=21111&kind=internships&page=2')
+    const f = parseBoardFilter(lou, { paid: '1', q: 'nurse', level: 'mid', county: '21111', from: '16980' })
+    expect(boardQuery(f)).toBe('?q=nurse&county=21111&level=mid&paid=1&from=16980')
+    // A URL round-trips to the same filter, so every combination is a shareable address.
+    expect(parseBoardFilter(lou, Object.fromEntries(new URLSearchParams(boardQuery(f).slice(1))))).toEqual(f)
+    expect(isFiltered({ ...EMPTY_FILTER, from: '16980' })).toBe(true)
   })
 
   it('filters and counts each choice with the others kept', () => {
@@ -103,6 +116,86 @@ describe('board filters', () => {
     expect(f.kinds).toEqual({ all: 2, internships: 0, ai: 1 })
     expect(f.counties).toEqual({ '21111': 2, '18043': 1 })
     expect(f.industries).toEqual({ healthcare: 1, technology: 1 })
+  })
+
+  it('filters by keyword, level, work, posted, pay and the toggles, each count with the others kept', () => {
+    const now = +new Date('2026-12-21T00:00:00Z')
+    const jobs = [
+      job({ title: 'Senior Nurse', company: 'Norton', level: 'senior', work: 'onsite', at: '2026-12-19T00:00:00Z', payTop: 95000, payLow: 80000, reloc: true }),
+      job({ title: 'Nurse Manager', company: 'Baptist', level: 'senior', work: 'hybrid', at: '2026-12-01T00:00:00Z', payTop: 120000, member: true }),
+      job({ title: 'Staff Accountant', company: 'Humana', level: 'mid', work: 'remote', at: '2026-10-01T00:00:00Z', pinned: true }),
+      job({ title: 'Data Analyst', company: 'GE Appliances', level: 'entry', work: 'onsite', at: '2026-12-20T00:00:00Z', payTop: 62000 }),
+    ]
+    const ids = (f: Partial<typeof EMPTY_FILTER>) => filterRegionJobs(jobs, f, now).map((j) => j.title)
+    expect(ids({ q: 'nurse' })).toEqual(['Senior Nurse', 'Nurse Manager'])
+    expect(ids({ q: 'humana accountant' })).toEqual(['Staff Accountant'])
+    expect(ids({ level: 'senior' })).toHaveLength(2)
+    expect(ids({ work: 'remote' })).toEqual(['Staff Accountant'])
+    expect(ids({ posted: '7' })).toEqual(['Senior Nurse', 'Data Analyst'])
+    expect(ids({ posted: '30' })).toHaveLength(3)
+    expect(ids({ minPay: 80000 })).toEqual(['Senior Nurse', 'Nurse Manager'])
+    expect(ids({ paid: true })).toHaveLength(3)
+    expect(ids({ reloc: true })).toEqual(['Senior Nurse'])
+    expect(ids({ member: true })).toEqual(['Nurse Manager'])
+    expect(ids({ featured: true })).toEqual(['Staff Accountant'])
+    const f = boardFacets(jobs, { q: 'nurse' }, now)
+    expect(f.levels).toEqual({ entry: 0, mid: 0, senior: 2, exec: 0 })
+    expect(f.work).toEqual({ onsite: 1, hybrid: 1, remote: 0 })
+    expect(f.posted).toEqual({ any: 2, '30': 2, '7': 1 })
+    expect(f.minPay).toEqual({ 40000: 2, 60000: 2, 80000: 2, 100000: 1 })
+    expect(f.toggles).toEqual({ paid: 2, reloc: 1, member: 1, featured: 0 })
+    // A dimension's own counts ignore its own choice: with Senior picked, Mid still shows what clicking it gives.
+    expect(boardFacets(jobs, { level: 'senior' }, now).levels.mid).toBe(1)
+  })
+
+  it('reads level, work arrangement and yearly pay', () => {
+    expect(boardLevelOf('SENIOR_IC')).toBe('senior')
+    expect(boardLevelOf('VP')).toBe('exec')
+    expect(boardLevelOf('ENTRY_IC')).toBe('entry')
+    expect(boardLevelOf(null)).toBeNull()
+    expect(boardWorkOf('remote', 'Analyst', null)).toBe('remote')
+    expect(boardWorkOf(null, 'Analyst (Hybrid)', null)).toBe('hybrid')
+    expect(boardWorkOf(null, 'Analyst', 'Remote - US')).toBe('remote')
+    expect(boardWorkOf(null, 'Analyst', 'Louisville, KY')).toBe('onsite')
+    expect(annualPay(25, 'hour')).toBe(52000)
+    expect(annualPay(5000, 'month')).toBe(60000)
+    expect(annualPay(22, null)).toBe(45760)
+    expect(annualPay(90000, 'year')).toBe(90000)
+    expect(annualPay(null, 'year')).toBeNull()
+  })
+
+  it('shows active filters as removable chips', () => {
+    const f = parseBoardFilter(lou, { q: 'nurse', county: '21111', paid: '1', minpay: '60000' })
+    const chips = activeChips(f, lou)
+    expect(chips.map((c) => c.label)).toEqual(['“nurse”', 'Jefferson County', '$60k+ a year', 'Pay stated'])
+    expect(boardQuery({ ...f, ...chips[1].without })).toBe('?q=nurse&minpay=60000&paid=1')
+  })
+
+  it('saves a search without its page, sort, posted window or pay comparison, and reads old keyword alerts', () => {
+    const f = parseBoardFilter(lou, { q: 'nurse', industry: 'healthcare', posted: '7', sort: 'fit', page: '3', from: '16980', paid: '1' })
+    const saved = savedSearchQuery(f)
+    expect(saved).toBe('q=nurse&industry=healthcare&paid=1')
+    expect(isSavedSearch(saved)).toBe(true)
+    expect(isSavedSearch('nurse')).toBe(false)
+    expect(isSavedSearch('')).toBe(false)
+    expect(alertFilter(lou, { searchQ: saved, industry: 'healthcare' })).toEqual({ ...EMPTY_FILTER, q: 'nurse', industry: 'healthcare', paid: true })
+    expect(alertFilter(lou, { searchQ: 'accountant', industry: 'technology' })).toEqual({ ...EMPTY_FILTER, q: 'accountant', industry: 'technology' })
+    expect(savedSearchLabel(alertFilter(lou, { searchQ: saved, industry: '' }), lou)).toBe('nurse · Healthcare and life sciences · Pay stated')
+    expect(savedSearchLabel(EMPTY_FILTER, lou)).toBe('All new jobs')
+  })
+
+  it('compares pay with where the visitor lives', () => {
+    const toHome = (n: number) => Math.round((n * 105) / 90 / 100) * 100
+    expect(payCompareLabel(60000, 75000, toHome, 'Chicago')).toBe('Like $70k–$88k in Chicago')
+    expect(payCompareLabel(null, 75000, toHome, 'Chicago')).toBe('Like $88k in Chicago')
+    expect(payCompareLabel(null, null, toHome, 'Chicago')).toBeNull()
+    expect(payCompareLabel(60000, 75000, () => null, 'Chicago')).toBeNull()
+    expect(metroTownName('Chicago-Naperville-Elgin, IL-IN-WI')).toBe('Chicago')
+  })
+
+  it('sorts by fit, strongest first, keeping the board order within a bucket', () => {
+    const fits = { a: 'good', b: 'strong', c: 'stretch', d: 'strong' } as const
+    expect(sortByFit(['a', 'b', 'c', 'd'], (k) => fits[k as keyof typeof fits]).map((r) => r.job)).toEqual(['b', 'd', 'a', 'c'])
   })
 
   it('pages within the cap', () => {

@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { posthog } from '@/lib/posthog/client'
 import { cn } from '@/lib/utils'
+import { linkCheckLine, type LinkChecks } from '@/lib/newcomers/link-check'
 import { CSV_TEMPLATE, FIELDS, FIELD_LABELS, HOUSING_LABELS, LEVELS, LEVEL_LABELS, SUGGESTED_NOTE, WORK_LABELS, type Field, type Housing, type Kind, type Level, type NewcomerItem, type WorkTrack } from '@/lib/newcomers/core'
 
 export type NewcomerResult = { ok: boolean; message: string; errors?: { row: number; error: string }[] }
@@ -59,7 +60,7 @@ type Draft = typeof empty
 const draftOf = (i: NewcomerItem): Draft => ({ kind: i.kind, level: i.level, title: i.title, whoQualifies: i.whoQualifies ?? '', amount: i.amount ?? '', url: i.url ?? '', verifiedOn: i.verifiedOn ?? '', active: i.active, acceptsApplications: i.acceptsApplications, workTrack: i.workTrack, housing: i.housing, fields: i.fields })
 
 /** The add and edit form. Input is kept when the save fails. */
-function ItemForm({ initial, submitLabel, onSubmit, onCancel, disabled }: { initial: Draft; submitLabel: string; onSubmit: (d: Draft) => Promise<NewcomerResult>; onCancel?: () => void; disabled: boolean }) {
+function ItemForm({ initial, submitLabel, onSubmit, onCancel, disabled, applyThrough }: { initial: Draft; submitLabel: string; onSubmit: (d: Draft) => Promise<NewcomerResult>; onCancel?: () => void; disabled: boolean; applyThrough: boolean }) {
   const [d, setD] = useState<Draft>(initial)
   const { msg, pending, run } = useRun()
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }))
@@ -141,7 +142,8 @@ function ItemForm({ initial, submitLabel, onSubmit, onCancel, disabled }: { init
               </label>
             ))}
           </fieldset>
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Applications">
+          {/* "Apply through <org>" is on hold (src/lib/workforce/held-features.ts); the saved value is kept as it is. */}
+          {applyThrough && <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Applications">
             <span className="text-sm">Movers can apply through your team:</span>
             <Button type="button" size="sm" variant={d.acceptsApplications ? 'default' : 'outline'} aria-pressed={d.acceptsApplications} onClick={() => set('acceptsApplications', true)}>
               Yes
@@ -149,7 +151,7 @@ function ItemForm({ initial, submitLabel, onSubmit, onCancel, disabled }: { init
             <Button type="button" size="sm" variant={!d.acceptsApplications ? 'default' : 'outline'} aria-pressed={!d.acceptsApplications} onClick={() => set('acceptsApplications', false)}>
               No
             </Button>
-          </div>
+          </div>}
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="On the welcome page">
@@ -176,7 +178,7 @@ function ItemForm({ initial, submitLabel, onSubmit, onCancel, disabled }: { init
   )
 }
 
-function ItemRow({ item, first, last, actions, canEdit, orgId }: { item: NewcomerItem; first: boolean; last: boolean; actions: NewcomerActions; canEdit: boolean; orgId: string }) {
+function ItemRow({ item, first, last, actions, canEdit, orgId, applyThrough, linkLine, linkBroken }: { item: NewcomerItem; first: boolean; last: boolean; actions: NewcomerActions; canEdit: boolean; orgId: string; applyThrough: boolean; linkLine: string | null; linkBroken: boolean }) {
   const [editing, setEditing] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const { msg, pending, run } = useRun()
@@ -187,6 +189,7 @@ function ItemRow({ item, first, last, actions, canEdit, orgId }: { item: Newcome
           initial={draftOf(item)}
           submitLabel="Save changes"
           disabled={!canEdit}
+          applyThrough={applyThrough}
           onSubmit={(d) => actions.update(item.id, d)}
           onCancel={() => setEditing(false)}
         />
@@ -209,8 +212,9 @@ function ItemRow({ item, first, last, actions, canEdit, orgId }: { item: Newcome
             </a>
           )}
           {audienceLine(item) && <p className="text-xs text-muted-foreground">For: {audienceLine(item)}</p>}
-          {item.acceptsApplications && <p className="text-xs font-medium text-ink">Takes applications through your team</p>}
+          {applyThrough && item.acceptsApplications && <p className="text-xs font-medium text-ink">Takes applications through your team</p>}
           <p className="text-xs text-muted-foreground">{item.verifiedOn ? `Verified ${item.verifiedOn}` : 'Not verified yet'}</p>
+          {linkLine && <p className={cn('text-xs', linkBroken ? 'font-medium text-amber-800' : 'text-muted-foreground')}>{linkLine}</p>}
         </div>
         <span className="inline-flex items-center gap-1" role="group" aria-label={`${item.title} on the welcome page`}>
           <Button
@@ -265,7 +269,17 @@ function ItemRow({ item, first, last, actions, canEdit, orgId }: { item: Newcome
   )
 }
 
-export function NewcomerListEditor({ items, suggestions, canEdit, orgId, actions }: { items: NewcomerItem[]; suggestions: number; canEdit: boolean; orgId: string; actions: NewcomerActions }) {
+export function NewcomerListEditor({ items, suggestions, canEdit, orgId, actions, applyThrough = false, linkChecks = {} }: {
+  items: NewcomerItem[]
+  suggestions: number
+  canEdit: boolean
+  orgId: string
+  actions: NewcomerActions
+  /** "Apply through <org>" is on hold unless the organization turned it on (src/lib/workforce/held-features.ts). */
+  applyThrough?: boolean
+  /** The monthly link check, per item id (src/lib/newcomers/link-check.ts). */
+  linkChecks?: LinkChecks
+}) {
   const [adding, setAdding] = useState(items.length === 0 && suggestions === 0)
   const sug = useRun()
   const csv = useRun()
@@ -320,7 +334,7 @@ export function NewcomerListEditor({ items, suggestions, canEdit, orgId, actions
       <Status msg={csv.msg} />
       {adding && (
         <div className="rounded-lg border border-border bg-card p-4">
-          <ItemForm initial={empty} submitLabel="Add to the list" disabled={!canEdit} onSubmit={(d) => actions.add(d)} />
+          <ItemForm initial={empty} submitLabel="Add to the list" disabled={!canEdit} applyThrough={applyThrough} onSubmit={(d) => actions.add(d)} />
         </div>
       )}
       {items.length === 0 ? (
@@ -332,7 +346,7 @@ export function NewcomerListEditor({ items, suggestions, canEdit, orgId, actions
           </p>
           <ul className="divide-y divide-border rounded-lg border border-border bg-card">
             {items.map((i, k) => (
-              <ItemRow key={i.id} item={i} first={k === 0} last={k === items.length - 1} actions={actions} canEdit={canEdit} orgId={orgId} />
+              <ItemRow key={i.id} item={i} first={k === 0} last={k === items.length - 1} actions={actions} canEdit={canEdit} orgId={orgId} applyThrough={applyThrough} linkLine={i.active && i.url ? linkCheckLine(linkChecks[i.id]) : null} linkBroken={linkChecks[i.id]?.v === 'broken'} />
             ))}
           </ul>
         </>

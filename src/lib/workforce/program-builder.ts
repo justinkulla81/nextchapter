@@ -356,7 +356,7 @@ export function buildSetupTodos(t: TodoInput): Todo[] {
 }
 
 /** A to-do something that happened made (a layoff to reach, a relocator to help): it leaves once the work is done there. */
-export interface EventTodo { key: string; source: 'layoff' | 'relocator'; title: string; why: string; href: string }
+export interface EventTodo { key: string; source: 'layoff' | 'relocator' | 'newcomer_link'; title: string; why: string; href: string }
 
 /** enabledFeatures.setupDismissed: the to-do keys she dismissed. */
 export function readDismissed(enabledFeatures: unknown): string[] {

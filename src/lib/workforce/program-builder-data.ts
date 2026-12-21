@@ -25,6 +25,8 @@ import { loadDemoSnapshot, readMarketTracks } from '@/lib/demo/louisville-talent
 import { campaignUrl } from '@/lib/campaigns/campaign-links'
 import { regionLayoffTodos } from './layoff-outreach'
 import { openRelocatorTodos } from './relocators'
+import { brokenNewcomerLinkTodos } from '@/lib/newcomers/link-check-server'
+import { orgHostKindOf } from '@/lib/higher-ed/workspaces'
 import type { EventTodo } from './program-builder'
 import { DEFAULT_MARKETS, LOUISVILLE_CBSA, SOC_MAJOR, recruitMatches, type DemoSnapshot } from '@/lib/demo/louisville-talent'
 import { mainOrigin, orgAppPath, orgAppUrl } from '@/lib/org-hosts'
@@ -407,13 +409,19 @@ export async function listSetupTodos(institutionId: string): Promise<Todo[]> {
  * leaves the list when the work is done there. Fail-soft: either source failing leaves the other.
  */
 export async function eventTodos(institutionId: string, limit = 10): Promise<EventTodo[]> {
-  const [layoffs, relocators] = await Promise.all([
+  const [layoffs, relocators, links] = await Promise.all([
     regionLayoffTodos(institutionId, limit).catch(() => []),
     openRelocatorTodos(institutionId, limit).catch(() => []),
+    // Newcomer welcome items whose link the monthly check found broken (src/lib/newcomers/link-check.ts): one small read of the
+    // organization row, and titles only when something is flagged.
+    prisma.institution.findUnique({ where: { id: institutionId }, select: { slug: true, orgType: true, enabledFeatures: true } })
+      .then((i) => (i ? brokenNewcomerLinkTodos(institutionId, i.enabledFeatures, orgAppUrl(i.slug, orgHostKindOf(i.orgType), '/hub/newcomers#list-h')) : []))
+      .catch(() => []),
   ])
   return [
     ...layoffs.map((t) => ({ key: `layoff:${t.warnNoticeId}:${t.kind}`, source: 'layoff' as const, title: t.title, why: t.why, href: t.href })),
     ...relocators.map((t) => ({ key: `relocator:${t.id}`, source: 'relocator' as const, title: t.title, why: t.why, href: t.href })),
+    ...links.map((t) => ({ key: `newcomer_link:${t.id}`, source: 'newcomer_link' as const, title: t.title, why: t.why, href: t.href })),
   ].slice(0, limit)
 }
 

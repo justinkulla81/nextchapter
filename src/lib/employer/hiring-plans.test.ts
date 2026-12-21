@@ -13,7 +13,7 @@ describe('employer hiring plans', () => {
     expect(planAllows('HIRING', 'applicant_tracker')).toBe(true)
     expect(planAllows('HIRING_PRO', 'post_jobs')).toBe(true)
     expect(planAllows('HIRING', 'ats_feed')).toBe(false)
-    expect(featuresOf('HIRING_PRO')).toHaveLength(17)
+    expect(featuresOf('HIRING_PRO')).toHaveLength(18)
     expect(upgradesFrom('HIRING').map((p) => p.key)).toEqual(['HIRING_PRO'])
   })
   it('applies the member rate only to members, capped at 50%', () => {

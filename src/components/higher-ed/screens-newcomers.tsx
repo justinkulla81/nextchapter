@@ -9,6 +9,8 @@ import {
   removeNewcomerItemAction, setNewcomerItemActiveAction, updateNewcomerItemAction,
 } from '@/app/i/[slug]/(portal)/newcomer-actions'
 import { IntroRequestRow, NewcomerListEditor, type NewcomerActions } from './NewcomerForms'
+import { readLinkChecks } from '@/lib/newcomers/link-check'
+import { heldFeatureOn } from '@/lib/workforce/held-features'
 
 type Props = { ctx: WorkspaceContext; searchParams: object; base: string }
 
@@ -85,7 +87,16 @@ export async function HubNewcomers({ ctx }: Props) {
           Nothing shows on your welcome page until you turn it on. Suggestions come from programs we track for your region; check each one on its own page
           before you show it.
         </p>
-        <NewcomerListEditor items={items} suggestions={suggestions.length} canEdit={canEdit && ready} orgId={orgId} actions={actions} />
+        <p className="max-w-2xl text-xs text-muted-foreground">We check each shown item&apos;s link once a month and add a to-do when one may be broken. Nothing is hidden for you.</p>
+        <NewcomerListEditor
+          items={items}
+          suggestions={suggestions.length}
+          canEdit={canEdit && ready}
+          orgId={orgId}
+          actions={actions}
+          applyThrough={heldFeatureOn(inst?.enabledFeatures, 'newcomerApplyThrough')}
+          linkChecks={readLinkChecks(inst?.enabledFeatures)}
+        />
       </section>
     </div>
   )
