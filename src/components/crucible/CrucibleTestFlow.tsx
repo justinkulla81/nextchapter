@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { usePostHog } from '@/lib/posthog/client'
@@ -16,7 +16,9 @@ import {
   submitCrucibleResume,
   setCrucibleLeaderboardName,
   logCrucibleInterest,
+  forgetCrucibleSession,
   type CrucibleResultSummary,
+  type CrucibleResumeState,
 } from '@/app/noexperience/actions'
 import {
   getQaContent,
@@ -76,6 +78,49 @@ function ActivityProgress({ current, total }: { current: number; total: number }
   )
 }
 
+// Shuffles checklist options in a fixed order per session and scenario, so a
+// reload shows the same order but two candidates don't share one (and the
+// defect isn't always in the same slot). Mulberry32 seeded from a string hash.
+function seededShuffle<T>(items: T[], seed: string): T[] {
+  let h = 1779033703 ^ seed.length
+  for (let i = 0; i < seed.length; i++) {
+    h = Math.imul(h ^ seed.charCodeAt(i), 3432918353)
+    h = (h << 13) | (h >>> 19)
+  }
+  let a = h >>> 0
+  const rand = () => {
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+  const out = [...items]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
+
+// Practice item on the intro: unscored, never sent to the server. Shows the
+// candidate what "tick what you'd raise, then give a verdict" means before
+// anything counts.
+const PRACTICE_OPTIONS: { id: string; label: string; kind: 'defect' | 'minor' | 'fine' }[] = [
+  { id: 'p_day', label: 'It says Tuesday, but the booking is on Thursday', kind: 'defect' },
+  { id: 'p_emoji', label: 'The tooth emoji is a little informal', kind: 'minor' },
+  { id: 'p_time', label: 'The time is wrong', kind: 'fine' },
+]
+
+const SERVER_STATE_TO_STEP: Record<CrucibleResumeState['state'], Step> = {
+  CHALLENGE: 'qa',
+  PROMPT_TASK: 'prompt',
+  DATASET_TASK: 'dataset',
+  RESULTS_TASK: 'results-task',
+  FLUENCY_TASK: 'fluency',
+  TOOLS: 'tools',
+  RESUME: 'resume',
+}
+
 function TierBadge({ tier }: { tier: CrucibleTierKey }) {
   if (tier === 'EASY') return null
   return (
@@ -90,34 +135,108 @@ function TierBadge({ tier }: { tier: CrucibleTierKey }) {
   )
 }
 
-export function CrucibleTestFlow({ source, skipEmail: initialSkipEmail, skipResume: initialSkipResume }: { source: CrucibleSource; skipEmail: boolean; skipResume: boolean }) {
+function stepForResume(resume: CrucibleResumeState, skipEmail: boolean, skipResume: boolean): Step {
+  if (resume.state !== 'RESUME') return SERVER_STATE_TO_STEP[resume.state]
+  if (!skipEmail && !resume.hasEmail) return 'email'
+  return skipResume ? 'results' : 'resume'
+}
+
+export function CrucibleTestFlow({
+  source,
+  skipEmail: initialSkipEmail,
+  skipResume: initialSkipResume,
+  resume = null,
+}: {
+  source: CrucibleSource
+  skipEmail: boolean
+  skipResume: boolean
+  // An attempt already in progress in this browser (read from the session
+  // cookie on the server) — the flow opens on the step it stopped at.
+  resume?: CrucibleResumeState | null
+}) {
   const posthog = usePostHog()
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
-  const [step, setStep] = useState<Step>('fork')
+  const resumedSkipEmail = initialSkipEmail || !!resume?.hasEmail
+  const [step, setStep] = useState<Step>(resume ? stepForResume(resume, resumedSkipEmail, initialSkipResume) : 'fork')
   const [error, setError] = useState<string | null>(null)
   const [levelUpNotice, setLevelUpNotice] = useState<string | null>(null)
+  const [resumedNotice, setResumedNotice] = useState(!!resume)
 
-  const [sessionId, setSessionId] = useState<string | null>(null)
-  const [variant, setVariant] = useState<CrucibleVariantKey | null>(null)
-  const [skipEmail, setSkipEmail] = useState(initialSkipEmail)
+  const [sessionId, setSessionId] = useState<string | null>(resume?.sessionId ?? null)
+  const [variant, setVariant] = useState<CrucibleVariantKey | null>(resume?.variant ?? null)
+  const [skipEmail, setSkipEmail] = useState(resumedSkipEmail)
   const [skipResume, setSkipResume] = useState(initialSkipResume)
 
-  const [email, setEmail] = useState('')
-  const [qaTier, setQaTier] = useState<CrucibleTierKey>('EASY')
+  const [email, setEmail] = useState(resume?.email ?? '')
+  const [qaTier, setQaTier] = useState<CrucibleTierKey>(resume?.qaTier ?? 'EASY')
+  const [qaScenarioId, setQaScenarioId] = useState<string | null>(resume?.qaScenarioId ?? null)
+  const [qaReason, setQaReason] = useState('')
+  const [practicePicked, setPracticePicked] = useState<Set<string>>(new Set())
+  const [practiceChecked, setPracticeChecked] = useState(false)
   const [selectedOptionIds, setSelectedOptionIds] = useState<Set<string>>(new Set())
   const [verdict, setVerdict] = useState<CrucibleVerdictValue | null>(null)
-  const [promptTier, setPromptTier] = useState<CrucibleTierKey>('EASY')
+  const [promptTier, setPromptTier] = useState<CrucibleTierKey>(resume?.promptTier ?? 'EASY')
   const [promptText, setPromptText] = useState('')
-  const [datasetTier, setDatasetTier] = useState<CrucibleTierKey>('EASY')
+  const [datasetTier, setDatasetTier] = useState<CrucibleTierKey>(resume?.datasetTier ?? 'EASY')
   const [analysisText, setAnalysisText] = useState('')
   const [resultsText, setResultsText] = useState('')
   const [fluencyPromptText, setFluencyPromptText] = useState('')
   const [aiTools, setAiTools] = useState<string[]>([])
   const [bestMove, setBestMove] = useState('')
   const [resumeShareConsent, setResumeShareConsent] = useState(false)
-  const [result, setResult] = useState<CrucibleResultSummary | null>(null)
-  const [jobIntent, setJobIntent] = useState<CrucibleJobIntentKey | null>(null)
+  const [result, setResult] = useState<CrucibleResultSummary | null>(resume?.result ?? null)
+  const [jobIntent, setJobIntent] = useState<CrucibleJobIntentKey | null>(resume?.jobIntent ?? null)
+
+  // One event per screen shown, so the funnel shows exactly where people
+  // stop (all seven unfinished production attempts stopped before the first
+  // task was submitted, with no way to tell which screen).
+  const tierForStep = step === 'qa' ? qaTier : step === 'prompt' ? promptTier : step === 'dataset' ? datasetTier : null
+  const lastViewed = useRef<string | null>(null)
+  useEffect(() => {
+    const key = `${step}:${tierForStep ?? ''}`
+    if (lastViewed.current === key) return
+    lastViewed.current = key
+    posthog?.capture('crucible_step_viewed', { sessionId, step, tier: tierForStep, variant, source, resumed: !!resume })
+  }, [posthog, step, tierForStep, sessionId, variant, source, resume])
+
+  useEffect(() => {
+    if (resume) posthog?.capture('crucible_session_resumed', { sessionId: resume.sessionId, state: resume.state, variant: resume.variant, source })
+    // Once, on first render only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [posthog])
+
+  function startOver() {
+    startTransition(async () => {
+      await forgetCrucibleSession().catch(() => {})
+      posthog?.capture('crucible_start_over', { sessionId, step })
+      setSessionId(null)
+      setVariant(null)
+      setResult(null)
+      setQaTier('EASY')
+      setQaScenarioId(null)
+      setPromptTier('EASY')
+      setDatasetTier('EASY')
+      setSelectedOptionIds(new Set())
+      setVerdict(null)
+      setQaReason('')
+      setResumedNotice(false)
+      setLevelUpNotice(null)
+      setSkipEmail(initialSkipEmail)
+      setStep('fork')
+    })
+  }
+
+  function checkPractice() {
+    setPracticeChecked(true)
+    posthog?.capture('crucible_practice_answered', {
+      sessionId,
+      variant,
+      caughtDefect: practicePicked.has('p_day'),
+      pickedMinor: practicePicked.has('p_emoji'),
+      pickedWrong: practicePicked.has('p_time'),
+    })
+  }
 
   function pickJobIntent(intent: CrucibleJobIntentKey) {
     setError(null)
@@ -129,9 +248,10 @@ export function CrucibleTestFlow({ source, skipEmail: initialSkipEmail, skipResu
         setSkipEmail(started.skipEmail)
         setSkipResume(started.skipResume)
         if (started.email) setEmail(started.email)
+        setQaScenarioId(started.qaScenarioId)
         setJobIntent(intent)
-        posthog?.capture('crucible_fork_pick', { intent, variant: started.variant })
-        setStep(started.skipEmail ? 'intro' : 'email')
+        posthog?.capture('crucible_fork_pick', { sessionId: started.sessionId, intent, variant: started.variant, source })
+        setStep('intro')
       } catch {
         setError('Could not start the challenge. Please try again.')
       }
@@ -144,9 +264,11 @@ export function CrucibleTestFlow({ source, skipEmail: initialSkipEmail, skipResu
     startTransition(async () => {
       try {
         await captureCrucibleEmail(sessionId, email.trim())
-        setStep('intro')
+        posthog?.capture('crucible_email_captured', { sessionId, variant, source })
+        setSkipEmail(true)
+        setStep(skipResume ? 'results' : 'resume')
       } catch {
-        setError('Something went wrong saving your email.')
+        setError('We couldn\'t save your email. Check it and try again.')
       }
     })
   }
@@ -168,12 +290,27 @@ export function CrucibleTestFlow({ source, skipEmail: initialSkipEmail, skipResu
     setError(null)
     startTransition(async () => {
       try {
-        const result = await submitCrucibleChallenge({ sessionId, selectedOptionIds: Array.from(selectedOptionIds), verdict })
-        posthog?.capture('crucible_verdict', { verdict, flagCount: selectedOptionIds.size, tier: qaTier, advanced: result.advanced })
+        const result = await submitCrucibleChallenge({
+          sessionId,
+          selectedOptionIds: Array.from(selectedOptionIds),
+          verdict,
+          reason: qaReason.trim() || undefined,
+        })
+        posthog?.capture('crucible_verdict', {
+          sessionId,
+          verdict,
+          flagCount: selectedOptionIds.size,
+          tier: qaTier,
+          qaScenarioId,
+          gaveReason: !!qaReason.trim(),
+          advanced: result.advanced,
+        })
         if (result.advanced) {
           setQaTier(result.tier)
+          setQaScenarioId(result.qaScenarioId)
           setSelectedOptionIds(new Set())
           setVerdict(null)
+          setQaReason('')
           setLevelUpNotice(`Nice catch. Try the ${TIER_LABEL[result.tier].toLowerCase()} version.`)
         } else {
           setLevelUpNotice(null)
@@ -194,7 +331,7 @@ export function CrucibleTestFlow({ source, skipEmail: initialSkipEmail, skipResu
     startTransition(async () => {
       try {
         const result = await submitCruciblePromptTask(sessionId, promptText.trim())
-        posthog?.capture('crucible_prompt_task_submitted', { tier: promptTier, advanced: result.advanced })
+        posthog?.capture('crucible_prompt_task_submitted', { sessionId, tier: promptTier, advanced: result.advanced })
         if (result.advanced) {
           setPromptTier(result.tier)
           setPromptText('')
@@ -218,7 +355,7 @@ export function CrucibleTestFlow({ source, skipEmail: initialSkipEmail, skipResu
     startTransition(async () => {
       try {
         const result = await submitCrucibleDatasetTask(sessionId, analysisText.trim())
-        posthog?.capture('crucible_dataset_task_submitted', { tier: datasetTier, advanced: result.advanced })
+        posthog?.capture('crucible_dataset_task_submitted', { sessionId, tier: datasetTier, advanced: result.advanced })
         if (result.advanced) {
           setDatasetTier(result.tier)
           setAnalysisText('')
@@ -242,7 +379,7 @@ export function CrucibleTestFlow({ source, skipEmail: initialSkipEmail, skipResu
     startTransition(async () => {
       try {
         await submitCrucibleResultsTask(sessionId, resultsText.trim())
-        posthog?.capture('crucible_results_task_submitted')
+        posthog?.capture('crucible_results_task_submitted', { sessionId })
         setStep('fluency')
       } catch {
         setError('Something went wrong submitting your call.')
@@ -259,7 +396,7 @@ export function CrucibleTestFlow({ source, skipEmail: initialSkipEmail, skipResu
     startTransition(async () => {
       try {
         const { generatedResponse } = await submitCrucibleFluencyTask(sessionId, fluencyPromptText.trim())
-        posthog?.capture('crucible_fluency_task_submitted', { generationFailed: !generatedResponse })
+        posthog?.capture('crucible_fluency_task_submitted', { sessionId, generationFailed: !generatedResponse })
         setStep('tools')
       } catch {
         setError('Something went wrong submitting your follow-up.')
@@ -278,7 +415,7 @@ export function CrucibleTestFlow({ source, skipEmail: initialSkipEmail, skipResu
       try {
         const summary = await submitCrucibleAiTools(sessionId, aiTools, bestMove.trim())
         setResult(summary)
-        setStep(skipResume ? 'results' : 'resume')
+        setStep(!skipEmail && !email.trim() ? 'email' : skipResume ? 'results' : 'resume')
       } catch {
         setError('Something went wrong scoring your submission.')
       }
@@ -329,17 +466,30 @@ export function CrucibleTestFlow({ source, skipEmail: initialSkipEmail, skipResu
     if (!sessionId || !email.trim()) return
     startTransition(async () => {
       await logCrucibleInterest(sessionId, kind, email.trim())
+      posthog?.capture('crucible_waitlist_joined', { sessionId, kind, branch: result?.branch, score: result?.score })
       router.push(kind === 'FULL' ? '/noexperience/full' : '/noexperience/lesson')
     })
   }
 
-  const qaContent = variant ? getQaContent(variant, qaTier) : null
+  const qaContent = variant ? getQaContent(variant, qaTier, qaScenarioId) : null
+  const shuffledOptions = useMemo(
+    () => (qaContent ? seededShuffle(qaContent.checklistOptions, `${sessionId ?? ''}:${qaScenarioId ?? qaTier}`) : []),
+    [qaContent, sessionId, qaScenarioId, qaTier]
+  )
   const promptContent = CRUCIBLE_PROMPT_TASK[promptTier]
   const datasetContent = CRUCIBLE_DATASET_TASK[datasetTier]
   const resultsContent = CRUCIBLE_RESULTS_TASK
 
   return (
     <div className={cn('mx-auto max-w-3xl px-6 py-12', isPending && 'cursor-wait [&_*]:cursor-wait')}>
+      {resumedNotice && step !== 'fork' && step !== 'results' && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-brand/10 p-3 text-sm text-foreground">
+          <span>Welcome back. You&apos;re picking up where you left off (saved in this browser only).</span>
+          <button type="button" disabled={isPending} onClick={startOver} className="font-medium text-primary underline underline-offset-4">
+            Start over
+          </button>
+        </div>
+      )}
       {error && <p className="mb-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
       {levelUpNotice && (step === 'qa' || step === 'prompt' || step === 'dataset') && (
         <p className="mb-4 rounded-lg bg-brand/10 p-3 text-sm font-medium text-brand">{levelUpNotice}</p>
@@ -367,27 +517,88 @@ export function CrucibleTestFlow({ source, skipEmail: initialSkipEmail, skipResu
 
       {step === 'email' && (
         <div className="space-y-4 text-center">
-          <h1 className="text-2xl font-semibold text-foreground">Where should we send your result?</h1>
-          <p className="text-muted-foreground">No account, no password — just your email.</p>
-          <div className="mx-auto max-w-sm space-y-3 text-left">
+          <h1 className="text-2xl font-semibold text-foreground">Your score is ready.</h1>
+          <p className="text-muted-foreground">
+            Enter your email to see it. No account, no password: we save your result under this address and tell you
+            when the full assessment opens.
+          </p>
+          <form
+            className="mx-auto max-w-sm space-y-3 text-left"
+            onSubmit={(e) => {
+              e.preventDefault()
+              submitEmail()
+            }}
+          >
             <Label htmlFor="crucible-email">Email</Label>
-            <Input id="crucible-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
-            <Button className="w-full" disabled={!email.trim() || isPending} onClick={submitEmail}>
-              Continue
+            <Input id="crucible-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+            <Button type="submit" className="w-full" disabled={!email.trim() || isPending}>
+              Show my score
             </Button>
-          </div>
+            {!email.trim() && <p className="text-xs text-muted-foreground">Enter your email to see your score.</p>}
+          </form>
         </div>
       )}
 
       {step === 'intro' && qaContent && (
-        <div className="space-y-5 text-center">
-          <h1 className="text-2xl font-semibold text-foreground">Here&apos;s the situation.</h1>
-          <p className="mx-auto max-w-xl text-muted-foreground">
-            {`Five short activities, ~18 minutes total: judge a real AI mistake, write a prompt that would fix a real page, read a real dataset, call whether a test result actually holds up, and push a bland AI answer into a genuinely better one — for real, we'll actually send it. Do well on one, and we'll give you a harder version. Use any AI you want — ChatGPT, Claude, Gemini, all of them. We're measuring your judgment, not your typing.`}
-          </p>
-          <Button size="lg" onClick={() => setStep('qa')}>
-            Start
-          </Button>
+        <div className="space-y-6">
+          <div className="space-y-3 text-center">
+            <h1 className="text-2xl font-semibold text-foreground">Here&apos;s how it works.</h1>
+            <p className="mx-auto max-w-xl text-muted-foreground">
+              Five tasks, about 20 minutes, and they get harder as you do well. You&apos;ll judge an AI&apos;s work, write a
+              prompt, read a dataset, decide whether a test result holds up, and push a bland AI answer into a better one.
+              Use any AI you want. We&apos;re measuring your judgment, not your typing. Your progress saves in this browser
+              as you go.
+            </p>
+          </div>
+
+          <div className="space-y-3 rounded-lg border border-border bg-white p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Practice round · doesn&apos;t count</p>
+            <p className="text-sm text-foreground">
+              A patient booked a cleaning for <span className="font-semibold">Thursday at 3pm</span>. An AI wrote the
+              reminder text below. Tick anything you&apos;d raise before it goes out.
+            </p>
+            <p className="rounded-md bg-[#0D0A14] px-3 py-2 font-mono text-sm text-white/90">
+              🦷 Reminder: your cleaning is Tuesday at 3pm. Reply C to confirm.
+            </p>
+            <div className="space-y-2">
+              {PRACTICE_OPTIONS.map((opt) => (
+                <label key={opt.id} className="flex cursor-pointer items-start gap-2 text-sm text-foreground">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5"
+                    checked={practicePicked.has(opt.id)}
+                    onChange={() =>
+                      setPracticePicked((prev) => {
+                        const next = new Set(prev)
+                        if (next.has(opt.id)) next.delete(opt.id)
+                        else next.add(opt.id)
+                        return next
+                      })
+                    }
+                  />
+                  {opt.label}
+                </label>
+              ))}
+            </div>
+            {practiceChecked ? (
+              <p className="rounded-md bg-off-white p-3 text-sm text-muted-foreground">
+                {practicePicked.has('p_day') ? 'Right. ' : 'This one slipped through. '}
+                The wrong day is the real problem: patients would show up on the wrong day, so you&apos;d block it.
+                The emoji is a taste call, worth a note but never a reason to block. The time is correct. In the real
+                tasks, look for the one thing that would actually hurt someone, and don&apos;t block over the small stuff.
+              </p>
+            ) : (
+              <Button variant="outline" size="sm" onClick={checkPractice}>
+                Check my answer
+              </Button>
+            )}
+          </div>
+
+          <div className="text-center">
+            <Button size="lg" onClick={() => setStep('qa')}>
+              Start task 1
+            </Button>
+          </div>
         </div>
       )}
 
@@ -395,7 +606,7 @@ export function CrucibleTestFlow({ source, skipEmail: initialSkipEmail, skipResu
         <div className="space-y-6">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-brand">
-              Activity 1 of 5 — Judge the output
+              Task 1 of 5 · Judge the output
               <TierBadge tier={qaTier} />
             </p>
             <ActivityProgress current={1} total={5} />
@@ -421,7 +632,7 @@ export function CrucibleTestFlow({ source, skipEmail: initialSkipEmail, skipResu
           <div className="space-y-2">
             <p className="text-sm font-medium text-foreground">{qaContent.checklistPrompt}</p>
             <div className="space-y-2 rounded-lg border border-border p-3">
-              {qaContent.checklistOptions.map((opt) => (
+              {shuffledOptions.map((opt) => (
                 <label key={opt.id} className="flex cursor-pointer items-start gap-2 text-sm text-foreground">
                   <input
                     type="checkbox"
@@ -454,9 +665,21 @@ export function CrucibleTestFlow({ source, skipEmail: initialSkipEmail, skipResu
             </div>
           </div>
 
+          <div className="space-y-2">
+            <Label htmlFor="qa-reason">In one line, why? (optional)</Label>
+            <Input
+              id="qa-reason"
+              value={qaReason}
+              maxLength={500}
+              onChange={(e) => setQaReason(e.target.value)}
+              placeholder="What would happen if this shipped as it is?"
+            />
+          </div>
+
           <Button size="lg" className="w-full" disabled={isPending} onClick={submitChallenge}>
-            Continue
+            Submit my verdict
           </Button>
+          {!verdict && <p className="text-center text-xs text-muted-foreground">Pick a verdict above to submit.</p>}
         </div>
       )}
 
@@ -464,7 +687,7 @@ export function CrucibleTestFlow({ source, skipEmail: initialSkipEmail, skipResu
         <div className="space-y-6">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-brand">
-              Activity 2 of 5 — Write a prompt
+              Task 2 of 5 · Write a prompt
               <TierBadge tier={promptTier} />
             </p>
             <ActivityProgress current={2} total={5} />
@@ -510,7 +733,7 @@ export function CrucibleTestFlow({ source, skipEmail: initialSkipEmail, skipResu
         <div className="space-y-6">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-brand">
-              Activity 3 of 5 — Analyze a dataset
+              Task 3 of 5 · Analyze a dataset
               <TierBadge tier={datasetTier} />
             </p>
             <ActivityProgress current={3} total={5} />
@@ -560,7 +783,7 @@ export function CrucibleTestFlow({ source, skipEmail: initialSkipEmail, skipResu
       {step === 'results-task' && (
         <div className="space-y-6">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-brand">Activity 4 of 5 — Read the results</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-brand">Task 4 of 5 · Read the results</p>
             <ActivityProgress current={4} total={5} />
             <h1 className="mt-3 text-xl font-semibold text-foreground">Trust the result?</h1>
             <p className="mt-2 text-sm text-muted-foreground">{resultsContent.businessContext}</p>
@@ -608,7 +831,7 @@ export function CrucibleTestFlow({ source, skipEmail: initialSkipEmail, skipResu
       {step === 'fluency' && (
         <div className="space-y-6">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-brand">Activity 5 of 5 — Get a better answer</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-brand">Task 5 of 5 · Get a better answer</p>
             <ActivityProgress current={5} total={5} />
             <h1 className="mt-3 text-xl font-semibold text-foreground">Push it further</h1>
             <p className="mt-2 text-sm text-muted-foreground">{CRUCIBLE_FLUENCY_TASK.businessContext}</p>
@@ -748,6 +971,12 @@ export function CrucibleTestFlow({ source, skipEmail: initialSkipEmail, skipResu
             <p className="text-sm font-medium text-muted-foreground">Your score</p>
             <p className="text-5xl font-bold text-foreground">{result.score}</p>
             <p className="mt-1 text-lg font-semibold text-brand">{result.band}</p>
+            {result.estimatedParts > 0 && (
+              <p className="mx-auto mt-2 max-w-md text-xs text-muted-foreground">
+                {result.estimatedParts === 1 ? 'One part' : `${result.estimatedParts} parts`} of your score couldn&apos;t be
+                graded automatically and counted as a neutral 50, so this score is partly estimated.
+              </p>
+            )}
           </div>
 
           <div className="flex flex-wrap justify-center gap-4 rounded-lg border border-border bg-off-white p-3 text-center text-xs">
@@ -764,7 +993,7 @@ export function CrucibleTestFlow({ source, skipEmail: initialSkipEmail, skipResu
 
           <div className="space-y-4 rounded-lg border border-border p-4">
             <div>
-              <p className="text-sm font-semibold text-foreground">Activity 1 — What actually broke</p>
+              <p className="text-sm font-semibold text-foreground">Task 1 · What actually broke</p>
               <p className="mt-1 text-sm text-muted-foreground">{result.fixExplanation}</p>
             </div>
             <div>
@@ -772,19 +1001,19 @@ export function CrucibleTestFlow({ source, skipEmail: initialSkipEmail, skipResu
               <p className="mt-1 text-sm text-muted-foreground">{result.herringExplanation}</p>
             </div>
             <div className="border-t border-border pt-4">
-              <p className="text-sm font-semibold text-foreground">Activity 2 — Your prompt</p>
+              <p className="text-sm font-semibold text-foreground">Task 2 · Your prompt</p>
               <p className="mt-1 text-sm text-muted-foreground">{result.promptFeedback}</p>
             </div>
             <div className="border-t border-border pt-4">
-              <p className="text-sm font-semibold text-foreground">Activity 3 — Your analysis</p>
+              <p className="text-sm font-semibold text-foreground">Task 3 · Your analysis</p>
               <p className="mt-1 text-sm text-muted-foreground">{result.datasetFeedback}</p>
             </div>
             <div className="border-t border-border pt-4">
-              <p className="text-sm font-semibold text-foreground">Activity 4 — Your call</p>
+              <p className="text-sm font-semibold text-foreground">Task 4 · Your call</p>
               <p className="mt-1 text-sm text-muted-foreground">{result.resultsFeedback}</p>
             </div>
             <div className="border-t border-border pt-4">
-              <p className="text-sm font-semibold text-foreground">Activity 5 — Get a better answer</p>
+              <p className="text-sm font-semibold text-foreground">Task 5 · Get a better answer</p>
               <p className="mt-1 text-sm text-muted-foreground">{result.fluencyFeedback}</p>
               {result.fluencyResponse && (
                 <details className="mt-2">
@@ -803,30 +1032,30 @@ export function CrucibleTestFlow({ source, skipEmail: initialSkipEmail, skipResu
             <div className="space-y-3 rounded-lg border-2 border-brand bg-brand/5 p-5 text-center">
               <p className="font-semibold text-foreground">You caught it. Most people don&apos;t.</p>
               <p className="text-sm text-muted-foreground">
-                The full version of this is a 75-minute assessment on a real codebase, with a report you can send to
-                employers as a verified work sample. It&apos;s the interview, before the interview. That&apos;s a
-                day-one hire — the full assessment turns it into proof an employer can hold.
+                We&apos;re building a longer assessment on real work in your field, with a report you can send to
+                employers as a verified work sample: the interview, before the interview. It isn&apos;t open yet. Join
+                the waitlist and we&apos;ll email you when it is.
               </p>
               {!email.trim() && !skipEmail ? (
                 <Input placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="mx-auto max-w-xs" />
               ) : null}
               <Button disabled={isPending || (!email.trim() && !skipEmail)} onClick={() => submitInterest('FULL')}>
-                Reserve my full assessment
+                Join the full assessment waitlist
               </Button>
             </div>
           ) : (
             <div className="space-y-3 rounded-lg border-2 border-orange bg-orange/5 p-5 text-center">
               <p className="font-semibold text-foreground">The glitch shipped.</p>
               <p className="text-sm text-muted-foreground">
-                This is learnable. We built a lesson on exactly this: how to turn a non-traditional background into
-                the judgment companies are desperate for — and how to show it. Copy that prompt. It&apos;s yours. The
-                lesson teaches you fifty more like it.
+                This is learnable. We&apos;re building a lesson on exactly this: how to spot what an AI got wrong, and
+                how to show employers you can. It isn&apos;t open yet. Join the waitlist and we&apos;ll email you when
+                it is.
               </p>
               {!email.trim() && !skipEmail ? (
                 <Input placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="mx-auto max-w-xs" />
               ) : null}
               <Button disabled={isPending || (!email.trim() && !skipEmail)} onClick={() => submitInterest('LESSON')}>
-                Start the lesson
+                Join the lesson waitlist
               </Button>
             </div>
           )}
@@ -834,7 +1063,7 @@ export function CrucibleTestFlow({ source, skipEmail: initialSkipEmail, skipResu
           <div className="flex flex-wrap justify-center gap-4 text-sm">
             {result.branch === 'PASS' ? (
               <button type="button" className="text-primary underline underline-offset-4" onClick={() => submitInterest('LESSON')}>
-                I want the lesson too
+                Join the lesson waitlist too
               </button>
             ) : (
               // Gated to 24h server-side (build spec §3/§5) — within a live
