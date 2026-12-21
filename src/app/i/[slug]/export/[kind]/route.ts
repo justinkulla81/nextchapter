@@ -19,6 +19,8 @@ import { loadAnnualReportInput, loadEdoReport } from '@/lib/workforce/edo-report
 import { buildAnnualReport } from '@/lib/workforce/annual-report'
 import { renderAnnualReportPdf } from '@/lib/workforce/annual-report-pdf'
 import { orgKindOf } from '@/lib/higher-ed/workspaces'
+import { BOARD_CSV_COLUMNS, boardCsvRows } from '@/lib/regions/board-owner'
+import { loadBoardResults } from '@/lib/regions/board-owner-server'
 
 const UPDATES_COLUMNS = ['external_id', 'email', 'employer', 'title', 'start_date', 'in_transition', 'do_not_solicit', 'prospect_flag', 'engagement_tier', 'last_active', 'email_status'] as const
 const ETPL_COLUMNS = ['program', 'cip_code', 'credential_type', 'credential', 'hours', 'cost', 'modality', 'prerequisites', 'enrolled', 'completed', 'completion_rate', 'credential_rate', 'placement_rate_180d'] as const
@@ -51,6 +53,14 @@ function exportBlock(ctx: WorkspaceContext, kind: string): NextResponse | null {
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ slug: string; kind: string }> }) {
   const { slug, kind } = await params
   const stamp = new Date().toISOString().slice(0, 10)
+
+  // Talent Hub › Board results: the region board's month-by-month results. Counts under 10 are always held back in the file.
+  if (kind === 'board-results') {
+    const ctx = await requireWorkspace(slug, 'hub')
+    const data = await loadBoardResults(ctx.institution.id)
+    captureServerEvent(ctx.userId, 'board_results_exported', { institutionId: ctx.institution.id, months: data.months.length })
+    return new NextResponse(csv(BOARD_CSV_COLUMNS, boardCsvRows(data.months)), { headers: csvContentHeaders(`board-results-${stamp}.csv`) })
+  }
 
   // FERPA: an alum's own record, or (admin) any member's, as JSON.
   if (kind === 'my-data' || kind === 'member-data') {

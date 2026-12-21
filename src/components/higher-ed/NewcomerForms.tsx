@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { posthog } from '@/lib/posthog/client'
 import { cn } from '@/lib/utils'
-import { CSV_TEMPLATE, LEVELS, LEVEL_LABELS, SUGGESTED_NOTE, type Kind, type Level, type NewcomerItem } from '@/lib/newcomers/core'
+import { CSV_TEMPLATE, FIELDS, FIELD_LABELS, HOUSING_LABELS, LEVELS, LEVEL_LABELS, SUGGESTED_NOTE, WORK_LABELS, type Field, type Housing, type Kind, type Level, type NewcomerItem, type WorkTrack } from '@/lib/newcomers/core'
 
 export type NewcomerResult = { ok: boolean; message: string; errors?: { row: number; error: string }[] }
 
@@ -54,9 +54,9 @@ function Status({ msg }: { msg: NewcomerResult | null }) {
   )
 }
 
-const empty = { kind: 'incentive' as Kind, level: 'city' as Level, title: '', whoQualifies: '', amount: '', url: '', verifiedOn: '', active: false }
+const empty = { kind: 'incentive' as Kind, level: 'city' as Level, title: '', whoQualifies: '', amount: '', url: '', verifiedOn: '', active: false, acceptsApplications: false, workTrack: null as WorkTrack | null, housing: null as Housing | null, fields: [] as Field[] }
 type Draft = typeof empty
-const draftOf = (i: NewcomerItem): Draft => ({ kind: i.kind, level: i.level, title: i.title, whoQualifies: i.whoQualifies ?? '', amount: i.amount ?? '', url: i.url ?? '', verifiedOn: i.verifiedOn ?? '', active: i.active })
+const draftOf = (i: NewcomerItem): Draft => ({ kind: i.kind, level: i.level, title: i.title, whoQualifies: i.whoQualifies ?? '', amount: i.amount ?? '', url: i.url ?? '', verifiedOn: i.verifiedOn ?? '', active: i.active, acceptsApplications: i.acceptsApplications, workTrack: i.workTrack, housing: i.housing, fields: i.fields })
 
 /** The add and edit form. Input is kept when the save fails. */
 function ItemForm({ initial, submitLabel, onSubmit, onCancel, disabled }: { initial: Draft; submitLabel: string; onSubmit: (d: Draft) => Promise<NewcomerResult>; onCancel?: () => void; disabled: boolean }) {
@@ -113,6 +113,45 @@ function ItemForm({ initial, submitLabel, onSubmit, onCancel, disabled }: { init
           <Input id={id('verified')} type="date" value={d.verifiedOn} onChange={(e) => set('verifiedOn', e.target.value)} />
         </div>
       </div>
+      {d.kind === 'incentive' && (
+        <div className="space-y-2 rounded-md bg-muted/40 p-3">
+          <p className="text-sm font-medium">Who it is for (for &ldquo;Am I eligible?&rdquo;; leave as Anyone when the program does not say)</p>
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Work">
+            <span className="w-16 text-sm">Work:</span>
+            {([null, 'remote', 'local_job'] as (WorkTrack | null)[]).map((w) => (
+              <Button key={w ?? 'any'} type="button" size="sm" variant={d.workTrack === w ? 'default' : 'outline'} aria-pressed={d.workTrack === w} onClick={() => set('workTrack', w)}>
+                {w ? WORK_LABELS[w] : 'Anyone'}
+              </Button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Housing">
+            <span className="w-16 text-sm">Housing:</span>
+            {([null, 'buy', 'rent'] as (Housing | null)[]).map((h) => (
+              <Button key={h ?? 'any'} type="button" size="sm" variant={d.housing === h ? 'default' : 'outline'} aria-pressed={d.housing === h} onClick={() => set('housing', h)}>
+                {h ? HOUSING_LABELS[h] : 'Anyone'}
+              </Button>
+            ))}
+          </div>
+          <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <legend className="text-sm">Fields (none checked means any field):</legend>
+            {FIELDS.map((f) => (
+              <label key={f} className="inline-flex items-center gap-1 text-sm">
+                <input type="checkbox" checked={d.fields.includes(f)} onChange={(e) => set('fields', e.target.checked ? [...d.fields, f] : d.fields.filter((x) => x !== f))} />
+                {FIELD_LABELS[f]}
+              </label>
+            ))}
+          </fieldset>
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Applications">
+            <span className="text-sm">Movers can apply through your team:</span>
+            <Button type="button" size="sm" variant={d.acceptsApplications ? 'default' : 'outline'} aria-pressed={d.acceptsApplications} onClick={() => set('acceptsApplications', true)}>
+              Yes
+            </Button>
+            <Button type="button" size="sm" variant={!d.acceptsApplications ? 'default' : 'outline'} aria-pressed={!d.acceptsApplications} onClick={() => set('acceptsApplications', false)}>
+              No
+            </Button>
+          </div>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="On the welcome page">
         <span className="text-sm">On the welcome page:</span>
         <Button type="button" size="sm" variant={d.active ? 'default' : 'outline'} aria-pressed={d.active} onClick={() => set('active', true)}>
@@ -169,6 +208,8 @@ function ItemRow({ item, first, last, actions, canEdit, orgId }: { item: Newcome
               {item.url}
             </a>
           )}
+          {audienceLine(item) && <p className="text-xs text-muted-foreground">For: {audienceLine(item)}</p>}
+          {item.acceptsApplications && <p className="text-xs font-medium text-ink">Takes applications through your team</p>}
           <p className="text-xs text-muted-foreground">{item.verifiedOn ? `Verified ${item.verifiedOn}` : 'Not verified yet'}</p>
         </div>
         <span className="inline-flex items-center gap-1" role="group" aria-label={`${item.title} on the welcome page`}>
@@ -300,21 +341,47 @@ export function NewcomerListEditor({ items, suggestions, canEdit, orgId, actions
   )
 }
 
-export function IntroRequestRow({ r, orgName, actions, canEdit, orgId }: { r: { id: string; name: string; email: string; fromName: string | null; note: string | null; createdAt: string }; orgName: string; actions: NewcomerActions; canEdit: boolean; orgId: string }) {
+const audienceLine = (i: NewcomerItem) =>
+  [i.workTrack ? WORK_LABELS[i.workTrack] : null, i.housing ? HOUSING_LABELS[i.housing] : null, i.fields.length ? i.fields.map((f) => FIELD_LABELS[f]).join(', ') : null].filter(Boolean).join(' · ') || null
+
+export interface RequestRowData {
+  id: string
+  name: string
+  email: string
+  fromName: string | null
+  note: string | null
+  createdAt: string
+  /** 'application' for "Apply through <org>", else an introduction. */
+  kind?: string | null
+  resourceTitle?: string | null
+  /** The mover's "Am I eligible?" answers in one line. */
+  answers?: string | null
+  remote?: boolean
+  due?: { overdue: boolean; text: string } | null
+}
+
+export function IntroRequestRow({ r, orgName, actions, canEdit, orgId }: { r: RequestRowData; orgName: string; actions: NewcomerActions; canEdit: boolean; orgId: string }) {
   const { msg, pending, run } = useRun()
-  const subject = encodeURIComponent(`Your move${r.fromName ? ` from ${r.fromName}` : ''}: ${orgName}`)
+  const application = r.kind === 'application'
+  const subject = encodeURIComponent(application ? `Your application${r.resourceTitle ? ` for ${r.resourceTitle}` : ''}: ${orgName}` : `Your move${r.fromName ? ` from ${r.fromName}` : ''}: ${orgName}`)
   if (msg?.ok) return <li className="p-4 text-sm text-emerald-800">{r.name}: {msg.message}</li>
   return (
     <li className={cn('space-y-1 p-4', pending && 'cursor-wait')}>
       <p className="font-medium">
         {r.name} <span className="text-sm font-normal text-muted-foreground">· {r.fromName ? `moving from ${r.fromName}` : 'city not given'} · {r.createdAt}</span>
       </p>
+      <p className="flex flex-wrap items-center gap-2 text-xs">
+        <span className="rounded-full bg-muted px-2 py-0.5 font-medium">{application ? `Application${r.resourceTitle ? `: ${r.resourceTitle}` : ''}` : 'Introduction'}</span>
+        {r.remote && <span className="rounded-full bg-sky-100 px-2 py-0.5 font-medium text-sky-900">Remote worker: keeps their job</span>}
+        {r.due && <span className={cn('font-medium', r.due.overdue ? 'text-destructive' : 'text-muted-foreground')}>{r.due.text}</span>}
+      </p>
+      {r.answers && <p className="text-sm text-muted-foreground">{r.answers}</p>}
       {r.note && <p className="text-sm">{r.note}</p>}
       <div className="flex flex-wrap gap-2 pt-1">
         <a
           href={`mailto:${r.email}?subject=${subject}`}
           className="inline-flex h-9 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground"
-          onClick={() => posthog.capture('newcomer_intro_reply_opened', { orgId, requestId: r.id })}
+          onClick={() => posthog.capture('newcomer_intro_reply_opened', { orgId, requestId: r.id, kind: application ? 'application' : 'intro', overdue: !!r.due?.overdue })}
         >
           Reply to {r.email}
         </a>

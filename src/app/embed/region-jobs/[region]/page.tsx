@@ -40,7 +40,10 @@ export default async function RegionJobsEmbed({ params, searchParams }: { params
           <TrackedLink href={`https://launchyournextchapter.com${regionBoardPath(region.slug)}`} event="region_board_embed_credit_clicked" properties={{ region: region.slug }} className="underline underline-offset-2">
             NextChapter
           </TrackedLink>
-          .
+          .{' '}
+          <TrackedLink href={`https://launchyournextchapter.com${regionBoardPath(region.slug)}/alerts`} event="region_alerts_link_clicked" properties={{ region: region.slug, embed: true }} className="underline underline-offset-2">
+            New jobs by email each week
+          </TrackedLink>
         </p>
       </div>
     </main>
