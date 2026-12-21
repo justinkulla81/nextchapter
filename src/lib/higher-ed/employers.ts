@@ -85,13 +85,17 @@ export async function postEmployerRole(args: {
   location: string | null
   url: string
   description: string | null
+  /** A workforce organization's member employer chose "Show on the public board" (src/lib/workforce/public-org-jobs.ts). */
+  publicBoard?: { city: string | null; state: string }
 }) {
   const [p, inst] = await Promise.all([
     prisma.employerProfile.findUniqueOrThrow({ where: { id: args.employerProfileId }, select: { companyName: true } }),
     prisma.institution.findUniqueOrThrow({ where: { id: args.institutionId }, select: { orgType: true } }),
   ])
   // A workforce organization reviews each job first (Talent Hub › Jobs › Employer jobs); a college's goes straight to NextChapter.
-  const status = orgKindOf(inst.orgType) === 'workforce' ? ORG_PENDING : 'pending'
+  const workforce = orgKindOf(inst.orgType) === 'workforce'
+  const status = workforce ? ORG_PENDING : 'pending'
+  const pub = workforce ? args.publicBoard : undefined
   return prisma.exclusiveJobPosting.create({
     data: {
       title: args.title,
@@ -107,20 +111,22 @@ export async function postEmployerRole(args: {
       disclosure: 'OPEN',
       // Always reviewed by a NextChapter admin like every employer posting; a workforce organization looks first.
       status,
-      source: 'institution_employer',
       addedBy: `${EMPLOYER_TAG}${args.employerProfileId}`,
-      institutionScopeId: args.institutionId,
-      expiresAt: new Date(Date.now() + 60 * 86_400_000),
+      postedThroughInstitutionId: args.institutionId,
+      // Public: no scope and an allowlisted source, so the public board takes it once approved; confirmed every 30 days.
+      ...(pub
+        ? { source: 'employer', sourceCategory: 'employer', institutionScopeId: null, locationCity: pub.city, locationState: pub.state, locationCountry: 'US', expiresAt: new Date(Date.now() + 30 * 86_400_000) }
+        : { source: 'institution_employer', institutionScopeId: args.institutionId, expiresAt: new Date(Date.now() + 60 * 86_400_000) }),
     },
-    select: { id: true, status: true },
+    select: { id: true, status: true, institutionScopeId: true },
   })
 }
 
 export async function employerRoles(institutionId: string, employerProfileId: string) {
   return prisma.exclusiveJobPosting.findMany({
-    where: { institutionScopeId: institutionId, addedBy: `${EMPLOYER_TAG}${employerProfileId}`, archivedAt: null },
+    where: { addedBy: `${EMPLOYER_TAG}${employerProfileId}`, archivedAt: null, OR: [{ institutionScopeId: institutionId }, { postedThroughInstitutionId: institutionId }] },
     orderBy: { createdAt: 'desc' },
-    select: { id: true, title: true, location: true, status: true, createdAt: true, rejectionReason: true },
+    select: { id: true, title: true, location: true, status: true, createdAt: true, rejectionReason: true, institutionScopeId: true },
   })
 }
 

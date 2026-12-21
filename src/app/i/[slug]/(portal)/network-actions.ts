@@ -10,6 +10,12 @@ import { inviteMentors } from '@/lib/higher-ed/mentor-network'
 import { sendStudentInvites } from '@/lib/higher-ed/students'
 import { ORG_PENDING } from '@/lib/workforce/employer-jobs'
 import { isExchangeMember } from '@/lib/workforce/talent-exchange'
+import { prisma } from '@/lib/prisma'
+import { orgKindOf } from '@/lib/higher-ed/workspaces'
+import { cityState } from '@/lib/workforce/local'
+import { linkPostingToCompany } from '@/lib/companies/posting-company'
+import { publicBlocked } from '@/lib/workforce/public-org-jobs'
+import { findSamePublicJob, screenPosting } from '@/lib/workforce/public-org-jobs-server'
 import { employerProfileFor, postEmployerRole, requestIntro, respondToIntro, setEmployerPackage, setEmployerStatus } from '@/lib/higher-ed/employers'
 
 type Result = { error?: string; message?: string; ok?: boolean }
@@ -90,10 +96,30 @@ export async function postRoleForCollege(slug: string, _prev: Result | undefined
   } catch {
     return { error: 'A real link to the posting is required.' }
   }
-  const p = await postEmployerRole({ institutionId: ctx.institution.id, employerProfileId, title, url, location: get('location') || null, description: get('description') || null })
-  captureServerEvent(ctx.userId, 'he_employer_role_posted', { institutionId: ctx.institution.id, employerProfileId, postingId: p.id })
+  const location = get('location').slice(0, 160) || null
+  const description = get('description').slice(0, 20000) || null
+  // A workforce organization's employer can send the job to the public board too (src/lib/workforce/public-org-jobs.ts).
+  const wantsPublic = formData.get('public') === 'on' && orgKindOf(ctx.institution.orgType) === 'workforce'
+  let publicBoard: { city: string | null; state: string } | undefined
+  const companyName = (await prisma.employerProfile.findUnique({ where: { id: employerProfileId }, select: { companyName: true } }))?.companyName ?? ''
+  if (wantsPublic) {
+    const place = cityState(location)
+    if (!place) return { error: 'Add the city and state, like Louisville, KY, so the job shows on its city’s page.' }
+    const blocked = publicBlocked({ title, description, state: place.state, employmentType: null })
+    if (blocked) return { error: blocked }
+    publicBoard = { city: place.city, state: place.state }
+    const companyId = companyName ? await linkPostingToCompany(companyName) : null
+    const same = await findSamePublicJob({ companyId, companyName, title, city: place.city }).catch(() => null)
+    if (same) {
+      captureServerEvent(ctx.userId, 'he_employer_role_duplicate_linked', { institutionId: ctx.institution.id, employerProfileId, existingPostingId: same.id })
+      return { ok: true, message: `${title} is already on the public board from your career site, so there is nothing to add. ${ctx.institution.name} can feature it.` }
+    }
+  }
+  const p = await postEmployerRole({ institutionId: ctx.institution.id, employerProfileId, title, url, location, description, publicBoard })
+  const scam = screenPosting(ctx.userId, p.id, { title, companyName, url, contactEmail: null, description, salaryMax: null }, 'institution_employer')
+  captureServerEvent(ctx.userId, 'he_employer_role_posted', { institutionId: ctx.institution.id, employerProfileId, postingId: p.id, isPublic: !!publicBoard, scamLevel: scam })
   revalidatePath(`/i/${slug}/employer/page`)
-  if (p.status === ORG_PENDING) return { ok: true, message: `Posted. ${ctx.institution.name} reviews it first, then NextChapter. After that, people in their group see it.` }
+  if (p.status === ORG_PENDING) return { ok: true, message: publicBoard ? `Posted. ${ctx.institution.name} reviews it first, then NextChapter. After that it is on the public board, marked “Posted through ${ctx.institution.name}”.` : `Posted. ${ctx.institution.name} reviews it first, then NextChapter. After that, people in their group see it.` }
   return { ok: true, message: `Posted. Once NextChapter reviews it, only ${ctx.institution.name} alumni will see it.` }
 }
 

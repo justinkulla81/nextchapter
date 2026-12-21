@@ -19,6 +19,7 @@ import type { AreaJob, HiringEmployer, OrgPage } from '@/lib/seo/org-pages'
 import { AreaNotices } from '@/components/seo/AreaNotices'
 import { BoardWageHistory } from '@/components/seo/BoardWageHistory'
 import { PlaceStandings } from '@/components/seo/PlaceStandings'
+import { RemoteWorkerPrograms } from '@/components/seo/RemoteWorkerPrograms'
 import type { PlaceStanding } from '@/lib/rankings/place-standing'
 import type { BoardWageHistory as WageHistory } from '@/lib/workforce/board-wage-history'
 import { OrgCandidateBand } from '@/components/seo/OrgCandidateBand'
@@ -115,6 +116,16 @@ export function OrgPageView({ page, path, hiring, claimSlug, h1, notices, events
 
       {row.kind === 'WORKFORCE_BOARD' && <BoardWageHistory history={wageHistory} areaName={area.statewide ? st : where} />}
       {placeStandings && <PlaceStandings standings={placeStandings.standings} areaName={placeStandings.metro ? `the ${placeStandings.metro} area` : st} />}
+      {(row.kind === 'WORKFORCE_BOARD' || row.kind === 'JOB_CENTER') && (area.statewide || area.counties.length > 0) && (
+        <RemoteWorkerPrograms
+          state={row.state}
+          stateLabel={st}
+          fips={area.statewide ? null : area.counties.map((c) => c.fips).filter((f): f is string => !!f)}
+          scope={placeStandings?.metro ?? (area.counties.length === 1 ? area.counties[0].name : row.name)}
+          surface={row.kind === 'JOB_CENTER' ? 'job_center_page' : 'workforce_board_page'}
+          statewide={area.statewide}
+        />
+      )}
 
       {hiring.employers.length > 0 && (
         <section aria-labelledby="hiring" className="mt-12">

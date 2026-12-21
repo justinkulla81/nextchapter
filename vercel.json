@@ -263,6 +263,10 @@
       "schedule": "41 */4 * * *"
     },
     {
+      "path": "/api/cron/usajobs-board-feed",
+      "schedule": "19 6 * * *"
+    },
+    {
       "path": "/api/cron/board-discovery",
       "schedule": "47 */6 * * *"
     },

@@ -147,10 +147,11 @@ export function EmployerDecision(props: { slug: string; id: string; status: stri
   )
 }
 
-export function EmployerRoleForm({ slug }: { slug: string }) {
+// `publicBoard`: set for a workforce organization's employers, who can send the job to the public board too (its default ticks it).
+export function EmployerRoleForm({ slug, publicBoard }: { slug: string; publicBoard?: { orgName: string; on: boolean } }) {
   const [state, action] = useActionState(postRoleForCollege.bind(null, slug), undefined)
   const [v, setV] = useState({ title: '', location: '', url: '', description: '' })
-  const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement>) => setV({ ...v, [k]: e.target.value })
+  const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setV({ ...v, [k]: e.target.value })
   return (
     <form action={action} className="grid gap-3 sm:grid-cols-2">
       <div className="space-y-1.5">
@@ -159,18 +160,36 @@ export function EmployerRoleForm({ slug }: { slug: string }) {
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="role-location">Location</Label>
-        <Input id="role-location" name="location" value={v.location} onChange={set('location')} placeholder="Pittsburgh, PA or Remote" />
+        <Input id="role-location" name="location" value={v.location} onChange={set('location')} placeholder={publicBoard ? 'Louisville, KY' : 'Pittsburgh, PA or Remote'} />
       </div>
       <div className="space-y-1.5 sm:col-span-2">
         <Label htmlFor="role-url">Link to the posting</Label>
         <Input id="role-url" name="url" type="url" value={v.url} onChange={set('url')} placeholder="https://" required />
       </div>
-      <div className="space-y-1.5 sm:col-span-2">
-        <Label htmlFor="role-desc">Why this role suits these alumni (optional)</Label>
-        <Input id="role-desc" name="description" value={v.description} onChange={set('description')} />
-      </div>
+      {publicBoard ? (
+        <>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="role-desc">What the job is</Label>
+            <textarea id="role-desc" name="description" rows={4} maxLength={20000} value={v.description} onChange={set('description')} className="w-full rounded-md border border-input bg-background p-2 text-sm" placeholder="What the person does, who it suits, what it needs." />
+          </div>
+          <label className="flex items-start gap-2 text-sm sm:col-span-2">
+            <input type="checkbox" name="public" defaultChecked={publicBoard.on} className="mt-0.5 size-4" />
+            <span>
+              Show on the public board
+              <span className="block text-xs text-muted-foreground">
+                Anyone looking for work in the area finds it, marked “Posted through {publicBoard.orgName}”. Needs the city and state and a description of 200 characters or more.
+              </span>
+            </span>
+          </label>
+        </>
+      ) : (
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label htmlFor="role-desc">Why this role suits these alumni (optional)</Label>
+          <Input id="role-desc" name="description" value={v.description} onChange={set('description')} />
+        </div>
+      )}
       <div className="flex items-center gap-3 sm:col-span-2">
-        <SubmitButton pendingLabel="Posting…">Post for these alumni</SubmitButton>
+        <SubmitButton pendingLabel="Posting…">{publicBoard ? 'Post this job' : 'Post for these alumni'}</SubmitButton>
         <Msg r={state} />
       </div>
     </form>

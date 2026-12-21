@@ -11,6 +11,9 @@ import { blockedExport, lockedReason } from '@/lib/plans/entitlements'
 import type { WorkspaceContext } from '@/lib/higher-ed/access'
 import { loadProgramsMarket } from '@/lib/higher-ed/programs-market-data'
 import { handleWarnExport, orgRegion } from '@/lib/warn/region-export'
+import { csvRows, isReportKey } from '@/lib/workforce/edo-reports'
+import { loadEdoReport } from '@/lib/workforce/edo-reports-data'
+import { orgKindOf } from '@/lib/higher-ed/workspaces'
 
 const UPDATES_COLUMNS = ['external_id', 'email', 'employer', 'title', 'start_date', 'in_transition', 'do_not_solicit', 'prospect_flag', 'engagement_tier', 'last_active', 'email_status'] as const
 const ETPL_COLUMNS = ['program', 'cip_code', 'credential_type', 'credential', 'hours', 'cost', 'modality', 'prerequisites', 'enrolled', 'completed', 'completion_rate', 'credential_rate', 'placement_rate_180d'] as const
@@ -157,6 +160,24 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     captureServerEvent(ctx.userId, 'programs_market_export_downloaded', { institutionId: ctx.institution.id, rows: rows.length, edition: d.edition })
     await recordInstitutionAudit(ctx, 'export.programs', { type: 'export', detail: { rows: rows.length } })
     return new NextResponse(csv(PROGRAMS_COLUMNS, rows), { headers: csvContentHeaders(`${slug}-programs-vs-market-${stamp}.csv`) })
+  }
+
+  // Workforce Hub › Reports: the report on screen as CSV. Counts under 10 are already withheld by the builder, so the file
+  // carries the same words the screen shows. Same seat as the screen (Admin; the Reports tab is Admin's board report).
+  if (kind === 'edo-report') {
+    const ctx = await requireWorkspace(slug, 'admin')
+    if (orgKindOf(ctx.institution.orgType) !== 'workforce') return NextResponse.json({ error: 'Reports are for workforce organizations.' }, { status: 404 })
+    const blocked = exportBlock(ctx, 'edo-report')
+    if (blocked) return blocked
+    const r = _request.nextUrl.searchParams.get('r')
+    if (!isReportKey(r)) return NextResponse.json({ error: 'Pick a report: board, grant, campaign, market or employer.' }, { status: 400 })
+    const previous = _request.nextUrl.searchParams.get('period') === 'previous'
+    const loaded = await loadEdoReport(ctx.institution.id, r, previous)
+    const rows = csvRows(loaded.report, r)
+    captureServerEvent(ctx.userId, 'report_exported', { institutionId: ctx.institution.id, report: r, previous, rows: rows.length })
+    await recordInstitutionAudit(ctx, 'export.report', { type: 'export', detail: { report: r, rows: rows.length } })
+    const body = rows.length ? rowsToCsv(rows.map((x) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, safe(v)])))) : 'period'
+    return new NextResponse(body, { headers: csvContentHeaders(`${slug}-${r}-report-${stamp}.csv`) })
   }
 
   return NextResponse.json({ error: 'Unknown export' }, { status: 404 })

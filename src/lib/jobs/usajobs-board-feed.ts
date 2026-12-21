@@ -2,6 +2,7 @@ import 'server-only'
 import { prisma } from '@/lib/prisma'
 import { linkPostingsToCompanies } from '@/lib/companies/posting-company'
 import { boardRow, THIRTY_DAYS_MS } from '@/lib/jobs/gov-feed-core'
+import { stampVerified } from '@/lib/jobs/liveness-store'
 import { regionPlace } from '@/lib/jobs/regional-employer-boards'
 import { fetchOpenJoas, fetchRecentJoas, fetchSearchJoas, joaToKept, searchCredentials, type HistoricJoa } from '@/lib/jobs/usajobs-board-core'
 
@@ -12,15 +13,18 @@ import { fetchOpenJoas, fetchRecentJoas, fetchSearchJoas, joaToKept, searchCrede
 // Louisville region, the regional screen), and adds the ones the board does not hold yet. A row expires on its closing date (at most 60 days out), so the board's own
 // expiry job retires closed announcements; nothing here archives.
 //
-// Database reads per run: one range read of this feed's rows by url prefix (id and url only, unique url index) and the
-// company links for new jobs. Writes: the new rows, once a week.
+// Database reads per run: two range reads of USAJOBS rows by url prefix (url and archivedAt, ~8k rows of ~80 B, unique url
+// index) and the company links for new jobs. Writes: the new rows and a lastVerifiedAt stamp on the open ones we hold. Daily.
 
 const URL_PREFIX = 'https://www.usajobs.gov/job/'
+// The Mac crawler stores the same announcement as https://www.usajobs.gov:443/job/<n>: both forms are one job.
+const URL_PREFIXES = [URL_PREFIX, 'https://www.usajobs.gov:443/job/']
 const WINDOW_DAYS = 45
-const TIME_BUDGET_MS = 150_000
+const TIME_BUDGET_MS = 250_000
 const OPEN_DAYS = 120
-// New rows a run adds at most (region rows first), so the board grows by a bounded step a week.
-const MAX_NEW_PER_RUN = 1500
+// Daily since 2026-12-21 (owner: "make usajobs run daily and pull all open jobs"): every open announcement for the public
+// that passes the screen is added; this bound only guards against a runaway answer (USAJOBS lists ~15-25k open to the public).
+const MAX_NEW_PER_RUN = 30_000
 const SRC = { addedBy: 'usajobs_feed', sourceName: 'USAJOBS' }
 
 export interface UsajobsBoardResult {
@@ -30,7 +34,13 @@ export interface UsajobsBoardResult {
   kept: number
   alreadyOnBoard: number
   created: number
+  confirmed: number
   skipped: Record<string, number>
+}
+
+/** The announcement's control number from either address form, or null. */
+export function usajobsControlNumber(url: string): string | null {
+  return /^https:\/\/www\.usajobs\.gov(?::443)?\/job\/(\d+)/.exec(url)?.[1] ?? null
 }
 
 export async function runUsajobsBoardFeed(): Promise<UsajobsBoardResult> {
@@ -58,23 +68,35 @@ export async function runUsajobsBoardFeed(): Promise<UsajobsBoardResult> {
     const expiresAt = new Date(Math.min(closes.getTime(), now.getTime() + 2 * THIRTY_DAYS_MS))
     keptRows.push({ row: boardRow(v.kept, SRC, now, expiresAt), employer: v.kept.posting.employer })
   }
-  const existing = await prisma.exclusiveJobPosting.findMany({
-    where: { url: { gte: URL_PREFIX, lt: URL_PREFIX + '￿', startsWith: URL_PREFIX } },
-    select: { url: true },
+  const existing = (await Promise.all(URL_PREFIXES.map((prefix) => prisma.exclusiveJobPosting.findMany({
+    where: { url: { gte: prefix, lt: prefix + '￿', startsWith: prefix } },
+    select: { url: true, archivedAt: true },
+  })))).flat()
+  const byNumber = new Map<string, { url: string; archivedAt: Date | null }[]>()
+  for (const e of existing) {
+    const n = usajobsControlNumber(e.url)
+    if (n) byNumber.set(n, [...(byNumber.get(n) ?? []), e])
+  }
+  // Open announcements we already hold under either address are confirmed open today.
+  const confirm = keptRows.flatMap((k) => {
+    const n = usajobsControlNumber(k.row.url)
+    return (n ? byNumber.get(n) ?? [] : []).filter((e) => !e.archivedAt).map((e) => ({ url: e.url, at: now }))
   })
-  const have = new Set(existing.map((e) => e.url))
+  const confirmed = confirm.length ? await stampVerified(confirm) : 0
   const fresh = keptRows
-    .filter((k) => !have.has(k.row.url))
+    .filter((k) => { const n = usajobsControlNumber(k.row.url); return !n || !byNumber.has(n) })
     .sort((a, b) => Number(regionPlace(b.row.location) !== null) - Number(regionPlace(a.row.location) !== null))
     .slice(0, MAX_NEW_PER_RUN)
   let created = 0
   if (fresh.length > 0) {
-    const companyIds = await linkPostingsToCompanies(fresh.map((k) => k.employer))
-    const result = await prisma.exclusiveJobPosting.createMany({
-      skipDuplicates: true,
-      data: fresh.map((k) => ({ ...k.row, companyId: companyIds.get(k.employer) ?? null })),
-    })
-    created = result.count
+    const companyIds = await linkPostingsToCompanies([...new Set(fresh.map((k) => k.employer))])
+    for (let i = 0; i < fresh.length; i += 1000) {
+      const result = await prisma.exclusiveJobPosting.createMany({
+        skipDuplicates: true,
+        data: fresh.slice(i, i + 1000).map((k) => ({ ...k.row, companyId: companyIds.get(k.employer) ?? null })),
+      })
+      created += result.count
+    }
   }
-  return { source, announcements: items.length, complete, kept: keptRows.length, alreadyOnBoard: keptRows.length - fresh.length, created, skipped }
+  return { source, announcements: items.length, complete, kept: keptRows.length, alreadyOnBoard: keptRows.length - fresh.length, created, confirmed, skipped }
 }

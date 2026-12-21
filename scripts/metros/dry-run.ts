@@ -7,7 +7,7 @@ import { metroBoards, metroStates, NATIONAL_PHENOM } from '@/lib/jobs/metro-boar
 import { metroByCbsa, metroFeedRegion, splitByMetro } from '@/lib/jobs/metro-region'
 import { regionAdapters, withRegionPlace } from '@/lib/jobs/regional-employer-feed'
 import { listPhenom, phenomLocation, type PhenomJob } from '@/lib/jobs/regional-ats-core'
-import { regionalWorthPrivate } from '@/lib/jobs/regional-screen'
+import { regionalWorthPrivateNoInterns as regionalWorthPrivate } from '@/lib/jobs/regional-screen'
 import type { BoardAdapter, BoardPost } from '@/lib/jobs/gov-board-core'
 
 const FETCH = Number(process.env.FETCH ?? 0)

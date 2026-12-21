@@ -12,6 +12,8 @@ import { alumniAtCompanies, countMentorInvitable } from '@/lib/higher-ed/mentor-
 import { MentorStatsScreen } from './MentorStatsScreen'
 import { EmployerCapstones } from './screens-programs'
 import { employerRoleStatusLabel } from '@/lib/workforce/employer-jobs'
+import { publicJobsDefault } from '@/lib/workforce/public-org-jobs'
+import { orgKindOf } from '@/lib/higher-ed/workspaces'
 import { collegeJobs, employerProfileFor, employerRoles, introStatusFor, listCollegeEmployers, pendingIntros } from '@/lib/higher-ed/employers'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
 import { inviteStudents, sendMentorInvites } from '@/app/i/[slug]/(portal)/network-actions'
@@ -291,6 +293,8 @@ export async function EmployerPage({ ctx }: Props) {
     }),
     employerRoles(ctx.institution.id, employerProfileId),
   ])
+  const workforce = orgKindOf(ctx.institution.orgType) === 'workforce'
+  const orgSettings = workforce ? await prisma.institution.findUnique({ where: { id: ctx.institution.id }, select: { orgType: true, enabledFeatures: true } }) : null
   const counts = await alumniAtCompanies(ctx.institution.id, [{ companyId: null, normalized: normalizeOrgName(profile.companyName) }])
   const alumni = [...counts.values()][0] ?? 0
   const featured = link?.packageTier === 'FEATURED' && link.featuredUntil && link.featuredUntil > new Date()
@@ -315,7 +319,7 @@ export async function EmployerPage({ ctx }: Props) {
           <h2 id="post-role" className="text-base font-semibold">
             Post a role for {ctx.institution.name} alumni
           </h2>
-          <EmployerRoleForm slug={ctx.institution.slug} />
+          <EmployerRoleForm slug={ctx.institution.slug} publicBoard={orgSettings ? { orgName: ctx.institution.name, on: publicJobsDefault(orgSettings) } : undefined} />
         </section>
       )}
       <section aria-labelledby="roles" className="space-y-2">
@@ -331,7 +335,7 @@ export async function EmployerPage({ ctx }: Props) {
                   {r.location ? ` · ${r.location}` : ''}
                 </span>
                 <span className="text-muted-foreground">
-                  {employerRoleStatusLabel(r.status, ctx.institution.name)} · {fmt(r.createdAt)}
+                  {r.status === 'approved' && !r.institutionScopeId ? 'Live on the public board' : employerRoleStatusLabel(r.status, ctx.institution.name)} · {fmt(r.createdAt)}
                   {r.status === 'rejected' && r.rejectionReason && <span className="block text-xs">{r.rejectionReason}</span>}
                 </span>
               </li>

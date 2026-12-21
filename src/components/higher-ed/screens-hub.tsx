@@ -19,7 +19,17 @@ import { CONTACT_ROLE_LABELS, companyContacts, parseContactRoles } from '@/lib/w
 import { openCompanyRequests } from '@/lib/workforce/company-requests'
 import { REQUEST_KIND_LABELS, offerLabel } from '@/lib/workforce/contact-roles'
 import { BriefCard } from './BriefCard'
+import { MemberProfileEditor } from './MemberProfileEditor'
+import { ClaimsNextToLayoffs } from '@/components/workforce/ClaimsNextToLayoffs'
+import { WeeklyEmailCard } from './WeeklyEmailCard'
+import { weeklyEmailOn } from '@/lib/workforce/weekly-email'
 import { readLocal } from '@/lib/workforce/local'
+import { currentSetupStep, marketTrackerPath, readSkipped, readTrackedMarkets, setupSteps } from '@/lib/workforce/setup-sequence'
+import { metroChoices, trackedMarketSnapshot } from '@/lib/workforce/metro-compare-data'
+import { SetupSequence } from './SetupSequence'
+import { bulkInvitePartners, bulkInviteStaff, importMemberCompanies, saveTrackedMarkets, skipSetupStep } from '@/app/i/[slug]/(portal)/setup-actions'
+import { mainOrigin } from '@/lib/org-hosts'
+import { planChangeMailto } from '@/lib/plans/entitlements'
 import { getAwards, readRankingIndex } from '@/lib/rankings/store'
 import { groupByMonth, viewAwards } from '@/lib/rankings/awards'
 import { cityAwardKeys } from '@/lib/rankings/place-keys'
@@ -33,7 +43,7 @@ import { teamSeatWhere, teamStep } from '@/lib/workforce/team-step'
 import { institutionEntitlements } from '@/lib/plans/entitlements'
 import { ExchangeTotalsNote } from './screens-member-loops'
 
-type Props = { ctx: WorkspaceContext; searchParams: { q?: string; company?: string }; base: string }
+type Props = { ctx: WorkspaceContext; searchParams: { q?: string; company?: string; step?: string }; base: string }
 
 const day = (d: Date | null) => (d ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(d)) : '—')
 const pct = (x: number | null) => (x === null ? 'Too early' : `${Math.round(x * 100)}%`)
@@ -106,7 +116,7 @@ export async function HubHome({ ctx, base }: Props) {
     // Funding still being considered or drafted with a deadline in the next three weeks.
     prisma.fundingApplication.findMany({ where: { institutionId: id, status: { in: ['CONSIDERING', 'DRAFTING'] }, dueDate: { lte: new Date(now.getTime() + 21 * 86_400_000) } }, orderBy: { dueDate: 'asc' }, take: 3, select: { name: true, funder: true, status: true, dueDate: true } }).catch(() => []),
     prisma.ecosystemPartner.count({ where: { institutionId: id, status: 'CLAIMED' } }).catch(() => 0),
-    prisma.exclusiveJobPosting.count({ where: { institutionScopeId: id, status: 'org_pending', archivedAt: null } }).catch(() => 0),
+    prisma.exclusiveJobPosting.count({ where: { status: 'org_pending', archivedAt: null, OR: [{ institutionScopeId: id }, { postedThroughInstitutionId: id }] } }).catch(() => 0),
     // Organizations this one has linked (each link is an invitation to claim a free page).
     prisma.ecosystemPartner.count({ where: { institutionId: id, crmOrganizationId: { not: null } } }).catch(() => 0),
   ])
@@ -252,12 +262,15 @@ export async function HubHome({ ctx, base }: Props) {
   )
 }
 
-export async function HubCompanies({ ctx }: Props) {
+export async function HubCompanies({ ctx, searchParams }: Props & { searchParams: { edit?: string } }) {
   const [rows, contacts, requests] = await Promise.all([memberCompanies(ctx.institution.id), companyContacts(ctx.institution.id), openCompanyRequests(ctx.institution.id)])
   const slug = ctx.institution.slug
   const companyName = new Map(rows.map((c) => [c.id, c.name]))
+  // ?edit=<member company>: its public profile editor, above the list.
+  const editing = !ctx.readOnly && searchParams?.edit ? rows.find((c) => c.id === searchParams.edit) : undefined
   return (
     <div className="space-y-6">
+      {editing && <MemberProfileEditor slug={slug} as="org" member={{ id: editing.id, name: editing.name }} orgName={ctx.institution.programBrandName ?? ctx.institution.name} />}
       {requests.length > 0 && (
         <section aria-labelledby="company-requests" className="space-y-2">
           <h2 id="company-requests" className="text-base font-semibold">
@@ -316,6 +329,11 @@ export async function HubCompanies({ ctx }: Props) {
                   <td className="min-w-40 px-3 py-2">
                     <span className="font-medium">{c.name}</span>
                     {c.industry && <span className="block text-xs text-muted-foreground">{c.industry}</span>}
+                    {!ctx.readOnly && (
+                      <Link href={`/i/${slug}/hub/companies?edit=${c.id}`} className="block text-xs font-medium text-primary hover:underline">
+                        Public profile
+                      </Link>
+                    )}
                   </td>
                   <td className="px-3 py-2 text-muted-foreground">{[c.city, c.state].filter(Boolean).join(', ') || '—'}</td>
                   <td className="px-3 py-2 tabular-nums">{small(c.participants)}</td>
@@ -403,7 +421,10 @@ export async function HubLayoffs({ ctx, searchParams }: Props) {
     seatPoolLeft(ctx.institution.id),
     seatRequests(ctx.institution.id),
   ])
-  const flow = await loadFlowData(ctx.institution.id, rows.map((r) => r.id))
+  const [flow, instRow] = await Promise.all([
+    loadFlowData(ctx.institution.id, rows.map((r) => r.id)),
+    prisma.institution.findUnique({ where: { id: ctx.institution.id }, select: { profile: true, enabledFeatures: true, orgType: true } }),
+  ])
   return (
     <div className="space-y-6">
       {requests.length > 0 && (
@@ -484,6 +505,7 @@ export async function HubLayoffs({ ctx, searchParams }: Props) {
           </ul>
         </section>
       )}
+      {instRow && <ClaimsNextToLayoffs inst={instRow} />}
     </div>
   )
 }
@@ -590,27 +612,70 @@ async function otherStaffSeats(ctx: WorkspaceContext): Promise<number> {
   return prisma.institutionUser.count({ where: teamSeatWhere({ institutionId, userId: ctx.userId, email: ctx.email, viewerSeats: ctx.staffUsers.length, foundingAdminId: foundingAdmin?.id ?? null }) })
 }
 
-// Admin › Overview for a workforce customer: its launch steps and license.
-export async function WorkforceOverview({ ctx }: Props) {
+// Admin › Overview for a workforce customer: first-login setup one step at a time (SetupSequence), then its launch checklist and
+// license. While setup is under way the checklist folds below it; once every setup step is done or skipped the checklist is open.
+export async function WorkforceOverview({ ctx, searchParams }: Props) {
   const id = ctx.institution.id
   const base = `/i/${ctx.institution.slug}`
-  const [inst, companies, layoffs, staff, people, keys] = await Promise.all([
-    prisma.institution.findUniqueOrThrow({ where: { id }, select: { name: true, programBrandName: true, slug: true, orgType: true, includedSeats: true, licenseStartAt: true, licenseEndAt: true, enabledFeatures: true } }),
+  const [inst, companies, layoffs, staff, people, keys, partnersInvited, partnersJoined] = await Promise.all([
+    prisma.institution.findUniqueOrThrow({ where: { id }, select: { name: true, programBrandName: true, slug: true, orgType: true, includedSeats: true, licenseStartAt: true, licenseEndAt: true, enabledFeatures: true, logoUrl: true, accentColor: true } }),
     prisma.memberCompany.count({ where: { institutionId: id } }),
     prisma.rapidResponse.count({ where: { institutionId: id, memberCompanyId: { not: null } } }),
     otherStaffSeats(ctx),
     prisma.institutionMember.count({ where: { institutionId: id, affiliation: 'PARTICIPANT' } }),
     prisma.orgApiKey.count({ where: { orgKind: 'institution', orgId: id, revokedAt: null } }),
+    prisma.ecosystemPartner.count({ where: { institutionId: id, isSampleData: false, status: { not: 'UNINVITED' } } }),
+    prisma.ecosystemPartner.count({ where: { institutionId: id, isSampleData: false, status: 'CONFIRMED' } }),
   ])
-  const ef = (inst.enabledFeatures ?? {}) as { local?: unknown; services?: unknown }
+  const ef = (inst.enabledFeatures ?? {}) as { local?: unknown; services?: unknown; trackedMarkets?: unknown; setupSkipped?: unknown }
+  const local = readLocal(inst.enabledFeatures)
+  const tracked = readTrackedMarkets(ef.trackedMarkets)
+  const staffRoles = institutionEntitlements({ plan: ctx.institution.plan }).staffRoles
+  const setup = setupSteps({
+    region: local ? { label: `${local.anchorCity}, ${local.anchorState}`, radiusMiles: local.radiusMiles } : null,
+    trackedMarkets: tracked,
+    branded: !!(inst.logoUrl || inst.accentColor),
+    otherStaff: staff,
+    staffRoles,
+    partnersInvited,
+    partnersJoined,
+    memberCompanies: companies,
+  })
+  const canSetUp = ctx.tokens.has('INSTITUTION_ADMIN') && !ctx.readOnly
+  const current = canSetUp ? currentSetupStep(setup, readSkipped(ef.setupSkipped), searchParams.step) : null
+  const [choices, snapshot] = current ? await Promise.all([metroChoices(), trackedMarketSnapshot(tracked)]) : [[], []]
+  // "Nearby" suggestions: other metros in the region's state.
+  const suggested = local ? choices.filter((m) => (m.name.split(', ')[1] ?? '').split('-').includes(local.anchorState)).map((m) => m.cbsa) : []
+  const slug = ctx.institution.slug
   const steps = [
     { done: !!ef.local, label: 'Set your region', detail: 'A city and the miles around it. Local jobs rank first, and hires there count as kept.', href: `${base}/hub/local` },
-    { done: companies > 0, label: 'Add member companies', detail: companies ? `${companies} on your list.` : 'The companies you serve.', href: `${base}/hub/companies` },
+    { done: tracked.length > 0, label: 'Pick the markets you track', detail: tracked.length ? `${tracked.length} market${tracked.length === 1 ? '' : 's'}.` : 'The metros you recruit from or compete with.', href: `${base}/admin?step=markets` },
+    { done: companies > 0, label: 'Add member companies', detail: companies ? `${companies} on your list.` : 'The companies you serve.', href: `${base}/admin?step=members` },
+    { done: partnersInvited > 0, label: 'Invite your partners', detail: partnersInvited ? `${partnersInvited} invited, ${partnersJoined} joined.` : 'Counties, colleges, chambers and economic development partners.', href: `${base}/admin?step=partners` },
     { done: layoffs > 0, label: 'Give seats for a layoff', detail: 'A sign-up page for a member company’s people.', href: `${base}/hub/layoffs` },
     { done: !!ef.services, label: 'Choose your services', detail: 'Switch on what you offer; each becomes a card for job seekers.', href: `${base}/admin/services` },
-    teamStep({ otherStaff: staff, staffRoles: institutionEntitlements({ plan: ctx.institution.plan }).staffRoles, base }),
+    teamStep({ otherStaff: staff, staffRoles, base }),
     { done: people > 0 || keys > 0, label: 'Load or connect your participants', detail: people ? `${people.toLocaleString()} participants.` : 'Upload a spreadsheet or connect your system.', href: `${base}/admin/roster` },
   ]
+  const sequence = current ? (
+    <SetupSequence
+      key={searchParams.step ?? 'resume'}
+      slug={slug}
+      orgName={inst.programBrandName ?? inst.name}
+      steps={setup}
+      initial={current}
+      staffRoles={staffRoles}
+      hrefs={{ region: `${base}/hub/local`, branding: `${base}/wfhub/branding`, plan: planChangeMailto('staffRoles', slug) }}
+      markets={{ choices, suggested, tracked: snapshot, trackerUrl: `${mainOrigin()}${marketTrackerPath([])}` }}
+      actions={{
+        skip: skipSetupStep.bind(null, slug),
+        saveMarkets: saveTrackedMarkets.bind(null, slug),
+        staff: bulkInviteStaff.bind(null, slug),
+        partners: bulkInvitePartners.bind(null, slug),
+        companies: importMemberCompanies.bind(null, slug),
+      }}
+    />
+  ) : null
   const done = steps.filter((s) => s.done).length
   const facts: [string, string][] = [
     ['Name', inst.name],
@@ -622,10 +687,12 @@ export async function WorkforceOverview({ ctx }: Props) {
   ]
   return (
     <div className="space-y-6">
-      <section aria-labelledby="wf-launch" className="space-y-3">
-        <h2 id="wf-launch" className="text-base font-semibold">
-          Launch checklist · {done} of {steps.length}
-        </h2>
+      {sequence}
+      <details open={!sequence} className="group space-y-3">
+        <summary className="cursor-pointer list-none text-base font-semibold">
+          <span id="wf-launch">Launch checklist · {done} of {steps.length}</span>
+          {sequence && <span className="ml-2 text-sm font-normal text-muted-foreground group-open:hidden">Show all steps</span>}
+        </summary>
         <ol className="divide-y divide-border rounded-lg border border-border bg-card">
           {steps.map((st) => (
             <li key={st.label} className="flex items-start gap-3 px-4 py-3">
@@ -644,7 +711,10 @@ export async function WorkforceOverview({ ctx }: Props) {
             </li>
           ))}
         </ol>
-      </section>
+      </details>
+      {inst.orgType === 'ECONOMIC_DEVELOPMENT' && !ctx.units?.length && (
+        <WeeklyEmailCard slug={inst.slug} orgId={id} on={weeklyEmailOn(inst.enabledFeatures)} canEdit={ctx.tokens.has('INSTITUTION_ADMIN') && !ctx.readOnly} />
+      )}
       <dl className="grid gap-x-6 gap-y-3 rounded-lg border border-border bg-card p-4 sm:grid-cols-2">
         {facts.map(([k, v]) => (
           <div key={k}>

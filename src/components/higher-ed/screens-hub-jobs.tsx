@@ -8,8 +8,9 @@ import { memoTtl } from '@/lib/db/heavy'
 import { readLocal } from '@/lib/workforce/local'
 import { jobStatusLabel } from '@/lib/workforce/group-jobs'
 import { StatTile } from './StatTile'
-import { ArchiveJobButton, ConnectFeedForm, EmployerJobDecision, DisconnectFeedButton, FeatureJobButton, RefreshFeedButton, GroupJobForm, ImportJobsForm } from './HubFlowForms'
+import { ArchiveJobButton, ConfirmOpenButton, ConnectFeedForm, EmployerJobDecision, PublicDefaultToggle, DisconnectFeedButton, FeatureJobButton, RefreshFeedButton, GroupJobForm, ImportJobsForm } from './HubFlowForms'
 import { MAX_FEATURED } from '@/lib/workforce/featured-jobs'
+import { PUBLIC_STATE_LABEL, needsConfirm, postedThroughLabel, publicJobState, publicJobsDefault } from '@/lib/workforce/public-org-jobs'
 import { providerLabel } from '@/lib/workforce/job-feeds'
 import { ORG_PENDING, hoursWaiting, waitedLabel } from '@/lib/workforce/employer-jobs'
 
@@ -146,11 +147,13 @@ export async function HubRegionJobs({ ctx, searchParams, base }: Props) {
 export async function HubGroupJobs({ ctx }: Props) {
   const slug = ctx.institution.slug
   const now = new Date()
+  // The organization's own listings: group-only (scoped) and the ones it sent to the public board (postedThroughInstitutionId).
+  // Narrow rows, at most 200 (~40 KB), through the two indexes.
   const rows = await prisma.exclusiveJobPosting.findMany({
-    where: { institutionScopeId: ctx.institution.id, archivedAt: null },
+    where: { archivedAt: null, OR: [{ institutionScopeId: ctx.institution.id }, { postedThroughInstitutionId: ctx.institution.id }] },
     orderBy: { createdAt: 'desc' },
     take: 200,
-    select: { id: true, title: true, companyName: true, location: true, url: true, status: true, expiresAt: true, createdAt: true, source: true, rejectionReason: true },
+    select: { id: true, title: true, companyName: true, location: true, url: true, status: true, expiresAt: true, createdAt: true, source: true, rejectionReason: true, institutionScopeId: true, lastVerifiedAt: true },
   })
   const featuredRows = await prisma.featuredJob.findMany({ where: { institutionId: ctx.institution.id }, orderBy: { createdAt: 'desc' }, take: MAX_FEATURED, select: { postingId: true, note: true } }).catch(() => [])
   const featuredPostings = featuredRows.length
@@ -166,21 +169,28 @@ export async function HubGroupJobs({ ctx }: Props) {
   const featuredIds = new Set(featuredRows.map((f) => f.postingId))
   const [feeds, inst] = await Promise.all([
     prisma.groupJobFeed.findMany({ where: { institutionId: ctx.institution.id }, orderBy: { createdAt: 'asc' }, take: 25 }).catch(() => []),
-    prisma.institution.findUniqueOrThrow({ where: { id: ctx.institution.id }, select: { enabledFeatures: true } }),
+    prisma.institution.findUniqueOrThrow({ where: { id: ctx.institution.id }, select: { enabledFeatures: true, orgType: true } }),
   ])
-  const place = readLocal(inst.enabledFeatures)?.anchorCity ?? ''
-  const label = (r: (typeof rows)[number]) => jobStatusLabel(r.status, false, !!r.expiresAt && r.expiresAt <= now)
-  const live = rows.filter((r) => label(r) === 'Live for your group').length
-  const waiting = rows.filter((r) => label(r) === 'Waiting for NextChapter review').length
+  const localSettings = readLocal(inst.enabledFeatures)
+  const place = localSettings?.anchorCity ?? ''
+  const publicDefault = publicJobsDefault(inst)
+  const isPublicRow = (r: (typeof rows)[number]) => !r.institutionScopeId
+  const pubState = (r: (typeof rows)[number]) => publicJobState(r, now)
+  const label = (r: (typeof rows)[number]) => (isPublicRow(r) ? PUBLIC_STATE_LABEL[pubState(r)] : jobStatusLabel(r.status, false, !!r.expiresAt && r.expiresAt <= now))
+  const isLive = (r: (typeof rows)[number]) => (isPublicRow(r) ? ['live', 'confirm_soon'].includes(pubState(r)) : label(r) === 'Live for your group')
+  const live = rows.filter(isLive).length
+  const onPublic = rows.filter((r) => isPublicRow(r) && isLive(r)).length
+  const waiting = rows.filter((r) => r.status === 'pending').length
+  const toConfirm = rows.filter((r) => isPublicRow(r) && needsConfirm(pubState(r))).length
   return (
     <div className="space-y-8">
       <p className="max-w-3xl text-sm text-muted-foreground">
-        Jobs you add here, or bring in from an employer’s job board, are shown to the people in your group, ahead of the open board. NextChapter reviews each one first, so nothing goes out unchecked. Employers can also post their own jobs from the Employer view.
+        Add a job and it goes on the public board, where anyone looking for work in your area finds it, marked as posted through {ctx.institution.name}, or to your group only. NextChapter reviews each one first, so nothing goes out unchecked. Employers can also post their own jobs from the Employer view.
       </p>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label="Live for your group" value={live} />
+        <StatTile label="Live now" value={live} note={`${onPublic} on the public board`} />
         <StatTile label="Waiting for review" value={waiting} />
-        <StatTile label="All you have added" value={rows.length} />
+        <StatTile label="To confirm still open" value={toConfirm} note="Public jobs are confirmed every 2 weeks" />
         <StatTile label="Featured" value={`${featured.length} of ${MAX_FEATURED}`} note="Shown first to your group" />
       </div>
 
@@ -214,8 +224,9 @@ export async function HubGroupJobs({ ctx }: Props) {
         <div className="grid gap-6 lg:grid-cols-2">
           <details className="rounded-lg border border-border bg-card p-4" open={rows.length === 0}>
             <summary className="cursor-pointer text-sm font-medium text-[color:var(--accent-text,var(--primary))]">Add a job</summary>
-            <div className="pt-3">
-              <GroupJobForm slug={slug} />
+            <div className="space-y-4 pt-3">
+              <PublicDefaultToggle slug={slug} on={publicDefault} />
+              <GroupJobForm slug={slug} orgName={ctx.institution.name} publicDefault={publicDefault} defaultCity={place} defaultState={localSettings?.anchorState ?? ''} />
             </div>
           </details>
           <details className="rounded-lg border border-border bg-card p-4">
@@ -295,12 +306,18 @@ export async function HubGroupJobs({ ctx }: Props) {
                     <td className="px-3 py-2 tabular-nums text-muted-foreground">{day(r.createdAt)}</td>
                     <td className="px-3 py-2">
                       {label(r)}
+                      {isPublicRow(r) && isLive(r) && (
+                        <a href={`/jobs/${r.id}`} target="_blank" rel="noreferrer" className="block text-xs text-[color:var(--accent-text,var(--primary))] hover:underline">
+                          See it on the public board
+                        </a>
+                      )}
                       {r.status === 'rejected' && r.rejectionReason && <span className="block text-xs text-muted-foreground">{r.rejectionReason}</span>}
                     </td>
                     <td className="px-3 py-2">
                       {!ctx.readOnly && (
                         <div className="flex flex-wrap items-center gap-2">
-                          {label(r) === 'Live for your group' && !featuredIds.has(r.id) && <FeatureJobButton slug={slug} postingId={r.id} title={r.title} featured={false} />}
+                          {isPublicRow(r) && needsConfirm(pubState(r)) && <ConfirmOpenButton slug={slug} id={r.id} />}
+                          {isLive(r) && !featuredIds.has(r.id) && <FeatureJobButton slug={slug} postingId={r.id} title={r.title} featured={false} />}
                           <ArchiveJobButton slug={slug} id={r.id} title={r.title} />
                         </div>
                       )}
@@ -322,23 +339,23 @@ export async function HubGroupJobs({ ctx }: Props) {
 export async function HubEmployerJobs({ ctx }: Props) {
   const slug = ctx.institution.slug
   const rows = await prisma.exclusiveJobPosting.findMany({
-    where: { institutionScopeId: ctx.institution.id, addedBy: { startsWith: 'employer:' }, archivedAt: null },
+    where: { addedBy: { startsWith: 'employer:' }, archivedAt: null, OR: [{ institutionScopeId: ctx.institution.id }, { postedThroughInstitutionId: ctx.institution.id }] },
     orderBy: { createdAt: 'desc' },
     take: 100,
-    select: { id: true, title: true, companyName: true, location: true, url: true, status: true, createdAt: true, rejectionReason: true },
+    select: { id: true, title: true, companyName: true, location: true, url: true, status: true, createdAt: true, rejectionReason: true, institutionScopeId: true },
   })
   const waiting = rows.filter((r) => r.status === ORG_PENDING)
   const decided = rows.filter((r) => r.status !== ORG_PENDING).slice(0, 20)
-  const statusWord = (s: string) => (s === 'approved' ? 'Live for your group' : s === 'rejected' ? 'Not approved' : 'Waiting for NextChapter review')
+  const statusWord = (s: string, isPublic: boolean) => (s === 'approved' ? (isPublic ? 'Live on the public board' : 'Live for your group') : s === 'rejected' ? 'Not approved' : 'Waiting for NextChapter review')
   return (
     <div className="space-y-8">
       <p className="max-w-3xl text-sm text-muted-foreground">
-        Employers you have approved post jobs from their own view. You look at each one first. Approve it and NextChapter checks it next; then the people in your group see it. Decline it and the employer sees your reason.
+        Employers you have approved post jobs from their own view. You look at each one first. Approve it and NextChapter checks it next; then it goes live, on the public board or for your group, as the employer chose. Decline it and the employer sees your reason.
       </p>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label="Waiting for you" value={waiting.length} />
         <StatTile label="With NextChapter" value={rows.filter((r) => r.status === 'pending').length} note="You approved; being checked" />
-        <StatTile label="Live for your group" value={rows.filter((r) => r.status === 'approved').length} />
+        <StatTile label="Live" value={rows.filter((r) => r.status === 'approved').length} note={`${rows.filter((r) => r.status === 'approved' && !r.institutionScopeId).length} on the public board`} />
       </div>
 
       <section className="space-y-3" aria-labelledby="ej-wait">
@@ -358,7 +375,9 @@ export async function HubEmployerJobs({ ctx }: Props) {
                   <p className="text-xs text-muted-foreground">Posted {waitedLabel(hoursWaiting(j.createdAt))}</p>
                 </div>
                 <p className="text-muted-foreground">{[j.companyName, j.location].filter(Boolean).join(' · ')}</p>
-                <p className="mt-1 text-xs text-muted-foreground">Open the link to check it goes to the employer’s own posting, with the pay and location it states.</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {j.institutionScopeId ? 'For your group only.' : `Goes on the public board once approved, marked “${postedThroughLabel(ctx.institution.name)}”.`} Open the link to check it goes to the employer’s own posting, with the pay and location it states.
+                </p>
                 {!ctx.readOnly && (
                   <div className="mt-3">
                     <EmployerJobDecision slug={slug} id={j.id} title={j.title} />
@@ -392,7 +411,7 @@ export async function HubEmployerJobs({ ctx }: Props) {
                     <td className="min-w-48 px-3 py-2">{j.title}</td>
                     <td className="px-3 py-2">{j.companyName}</td>
                     <td className="px-3 py-2">
-                      {statusWord(j.status)}
+                      {statusWord(j.status, !j.institutionScopeId)}
                       {j.status === 'rejected' && j.rejectionReason && <span className="block text-xs text-muted-foreground">{j.rejectionReason}</span>}
                     </td>
                   </tr>

@@ -11,6 +11,8 @@ import { usableAnswers } from '@/lib/onboarding/bundles'
 import { prisma } from '@/lib/prisma'
 import { arrivedFromDetails } from '@/lib/onboarding/arrived-from'
 import { BoardConnectOffer } from '@/components/onboarding/bundles/BoardConnectOffer'
+import { RelocationIntentAsk } from '@/components/onboarding/bundles/RelocationIntentAsk'
+import { regionBySlug } from '@/lib/regions/regions'
 
 export default async function LocationPage() {
   const profile = await getCandidateProfileForUser({ registrationSync: false })
@@ -33,12 +35,18 @@ export default async function LocationPage() {
     const stored = usableAnswers('where', { journey }, storedAnswers(profile))
     // "I'm moving here": they already said they would move.
     const initial = arrived?.situation === 'relocating' && !stored.relocation ? { ...stored, relocation: 'yes' } : stored
+    // Signed up from a regional board or a region's campaign: one optional "moving here?" question. Not for "I live here".
+    const region = arrived?.situation === 'ready_to_move' ? null : regionBySlug(arrived?.region)
+    const extras = [
+      offer ? <BoardConnectOffer key="board" boardId={offer.id} boardName={offer.name} /> : null,
+      region ? <RelocationIntentAsk key="region" region={region.slug} regionName={region.name} orgName={region.orgName} initialIntent={arrived?.situation === 'relocating' ? 'yes' : null} /> : null,
+    ].filter(Boolean)
     return (
       <BundleShell id="where">
         <BundleForm
           bundle="where"
           initial={initial}
-          extra={offer ? <BoardConnectOffer boardId={offer.id} boardName={offer.name} /> : undefined}
+          extra={extras.length ? <div className="space-y-4">{extras}</div> : undefined}
           storedJourney={journey}
           payoffInput={{ storedStage: profile.journeyStage }}
           action={submitWhere}
