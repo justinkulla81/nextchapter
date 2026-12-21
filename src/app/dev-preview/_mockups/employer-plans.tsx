@@ -176,8 +176,8 @@ export function MarketPreview() {
         { fn: 'Operations', group: 'MANAGER', groupLabel: 'Manager', state: 'KY', competitors: [{ companyName: 'Falls Logistics', open: 22, payMid: 91000 }, { companyName: 'Kentucky Appliance Works', open: 9, payMid: 97000 }] },
       ]}
       incentives={[
-        { id: 'i1', kind: 'incentive', level: 'state', title: 'Kentucky relocation tax credit', whoQualifies: 'New residents who take a full-time job in the state', amount: 'Up to $5,000', url: '#', verifiedOn: '2026-12-01', active: true, position: 0, source: null, suggested: false },
-        { id: 'i2', kind: 'incentive', level: 'city', title: 'Live in Lou welcome package', whoQualifies: 'Remote workers and new hires moving to Louisville', amount: null, url: '#', verifiedOn: null, active: true, position: 1, source: null, suggested: false },
+        { id: 'i1', kind: 'incentive', level: 'state', title: 'Kentucky relocation tax credit', whoQualifies: 'New residents who take a full-time job in the state', amount: 'Up to $5,000', url: '#', verifiedOn: '2026-12-01', active: true, position: 0, source: null, suggested: false, acceptsApplications: false, workTrack: null, housing: null, fields: [] },
+        { id: 'i2', kind: 'incentive', level: 'city', title: 'Live in Lou welcome package', whoQualifies: 'Remote workers and new hires moving to Louisville', amount: null, url: '#', verifiedOn: null, active: true, position: 1, source: null, suggested: false, acceptsApplications: false, workTrack: null, housing: null, fields: [] },
       ]}
     />,
   )
