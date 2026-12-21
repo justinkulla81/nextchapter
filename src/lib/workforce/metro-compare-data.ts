@@ -7,7 +7,7 @@ import { loadCountyContext } from './county-context-data'
 import { placeKeys } from './places'
 import { jobsByCounty } from './county-context'
 import {
-  bucketSectors, compareRows, factsFor, metroForCounty, parseMetros, shortMetroName,
+  bucketSectors, compareRows, factsFor, metroForCounty, metroUnemployment, parseMetros, shortMetroName,
   type Incentives, type LaborRow, type Metro, type MetroFacts, type MetroFile, type PlaceView,
 } from './metro-compare'
 
@@ -101,4 +101,24 @@ export async function comparePlaces(args: { current: Metro | null; chosen: Metro
     places,
     fieldName,
   }
+}
+
+/**
+ * The first numbers for the metros an organization tracks (Admin › Overview setup): cost of living (BEA regional price parity,
+ * US = 100, from the bundled file) and unemployment (the cached county rows above, no extra read). Unknown codes are dropped.
+ */
+export async function trackedMarketSnapshot(cbsas: string[]): Promise<{ cbsa: string; name: string; costOfLiving: number; unemployment: number | null; period: string | null }[]> {
+  if (!cbsas.length) return []
+  const [metros, labor] = await Promise.all([loadMetros(), laborRows().catch(() => new Map<string, LaborRow & { state: string }>())])
+  return cbsas.flatMap((c) => {
+    const m = metros.find((x) => x.cbsa === c)
+    if (!m) return []
+    const u = metroUnemployment(m.counties, labor)
+    return [{ cbsa: m.cbsa, name: shortMetroName(m.name), costOfLiving: Math.round(m.rpp.all * 10) / 10, unemployment: u?.rate ?? null, period: u?.period ?? null }]
+  })
+}
+
+/** Every metro's code and name, for the market picker (387 short rows from the bundled file). */
+export async function metroChoices(): Promise<{ cbsa: string; name: string }[]> {
+  return (await loadMetros()).map((m) => ({ cbsa: m.cbsa, name: m.name }))
 }

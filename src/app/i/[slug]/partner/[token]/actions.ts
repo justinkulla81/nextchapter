@@ -19,7 +19,7 @@ export async function submitPartnerClaim(slug: string, token: string, _prev: Res
   if (!name) return { error: 'Add your name.' }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: 'Add a work email we can reach you at.' }
   if (!(await allowByIp('partner-claim', 10, HOUR_MS)) || !(await allowByTarget('partner-claim-email', email, 5, DAY_MS))) return { error: RATE_LIMITED_MESSAGE }
-  const p = await prisma.ecosystemPartner.findUnique({ where: { inviteToken: token }, select: { id: true, status: true, website: true, kind: true, institution: { select: { id: true, slug: true } } } }).catch(() => null)
+  const p = await prisma.ecosystemPartner.findUnique({ where: { inviteToken: token }, select: { id: true, status: true, website: true, kind: true, source: true, institution: { select: { id: true, slug: true } } } }).catch(() => null)
   if (!p || p.institution.slug !== slug) return { error: 'This link is not valid.' }
   if (!canClaim(p.status)) return { error: 'This invitation is no longer open. Ask the organization that sent it for a new one.' }
   const commitments = normalizeCommitments(f.getAll('commitments').map(String).filter((c) => COMMITMENT_KEYS.includes(c)))
@@ -28,5 +28,6 @@ export async function submitPartnerClaim(slug: string, token: string, _prev: Res
     data: { status: 'CLAIMED', claimName: name, claimTitle: title || null, claimEmail: email, claimNote: note || null, emailDomainMatch: domainMatches(email, p.website), commitments, claimedAt: new Date() },
   })
   captureServerEvent(`partner-invite:${p.id}`, 'ecosystem_claim_submitted', { institutionId: p.institution.id, partnerId: p.id, kind: p.kind, commitments, domainMatch: domainMatches(email, p.website) })
+  captureServerEvent(`partner-invite:${p.id}`, 'org_invite_accepted', { institutionId: p.institution.id, partnerId: p.id, kind: p.kind, via: 'partner_page', source: p.source })
   return { ok: true }
 }

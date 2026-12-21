@@ -2,6 +2,7 @@
 // and tests can run it. The request-facing gate is requireWorkspace() in
 // ./access.ts, which calls this on every request.
 
+import { staffMfaRequiredIn } from './staff-mfa'
 import { effectivePlan } from '@/lib/plans/entitlements'
 import 'server-only'
 import type { InstitutionOrgType, InstitutionTier, InstitutionUserRole, Prisma, PrismaClient } from '@prisma/client'
@@ -71,6 +72,8 @@ export type InstitutionAccess = {
   memberCompanyIds?: string[]
   // The ecosystem partner(s) a person at a partner works for. On a demo, the preview acts as its first confirmed partner.
   partnerIds?: string[]
+  // The organization asks everyone with a staff seat for two-step login (enabledFeatures.requireStaffMfa, Admin › Staff).
+  staffMfaRequired?: boolean
 }
 
 // A demo preview as a partner acts as the demo's first confirmed partner. Never used for a real tenant: only a demo's seeded partners.
@@ -246,6 +249,7 @@ export async function resolveInstitutionAccess(
     employerProfileIds: [...new Set([...employerLinks.map((l) => l.employerProfileId), ...contactProfiles])],
     memberCompanyIds: contacts.map((c) => c.memberCompanyId),
     partnerIds: tokens.has('PARTNER') && partnerContacts.length === 0 ? await demoConfirmedPartners(db, institution) : partnerContacts.map((c) => c.partnerId),
+    staffMfaRequired: staffMfaRequiredIn(enabledFeatures),
   }
 }
 
