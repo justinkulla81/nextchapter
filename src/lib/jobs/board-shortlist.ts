@@ -57,8 +57,8 @@ export function liveBoardWhere(extra: Prisma.ExclusiveJobPostingWhereInput = {})
     distribution: { not: 'EXCLUDED' },
     OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
     // AND, not a spread: an extra OR must not replace the expiry OR above.
-    // Internships are never on a member surface (they live in the Higher Ed
-    // portals): rows the crawler typed as internships stay out here, and
+    // Internships are never on the mid-career board (they have their own journey,
+    // docs/internship-journey.md): rows typed as internships stay out here, and
     // intern titles are dropped in keepRelevant.
     AND: [notInternshipWhere(), extra],
   }
@@ -124,8 +124,8 @@ function onBoardSave(all: LightRow[]): LightRow[] {
   // Locations repeat (~30k distinct over 150k jobs).
   const nonUs = new Map<string | null, boolean>()
   return all.filter((p) => {
-    // Internships only appear in Higher Ed portals, never on a member's board,
-    // emails, alerts or counts — all of which are cut from these rows.
+    // Internships are their own journey (docs/internship-journey.md), never on the
+    // mid-career board, emails, alerts or counts — all of which are cut from these rows.
     if (isInternshipJob(p)) return false
     let outside = nonUs.get(p.location)
     if (outside === undefined) {
