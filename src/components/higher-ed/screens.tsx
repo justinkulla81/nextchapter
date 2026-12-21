@@ -22,6 +22,7 @@ import { HubCompare } from './screens-hub-compare'
 import { HubIndustries } from './screens-hub-industries'
 import { HubAiWorkforce } from './screens-hub-ai'
 import { HubNewcomers } from './screens-newcomers'
+import { CareerNen, HubNen } from './screens-nen'
 import { PartnerOverview, PartnerShared } from './screens-partner'
 import { HubEmployerJobs, HubGroupJobs, HubRegionJobs } from './screens-hub-jobs'
 import { HubHiringTrends } from './screens-hub-hiring'
@@ -2139,6 +2140,7 @@ export const WORKSPACE_SCREENS: Record<string, ComponentType<ScreenProps>> = {
   'development:transition': DevelopmentTransition,
   'career:home': CareerCaseload,
   'career:outcomes': OutcomesScreen,
+  'career:nen': CareerNen,
   'employer:home': EmployerDossiersWithIntros,
   'employer:page': EmployerPage,
   'candidate:jobs': CandidateWork,
@@ -2213,6 +2215,7 @@ export const WORKSPACE_SCREENS: Record<string, ComponentType<ScreenProps>> = {
   'hub:layoffs': HubLayoffs,
   'hub:participants': HubPeople,
   'hub:cohorts': HubCohorts,
+  'hub:nen': HubNen,
   'hub:relocators': HubRelocators,
   'hub:local': HubLocal,
   'hub:pipeline': HubPipeline,

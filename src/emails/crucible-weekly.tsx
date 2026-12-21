@@ -5,6 +5,8 @@ interface CrucibleWeeklyEmailProps {
   teaser: string
   weeklyUrl: string
   unsubscribeUrl: string
+  // One click to tell us (and the group that invited them) they got a job.
+  employedUrl?: string
 }
 
 function NenWordmark() {
@@ -19,13 +21,18 @@ function NenWordmark() {
 }
 
 // Monday email to people who opted in on their results or the weekly page.
-export default function CrucibleWeeklyEmail({ scenarioTitle, teaser, weeklyUrl, unsubscribeUrl }: CrucibleWeeklyEmailProps) {
+export default function CrucibleWeeklyEmail({ scenarioTitle, teaser, weeklyUrl, unsubscribeUrl, employedUrl }: CrucibleWeeklyEmailProps) {
   return (
     <CardEmail
       audience="candidate"
       preheader={`This week: ${scenarioTitle}`}
       footer={
         <span style={{ color: MUTED }}>
+          {employedUrl && (
+            <>
+              Got a job? <a href={employedUrl} style={{ color: MUTED }}>Tell us</a>.{' '}
+            </>
+          )}
           You asked for the weekly challenge on noexperienceneeded.ai. <a href={unsubscribeUrl} style={{ color: MUTED }}>Unsubscribe</a>
         </span>
       }

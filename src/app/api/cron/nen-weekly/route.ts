@@ -5,7 +5,7 @@ import { captureServerEvent } from '@/lib/posthog/server'
 import { createResend } from '@/lib/email/resend-client'
 import CrucibleWeeklyEmail from '@/emails/crucible-weekly'
 import { weeklyChallenge } from '@/lib/crucible/weekly'
-import { weeklyUnsubscribeToken } from '@/lib/crucible/weekly-token'
+import { employedReportToken, weeklyUnsubscribeToken } from '@/lib/crucible/weekly-token'
 import { NEN_BASE_URL } from '@/lib/crucible/proof'
 
 // Monday: the NEN weekly challenge email, only to people who opted in
@@ -64,6 +64,7 @@ export const GET = withCronRun('nen-weekly', async () => {
           teaser,
           weeklyUrl: `${NEN_BASE_URL}/weekly`,
           unsubscribeUrl: `https://launchyournextchapter.com/api/unsubscribe/nen-weekly/${weeklyUnsubscribeToken(sessionId)}`,
+          employedUrl: `${NEN_BASE_URL}/job?t=${employedReportToken(sessionId)}`,
         }),
       })
       if (error) summary.errors++
