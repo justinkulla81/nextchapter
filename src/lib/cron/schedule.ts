@@ -59,7 +59,7 @@ export const CRON_BUNDLES: Readonly<Record<string, readonly string[]>> = {
   'bundle-gov-jobs-2': ['gov-taleo-feed', 'gov-ukg-feed', 'gov-nyc-feed', 'gov-keps-feed', 'gov-calcareers-feed', 'jobsreport-neogov', 'regional-employer-feed'],
   'bundle-sunday': ['partner-scores', 'workforce-boards', 'job-segments', 'competitor-board-discovery'],
   'bundle-afternoon': ['lead-nurture', 'layoff-alerts', 'job-alerts', 'deadline-reminders', 'census-comms', 'notify-recruiters-new-candidates', 'backchannel-match', 'registration-reminders', 'interim-role-reverify', 'mover-checkins'],
-  'bundle-hourly-light': ['egress-watch', 'not-found-held', 'indexnow-layoffs', 'mailing-verify', 'mailing-open-reconcile', 'topic-snapshots', 'layoff-outreach', 'layoff-backfill', 'warn-webhooks', 'org-feed', 'direct-reverify'],
+  'bundle-hourly-light': ['egress-watch', 'ai-spend-watch', 'not-found-held', 'indexnow-layoffs', 'mailing-verify', 'mailing-open-reconcile', 'topic-snapshots', 'layoff-outreach', 'layoff-backfill', 'warn-webhooks', 'org-feed', 'direct-reverify'],
   'bundle-every-5': ['lead-lifecycle', 'mailing-send', 'social-filings', 'slow-page-alert', 'inbox-receipts'],
   'bundle-data-light': ['ceo-speaking', 'higher-ed-nightly', 'blackbaud-sync', 'slate-sync', 'workday-sync', 'encompass-sync', 'dataverse-sync', 'recruit-sync', 'advance-sync', 'salesforce-sync', 'anthology-student-sync', 'peoplesoft-sync', 'populi-sync', 'hubspot-sync', 'canvas-sync', 'moodle-sync', 'brightspace-sync', 'entra-sync', 'google-groups-sync', 'blackboard-sync', 'okta-sync', 'hivebrite-sync', 'mailchimp-sync', 'constant-contact-sync', 'emma-sync', 'catalog-seeds', 'landed-to-managing', 'events-refresh', 'funding-opportunities', 'expire-job-postings', 'job-soc-fill', 'likely-openings', 'ellucian-sync'],
   'bundle-market-data': ['market-size', 'pay-data', 'company-hiring-index', 'industry-layoffs', 'pivot-market'],
@@ -110,6 +110,8 @@ export const RERUN_SAFE_JOBS: ReadonlySet<string> = new Set([
   'partner-scores', 'activity-streaks', 'board-light-rows', 'board-warm', 'occupations-warm', 'closed-posting-snapshot', 'indexnow-jobs', 'indexnow-seo-pages', 'indexnow-layoffs', 'google-indexing-jobs', 'bing-url-submit', 'pivot-market', 'market-size', 'pay-data', 'ai-market', 'skills-market', 'board-figures', 'board-figures-roles', 'employer-live-figures', 'rankings', 'rankings-refresh', 'job-segments', 'page-warmup',
   // Asks the AI assistants a fixed list of questions. It costs money, but the run stops at the monthly cap (src/lib/ai-visibility/run.ts), so a second click cannot overspend.
   'ai-citation-check',
+  // Emails only the owner, and at most once per warning a day (src/lib/ai-spend/watch.ts): a second run sends nothing new.
+  'ai-spend-watch',
   // Sends each mover check-in once (status SENT), so a second run sends nothing new.
   'mover-checkins',
 ])

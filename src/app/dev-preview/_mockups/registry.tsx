@@ -57,6 +57,7 @@ import { PortalLookEmployer, PortalLookHigherEd, PortalLookWorkforce, PortalLook
 import { PublicNavPreview } from './public-nav'
 import { BoardBidsLive, CompetitorWinsLive } from './bids-live'
 import { WorkforcePeerCompare } from './workforce-peer-compare'
+import { ApplicantTrackerPreview, EmployerPlanPreview, MemberDirectoryPreview, OrgEmployerPlansPreview } from './employer-plans'
 import { PartnerInvite, PartnerYourPeople, PartnerMoving, PartnerMovingAsk, PartnerMovingWorth } from './partner'
 import { CoachSessionPrep, CoachSessionNotes } from './coach-session'
 import { CoachWhatCandidateSees } from './coach-candidate'
@@ -367,6 +368,10 @@ export const MOCKUPS: Mockup[] = [
   { path: 'portals/headers', place: 'Portals', title: 'Portal top bars: employer, higher education, workforce, recruiter, coach', replaces: 'the one navy top bar on every non-candidate portal (PartnerTopBar)', Component: PortalHeaders },
   { path: 'jobs/simple', place: 'Jobs', title: 'Find a job, simplified: one next move, then the jobs', replaces: '/dashboard/find-my-job (Jobs view)', Component: FindSimple },
   { path: 'jobs/looking-for', place: 'Jobs', title: 'Find a job: full-time or fractional choice', replaces: '/dashboard/find-my-job (Jobs view)', Component: FindLookingFor },
+  { path: 'workforce/employer-plan', place: 'Workforce portal', title: 'Employer view › Your plan (Free, member rate 20%)', replaces: 'new tab; adds Your plan, removes nothing', Component: EmployerPlanPreview },
+  { path: 'workforce/applicants', place: 'Workforce portal', title: 'Employer view › Applicants (sample people)', replaces: 'new tab; adds Applicants, removes nothing', Component: ApplicantTrackerPreview },
+  { path: 'workforce/org-employer-plans', place: 'Workforce portal', title: 'Talent Hub › Employer plans (sample companies)', replaces: 'new tab; adds Employer plans, removes nothing', Component: OrgEmployerPlansPreview },
+  { path: 'workforce/member-directory', place: 'Public pages', title: 'Organization member directory (sample members)', replaces: 'new page', Component: MemberDirectoryPreview },
   { path: 'workforce/peer-compare', place: 'Workforce portal', title: 'Talent Hub › Compare with peers (sample metro figures)', replaces: 'new tab; adds a Market tab, removes nothing', Component: WorkforcePeerCompare },
   { path: 'admin/board-bids-live', place: 'Admin', title: 'CRM funding: workforce board bids (live rows)', replaces: 'new', Component: BoardBidsLive as unknown as ComponentType },
   { path: 'admin/competitor-wins-live', place: 'Admin', title: 'CRM funding: competitor federal wins (live rows)', replaces: 'new', Component: CompetitorWinsLive as unknown as ComponentType },
