@@ -88,7 +88,7 @@ export function talentCountLine(c: TalentCounts, areaLabel: string): string {
   if (showsDemand(c)) return demandLine(c.demand!, areaLabel, c.hasJobs)
   const n = people(c.matching)
   // A count of one is never printed (it shows as "Fewer than 10"), so the words are always plural.
-  const head = c.hasJobs ? `${n} people match your open jobs` : `${n} people chose to share their candidate profile with hiring companies`
+  const head = c.hasJobs ? `${n} people match your open jobs` : `${n} people chose to share their Dossier (their candidate profile) with hiring companies`
   if (c.matching < REPORT_MIN_CELL) return `${head}.`
   const m = c.moving < REPORT_MIN_CELL ? reportCountText(c.moving).toLowerCase() : c.moving.toLocaleString('en-US')
   return `${head}, ${m} of them moving to ${areaLabel}.`

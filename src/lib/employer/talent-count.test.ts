@@ -9,11 +9,11 @@ describe('talentCountLine', () => {
   it('withholds counts under 10', () => {
     expect(talentCountLine({ matching: 24, moving: 3, hasJobs: true }, 'Louisville')).toBe('24 people match your open jobs, fewer than 10 of them moving to Louisville.')
     expect(talentCountLine({ matching: 4, moving: 2, hasJobs: true }, 'Louisville')).toBe('Fewer than 10 people match your open jobs.')
-    expect(talentCountLine({ matching: 0, moving: 0, hasJobs: false }, 'Louisville')).toBe('0 people chose to share their candidate profile with hiring companies.')
+    expect(talentCountLine({ matching: 0, moving: 0, hasJobs: false }, 'Louisville')).toBe('0 people chose to share their Dossier (their candidate profile) with hiring companies.')
     expect(talentCountLine({ matching: 12, moving: 0, hasJobs: true }, 'Louisville')).toBe('12 people match your open jobs, 0 of them moving to Louisville.')
   })
   it('says everyone who shares when there are no open jobs', () => {
-    expect(talentCountLine({ matching: 30, moving: 12, hasJobs: false }, 'Louisville')).toBe('30 people chose to share their candidate profile with hiring companies, 12 of them moving to Louisville.')
+    expect(talentCountLine({ matching: 30, moving: 12, hasJobs: false }, 'Louisville')).toBe('30 people chose to share their Dossier (their candidate profile) with hiring companies, 12 of them moving to Louisville.')
   })
 })
 

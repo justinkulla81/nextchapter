@@ -229,10 +229,11 @@ describe('the mover-interest report: privacy threshold 10', () => {
     expect(plain.body).not.toContain('Hiring')
     const d = moverReportDraft({
       orgName: 'One Louisville', areaLabel: 'the Louisville area', monthLabel: 'November 2026', row: r, contactName: null,
-      talent: { line: '24 people chose to share their profile with hiring companies, 11 of them moving to the Louisville area.', planLabel: 'Hiring', portalUrl: 'https://example.com/i/x/employer/plan' },
+      talent: { line: '24 people chose to share their Dossier (their candidate profile) with hiring companies, 11 of them moving to the Louisville area.', planLabel: 'Hiring', portalUrl: 'https://example.com/i/x/employer/plan' },
     })
     expect(d.body).toContain('24 people chose to share')
-    expect(d.body).toContain('On Hiring you see the people who share their candidate profile')
+    expect(d.body).toContain('On Hiring you see the people who share their Dossier with hiring companies')
+    expect(d.body.match(/their candidate profile/g)).toHaveLength(1)
     expect(d.body).toContain('https://example.com/i/x/employer/plan')
   })
 
