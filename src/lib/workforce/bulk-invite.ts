@@ -10,11 +10,24 @@ import { orgKindFor, orgPreset, personPreset, personPresetFor, type OrgPresetKey
 export const MAX_STAFF_PER_SEND = 50
 export const MAX_PARTNERS_PER_SEND = 100
 export const MAX_COMPANIES_PER_IMPORT = 2000
+/** A rapid response roster: the people an employer listed for a layoff, one invitation each (owner brief, 2026-12-21). */
+export const MAX_ROSTER_PER_SEND = 500
 
 const EMAIL_IN = /[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/
 const EMAIL_EXACT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-export type RowStatus = 'ok' | 'duplicate' | 'invalid_email' | 'role_mailbox' | 'missing_name' | 'unknown_role'
+export type RowStatus =
+  | 'ok'
+  | 'duplicate'
+  | 'invalid_email'
+  | 'role_mailbox'
+  | 'missing_name'
+  | 'unknown_role'
+  // Rapid response rosters only: checks the server makes before the preview and again before the send.
+  | 'suppressed'
+  | 'already_invited'
+  | 'already_joined'
+  | 'no_seats'
 
 export const STATUS_LABEL: Record<RowStatus, string> = {
   ok: 'Will invite',
@@ -23,6 +36,10 @@ export const STATUS_LABEL: Record<RowStatus, string> = {
   role_mailbox: 'Skipped: a shared inbox (info@, hr@), not a person',
   missing_name: 'Skipped: no name',
   unknown_role: 'Skipped: access not recognized',
+  suppressed: 'Skipped: unsubscribed, bounced or asked not to be emailed',
+  already_invited: 'Skipped: already invited to this offer',
+  already_joined: 'Skipped: already on NextChapter with you',
+  no_seats: 'Skipped: no seats left on this offer or your plan',
 }
 
 const headerKey = (h: string) => h.trim().toLowerCase().replace(/[^a-z]/g, '')
@@ -222,6 +239,100 @@ export function parseCompanyList(text: string): CompanyRow[] {
       contactEmail: e.email && EMAIL_EXACT.test(e.email) ? e.email : null,
       status,
     }
+  })
+}
+
+// ── Rapid response rosters ─────────────────────────────────────────────────
+
+export interface RosterRow {
+  line: number
+  name: string | null
+  firstName: string | null
+  lastName: string | null
+  email: string
+  title: string | null
+  status: RowStatus
+}
+
+const ROSTER_FIELDS = { name: STAFF_FIELDS.name, first: STAFF_FIELDS.first, last: STAFF_FIELDS.last, email: [...STAFF_FIELDS.email, 'personalemail'], title: ['title', 'jobtitle', 'position', 'role', 'job'] }
+
+/**
+ * The people an employer listed for a layoff: a name, an email and, optionally, a job title per row. A header row is optional;
+ * without one the cell holding an address is the email, the first other cell the name and the next the title. A shared inbox
+ * (info@, hr@) is never invited: it reaches a mailbox, not the person (src/lib/crm/generic-email-extension.ts, same rule).
+ */
+export function parseRosterList(text: string): RosterRow[] {
+  const rows = rowsOf(text)
+  if (!rows.length) return []
+  const cols = columns(rows[0], ROSTER_FIELDS)
+  const body = cols ? rows.slice(1) : rows
+  const seen = new Set<string>()
+  return body.map((r, i) => {
+    const line = i + (cols ? 2 : 1)
+    let email: string | null = null
+    let first = ''
+    let last = ''
+    let name = ''
+    let title = ''
+    if (cols) {
+      const at = (k: string) => (cols[k] >= 0 ? (r[cols[k]] ?? '').trim() : '')
+      const e = splitNameEmail(at('email'))
+      email = e.email
+      first = at('first')
+      last = at('last')
+      name = at('name') || [first, last].filter(Boolean).join(' ') || e.name
+      title = at('title')
+    } else {
+      const rest: string[] = []
+      for (const c of r) {
+        if (!email && EMAIL_IN.test(c)) {
+          const e = splitNameEmail(c)
+          email = e.email
+          if (e.name) rest.unshift(e.name)
+        } else if (c) rest.push(c)
+      }
+      name = rest[0] ?? ''
+      title = rest.slice(1).join(' ')
+    }
+    if (!first && name) {
+      const parts = name.split(/\s+/)
+      first = parts[0] ?? ''
+      last = last || parts.slice(1).join(' ')
+    }
+    const status: RowStatus = !email || !EMAIL_EXACT.test(email) ? 'invalid_email' : seen.has(email) ? 'duplicate' : isRoleAddress(email) ? 'role_mailbox' : 'ok'
+    if (email) seen.add(email)
+    return {
+      line,
+      name: name.slice(0, 160) || null,
+      firstName: first.slice(0, 80) || null,
+      lastName: last.slice(0, 80) || null,
+      email: email ?? (r.join(' ').trim() || '(blank)'),
+      title: title.slice(0, 120) || null,
+      status,
+    }
+  })
+}
+
+/** What the server knows about the addresses on a roster, for the checks the text alone cannot make. */
+export interface RosterFacts {
+  /** Addresses that unsubscribed, bounced or complained (MailingSuppression, or the member's own suppression). */
+  suppressed: ReadonlySet<string>
+  /** Addresses already invited to, or signed up for, this rapid response. */
+  invited: ReadonlySet<string>
+  /** Addresses already on NextChapter as one of the organization's members. */
+  joined: ReadonlySet<string>
+  /** How many more people this offer can take (its seats left, and the plan's member limit); null when unlimited. */
+  room: number | null
+}
+
+/** The rows with the server's checks applied, in list order; rows past the room left are skipped, not cut. Pure. */
+export function applyRosterFacts<T extends { email: string; status: RowStatus }>(rows: T[], facts: RosterFacts): T[] {
+  let left = facts.room ?? Infinity
+  return rows.map((r) => {
+    if (r.status !== 'ok') return r
+    const status: RowStatus = facts.suppressed.has(r.email) ? 'suppressed' : facts.joined.has(r.email) ? 'already_joined' : facts.invited.has(r.email) ? 'already_invited' : left <= 0 ? 'no_seats' : 'ok'
+    if (status === 'ok') left--
+    return status === r.status ? r : { ...r, status }
   })
 }
 

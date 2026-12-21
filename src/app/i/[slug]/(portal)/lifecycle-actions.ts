@@ -7,7 +7,8 @@
 import { revalidatePath } from 'next/cache'
 import type { ProgramPayer } from '@prisma/client'
 import { captureServerEvent } from '@/lib/posthog/server'
-import { requireWorkspace, type WorkspaceContext } from '@/lib/higher-ed/access'
+import { getInstitutionAccess, requireWorkspace, type WorkspaceContext } from '@/lib/higher-ed/access'
+import { ROSTER_ROLES } from '@/lib/workforce/rapid-onboarding-shared'
 import type { AccessToken, WorkspaceKey } from '@/lib/higher-ed/workspaces'
 import { prisma } from '@/lib/prisma'
 import { addOfficeHours, answerAlumniIntro, bookOfficeHour, cancelOfficeHour, checkIn, EVENT_KINDS, INTRO_PURPOSES, requestAlumniIntro, rsvp, type IntroPurpose } from '@/lib/higher-ed/lifecycle'
@@ -239,11 +240,17 @@ export async function uploadLearnersForm(slug: string, _prev: FormResult, f: For
 
 // ── Workforce board: rapid response ────────────────────────────────────────
 
-const WORKFORCE: AccessToken[] = ['WORKFORCE_PARTNER', 'EXEC_ED', 'INSTITUTION_ADMIN']
+// The workforce board, Exec Ed, an admin, or the "Rapid response team" preset (EMPLOYER_RELATIONS, access-presets.ts), from
+// Workforce board › Rapid response or its Talent Hub copy (hub:responses).
+async function rapidStaff(slug: string): Promise<WorkspaceContext | null> {
+  const access = await getInstitutionAccess(slug)
+  const ws: WorkspaceKey = access && access !== 'signed-out' && access.workspaces.includes('workforce') ? 'workforce' : 'hub'
+  return staff(slug, ws, ROSTER_ROLES)
+}
 
 export async function createRapidResponseForm(slug: string, warnNoticeId: string | null, employerName: string, _prev: FormResult, f: FormData): Promise<FormResult> {
-  const ctx = await staff(slug, 'workforce', WORKFORCE)
-  if (!ctx) return { error: 'Only the workforce board, Exec Ed or an admin can create an offer.' }
+  const ctx = await rapidStaff(slug)
+  if (!ctx) return { error: 'Only the workforce board, Exec Ed, the rapid response team or an admin can create an offer.' }
   const title = str(f, 'title')
   const message = str(f, 'message')
   const programIds = f.getAll('programIds').map(String)
@@ -257,8 +264,8 @@ export async function createRapidResponseForm(slug: string, warnNoticeId: string
 }
 
 export async function toggleRapidResponse(slug: string, id: string, isActive: boolean): Promise<Result> {
-  const ctx = await staff(slug, 'workforce', WORKFORCE)
-  if (!ctx) return { error: 'Only the workforce board, Exec Ed or an admin can change offers.' }
+  const ctx = await rapidStaff(slug)
+  if (!ctx) return { error: 'Only the workforce board, Exec Ed, the rapid response team or an admin can change offers.' }
   await setRapidResponseActive(ctx.institution.id, id, isActive)
   captureServerEvent(ctx.userId, 'he_rapid_response_toggled', { institutionId: ctx.institution.id, rapidResponseId: id, isActive })
   revalidatePath(`/i/${slug}/workforce`, 'layout')
