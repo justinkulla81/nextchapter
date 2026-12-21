@@ -19,6 +19,9 @@ import { CONTACT_ROLE_LABELS, companyContacts, parseContactRoles } from '@/lib/w
 import { openCompanyRequests } from '@/lib/workforce/company-requests'
 import { REQUEST_KIND_LABELS, offerLabel } from '@/lib/workforce/contact-roles'
 import { BriefCard } from './BriefCard'
+import { ClaimsNextToLayoffs } from '@/components/workforce/ClaimsNextToLayoffs'
+import { WeeklyEmailCard } from './WeeklyEmailCard'
+import { weeklyEmailOn } from '@/lib/workforce/weekly-email'
 import { readLocal } from '@/lib/workforce/local'
 import { getAwards, readRankingIndex } from '@/lib/rankings/store'
 import { groupByMonth, viewAwards } from '@/lib/rankings/awards'
@@ -402,7 +405,10 @@ export async function HubLayoffs({ ctx, searchParams }: Props) {
     seatPoolLeft(ctx.institution.id),
     seatRequests(ctx.institution.id),
   ])
-  const flow = await loadFlowData(ctx.institution.id, rows.map((r) => r.id))
+  const [flow, instRow] = await Promise.all([
+    loadFlowData(ctx.institution.id, rows.map((r) => r.id)),
+    prisma.institution.findUnique({ where: { id: ctx.institution.id }, select: { profile: true, enabledFeatures: true, orgType: true } }),
+  ])
   return (
     <div className="space-y-6">
       {requests.length > 0 && (
@@ -482,6 +488,7 @@ export async function HubLayoffs({ ctx, searchParams }: Props) {
           </ul>
         </section>
       )}
+      {instRow && <ClaimsNextToLayoffs inst={instRow} />}
     </div>
   )
 }
@@ -643,6 +650,9 @@ export async function WorkforceOverview({ ctx }: Props) {
           ))}
         </ol>
       </section>
+      {inst.orgType === 'ECONOMIC_DEVELOPMENT' && !ctx.units?.length && (
+        <WeeklyEmailCard slug={inst.slug} orgId={id} on={weeklyEmailOn(inst.enabledFeatures)} canEdit={ctx.tokens.has('INSTITUTION_ADMIN') && !ctx.readOnly} />
+      )}
       <dl className="grid gap-x-6 gap-y-3 rounded-lg border border-border bg-card p-4 sm:grid-cols-2">
         {facts.map(([k, v]) => (
           <div key={k}>
