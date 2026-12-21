@@ -5,7 +5,7 @@ import { MemberDirectory } from '@/components/employer-plans/MemberDirectory'
 import { MemberValueSection } from '@/emails/member-value-section'
 import { PartnerBenefitsView } from '@/components/partners/PartnerBenefitsPanel'
 import { buildActivityReport, monthPeriod, OTHER, REGION, type PersonRow } from '@/lib/workforce/edo-reports'
-import { reportQuarter } from '@/lib/workforce/member-value-report'
+import { dossierLine, reportQuarter } from '@/lib/workforce/member-value-report'
 import { sampleSection } from '@/lib/workforce/member-value-report-server'
 import { SAMPLE_BOX, SAMPLE_ENTRY } from '../partner-benefits/sample'
 
@@ -21,7 +21,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   r.glance = { openJobs: 1842, employers: 311, jobViews: 16 }
   const Q = reportQuarter(new Date('2027-01-05T13:00:00Z'))
   const ORG = { id: 'demo', name: 'One Louisville', programBrandName: null, logoUrl: null, accentColor: '#c8102e', slug: 'demo-one-louisville-e8d04' }
-  const smallMember = { ...sampleSection(ORG, 'the Louisville area', Q), companyName: 'Ohio Valley Logistics (sample)', jobs: 2, views: 1, applications: 0, relocatorPeople: 0, relocators: { counted: false, text: '48 people are searching for logistics and operations roles in the Louisville area.' } }
+  const smallMember = { ...sampleSection(ORG, 'the Louisville area', Q), companyName: 'Ohio Valley Logistics (sample)', jobs: 2, views: 1, applications: 0, relocatorPeople: 0, dossiers: dossierLine(null), relocators: { counted: false, text: '48 people are searching for logistics and operations roles in the Louisville area.' } }
   const noJobs = { ...smallMember, companyName: 'Bluegrass Print Co. (sample)', jobs: 0, cta: { ...smallMember.cta, kind: 'post' as const, line: 'You had no jobs on the board last quarter. Post one and it reaches everyone looking here, relocators included.', button: 'Post a job' } }
   const now = NOW.getTime()
   const feed = [

@@ -56,7 +56,7 @@ export function GetNoticedPanel(p: GetNoticedPanelProps) {
         <h2 id="get-noticed-title" className="text-base font-semibold">People from {p.orgName}&apos;s board who applied in your system</h2>
         <p className="max-w-2xl text-sm text-muted-foreground">
           Most people from the board apply on your own careers site, where an application can get lost. When this is on, they can let you know they applied and share
-          their candidate profile with you. They land here as New, and in your Tuesday email with a link to each candidate profile. They hear when you open it, nothing more.
+          their Dossier (their candidate profile) with you. They land here as New, and in your Tuesday email with a link to each Dossier. They hear when you open it, nothing more.
         </p>
       </div>
       <div className="space-y-1.5">

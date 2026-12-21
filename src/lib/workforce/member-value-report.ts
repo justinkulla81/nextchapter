@@ -79,6 +79,18 @@ export function relocatorLine(people: number, areaLabel: string, orgName: string
   return { counted: false, text: demand ?? `People across ${areaLabel} use the ${orgName} board to find jobs like yours.` }
 }
 
+/**
+ * The Dossier line: how many people shared their Dossier (their candidate profile) with the member this quarter, when they told it
+ * they applied (Get noticed, src/lib/get-noticed/). A count only at REPORT_MIN_CELL or more; under it (zero and unknown included),
+ * what the member gets, with no number.
+ */
+export function dossierLine(shared: number | null): { counted: boolean; text: string } {
+  if (shared != null && shared >= REPORT_MIN_CELL) {
+    return { counted: true, text: `${shared.toLocaleString('en-US')} job seekers shared their Dossier (their candidate profile) with you when they applied.` }
+  }
+  return { counted: false, text: 'Job seekers can share their Dossier (their candidate profile) with you when they apply.' }
+}
+
 export type ValueCtaKind = 'post' | 'upgrade' | 'post_more'
 
 /**
@@ -106,6 +118,8 @@ export interface ValueSection {
   views: number
   applications: number
   relocators: { counted: boolean; text: string }
+  /** Dossiers shared with the member in the quarter: a count at REPORT_MIN_CELL or more, else what members get. */
+  dossiers: { counted: boolean; text: string }
   /** Raw relocator count, kept for the log (never printed under REPORT_MIN_CELL). */
   relocatorPeople: number
   /** First report for this member: board views and Apply clicks count from when each job was posted. */
@@ -138,9 +152,6 @@ export function valueRows(s: Pick<ValueSection, 'jobs' | 'views' | 'applications
   ]
 }
 
-/** "Job seekers can share their Dossier with you": what membership gives every member, whatever its numbers. */
-export const DOSSIER_LINE = 'Job seekers can share their Dossier with you.'
-
 /** The member badge line: job seekers on the board can filter to member employers, and the member's jobs are in that list. */
 export const badgeLine = (orgName: string) => `Your ${orgName} member badge: job seekers on the board can filter to member employers, and your jobs are in that list.`
 
@@ -148,8 +159,9 @@ export const badgeLine = (orgName: string) => `Your ${orgName} member badge: job
  * The lines the report leads with below the bar: the region's demand line (or the relocator count, at 10 or more), the Dossier and
  * the badge. Above the bar the relocator line alone, as before.
  */
-export function valueLeadLines(s: Pick<ValueSection, 'views' | 'applications' | 'relocators' | 'orgName'>): string[] {
-  return valueCountsShown(s) ? [s.relocators.text] : [s.relocators.text, DOSSIER_LINE, badgeLine(s.orgName)]
+export function valueLeadLines(s: Pick<ValueSection, 'views' | 'applications' | 'relocators' | 'dossiers' | 'orgName'>): string[] {
+  const lines = [s.relocators.text, s.dossiers.text]
+  return valueCountsShown(s) ? lines : [...lines, badgeLine(s.orgName)]
 }
 
 /** The same section as plain text, for the plain monthly note a member with no linked login gets. */

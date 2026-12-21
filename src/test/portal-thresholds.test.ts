@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { campaignEnough, checkinsEnough, gapEnough, gate, hiringBoxEnough, splitEnough, valueCountsEnough } from '@/lib/regions/portal-thresholds'
 import { originSplit, type PersonRow } from '@/lib/workforce/edo-reports'
-import { DOSSIER_LINE, relocatorLine, valueLeadLines, valueRows, valueSectionText, type ValueSection } from '@/lib/workforce/member-value-report'
+import { dossierLine, relocatorLine, valueLeadLines, valueRows, valueSectionText, type ValueSection } from '@/lib/workforce/member-value-report'
 
 const people = (mover: number, returner: number, local: number) =>
   [
@@ -38,6 +38,7 @@ describe('member value report below the bar', () => {
   const base = {
     orgName: 'One Louisville', quarterLabel: 'October to December 2026', sincePosted: true,
     relocators: relocatorLine(0, 'the Louisville area', 'One Louisville', '48 people are searching for logistics roles in the Louisville area.'),
+    dossiers: dossierLine(null),
     cta: { kind: 'post_more', line: 'Hiring for something else?', button: 'Post another job', href: 'https://example.com/x' },
   }
   it('shows counts at 25 views or 3 applications', () => {
@@ -48,7 +49,7 @@ describe('member value report below the bar', () => {
   it('leads with jobs, demand, the Dossier and the badge, and never reads as all zeros', () => {
     const s = { ...base, jobs: 2, views: 1, applications: 0 } as unknown as ValueSection
     expect(valueRows(s)).toEqual([{ label: 'Your jobs listed and kept live on the board', value: '2' }])
-    expect(valueLeadLines(s)).toEqual([expect.stringMatching(/48 people/), DOSSIER_LINE, expect.stringMatching(/member badge/)])
+    expect(valueLeadLines(s)).toEqual([expect.stringMatching(/48 people/), dossierLine(null).text, expect.stringMatching(/member badge/)])
     const t = valueSectionText(s).join('\n')
     expect(t).not.toMatch(/Views of those jobs|Applications and Apply clicks|first report/)
     const none = { ...base, jobs: 0, views: 0, applications: 0 } as unknown as ValueSection
@@ -58,6 +59,6 @@ describe('member value report below the bar', () => {
   it('prints the counts above the bar', () => {
     const s = { ...base, jobs: 4, views: 120, applications: 9 } as unknown as ValueSection
     expect(valueRows(s).map((r) => r.label)).toEqual(['Your jobs on the board', 'Views of those jobs', 'Applications and Apply clicks'])
-    expect(valueLeadLines(s)).toHaveLength(1)
+    expect(valueLeadLines(s)).toHaveLength(2)
   })
 })

@@ -43,7 +43,7 @@ export function MemberValueSection({ s }: { s: ValueSection }) {
       </Body>
       <Small>
         {s.sincePosted && valueCountsShown(s) ? 'Your first report: views and Apply clicks count from when each job was posted. ' : ''}
-        Counts of people only, never names. A relocator count under 10 is not shown.
+        Counts of people only, never names. A relocator or Dossier count under 10 is not shown.
       </Small>
     </div>
   )

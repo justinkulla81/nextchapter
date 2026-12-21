@@ -288,7 +288,7 @@ async function DossierList({ ctx, company, lead }: { ctx: WorkspaceContext; comp
       <div className="space-y-6">
         {lead}
         {exchange}
-        <EmptyState icon={Users} title={workforce ? 'No shared candidate profiles yet' : 'No shared Dossiers yet'} description={workforce ? 'People appear here only after they choose to share their candidate profile with employers.' : 'Members appear here only after they choose to share their Dossier with employers.'} />
+        <EmptyState icon={Users} title="No shared Dossiers yet" description={workforce ? 'People appear here only after they choose to share their Dossier (their candidate profile) with employers.' : 'Members appear here only after they choose to share their Dossier with employers.'} />
       </div>
     )
   }
@@ -301,7 +301,7 @@ async function DossierList({ ctx, company, lead }: { ctx: WorkspaceContext; comp
       {lead}
       {exchange}
       <p className="max-w-2xl text-sm text-muted-foreground">
-        {rows.length.toLocaleString()} {workforce ? `people in ${ctx.institution.programBrandName ?? ctx.institution.name}` : 'members'} chose to share their {workforce ? 'candidate profile' : 'profile'}
+        {rows.length.toLocaleString()} {workforce ? `people in ${ctx.institution.programBrandName ?? ctx.institution.name}` : 'members'} chose to share their {workforce ? 'Dossier (their candidate profile)' : 'Dossier'}{' '}
         with hiring employers. Ask for an introduction; each person says yes or no, and you see their email only if they say yes.
         {ctx.readOnly && employerProfileId && ' This is a read-only preview, so the button to ask is hidden.'}
       </p>
