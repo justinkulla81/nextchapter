@@ -2,7 +2,7 @@ import 'server-only'
 import { z } from 'zod'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { getAnthropicClient } from '@/lib/anthropic'
-import { CRUCIBLE_DATASET_TASK, CRUCIBLE_FLUENCY_TASK, CRUCIBLE_PROMPT_TASK, CRUCIBLE_RESULTS_TASK } from './variants'
+import { getDatasetTask, CRUCIBLE_FLUENCY_TASK, CRUCIBLE_PROMPT_TASK, CRUCIBLE_RESULTS_TASK } from './variants'
 import type { CrucibleAiGradeResult, CrucibleTierKey } from './scoring-types'
 
 // Real per-attempt LLM cost — every call here is rate-limited upstream (see
@@ -109,8 +109,8 @@ export function gradeCruciblePromptTask(tier: CrucibleTierKey, submission: strin
   return gradeSubmission('prompt-authoring', content.instructions, content.gradingRubric, submission)
 }
 
-export function gradeCrucibleDatasetTask(tier: CrucibleTierKey, submission: string): Promise<CrucibleAiGradeResult> {
-  const content = CRUCIBLE_DATASET_TASK[tier]
+export function gradeCrucibleDatasetTask(tier: CrucibleTierKey, submission: string, datasetTaskId?: string | null): Promise<CrucibleAiGradeResult> {
+  const content = getDatasetTask(tier, datasetTaskId)
   return gradeSubmission('dataset-analysis', `${content.businessContext}\n\n${content.instructions}`, content.gradingRubric, submission)
 }
 

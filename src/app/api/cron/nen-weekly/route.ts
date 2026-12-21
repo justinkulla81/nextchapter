@@ -7,6 +7,7 @@ import CrucibleWeeklyEmail from '@/emails/crucible-weekly'
 import { weeklyChallenge } from '@/lib/crucible/weekly'
 import { employedReportToken, weeklyUnsubscribeToken } from '@/lib/crucible/weekly-token'
 import { NEN_BASE_URL } from '@/lib/crucible/proof'
+import { refreshScenarioLibrary } from '@/lib/crucible/library'
 
 // Monday: the NEN weekly challenge email, only to people who opted in
 // (CrucibleSession.weeklyOptInAt, never opted out), one per email address,
@@ -23,6 +24,9 @@ export const GET = withCronRun('nen-weekly', async () => {
     return NextResponse.json(summary)
   }
   const week = weeklyChallenge()
+  // The scenario library (Phase 4): measure every scenario and retire leaks. Its own failure never stops the email.
+  const library = await refreshScenarioLibrary().catch((e) => ({ error: e instanceof Error ? e.message : String(e) }))
+  Object.assign(summary, { library })
   const rows = await prisma.crucibleSession.findMany({
     where: { weeklyOptInAt: { not: null }, weeklyOptOutAt: null, email: { not: null } },
     select: { id: true, email: true },
