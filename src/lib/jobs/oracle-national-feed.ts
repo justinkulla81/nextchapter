@@ -1,5 +1,7 @@
 import 'server-only'
 import { prisma } from '@/lib/prisma'
+import { recordReaderRead } from '@/lib/jobs/reader-health'
+import { lastFailureFor, noteAnswer } from '@/lib/jobs/reader-health-rules'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { linkPostingsToCompanies } from '@/lib/companies/posting-company'
 import { boardRow, judge, THIRTY_DAYS_MS, USER_AGENT, type KeptJob } from '@/lib/jobs/gov-feed-core'
@@ -60,8 +62,11 @@ async function listPage(b: NationalOracleBoard, offset: number, usId: string | n
     const timer = setTimeout(() => controller.abort(), 40_000)
     try {
       const r = await fetch(url, { signal: controller.signal, headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' } })
+      noteAnswer(url, r.status, r.headers.get('cf-mitigated'))
       if (r.ok) return ((await r.json()) as ListAnswer).items?.[0] ?? null
+      await r.body?.cancel()
     } catch {
+      noteAnswer(url, 0)
       // retried once
     } finally {
       clearTimeout(timer)
@@ -111,6 +116,8 @@ export async function runOracleNationalFeed(now = new Date(), opts: { boards?: r
     while (nextBoard < boards.length) {
       const b = boards[nextBoard++]
       const listed = await listSite(b, started + ORACLE_LIST_BUDGET_MS, res)
+      const siteUrl = `https://${b.host}/`
+      await recordReaderRead({ url: siteUrl, employer: b.employer, ok: !!listed, failure: listed ? null : lastFailureFor(siteUrl) })
       if (!listed) { res.failedSites.push(`${b.host}/${b.site}`); continue }
       res.listed += listed.posts.length
       const board: OracleBoard = { host: b.host, site: b.site, employer: b.employer, place: 'United States' }

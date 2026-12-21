@@ -1,5 +1,7 @@
 import 'server-only'
 import { prisma } from '@/lib/prisma'
+import { recordReaderRead } from '@/lib/jobs/reader-health'
+import { lastFailureFor } from '@/lib/jobs/reader-health-rules'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { linkPostingsToCompanies } from '@/lib/companies/posting-company'
 import { boardRow, fetchText, judge, parseJobPostingLd, THIRTY_DAYS_MS, type FeedPosting, type KeptJob } from '@/lib/jobs/gov-feed-core'
@@ -93,20 +95,25 @@ function parsePage(board: EmployerSitemapBoard, page: string): FeedPosting | nul
   return place ? { ...p, location: place.location, state: place.state, city: place.city } : null
 }
 
+/** Reader health: the site's refusal, when its last answer was one (fetchText notes each answer). */
+const noteSitemapFailure = (board: EmployerSitemapBoard) =>
+  recordReaderRead({ url: `https://${board.host}/`, employer: board.employer, ok: false, failure: lastFailureFor(`https://${board.host}/`) })
+
 async function readBoard(board: EmployerSitemapBoard, deadline: number, now: Date, expiresAt: Date, res: EmployerSitemapResult, kept: KeptJob[]) {
   let links: string[]
   let complete = true
   if (board.format === 'avature') {
     const listed = await avatureLinks(board, deadline)
-    if (!listed) { res.failedHosts.push(board.host); return }
+    if (!listed) { await noteSitemapFailure(board); res.failedHosts.push(board.host); return }
     links = listed.links
     complete = listed.complete
   } else {
     const urls = await sitemapUrls(board, deadline)
-    if (!urls) { res.failedHosts.push(board.host); return }
+    if (!urls) { await noteSitemapFailure(board); res.failedHosts.push(board.host); return }
     links = jobLinks(urls, board.host, board.match)
   }
   if (links.length < SITEMAP_MIN_JOBS) { res.failedHosts.push(board.host); return }
+  await recordReaderRead({ url: `https://${board.host}/`, employer: board.employer, ok: true })
   res.boardsRead++
   res.sitemapJobs += links.length
   const inSitemap = new Set(links)

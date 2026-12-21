@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma'
 import { linkPostingsToCompanies } from '@/lib/companies/posting-company'
 import { boardRow, judge, THIRTY_DAYS_MS, type KeptJob } from '@/lib/jobs/gov-feed-core'
 import type { BoardAdapter, BoardPost } from '@/lib/jobs/gov-board-core'
+import { recordReaderRead } from '@/lib/jobs/reader-health'
+import { lastFailureFor } from '@/lib/jobs/reader-health-rules'
 
 // Weekly run for government employers that run their own job system (Workday, Oracle Recruiting Cloud ...), one adapter each.
 //
@@ -41,9 +43,12 @@ export async function runBoardFeed<B>(adapter: BoardAdapter<B>, opts: { listBudg
       const board = boards[nextBoard++]
       const { posts, complete } = await adapter.list(board, started + opts.listBudgetMs)
       res.openJobs += posts.length
+      // Reader health: a list read to the end, or the site's refusal (a list cut short by the time budget records nothing).
+      const listPrefix = adapter.prefix(board)
+      await recordReaderRead({ url: listPrefix, employer: (board as { employer?: string }).employer, ok: complete, failure: complete ? null : lastFailureFor(listPrefix) })
       if (!complete) continue
       res.boardsRead += 1
-      const prefix = adapter.prefix(board)
+      const prefix = listPrefix
       const onBoard = await prisma.exclusiveJobPosting.findMany({
         where: { url: { gte: prefix, lt: prefix + '￿' }, ...(adapter.knownFromAnySource ? {} : { addedBy: adapter.addedBy }) },
         select: { id: true, url: true, archivedAt: true, addedBy: true },
