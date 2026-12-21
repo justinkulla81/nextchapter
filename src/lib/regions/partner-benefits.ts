@@ -7,9 +7,11 @@
 // 2. A monthly jobs report for the partner's region under its name (./partner-report.ts), in its portal and announced in its feed.
 // 3. A public "<Region> vs <Market>" comparison page for every market it follows, crediting it with a link to its board.
 //
-// Who gets them: a real organization (never a demo), on the paid plan, a chamber or economic development organization (./program-org-types.ts), with the Complete
-// package switched on by NextChapter staff (enabledFeatures.partnerPackage = 'complete'). A demo organization sees each benefit
-// as a preview in its own portal and never on a public page: the daily build reads only real partners.
+// Who gets them: a real organization (never a demo), on the paid plan, a chamber or economic development organization (./program-org-types.ts).
+// The box (1, "Recruiting where the layoffs are") is included with the board, Essentials and Complete alike (owner, 2026-12-21).
+// The jobs report (2) and the comparison pages (3) need the Complete package switched on by NextChapter staff
+// (enabledFeatures.partnerPackage = 'complete'). A demo organization sees each benefit as a preview in its own portal and never on a
+// public page: the daily build reads only real partners.
 
 import { planOf } from '@/lib/plans/entitlements'
 import { isRegionalProgramOrg } from './program-org-types'
@@ -29,9 +31,14 @@ export interface PartnerOrgInput {
   enabledFeatures: unknown
 }
 
-/** The benefits are live: a real, paying chamber or economic development organization on the Complete package. */
+/** The "<Region> is hiring" box is live: a real, paying chamber or economic development organization, on either package (Essentials). */
+export function recruitLayoffsOn(o: PartnerOrgInput): boolean {
+  return !o.isDemo && isRegionalProgramOrg(o.orgType) && planOf(o.plan) === 'PAID'
+}
+
+/** The Complete benefits (the monthly jobs report and the comparison pages) are live: the box's organizations on the Complete package. */
 export function partnerBenefitsOn(o: PartnerOrgInput): boolean {
-  return !o.isDemo && isRegionalProgramOrg(o.orgType) && planOf(o.plan) === 'PAID' && readPartnerPackage(o.enabledFeatures) === 'complete'
+  return recruitLayoffsOn(o) && readPartnerPackage(o.enabledFeatures) === 'complete'
 }
 
 /** The portal shows the benefits as a preview (made from the region's real jobs, never published): a demo organization. */
@@ -63,7 +70,15 @@ export interface PartnerEntry {
   bySector: Record<string, PartnerRole[]>
   /** The markets it recruits from (CBSA codes), in its own order. */
   markets: string[]
+  /**
+   * On the Complete package: its region is credited on comparison pages. False: the layoff-page box only (Essentials). Missing in a
+   * figure built before 2026-12-21, when every entry was Complete.
+   */
+  complete?: boolean
 }
+
+/** Whether an entry gets the Complete benefits (comparison page credit and pairs). */
+export const entryComplete = (p: Pick<PartnerEntry, 'complete'>) => p.complete !== false
 
 export interface PartnerMarket { name: string; short: string; states: string[] }
 
@@ -195,11 +210,11 @@ export function partnerBoxFor(fig: PartnerBenefitsFigure | null, page: PartnerPa
 /** The partner a "<A> vs <B>" page credits: an active partner whose region is A and who recruits from B (one, fairly), or null. */
 export function partnerForPair(fig: PartnerBenefitsFigure | null, a: string, b: string, path: string): PartnerEntry | null {
   if (!fig?.partners?.length) return null
-  return pickFair(fig.partners.filter((p) => p.homeCbsa === a && p.markets.includes(b)), path)
+  return pickFair(fig.partners.filter((p) => entryComplete(p) && p.homeCbsa === a && p.markets.includes(b)), path)
 }
 
-/** The pairs to publish now: the ones kept from before, plus each active partner's region against each of its markets. */
-export function partnerPairs(kept: [string, string][], partners: Pick<PartnerEntry, 'homeCbsa' | 'markets'>[]): [string, string][] {
+/** The pairs to publish now: the ones kept from before, plus each active Complete partner's region against each of its markets. */
+export function partnerPairs(kept: [string, string][], partners: Pick<PartnerEntry, 'homeCbsa' | 'markets' | 'complete'>[]): [string, string][] {
   const out: [string, string][] = []
   const seen = new Set<string>()
   const add = (a: string, b: string) => {
@@ -209,11 +224,11 @@ export function partnerPairs(kept: [string, string][], partners: Pick<PartnerEnt
     out.push([a, b])
   }
   for (const [a, b] of kept) add(a, b)
-  for (const p of partners) if (p.homeCbsa) for (const m of p.markets) add(p.homeCbsa, m)
+  for (const p of partners) if (p.homeCbsa && entryComplete(p)) for (const m of p.markets) add(p.homeCbsa, m)
   return out
 }
 
-// ── Clicks (Reports › Partner benefits) ──────────────────────────────
+// ── Clicks (Reports › Recruiting where the layoffs are) ──────────────────────────────
 
 export const PARTNER_CLICK_EVENTS = ['partner_hiring_box_clicked', 'comparison_partner_link_clicked'] as const
 export type PartnerClickEvent = (typeof PARTNER_CLICK_EVENTS)[number]

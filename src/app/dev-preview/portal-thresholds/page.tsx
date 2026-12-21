@@ -3,7 +3,7 @@ import { EnoughDataNote, FirstCheckinsLine } from '@/components/workforce/Enough
 import { ThisWeekBlock } from '@/components/org-feed/ThisWeekBlock'
 import { MemberDirectory } from '@/components/employer-plans/MemberDirectory'
 import { MemberValueSection } from '@/emails/member-value-section'
-import { PartnerBenefitsView } from '@/components/partners/PartnerBenefitsPanel'
+import { RecruitingLayoffsView } from '@/components/partners/PartnerBenefitsPanel'
 import { buildActivityReport, monthPeriod, OTHER, REGION, type PersonRow } from '@/lib/workforce/edo-reports'
 import { dossierLine, reportQuarter } from '@/lib/workforce/member-value-report'
 import { sampleSection } from '@/lib/workforce/member-value-report-server'
@@ -81,11 +81,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
         />
       )}
       {v === 'partner' && (
-        <PartnerBenefitsView
-          org={{ id: 'preview', slug: 'demo-one-louisville-e8d04', name: 'One Louisville' }} regionName="Greater Louisville" preview={false} on
-          months={['2026-11']} clicks={[]} clicksGate="hide"
+        <RecruitingLayoffsView
+          org={{ id: 'preview', name: 'One Louisville' }} regionName="Greater Louisville" preview={false} clicks={[]} clicksGate="hide"
           shown={{ entry: SAMPLE_ENTRY, box: SAMPLE_BOX, markets: { '19100': { name: 'Dallas', short: 'Dallas', states: ['TX'] } } }}
-          pairs={[{ cbsa: '19100', label: 'Louisville vs Dallas', path: '/rankings/places/compare/louisville-ky-vs-dallas-tx' }]}
           now={NOW}
         />
       )}

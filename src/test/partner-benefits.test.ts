@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  clickTable, pageHash, partnerBenefitsOn, partnerBenefitsPreview, partnerBoxFor, partnerForPair, partnerPairs, readPartnerPackage, sectorRoles, topRoles,
+  clickTable, pageHash, partnerBenefitsOn, recruitLayoffsOn, partnerBenefitsPreview, partnerBoxFor, partnerForPair, partnerPairs, readPartnerPackage, sectorRoles, topRoles,
   type PartnerBenefitsFigure, type PartnerEntry,
 } from '@/lib/regions/partner-benefits'
 import { buildPartnerReport, editionMonth } from '@/lib/regions/partner-report'
@@ -30,6 +30,15 @@ describe('who gets the partner benefits', () => {
     expect(partnerBenefitsOn({ ...base, orgType: 'WORKFORCE_BOARD' })).toBe(false)
     expect(partnerBenefitsOn({ ...base, enabledFeatures: { partnerPackage: 'essentials' } })).toBe(false)
     expect(partnerBenefitsOn({ ...base, enabledFeatures: {} })).toBe(false)
+  })
+  it('the layoff-page box needs a real, paid chamber or economic development organization on either package', () => {
+    expect(recruitLayoffsOn(base)).toBe(true)
+    expect(recruitLayoffsOn({ ...base, enabledFeatures: { partnerPackage: 'essentials' } })).toBe(true)
+    expect(recruitLayoffsOn({ ...base, enabledFeatures: {} })).toBe(true)
+    expect(recruitLayoffsOn({ ...base, orgType: 'CHAMBER' })).toBe(true)
+    expect(recruitLayoffsOn({ ...base, isDemo: true })).toBe(false)
+    expect(recruitLayoffsOn({ ...base, plan: 'FREE' })).toBe(false)
+    expect(recruitLayoffsOn({ ...base, orgType: 'WORKFORCE_BOARD' })).toBe(false)
   })
   it('a demo only ever previews', () => {
     expect(partnerBenefitsPreview({ ...base, isDemo: true })).toBe(true)
@@ -75,6 +84,13 @@ describe('which page shows which partner', () => {
     const f = fig([entry()])
     expect(partnerForPair(f, '31140', '19100', '/p')?.orgId).toBe('o1')
     expect(partnerForPair(f, '31140', '16980', '/p')).toBeNull()
+  })
+  it('an Essentials partner gets the layoff-page box but no comparison credit or new pairs', () => {
+    const f = fig([entry({ complete: false })])
+    expect(partnerBoxFor(f, { kind: 'state', state: 'TX', path: '/layoffs/texas' }, () => null)?.orgId).toBe('o1')
+    expect(partnerForPair(f, '31140', '19100', '/p')).toBeNull()
+    expect(partnerPairs([], [entry({ complete: false })])).toEqual([])
+    expect(partnerPairs([], [entry({ complete: true })]).length).toBe(2)
   })
   it('a published pair is never dropped', () => {
     expect(partnerPairs([['31140', '12060']], [entry()])).toEqual([['31140', '12060'], ['31140', '19100'], ['31140', '34980']])

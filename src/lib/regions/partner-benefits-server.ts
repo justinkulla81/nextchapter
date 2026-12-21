@@ -19,7 +19,7 @@ import { regionForOrg } from './region-org'
 import type { RegionConfig } from './regions'
 import type { RegionJob } from './region-board'
 import {
-  partnerBenefitsOn, partnerBoxFor, partnerForPair, partnerPairs, sectorRoles, topRoles,
+  partnerBenefitsOn, partnerBoxFor, recruitLayoffsOn, partnerForPair, partnerPairs, sectorRoles, topRoles,
   type PartnerBenefitsFigure, type PartnerBox, type PartnerEntry, type PartnerMarket, type PartnerPage,
 } from './partner-benefits'
 import { buildPartnerReport, editionMonth, type PartnerReport, type ReportNotice } from './partner-report'
@@ -104,6 +104,7 @@ export function socCounts(jobs: RegionJob[]): Record<string, number> {
  * none is stored yet in the daily job; only the stored one for a portal preview, so a page view never starts a build.
  */
 export async function buildPartnerEntry(org: PartnerOrg, region: RegionConfig, opts: { buildRecruit?: boolean } = {}): Promise<PartnerEntry> {
+  const complete = partnerBenefitsOn(org)
   const recruitOf = opts.buildRecruit ? regionRecruit : regionRecruitStored
   const [jobs, recruit] = await Promise.all([loadRegionView(region), region.homeCbsa ? recruitOf(region.homeCbsa).catch(() => null) : Promise.resolve(null)])
   const counts = socCounts(jobs)
@@ -115,7 +116,7 @@ export async function buildPartnerEntry(org: PartnerOrg, region: RegionConfig, o
   }
   return {
     orgId: org.id, orgName: org.name, regionSlug: region.slug, regionName: region.name, homeCbsa: region.homeCbsa ?? null,
-    total: jobs.filter((j) => !j.intern).length, top: topRoles(counts, roleName), bySector, markets: partnerMarkets(org, region),
+    total: jobs.filter((j) => !j.intern).length, top: topRoles(counts, roleName), bySector, markets: partnerMarkets(org, region), complete,
   }
 }
 
@@ -231,7 +232,7 @@ export async function partnerReportMonths(orgId: string): Promise<string[]> {
   return rows.map((r) => r.key.split(':').pop()!).filter(Boolean)
 }
 
-// ── Clicks (Reports › Partner benefits) ──────────────────────────────
+// ── Clicks (Reports › Recruiting where the layoffs are) ──────────────────────────────
 
 /** Clicks on the hiring box and the comparison link, by month and market, the last 12 months. One grouped read on the event index. */
 export async function partnerClicks(orgId: string, now = new Date()): Promise<{ month: string; market: string; event: string; n: number }[]> {
@@ -247,13 +248,13 @@ export async function partnerClicks(orgId: string, now = new Date()): Promise<{ 
 
 // ── The daily job ────────────────────────────────────────────────────
 
-/** Real partners whose Complete package is on (never a demo). */
+/** Real, paying chambers and economic development organizations (never a demo): the box is Essentials; Complete adds the rest. */
 async function loadPartners(): Promise<PartnerOrg[]> {
   const rows = await prisma.$queryRaw<PartnerOrg[]>`
-    SELECT id, slug, name, plan, "isDemo", "orgType"::text AS "orgType", "logoUrl", "enabledFeatures" FROM "Institution"
-    WHERE "orgType"::text IN ('ECONOMIC_DEVELOPMENT', 'CHAMBER') AND "isDemo" = false AND "enabledFeatures"->>'partnerPackage' = 'complete'
+    SELECT id, slug, name, plan::text AS plan, "isDemo", "orgType"::text AS "orgType", "logoUrl", "enabledFeatures" FROM "Institution"
+    WHERE "orgType"::text IN ('ECONOMIC_DEVELOPMENT', 'CHAMBER') AND "isDemo" = false AND plan::text = 'PAID'
     LIMIT 100`
-  return rows.filter((o) => partnerBenefitsOn(o))
+  return rows.filter((o) => recruitLayoffsOn(o))
 }
 
 export async function runPartnerBenefits(now = new Date()): Promise<Record<string, number>> {
@@ -285,9 +286,10 @@ export async function runPartnerBenefits(now = new Date()): Promise<Record<strin
   await writeBoardFigure(FIG_KEY, fig)
   Object.assign(out, { partners: entries.length, markets: Object.keys(markets).length, companies: Object.keys(fig.companies).length, pairs: fig.pairs.length })
 
-  // The month just ended, once: built, stored, and announced in the organization's feed.
+  // The month just ended, once: built, stored, and announced in the organization's feed. Complete only.
   const month = editionMonth(now)
   for (const org of orgs) {
+    if (!partnerBenefitsOn(org)) continue
     const region = regionOf.get(org.id)
     if (!region) continue
     const key = reportKey(org.id, month)

@@ -90,13 +90,16 @@ describe('the plan list', () => {
     expect(planItemsIn('asked').map((i) => i.key)).toEqual(['board', 'alerts', 'setup'])
     expect(planItemsIn('included').some((i) => i.key === 'member-value' && i.href === 'hub/membervalue')).toBe(true)
     expect(planItemsIn('included').some((i) => i.key === 'founding-partner')).toBe(true)
-    expect(planItemsIn('complete').length).toBe(6)
+    expect(planItemsIn('complete').length).toBe(5)
+    // Owner, 2026-12-21: recruiting where the layoffs are is included with the board, not Complete.
+    expect(planItemsIn('included').find((i) => i.key === 'recruit-layoffs')?.label).toBe('Recruiting where the layoffs are')
     expect(new Set(PLAN_ITEMS.map((i) => i.key)).size).toBe(PLAN_ITEMS.length)
   })
   it('sorts every report into one level', () => {
     const advanced = REPORTS.filter((r) => completeItemForReport(r.key)).map((r) => r.key)
     expect(advanced.sort()).toEqual(['employer', 'grant', 'movers'])
-    expect(completeItemForReport('partner')).not.toBeNull()
+    expect(completeItemForReport('partner')?.key).toBe('jobs-report')
+    expect(completeItemForReport('recruiting')).toBeNull()
     expect(completeItemForReport('activity')).toBeNull()
   })
   it('gates Complete pages that exist', () => {
