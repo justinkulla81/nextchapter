@@ -42,7 +42,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
           </div>
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 24, opacity: 0.75 }}>
-          <span>{proof?.earnedBadge ? `Verified badge: ${proof.badgeName}` : 'Judgment · AI fluency · Communication · Work ethic'}</span>
+          <span>{proof?.earnedBadge ? `Verified badge: ${proof.badgeName}` : 'Judgment · AI fluency · Communication · Follow-through'}</span>
           <span>AI allowed. Judgment measured.</span>
         </div>
       </div>

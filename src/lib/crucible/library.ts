@@ -2,6 +2,7 @@ import 'server-only'
 import { prisma } from '@/lib/prisma'
 import { memoTtl } from '@/lib/db/heavy'
 import { CRUCIBLE_QA_POOL, type CrucibleVariantKey } from './variants'
+import { CLEAN_SCENARIOS } from './scenarios/clean'
 import { INDUSTRY_SCENARIOS } from './scenarios/industries'
 import { judgeLibrary, RECENT_DAYS, type ScenarioCounts } from './library-rules'
 import type { CrucibleTierKey } from './scoring-types'
@@ -37,6 +38,8 @@ function livePools(): { live: Map<string, string[]>; poolOf: Map<string, string 
     }
   }
   for (const s of INDUSTRY_SCENARIOS) poolOf.set(s.id, null)
+  // Clean scenarios sit beside a pool, not in it, so retiring one never thins a pool.
+  for (const s of CLEAN_SCENARIOS) poolOf.set(s.id, null)
   return { live, poolOf }
 }
 

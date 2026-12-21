@@ -34,7 +34,7 @@ export default function CrucibleContestInviteEmail({
     >
       <Card pad="28px 32px 36px">
         <ContestWordmark />
-        <Headline>You passed — and an employer wants your take on something real.</Headline>
+        <Headline>An employer wants your take on something real.</Headline>
         <Lead>
           <strong>{companyName}</strong> posted a contest: <strong>{contestTitle}</strong>. Submit your idea for a
           shot at a tailored, paid hire. No account needed.

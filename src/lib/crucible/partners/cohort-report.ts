@@ -95,6 +95,7 @@ function areasFor(s: CohortSessionRow): CohortPerson['areas'] {
     qaTier: s.qaTier,
     qaCaughtDefect: qa.defectDetection === 'exact',
     qaOverblocked: qa.herringOutcome === 'overblocked',
+    qaClean: qa.clean,
     qaReason: s.qaReason,
     resultsScore: s.resultsScore,
     promptScore: s.promptScore,

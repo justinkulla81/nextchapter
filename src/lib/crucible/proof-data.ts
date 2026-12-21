@@ -34,6 +34,7 @@ export async function loadCrucibleProof(slug: string): Promise<CrucibleProof | n
     where: { proofSlug: slug },
     select: {
       id: true,
+      qaFirstTakeMatch: true,
       proofSlug: true,
       proofPublishedAt: true,
       leaderboardDisplayName: true,
@@ -93,6 +94,8 @@ export async function loadCrucibleProof(slug: string): Promise<CrucibleProof | n
       qaTier: s.qaTier,
       qaCaughtDefect: qa.defectDetection === 'exact',
       qaOverblocked: qa.herringOutcome === 'overblocked',
+      qaClean: qa.clean,
+      qaFirstTakeMatch: s.qaFirstTakeMatch,
       qaReason: s.qaReason,
       resultsScore: s.resultsScore,
       promptScore: s.promptScore,

@@ -3,23 +3,11 @@ import type { CrucibleChecklistOption, CrucibleQaScenario } from '../variants'
 // Industry tracks (Phase 4): judging scenarios set in the industries employers hire new grads into. A participant can pick an industry
 // at the start (or arrive with ?industry=); the judging task then draws from that industry's scenarios on the warm-up and standard
 // levels, and from their track's pool on hard mode. Several are about people (an angry customer, a team dispute, a layoff message),
-// so the judging task measures EQ as well as accuracy. Same shape as the track scenarios: one defect, one herring, three distractors
+// so the judging task also asks how a message lands on people (a judgment call, not a measure of EQ). Same shape as the track scenarios: one defect, one herring, three distractors
 // and a "nothing to change" option, with neutral option ids.
 
-export const CRUCIBLE_INDUSTRIES = [
-  { key: 'data-centers', label: 'Data center operations' },
-  { key: 'energy', label: 'Energy and utilities' },
-  { key: 'healthcare', label: 'Healthcare administration' },
-  { key: 'finance', label: 'Finance and accounting' },
-  { key: 'customer-service', label: 'Customer service' },
-  { key: 'sales', label: 'Sales' },
-  { key: 'hr', label: 'HR and people' },
-] as const
-
-export type CrucibleIndustryKey = (typeof CRUCIBLE_INDUSTRIES)[number]['key']
-
-export const isCrucibleIndustry = (v: unknown): v is CrucibleIndustryKey => typeof v === 'string' && CRUCIBLE_INDUSTRIES.some((i) => i.key === v)
-export const crucibleIndustryLabel = (k: string | null | undefined): string | null => CRUCIBLE_INDUSTRIES.find((i) => i.key === k)?.label ?? null
+export { CRUCIBLE_INDUSTRIES, isCrucibleIndustry, crucibleIndustryLabel, type CrucibleIndustryKey } from './industry-list'
+import { isCrucibleIndustry, type CrucibleIndustryKey } from './industry-list'
 
 export interface CrucibleIndustryScenario extends CrucibleQaScenario {
   industry: CrucibleIndustryKey

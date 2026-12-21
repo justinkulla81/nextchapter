@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { isoWeekKey, weeklyChallenge } from '@/lib/crucible/weekly'
 import { buildSkillProfile, type CrucibleSkillInput } from '@/lib/crucible/skill-profile'
-import { lessonDrills, MECHANISM_LESSON, NUMBER_TRAPS } from '@/lib/crucible/lesson-content'
+import { MECHANISM_LESSON, NUMBER_TRAPS } from '@/lib/crucible/lesson-content'
+import { lessonDrills } from '@/lib/crucible/lesson-drills'
 import { linkedInAddUrl, proofUrl, BADGE_MIN_SCORE } from '@/lib/crucible/proof'
 import { CRUCIBLE_QA_POOL, CRUCIBLE_DATASET_TASK, CRUCIBLE_PROMPT_TASK, CRUCIBLE_RESULTS_TASK, CRUCIBLE_FLUENCY_TASK } from '@/lib/crucible/variants'
 import { oneClickUrl } from '@/lib/email/list-unsubscribe'
@@ -49,9 +50,12 @@ describe('skill profile', () => {
     const comm = buildSkillProfile(base).find((s) => s.key === 'communication')!
     expect(comm.level).toBeNull()
   })
-  it('counts work ethic the way its basis says', () => {
+  it('lists follow-through as what they did, never as a number', () => {
     const w = buildSkillProfile({ ...base, finishedAllTasks: true, qaTier: 'MEDIUM', promptTier: 'HARD', qaReason: 'why', lessonCompleted: true, weeklyDone: 1 }).find((s) => s.key === 'workEthic')!
-    expect(w.level).toBe(40 + 30 + 10 + 10 + 5)
+    expect(w.label).toBe('Follow-through')
+    expect(w.level).toBeNull()
+    expect(w.record).toBe(true)
+    expect(w.evidence).toEqual(['Finished all five tasks.', 'Took on 3 harder versions after doing well.', 'Wrote the optional explanation.', 'Completed the lesson.', 'Answered 1 weekly challenge.'])
   })
 })
 

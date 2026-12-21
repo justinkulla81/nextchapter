@@ -10155,6 +10155,10 @@ model CrucibleSession {
   // The candidate's optional one-line "why" for their verdict. Not scored
   // (scoring stays deterministic); shown to employers as a reasoning sample.
   qaReason          String?          @db.Text
+  // Task 1's first take: the problem in the candidate's own words, written before the checklist appears, and whether it
+  // named the real problem (null: not collected, or the check could not run).
+  qaFirstTake       String?          @db.Text
+  qaFirstTakeMatch  Boolean?
 
   // Prompt-authoring activity — candidate writes a prompt to get an AI to
   // analyze/improve a fixed demo webpage. AI-graded (real per-attempt LLM
@@ -10204,6 +10208,9 @@ model CrucibleSession {
   // How many AI-graded parts fell back to the neutral 50 (grader error or
   // rate limit) — a score with fallbacks in it is partly estimated.
   aiGradeFallbackCount Int @default(0)
+  // AI-graded parts that could not be graded yet ('prompt' | 'dataset' | 'results' | 'fluency'): left out of the score and
+  // graded again in the background after the test.
+  ungradedTasks String[] @default([])
   // Built-in AI workspace: messages the candidate sent to the in-test AI
   // (CrucibleAiMessage holds the conversation). Rate-limited per IP.
   aiChatCount Int @default(0)

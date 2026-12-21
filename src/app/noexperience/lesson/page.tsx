@@ -7,7 +7,7 @@ import { CrucibleWordmark } from '@/components/crucible/CrucibleWordmark'
 import { CrucibleLesson } from '@/components/crucible/CrucibleLesson'
 import { getQaContent } from '@/lib/crucible/variants'
 import { scoreQaSubmission } from '@/lib/crucible/scoring'
-import { lessonDrills } from '@/lib/crucible/lesson-content'
+import { lessonDrills } from '@/lib/crucible/lesson-drills'
 
 export const metadata: Metadata = { ...NOINDEX, title: { absolute: 'The noexperienceneeded.ai lesson' } }
 export const dynamic = 'force-dynamic'

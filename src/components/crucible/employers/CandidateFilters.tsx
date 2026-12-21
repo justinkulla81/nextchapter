@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTransition } from 'react'
 import { US_STATES } from '@/lib/constants/us-states'
-import { AVAILABILITY_OPTIONS, LEVEL_OPTIONS, type CandidateFilters as Filters } from '@/lib/crucible/employers/candidate-filters'
+import { AVAILABILITY_OPTIONS, type CandidateFilters as Filters } from '@/lib/crucible/employers/candidate-filters'
 import { cn } from '@/lib/utils'
 
 const FUNCTION_OPTIONS = [
@@ -47,12 +47,6 @@ export function CandidateFilters({ current, gradYears }: { current: Filters; gra
     <div className={cn('flex flex-wrap items-end gap-4', pending && 'cursor-wait opacity-70')} aria-busy={pending}>
       <Dropdown label="Wants to work in" value={current.function} options={FUNCTION_OPTIONS} onChange={(v) => setFilter('function', v)} />
       <Dropdown label="Track" value={current.track} options={TRACK_OPTIONS} onChange={(v) => setFilter('track', v)} />
-      <Buttons
-        label="Level reached"
-        value={current.level}
-        options={[{ value: '', label: 'Any' }, ...LEVEL_OPTIONS.map((o) => ({ value: o.value, label: o.value === 'HARD' ? 'Hard' : 'Standard+' }))]}
-        onChange={(v) => setFilter('level', v)}
-      />
       <Dropdown
         label="State"
         value={current.state}

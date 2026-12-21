@@ -34,6 +34,10 @@ export interface CrucibleAiTools {
 export interface CrucibleQaSubmission {
   selectedOptionIds: string[]
   verdict: CrucibleVerdictValue
+  // Whether the candidate's own first take (written before the checklist appeared) named the real problem, or on a clean
+  // draft said it was fine. undefined/null: not collected (older attempts) or the check could not run; the checklist is
+  // then scored alone, as before.
+  firstTakeMatch?: boolean | null
 }
 
 export type CrucibleDefectDetection = 'exact' | 'none'
@@ -45,6 +49,8 @@ export interface CrucibleScoreBreakdown {
   verdictPoints: number
   herringOutcome: CrucibleHerringOutcome
   herringPoints: number
+  // Points for naming the problem in their own words before the checklist; null when not collected.
+  firstTakePoints: number | null
   driverBonusEarned: boolean
   driverBonusPoints: number
   // Populated only once the AI-graded activities have been scored — null
@@ -54,7 +60,11 @@ export interface CrucibleScoreBreakdown {
   datasetPoints: number | null
   resultsPoints: number | null
   fluencyPoints: number | null
+  // Parts that could not be graded: left out of the total (the other parts' weights are scaled up to fill it).
+  ungraded: CrucibleGradedTask[]
 }
+
+export type CrucibleGradedTask = 'prompt' | 'dataset' | 'results' | 'fluency'
 
 // Highest tier actually reached per activity — the qualitative "how far did
 // they get" signal, independent of the numeric score above (a candidate who
@@ -84,8 +94,8 @@ export interface CrucibleScoreResult {
 export interface CrucibleAiGradeResult {
   score: number
   feedback: string
-  // true when this is the neutral stand-in (grader error or rate limit),
-  // not a real grade.
+  // true when the part could not be graded (grader error or rate limit): not a
+  // real grade, so it is never stored as a score or counted.
   fallback?: boolean
   // Real grading calls this result took (1, or 2 when a near-threshold
   // score was graded twice). Counted into aiGradeCallCount.

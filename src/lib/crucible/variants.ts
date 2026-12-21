@@ -1,37 +1,8 @@
 import type { CrucibleMechanism, CrucibleTierKey } from './scoring-types'
 
-export type CrucibleVariantKey = 'CODE' | 'MARKETING' | 'DATA' | 'DESIGN' | 'BUSINESS'
-export type CrucibleJobIntentKey = 'TECH' | 'MARKETING' | 'DATA' | 'DESIGN' | 'BUSINESS' | 'UNSURE'
-
-// Job-intent fork routing — every intent now gets its own genuinely
-// distinct variant (previously DESIGN/BUSINESS silently shared MARKETING/
-// DATA's content, and UNSURE shared CODE's — see git history for the prior
-// mapping). Only CODE/TECH ever asks a candidate to review actual code;
-// UNSURE routes to BUSINESS as a discipline-neutral default rather than
-// code, so "not sure yet" never implies a tech test. The raw pick is stored
-// separately (CrucibleSession.jobIntent) from the routed variant for the
-// intent x score x degree-field research query.
-export const JOB_INTENT_TO_VARIANT: Record<CrucibleJobIntentKey, CrucibleVariantKey> = {
-  TECH: 'CODE',
-  MARKETING: 'MARKETING',
-  DATA: 'DATA',
-  DESIGN: 'DESIGN',
-  BUSINESS: 'BUSINESS',
-  UNSURE: 'BUSINESS',
-}
-
-// Candidate-facing labels for the 6 job-intent tracks — matches
-// CrucibleTestFlow.tsx's own JOB_INTENT_OPTIONS copy exactly. Exported here
-// (rather than only living as that component's local const) so the public
-// leaderboard, which needs the same labels, doesn't duplicate the strings.
-export const CRUCIBLE_JOB_INTENT_LABEL: Record<CrucibleJobIntentKey, string> = {
-  TECH: 'Tech / Software',
-  MARKETING: 'Marketing / Content',
-  DATA: 'Data / Analytics',
-  DESIGN: 'Design / Creative',
-  BUSINESS: 'Business / Ops',
-  UNSURE: 'Not sure yet',
-}
+// Track keys and labels live in ./labels (safe for the browser); re-exported here for existing imports.
+export { JOB_INTENT_TO_VARIANT, CRUCIBLE_JOB_INTENT_LABEL, type CrucibleVariantKey, type CrucibleJobIntentKey } from './labels'
+import type { CrucibleVariantKey } from './labels'
 
 // The three DESIGN scenarios are judged by looking at a rendered mockup
 // (CrucibleDesignMockup.tsx), not reading text — the one activity in
@@ -1318,6 +1289,18 @@ import { DATA_EXTRA_SCENARIOS } from './scenarios/data'
 import { DESIGN_EXTRA_SCENARIOS } from './scenarios/design'
 import { BUSINESS_EXTRA_SCENARIOS } from './scenarios/business'
 import { INDUSTRY_SCENARIOS, industryScenarios } from './scenarios/industries'
+import { CLEAN_SCENARIOS } from './scenarios/clean'
+
+// A scenario with no real defect: the right call is to ship (see ./scenarios/clean).
+export function isCleanContent(content: Pick<CrucibleVariantContent, 'checklistOptions'>): boolean {
+  return !content.checklistOptions.some((o) => o.isDefect)
+}
+
+// The clean scenarios a track's level can serve (kept out of CRUCIBLE_QA_POOL so the weekly rotation and lesson drills,
+// which read the pool and expect a defect, never get one).
+export function cleanScenarios(variant: CrucibleVariantKey, tier: CrucibleTierKey): CrucibleQaScenario[] {
+  return CLEAN_SCENARIOS.filter((s) => s.variant === variant && s.tier === tier)
+}
 
 const EXTRA_SCENARIOS: Record<CrucibleVariantKey, CrucibleQaScenario[]> = {
   CODE: CODE_EXTRA_SCENARIOS,
@@ -1352,7 +1335,8 @@ export const CRUCIBLE_QA_POOL: Record<CrucibleVariantKey, Record<CrucibleTierKey
 export function pickQaScenarioId(variant: CrucibleVariantKey, tier: CrucibleTierKey, excludeIds: string[] = [], industry?: string | null): string {
   const fromIndustry = industryScenarios(industry, tier).filter((s) => !excludeIds.includes(s.id))
   if (fromIndustry.length > 0) return fromIndustry[Math.floor(Math.random() * fromIndustry.length)].id
-  const all = CRUCIBLE_QA_POOL[variant][tier]
+  // The track's scenarios plus its clean ones (about one in four on the standard level), so "ship it" is sometimes right.
+  const all = [...CRUCIBLE_QA_POOL[variant][tier], ...cleanScenarios(variant, tier)]
   const fresh = all.filter((s) => !excludeIds.includes(s.id))
   const list = fresh.length > 0 ? fresh : all
   return list[Math.floor(Math.random() * list.length)].id
@@ -1367,7 +1351,9 @@ export function getQaContent(variant: CrucibleVariantKey, tier: CrucibleTierKey,
   if (own) return own.content
   // An industry scenario is served on any track, so it is found by id across the industry library.
   const industry = scenarioId ? INDUSTRY_SCENARIOS.find((s) => s.id === scenarioId && s.tier === tier) : undefined
-  return industry?.content ?? list[0].content
+  if (industry) return industry.content
+  const clean = scenarioId ? CLEAN_SCENARIOS.find((s) => s.id === scenarioId && s.tier === tier) : undefined
+  return clean?.content ?? list[0].content
 }
 
 // Every scenario a session can be served, track pools and the industry library together (stats and the library page read this).
@@ -1375,7 +1361,11 @@ export function allQaScenarios(): (CrucibleQaScenario & { variant: CrucibleVaria
   const tracks = (Object.keys(CRUCIBLE_QA_POOL) as CrucibleVariantKey[]).flatMap((v) =>
     (['EASY', 'MEDIUM', 'HARD'] as CrucibleTierKey[]).flatMap((t) => CRUCIBLE_QA_POOL[v][t].map((s) => ({ ...s, variant: v, industry: null })))
   )
-  return [...tracks, ...INDUSTRY_SCENARIOS.map((s) => ({ ...s, variant: null, industry: s.industry }))]
+  return [
+    ...tracks,
+    ...CLEAN_SCENARIOS.map((s) => ({ ...s, variant: s.variant, industry: null })),
+    ...INDUSTRY_SCENARIOS.map((s) => ({ ...s, variant: null, industry: s.industry })),
+  ]
 }
 
 export const CRUCIBLE_BAND_LABEL = (score: number): string => {

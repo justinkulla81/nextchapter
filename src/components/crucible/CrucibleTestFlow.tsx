@@ -20,22 +20,16 @@ import {
   type CrucibleResultSummary,
   type CrucibleResumeState,
 } from '@/app/noexperience/actions'
-import {
-  getQaContent,
-  CRUCIBLE_PROMPT_TASK,
-  getDatasetTask,
-  CRUCIBLE_RESULTS_TASK,
-  CRUCIBLE_FLUENCY_TASK,
-  type CrucibleJobIntentKey,
-  type CrucibleVariantKey,
-} from '@/lib/crucible/variants'
+// Types only: the scenario library (answer keys, rubrics, model answers) stays on the server. The tasks arrive as a
+// CrucibleTaskView from the server actions; src/test/crucible-trust.test.ts fails if this file imports content.
+import type { CrucibleJobIntentKey, CrucibleVariantKey } from '@/lib/crucible/labels'
+import type { CrucibleQaReveal, CrucibleTaskView } from '@/lib/crucible/task-view'
 import { CrucibleDesignMockup } from '@/components/crucible/CrucibleDesignMockup'
 import { CrucibleAiWorkspace } from '@/components/crucible/CrucibleAiWorkspace'
 import { CrucibleEmployedReport } from './CrucibleEmployedReport'
-import { CRUCIBLE_INDUSTRIES } from '@/lib/crucible/scenarios/industries'
+import { CRUCIBLE_INDUSTRIES } from '@/lib/crucible/scenarios/industry-list'
 import { CrucibleResultExtras } from '@/components/crucible/CrucibleResultExtras'
 import { CrucibleShareDetails, EMPTY_SHARE_DETAILS, type CrucibleShareDetailsValue } from '@/components/crucible/CrucibleShareDetails'
-import type { CrucibleChecklistOption } from '@/lib/crucible/variants'
 import type { CrucibleTierKey, CrucibleVerdictValue } from '@/lib/crucible/scoring-types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -191,8 +185,14 @@ export function CrucibleTestFlow({
   const [practicePicked, setPracticePicked] = useState<Set<string>>(new Set())
   const [practiceChecked, setPracticeChecked] = useState(false)
   // The teaching screens shown right after a task.
+  const [view, setView] = useState<CrucibleTaskView | null>(resume?.view ?? null)
+  // Task 1 starts with the candidate's own take, before the options appear.
+  const [firstTake, setFirstTake] = useState('')
+  const [firstTakeDone, setFirstTakeDone] = useState(false)
   const [qaReveal, setQaReveal] = useState<{
-    options: CrucibleChecklistOption[]
+    options: CrucibleQaReveal['options']
+    clean: boolean
+    firstTake: string
     picked: string[]
     verdict: CrucibleVerdictValue
     fixExplanation: string
@@ -203,7 +203,7 @@ export function CrucibleTestFlow({
     title: string
     score?: number
     feedback?: string
-    estimated?: boolean
+    ungraded?: boolean
     strong: string[]
     aiResponse?: string | null
     note?: string
@@ -215,7 +215,6 @@ export function CrucibleTestFlow({
   const [promptTier, setPromptTier] = useState<CrucibleTierKey>(resume?.promptTier ?? 'EASY')
   const [promptText, setPromptText] = useState('')
   const [datasetTier, setDatasetTier] = useState<CrucibleTierKey>(resume?.datasetTier ?? 'EASY')
-  const [datasetTaskId, setDatasetTaskId] = useState<string | null>(resume?.datasetTaskId ?? null)
   const [industry, setIndustry] = useState<string>(initialIndustry ?? '')
   const [analysisText, setAnalysisText] = useState('')
   const [resultsText, setResultsText] = useState('')
@@ -259,6 +258,9 @@ export function CrucibleTestFlow({
       setSelectedOptionIds(new Set())
       setVerdict(null)
       setQaReason('')
+      setFirstTake('')
+      setFirstTakeDone(false)
+      setView(null)
       setResumedNotice(false)
       setLevelUpNotice(null)
       setSkipEmail(initialSkipEmail)
@@ -288,7 +290,7 @@ export function CrucibleTestFlow({
         setSkipResume(started.skipResume)
         if (started.email) setEmail(started.email)
         setQaScenarioId(started.qaScenarioId)
-        setDatasetTaskId(started.datasetTaskId)
+        setView(started.view)
         setJobIntent(intent)
         posthog?.capture('crucible_fork_pick', { sessionId: started.sessionId, intent, variant: started.variant, source, industry: industry || null })
         setStep('intro')
@@ -335,6 +337,7 @@ export function CrucibleTestFlow({
           selectedOptionIds: Array.from(selectedOptionIds),
           verdict,
           reason: qaReason.trim() || undefined,
+          firstTake: firstTake.trim() || undefined,
         })
         posthog?.capture('crucible_verdict', {
           sessionId,
@@ -343,18 +346,24 @@ export function CrucibleTestFlow({
           tier: qaTier,
           qaScenarioId,
           gaveReason: !!qaReason.trim(),
+          gaveFirstTake: !!firstTake.trim(),
           advanced: result.advanced,
         })
-        if (qaContent) {
-          setQaReveal({
-            options: shuffledOptions,
-            picked: Array.from(selectedOptionIds),
-            verdict,
-            fixExplanation: qaContent.fixExplanation,
-            herringExplanation: qaContent.herringExplanation,
-            next: result.advanced ? 'qa' : 'prompt',
-          })
-        }
+        // The reveal, in the order the candidate saw the options.
+        const byId = new Map(result.reveal.options.map((o) => [o.id, o]))
+        setQaReveal({
+          options: shuffledOptions.map((o) => byId.get(o.id)).filter((o): o is CrucibleQaReveal['options'][number] => !!o),
+          clean: result.reveal.clean,
+          firstTake: firstTake.trim(),
+          picked: Array.from(selectedOptionIds),
+          verdict,
+          fixExplanation: result.reveal.fixExplanation,
+          herringExplanation: result.reveal.herringExplanation,
+          next: result.advanced ? 'qa' : 'prompt',
+        })
+        if (result.view) setView(result.view)
+        setFirstTake('')
+        setFirstTakeDone(false)
         if (result.advanced) {
           setQaTier(result.tier)
           setQaScenarioId(result.qaScenarioId)
@@ -365,7 +374,7 @@ export function CrucibleTestFlow({
         } else {
           setLevelUpNotice(null)
         }
-        setStep(qaContent ? 'qa-reveal' : result.advanced ? 'qa' : 'prompt')
+        setStep('qa-reveal')
       } catch {
         setError('Something went wrong submitting your review.')
       }
@@ -386,11 +395,12 @@ export function CrucibleTestFlow({
           title: 'Your prompt',
           score: result.score,
           feedback: result.feedback,
-          estimated: result.estimated,
-          strong: promptContent.strongAnswer,
+          ungraded: result.ungraded,
+          strong: result.strong ?? [],
           advanced: result.advanced,
           next: result.advanced ? 'prompt' : 'dataset',
         })
+        if (result.view) setView(result.view)
         if (result.advanced) {
           setPromptTier(result.tier)
           setPromptText('')
@@ -419,11 +429,12 @@ export function CrucibleTestFlow({
           title: 'Your analysis',
           score: result.score,
           feedback: result.feedback,
-          estimated: result.estimated,
-          strong: datasetContent.strongAnswer,
+          ungraded: result.ungraded,
+          strong: result.strong ?? [],
           advanced: result.advanced,
           next: result.advanced ? 'dataset' : 'results-task',
         })
+        if (result.view) setView(result.view)
         if (result.advanced) {
           setDatasetTier(result.tier)
           setAnalysisText('')
@@ -446,11 +457,11 @@ export function CrucibleTestFlow({
     setError(null)
     startTransition(async () => {
       try {
-        await submitCrucibleResultsTask(sessionId, resultsText.trim())
+        const submitted = await submitCrucibleResultsTask(sessionId, resultsText.trim())
         posthog?.capture('crucible_results_task_submitted', { sessionId })
         setTaskFeedback({
           title: 'Your call',
-          strong: resultsContent.strongAnswer,
+          strong: submitted.strong,
           note: 'Your grade for this one is on your results.',
           next: 'fluency',
         })
@@ -473,10 +484,10 @@ export function CrucibleTestFlow({
         posthog?.capture('crucible_fluency_task_submitted', { sessionId, generationFailed: !graded.generatedResponse })
         setTaskFeedback({
           title: 'Your follow-up',
-          score: graded.score,
+          score: graded.fallback ? undefined : graded.score,
           feedback: graded.feedback,
-          estimated: !!graded.fallback,
-          strong: CRUCIBLE_FLUENCY_TASK.strongAnswer,
+          ungraded: !!graded.fallback,
+          strong: graded.strong,
           aiResponse: graded.generatedResponse,
           next: 'tools',
         })
@@ -565,12 +576,13 @@ export function CrucibleTestFlow({
     })
   }
 
-  const qaContent = variant ? getQaContent(variant, qaTier, qaScenarioId) : null
+  const qaContent = view?.qa ?? null
   // Cheap (six items), so worked out on each render; the seed keeps the order stable.
   const shuffledOptions = qaContent ? seededShuffle(qaContent.checklistOptions, `${sessionId ?? ''}:${qaScenarioId ?? qaTier}`) : []
-  const promptContent = CRUCIBLE_PROMPT_TASK[promptTier]
-  const datasetContent = getDatasetTask(datasetTier, datasetTaskId)
-  const resultsContent = CRUCIBLE_RESULTS_TASK
+  const promptContent = view?.prompt
+  const datasetContent = view?.dataset
+  const resultsContent = view?.results
+  const fluencyContent = view?.fluency
 
   return (
     <div className={cn('mx-auto max-w-3xl px-6 py-12', isPending && 'cursor-wait [&_*]:cursor-wait')}>
@@ -738,6 +750,39 @@ export function CrucibleTestFlow({
             </div>
           )}
 
+          {!firstTakeDone ? (
+            <form
+              className="space-y-3"
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (firstTake.trim().length < 3) return
+                setFirstTakeDone(true)
+                posthog?.capture('crucible_first_take_written', { sessionId, tier: qaTier, qaScenarioId, length: firstTake.trim().length })
+              }}
+            >
+              <Label htmlFor="qa-first-take">In your own words: what, if anything, would stop you shipping this?</Label>
+              <Textarea
+                id="qa-first-take"
+                value={firstTake}
+                maxLength={600}
+                rows={3}
+                onChange={(e) => setFirstTake(e.target.value)}
+                placeholder="One or two sentences. If you'd ship it as it is, say so."
+              />
+              <p className="text-xs text-muted-foreground">
+                You&apos;ll see a list of possible issues next. Naming the right call here, before the list, counts toward your score.
+              </p>
+              <Button type="submit" size="lg" className="w-full" disabled={firstTake.trim().length < 3}>
+                Show the list
+              </Button>
+              {firstTake.trim().length < 3 && <p className="text-center text-xs text-muted-foreground">Write your take above to see the list.</p>}
+            </form>
+          ) : (
+          <>
+          <div className="rounded-lg border border-border bg-off-white p-3 text-sm">
+            <span className="font-semibold text-foreground">Your take: </span>
+            <span className="text-muted-foreground">{firstTake}</span>
+          </div>
           <div className="space-y-2">
             <p className="text-sm font-medium text-foreground">{qaContent.checklistPrompt}</p>
             <div className="space-y-2 rounded-lg border border-border p-3">
@@ -789,6 +834,8 @@ export function CrucibleTestFlow({
             Submit my verdict
           </Button>
           {!verdict && <p className="text-center text-xs text-muted-foreground">Pick a verdict above to submit.</p>}
+          </>
+          )}
         </div>
       )}
 
@@ -798,6 +845,16 @@ export function CrucibleTestFlow({
             <p className="text-xs font-semibold uppercase tracking-wide text-brand">What an expert caught</p>
             <h1 className="mt-2 text-xl font-semibold text-foreground">Your call, next to theirs</h1>
           </div>
+          {qaReveal.clean && (
+            <p className="rounded-lg bg-brand/10 p-3 text-sm font-medium text-foreground">
+              This draft was sound: nothing in it should have stopped it shipping. The right call was to ship.
+            </p>
+          )}
+          {qaReveal.firstTake && (
+            <p className="text-sm text-muted-foreground">
+              <span className="font-semibold text-foreground">Your take before the list: </span>“{qaReveal.firstTake}”
+            </p>
+          )}
           <div className="space-y-2 rounded-lg border border-border bg-white p-3">
             {qaReveal.options.map((opt) => {
               const mine = qaReveal.picked.includes(opt.id)
@@ -824,7 +881,7 @@ export function CrucibleTestFlow({
           </p>
           <div className="space-y-3 rounded-lg border border-border bg-off-white p-4 text-sm">
             <p>
-              <span className="font-semibold text-foreground">Why it breaks: </span>
+              <span className="font-semibold text-foreground">{qaReveal.clean ? 'Why it holds up: ' : 'Why it breaks: '}</span>
               <span className="text-muted-foreground">{qaReveal.fixExplanation}</span>
             </p>
             <p>
@@ -848,9 +905,13 @@ export function CrucibleTestFlow({
             <div className="rounded-lg border border-border bg-white p-4">
               <p className="text-sm text-muted-foreground">
                 Graded <span className="text-lg font-bold text-foreground">{taskFeedback.score}</span>/100
-                {taskFeedback.estimated && ' (couldn\'t be graded automatically, counted as a neutral 50)'}
               </p>
               {taskFeedback.feedback && <p className="mt-2 text-sm text-foreground">{taskFeedback.feedback}</p>}
+            </div>
+          )}
+          {taskFeedback.ungraded && (
+            <div className="rounded-lg border border-border bg-white p-4">
+              <p className="text-sm text-foreground">{taskFeedback.feedback}</p>
             </div>
           )}
           {taskFeedback.aiResponse && (
@@ -876,7 +937,7 @@ export function CrucibleTestFlow({
         </div>
       )}
 
-      {step === 'prompt' && (
+      {step === 'prompt' && promptContent && (
         <div className="space-y-6">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-brand">
@@ -924,7 +985,7 @@ export function CrucibleTestFlow({
         </div>
       )}
 
-      {step === 'dataset' && (
+      {step === 'dataset' && datasetContent && (
         <div className="space-y-6">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-brand">
@@ -977,7 +1038,7 @@ export function CrucibleTestFlow({
         </div>
       )}
 
-      {step === 'results-task' && (
+      {step === 'results-task' && resultsContent && (
         <div className="space-y-6">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-brand">Task 4 of 5 · Read the results</p>
@@ -1027,26 +1088,26 @@ export function CrucibleTestFlow({
         </div>
       )}
 
-      {step === 'fluency' && (
+      {step === 'fluency' && fluencyContent && (
         <div className="space-y-6">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-brand">Task 5 of 5 · Get a better answer</p>
             <ActivityProgress current={5} total={5} />
             <h1 className="mt-3 text-xl font-semibold text-foreground">Push it further</h1>
-            <p className="mt-2 text-sm text-muted-foreground">{CRUCIBLE_FLUENCY_TASK.businessContext}</p>
+            <p className="mt-2 text-sm text-muted-foreground">{fluencyContent.businessContext}</p>
           </div>
 
           <div className="space-y-3 rounded-lg border border-border bg-off-white p-4">
             <div className="ml-auto max-w-[85%] rounded-lg rounded-tr-none bg-brand px-3 py-2 text-sm text-white">
-              {CRUCIBLE_FLUENCY_TASK.originalQuestion}
+              {fluencyContent.originalQuestion}
             </div>
             <div className="mr-auto max-w-[85%] rounded-lg rounded-tl-none border border-border bg-white px-3 py-2 text-sm whitespace-pre-line text-foreground">
-              {CRUCIBLE_FLUENCY_TASK.genericResponse}
+              {fluencyContent.genericResponse}
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="fluency-task">{CRUCIBLE_FLUENCY_TASK.instructions}</Label>
+            <Label htmlFor="fluency-task">{fluencyContent.instructions}</Label>
             <Textarea
               id="fluency-task"
               value={fluencyPromptText}
@@ -1171,10 +1232,11 @@ export function CrucibleTestFlow({
             <p className="text-sm font-medium text-muted-foreground">Your score</p>
             <p className="text-5xl font-bold text-foreground">{result.score}</p>
             <p className="mt-1 text-lg font-semibold text-brand">{result.band}</p>
-            {result.estimatedParts > 0 && (
+            {result.ungradedParts > 0 && (
               <p className="mx-auto mt-2 max-w-md text-xs text-muted-foreground">
-                {result.estimatedParts === 1 ? 'One part' : `${result.estimatedParts} parts`} of your score couldn&apos;t be
-                graded automatically and counted as a neutral 50, so this score is partly estimated.
+                {result.ungradedParts === 1 ? 'One part' : `${result.ungradedParts} parts`} couldn&apos;t be graded yet, so this
+                score counts the other parts only. We&apos;re grading {result.ungradedParts === 1 ? 'it' : 'them'} again now and
+                will email you if your score changes.
               </p>
             )}
           </div>

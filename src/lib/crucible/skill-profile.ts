@@ -1,5 +1,8 @@
-// The skill profile: four skills, each with a 0-100 level and the evidence
-// behind it, so no number on a results or proof page is unexplained. Pure
+// The skill profile: three skills with a 0-100 level and the evidence behind
+// them, so no number on a results or proof page is unexplained, plus
+// follow-through, which is a record of what the person did and never a number
+// (finishing a test is not a measure of character, and a weekly streak says as
+// much about someone's free time as their work ethic). Pure
 // (no database, no LLM): it reads fields already stored on the session.
 // Separate from the headline score (scoring.ts), which it never changes.
 import type { CrucibleTierKey } from './scoring-types'
@@ -10,8 +13,11 @@ export type CrucibleSkillKey = 'judgment' | 'aiFluency' | 'communication' | 'wor
 export interface CrucibleSkill {
   key: CrucibleSkillKey
   label: string
-  // null when there was nothing to measure (shown as "Not measured").
+  // null when there was nothing to measure (shown as "Not measured"), or for
+  // a record (follow-through), which is never scored.
   level: number | null
+  // A list of what they did, with no level (follow-through).
+  record?: boolean
   // One line on how the level is worked out.
   basis: string
   // Plain lines, each tied to something the candidate did.
@@ -22,6 +28,10 @@ export interface CrucibleSkillInput {
   qaTier: CrucibleTierKey
   qaCaughtDefect: boolean
   qaOverblocked: boolean
+  // The judging draft had nothing to block (the right call was ship).
+  qaClean?: boolean
+  // Their own first take named the problem before the checklist (null: not collected).
+  qaFirstTakeMatch?: boolean | null
   qaReason: string | null
   resultsScore: number | null
   promptScore: number | null
@@ -51,11 +61,17 @@ export function buildSkillProfile(i: CrucibleSkillInput): CrucibleSkill[] {
   // averaged with the read-the-results grade.
   const qaLevel = (i.qaCaughtDefect ? 70 + tierIndex(i.qaTier) * 15 : 25) - (i.qaOverblocked ? 15 : 0)
   const judgmentEvidence = [
-    i.qaCaughtDefect
-      ? `Caught the real problem in the ${TIER_WORD[i.qaTier]} judging scenario.`
-      : `Missed the real problem in the ${TIER_WORD[i.qaTier]} judging scenario.`,
+    i.qaClean
+      ? i.qaCaughtDefect
+        ? `Judged a sound ${TIER_WORD[i.qaTier]} draft safe to ship, without raising false problems.`
+        : `Raised problems that weren't there in a sound ${TIER_WORD[i.qaTier]} draft.`
+      : i.qaCaughtDefect
+        ? `Caught the real problem in the ${TIER_WORD[i.qaTier]} judging scenario.`
+        : `Missed the real problem in the ${TIER_WORD[i.qaTier]} judging scenario.`,
     i.qaOverblocked ? 'Blocked over a cosmetic distraction.' : 'Did not block over the cosmetic distraction.',
   ]
+  if (i.qaFirstTakeMatch === true) judgmentEvidence.push('Named the right call in their own words before seeing any options.')
+  if (i.qaFirstTakeMatch === false) judgmentEvidence.push('Did not name the right call in their own words before seeing the options.')
   if (i.resultsScore != null) judgmentEvidence.push(`Read-the-results call graded ${i.resultsScore}/100.`)
   if (i.qaReason) judgmentEvidence.push(`In their words: “${i.qaReason}”`)
 
@@ -77,12 +93,11 @@ export function buildSkillProfile(i: CrucibleSkillInput): CrucibleSkill[] {
   const commEvidence = clarityParts.length ? [`Clarity of their writing: ${clarityParts.join(', ')} (out of 100).`] : []
   if (i.qaReason) commEvidence.push('Explained their verdict in one line.')
 
-  // Work ethic: what they chose to do beyond the minimum, counted.
+  // Follow-through: what they chose to do beyond the minimum, listed and not scored.
   const harder = (['qa', 'prompt', 'dataset'] as const).reduce(
     (n, k) => n + tierIndex(k === 'qa' ? i.qaTier : k === 'prompt' ? i.promptTier : i.datasetTier),
     0
   )
-  const workLevel = Math.min(100, (i.finishedAllTasks ? 40 : 0) + Math.min(30, harder * 10) + (i.qaReason ? 10 : 0) + (i.lessonCompleted ? 10 : 0) + Math.min(10, i.weeklyDone * 5))
   const workEvidence = [
     i.finishedAllTasks ? 'Finished all five tasks.' : 'Did not finish all five tasks.',
     harder > 0 ? `Took on ${harder} harder version${harder === 1 ? '' : 's'} after doing well.` : 'Did not reach a harder version yet.',
@@ -115,9 +130,10 @@ export function buildSkillProfile(i: CrucibleSkillInput): CrucibleSkill[] {
     },
     {
       key: 'workEthic',
-      label: 'Work ethic',
-      level: workLevel,
-      basis: 'Finishing (40), harder versions taken on (10 each, up to 30), the optional explanation (10), the lesson (10), weekly challenges (5 each, up to 10).',
+      label: 'Follow-through',
+      level: null,
+      record: true,
+      basis: 'What they chose to do, listed as it happened. Not scored.',
       evidence: workEvidence,
     },
   ]
