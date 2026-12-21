@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const where = local?.label ?? inst.name
   return {
     title: `Moving to ${where.replace(/^the /, '')} | ${inst.name}`,
-    description: `Incentives and help for people moving to ${where}, what it costs to live there next to your city, and a person at ${inst.name} to talk to.`,
+    description: `Resources for newcomers moving to ${where}, what it costs to live there next to your city, and a person at ${inst.name} to talk to.`,
     robots: inst.isDemo ? { index: false, follow: false } : undefined,
   }
 }

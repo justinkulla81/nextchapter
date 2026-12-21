@@ -40,13 +40,10 @@ export function MemberDirectory({ slug, orgName, entries }: { slug: string; orgN
       <ul className="grid gap-3 sm:grid-cols-2">
         {shown.map((e) => (
           <li key={e.id} className="flex gap-3 rounded-lg border border-border bg-card p-4">
-            {e.logoUrl ? (
+            {/* The default card is name, industry and open jobs (owner, 2026-12-21): a logo only when the company has one, no empty slot. */}
+            {e.logoUrl && (
               // eslint-disable-next-line @next/next/no-img-element -- company-hosted logo
               <img src={e.logoUrl} alt="" className="size-10 shrink-0 rounded object-contain" />
-            ) : (
-              <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded bg-muted text-sm font-semibold">
-                {e.name.slice(0, 1)}
-              </span>
             )}
             <div className="min-w-0 space-y-1">
               <p className="font-medium">
@@ -59,8 +56,12 @@ export function MemberDirectory({ slug, orgName, entries }: { slug: string; orgN
                 )}
                 {e.sponsored && <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">Featured member</span>}
               </p>
-              <p className="text-xs text-muted-foreground">{[e.industry, [e.city, e.state].filter(Boolean).join(', ')].filter(Boolean).join(' · ')}</p>
-              {e.about && <p className="line-clamp-3 text-sm text-muted-foreground">{e.about}</p>}
+              {e.industry && <p className="text-xs text-muted-foreground">{e.industry}</p>}
+              {typeof e.openJobs === 'number' && e.openJobs > 0 && (
+                <p className="text-sm font-medium">
+                  {e.openJobs.toLocaleString('en-US')} open {e.openJobs === 1 ? 'job' : 'jobs'}
+                </p>
+              )}
               {e.careersPath && (
                 <Link href={e.careersPath} onClick={() => posthog.capture('member_directory_careers_opened', { slug, companyId: e.id })} className="text-sm font-medium text-primary hover:underline">
                   Jobs and careers

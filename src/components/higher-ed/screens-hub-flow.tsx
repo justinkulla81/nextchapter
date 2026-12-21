@@ -12,6 +12,8 @@ import { StatTile } from './StatTile'
 import { PrintButton } from './PrintButton'
 import { FundingForm, LinkFunding, StepToggle } from './HubFlowForms'
 import { RegionFundingCard } from './RegionFundingCard'
+import { checkinsEnough, gate, gateOpen } from '@/lib/regions/portal-thresholds'
+import { EnoughDataNote, FirstCheckinsLine } from '@/components/workforce/EnoughData'
 
 type Props = { ctx: WorkspaceContext; searchParams: object; base: string }
 
@@ -198,6 +200,7 @@ export async function HubReport({ ctx }: Props) {
   const byFunding = fundingOutcomes(funding, outcomes)
   const total = outcomes.reduce((a, o) => ({ seats: a.seats + o.seats, signedUp: a.signedUp + o.signedUp, joined: a.joined + o.joined, landed: a.landed + o.landed }), { seats: 0, signedUp: 0, joined: 0, landed: 0 })
   const asOf = day(new Date())
+  const outcomesGate = gate(checkinsEnough(total.signedUp), ctx.institution.isDemo)
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -210,6 +213,12 @@ export async function HubReport({ ctx }: Props) {
         <PrintButton />
       </div>
 
+      {/* Outcomes show once 10 people signed up through a response (portal-thresholds.ts); a demo shows everything. */}
+      {!gateOpen(outcomesGate) ? (
+        <FirstCheckinsLine lead="Outcomes show once 10 people sign up through your layoff responses." />
+      ) : (
+      <>
+      {outcomesGate === 'demo' && <EnoughDataNote />}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label="Seats offered" value={cell(total.seats)} />
         <StatTile label="Signed up" value={cell(total.signedUp)} note={total.seats ? `${Math.round((total.signedUp / total.seats) * 100)}% of seats` : undefined} />
@@ -252,6 +261,9 @@ export async function HubReport({ ctx }: Props) {
           </div>
         )}
       </section>
+
+      </>
+      )}
 
       <section className="space-y-3" aria-labelledby="by-fund">
         <h3 id="by-fund" className="text-base font-semibold">

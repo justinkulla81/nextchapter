@@ -47,7 +47,7 @@ export async function HubNewcomers({ ctx }: Props) {
       <div className="space-y-1">
         <h2 className="text-lg font-semibold">Newcomer welcome</h2>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          The page you send people who are thinking of moving here: the incentives and resources you turn on below, what it costs to live here next to their
+          The page you send people who are thinking of moving here: the resources for newcomers you turn on below, what it costs to live here next to their
           city, and a way to ask {orgName} for an introduction.
         </p>
         <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -81,10 +81,10 @@ export async function HubNewcomers({ ctx }: Props) {
 
       <section aria-labelledby="list-h" className="space-y-2">
         <h3 id="list-h" className="font-semibold">
-          Incentives and resources
+          Resources for newcomers
         </h3>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Nothing shows on your welcome page until you turn it on. Suggestions come from programs we track for your region; check each one on its own page
+          Nothing shows on your welcome page until you turn it on. Suggestions come from programs we track for your region, each with its own page; check it
           before you show it.
         </p>
         <p className="max-w-2xl text-xs text-muted-foreground">We check each shown item&apos;s link once a month and add a to-do when one may be broken. Nothing is hidden for you.</p>

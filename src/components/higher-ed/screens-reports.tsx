@@ -12,6 +12,7 @@ import { orgBasePath, orgKindOf } from '@/lib/higher-ed/workspaces'
 import { prisma } from '@/lib/prisma'
 import { cn } from '@/lib/utils'
 import { REPORT_MIN_CELL } from '@/lib/privacy/reporting'
+import { FIRST_CHECKINS_LINE } from '@/lib/regions/portal-thresholds'
 import { PLAN_CONTACT_EMAIL } from '@/lib/plans/entitlements'
 import { getMetroStats } from '@/lib/workforce/peer-compare-data'
 import { completeItemForReport, completeMode, completeOpen, type CompleteMode, type PlanItem } from '@/lib/regions/plan-items'
@@ -34,6 +35,8 @@ import { PartnerBenefitsPanel } from '@/components/partners/PartnerBenefitsPanel
 import { SuggestedSectionView } from '@/components/relocate/SuggestedPromptPreview'
 import { regionForOrg } from '@/lib/regions/region-org'
 import { AddCampaignLinkForm, AnnualReportLink, CampaignLinkActions, CampaignSpendForm, ReportCsvLink, ReportLink } from './ReportForms'
+import { checkinsEnough, gapEnough, gate, gateOpen, splitsEnough, type Gate } from '@/lib/regions/portal-thresholds'
+import { EnoughDataNote, FirstCheckinsLine } from '@/components/workforce/EnoughData'
 
 type Props = { ctx: WorkspaceContext; searchParams: { r?: string; period?: string }; base: string }
 
@@ -66,6 +69,19 @@ export async function WfReports(props: Props) {
   const gap = mode !== 'na' && !shownItem && !partnerView && key !== 'movers'
     ? await loadGapLine(ctx.institution.id, loaded?.report.period ?? periodsFor(key, new Date(), previous).current, completeOpen(mode)).catch(() => null)
     : null
+  // What shows before there is enough data (src/lib/regions/portal-thresholds.ts): a demo shows everything, with a quiet note.
+  const isDemo = ctx.institution.isDemo
+  const gapGate = gap ? gate(gapEnough(gap.saying), isDemo) : 'hide'
+  const r0 = loaded?.report
+  const splitGate: Gate = !r0 ? 'hide'
+    : key === 'activity' ? gate(splitsEnough((r0 as ActivityReport).rows.map((x) => x.split)), isDemo)
+    : key === 'board' ? gate(!!(r0 as BoardSummary).split && splitsEnough([(r0 as BoardSummary).split!]), isDemo)
+    : key === 'grant' ? gate(splitsEnough(((r0 as GrantReport).split ?? []).map((x) => x.split)), isDemo)
+    : 'show'
+  const campaignGate: Gate = key === 'campaign' && r0 ? gate((r0 as CampaignReport).enough !== false, isDemo) : 'show'
+  const moversGate: Gate = key === 'movers' && r0 ? gate(checkinsEnough((r0 as MoversReport).moves.askedCount), isDemo) : 'show'
+  // The headline leads unless its figure is not ready: Monthly activity leads with the board's full figures instead.
+  const headlineShown = !(key === 'activity' && splitGate === 'hide') && campaignGate !== 'hide' && moversGate !== 'hide'
   const hub = `${orgBasePath(slug, ctx.institution.orgType)}/hub`
   const planHref = `${orgBasePath(slug, ctx.institution.orgType)}/workforce-hub/plan`
   const qs = (r: ReportKey, prev = false) => `${here}?r=${r}${prev ? '&period=previous' : ''}`
@@ -160,27 +176,27 @@ export async function WfReports(props: Props) {
           </p>
         ) : (
           <>
-            {gap && <GapLineView g={gap} mode={mode} orgId={ctx.institution.id} orgName={ctx.institution.name} />}
+            {gap && gateOpen(gapGate) && <GapLineView g={gap} mode={mode} orgId={ctx.institution.id} orgName={ctx.institution.name} demoNote={gapGate === 'demo'} />}
             {key === 'activity' && (
               <p className="text-sm text-muted-foreground">The quarterly CSV is built for your state report: every count split into movers, returners and locals, with the people from outside the region on their own column.</p>
             )}
             {key === 'attraction' ? (
               <Attraction r={loaded.report as AttractionReport} sample={'sample' in loaded ? (loaded.sample as AttractionReport | null) : null} />
-            ) : (
+            ) : headlineShown ? (
               <HeadlineCard h={loaded.report.headline} />
-            )}
-            {key === 'activity' && <Activity r={loaded.report as ActivityReport} />}
-            {key === 'board' && <Board r={loaded.report as BoardSummary} />}
-            {key === 'grant' && <Grant r={loaded.report as GrantReport} />}
+            ) : null}
+            {key === 'activity' && <Activity r={loaded.report as ActivityReport} split={splitGate} />}
+            {key === 'board' && <Board r={loaded.report as BoardSummary} split={splitGate} />}
+            {key === 'grant' && <Grant r={loaded.report as GrantReport} split={splitGate} />}
             {key === 'campaign' && (
               <Campaign
-                r={loaded.report as CampaignReport} ctx={ctx} costShown={costShown} costTagged={!!costItem && mode === 'demo'}
+                r={loaded.report as CampaignReport} ctx={ctx} costShown={costShown} costTagged={!!costItem && mode === 'demo'} ready={campaignGate}
                 costAsk={costItem && !costShown ? <CompleteAskLine orgId={ctx.institution.id} orgName={ctx.institution.name} item={costItem.key} label={costItem.label} email={PLAN_CONTACT_EMAIL} text="Spend and cost per sign-up for each campaign." /> : null}
               />
             )}
             {key === 'market' && <Market r={loaded.report as MarketTracker} settingsHref={`${orgBasePath(slug, ctx.institution.orgType)}/admin`} />}
             {key === 'employer' && <Employers r={loaded.report as EmployerReport} />}
-            {key === 'movers' && <Movers r={loaded.report as MoversReport} ctx={ctx} />}
+            {key === 'movers' && <Movers r={loaded.report as MoversReport} ctx={ctx} ready={moversGate} />}
             <p className="text-xs text-muted-foreground">
               Counts of fewer than {REPORT_MIN_CELL} people are not shown, and no one is named, so a report can be shared with your board, funders and
               partners. Built {fmtDay(new Date())}.
@@ -194,7 +210,7 @@ export async function WfReports(props: Props) {
 }
 
 /** Movers, returners and locals for each row of counts; "From outside the region" is what the state grant counts. */
-export function SplitTable({ id, title, rows }: { id: string; title: string; rows: { key: string; label: string; note?: string; split: OriginSplit }[] }) {
+export function SplitTable({ id, title, rows, demoNote = false }: { id: string; title: string; rows: { key: string; label: string; note?: string; split: OriginSplit }[]; demoNote?: boolean }) {
   const heads = ORIGINS.filter((o) => o.key !== 'unknown')
   return (
     <section aria-labelledby={id} className="space-y-2">
@@ -224,12 +240,63 @@ export function SplitTable({ id, title, rows }: { id: string; title: string; row
       <p className="text-xs text-muted-foreground">
         From what people say when they sign up: a returner said they are moving here and have lived in the region before, or came through a partner college’s Come home campaign and said they are moving back or let the college count them; a mover lives outside the region or said they are moving here; a local lives in it.
       </p>
+      {demoNote && <EnoughDataNote />}
+    </section>
+  )
+}
+
+/**
+ * Before each of movers, returners and locals has 10 people (portal-thresholds.ts), a real organization sees the totals alone: the
+ * split would read "Fewer than 10" across the row.
+ */
+function TotalsTable({ id, title, rows }: { id: string; title: string; rows: { key: string; label: string; note?: string; split: OriginSplit }[] }) {
+  return (
+    <section aria-labelledby={id} className="space-y-2">
+      <h3 id={id} className="text-base font-semibold">{title}</h3>
+      <ul className="divide-y divide-border rounded-lg border border-border">
+        {rows.map((r) => (
+          <li key={r.key} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-2.5 text-sm">
+            <span>
+              <span className="font-medium">{r.label}</span>
+              {r.note && <span className="block text-xs text-muted-foreground">{r.note}</span>}
+            </span>
+            <span className={cn('tabular-nums', r.split.total.value === null ? 'text-muted-foreground' : 'font-semibold')}>{r.split.total.text}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-muted-foreground">Each count splits into movers, returners and locals once each group has 10 or more people.</p>
+    </section>
+  )
+}
+
+/** Split or totals, as the gate says. */
+function SplitOrTotals({ id, title, rows, split }: { id: string; title: string; rows: { key: string; label: string; note?: string; split: OriginSplit }[]; split: Gate }) {
+  return split === 'hide' ? <TotalsTable id={id} title={title} rows={rows} /> : <SplitTable id={id} title={title} rows={rows} demoNote={split === 'demo'} />
+}
+
+/** The figures a new organization's Monthly activity leads with: always full, whatever the sign-ups (portal-thresholds.ts). */
+function Glance({ g }: { g: NonNullable<ActivityReport['glance']> }) {
+  const n = (v: number | null) => (v === null ? '—' : v.toLocaleString('en-US'))
+  const tiles = [
+    { label: 'Open jobs on your board', value: n(g.openJobs), note: g.openJobs === null ? 'Shows once your region board is set up' : 'Checked open on employers’ career sites' },
+    { label: 'Employers hiring', value: n(g.employers), note: 'With at least one open job on your board' },
+    { label: 'Job views', value: n(g.jobViews), note: 'Views of the jobs posted through your board this period' },
+  ]
+  return (
+    <section aria-label="Your board" className="grid gap-3 sm:grid-cols-3">
+      {tiles.map((t) => (
+        <div key={t.label} className="rounded-lg border border-border bg-card p-5">
+          <p className="text-sm font-medium text-muted-foreground">{t.label}</p>
+          <p className="mt-1 text-3xl font-semibold tabular-nums">{t.value}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{t.note}</p>
+        </div>
+      ))}
     </section>
   )
 }
 
 /** "N people say they're moving here. Confirmed moves: …" on each Essentials report. Confirmed moves are a Complete report. */
-export function GapLineView({ g, mode, orgId, orgName }: { g: GapLine; mode: CompleteMode; orgId: string; orgName: string }) {
+export function GapLineView({ g, mode, orgId, orgName, demoNote = false }: { g: GapLine; mode: CompleteMode; orgId: string; orgName: string; demoNote?: boolean }) {
   const confirmed = g.confirmed?.lines.find((l) => l.key === 'movedAddress')
   const item = completeItemForReport('movers')
   return (
@@ -239,18 +306,20 @@ export function GapLineView({ g, mode, orgId, orgName }: { g: GapLine; mode: Com
         item && <CompleteAskLine orgId={orgId} orgName={orgName} item={item.key} label={item.label} text="Confirmed moves: with Complete." email={PLAN_CONTACT_EMAIL} />
       ) : (
         <p className="flex flex-wrap items-center gap-2">
-          Confirmed moves: <span className="font-semibold tabular-nums">{confirmed?.text ?? 'Not collected yet'}</span>
+          {confirmed ? <>Confirmed moves: <span className="font-semibold tabular-nums">{confirmed.text}</span></> : <span className="text-muted-foreground">Confirmed moves: {FIRST_CHECKINS_LINE.toLowerCase()}</span>}
           {mode === 'demo' && <CompleteTag />}
         </p>
       )}
+      {demoNote && <EnoughDataNote className="basis-full" />}
     </section>
   )
 }
 
-export function Activity({ r }: { r: ActivityReport }) {
+export function Activity({ r, split = 'show' }: { r: ActivityReport; split?: Gate }) {
   return (
     <>
-      <SplitTable id="act-split" title="Sign-ups, applications and hires" rows={r.rows} />
+      {split === 'hide' && r.glance && <Glance g={r.glance} />}
+      <SplitOrTotals id="act-split" title="Sign-ups, applications and hires" rows={r.rows} split={split} />
       <p className="text-xs text-muted-foreground">Applications sent this period: <span className="font-medium text-foreground">{r.applications.text}</span> (a person can send several).</p>
       <section aria-labelledby="act-sources" className="space-y-2">
         <h3 id="act-sources" className="text-base font-semibold">Visitors and where they came from</h3>
@@ -315,7 +384,7 @@ function Table({ head, rows }: { head: string[]; rows: (string | number)[][] }) 
   )
 }
 
-function Board({ r }: { r: BoardSummary }) {
+function Board({ r, split = 'show' }: { r: BoardSummary; split?: Gate }) {
   const max = Math.max(1, ...r.chart.map((c) => c.value ?? 0))
   return (
     <>
@@ -328,7 +397,7 @@ function Board({ r }: { r: BoardSummary }) {
           </div>
         ))}
       </div>
-      {r.split && <SplitTable id="board-split" title="Signed up, by where they come from" rows={[{ key: 'signed_up', label: 'Signed up', split: r.split }]} />}
+      {r.split && gateOpen(split) && <SplitTable id="board-split" title="Signed up, by where they come from" rows={[{ key: 'signed_up', label: 'Signed up', split: r.split }]} demoNote={split === 'demo'} />}
       <section aria-labelledby="board-chart" className="space-y-2">
         <h3 id="board-chart" className="text-base font-semibold">Sign-ups by month</h3>
         <div className="flex h-40 items-end gap-2" role="img" aria-label={`Sign-ups by month: ${r.chart.map((c) => `${c.month} ${c.value ?? `fewer than ${REPORT_MIN_CELL}`}`).join(', ')}`}>
@@ -349,7 +418,7 @@ function Board({ r }: { r: BoardSummary }) {
   )
 }
 
-function Grant({ r }: { r: GrantReport }) {
+function Grant({ r, split = 'show' }: { r: GrantReport; split?: Gate }) {
   return (
     <>
       <section aria-labelledby="grant-totals" className="space-y-2">
@@ -366,7 +435,7 @@ function Grant({ r }: { r: GrantReport }) {
           ))}
         </ul>
       </section>
-      {r.split && <SplitTable id="grant-split" title="Movers, returners and locals" rows={r.split} />}
+      {r.split && gateOpen(split) && <SplitTable id="grant-split" title="Movers, returners and locals" rows={r.split} demoNote={split === 'demo'} />}
       {r.moves && <MoveLevels m={r.moves} id="grant-moves" title="Moves and hires, by level" />}
       <section aria-labelledby="grant-markets" className="space-y-2">
         <h3 id="grant-markets" className="text-base font-semibold">Reach by market</h3>
@@ -377,7 +446,7 @@ function Grant({ r }: { r: GrantReport }) {
   )
 }
 
-async function Campaign({ r, ctx, costShown = true, costTagged = false, costAsk = null }: { r: CampaignReport; ctx: WorkspaceContext; costShown?: boolean; costTagged?: boolean; costAsk?: ReactNode }) {
+async function Campaign({ r, ctx, costShown = true, costTagged = false, costAsk = null, ready = 'show' }: { r: CampaignReport; ctx: WorkspaceContext; costShown?: boolean; costTagged?: boolean; costAsk?: ReactNode; ready?: Gate }) {
   const slug = ctx.institution.slug
   const inst = await prisma.institution.findUnique({ where: { id: ctx.institution.id }, select: { enabledFeatures: true } })
   const links = readCampaignLinks(inst?.enabledFeatures)
@@ -387,8 +456,17 @@ async function Campaign({ r, ctx, costShown = true, costTagged = false, costAsk 
   const before = r.period.from.getTime() < new Date(r.trackingFrom).getTime()
   const home = await homeMetro(inst?.enabledFeatures)
   const eventOf = new Map(links.filter((l) => l.event).map((l) => [l.key, eventPath(slug, l.key)]))
+  // Before the busiest link has 10 visits (portal-thresholds.ts) a real organization sees how to start, not a table of small counts.
+  if (ready === 'hide') {
+    return (
+      <FirstCampaignLink costShown={costShown} links={links.filter((l) => !l.partnerId).map((l) => l.label)}>
+        {!ctx.readOnly && <AddCampaignLinkForm slug={slug} markets={options} homeCity={home?.city ?? null} />}
+      </FirstCampaignLink>
+    )
+  }
   return (
     <>
+      {ready === 'demo' && <EnoughDataNote />}
       <section aria-labelledby="camp-links" className="space-y-2">
         <h3 id="camp-links" className="text-base font-semibold">By link</h3>
         {before && <p className="text-sm text-muted-foreground">Collected from {fmtDay(new Date(r.trackingFrom))}: visits and sign-ups before then were not counted.</p>}
@@ -470,6 +548,22 @@ async function Campaign({ r, ctx, costShown = true, costTagged = false, costAsk 
         </section>
       )}
     </>
+  )
+}
+
+/** The Campaign report before the busiest link has 10 visits: how to start, with the add-link form as the one action. */
+export function FirstCampaignLink({ costShown, links, children }: { costShown: boolean; links: string[]; children?: ReactNode }) {
+  return (
+    <section aria-labelledby="camp-first" className="space-y-4">
+      <div className="space-y-2 rounded-lg border border-dashed border-border p-6">
+        <h3 id="camp-first" className="text-base font-semibold">Create your first campaign link</h3>
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          Make a link for an ad, a post or an event, and every visit and sign-up through it is counted. Visits, sign-ups{costShown ? ' and cost per sign-up' : ''} for each link show here once a link has 10 visits.
+        </p>
+        {links.length > 0 && <p className="text-sm text-muted-foreground">Your links so far: {links.join(', ')}.</p>}
+      </div>
+      {children && <div className="rounded-lg border border-border bg-card p-4 print:hidden">{children}</div>}
+    </section>
   )
 }
 
@@ -608,7 +702,7 @@ const STAGE_TONE: Record<MoverStage, string> = {
 }
 
 /** Movers (staff only): who to follow up, by name, with the levels above. Outside staff see the levels only. */
-async function Movers({ r, ctx }: { r: MoversReport; ctx: WorkspaceContext }) {
+async function Movers({ r, ctx, ready = 'show' }: { r: MoversReport; ctx: WorkspaceContext; ready?: Gate }) {
   const staff = isMoverStaff(ctx)
   const inst = await prisma.institution.findUnique({ where: { id: ctx.institution.id }, select: { enabledFeatures: true } })
   const settings = moveSettingsFrom(inst?.enabledFeatures, ctx.institution.orgType)
@@ -616,7 +710,8 @@ async function Movers({ r, ctx }: { r: MoversReport; ctx: WorkspaceContext }) {
   const slug = ctx.institution.slug
   return (
     <>
-      <MoveLevels m={r.moves} id="mv-levels" title="Moves and hires, by level" />
+      {ready === 'hide' ? <FirstCheckinsLine /> : <MoveLevels m={r.moves} id="mv-levels" title="Moves and hires, by level" />}
+      {ready === 'demo' && <EnoughDataNote />}
       {!staff ? (
         <p className="rounded-md bg-muted/60 px-3 py-2 text-sm text-muted-foreground">The list of people is shown to your organization&apos;s staff only. Counts under {REPORT_MIN_CELL} are withheld.</p>
       ) : (

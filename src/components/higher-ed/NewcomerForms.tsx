@@ -76,7 +76,7 @@ function ItemForm({ initial, submitLabel, onSubmit, onCancel, disabled, applyThr
       <div className="flex flex-wrap gap-2" role="group" aria-label="What it is">
         {(['incentive', 'link'] as Kind[]).map((k) => (
           <Button key={k} type="button" size="sm" variant={d.kind === k ? 'default' : 'outline'} aria-pressed={d.kind === k} onClick={() => set('kind', k)}>
-            {k === 'incentive' ? 'Incentive' : 'Newcomer link'}
+            {k === 'incentive' ? 'Resource' : 'Newcomer link'}
           </Button>
         ))}
       </div>
@@ -322,7 +322,7 @@ export function NewcomerListEditor({ items, suggestions, canEdit, orgId, actions
         </label>
         <a
           href={`data:text/csv;charset=utf-8,${encodeURIComponent(CSV_TEMPLATE)}`}
-          download="newcomer-incentives-template.csv"
+          download="resources-for-newcomers-template.csv"
           className="text-sm text-primary underline underline-offset-4"
           onClick={() => posthog.capture('newcomer_csv_template_downloaded', { orgId })}
         >

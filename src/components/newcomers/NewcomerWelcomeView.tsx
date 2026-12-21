@@ -118,7 +118,7 @@ export function NewcomerWelcomeView(p: NewcomerWelcomeProps) {
 
         <section aria-labelledby="help-h" className="space-y-4">
           <h2 id="help-h" className="text-lg font-semibold text-ink">
-            Help for people who move here
+            Resources for newcomers
           </h2>
           <NewcomerHelp view={p.view} items={p.items} orgId={p.org.id} orgName={p.org.name} fromCbsa={p.fromCbsa} apply={p.apply} signedIn={p.signedIn} />
         </section>

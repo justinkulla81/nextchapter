@@ -221,7 +221,7 @@ function ItemCard({ item, why, orgId, orgName, fromCbsa, apply, signedIn }: { it
 }
 
 /**
- * "Help for people who move here": the published incentives by level, and "Am I eligible?" above them. After the check the list
+ * "Resources for newcomers": the published items by level, and "Am I eligible?" above them. After the check the list
  * becomes "You may qualify" (each with why, its who-qualifies text and link) and "Probably not for you" (folded). It never
  * promises: the program decides.
  */
@@ -231,7 +231,7 @@ export function NewcomerHelp({ view, items, orgId, orgName, fromCbsa, apply, sig
   const set = (patch: Partial<EligibilityAnswers>) => answersStore.set({ ...answers, ...patch })
   const result = eligibilityFor(items, answers)
   const card = (i: NewcomerItem, why?: string) => <ItemCard key={i.id} item={i} why={why} orgId={orgId} orgName={orgName} fromCbsa={fromCbsa} apply={apply} signedIn={signedIn} />
-  if (view.incentives.length === 0) return <p className="text-base text-muted-foreground">{orgName} has not listed incentives yet. Ask them below what is on offer for your situation.</p>
+  if (view.incentives.length === 0) return <p className="text-base text-muted-foreground">{orgName} has not listed resources for newcomers yet. Ask them below what is on offer for your situation.</p>
   return (
     <div className="space-y-4">
       <div className="space-y-3 rounded-2xl border border-border bg-white p-5">

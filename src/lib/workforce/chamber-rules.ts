@@ -61,6 +61,8 @@ export interface DirectoryEntry {
   employerPath: string | null
   /** The company's careers page on the organization's site (Hiring Pro, published), relative to the site. */
   careersPath?: string | null
+  /** Its open jobs on the organization's region board (the board's shared snapshot), null when the organization has no board. */
+  openJobs?: number | null
 }
 
 /** Sponsors first, then A to Z. */
