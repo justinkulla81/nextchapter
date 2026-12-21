@@ -25,14 +25,16 @@ import { ClaimsNextToLayoffs } from '@/components/workforce/ClaimsNextToLayoffs'
 import { WeeklyEmailCard } from './WeeklyEmailCard'
 import { weeklyEmailOn } from '@/lib/workforce/weekly-email'
 import { readLocal } from '@/lib/workforce/local'
-import { currentSetupStep, marketTrackerPath, readSkipped, readTrackedMarkets, setupSteps } from '@/lib/workforce/setup-sequence'
-import { metroChoices, trackedMarketSnapshot } from '@/lib/workforce/metro-compare-data'
+import { readTrackedMarkets } from '@/lib/workforce/setup-sequence'
 import { SetupSequence } from './SetupSequence'
-import { bulkInvitePartners, bulkInviteStaff, importMemberCompanies, saveTrackedMarkets, skipSetupStep } from '@/app/i/[slug]/(portal)/setup-actions'
+import { setStaffMfaRequired, skipSetupStep } from '@/app/i/[slug]/(portal)/setup-actions'
 import { saveTrackedIndustries } from '@/app/i/[slug]/(portal)/industry-actions'
-import { industryChoices, readLayoffMin, readTrackedIndustries } from '@/lib/workforce/industries'
-import { orgRegion, regionIndustries } from '@/lib/workforce/industries-data'
-import { mainOrigin } from '@/lib/org-hosts'
+import { markTodoDone, saveCampaignStep, startCampaign, saveMarkets, saveOrgStep, saveRegionStep, saveRulesStep, saveSetupDraft, sendSetupDraft, setTodoDismissed, startProgram } from '@/app/i/[slug]/(portal)/program-builder-actions'
+import { eventTodos, loadProgramBuilder, setupTodosCard } from '@/lib/workforce/program-builder-data'
+import { InviteSetupCard } from './InviteSetupCard'
+import { SetupTodos } from './program-builder/SetupTodos'
+import { orgBasePath } from '@/lib/higher-ed/workspaces'
+import { getSessionAal } from '@/lib/supabase/get-current-user'
 import { planChangeMailto } from '@/lib/plans/entitlements'
 import { getAwards, readRankingIndex } from '@/lib/rankings/store'
 import { groupByMonth, viewAwards } from '@/lib/rankings/awards'
@@ -43,11 +45,12 @@ import { PortalHomeMore, PortalNeeds, PortalNumbers, PortalTable, type NeedsItem
 import { PortalHomeLink } from '@/components/partners/PortalHomeLink'
 import { OrgHomeHero } from '@/components/partners/OrgHomeHero'
 import { seatPoolLeft } from '@/lib/workforce/seat-pool'
+import { RapidOnboardingScreen } from './screens-rapid-onboarding'
 import { teamSeatWhere, teamStep } from '@/lib/workforce/team-step'
 import { institutionEntitlements } from '@/lib/plans/entitlements'
 import { ExchangeTotalsNote } from './screens-member-loops'
 
-type Props = { ctx: WorkspaceContext; searchParams: { q?: string; company?: string; step?: string; notice?: string }; base: string }
+type Props = { ctx: WorkspaceContext; searchParams: { q?: string; company?: string; step?: string; notice?: string; response?: string }; base: string }
 
 const day = (d: Date | null) => (d ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(d)) : '—')
 const pct = (x: number | null) => (x === null ? 'Too early' : `${Math.round(x * 100)}%`)
@@ -161,8 +164,25 @@ export async function HubHome({ ctx, base }: Props) {
   const primary = needs[0]
   const items: NeedsItem[] = needs.map((n) => ({ key: n.cta.toLowerCase().replace(/\W+/g, '_'), title: n.label, why: n.detail, href: n.href, action: n.cta }))
   const action = primary ? { href: primary.href, label: primary.cta } : { href: `${base}/participants`, label: 'See your people' }
+  // The standing setup to-do list (owner, 2026-12-21): one compact card at the top, for an admin, and read-only on a demo.
+  const setupLive = ctx.tokens.has('INSTITUTION_ADMIN') && !ctx.readOnly && !isDemo
+  const setupCard = setupLive || isDemo ? await setupTodosCard(id) : null
   return (
     <div className="space-y-8">
+      {/* An invited colleague's own short setup (invite-setup.ts); an administrator gets the program builder's to-dos instead. */}
+      {!ctx.tokens.has('INSTITUTION_ADMIN') && <InviteSetupCard ctx={ctx} where="hub" />}
+      {setupCard && (setupCard.open.length > 0 || setupCard.dismissed.length > 0 || setupCard.events.length > 0) && (
+        <SetupTodos
+          orgId={id}
+          todos={setupCard.open}
+          events={setupCard.events}
+          dismissed={setupCard.dismissed}
+          progress={setupCard.progress}
+          demo={isDemo}
+          limit={3}
+          actions={setupLive ? { send: sendSetupDraft.bind(null, slug), done: markTodoDone.bind(null, slug), dismiss: setTodoDismissed.bind(null, slug) } : null}
+        />
+      )}
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div className="max-w-2xl space-y-1">
           {demo?.preparedFor && (
@@ -418,6 +438,8 @@ export async function HubCompanies({ ctx, searchParams }: Props & { searchParams
 
 export async function HubLayoffs({ ctx, searchParams, base }: Props) {
   const slug = ctx.institution.slug
+  // One offer's onboarding: invite the employer's list, and who has started (screens-rapid-onboarding.tsx).
+  if (searchParams.response) return <RapidOnboardingScreen ctx={ctx} id={searchParams.response} ws="hub" backHref={`${base}/layoffs`} />
   const [rows, companies, notices, seatsLeft, requests] = await Promise.all([
     hubLayoffs(ctx.institution.id),
     prisma.memberCompany.findMany({ where: { institutionId: ctx.institution.id }, orderBy: { name: 'asc' }, select: { id: true, name: true } }),
@@ -481,9 +503,14 @@ export async function HubLayoffs({ ctx, searchParams, base }: Props) {
                   {r._count.participants.toLocaleString()} of {(r.seats ?? 0).toLocaleString()} seats claimed · opened {day(r.createdAt)}
                   {r.warnNotice ? ` · Layoff notice: ${r.warnNotice.employees ?? '?'} workers` : ''}
                 </p>
-                <Link href={`/i/${slug}/rapid/${r.id}`} target="_blank" className="text-xs font-medium text-primary hover:underline">
-                  Sign-up page{r.isActive ? '' : ' (closed)'}
-                </Link>
+                <span className="flex flex-wrap gap-3">
+                  <Link href={`${base}/layoffs?response=${r.id}`} className="text-xs font-medium text-primary hover:underline">
+                    Onboard people and see who has started
+                  </Link>
+                  <Link href={`/i/${slug}/rapid/${r.id}`} target="_blank" className="text-xs font-medium text-primary hover:underline">
+                    Sign-up page{r.isActive ? '' : ' (closed)'}
+                  </Link>
+                </span>
               </div>
               {!ctx.readOnly && <LayoffOpenToggle slug={slug} id={r.id} isActive={r.isActive} />}
               </div>
@@ -615,59 +642,57 @@ export async function WorkforceOverview({ ctx, searchParams }: Props) {
     prisma.ecosystemPartner.count({ where: { institutionId: id, isSampleData: false, status: { not: 'UNINVITED' } } }),
     prisma.ecosystemPartner.count({ where: { institutionId: id, isSampleData: false, status: 'CONFIRMED' } }),
   ])
-  const ef = (inst.enabledFeatures ?? {}) as { local?: unknown; services?: unknown; trackedMarkets?: unknown; setupSkipped?: unknown }
-  const local = readLocal(inst.enabledFeatures)
+  const ef = (inst.enabledFeatures ?? {}) as { local?: unknown; services?: unknown; trackedMarkets?: unknown }
   const tracked = readTrackedMarkets(ef.trackedMarkets)
   const staffRoles = institutionEntitlements({ plan: ctx.institution.plan }).staffRoles
-  const setup = setupSteps({
-    region: local ? { label: `${local.anchorCity}, ${local.anchorState}`, radiusMiles: local.radiusMiles } : null,
-    trackedMarkets: tracked,
-    trackedIndustries: readTrackedIndustries(inst.enabledFeatures),
-    branded: !!(inst.logoUrl || inst.accentColor),
-    otherStaff: staff,
-    staffRoles,
-    partnersInvited,
-    partnersJoined,
-    memberCompanies: companies,
-  })
   const canSetUp = ctx.tokens.has('INSTITUTION_ADMIN') && !ctx.readOnly
-  const current = canSetUp ? currentSetupStep(setup, readSkipped(ef.setupSkipped), searchParams.step) : null
-  const [choices, snapshot] = current ? await Promise.all([metroChoices(), trackedMarketSnapshot(tracked)]) : [[], []]
-  // The Industries step's suggestions: the region's industries (a stored figure, or the bundled county figures).
-  const industryRegion = current === 'industries' ? await orgRegion(inst).catch(() => null) : null
-  const industryPick = industryRegion ? industryChoices(await regionIndustries(industryRegion.cbsa).catch(() => null)) : null
-  // "Nearby" suggestions: other metros in the region's state.
-  const suggested = local ? choices.filter((m) => (m.name.split(', ')[1] ?? '').split('-').includes(local.anchorState)).map((m) => m.cbsa) : []
+  const isDemo = ctx.institution.isDemo
+  // The program builder (setup steps, modules, the standing to-do list): for an admin, and on a demo for anyone (read-only).
+  const builder = canSetUp || isDemo
+    ? await loadProgramBuilder({
+        institutionId: id,
+        slug: ctx.institution.slug,
+        base: orgBasePath(ctx.institution.slug, ctx.institution.orgType),
+        isDemo,
+        canEdit: canSetUp,
+        facts: { otherStaff: staff, staffRoles, partnersInvited, partnersJoined, memberCompanies: companies },
+        requestedStep: searchParams.step,
+      }).then(async (b) => ({ ...b, events: await eventTodos(id) })).catch((err) => { console.error('program builder failed to load:', err); return null })
+    : null
   const slug = ctx.institution.slug
   const steps = [
     { done: !!ef.local, label: 'Set your region', detail: 'A city and the miles around it. Local jobs rank first, and hires there count as kept.', href: `${base}/hub/local` },
     { done: tracked.length > 0, label: 'Pick the markets you track', detail: tracked.length ? `${tracked.length} market${tracked.length === 1 ? '' : 's'}.` : 'The metros you recruit from or compete with.', href: `${base}/admin?step=markets` },
-    { done: companies > 0, label: 'Add member companies', detail: companies ? `${companies} on your list.` : 'The companies you serve.', href: `${base}/admin?step=members` },
+    { done: companies > 0, label: 'Add member companies', detail: companies ? `${companies} on your list.` : 'The companies you serve.', href: `${base}/admin?step=partners` },
     { done: partnersInvited > 0, label: 'Invite your partners', detail: partnersInvited ? `${partnersInvited} invited, ${partnersJoined} joined.` : 'Counties, colleges, chambers and economic development partners.', href: `${base}/admin?step=partners` },
     { done: layoffs > 0, label: 'Give seats for a layoff', detail: 'A sign-up page for a member company’s people.', href: `${base}/hub/layoffs` },
     { done: !!ef.services, label: 'Choose your services', detail: 'Switch on what you offer; each becomes a card for job seekers.', href: `${base}/admin/services` },
     teamStep({ otherStaff: staff, staffRoles, base }),
     { done: people > 0 || keys > 0, label: 'Load or connect your participants', detail: people ? `${people.toLocaleString()} participants.` : 'Upload a spreadsheet or connect your system.', href: `${base}/admin/roster` },
   ]
-  const sequence = current ? (
+  const live = canSetUp && !isDemo
+  const sequence = builder ? (
     <SetupSequence
       key={searchParams.step ?? 'resume'}
-      slug={slug}
-      orgName={inst.programBrandName ?? inst.name}
-      steps={setup}
-      initial={current}
+      data={builder}
       staffRoles={staffRoles}
-      hrefs={{ region: `${base}/hub/local`, branding: `${base}/wfhub/branding`, plan: planChangeMailto('staffRoles', slug) }}
-      markets={{ choices, suggested, tracked: snapshot, trackerUrl: `${mainOrigin()}${marketTrackerPath([])}` }}
-      industries={industryPick ? { ...industryPick, tracked: readTrackedIndustries(inst.enabledFeatures), layoffMin: readLayoffMin(inst.enabledFeatures) } : undefined}
-      actions={{
+      requested={!!searchParams.step}
+      hrefs={{ region: `${base}/hub/local`, plan: planChangeMailto('staffRoles', slug), mfa: `/i/mfa?next=${encodeURIComponent(`/i/${slug}/admin`)}`, home: `${base}/hub` }}
+      mfa={{ required: !!ctx.staffMfaRequired, selfVerified: live ? (await getSessionAal('org')) === 'aal2' : false }}
+      actions={live ? {
         skip: skipSetupStep.bind(null, slug),
-        saveMarkets: saveTrackedMarkets.bind(null, slug),
+        saveOrg: saveOrgStep.bind(null, slug),
+        saveRegion: saveRegionStep.bind(null, slug),
+        saveMarkets: saveMarkets.bind(null, slug),
         saveIndustries: saveTrackedIndustries.bind(null, slug),
-        staff: bulkInviteStaff.bind(null, slug),
-        partners: bulkInvitePartners.bind(null, slug),
-        companies: importMemberCompanies.bind(null, slug),
-      }}
+        saveCampaigns: saveCampaignStep.bind(null, slug),
+        startCampaign: startCampaign.bind(null, slug),
+        saveRules: saveRulesStep.bind(null, slug),
+        start: startProgram.bind(null, slug),
+        keepDraft: saveSetupDraft.bind(null, slug),
+        mfa: setStaffMfaRequired.bind(null, slug),
+        todos: { send: sendSetupDraft.bind(null, slug), done: markTodoDone.bind(null, slug), dismiss: setTodoDismissed.bind(null, slug) },
+      } : null}
     />
   ) : null
   const done = steps.filter((s) => s.done).length

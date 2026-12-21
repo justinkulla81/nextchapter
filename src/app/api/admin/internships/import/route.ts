@@ -7,6 +7,7 @@ import { excerptOf } from '@/lib/jobs/posting-text'
 import { classifyLocation } from '@/lib/jobs/us-location'
 import { statesFromLocation } from '@/lib/pay/market-pay'
 import { prepareInternship, type InternshipImportInput } from '@/lib/internships/import'
+import { internshipPlace } from '@/lib/internships/geocode'
 
 export const maxDuration = 300
 
@@ -105,7 +106,32 @@ export async function POST(request: NextRequest) {
       }),
     )
   }
-  return NextResponse.json({ created: toCreate.length, updated: toUpdate.length, skipped })
+  const geocoded = await geocodeRows(kept)
+  return NextResponse.json({ created: toCreate.length, updated: toUpdate.length, geocoded, skipped })
+}
+
+/**
+ * The town and covered metro each row's location names (geocode.ts), one UPDATE per (city, metro) group. Fail-soft: until
+ * prisma/manual/internship-posting-geocode.sql has run the columns are missing, and the import itself must not fail for that.
+ */
+async function geocodeRows(rows: { url: string; location: string | null }[]): Promise<number | null> {
+  const groups = new Map<string, { city: string; cbsa: string | null; urls: string[] }>()
+  for (const r of rows) {
+    const p = internshipPlace(r.location)
+    if (!p.locationCity) continue
+    const k = `${p.locationCity}|${p.cbsaCode ?? ''}`
+    const g = groups.get(k) ?? { city: p.locationCity, cbsa: p.cbsaCode, urls: [] }
+    g.urls.push(r.url)
+    groups.set(k, g)
+  }
+  try {
+    let n = 0
+    for (const g of groups.values()) n += (await prisma.internshipPosting.updateMany({ where: { url: { in: g.urls } }, data: { locationCity: g.city, cbsaCode: g.cbsa } })).count
+    return n
+  } catch (error) {
+    console.error('internships import: could not geocode (has internship-posting-geocode.sql run?)', error instanceof Error ? error.message : error)
+    return null
+  }
 }
 
 function rowOf(r: Extract<ReturnType<typeof prepareInternship>, { keep: true }>['row']) {

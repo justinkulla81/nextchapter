@@ -27,8 +27,10 @@ const MORE_ROWS = new Set(['enroll'])
 /** A market's "who to recruit" list shows only with this many matched employers; fewer reads as a gap, not a finding. */
 const MIN_MATCHES = 3
 
-export function LouisvilleTalentDemo({ snapshot, metros, initialMarkets, initialTracks, arrivedFrom }: {
+export function LouisvilleTalentDemo({ snapshot, metros, initialMarkets, initialTracks, arrivedFrom, headline = null }: {
   snapshot: DemoSnapshot; metros: MetroOption[]; initialMarkets: string[]; initialTracks: MarketTrack[]; arrivedFrom: string | null
+  /** A campaign's own headline, from the program builder; shown only for the market the link came from. */
+  headline?: string | null
 }) {
   const [markets, setMarkets] = useState<string[]>(initialMarkets)
   const [market, setMarket] = useState<string>(arrivedFrom && initialMarkets.includes(arrivedFrom) ? arrivedFrom : initialMarkets[0])
@@ -166,6 +168,7 @@ export function LouisvilleTalentDemo({ snapshot, metros, initialMarkets, initial
 
       <Section id="landing" kicker="5 · The ad connection" title={`What someone in ${city} sees when they click the ad`} lead="Each market gets its own landing page and tracking link, so every click, form and applicant is counted for the market that sent it.">
         <Landing key={market} snapshot={snapshot} market={option(market)} track={current} lou={lou}
+          headline={market === arrivedFrom ? headline : null}
           onJobClick={(j) => posthog.capture('demo_job_clicked', { demo: DEMO, jobId: j.id, market, title: j.title, soc: j.soc })}
           onLead={(qualified, targetRole) => posthog.capture('demo_lead_submitted', { demo: DEMO, market, qualified, targetRole: targetRole.slice(0, 80) })}
         />
@@ -547,8 +550,8 @@ function Recruit({ list }: { list: ReturnType<typeof recruitMatches> }) {
   )
 }
 
-function Landing({ snapshot, market, track, lou, onJobClick, onLead }: {
-  snapshot: DemoSnapshot; market: MetroOption; track: MarketTrack | null; lou: MetroFacts
+function Landing({ snapshot, market, track, lou, headline, onJobClick, onLead }: {
+  snapshot: DemoSnapshot; market: MetroOption; track: MarketTrack | null; lou: MetroFacts; headline: string | null
   onJobClick: (j: { id: string; title: string; soc: string }) => void
   onLead: (qualified: boolean, targetRole: string) => void
 }) {
@@ -586,7 +589,7 @@ function Landing({ snapshot, market, track, lou, onJobClick, onLead }: {
       </div>
       <div className="grid gap-8 bg-white p-6 md:grid-cols-[1.4fr_1fr]">
         <div className="space-y-4">
-          <h3 className="font-serif text-3xl font-semibold text-navy">Moving from {city}? Louisville jobs for people like you</h3>
+          <h3 className="font-serif text-3xl font-semibold text-navy">{headline ?? <>Moving from {city}? Louisville jobs for people like you</>}</h3>
           <ul className="space-y-1 text-sm">
             {saved && <li>The typical Louisville home costs <strong>${n0(saved)} less</strong> than in {city}.</li>}
             {rentSaved && <li>Typical rent runs <strong>${n0(rentSaved)} a year less</strong>.</li>}

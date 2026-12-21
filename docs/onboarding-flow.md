@@ -36,6 +36,16 @@ board situation choices, the laid-off starts, the laid-off, runway, deadline, un
 emails with a situation. Events: `resume_upload_accepted {flow}`, `hireability_email_confirmed`, `account_confirmation_sent`,
 `hireability_score_shown`, `hireability_fix_clicked`, `hireability_questions_clicked`.
 
+## Rapid response: a layoff's people come in with the layoff answered (owner brief, 2026-12-21)
+
+A worker who signs up on a rapid response page (`/i/<org>/rapid/<id>`), or whom staff invite from the employer's roster, is emailed a
+personal join link from the organization. The link signs them in as that address (`/i/<org>/join`), they make the organization's
+privacy choices (`/i/<org>/welcome`), and `startRapidOnboarding` (`src/lib/workforce/rapid-onboarding.ts`) answers step 1 for them
+with the same writes the first step makes: "I was laid off", the last day worked from the WARN notice, and the notice's place for
+the Where step (`arrivedFrom`). The layoff itself is kept in `journeyDetails.rapidResponse`. The account is marked a light account,
+so registration waits for the remaining questions as above. They land on step 2, the résumé, and go on in the order above; no
+step is added. Events: `rapid_invite_opened`, `rapid_onboarding_started`, `rapid_onboarding_completed {rapidResponseId, hasResume}`.
+
 ## Light accounts: an account before the questions (owner decision, 2026-11-18)
 
 Most people who give us an email on a public page (the Apply box on a job, a saved job, a job alert, the newsletter) never start

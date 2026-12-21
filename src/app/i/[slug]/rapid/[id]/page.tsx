@@ -39,6 +39,7 @@ export default async function RapidPage({ params }: { params: Promise<{ slug: st
               <RapidSignUpForm
                 slug={slug}
                 id={id}
+                orgName={inst.programBrandName ?? inst.name}
                 cohorts={r.cohorts.map((c) => ({ id: c.id, label: `${c.program.name} · ${c.name} · starts ${day(c.startsAt)}${c.program.wioaEligible ? ' · WIOA-eligible' : ''}` }))}
               />
             ) : (

@@ -18148,6 +18148,10 @@ model InternshipPosting {
   companyId       String?
   location        String?
   locationState   String? // US 2-letter
+  // The town and covered metro (CBSA) the location names (src/lib/internships/geocode.ts), so a metro filter works.
+  // Null when the text names no known town. prisma/manual/internship-posting-geocode.sql.
+  locationCity    String?
+  cbsaCode        String?
   remote          Boolean   @default(false)
   // Field of study it suits (src/lib/internships/fields.ts): business, engineering, software, data, finance, ...
   field           String?
@@ -18172,6 +18176,7 @@ model InternshipPosting {
   @@index([archivedAt, field])
   @@index([institutionId])
   @@index([addedBy, lastConfirmedAt])
+  @@index([cbsaCode])
 }
 
 // Who did what in a partner portal: exports, brand and team changes, demo access.
