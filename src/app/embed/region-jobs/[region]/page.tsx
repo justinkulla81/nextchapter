@@ -4,7 +4,7 @@ import { TrackedLink } from '@/components/marketing/TrackedLink'
 import { RegionBoardFilters } from '@/components/regions/RegionBoardFilters'
 import { RegionBoardList } from '@/components/regions/RegionBoardList'
 import { EMBED_PAGE_SIZE, parseBoardFilter } from '@/lib/regions/region-board'
-import { loadRegionBoard } from '@/lib/regions/region-board-server'
+import { loadRegionBoard, payCompareMetros } from '@/lib/regions/region-board-server'
 import { regionBoardPath, regionBySlug, regionEmbedPath } from '@/lib/regions/regions'
 
 // The region board for a partner's own site (Live in Lou first): the same jobs and filters, no site navigation and no sign-up box.
@@ -29,8 +29,8 @@ export default async function RegionJobsEmbed({ params, searchParams }: { params
       <div className="mt-3 space-y-4">
         {board ? (
           <>
-            <RegionBoardFilters region={region.slug} basePath={regionEmbedPath(region.slug)} filter={filter} facets={board.facets} counties={region.counties} industries={region.industries} embed />
-            <RegionBoardList region={region.slug} jobs={board.jobs} total={board.total} filter={filter} pages={board.pages} basePath={regionEmbedPath(region.slug)} countyName={countyName} embed />
+            <RegionBoardFilters region={region.slug} basePath={regionEmbedPath(region.slug)} filter={filter} facets={board.facets} counties={region.counties} industries={region.industries} metros={payCompareMetros()} alertsPath={`https://launchyournextchapter.com${regionBoardPath(region.slug)}/alerts`} embed />
+            <RegionBoardList region={region.slug} jobs={board.jobs} total={board.total} filter={filter} pages={board.pages} basePath={regionEmbedPath(region.slug)} countyName={countyName} fromName={board.fromName} embed />
           </>
         ) : (
           <p className="text-sm">The jobs could not be loaded just now. Reload in a minute.</p>

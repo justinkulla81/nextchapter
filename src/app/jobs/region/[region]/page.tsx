@@ -3,12 +3,13 @@ import { notFound } from 'next/navigation'
 import { SeoPage } from '@/components/seo/SeoPage'
 import { TrackedLink } from '@/components/marketing/TrackedLink'
 import { RegionBoardFilters } from '@/components/regions/RegionBoardFilters'
-import { RegionBoardList } from '@/components/regions/RegionBoardList'
+import { RegionBoardResults } from '@/components/regions/RegionBoardResults'
 import { canonical } from '@/lib/seo/canonical'
 import { SITE_URL } from '@/lib/seo/facts'
 import { titleMeta } from '@/lib/seo/title'
-import { BOARD_PAGE_SIZE, isFiltered, parseBoardFilter } from '@/lib/regions/region-board'
-import { loadRegionBoard } from '@/lib/regions/region-board-server'
+import { BOARD_PAGE_SIZE, boardQuery, isFiltered, parseBoardFilter } from '@/lib/regions/region-board'
+import { loadRegionBoard, payCompareMetros } from '@/lib/regions/region-board-server'
+import { portalHostOn, portalOrigin } from '@/lib/portal-hosts'
 import { regionBoardPath, regionBySlug } from '@/lib/regions/regions'
 
 // A job board locked to one region's counties (src/lib/regions/regions.ts): Greater Louisville's 12 counties first. Rendered per
@@ -27,7 +28,7 @@ export async function generateMetadata({ params, searchParams }: { params: Param
   const filter = parseBoardFilter(region, await searchParams)
   return {
     title: titleMeta(`${region.name} Jobs: Open Roles in ${region.counties.length} Counties`),
-    description: `Open jobs across ${region.name}'s ${region.counties.length} counties in ${region.states.join(' and ')}, checked open on employers' own career sites. Filter by county, industry, internships and AI-skill roles.`,
+    description: `Open jobs across ${region.name}'s ${region.counties.length} counties in ${region.states.join(' and ')}, checked open on employers' own career sites. Filter by county, industry, level, pay, remote or hybrid, internships and AI-skill roles.`,
     ...canonical(regionBoardPath(region.slug)),
     ...(isFiltered(filter) ? { robots: { index: false, follow: true } } : {}),
   }
@@ -43,7 +44,8 @@ export default async function RegionJobsPage({ params, searchParams }: { params:
     console.error('region board failed:', region.slug, e instanceof Error ? e.message : e)
     return null
   })
-  const countyName = (fips: string) => region.counties.find((c) => c.fips === fips)?.name ?? ''
+  const fitUrl = `${portalHostOn('candidate') ? portalOrigin('candidate') : ''}/api/region-board/${region.slug}/fit`
+  const signInUrl = `/auth/login?next=${encodeURIComponent(`${path}${boardQuery(filter)}`)}`
   const h1 = `${region.name} jobs`
   return (
     <SeoPage
@@ -67,14 +69,21 @@ export default async function RegionJobsPage({ params, searchParams }: { params:
       <section id="jobs" className="mt-8 space-y-5">
         {board ? (
           <>
-            <RegionBoardFilters region={region.slug} basePath={path} filter={filter} facets={board.facets} counties={region.counties} industries={region.industries} />
-            <RegionBoardList region={region.slug} jobs={board.jobs} total={board.total} filter={filter} pages={board.pages} basePath={path} countyName={countyName} />
+            <RegionBoardFilters region={region.slug} basePath={path} filter={filter} facets={board.facets} counties={region.counties} industries={region.industries} metros={payCompareMetros()} alertsPath={`${path}/alerts`} />
+            <RegionBoardResults region={region.slug} jobs={board.jobs} total={board.total} filter={filter} pages={board.pages} basePath={path} counties={region.counties} fromName={board.fromName} fitUrl={fitUrl} signInUrl={signInUrl} />
             <p className="text-xs text-muted-foreground">
-              {region.industriesNote} AI-skill jobs are postings that ask for AI tools or skills.{' '}
-              <TrackedLink href={`${path}/alerts`} prefetch={false} event="region_alerts_link_clicked" properties={{ region: region.slug, embed: false }} className="underline underline-offset-2">
-                New jobs by email each week
-              </TrackedLink>
-              .
+              {region.industriesNote} AI-skill jobs are postings that ask for AI tools or skills. Level is the employer’s, else read from the
+              title. Remote and hybrid are the jobs that say so; the rest count as on-site. Pay stated means the posting gives a figure;
+              hourly pay counts as 2,080 hours a year.
+              {!isFiltered(filter) && (
+                <>
+                  {' '}
+                  <TrackedLink href={`${path}/alerts`} prefetch={false} event="region_alerts_link_clicked" properties={{ region: region.slug, embed: false }} className="underline underline-offset-2">
+                    New jobs by email each week
+                  </TrackedLink>
+                  .
+                </>
+              )}
             </p>
           </>
         ) : (

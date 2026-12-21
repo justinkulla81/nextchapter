@@ -6,15 +6,19 @@ import { withStatementTimeout } from '@/lib/db/statement-timeout'
 import { getConfirmedGhostIds } from '@/lib/jobs/job-dismiss-server'
 import { isPublicJob, cleanCompanyText } from '@/lib/jobs/public-job-page'
 import { PUBLIC_JOB_LIST_SELECT, PUBLIC_JOB_LIVE_SQL, withDescriptionStubs } from '@/lib/jobs/public-job-page-server'
-import { boardFacets, boardPage, filterRegionJobs, isInternship, payLabel, regionCountyOf, regionIndustryOf, type BoardFilter, type RegionJob } from './region-board'
+import { classifyTitleRung } from '@/lib/jobs/job-seniority'
+import { openToRelocatorIds } from '@/lib/workforce/relocation-network-server'
+import { costsFor, metroOptions, shortName, valueInHomeDollars } from '@/lib/market/area-costs'
+import { annualPay, boardFacets, boardLevelOf, boardPage, boardWorkOf, filterRegionJobs, isInternship, metroTownName, payCompareLabel, payLabel, regionCountyOf, regionIndustryOf, type BoardFilter, type RegionJob } from './region-board'
 import type { RegionConfig } from './regions'
-import { applyCuration } from './board-owner'
-import { loadOwnerCuration } from './board-owner-server'
+import { applyCuration, employerKey } from './board-owner'
+import { loadOwnerCuration, loadOwnerMemberKeys } from './board-owner-server'
 
 // Database side of the region board (/jobs/region/<slug> and its embed).
 //
-// Data use: one narrow read of the region's states' live public jobs (KY + IN: ~7,800 rows on 2026-12-21, ~180 B each, ~1.4 MB),
-// kept an hour in the shared data cache, so ~24 reads a day (~34 MB) whatever the traffic; the in-memory filter then keeps the
+// Data use: one narrow read of the region's states' live public jobs (KY + IN: ~10,800 rows on 2026-12-21, ~260 B each with the
+// filter columns, ~2.8 MB), kept an hour in the shared data cache, so ~24 reads a day (~70 MB) whatever the traffic; every filter, count
+// and sort is then worked out in memory from that one snapshot, with no read of its own; the in-memory filter then keeps the
 // region's counties. Each rendered page then reads its own 25 rows with PUBLIC_JOB_LIST_SELECT (~1 KB each, no posting text) and the
 // description-length ids; the CDN keeps each page address an hour (next.config.ts).
 
@@ -40,7 +44,16 @@ export const REGION_JOB_RULES_SQL = Prisma.sql`
 /** Rows read for one snapshot at most: a bound, far above the region's states' ~8,000 live jobs. */
 const SNAPSHOT_TAKE = 20_000
 
-type SnapRow = { id: string; title: string; company: string; st: string; city: string; industry: string | null; et: string | null; ai: boolean; at: Date; smin: number | null; smax: number | null; period: string | null }
+type SnapRow = {
+  id: string; title: string; company: string; st: string; city: string; industry: string | null; et: string | null; ai: boolean; at: Date
+  smin: number | null; smax: number | null; period: string | null
+  level: string | null; wa: string | null; loc: string | null; tf: string | null; tl: string | null; trp: string | null; tloc: string | null
+}
+
+/** The fit fields with the empty ones left out (most are empty), so the shared snapshot stays narrow. */
+function lean<T extends Record<string, string | null>>(o: T): T {
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v)) as T
+}
 
 async function readSnapshot(region: RegionConfig): Promise<RegionJob[]> {
   const rows = await retryOnPoolTimeout(() =>
@@ -48,7 +61,9 @@ async function readSnapshot(region: RegionConfig): Promise<RegionJob[]> {
       prisma.$queryRaw<SnapRow[]>`
         SELECT id, title, "companyName" AS company, "locationState" AS st, "locationCity" AS city, industry, "employmentType" AS et,
                cardinality("aiSkillGroups") > 0 AS ai, COALESCE("postedAt", "createdAt") AS at,
-               "salaryMin" AS smin, "salaryMax" AS smax, "payPeriod" AS period
+               "salaryMin" AS smin, "salaryMax" AS smax, "payPeriod" AS period,
+               level, "workArrangement" AS wa, location AS loc, "targetFunction" AS tf, "targetLevel" AS tl,
+               "targetRemotePolicy" AS trp, "targetLocation" AS tloc
         FROM "ExclusiveJobPosting"
         WHERE ${REGION_JOB_RULES_SQL} AND ${PUBLIC_JOB_LIVE_SQL}
           AND "locationState" = ANY(${region.states}) AND "locationCity" IS NOT NULL
@@ -73,6 +88,12 @@ async function readSnapshot(region: RegionConfig): Promise<RegionJob[]> {
       ai: r.ai,
       at: new Date(r.at).toISOString(),
       pay: payLabel(r.smin, r.smax, r.period),
+      payTop: annualPay(r.smax ?? r.smin, r.period),
+      payLow: annualPay(r.smin ?? r.smax, r.period),
+      level: boardLevelOf(r.level) ?? boardLevelOf(classifyTitleRung(r.title).rung),
+      work: boardWorkOf(r.wa, r.title, r.loc),
+      // The fit score's posting side, only when it says more than the title and place already do.
+      fit: lean({ loc: r.loc, tf: r.tf, tl: r.tl, trp: r.trp, tloc: r.tloc, lv: r.level }),
     })
   }
   return out
@@ -80,7 +101,7 @@ async function readSnapshot(region: RegionConfig): Promise<RegionJob[]> {
 
 /** The region's live jobs, newest first: shared across instances for an hour, and held on each instance for ten minutes. */
 export const loadRegionJobs = memoTtl(10 * 60_000, (r: RegionConfig) => r.slug, (region: RegionConfig) =>
-  sharedLoad(`region-board:${region.slug}:v1`, 3600, () => readSnapshot(region), { reviveDates: false }),
+  sharedLoad(`region-board:${region.slug}:v2`, 3600, () => readSnapshot(region), { reviveDates: false }),
 )
 
 export interface RegionBoardJob extends RegionJob {
@@ -89,6 +110,10 @@ export interface RegionBoardJob extends RegionJob {
   external: boolean
   /** The region's organization pinned it (board-owner.ts): shown first, marked "Featured". */
   pinned?: boolean
+  /** "Like $72k–$88k in Chicago": the pay in the visitor's own metro's prices, when they chose one (withPayCompare). */
+  payThere?: string | null
+  /** "Strong fit": the member's fit, on "Best fit for me" (the fit route). */
+  fitLabel?: string | null
 }
 
 /** The page's rows checked against the live posting (still open, not a confirmed ghost) and given their link. */
@@ -116,9 +141,48 @@ export async function finishRegionPage(rows: (RegionJob & { pinned?: boolean })[
  * region's organization's choices come first (board-owner.ts): the employers it hides are left out and its pinned jobs lead.
  */
 export async function loadRegionBoard(region: RegionConfig, filter: BoardFilter, size: number) {
-  const [snapshot, curation] = await Promise.all([loadRegionJobs(region), loadOwnerCuration(region)])
-  const all = applyCuration(snapshot, curation)
-  const kept = filterRegionJobs(all, filter)
+  const all = await loadRegionView(region)
+  const now = Date.now()
+  const kept = filterRegionJobs(all, filter, now)
   const { rows, pages } = boardPage(kept, filter.page, size)
-  return { jobs: await finishRegionPage(rows), facets: boardFacets(all, filter), total: kept.length, regionTotal: all.filter((j) => !j.intern).length, pages }
+  const { jobs, fromName } = withPayCompare(await finishRegionPage(rows), region, filter.from)
+  return { jobs, fromName, facets: boardFacets(all, filter, now), total: kept.length, regionTotal: all.filter((j) => !j.intern).length, pages }
+}
+
+/**
+ * The region's jobs as the public sees them: the organization's curation applied (hidden employers out, pinned jobs first) and each
+ * job marked open to relocators and member employer. All three are small held reads (board-owner-server.ts,
+ * relocation-network-server.ts); a failed one leaves its mark off, never the board.
+ */
+export async function loadRegionView(region: RegionConfig): Promise<RegionJob[]> {
+  const [snapshot, curation, members, reloc] = await Promise.all([
+    loadRegionJobs(region),
+    loadOwnerCuration(region),
+    loadOwnerMemberKeys(region),
+    openToRelocatorIds().then((ids) => new Set(ids)).catch(() => new Set<string>()),
+  ])
+  // applyCuration hands back fresh objects, so marking them leaves the shared snapshot as it was.
+  const all: RegionJob[] = applyCuration(snapshot, curation)
+  for (const j of all) {
+    if (reloc.has(j.id)) j.reloc = true
+    if (members.size && members.has(employerKey(j.company))) j.member = true
+  }
+  return all
+}
+
+/** The metros a visitor can compare pay from (those with a price parity), short names. Bundled data, no read. */
+let metros: { code: string; name: string }[] | null = null
+export const payCompareMetros = () => (metros ??= metroOptions().map((m) => ({ code: m.code, name: m.name })))
+
+/**
+ * Each job's pay as the same buying power in the visitor's metro (`from`, a CBSA), or the jobs as they were when `from` is not a
+ * metro we have a price level for. Bundled figures (area-costs.json), no read.
+ */
+export function withPayCompare<T extends RegionJob>(jobs: T[], region: RegionConfig, from: string | null): { jobs: (T & { payThere?: string | null })[]; fromName: string | null } {
+  if (!from || from === region.homeCbsa) return { jobs, fromName: null }
+  const home = payCompareMetros().some((m) => m.code === from) ? costsFor({ metroCode: from }) : null
+  const here = region.homeCbsa ? costsFor({ metroCode: region.homeCbsa }) : null
+  if (!home?.rpp || !here?.rpp) return { jobs, fromName: null }
+  const name = metroTownName(shortName(home.name))
+  return { jobs: jobs.map((j) => ({ ...j, payThere: payCompareLabel(j.payLow, j.payTop, (n) => valueInHomeDollars(n, home, here), name) })), fromName: name }
 }
