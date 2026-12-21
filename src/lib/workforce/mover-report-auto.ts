@@ -5,6 +5,11 @@ import { sendOrgDraftEmail } from '@/lib/email/send-org-draft'
 import { loadMoverMonth } from './edo-reports-data'
 import { areaLabelFor, mayEmail } from './relocation-network-server'
 import { moverReportDraft, moverReportMonth, type MoverInterestRow } from './relocation-network'
+import { hiringPlan, planAllows, planFor } from '@/lib/employer/hiring-plans'
+import { defaultPlanRow, planRows } from '@/lib/employer/hiring-plan-server'
+import { talentCountLine } from '@/lib/employer/talent-count'
+import { orgSharedCounts } from '@/lib/employer/talent-count-server'
+import { orgCallbackOrigin } from '@/lib/org-hosts'
 
 // The monthly mover-interest report, sent automatically (owner, 2026-12-21; it used to wait for staff to review and send each one).
 // The first Tuesday employer digest of the month carries last month's section for each member company the employer is linked to; a
@@ -37,12 +42,12 @@ type CompanyRow = {
   contactName: string | null
   contactEmail: string | null
   invitedEmail: string | null
-  institution: { name: string; programBrandName: string | null; isDemo: boolean }
+  institution: { name: string; programBrandName: string | null; isDemo: boolean; slug: string }
 }
 
 const companySelect = {
   id: true, name: true, institutionId: true, employerProfileId: true, contactName: true, contactEmail: true, invitedEmail: true,
-  institution: { select: { name: true, programBrandName: true, isDemo: true } },
+  institution: { select: { name: true, programBrandName: true, isDemo: true, slug: true } },
 } as const
 
 /** Which of these companies already have a report logged for the month. */
@@ -58,7 +63,15 @@ async function loggedFor(ids: string[], monthKey: string): Promise<Set<string>> 
 function monthReader(period: ReturnType<typeof moverReportMonth>) {
   const rows = new Map<string, Promise<MoverInterestRow[]>>()
   const areas = new Map<string, Promise<string>>()
+  const extras = new Map<string, Promise<{ plans: Awaited<ReturnType<typeof planRows>>; line: string }>>()
   return {
+    /** For the plain monthly email (#2118): plan rows and the count of people who share, once per organization. */
+    talent: (institutionId: string, areaLabel: string) => {
+      if (!extras.has(institutionId)) {
+        extras.set(institutionId, Promise.all([planRows(institutionId).catch(() => new Map()), orgSharedCounts(institutionId)]).then(([plans, shared]) => ({ plans, line: talentCountLine(shared, areaLabel) })))
+      }
+      return extras.get(institutionId)!
+    },
     row: async (institutionId: string, memberCompanyId: string) => {
       if (!rows.has(institutionId)) rows.set(institutionId, loadMoverMonth(institutionId, period).catch(() => [] as MoverInterestRow[]))
       return (await rows.get(institutionId)!).find((r) => r.memberCompanyId === memberCompanyId) ?? null
@@ -142,7 +155,11 @@ export async function sendMonthlyMoverReports(now = new Date(), reader = monthRe
     const ok = await mayEmail(to).catch(() => ({ ok: false as const, why: 'check failed' }))
     if (!ok.ok) { skipped += 1; continue }
     const s = sectionOf(c, row, await reader.area(c.institutionId), period)
-    const draft = moverReportDraft({ orgName: s.orgName, areaLabel: s.areaLabel, monthLabel: s.monthLabel, row, contactName: c.contactName })
+    // A Free member employer's note adds the count of people who share with hiring companies, and where to see who (#2118).
+    const t = await reader.talent(c.institutionId, s.areaLabel).catch(() => null)
+    const free = !!t && !planAllows((t.plans.get(c.id) ?? defaultPlanRow(c.id, false)).plan, 'shared_people')
+    const talent = free && t?.line ? { line: t.line, planLabel: hiringPlan(planFor('shared_people')).label, portalUrl: `${orgCallbackOrigin('workforce')}/i/${c.institution.slug}/employer/plan` } : null
+    const draft = moverReportDraft({ orgName: s.orgName, areaLabel: s.areaLabel, monthLabel: s.monthLabel, row, contactName: c.contactName, talent })
     const r = await sendOrgDraftEmail({ to, replyTo: null, orgName: s.orgName, subject: draft.subject, body: draft.body })
     if (!r.sent) { skipped += 1; continue }
     sent += 1

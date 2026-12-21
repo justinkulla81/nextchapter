@@ -300,7 +300,15 @@ export function moverReportMonth(now = new Date()): { key: string; label: string
  * The monthly email to an employer that gets no weekly digest. Sent automatically on the first Tuesday of the month (owner, 2026-12-21:
  * no staff review step). Counts only.
  */
-export function moverReportDraft(a: { orgName: string; areaLabel: string; monthLabel: string; row: MoverInterestRow; contactName: string | null }): Draft {
+export function moverReportDraft(a: {
+  orgName: string
+  areaLabel: string
+  monthLabel: string
+  row: MoverInterestRow
+  contactName: string | null
+  /** A Free member employer (src/lib/employer/hiring-plans.ts): the count of people who share with hiring companies, and where to see who. */
+  talent?: { line: string; planLabel: string; portalUrl: string } | null
+}): Draft {
   const r = a.row
   const hi = a.contactName?.trim() ? `Hi ${a.contactName.trim().split(/\s+/)[0]},` : 'Hello,'
   const lines = [
@@ -317,6 +325,7 @@ export function moverReportDraft(a: { orgName: string; areaLabel: string; monthL
     lines.push('', 'Where they are moving from:')
     for (const m of r.markets) lines.push(`- ${m.name}: ${m.cell.text}`)
   }
+  if (a.talent) lines.push('', a.talent.line, `On ${a.talent.planLabel} you see who they are and can ask each for an introduction, in your portal: ${a.talent.portalUrl}`)
   lines.push('', `Counts of people only, never names. A count under ${REPORT_MIN_CELL} is shown as "Fewer than ${REPORT_MIN_CELL}".`, 'Reply to this email to stop these monthly reports.', '', a.orgName)
   return { subject: `People moving to ${a.areaLabel} who looked at ${possessive(r.name)} jobs, ${a.monthLabel}`, body: lines.join('\n') }
 }

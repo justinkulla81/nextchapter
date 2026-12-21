@@ -11,6 +11,8 @@ import { loadDemoContent, removeCollegeStaff, resendCollegeStaffInvite, resetDem
 import { DEMO_TENANTS } from '@/lib/higher-ed/demo-tenants'
 import { servicesFor, serviceSettingsFrom } from '@/lib/higher-ed/services'
 import { orgKindOf } from '@/lib/higher-ed/workspaces'
+import { STATUS_LABEL, dnsRecordFor, readBoardDomain } from '@/lib/regions/board-domain'
+import { connectBoardDomain } from './board-domain-actions'
 
 // The college portal lives on the main site (its session cookie), not on the
 // admin subdomain.
@@ -48,6 +50,43 @@ export default async function InstitutionsAdminPage() {
           for any region. Yours don&apos;t expire; ones prospects make last 30 days.
         </p>
       </div>
+
+      {(() => {
+        // Board addresses organizations asked for (Admin › Branding). "Connect" adds the host to the Vercel project; nothing else does.
+        const asked = colleges.flatMap((c) => {
+          const d = readBoardDomain(c.enabledFeatures)
+          return d ? [{ c, d }] : []
+        })
+        if (!asked.length) return null
+        return (
+          <section className="space-y-3">
+            <h2 className="text-lg font-semibold">Board addresses</h2>
+            <ul className="divide-y divide-border rounded-lg border border-border">
+              {asked.map(({ c, d }) => {
+                const rec = dnsRecordFor(d)
+                return (
+                  <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
+                    <div className="space-y-0.5">
+                      <p><span className="font-medium">{d.host}</span> · {c.programBrandName ?? c.name} · {c.plan === 'FREE' ? 'free plan (credit shown)' : 'paid plan (no credit)'}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {STATUS_LABEL[d.status]} · DNS: {rec.type} {rec.name} → {rec.value}
+                        {d.error ? ` · ${d.error}` : ''}
+                      </p>
+                    </div>
+                    {d.status === 'verified' ? (
+                      <ActionButton label="Check again" run={connectBoardDomain.bind(null, c.id, true)} />
+                    ) : d.status === 'requested' || d.status === 'error' ? (
+                      <ActionButton label="Connect to Vercel" variant="default" run={connectBoardDomain.bind(null, c.id, false)} />
+                    ) : (
+                      <ActionButton label="Check DNS" run={connectBoardDomain.bind(null, c.id, true)} />
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        )
+      })()}
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">New college</h2>
