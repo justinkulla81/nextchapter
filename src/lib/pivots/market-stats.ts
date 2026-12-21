@@ -129,6 +129,16 @@ export function memo<T>(fn: (key: string) => T): (key: string) => T {
   }
 }
 
+/** memo for a two-part key, without joining the parts into a new string on every call. */
+export function memo2<T>(fn: (a: string, b: string) => T): (a: string, b: string) => T {
+  const byA = new Map<string, (b: string) => T>()
+  return (a, b) => {
+    let m = byA.get(a)
+    if (!m) byA.set(a, (m = memo((x: string) => fn(a, x))))
+    return m(b)
+  }
+}
+
 export function aggregateMarketRows(rows: MarketInputRow[], now: Date, titleRoles: (title: string) => string[] = memo(rolesForTitle)): MarketStatRow[] {
   const t = now.getTime()
   // Each distinct title, location and employer is read once (the regexes behind them were most of the nightly run, 2026-12-20).
@@ -139,10 +149,8 @@ export function aggregateMarketRows(rows: MarketInputRow[], now: Date, titleRole
     const metro = metroPlace(location)
     return ['US', ...(isRemote ? ['REMOTE'] : []), ...states, ...(metro ? [metroGeo(metro.cbsa)] : [])]
   })
-  const bandOf = memo((key: string) => {
-    const cut = key.indexOf('|')
-    return bandForRow(key.slice(0, cut) || null, key.slice(cut + 1))
-  })
+  // Keyed level, then title (memo2): a joined "level|title" key was a new string for every row, ~2M a run.
+  const bandOf = memo2((level: string, title: string) => bandForRow(level || null, title))
   // Live jobs per employer, the size proxy competition.ts uses.
   const companyLive = new Map<string, number>()
   for (const r of rows) {
@@ -151,12 +159,18 @@ export function aggregateMarketRows(rows: MarketInputRow[], now: Date, titleRole
     companyLive.set(k, (companyLive.get(k) ?? 0) + 1)
   }
 
-  const acc = new Map<string, Acc>()
-  const bump = (key: string): Acc => {
-    let a = acc.get(key)
+  // role → geo → band. A joined "role|geo|band" key per row, role and place was ~14M short-lived strings a run on the ~2M-row board,
+  // and with the rows held that garbage took the nightly run to the 4 GB function limit (2026-12-21).
+  const acc = new Map<string, Map<string, Map<string, Acc>>>()
+  const bump = (role: string, geo: string, band: string): Acc => {
+    let byGeo = acc.get(role)
+    if (!byGeo) acc.set(role, (byGeo = new Map()))
+    let byBand = byGeo.get(geo)
+    if (!byBand) byGeo.set(geo, (byBand = new Map()))
+    let a = byBand.get(band)
     if (!a) {
       a = { openNow: 0, lowCompetitionOpen: 0, new30: 0, prior30: 0, new90: 0, prior90: 0, pays: [] }
-      acc.set(key, a)
+      byBand.set(band, a)
     }
     return a
   }
@@ -164,7 +178,7 @@ export function aggregateMarketRows(rows: MarketInputRow[], now: Date, titleRole
   for (const r of rows) {
     const geos = placeOf(r.location ?? '')
     if (!geos) continue
-    const band = bandOf(`${r.level ?? ''}|${r.title}`)
+    const band = bandOf(r.level ?? '', r.title)
     const byTitle = titleRoles(r.title)
     const roles = ['*', ...(byTitle.length ? byTitle : r.roleHint ? [r.roleHint] : [])]
     const live = r.archivedAt === null
@@ -180,7 +194,7 @@ export function aggregateMarketRows(rows: MarketInputRow[], now: Date, titleRole
 
     for (const role of roles) {
       for (const geo of geos) {
-        const a = bump(`${role}|${geo}|${band}`)
+        const a = bump(role, geo, band)
         if (live) {
           a.openNow++
           if (low) a.lowCompetitionOpen++
@@ -195,22 +209,25 @@ export function aggregateMarketRows(rows: MarketInputRow[], now: Date, titleRole
   }
 
   const out: MarketStatRow[] = []
-  for (const [key, a] of acc) {
-    const [roleKey, geo, band] = key.split('|')
-    const payP50 = a.pays.length >= MIN_PAY_SAMPLE ? median(a.pays) : null
-    out.push({
-      roleKey,
-      geo,
-      band,
-      openNow: a.openNow,
-      lowCompetitionOpen: a.lowCompetitionOpen,
-      new30: a.new30,
-      prior30: a.prior30,
-      new90: a.new90,
-      prior90: a.prior90,
-      payP50,
-      paySample: a.pays.length,
-    })
+  for (const [roleKey, byGeo] of acc) {
+    for (const [geo, byBand] of byGeo) {
+      for (const [band, a] of byBand) {
+        const payP50 = a.pays.length >= MIN_PAY_SAMPLE ? median(a.pays) : null
+        out.push({
+          roleKey,
+          geo,
+          band,
+          openNow: a.openNow,
+          lowCompetitionOpen: a.lowCompetitionOpen,
+          new30: a.new30,
+          prior30: a.prior30,
+          new90: a.new90,
+          prior90: a.prior90,
+          payP50,
+          paySample: a.pays.length,
+        })
+      }
+    }
   }
   return out
 }
