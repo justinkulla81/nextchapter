@@ -21,6 +21,8 @@ import { renderAnnualReportPdf } from '@/lib/workforce/annual-report-pdf'
 import { orgKindOf } from '@/lib/higher-ed/workspaces'
 import { BOARD_CSV_COLUMNS, boardCsvRows } from '@/lib/regions/board-owner'
 import { loadBoardResults } from '@/lib/regions/board-owner-server'
+import { loadNenPartnerData } from '@/lib/crucible/partners/cohort-data'
+import { cohortCsv } from '@/lib/crucible/partners/cohort-report'
 
 const UPDATES_COLUMNS = ['external_id', 'email', 'employer', 'title', 'start_date', 'in_transition', 'do_not_solicit', 'prospect_flag', 'engagement_tier', 'last_active', 'email_status'] as const
 const ETPL_COLUMNS = ['program', 'cip_code', 'credential_type', 'credential', 'hours', 'cost', 'modality', 'prerequisites', 'enrolled', 'completed', 'completion_rate', 'credential_rate', 'placement_rate_180d'] as const
@@ -53,6 +55,16 @@ function exportBlock(ctx: WorkspaceContext, kind: string): NextResponse | null {
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ slug: string; kind: string }> }) {
   const { slug, kind } = await params
   const stamp = new Date().toISOString().slice(0, 10)
+
+  // Talent Hub or Career Services › AI skills challenge: one row per participant (all groups, or ?group=<id>).
+  if (kind === 'nen-cohort') {
+    const sp = _request.nextUrl.searchParams
+    const ctx = await requireWorkspace(slug, sp.get('ws') === 'career' ? 'career' : 'hub')
+    const data = await loadNenPartnerData(ctx.institution.id, sp.get('group'))
+    captureServerEvent(ctx.userId, 'nen_cohort_exported', { institutionId: ctx.institution.id, cohortId: sp.get('group'), participants: data.people.length })
+    const names = new Map(data.cohorts.map((c) => [c.id, c.name]))
+    return new NextResponse(cohortCsv(data.people, names), { headers: csvContentHeaders(`ai-skills-challenge-${stamp}.csv`) })
+  }
 
   // Talent Hub › Board results: the region board's month-by-month results. Counts under 10 are always held back in the file.
   if (kind === 'board-results') {

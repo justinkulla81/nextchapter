@@ -233,6 +233,7 @@ export const WORKSPACES: WorkspaceConfig[] = [
       { key: 'companies', label: 'Target companies', comingIn: null, requiredRoles: TARGET_COMPANIES },
       { key: 'recruiting', label: 'Recruiting & internships', comingIn: null, requiredRoles: TARGET_COMPANIES },
       { key: 'outcomes', label: 'Outcomes', comingIn: null, requiredRoles: ['CAREER_SERVICES', 'INSTITUTION_ADMIN', 'VIEWER:career'] },
+      { key: 'nen', label: 'AI skills challenge', comingIn: null, requiredRoles: ['CAREER_SERVICES', 'INSTITUTION_ADMIN', 'VIEWER:career'] },
       { key: 'bridge', label: 'Skills bridge', comingIn: null, requiredRoles: ['CAREER_SERVICES', 'INSTITUTION_ADMIN', 'VIEWER:career'], hideWhenWorkspace: 'execed' },
       { key: 'checkins', label: 'Check-ins', comingIn: null, requiredRoles: ['CAREER_SERVICES', 'INSTITUTION_ADMIN', 'VIEWER:career'] },
       { key: 'students', label: 'Student tools', comingIn: null, requiredRoles: ['CAREER_SERVICES', 'INSTITUTION_ADMIN', 'VIEWER:career'] },
@@ -393,6 +394,8 @@ export const WORKSPACES: WorkspaceConfig[] = [
       // Groups of people defined by a rule (industry, experience, function, time out of work), with anonymous counts and updates they see in Learn.
       { key: 'cohorts', label: 'Cohorts', comingIn: null, group: 'People' },
       // People moving to the region that partners and member employers flag; the organization matches and introduces them (owner, 2026-12-21).
+      // Invite groups to the noexperienceneeded.ai challenge; completion, scores, learning gains, jobs and the DOL AI Literacy mapping.
+      { key: 'nen', label: 'AI skills challenge', comingIn: null, group: 'People' },
       { key: 'relocators', label: 'Relocators', comingIn: null, group: 'People' },
       { key: 'pipeline', label: 'Pipeline', comingIn: null, demoOnly: true, group: 'People' },
       { key: 'attract', label: 'Attract', comingIn: null, demoOnly: true, group: 'People' },

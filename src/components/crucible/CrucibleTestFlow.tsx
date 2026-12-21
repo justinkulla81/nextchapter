@@ -31,6 +31,7 @@ import {
 } from '@/lib/crucible/variants'
 import { CrucibleDesignMockup } from '@/components/crucible/CrucibleDesignMockup'
 import { CrucibleAiWorkspace } from '@/components/crucible/CrucibleAiWorkspace'
+import { CrucibleEmployedReport } from './CrucibleEmployedReport'
 import { CrucibleResultExtras } from '@/components/crucible/CrucibleResultExtras'
 import { CrucibleShareDetails, EMPTY_SHARE_DETAILS, type CrucibleShareDetailsValue } from '@/components/crucible/CrucibleShareDetails'
 import type { CrucibleChecklistOption } from '@/lib/crucible/variants'
@@ -154,8 +155,11 @@ export function CrucibleTestFlow({
   skipEmail: initialSkipEmail,
   skipResume: initialSkipResume,
   resume = null,
+  cohortCode = null,
 }: {
   source: CrucibleSource
+  // A partner's invite code from ?cohort=, already checked on the server.
+  cohortCode?: string | null
   skipEmail: boolean
   skipResume: boolean
   // An attempt already in progress in this browser (read from the session
@@ -271,7 +275,7 @@ export function CrucibleTestFlow({
     setError(null)
     startTransition(async () => {
       try {
-        const started = await startCrucibleSession(source, intent)
+        const started = await startCrucibleSession(source, intent, cohortCode)
         setSessionId(started.sessionId)
         setVariant(started.variant)
         setSkipEmail(started.skipEmail)
@@ -1252,7 +1256,8 @@ export function CrucibleTestFlow({
             >
               See the leaderboard
             </Link>
-            <Link href="/noexperience" className="text-muted-foreground underline underline-offset-4">
+{sessionId && <CrucibleEmployedReport sessionId={sessionId} />}
+                        <Link href="/noexperience" className="text-muted-foreground underline underline-offset-4">
               Back to noexperienceneeded.ai
             </Link>
           </div>
