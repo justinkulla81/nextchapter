@@ -152,6 +152,8 @@ export interface Campaign {
   cbsa: string
   headline: string
   createdAt: string
+  /** Its campaign link's key (enabledFeatures.campaignLinks): shared as /i/<slug>/c/<link>, counted in the Campaign report. */
+  link?: string
 }
 
 export interface StepState {
@@ -204,7 +206,7 @@ export function readProgram(enabledFeatures: unknown): ProgramState {
     region: { counties: strs(r.counties), jobKinds: strs(r.jobKinds, 20), flaggedEmployers: strs(r.flaggedEmployers, 50) },
     campaigns: arr(o.campaigns).flatMap((c) =>
       typeof c.id === 'string' && typeof c.cbsa === 'string' && typeof c.headline === 'string' && iso(c.createdAt)
-        ? [{ id: c.id, cbsa: c.cbsa, headline: c.headline.slice(0, 120), createdAt: c.createdAt as string }]
+        ? [{ id: c.id, cbsa: c.cbsa, headline: c.headline.slice(0, 120), createdAt: c.createdAt as string, ...(typeof c.link === 'string' && /^[a-z0-9-]{1,40}$/.test(c.link) ? { link: c.link } : {}) }]
         : [],
     ).slice(0, 50),
     rules: readRules(o.rules),

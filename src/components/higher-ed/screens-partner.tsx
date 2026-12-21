@@ -7,6 +7,7 @@ import { mainOrigin } from '@/lib/org-hosts'
 import { commitmentLabel, ecoKindLabel } from '@/lib/workforce/ecosystem'
 import { VIEW_SCOPES, viewStatus, viewUrl } from '@/lib/workforce/partner-views'
 import { CommitmentsForm } from './PartnerPageForms'
+import { InviteSetupCard } from './InviteSetupCard'
 
 type Props = { ctx: WorkspaceContext; searchParams: object; base: string }
 
@@ -27,6 +28,7 @@ export async function PartnerOverview({ ctx }: Props) {
   const contacts = await prisma.ecosystemPartnerContact.findMany({ where: { partnerId: partner.id }, orderBy: { createdAt: 'asc' }, take: 20, select: { email: true, acceptedAt: true } })
   return (
     <div className="max-w-3xl space-y-8">
+      <InviteSetupCard ctx={ctx} where="partnerview" />
       <div>
         <h2 className="text-lg font-semibold">{partner.name}</h2>
         <p className="text-sm text-muted-foreground">

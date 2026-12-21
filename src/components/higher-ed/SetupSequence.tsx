@@ -13,11 +13,12 @@ import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } f
 import { useRouter } from 'next/navigation'
 import posthog from 'posthog-js'
 import { Check } from 'lucide-react'
+import { campaignUrl } from '@/lib/campaigns/campaign-links'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { SpinnerCursor } from '@/components/ui/spinner-cursor'
 import { cn } from '@/lib/utils'
 import { nextSetupStep, type SetupStep, type SetupStepKey } from '@/lib/workforce/setup-sequence'
-import { MODULES, PARTNER_STEP_KEYS, activeModules, campaignHref, newlyActive, progressLine, type Campaign, type DraftKind, type ModuleKey, type ProgramState, type Rules } from '@/lib/workforce/program-builder'
+import { MODULES, PARTNER_STEP_KEYS, activeModules, campaignHref, newId, newlyActive, progressLine, type Campaign, type DraftKind, type ModuleKey, type ProgramState, type Rules } from '@/lib/workforce/program-builder'
 import type { BuilderData } from '@/lib/workforce/program-builder-data'
 import { BulkInviteForm } from './BulkInviteForm'
 import { StaffMfaSetting } from './StaffMfaSetting'
@@ -38,6 +39,7 @@ export interface SetupSequenceProps {
     saveRegion: (r: ProgramState['region']) => Promise<Result>
     saveMarkets: (m: Markets, opts?: { completeStep?: boolean }) => Promise<Result>
     saveCampaigns: (c: Campaign[]) => Promise<Result>
+    startCampaign: (cbsa: string, headline: string) => Promise<Result & { campaign?: Campaign }>
     saveRules: (r: Rules) => Promise<Result>
     start: () => Promise<Result>
     keepDraft: (kind: string, text: string, option: string, rows: number) => Promise<Result>
@@ -145,10 +147,20 @@ export function SetupSequence(p: SetupSequenceProps) {
       if (p.actions) router.refresh()
     })
 
-  const links = (c: Campaign) => campaignHref(data.campaignPages, data.slug, c)
+  const links = (c: Campaign) => (c.link ? campaignUrl(data.slug, c.link) : data.campaigns[c.id]?.link ?? campaignHref(data.campaignPages, data.slug, c))
+  /** Starts a campaign: a real campaign link when live, a preview-only one on a demo. */
+  const startCampaign = async (cbsa: string, headline: string): Promise<string | null> => {
+    if (!p.actions) {
+      setCampaigns([...campaigns, { id: newId('pb'), cbsa, headline, createdAt: new Date().toISOString() }])
+      return null
+    }
+    const r = await p.actions.startCampaign(cbsa, headline)
+    if (r?.campaign) setCampaigns([...campaigns, r.campaign])
+    return r?.error ?? null
+  }
   const hasSave = ['org', 'region', 'markets', 'campaign', 'rules'].includes(step.key)
   const progress = progressLine(live)
-  const ctx: BodyCtx = { p, org, setOrg, region, setRegion, markets, setMarkets, campaigns, setCampaigns, rules, setRules, links, markDone: (k) => afterDone(k) }
+  const ctx: BodyCtx = { p, org, setOrg, region, setRegion, markets, setMarkets, campaigns, setCampaigns, rules, setRules, links, startCampaign, markDone: (k) => afterDone(k) }
 
   return (
     <div className={cn('space-y-5', pending && 'cursor-wait')} aria-busy={pending}>
@@ -298,6 +310,7 @@ interface BodyCtx {
   campaigns: Campaign[]; setCampaigns: (c: Campaign[]) => void
   rules: Rules; setRules: (r: Rules) => void
   links: (c: Campaign) => string | null
+  startCampaign: (cbsa: string, headline: string) => Promise<string | null>
   markDone: (k: SetupStepKey) => void
 }
 
@@ -327,7 +340,7 @@ const STEP_BODIES: Record<SetupStepKey, (c: BodyCtx) => ReactNode> = {
       <a href={c.p.hrefs.region} className={buttonVariants({ variant: 'cta' })} onClick={() => posthog.capture('setup_step_action_clicked', { slug: c.p.data.slug, step: 'region' })}>Set your city first</a>
     ),
   markets: (c) => <MarketsStep data={c.p.data} markets={c.markets} setMarkets={c.setMarkets} />,
-  campaign: (c) => <CampaignStep data={c.p.data} markets={c.markets} campaigns={c.campaigns} setCampaigns={c.setCampaigns} links={c.links} />,
+  campaign: (c) => <CampaignStep data={c.p.data} markets={c.markets} campaigns={c.campaigns} setCampaigns={c.setCampaigns} links={c.links} onStart={c.startCampaign} />,
   rules: (c) => (
     <div className="space-y-6">
       <RulesStep rules={c.rules} setRules={c.setRules} />

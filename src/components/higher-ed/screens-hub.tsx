@@ -27,8 +27,9 @@ import { readLocal } from '@/lib/workforce/local'
 import { readTrackedMarkets } from '@/lib/workforce/setup-sequence'
 import { SetupSequence } from './SetupSequence'
 import { setStaffMfaRequired, skipSetupStep } from '@/app/i/[slug]/(portal)/setup-actions'
-import { markTodoDone, saveCampaignStep, saveMarkets, saveOrgStep, saveRegionStep, saveRulesStep, saveSetupDraft, sendSetupDraft, setTodoDismissed, startProgram } from '@/app/i/[slug]/(portal)/program-builder-actions'
+import { markTodoDone, saveCampaignStep, startCampaign, saveMarkets, saveOrgStep, saveRegionStep, saveRulesStep, saveSetupDraft, sendSetupDraft, setTodoDismissed, startProgram } from '@/app/i/[slug]/(portal)/program-builder-actions'
 import { loadProgramBuilder, setupTodosCard } from '@/lib/workforce/program-builder-data'
+import { InviteSetupCard } from './InviteSetupCard'
 import { SetupTodos } from './program-builder/SetupTodos'
 import { orgBasePath } from '@/lib/higher-ed/workspaces'
 import { getSessionAal } from '@/lib/supabase/get-current-user'
@@ -164,6 +165,8 @@ export async function HubHome({ ctx, base }: Props) {
   const setupCard = setupLive || isDemo ? await setupTodosCard(id) : null
   return (
     <div className="space-y-8">
+      {/* An invited colleague's own short setup (invite-setup.ts); an administrator gets the program builder's to-dos instead. */}
+      {!ctx.tokens.has('INSTITUTION_ADMIN') && <InviteSetupCard ctx={ctx} where="hub" />}
       {setupCard && (setupCard.open.length > 0 || setupCard.dismissed.length > 0) && (
         <SetupTodos
           orgId={id}
@@ -685,6 +688,7 @@ export async function WorkforceOverview({ ctx, searchParams }: Props) {
         saveRegion: saveRegionStep.bind(null, slug),
         saveMarkets: saveMarkets.bind(null, slug),
         saveCampaigns: saveCampaignStep.bind(null, slug),
+        startCampaign: startCampaign.bind(null, slug),
         saveRules: saveRulesStep.bind(null, slug),
         start: startProgram.bind(null, slug),
         keepDraft: saveSetupDraft.bind(null, slug),

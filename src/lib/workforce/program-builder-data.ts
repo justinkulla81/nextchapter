@@ -22,6 +22,7 @@ import { readLocal } from './local'
 import { opportunitiesForKinds } from '@/lib/funding-opportunities/store'
 import { RELOCATE_PROGRAMS } from '@/lib/relocate/programs'
 import { loadDemoSnapshot } from '@/lib/demo/louisville-talent-data'
+import { campaignUrl } from '@/lib/campaigns/campaign-links'
 import { LOUISVILLE, MARKETS, SOC_MAJOR, recruitMatches, type DemoSnapshot } from '@/lib/demo/louisville-talent'
 import { mainOrigin, orgAppPath, orgAppUrl } from '@/lib/org-hosts'
 import topEmployersFile from './data/louisville-top-employers.json'
@@ -118,8 +119,22 @@ export function campaignPages(homeCbsa: string | null): { page: string | null; m
 }
 
 /** Page views of each campaign's link since it started (the site's own public page-view log; the owner's IPs are not logged). */
-async function campaignVisits(campaigns: ProgramState['campaigns']): Promise<Record<string, number>> {
+async function campaignVisits(institutionId: string, campaigns: ProgramState['campaigns']): Promise<Record<string, number>> {
   if (!campaigns.length) return {}
+  const keyed = campaigns.filter((c) => c.link)
+  if (keyed.length) {
+    // A campaign started on a campaign link: the visits /i/<slug>/c/<key> counted (the Campaign report's own count).
+    const since = new Date(Date.now() - 90 * DAY)
+    const keys = keyed.map((c) => c.link as string)
+    const rows = await prisma.$queryRaw<{ link: string; n: bigint }[]>`
+      select properties->>'campaignLink' as link, count(*) n from "AnalyticsEvent"
+       where event = 'campaign_link_visited' and "createdAt" >= ${since} and properties->>'institutionId' = ${institutionId}
+         and properties->>'campaignLink' = any(${keys}) group by 1`.catch(() => [])
+    const byKey = new Map(rows.map((r) => [r.link, Number(r.n)]))
+    const out: Record<string, number> = Object.fromEntries(keyed.map((c) => [c.id, byKey.get(c.link as string) ?? 0]))
+    const rest = campaigns.filter((c) => !c.link)
+    return rest.length ? { ...(await campaignVisits(institutionId, rest)), ...out } : out
+  }
   const since = new Date(Math.max(Date.now() - 90 * DAY, Math.min(...campaigns.map((c) => Date.parse(c.createdAt)))))
   const ids = campaigns.map((c) => c.id)
   try {
@@ -269,9 +284,9 @@ export async function loadProgramBuilder(args: { institutionId: string; slug: st
   const regionColleges = chosen.reduce((t, c) => t + c.colleges, 0)
 
   const pages = campaignPages(home?.cbsa ?? null)
-  const visits = await campaignVisits(state.campaigns)
+  const visits = await campaignVisits(institutionId, state.campaigns)
   const campaigns: BuilderData['campaigns'] = {}
-  for (const c of state.campaigns) campaigns[c.id] = { link: campaignHref(pages, slug, c), visits: visits[c.id] ?? 0 }
+  for (const c of state.campaigns) campaigns[c.id] = { link: c.link ? campaignUrl(slug, c.link) : campaignHref(pages, slug, c), visits: visits[c.id] ?? 0 }
   const n = (x: number) => x.toLocaleString('en-US')
   const marketNames = markets.map((m) => metroNames.get(m.cbsa)).filter(Boolean) as string[]
   const partnerTotal = args.facts.partnersInvited + args.facts.memberCompanies

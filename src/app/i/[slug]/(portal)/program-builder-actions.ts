@@ -12,6 +12,12 @@ import { captureServerEvent } from '@/lib/posthog/server'
 import { updateInstitutionBranding, uploadInstitutionImage } from '@/lib/institution/admin'
 import { bulkInvitePartners, bulkInviteStaff, importMemberCompanies } from './setup-actions'
 import { MAX_TRACKED_MARKETS } from '@/lib/workforce/setup-sequence'
+import { CAMPAIGN_LINK_LIMIT, linkKey, readCampaignLinks } from '@/lib/workforce/edo-reports'
+import { campaignUrl, landingTarget } from '@/lib/campaigns/campaign-links'
+import { comparePath, metroSlug } from '@/lib/places/compare-cities'
+import { homeMetro } from '@/lib/places/home-metro'
+import { loadMetros } from '@/lib/workforce/metro-compare-data'
+import { LOUISVILLE } from '@/lib/demo/louisville-talent'
 import { isDraftKind, isTrackKey, readDismissed, readDrafts, readProgram, readRules, type ProgramState, type StepKey, type TrackKey } from '@/lib/workforce/program-builder'
 
 export type BuilderResult = { ok?: boolean; error?: string; message?: string; links?: { name: string; link: string; message: string }[] }
@@ -126,11 +132,52 @@ export async function saveCampaignStep(slug: string, campaigns: { id: string; cb
       s.campaigns = campaigns
         .filter((c) => /^pb-[a-z0-9-]{1,40}$/.test(c.id) && /^\d{5}$/.test(c.cbsa))
         .slice(0, 50)
-        .map((c) => ({ id: c.id, cbsa: c.cbsa, headline: clip(c.headline, 120) || 'Your next job is here', createdAt: old.get(c.id)?.createdAt ?? now() }))
+        .map((c) => ({ id: c.id, cbsa: c.cbsa, headline: clip(c.headline, 120) || 'Your next job is here', createdAt: old.get(c.id)?.createdAt ?? now(), ...(old.get(c.id)?.link ? { link: old.get(c.id)!.link } : {}) }))
     })
     captureServerEvent(ctx.userId, 'program_campaigns_saved', { orgId: ctx.institution.id, campaigns: campaigns.length })
     return { ok: true }
   })
+}
+
+/**
+ * Start a campaign for one market: one of the organization's campaign links (enabledFeatures.campaignLinks, the same links the
+ * Campaign report lists and counts; /i/<slug>/c/<key> counts each visit). It lands on the Louisville landing page with her
+ * headline when her region is Louisville, else on "<her city> vs <their city>", else on her region's jobs.
+ */
+export async function startCampaign(slug: string, cbsa: string, headline: string): Promise<BuilderResult & { campaign?: { id: string; cbsa: string; headline: string; createdAt: string; link: string }; url?: string }> {
+  try {
+    const ctx = await admin(slug)
+    if (!/^\d{5}$/.test(cbsa)) return { error: 'Pick one of your markets.' }
+    const { ef, state } = await load(ctx.institution.id)
+    const links = readCampaignLinks(ef)
+    if (links.length >= CAMPAIGN_LINK_LIMIT) return { error: `An organization holds up to ${CAMPAIGN_LINK_LIMIT} campaign links. Remove one in Reports › Campaign report first.` }
+    const [home, metros] = await Promise.all([homeMetro(ef), loadMetros()])
+    const m = metros.find((x) => x.cbsa === cbsa)
+    const city = m ? m.name.split(/[-,]/)[0].trim() : 'market'
+    const base = linkKey(`${city} campaign`) || 'campaign'
+    let key = base
+    for (let i = 2; links.some((l) => l.key === key); i++) key = `${base.slice(0, 36)}-${i}`
+    const id = `pb-${Math.random().toString(36).slice(2, 10)}`
+    let target: string | null
+    if (home?.cbsa === LOUISVILLE.cbsa) {
+      target = `/demo/louisville-talent?${new URLSearchParams({ market: cbsa, utm_source: cbsa, utm_medium: 'campaign', utm_campaign: id, pb: slug }).toString()}#landing`
+    } else {
+      const compare = landingTarget({ lands: 'compare', slug, key, home, market: cbsa, marketSlug: m ? metroSlug(m.name) : null, custom: null, comparePath })
+      const jobs = landingTarget({ lands: 'jobs', slug, key, home, market: cbsa, marketSlug: null, custom: null, comparePath })
+      target = 'target' in compare ? compare.target : 'target' in jobs ? jobs.target : null
+    }
+    const campaign = { id, cbsa, headline: clip(headline, 120) || 'Your next job is here', createdAt: now(), link: key }
+    const program: ProgramState = { ...state, campaigns: [...state.campaigns, campaign] }
+    await writeFeatures(ctx.institution.id, { programBuilder: program, campaignLinks: [...links, { key, label: `${city} campaign`, market: cbsa, target }] })
+    captureServerEvent(ctx.userId, 'program_campaign_started', { orgId: ctx.institution.id, cbsa, campaignId: id, campaignLink: key })
+    captureServerEvent(ctx.userId, 'campaign_link_added', { institutionId: ctx.institution.id, campaignLink: key, market: cbsa, hasTarget: !!target, lands: home?.cbsa === LOUISVILLE.cbsa ? 'page' : 'compare', family: null, isEvent: false, from: 'program_builder' })
+    revalidatePath(`/i/${slug}`, 'layout')
+    return { ok: true, campaign, url: campaignUrl(slug, key) }
+  } catch (err) {
+    if (err instanceof Error && err.message === 'demo') return { error: 'This is a demo: your choices change the preview but are not saved.' }
+    console.error('startCampaign failed:', err)
+    return { error: 'The campaign did not start. Try again in a moment.' }
+  }
 }
 
 /** Step 6: the rules. */

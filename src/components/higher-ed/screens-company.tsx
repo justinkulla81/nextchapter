@@ -10,6 +10,7 @@ import { employerCan } from '@/lib/higher-ed/workspaces'
 import { EmptyState } from '@/components/ui/empty-state'
 import { StatTile } from './StatTile'
 import { MemberProfileEditor } from './MemberProfileEditor'
+import { InviteSetupCard } from './InviteSetupCard'
 import { CollaborationForm, GrantOfferForm, HiringStatus, SeatRequestForm, TrainingRequestForm } from './CompanyForms'
 import { nearbyColleges } from '@/lib/workforce/colleges-near'
 import { commitmentLabel, ecoStatusLabel } from '@/lib/workforce/ecosystem'
@@ -48,6 +49,7 @@ export async function CompanyOverview({ ctx }: Props) {
   ])
   return (
     <div className="space-y-6">
+      <InviteSetupCard ctx={ctx} where="employer" />
       <div>
         <h2 className="text-lg font-semibold">{c.name}</h2>
         <p className="text-sm text-muted-foreground">A member of {ctx.institution.programBrandName ?? ctx.institution.name}{c.industry ? ` · ${c.industry}` : ''}</p>

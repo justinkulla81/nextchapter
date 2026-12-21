@@ -9,12 +9,14 @@ import { renderSVG } from 'uqr'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { BuilderData, MetroOption } from '@/lib/workforce/program-builder-data'
-import { DEFAULT_TRACKS, RULE_CHOICES, TRACKS, newId, type Campaign, type ProgramState, type Rules, type TrackKey } from '@/lib/workforce/program-builder'
+import { DEFAULT_TRACKS, RULE_CHOICES, TRACKS, type Campaign, type ProgramState, type Rules, type TrackKey } from '@/lib/workforce/program-builder'
 import { MAX_TRACKED_MARKETS } from '@/lib/workforce/setup-sequence'
 
 export type Markets = { cbsa: string; tracks: TrackKey[] }[]
 export type OrgDraft = { name: string; programName: string; tagline: string; orgType: string; accentColor: string; logo: File | null; logoPreview: string | null }
 
+/** A metro's name with its state once (some names carry it already). */
+const withState = (m: { name: string; st: string }) => (m.name.includes(', ') ? m.name : `${m.name}, ${m.st}`)
 const n0 = (n: number) => n.toLocaleString('en-US')
 const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`
 
@@ -276,7 +278,7 @@ export function MarketCard({ m, tracks, data, onTracks, onRemove }: { m: MetroOp
   return (
     <div className="space-y-3 rounded-lg border border-border bg-white p-4">
       <div className="flex items-baseline justify-between gap-2">
-        <p className="font-semibold">{m.name}, {m.st}</p>
+        <p className="font-semibold">{withState(m)}</p>
         {onRemove && <button type="button" className="text-xs text-muted-foreground hover:underline" onClick={onRemove}>Remove</button>}
       </div>
       <ul className="space-y-2">
@@ -315,7 +317,7 @@ export function MarketsStep({ data, markets, setMarkets }: { data: BuilderData; 
         {results.length > 0 && (
           <ul className="divide-y divide-border rounded-lg border border-border text-sm">
             {results.map((m) => (
-              <li key={m.cbsa}><button type="button" className="flex w-full justify-between px-3 py-2 text-left hover:bg-muted" onClick={() => add(m.cbsa, 'search')}><span>{m.name}, {m.st}</span><span className="text-muted-foreground">Add</span></button></li>
+              <li key={m.cbsa}><button type="button" className="flex w-full justify-between px-3 py-2 text-left hover:bg-muted" onClick={() => add(m.cbsa, 'search')}><span>{withState(m)}</span><span className="text-muted-foreground">Add</span></button></li>
             ))}
           </ul>
         )}
@@ -350,10 +352,14 @@ export function Qr({ text }: { text: string }) {
   return <div aria-label="QR code for the campaign link" role="img" className="size-36 bg-white [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: svg }} />
 }
 
-export function CampaignStep({ data, markets, campaigns, setCampaigns, links }: {
+export function CampaignStep({ data, markets, campaigns, setCampaigns, links, onStart }: {
   data: BuilderData; markets: Markets; campaigns: Campaign[]; setCampaigns: (c: Campaign[]) => void
   links: (c: Campaign) => string | null
+  /** Makes the campaign (and its tracked link); returns an error to show, or null. */
+  onStart: (cbsa: string, headline: string) => Promise<string | null>
 }) {
+  const [starting, setStarting] = useState<string | null>(null)
+  const [startError, setStartError] = useState<string | null>(null)
   const byCbsa = new Map(data.metros.map((m) => [m.cbsa, m]))
   const city = data.home?.city ?? 'your region'
   const open = markets.filter((m) => !campaigns.some((c) => c.cbsa === m.cbsa))
@@ -363,14 +369,20 @@ export function CampaignStep({ data, markets, campaigns, setCampaigns, links }: 
       {open.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {open.map((m) => (
-            <Button key={m.cbsa} type="button" variant="outline" onClick={() => {
-              const name = byCbsa.get(m.cbsa)?.name ?? 'there'
-              setCampaigns([...campaigns, { id: newId('pb'), cbsa: m.cbsa, headline: `Moving from ${name}? Your next job is in ${city}.`, createdAt: new Date().toISOString() }])
-              posthog.capture('program_campaign_started', { cbsa: m.cbsa, orgId: data.orgId })
-            }}>Start a campaign for {byCbsa.get(m.cbsa)?.name ?? m.cbsa}</Button>
+            <Button key={m.cbsa} type="button" variant="outline" disabled={starting !== null} aria-busy={starting === m.cbsa}
+              className={starting === m.cbsa ? 'cursor-wait' : undefined} onClick={async () => {
+                const name = byCbsa.get(m.cbsa)?.name ?? 'there'
+                setStarting(m.cbsa)
+                setStartError(null)
+                const err = await onStart(m.cbsa, `Moving from ${name}? Your next job is in ${city}.`)
+                setStarting(null)
+                setStartError(err)
+                if (!err) posthog.capture('program_campaign_started', { cbsa: m.cbsa, orgId: data.orgId })
+              }}>{starting === m.cbsa ? 'Making your link…' : `Start a campaign for ${byCbsa.get(m.cbsa)?.name ?? m.cbsa}`}</Button>
           ))}
         </div>
       )}
+      {startError && <p role="alert" className="text-sm text-red-700">{startError}</p>}
       <ul className="space-y-6">
         {campaigns.map((c) => {
           const link = links(c)
