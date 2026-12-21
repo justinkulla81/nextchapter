@@ -7,10 +7,26 @@ name: Resume template parse-verification
 # the app uses for uploaded resumes (see scripts/verify-resume-templates.ts).
 # Not a general app CI pipeline — that's out of scope here.
 
+# Runs only when the resume export code or its dependencies change (owner, 2026-12-21: cut Actions
+# minutes once the repo is private). Not a required check, so skipping it never blocks a merge.
 on:
   push:
     branches: [main]
+    paths:
+      - 'src/lib/resume/**'
+      - 'src/lib/profile/skill-matrix*'
+      - 'scripts/verify-resume-templates.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/resume-templates.yml'
   pull_request:
+    paths:
+      - 'src/lib/resume/**'
+      - 'src/lib/profile/skill-matrix*'
+      - 'scripts/verify-resume-templates.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/resume-templates.yml'
 
 jobs:
   verify-resume-templates:
