@@ -17076,6 +17076,16 @@ model EmployerPlanSetting {
   requestedBilling String?
   requestedAt      DateTime?
   setBy            String?
+  // Hiring Pro tools (prisma/manual/2026-12-22-employer-pro-tools.sql; read with raw SQL, fail-soft).
+  brandColor       String?
+  careersIntro     String?
+  careersPublished Boolean   @default(false)
+  careersUrl       String?
+  jobSystem        String?
+  jobBoardId       String?
+  groupJobFeedId   String?
+  locations        String[]  @default([])
+  contactLocations Json      @default("{}")
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @default(now())
 

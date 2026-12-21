@@ -23,9 +23,20 @@ export const ORG_NOTIFICATION_KINDS = [
   'partner_joined',
   // A new grant or funding opportunity the organization could apply for.
   'funding',
-  // Hooks for builds landing separately (relocator handoffs, WARN outreach): typed here so they render when they start writing.
+  // Relocator handoffs (a partner or employer flagged someone moving here) and rapid response milestones.
   'relocator_intro',
   'rapid_response',
+  // A layoff anywhere in the country in an industry the organization tracks (industry tracking).
+  'industry_layoff',
+  // A mover asked to talk to the organization from its newcomer welcome page.
+  'newcomer_intro',
+  // A partner, employer or colleague it invited finished their setup (program builder).
+  'invite_setup_finished',
+  // Move verification: the first move confirmed by address; an employer answered about a reported hire. Never names a person.
+  'move_first_confirmed',
+  'move_employer_answered',
+  // A member company pledged to consider relocating candidates, or a job was opened to relocators (relocation network).
+  'relocation_network',
   ...AI_BUDGET_KINDS,
 ] as const
 export type OrgNotificationKind = (typeof ORG_NOTIFICATION_KINDS)[number]
@@ -35,7 +46,7 @@ export const isOrgNotificationKind = (k: string): k is OrgNotificationKind => (O
 export type OrgNotificationPriority = 'normal' | 'action'
 
 /** Kinds that ask staff to do something, so they show under "Needs you". A writer can still raise any one item to 'action'. */
-const ACTION_KINDS: ReadonlySet<string> = new Set<OrgNotificationKind>(['layoff', 'job_waiting', 'relocator_intro', 'ai_budget_100', 'ai_downshifted', 'ai_overage_block', 'ai_budget_paused'])
+const ACTION_KINDS: ReadonlySet<string> = new Set<OrgNotificationKind>(['layoff', 'job_waiting', 'relocator_intro', 'industry_layoff', 'newcomer_intro', 'ai_budget_100', 'ai_downshifted', 'ai_overage_block', 'ai_budget_paused'])
 
 export const defaultPriority = (kind: string): OrgNotificationPriority => (ACTION_KINDS.has(kind) ? 'action' : 'normal')
 
@@ -57,9 +68,9 @@ export type OrgFeedFilter = (typeof ORG_FEED_FILTERS)[number]['key']
 export const isOrgFeedFilter = (k: string | null | undefined): k is OrgFeedFilter => ORG_FEED_FILTERS.some((f) => f.key === k)
 
 const FILTER_KINDS: Record<Exclude<OrgFeedFilter, 'all' | 'action'>, readonly string[]> = {
-  layoffs: ['layoff', 'rapid_response'],
+  layoffs: ['layoff', 'rapid_response', 'industry_layoff'],
   jobs: ['job_waiting', 'job_live', 'jobs_count'],
-  people: ['member_joined', 'partner_joined', 'relocator_intro'],
+  people: ['member_joined', 'partner_joined', 'relocator_intro', 'newcomer_intro', 'invite_setup_finished', 'move_first_confirmed', 'move_employer_answered', 'relocation_network'],
   campaigns: ['campaign_visit', 'campaign_signup'],
   funding: ['funding'],
 }
@@ -86,6 +97,12 @@ export const KIND_LABELS: Record<OrgNotificationKind, string> = {
   funding: 'Funding',
   relocator_intro: 'Intro request',
   rapid_response: 'Rapid response',
+  industry_layoff: 'Industry layoff',
+  newcomer_intro: 'Newcomer',
+  invite_setup_finished: 'Setup',
+  move_first_confirmed: 'Move',
+  move_employer_answered: 'Move',
+  relocation_network: 'Relocation',
   ai_budget_80: 'Usage',
   ai_budget_100: 'Usage',
   ai_downshifted: 'Usage',
