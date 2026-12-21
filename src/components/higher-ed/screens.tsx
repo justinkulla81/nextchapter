@@ -15,6 +15,7 @@ import { listOrgKeys } from '@/lib/census/api-keys'
 import { HubCompanies, HubHome, HubLayoffs, HubLocal, WorkforceOverview } from './screens-hub'
 import { HubAttract, HubBenefits, HubGrants, HubJobs, HubLearning, HubPipeline, HubRapid, HubSkills, HubFunding, HubPublic, HubSystem, HubUpskill } from './screens-hub-program'
 import { HubApplications, HubReport } from './screens-hub-flow'
+import { WfReports } from './screens-reports'
 import { HubSkillsGaps, HubTalent } from './screens-hub-skills'
 import { HubNetwork } from './screens-hub-network'
 import { HubCompare } from './screens-hub-compare'
@@ -218,7 +219,7 @@ import { removeStaff, resendStaffInvite } from '@/app/i/[slug]/(portal)/staff-ac
 import { ActionButton } from './CommunityForms'
 import { addEarlyCareerRoleAction, addRecruitingDateAction, archiveEarlyCareerRoleAction, removeRecruitingDateAction, saveCoreRecruiter, archiveAlumniJob, addTargetCompany, inviteStaff, postAlumniJob, removeTargetCompany, saveBranding, saveCollegeSettings, saveOfficeNames, uploadCrmFile } from '@/app/i/[slug]/(portal)/staff-actions'
 
-export type ScreenSearchParams = { bb?: string; canvas?: string; cc?: string; brightspace?: string; field?: string; purpose?: string; q?: string; page?: string; status?: string; transition?: string; member?: string; industry?: string; fn?: string; edit?: string; group?: string; company?: string; track?: string; need?: string } & CommunityParams
+export type ScreenSearchParams = { bb?: string; canvas?: string; cc?: string; brightspace?: string; field?: string; purpose?: string; q?: string; page?: string; status?: string; transition?: string; member?: string; industry?: string; fn?: string; edit?: string; group?: string; company?: string; track?: string; need?: string; r?: string; period?: string } & CommunityParams
 type ScreenProps = { ctx: WorkspaceContext; searchParams: ScreenSearchParams; base: string }
 
 const dateFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
@@ -2160,7 +2161,7 @@ export const WORKSPACE_SCREENS: Record<string, ComponentType<ScreenProps>> = {
   // A workforce organization's Admin pages that moved (owner, 2026-11-18); a college keeps them in Admin.
   'wfhub:publicpage': AdminPublicPage,
   'wfhub:branding': AdminBranding,
-  'wfhub:board': AdminBoard,
+  'wfhub:board': WfReports,
   'wfhub:layoffdata': AdminLayoffData,
   'partnerhub:related': AdminRelatedOrgs,
   'execed:bridge': StaffSkillsBridge,
