@@ -13,6 +13,9 @@ import type { CrucibleAiGradeResult, CrucibleTierKey } from './scoring-types'
 const gradeSchema = z.object({
   score: z.number().min(0).max(100),
   feedback: z.string(),
+  // How clearly the candidate's own writing communicates, separate from
+  // whether it is right. Feeds the communication skill on the profile.
+  clarity: z.number().min(0).max(100),
 })
 
 // A transient grading failure shouldn't tank a real candidate's score — 50
@@ -20,9 +23,49 @@ const gradeSchema = z.object({
 const FALLBACK_GRADE: CrucibleAiGradeResult = {
   score: 50,
   feedback: "We couldn't score this part automatically — it didn't count against you.",
+  fallback: true,
+  calls: 1,
+  disagreement: null,
 }
 
-async function gradeSubmission(label: string, taskDescription: string, rubric: string, submission: string): Promise<CrucibleAiGradeResult> {
+// Fixed score anchors, the same for every task, so a 70 means the same
+// thing on the prompt task as on the dataset task and from one run to the
+// next. 70 is the pass line (AI_GRADE_PASS_THRESHOLD in scoring.ts).
+const SCORE_ANCHORS = `Score anchors (use them; do not drift):
+- 90-100: does everything the rubric asks, plus a specific insight a strong hire would add. Rare.
+- 75-89: covers the rubric's must-haves with specifics drawn from the task, small gaps only.
+- 70-74: just meets the bar: the core must-have is there and correct, but thin or generic elsewhere.
+- 50-69: partly right: misses a must-have, or stays generic where the task gave specifics to use.
+- 25-49: misreads the task or gets the central point wrong.
+- 0-24: empty, off-topic, or copied the task back.
+Length is not quality: a short answer that nails the must-have beats a long generic one.`
+
+// A score this close to the pass line decides whether the candidate is
+// moved up a tier (and feeds the pass/growth branch), so it is graded a
+// second time and the two are averaged. Only these borderline answers pay
+// for the second call.
+const DOUBLE_GRADE_BAND = { min: 60, max: 80 }
+// Two grades further apart than this are logged as a disagreement.
+export const GRADE_DISAGREEMENT_POINTS = 15
+
+async function gradeSubmission(
+  label: string,
+  taskDescription: string,
+  rubric: string,
+  submission: string
+): Promise<CrucibleAiGradeResult> {
+  const first = await gradeOnce(label, taskDescription, rubric, submission)
+  if (first.fallback || first.score < DOUBLE_GRADE_BAND.min || first.score > DOUBLE_GRADE_BAND.max) return first
+  const second = await gradeOnce(label, taskDescription, rubric, submission)
+  if (second.fallback) return { ...first, calls: 2 }
+  const score = Math.round((first.score + second.score) / 2)
+  // Keep the feedback from the grade closer to the averaged score.
+  const feedback = Math.abs(first.score - score) <= Math.abs(second.score - score) ? first.feedback : second.feedback
+  const clarity = first.clarity != null && second.clarity != null ? Math.round((first.clarity + second.clarity) / 2) : (first.clarity ?? null)
+  return { score, feedback, clarity, fallback: false, calls: 2, disagreement: Math.abs(first.score - second.score) }
+}
+
+async function gradeOnce(label: string, taskDescription: string, rubric: string, submission: string): Promise<CrucibleAiGradeResult> {
   try {
     const client = getAnthropicClient()
     const stream = client.messages.stream({
@@ -45,14 +88,16 @@ Candidate's submission:
 """
 ${submission}"""
 
-Score 0-100 based on how well the submission matches the rubric. Then write brief, specific, candidate-facing feedback (2-3 sentences) explaining the score — what was strong, what was missing.`,
+${SCORE_ANCHORS}
+
+Score 0-100 based on how well the submission matches the rubric, using the anchors. Separately, rate clarity 0-100: how clearly the writing itself communicates (a clear point up front, precise words, easy to act on), whether or not the content is right; for the ai-fluency exercise rate the clarity of the response being graded. Then write brief, specific, candidate-facing feedback (2-3 sentences) explaining the score — what was strong, what was missing.`,
         },
       ],
     })
     const message = await stream.finalMessage()
     const data = message.parsed_output
     if (!data) return FALLBACK_GRADE
-    return { score: Math.round(Math.max(0, Math.min(100, data.score))), feedback: data.feedback }
+    return { score: Math.round(Math.max(0, Math.min(100, data.score))), feedback: data.feedback, clarity: Math.round(Math.max(0, Math.min(100, data.clarity))), fallback: false, calls: 1, disagreement: null }
   } catch (error) {
     console.error(`Crucible "${label}" grading failed:`, error)
     return FALLBACK_GRADE

@@ -358,7 +358,8 @@ export const WORKSPACES: WorkspaceConfig[] = [
       { key: 'public', label: 'Public pages and previews', comingIn: null, group: 'Public pages' },
       { key: 'publicpage', label: 'Public page', comingIn: null, group: 'Public pages', from: { workspace: 'admin', tab: 'publicpage' } },
       { key: 'branding', label: 'Branding', comingIn: null, group: 'Public pages', from: { workspace: 'admin', tab: 'branding' } },
-      { key: 'board', label: 'Board report', comingIn: null, group: 'Board', from: { workspace: 'admin', tab: 'board' } },
+      // One Reports place (owner, 2026-12-21): board summary, state grant, campaign, market tracker and employer reports (screens-reports.tsx).
+      { key: 'board', label: 'Reports', comingIn: null, group: 'Reports', from: { workspace: 'admin', tab: 'board' } },
 
       // Admins only (through `from`): WARN notices for the region as a download and as webhooks.
       { key: 'layoffdata', label: 'Layoff data feed', comingIn: null, group: 'Layoff data', from: { workspace: 'admin', tab: 'layoffdata' } },

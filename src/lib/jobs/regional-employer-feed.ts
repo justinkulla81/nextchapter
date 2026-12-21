@@ -9,7 +9,7 @@ import {
   listAmazon, listBamboo, listBreezy, listJibe, listNeogovPlace, listPhenom, neogovDetail, neogovUrl, NEOGOV_JOB_PREFIX, phenomDetail, phenomUrl,
   type AmazonBoard, type AmazonJob, type BambooJob, type BreezyJob, type JibeBoard, type JibeJob, type NeogovJob, type NeogovPlaceBoard, type PhenomBoard, type PhenomJob, type SlugBoard,
 } from '@/lib/jobs/regional-ats-core'
-import { regionalJudge, regionalWorthPrivate, regionalWorthPublic } from '@/lib/jobs/regional-screen'
+import { regionalJudge, regionalJudgeNoInterns, regionalWorthPrivate, regionalWorthPrivateNoInterns, regionalWorthPublic, regionalWorthPublicNoInterns } from '@/lib/jobs/regional-screen'
 import { statesFromLocation } from '@/lib/pay/market-pay'
 import { detailUkg, listUkg, ukgLocation, ukgUrl, type UkgBoard } from '@/lib/jobs/gov-ukg-core'
 import { detailOracle, listOracle, oracleUrl, type OracleBoard } from '@/lib/jobs/gov-oracle-core'
@@ -45,9 +45,14 @@ const ADDED_BY = 'regional_employer_feed'
 
 // Titles worth fetching, and the screen a fetched job passes (regional-screen.ts, owner approved 2026-12-10): a private
 // employer's board uses the import screen; a public body's board also the government feeds' title list; both let in the
-// region's full-time clinical, teaching and misread professional titles.
-const regionalWorth = (title: string, b: RegionalBoard): boolean => (b.public ? regionalWorthPublic(title) : regionalWorthPrivate(title))
-const screens = { worth: regionalWorth, judge: regionalJudge }
+// region's full-time clinical, teaching and misread professional titles. A region with `internships` (Louisville, owner
+// 2026-12-21) also takes professional internships and co-ops, stored with employmentType 'internship' (regional-screen.ts).
+function regionScreens(region: FeedRegion) {
+  const interns = region.internships === true
+  const worth = (title: string, b: RegionalBoard): boolean =>
+    b.public ? (interns ? regionalWorthPublic : regionalWorthPublicNoInterns)(title) : (interns ? regionalWorthPrivate : regionalWorthPrivateNoInterns)(title)
+  return { worth, judge: interns ? regionalJudge : regionalJudgeNoInterns }
+}
 
 async function getJson(url: string, timeoutMs = 20_000): Promise<unknown | null> {
   const controller = new AbortController()
@@ -81,7 +86,7 @@ function posting(employer: string, title: string, location: string, html: string
 }
 
 /** The Louisville region (12 counties, regional-employer-boards.ts) and its boards. */
-export const LOUISVILLE: FeedRegion = { id: '31140', inRegion, place: regionPlace, neogovPlace }
+export const LOUISVILLE: FeedRegion = { id: '31140', inRegion, place: regionPlace, neogovPlace, internships: true }
 const LOUISVILLE_BOARDS: RegionBoards = {
   workday: REGIONAL_WORKDAY_BOARDS, greenhouse: REGIONAL_GREENHOUSE_BOARDS, ukg: REGIONAL_UKG_BOARDS, oracle: REGIONAL_ORACLE_BOARDS,
   ashby: REGIONAL_ASHBY_BOARDS, jibe: REGIONAL_JIBE_BOARDS, phenom: REGIONAL_PHENOM_BOARDS, amazon: REGIONAL_AMAZON_BOARDS,
@@ -107,6 +112,8 @@ export interface FeedRegion {
   place: (location: string | null | undefined) => { city: string; state: string } | null
   /** NEOGOV gives some places as a ZIP code; the region's reading of those (default: place). */
   neogovPlace?: (location: string) => { city: string; state: string } | null
+  /** Keep professional internships and co-ops (employmentType 'internship'). Louisville only (owner, 2026-12-21). */
+  internships?: boolean
 }
 
 /** One region's boards by job system (regional-employer-boards.ts for Louisville; metro-boards.json for the other metros). */
@@ -130,6 +137,7 @@ type AshbyJob = { id: string; title: string; location?: string; descriptionHtml?
 
 /** Every job system's adapter for one region's boards, kept to the region's jobs, under the regional screen. */
 export function regionAdapters(region: FeedRegion, boards: RegionBoards, addedBy: string = ADDED_BY) {
+  const screens = regionScreens(region)
   /** Workday: the list says where each job is ("Louisville, KY", or "3 Locations"); detail is fetched only for regional jobs. */
   const regionalWorkdayAdapter: BoardAdapter<WorkdayBoard & RegionalBoard> = {
     addedBy,

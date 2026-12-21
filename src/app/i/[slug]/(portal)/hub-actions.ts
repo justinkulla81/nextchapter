@@ -21,6 +21,8 @@ import { FUNDING_STATUS_KEYS } from '@/lib/workforce/hub-flow'
 import { fixAllCapsCompanyName } from '@/lib/text/org-name-match'
 import { linkPostingToCompany } from '@/lib/companies/posting-company'
 import { groupPostingData, parseJobRows } from '@/lib/workforce/group-jobs'
+import { EMPLOYMENT_TYPE_KEYS, applyLink, orgJobData, payNumber, publicBlocked, stateCode } from '@/lib/workforce/public-org-jobs'
+import { confirmOrgJobOpen, findSamePublicJob, screenPosting } from '@/lib/workforce/public-org-jobs-server'
 import { ORG_PENDING, cleanReason, declineBlocked, hoursWaiting } from '@/lib/workforce/employer-jobs'
 import { MAX_FEEDS, feedTag, parseBoardLink } from '@/lib/workforce/job-feeds'
 import { fetchBoard, syncFeed } from '@/lib/workforce/job-feeds-sync'
@@ -32,7 +34,7 @@ import { nearbyColleges } from '@/lib/workforce/colleges-near'
 import { giveAccess, removeAccess } from '@/lib/workforce/partner-access'
 import { orgCallbackOrigin } from '@/lib/org-hosts'
 
-type Result = { error?: string; ok?: boolean; message?: string }
+type Result = { error?: string; ok?: boolean; message?: string; existingId?: string }
 export type HubResult = Result | undefined
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? '').trim()
@@ -290,32 +292,72 @@ export async function linkResponseFunding(slug: string, _prev: HubResult, f: For
 
 // ── Phase 4: jobs for the organization's group ──────────────────────────────
 
-// Add one job for the group.
+// Add one job: for the group only, or for the public board too (the per-job choice; the organization's default decides the tick).
+// A job already on the public board (same company, title and city) is not added twice: the answer links to it, ready to feature.
 export async function addGroupJob(slug: string, _prev: HubResult, f: FormData): Promise<HubResult> {
   const ctx = await hub(slug)
   const title = str(f, 'title').slice(0, 160)
   const companyName = fixAllCapsCompanyName(str(f, 'companyName')).slice(0, 160)
-  const url = str(f, 'url')
   if (!title) return { error: 'Add the job title.' }
   if (!companyName) return { error: 'Add the company name.' }
-  try {
-    const u = new URL(url)
-    if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error('protocol')
-  } catch {
-    return { error: 'Add a real link to the posting, starting with https://.' }
-  }
-  const salaryMin = str(f, 'salaryMin') ? Number(str(f, 'salaryMin').replace(/[$,]/g, '')) : null
-  const salaryMax = str(f, 'salaryMax') ? Number(str(f, 'salaryMax').replace(/[$,]/g, '')) : null
-  if ((salaryMin !== null && !Number.isFinite(salaryMin)) || (salaryMax !== null && !Number.isFinite(salaryMax))) return { error: 'Pay is a number, such as 95000.' }
+  const isPublic = f.get('public') === 'on'
+  const city = str(f, 'city').slice(0, 80) || null
+  const rawState = str(f, 'state')
+  const state = rawState ? stateCode(rawState, STATE_NAMES) : null
+  if (rawState && !state) return { error: 'Use the two-letter state, like KY.' }
+  const remote = f.get('remote') === 'on'
+  const employmentType = EMPLOYMENT_TYPE_KEYS.includes(str(f, 'employmentType')) ? str(f, 'employmentType') : null
+  const description = str(f, 'description').slice(0, 20000) || null
+  const salaryMin = payNumber(str(f, 'salaryMin'))
+  const salaryMax = payNumber(str(f, 'salaryMax'))
+  if (Number.isNaN(salaryMin) || Number.isNaN(salaryMax)) return { error: 'Pay is a number, such as 95000 a year or 22.50 an hour.' }
   if (salaryMin !== null && salaryMax !== null && salaryMin > salaryMax) return { error: 'The pay minimum cannot be higher than the maximum.' }
-  if (await prisma.exclusiveJobPosting.findFirst({ where: { url }, select: { id: true } })) return { error: 'That posting is already on NextChapter.' }
+  const ref = randomBytes(3).toString('hex')
+  const link = applyLink(str(f, 'apply') || str(f, 'url'), title, ref)
+  if ('error' in link) return { error: link.error }
+  if (isPublic) {
+    const blocked = publicBlocked({ title, description, state, employmentType })
+    if (blocked) return { error: blocked }
+  }
+  if (await prisma.exclusiveJobPosting.findFirst({ where: { url: link.url }, select: { id: true } })) return { error: 'That posting is already on NextChapter.' }
+  const companyId = await linkPostingToCompany(companyName)
+  const same = await findSamePublicJob({ companyId, companyName, title, city }).catch(() => null)
+  if (same) {
+    captureServerEvent(ctx.userId, 'group_job_duplicate_linked', { institutionId: ctx.institution.id, existingPostingId: same.id, isPublic })
+    return { ok: true, existingId: same.id, message: `${title} at ${companyName} is already on the public board, so we did not add a second copy. Feature it and your group sees it first.` }
+  }
   const p = await prisma.exclusiveJobPosting.create({
-    data: groupPostingData(ctx.institution.id, ctx.email ?? 'institution', { title, companyName, companyId: await linkPostingToCompany(companyName), location: str(f, 'location').slice(0, 160) || null, url, description: str(f, 'description').slice(0, 20000) || null, salaryMin, salaryMax }),
+    data: orgJobData(ctx.institution.id, ctx.email ?? 'institution', { title, companyName, companyId, city, state, remote, url: link.url, contactEmail: link.contactEmail, description, salaryMin, salaryMax, employmentType }, isPublic),
     select: { id: true },
   })
-  captureServerEvent(ctx.userId, 'group_job_added', { institutionId: ctx.institution.id, postingId: p.id, hasPay: salaryMin !== null || salaryMax !== null })
+  const scam = screenPosting(ctx.userId, p.id, { title, companyName, url: link.url, contactEmail: link.contactEmail, description, salaryMax }, 'institution')
+  captureServerEvent(ctx.userId, 'group_job_added', { institutionId: ctx.institution.id, postingId: p.id, hasPay: salaryMin !== null || salaryMax !== null, isPublic, employmentType, applyBy: link.contactEmail ? 'email' : 'link', remote, scamLevel: scam })
   revalidatePath(`/i/${slug}`, 'layout')
-  return { ok: true, message: 'Added. A NextChapter admin reviews it before your group sees it.' }
+  const where = city ? `${city}’s jobs page` : 'the job board'
+  return { ok: true, message: isPublic ? `Sent for review. Once NextChapter approves it, it is on the public board and ${where}, marked “Posted through ${ctx.institution.name}”.` : 'Added. A NextChapter admin reviews it before your group sees it.' }
+}
+
+// The organization's default for new jobs: on the public board, or for the group only.
+export async function setPublicJobsDefault(slug: string, _prev: HubResult, f: FormData): Promise<HubResult> {
+  const ctx = await hub(slug)
+  const on = str(f, 'on') === '1'
+  const inst = await prisma.institution.findUniqueOrThrow({ where: { id: ctx.institution.id }, select: { enabledFeatures: true } })
+  const features = { ...((inst.enabledFeatures as Record<string, unknown> | null) ?? {}), publicJobsDefault: on }
+  await prisma.institution.update({ where: { id: ctx.institution.id }, data: { enabledFeatures: features }, select: { id: true } })
+  captureServerEvent(ctx.userId, 'public_jobs_default_set', { institutionId: ctx.institution.id, on })
+  revalidatePath(`/i/${slug}`, 'layout')
+  return { ok: true, message: on ? 'New jobs go on the public board unless you untick it.' : 'New jobs stay with your group unless you tick “Show on the public board”.' }
+}
+
+// "Still open": another 30 days on the public board, confirmed now.
+export async function confirmJobOpen(slug: string, _prev: HubResult, f: FormData): Promise<HubResult> {
+  const ctx = await hub(slug)
+  const id = str(f, 'id')
+  const ok = await confirmOrgJobOpen(ctx.institution.id, id)
+  if (!ok) return { error: 'That job is not live any more. Add it again if it is still open.' }
+  captureServerEvent(ctx.userId, 'public_job_confirmed_open', { institutionId: ctx.institution.id, postingId: id })
+  revalidatePath(`/i/${slug}`, 'layout')
+  return { ok: true, message: 'Confirmed. It stays on the public board for another 30 days.' }
 }
 
 // Add many jobs from a pasted list: title, company, location, link.
@@ -346,7 +388,7 @@ export async function importGroupJobs(slug: string, _prev: HubResult, f: FormDat
 export async function archiveGroupJob(slug: string, _prev: HubResult, f: FormData): Promise<HubResult> {
   const ctx = await hub(slug)
   const id = str(f, 'id')
-  const r = await prisma.exclusiveJobPosting.updateMany({ where: { id, institutionScopeId: ctx.institution.id, archivedAt: null }, data: { archivedAt: new Date() } })
+  const r = await prisma.exclusiveJobPosting.updateMany({ where: { id, archivedAt: null, OR: [{ institutionScopeId: ctx.institution.id }, { postedThroughInstitutionId: ctx.institution.id }] }, data: { archivedAt: new Date() } })
   if (r.count === 0) return { error: 'That job was not found.' }
   captureServerEvent(ctx.userId, 'group_job_archived', { institutionId: ctx.institution.id, postingId: id })
   revalidatePath(`/i/${slug}`, 'layout')
@@ -451,8 +493,8 @@ async function decideEmployerJob(slug: string, f: FormData, decision: 'approve' 
     if (blocked) return { error: blocked }
   }
   const job = await prisma.exclusiveJobPosting.findFirst({
-    where: { id: str(f, 'id'), institutionScopeId: ctx.institution.id, status: ORG_PENDING, archivedAt: null, addedBy: { startsWith: 'employer:' } },
-    select: { id: true, addedBy: true, createdAt: true },
+    where: { id: str(f, 'id'), status: ORG_PENDING, archivedAt: null, addedBy: { startsWith: 'employer:' }, OR: [{ institutionScopeId: ctx.institution.id }, { postedThroughInstitutionId: ctx.institution.id }] },
+    select: { id: true, addedBy: true, createdAt: true, institutionScopeId: true },
   })
   if (!job) return { error: 'That job is no longer waiting for your review.' }
   // The status is part of the condition, so two people deciding at once cannot both win.
@@ -461,9 +503,9 @@ async function decideEmployerJob(slug: string, f: FormData, decision: 'approve' 
     data: decision === 'approve' ? { status: 'pending' } : { status: 'rejected', rejectionReason: reason },
   })
   if (r.count === 0) return { error: 'Someone else already decided that job.' }
-  captureServerEvent(ctx.userId, decision === 'approve' ? 'employer_job_approved' : 'employer_job_declined', { institutionId: ctx.institution.id, postingId: job.id, employerProfileId: job.addedBy.slice('employer:'.length), hoursWaited: hoursWaiting(job.createdAt), ...(decision === 'decline' ? { hasReason: true } : {}) })
+  captureServerEvent(ctx.userId, decision === 'approve' ? 'employer_job_approved' : 'employer_job_declined', { institutionId: ctx.institution.id, postingId: job.id, employerProfileId: job.addedBy.slice('employer:'.length), hoursWaited: hoursWaiting(job.createdAt), isPublic: !job.institutionScopeId, ...(decision === 'decline' ? { hasReason: true } : {}) })
   revalidatePath(`/i/${slug}`, 'layout')
-  return { ok: true, message: decision === 'approve' ? 'Approved. NextChapter reviews it next.' : 'Declined. The employer sees your reason.' }
+  return { ok: true, message: decision === 'approve' ? (job.institutionScopeId ? 'Approved. NextChapter reviews it next, then your group sees it.' : 'Approved. NextChapter reviews it next, then it goes on the public board.') : 'Declined. The employer sees your reason.' }
 }
 
 export async function approveEmployerJob(slug: string, _prev: HubResult, f: FormData): Promise<HubResult> {

@@ -10,7 +10,7 @@
 
 /** Unsubscribe addresses whose POST performs the opt-out, keyed by path. */
 const ONE_CLICK_PATHS: RegExp[] = [
-  /^\/api\/unsubscribe\/(?:lead|intake|newsletter)\/[^/?#]+$/,
+  /^\/api\/unsubscribe\/(?:lead|intake|newsletter|nen-weekly)\/[^/?#]+$/,
   /^\/api\/unsubscribe\/audience\/[^/?#]+\/[^/?#]+$/,
   /^\/api\/unsubscribe\/[^/?#]+$/, // a member's signed link (candidateId)
   /^\/api\/mailing\/unsubscribe\/[^/?#]+$/,

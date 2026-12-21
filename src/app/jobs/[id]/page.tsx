@@ -29,6 +29,8 @@ import { isFractionalJob } from '@/lib/jobs/work-type'
 import { datePostedOf, descriptionParagraphs, isDirectJob, isIndexableJob, isRemoteJob, isStaleJob, jobPageIndexable, jobPostingJsonLd, payLabel, placeLabel } from '@/lib/jobs/public-job-page'
 import { pagesShownInSearch } from '@/lib/seo/shown-in-search'
 import { ClosedJobView } from '@/components/jobs/ClosedJobView'
+import { postedThroughFor } from '@/lib/workforce/public-org-jobs-server'
+import { postedThroughLabel } from '@/lib/workforce/public-org-jobs'
 import { getClosedJobContext, getJobPageTags, getPublicJob, similarJobsAtCompany, similarJobsLike } from '@/lib/jobs/public-job-page-server'
 import { employerPath, isCompanyOfferedToSearch } from '@/lib/seo/employer-pages'
 import { getTitleIndex, titlePlaceKeys } from '@/lib/seo/job-titles'
@@ -147,6 +149,8 @@ export default async function PublicJobPage({ params }: { params: Params }) {
   const brand = brandOrFallback(realBrand, employerBrandKey(job.companyName))
   // Director and up at a big company, VP and up at a small one: ask whether they want recruiters in this space (src/lib/jobs/recruiter-ask.ts).
   const recruiterSpace = fn?.name ?? industry ?? baseTitle(job.title)
+  // A job an organization posted to the public board (One Louisville and the like) says so, with the employer named above it.
+  const postedThrough = await postedThroughFor(job)
   const askRecruiters = showRecruiterAsk({ title: job.title, description: job.description, companyName: job.companyName, level: tags?.level }, tags?.company?.sizeBand)
 
   return (
@@ -169,7 +173,11 @@ export default async function PublicJobPage({ params }: { params: Params }) {
             <h1 className="font-display text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{job.title}</h1>
             <Squiggle className="mt-2" />
             <p className="mt-2 text-lg" style={brand ? { color: 'var(--org-1-text)' } : undefined}>{job.companyName}</p>
-            {realBrand && <p className="mt-0.5 text-xs text-muted-foreground">Listing collected from {job.companyName}&apos;s career site. NextChapter is independent of {job.companyName}.</p>}
+            {postedThrough ? (
+              <p className="mt-0.5 text-sm font-medium text-muted-foreground">{postedThroughLabel(postedThrough.name)}</p>
+            ) : (
+              realBrand && <p className="mt-0.5 text-xs text-muted-foreground">Listing collected from {job.companyName}&apos;s career site. NextChapter is independent of {job.companyName}.</p>
+            )}
             <p className="mt-1 text-sm text-muted-foreground">
               {[place, pay, isFractionalJob(job) ? 'Fractional, part-time' : null, `Posted ${dateFmt.format(datePostedOf(job))}`].filter(Boolean).join(' · ')}
             </p>

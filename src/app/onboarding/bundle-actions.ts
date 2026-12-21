@@ -22,6 +22,7 @@ import { DETAILS_PATH } from '@/lib/onboarding/details'
 import { NETWORK_COMFORT_VALUES } from '@/lib/onboarding/finish'
 import { loadScanStatus, type ScanStatus } from '@/lib/onboarding/scan-counts'
 import { ARRIVED_FROM_KEY, arrivedFromDetails, arrivedFromForm } from '@/lib/onboarding/arrived-from'
+import { RELOCATION_INTENT_KEY, relocationIntentFrom } from '@/lib/regions/relocation-intent'
 import { buildRelocation, parseRelocation } from '@/lib/journey/relocation'
 import { RESUME_NOT_REJECTED } from '@/lib/resume/not-rejected'
 
@@ -178,12 +179,19 @@ export async function submitWhere(_prev: BundleFormState, formData: FormData): P
   // Arrived from a place or board page. "I'm moving here" plus a yes to moving: that state goes on the member's move list, so its
   // jobs count as within reach (src/lib/journey/relocation.ts). A no keeps whatever was there.
   const arrived = arrivedFromDetails(before.journeyDetails)
-  const movingThere = arrived?.situation === 'relocating' && openToRelocation
+  // Signed up from a regional board or campaign: the optional "moving to <region>?" answer (src/lib/regions/relocation-intent.ts).
+  const relocationIntent = arrived?.region ? relocationIntentFrom((k) => formData.get(k), arrived.region, arrived.regionVia ?? 'board') : null
+  if (relocationIntent) {
+    captureServerEvent(candidateId, 'relocation_intent_set', {
+      candidateId, region: relocationIntent.region, intent: relocationIntent.intent, timing: relocationIntent.timing, household: relocationIntent.household, source: relocationIntent.source,
+    })
+  }
+  const movingThere = (arrived?.situation === 'relocating' || relocationIntent?.intent === 'yes') && openToRelocation
   const current = parseRelocation(before.journeyDetails, openToRelocation)
   const relocation = movingThere && current.scope !== 'ANYWHERE'
     ? buildRelocation({ scope: 'STATES', states: [...(current.scope === 'STATES' ? current.states ?? [] : []), arrived!.state] })
     : null
-  await applyJourneyChange(candidateId, { details: { ...(relocation ? { relocation } : {}), ...progressPatch(before.journeyDetails, { completed: 'where' }) }, source: 'ONBOARDING' })
+  await applyJourneyChange(candidateId, { details: { ...(relocation ? { relocation } : {}), ...(relocationIntent ? { [RELOCATION_INTENT_KEY]: relocationIntent } : {}), ...progressPatch(before.journeyDetails, { completed: 'where' }) }, source: 'ONBOARDING' })
 
   // "Connect me with <board>": offered only for the board the page named, and only ticked boxes connect. The board sees an
   // anonymous count; the member decides later, in privacy settings, whether to share their name.
