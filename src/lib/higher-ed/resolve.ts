@@ -79,7 +79,11 @@ export type InstitutionAccess = {
 // A demo preview as a partner acts as the demo's first confirmed partner. Never used for a real tenant: only a demo's seeded partners.
 async function demoConfirmedPartners(db: Db, institution: { id: string; isDemo: boolean }): Promise<string[]> {
   if (!institution.isDemo) return []
-  const p = await db.ecosystemPartner.findFirst({ where: { institutionId: institution.id, status: 'CONFIRMED' }, orderBy: { createdAt: 'asc' }, select: { id: true } })
+  // Demo only: a confirmed college partner linked to a college workspace comes first, so the demo's "Your partnership" shows the
+  // college's Come home campaign (src/lib/alumni/); otherwise the first confirmed partner. Real partners still come from the person's
+  // own partner contact, invited and accepted.
+  const confirmed = await db.ecosystemPartner.findMany({ where: { institutionId: institution.id, status: 'CONFIRMED' }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], select: { id: true, kind: true, linkedInstitutionId: true }, take: 50 })
+  const p = confirmed.find((c) => c.kind === 'COLLEGE' && c.linkedInstitutionId) ?? confirmed[0]
   return p ? [p.id] : []
 }
 
