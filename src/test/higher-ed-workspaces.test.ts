@@ -98,7 +98,7 @@ describe('demo personas', () => {
   })
   it('a workforce portal offers workforce roles, not college ones', () => {
     const keys = demoPersonasFor('workforce', 'INSTITUTION').map((p) => p.key)
-    expect(keys).toEqual(['all', 'INSTITUTION_ADMIN', 'CAREER_SERVICES', 'EMPLOYER_RELATIONS', 'WORKFORCE_PARTNER', 'MEMBER', 'EMPLOYER', 'EMPLOYER:hiring', 'EMPLOYER:outplacement', 'EMPLOYER:learning', 'EMPLOYER:grants', 'EMPLOYER:workforce', 'EMPLOYER:colleges'])
+    expect(keys).toEqual(['all', 'INSTITUTION_ADMIN', 'CAREER_SERVICES', 'EMPLOYER_RELATIONS', 'WORKFORCE_PARTNER', 'MEMBER', 'EMPLOYER', 'EMPLOYER:hiring', 'EMPLOYER:outplacement', 'EMPLOYER:learning', 'EMPLOYER:grants', 'EMPLOYER:workforce', 'EMPLOYER:colleges', 'PARTNER'])
     expect(keys).not.toContain('EXEC_ED')
     expect(keys).not.toContain('FACULTY')
     expect(demoPersonasFor('college', 'INSTITUTION').map((p) => p.key)).toContain('EXEC_ED')

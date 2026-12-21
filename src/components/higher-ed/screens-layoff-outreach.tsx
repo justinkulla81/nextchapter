@@ -11,6 +11,9 @@ import { layoffNextSteps } from '@/lib/workforce/ai-retraining-data'
 import { orgBoardHref, type NextStep } from '@/lib/workforce/ai-retraining'
 import { orgRegion, regionRecruit } from '@/lib/workforce/industries-data'
 import { prisma } from '@/lib/prisma'
+import { mainOrigin } from '@/lib/org-hosts'
+import { rapidResponseDraft } from '@/lib/workforce/layoff-outreach-core'
+import type { Draft } from '@/lib/workforce/relocators-core'
 import { AddLayoffContactForm, FollowUpDoneButton, NoticeOutreachDetails, OfferRapidResponseForm } from './LayoffOutreachForms'
 
 type Notice = { id: string; employer: string; state: string | null; county: string | null; noticeDate: Date | null; employees: number | null; sourceUrl: string | null; companyId: string | null; promotedOrgId: string | null; responseId: string | null; naicsSector?: string | null }
@@ -35,6 +38,18 @@ function ContactLine({ c }: { c: CompanyContact }) {
         )}
       </p>
     </li>
+  )
+}
+
+/** A demo guest (read-only) sees the offer "Offer rapid response" writes, as text only: nothing is saved or sent. */
+function ReadOnlyOffer({ draft }: { draft: Draft }) {
+  return (
+    <div className="space-y-2 rounded-md border border-border bg-muted/40 p-3 text-sm">
+      <p className="font-medium">The offer “Offer rapid response” drafts</p>
+      <p className="text-xs text-muted-foreground">Preview only. On your own portal you pick who it goes to, then send it from your own email.</p>
+      <p><span className="text-muted-foreground">Subject:</span> {draft.subject}</p>
+      <p className="whitespace-pre-line">{draft.body}</p>
+    </div>
   )
 }
 
@@ -99,6 +114,7 @@ export async function LayoffOutreachSection({ ctx, notices, focus, base }: { ctx
                   )}
                 </div>
                 {!ctx.readOnly && <OfferRapidResponseForm slug={slug} noticeId={n.id} contacts={sendable} />}
+                {ctx.readOnly && ctx.institution.isDemo && <ReadOnlyOffer draft={rapidResponseDraft({ org: ctx.institution.programBrandName ?? ctx.institution.name, employer: n.employer, contactName: null, contactEmail: null, workers: n.employees, signUpUrl: n.responseId ? `${mainOrigin()}/i/${slug}/rapid/${n.responseId}` : null, sender: null })} />}
                 {offers.length > 0 && (
                   <ul className="space-y-1 text-sm">
                     {offers.map((o) => (

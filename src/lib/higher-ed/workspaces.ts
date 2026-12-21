@@ -747,7 +747,7 @@ const ROLE_OFFICE: Partial<Record<string, string>> = {
 // "Workforce board" persona. names: its office names (officeNamesOf). Both optional: without them, every persona and the
 // default labels.
 export function demoPersonasFor(kind: OrgKind, tier: InstitutionTier, features: WorkspaceFeatures = { wioa: true }, names: Record<string, string> = {}): { key: string; label: string; group: 'all' | 'staff' | 'outside' }[] {
-  const workforceKeys: string[] = ['all', ...WORKFORCE_STAFF_ROLES, 'MEMBER', 'EMPLOYER', 'EMPLOYER:hiring', 'EMPLOYER:outplacement', 'EMPLOYER:learning', 'EMPLOYER:grants', 'EMPLOYER:workforce', 'EMPLOYER:colleges']
+  const workforceKeys: string[] = ['all', ...WORKFORCE_STAFF_ROLES, 'MEMBER', 'EMPLOYER', 'EMPLOYER:hiring', 'EMPLOYER:outplacement', 'EMPLOYER:learning', 'EMPLOYER:grants', 'EMPLOYER:workforce', 'EMPLOYER:colleges', 'PARTNER']
   const wf = kind === 'workforce' ? { ...features, wioa: true } : features
   return DEMO_PERSONAS.filter(
     (p) =>
@@ -755,10 +755,10 @@ export function demoPersonasFor(kind: OrgKind, tier: InstitutionTier, features: 
       workspacesFor(new Set<AccessToken>(p.tokens), tier, wf, kind).length > 0,
   ).map((p) => ({
     key: p.key,
-    group: p.key === 'all' ? 'all' : p.key === 'MEMBER' || p.key.startsWith('EMPLOYER') ? 'outside' : 'staff',
+    group: p.key === 'all' ? 'all' : p.key === 'MEMBER' || p.key === 'PARTNER' || p.key.startsWith('EMPLOYER') ? 'outside' : 'staff',
     label:
       kind === 'workforce'
-        ? ({ all: 'Everything (all roles)', MEMBER: 'Participant (job seeker)', EMPLOYER: 'Member company: whole company', 'EMPLOYER:hiring': 'Member company: hiring', 'EMPLOYER:outplacement': 'Member company: outplacement', 'EMPLOYER:learning': 'Member company: learning and development', 'EMPLOYER:grants': 'Member company: grants and RFPs', 'EMPLOYER:workforce': 'Member company: workforce development', 'EMPLOYER:colleges': 'Member company: college partnerships' } as Record<string, string>)[p.key] ?? staffRoleLabel(p.key as InstitutionUserRole, kind)
+        ? ({ all: 'Everything (all roles)', MEMBER: 'Participant (job seeker)', EMPLOYER: 'Member company: whole company', 'EMPLOYER:hiring': 'Member company: hiring', 'EMPLOYER:outplacement': 'Member company: outplacement', 'EMPLOYER:learning': 'Member company: learning and development', 'EMPLOYER:grants': 'Member company: grants and RFPs', 'EMPLOYER:workforce': 'Member company: workforce development', 'EMPLOYER:colleges': 'Member company: college partnerships', PARTNER: 'Partner organization (a confirmed partner)' } as Record<string, string>)[p.key] ?? staffRoleLabel(p.key as InstitutionUserRole, kind)
         : p.key === 'all'
           ? 'Everything (all roles)'
           : (ROLE_OFFICE[p.key] && names[ROLE_OFFICE[p.key]!]) || p.label,

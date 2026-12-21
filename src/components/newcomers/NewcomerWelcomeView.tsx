@@ -56,12 +56,20 @@ export function compareLines(here: PlaceFigures, from: PlaceFigures | null): str
   return out
 }
 
-/** The headline figure: what the move does to pay after housing, when we have it for both places. */
+/**
+ * The headline: what the region wins against the mover's city, so the page opens on the reason to move. Pay after housing leads
+ * when it is higher here; otherwise the biggest housing or price saving does, and the pay figure stays in the lines below, as is.
+ * Null when the region wins on none of them (the lines still say everything).
+ */
 export function headlineFigure(here: PlaceFigures, from: PlaceFigures | null): string | null {
-  if (!from?.payAdj || !here.payAdj) return null
-  const d = Math.round(here.payAdj - from.payAdj)
-  if (Math.abs(d) < 500) return `Pay after housing works out about the same as in ${from.name}.`
-  return `Pay after housing runs about ${usd(Math.abs(d))} a year ${d > 0 ? 'more' : 'less'} here than in ${from.name}.`
+  if (!from) return null
+  const payGap = here.payAdj && from.payAdj ? Math.round(here.payAdj - from.payAdj) : null
+  if (payGap !== null && payGap >= 500) return `Pay after housing runs about ${usd(payGap)} a year more here than in ${from.name}.`
+  if (here.home && from.home && from.home - here.home >= 5000) return `A typical home costs about ${usd(from.home - here.home)} less here than in ${from.name}.`
+  if (here.rent && from.rent && from.rent - here.rent >= 50) return `Typical rent runs about ${usd(from.rent - here.rent)} a month less here than in ${from.name}.`
+  if (here.rpp && from.rpp && pct(here.rpp, from.rpp) <= -2) return `Everyday prices run about ${Math.abs(pct(here.rpp, from.rpp))}% lower here than in ${from.name}.`
+  if (payGap !== null && Math.abs(payGap) < 500) return `Pay after housing works out about the same as in ${from.name}.`
+  return null
 }
 
 // The mover-facing welcome page (owner, 2026-12-21): the organization's published incentives and resources by level, cost of
