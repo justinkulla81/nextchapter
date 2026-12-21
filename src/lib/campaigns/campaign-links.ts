@@ -2,6 +2,8 @@
 // (Institution.enabledFeatures.campaignLinks, src/lib/workforce/edo-reports.ts; /i/<slug>/c/<key> counts the visit and credits the
 // sign-up). This adds the choice of landing page, the job family, the event page and its QR code. Pure and client-safe.
 
+import { homeJobsPath } from '@/lib/regions/regions'
+
 /** Job families, by Standard Occupational Classification major group (the first two digits of a posting's socCode). */
 export const JOB_FAMILIES = [
   { soc: '11', label: 'Management' },
@@ -53,7 +55,7 @@ export function landingTarget(a: { lands: Landing; slug: string; key: string; ho
     if (a.market === a.home.cbsa) return { error: 'A comparison needs another city. Pick the market you are recruiting from.' }
     return { target: a.comparePath(a.home.slug, a.marketSlug) }
   }
-  return { target: a.home ? `/jobs?loc=${encodeURIComponent(`${a.home.city}, ${a.home.state}`)}` : null }
+  return { target: a.home ? homeJobsPath(a.home) : null }
 }
 
 /** An event's date and place from the form, or an error that says what to add. */

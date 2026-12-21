@@ -72,14 +72,17 @@ export async function signUpForRapidResponse(args: { slug: string; id: string; c
   if (!r) return { error: 'This offer has closed.' }
   if (!r.cohorts.some((c) => c.id === args.cohortId)) return { error: 'That program is full or closed. Pick another.' }
   const email = args.email.trim().toLowerCase()
+  const found = await prisma.institutionMember.findFirst({ where: { institutionId: r.institutionId, email }, select: { id: true, rapidResponseId: true } })
+  // On the offer's list too, so the staff progress view and the onboarding pre-fill find them (rapid-onboarding.ts).
+  if (found && !found.rapidResponseId) await prisma.institutionMember.update({ where: { id: found.id }, data: { rapidResponseId: r.id } })
   const member =
-    (await prisma.institutionMember.findFirst({ where: { institutionId: r.institutionId, email }, select: { id: true } })) ??
+    found ??
     (await prisma.institutionMember.create({
-      data: { institutionId: r.institutionId, email, firstName: args.firstName || null, lastName: args.lastName || null, affiliation: 'LEARNER', matchMethod: 'MANUAL', lastKnownEmployer: r.employerName },
+      data: { institutionId: r.institutionId, email, firstName: args.firstName || null, lastName: args.lastName || null, affiliation: 'LEARNER', matchMethod: 'MANUAL', lastKnownEmployer: r.employerName, rapidResponseId: r.id },
       select: { id: true },
     }))
   const existing = await prisma.enrollment.findUnique({ where: { cohortId_memberId: { cohortId: args.cohortId, memberId: member.id } }, select: { id: true } })
-  if (existing) return { ok: true, already: true }
+  if (existing) return { ok: true, already: true, institutionId: r.institutionId }
   await prisma.enrollment.create({
     data: {
       cohortId: args.cohortId,
@@ -89,7 +92,7 @@ export async function signUpForRapidResponse(args: { slug: string; id: string; c
       note: [`Rapid response: ${r.employerName}.`, args.note.trim().slice(0, 500)].filter(Boolean).join(' '),
     },
   })
-  return { ok: true, already: false }
+  return { ok: true, already: false, institutionId: r.institutionId }
 }
 
 // A workforce org's layoff seats: sign up with a name and email, take one
@@ -100,7 +103,7 @@ export async function signUpForSeat(args: { slug: string; id: string; firstName:
   if (!r || !r.seats) return { error: 'Sign-ups for this offer have closed.' }
   const email = args.email.trim().toLowerCase()
   const existing = await prisma.institutionMember.findFirst({ where: { institutionId: r.institutionId, email }, select: { id: true, rapidResponseId: true } })
-  if (existing?.rapidResponseId === r.id) return { ok: true, already: true }
+  if (existing?.rapidResponseId === r.id) return { ok: true, already: true, institutionId: r.institutionId }
   if (r._count.participants >= r.seats) return { error: 'All the seats for this offer are taken. Contact your local career center for other options.' }
   const now = new Date()
   if (existing) {
@@ -122,5 +125,5 @@ export async function signUpForSeat(args: { slug: string; id: string; firstName:
       },
     })
   }
-  return { ok: true, already: false }
+  return { ok: true, already: false, institutionId: r.institutionId }
 }

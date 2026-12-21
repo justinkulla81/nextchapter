@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { getAnthropicClient } from '@/lib/anthropic'
 import { prisma } from '@/lib/prisma'
+import { withUserAi } from '@/lib/ai-spend/user-scope'
 
 const negotiationAdviceSchema = z.object({
   talkingPoints: z.array(z.string()).min(3).max(8),
@@ -47,33 +48,35 @@ Work history: ${candidate.workHistory.map((w) => `${w.roleTitle} at ${w.companyN
 `.trim()
 
   try {
-    const client = getAnthropicClient()
-    const stream = client.messages.stream({
-      model: 'claude-sonnet-5',
-      max_tokens: 4000,
-      thinking: { type: 'adaptive' },
-      output_config: { format: zodOutputFormat(negotiationAdviceSchema), effort: 'medium' },
-      messages: [
-        {
-          role: 'user',
-          content: `${PROMPT_PREFIX}Candidate profile:\n${candidateSummary}\n\nJob posting text:\n${jobPosting.extractedText}`,
-        },
-      ],
-    })
-    const message = await stream.finalMessage()
-    const data = message.parsed_output
+    await withUserAi({ userId: candidateId, feature: 'job_negotiation_advice' }, async () => {
+      const client = getAnthropicClient()
+      const stream = client.messages.stream({
+        model: 'claude-sonnet-5',
+        max_tokens: 4000,
+        thinking: { type: 'adaptive' },
+        output_config: { format: zodOutputFormat(negotiationAdviceSchema), effort: 'medium' },
+        messages: [
+          {
+            role: 'user',
+            content: `${PROMPT_PREFIX}Candidate profile:\n${candidateSummary}\n\nJob posting text:\n${jobPosting.extractedText}`,
+          },
+        ],
+      })
+      const message = await stream.finalMessage()
+      const data = message.parsed_output
 
-    if (!data) {
+      if (!data) {
+        await prisma.jobPosting.update({
+          where: { id: jobPostingId },
+          data: { negotiationAdviceError: 'No advice returned from the model.' },
+        })
+        return
+      }
+
       await prisma.jobPosting.update({
         where: { id: jobPostingId },
-        data: { negotiationAdviceError: 'No advice returned from the model.' },
+        data: { negotiationAdvice: data, negotiationAdviceAnalyzedAt: new Date() },
       })
-      return
-    }
-
-    await prisma.jobPosting.update({
-      where: { id: jobPostingId },
-      data: { negotiationAdvice: data, negotiationAdviceAnalyzedAt: new Date() },
     })
   } catch (error) {
     await prisma.jobPosting.update({

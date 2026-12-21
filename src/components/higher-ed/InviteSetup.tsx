@@ -185,7 +185,7 @@ export function InviteSetup({ data, actions, slots }: { data: InviteSetupData; a
         }
       case 'start_rapid':
         return {
-          node: <p className="text-sm">Open <Link href={data.hrefs.layoffs} className="font-medium text-primary hover:underline">Layoff seats</Link>, pick a layoff and press Plan the response. This step ticks itself once your first page is open.</p>,
+          node: <p className="text-sm">Open <Link href={data.hrefs.layoffs} className="font-medium text-primary hover:underline">Layoff seats</Link>, pick a layoff and press Plan the response, then invite the company’s people from its list. This step ticks itself once your first page is open.</p>,
           primary: step.done ? { label: last ? 'Finish' : 'Next', onClick: advance } : null,
         }
       case 'org':

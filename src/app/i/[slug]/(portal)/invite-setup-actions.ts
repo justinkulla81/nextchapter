@@ -179,9 +179,10 @@ export async function finishInviteSetup(slug: string, kind: string): Promise<Inv
     if (kind === 'partner' && partnerId) name = (await prisma.ecosystemPartner.findUnique({ where: { id: partnerId }, select: { name: true } }))?.name ?? name
     if (kind === 'employer' && company) name = company.name
     captureServerEvent(ctx.userId, 'invite_setup_finished', { kind, orgId: ctx.institution.id, partnerId, companyId: company?.id ?? null })
-    // TODO(org notifications feed): when notifyOrg is on main, call it here so the inviter's feed shows the line, e.g.
-    // notifyOrg(ctx.institution.id, { kind: 'invite_setup_finished', text: finishedLine(kind, name), href: ... }).
-    void finishedLine(kind, name)
+    // The inviter's feed line ("<Org> finished setup"). The org feed (notifyOrg) is not on main yet: until it lands the line is kept as
+    // a server event on the organization, the same pattern as rapid-feed-hook.ts, so the feed can be backfilled from it.
+    // TODO(org notifications feed): replace with notifyOrg(ctx.institution.id, { kind: 'invite_setup_finished', text }).
+    captureServerEvent(`org:${ctx.institution.id}`, 'org_feed_invite_setup_finished', { institutionId: ctx.institution.id, kind, text: finishedLine(kind, name) })
     return { ok: true }
   })
 }

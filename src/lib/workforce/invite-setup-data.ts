@@ -85,6 +85,7 @@ export async function inviteSetupFor(ctx: WorkspaceContext, where: 'hub' | 'part
   let counties: InviteSetupData['counties'] = []
   let partner: InviteSetupData['partner'] = null
   let companyOut: InviteSetupData['company'] = null
+  let latestRapid: { id: string; employerName: string } | null = null
 
   if (kind === 'staff' || kind === 'rapid_response') {
     facts.mfaVerified = ctx.staffMfaRequired ? (await getSessionAal('org').catch(() => null)) === 'aal2' : false
@@ -92,12 +93,13 @@ export async function inviteSetupFor(ctx: WorkspaceContext, where: 'hub' | 'part
       const { regionNotices } = await import('@/lib/higher-ed/rapid-response')
       const [list, started] = await Promise.all([
         regionNotices(id).catch(() => []),
-        prisma.rapidResponse.count({ where: { institutionId: id, createdBy: ctx.userId } }).catch(() => 0),
+        prisma.rapidResponse.findFirst({ where: { institutionId: id, createdBy: ctx.userId }, orderBy: { createdAt: 'desc' }, select: { id: true, employerName: true } }).catch(() => null),
       ])
       const since = Date.now() - 90 * 86_400_000
       const recent = list.filter((n) => n.noticeDate && n.noticeDate.getTime() >= since)
       facts.regionNotices = list.length ? recent.length : null
-      facts.rapidStarted = started
+      facts.rapidStarted = started ? 1 : 0
+      latestRapid = started
       notices = recent.slice(0, 3).map((n) => ({ employer: n.employer, employees: n.employees, noticeDate: n.noticeDate ? n.noticeDate.toISOString() : null }))
     }
   } else if (kind === 'partner' && partnerId) {
@@ -148,7 +150,11 @@ export async function inviteSetupFor(ctx: WorkspaceContext, where: 'hub' | 'part
     name: partner?.name ?? companyOut?.name ?? ctx.email ?? 'You',
     demo: ctx.institution.isDemo, readOnly: ctx.readOnly,
     steps, state, finished: inviteFinished(steps, state),
-    todos: inviteTodos(kind, steps, hrefs),
+    todos: [
+      ...inviteTodos(kind, steps, hrefs),
+      // Their rapid response's people (the roster onboarding, #2093): invite them from the company's list and follow who signed up.
+      ...(latestRapid ? [{ key: `roster:${latestRapid.id}`, title: `Invite ${latestRapid.employerName}’s people`, why: 'Paste or upload the company’s list: each person gets their own sign-up link, and you see who joined.', href: `${base}/hub/layoffs?response=${latestRapid.id}`, cta: 'Open the roster' }] : []),
+    ],
     role, notices, noticeCount: facts.regionNotices, counties, partner,
     commitmentChoices: COMMITMENTS.map((c) => ({ key: c.key, label: commitmentLabel(c.key) })),
     company: companyOut, hrefs,

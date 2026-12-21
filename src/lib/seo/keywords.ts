@@ -1004,6 +1004,19 @@ export const KEYWORD_CLUSTERS: KeywordCluster[] = [
     },
   },
   {
+    id: 'internships-board',
+    intent: 'Find an internship or co-op',
+    owner: '/jobs/internships',
+    kind: 'page',
+    primary: 'internships',
+    secondary: ['summer internships', 'paid internships', 'internships for college students', 'co-op jobs', 'finance internships', 'engineering internships', 'internships near me'],
+    seo: {
+      title: 'Internships for Students and New Grads, by Deadline',
+      description: 'Paid, professional internships and co-ops at US employers: finance, engineering, software, data, marketing and more. Soonest deadline first, with term and pay.',
+      h1: 'Internships for students and new grads, soonest deadline first',
+    },
+  },
+  {
     id: 'job-page',
     intent: 'One specific opening',
     owner: '/jobs/:id',

@@ -10,7 +10,7 @@ import { servicesForPackage } from '@/lib/employer/program-settings'
 // sessions that count down as the coach logs them.
 
 export type Feature = 'coaching' | 'recruiters'
-export type GrantSource = 'outplacement_seat' | 'coach_code' | 'coach' | 'admin'
+export type GrantSource = 'outplacement_seat' | 'coach_code' | 'coach' | 'admin' | 'org_award'
 
 const live = (now: Date) => ({ revokedAt: null, startsAt: { lte: now }, OR: [{ endsAt: null }, { endsAt: { gt: now } }] })
 

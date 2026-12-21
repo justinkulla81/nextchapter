@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { markCrucibleContestEntryOpened } from './actions'
 import { ContestEntryForm } from '@/components/crucible/employers/ContestEntryForm'
 import { CrucibleWordmark } from '@/components/crucible/CrucibleWordmark'
+import { parseStoredBrief } from '@/lib/crucible/employers/contest-brief'
 
 export const metadata: Metadata = {
   title: { absolute: 'noexperienceneeded.ai — Contest invite' },
@@ -20,6 +21,9 @@ export default async function CrucibleContestEntryPage({ params }: { params: Pro
   // Fire-and-forget — a candidate opening a broken link shouldn't wait on
   // this, and it must never block rendering the "not valid" state below.
   if (entry && !entry.openedAt) void markCrucibleContestEntryOpened(token)
+  // The approved brief replaces the raw problem; the rubric's strong-answer
+  // notes stay with the employer.
+  const brief = entry?.contest.briefApprovedAt ? parseStoredBrief(entry.contest.brief) : null
 
   return (
     <div className="flex min-h-screen flex-col bg-off-white">
@@ -36,7 +40,26 @@ export default async function CrucibleContestEntryPage({ params }: { params: Pro
           <>
             <p className="text-sm font-medium text-muted-foreground">{entry.contest.employer.companyName}</p>
             <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">{entry.contest.title}</h1>
-            <p className="mt-4 whitespace-pre-wrap text-muted-foreground">{entry.contest.businessProblem}</p>
+            {brief ? (
+              <div className="mt-4 space-y-4">
+                <p className="whitespace-pre-wrap text-foreground">{brief.brief}</p>
+                <p className="text-foreground">
+                  <span className="font-medium">Hand in: </span>
+                  {brief.deliverable}
+                </p>
+                <p className="text-sm text-muted-foreground">{brief.timeGuide}. You can use AI tools.</p>
+                <div>
+                  <p className="text-sm font-medium text-foreground">How entries are judged</p>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-muted-foreground">
+                    {brief.criteria.map((c) => (
+                      <li key={c.name}>{c.name}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            ) : (
+              <p className="mt-4 whitespace-pre-wrap text-muted-foreground">{entry.contest.businessProblem}</p>
+            )}
             {entry.contest.referenceFilePath && (
               <a
                 href={entry.contest.referenceFilePath}
