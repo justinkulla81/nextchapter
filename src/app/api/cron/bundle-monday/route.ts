@@ -11,6 +11,7 @@ import { GET as population_snapshot } from '../population-snapshot/route'
 import { GET as db_slow_query_report } from '../db-slow-query-report/route'
 import { GET as employer_coverage_report } from '../employer-coverage-report/route'
 import { GET as talent_digest } from '../talent-digest/route'
+import { GET as nen_weekly } from '../nen-weekly/route'
 
 // Jobs run in this order, lightest first, so one slow job at the end cannot hold up the rest.
 export const maxDuration = 800
@@ -28,4 +29,5 @@ export const GET = cronBundle({
   'db-slow-query-report': db_slow_query_report,
   'employer-coverage-report': employer_coverage_report,
   'talent-digest': talent_digest,
+  'nen-weekly': nen_weekly,
 })
