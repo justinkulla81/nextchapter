@@ -15,6 +15,7 @@ import { listOrgKeys } from '@/lib/census/api-keys'
 import { HubCompanies, HubHome, HubLayoffs, HubLocal, WorkforceOverview } from './screens-hub'
 import { HubAttract, HubBenefits, HubGrants, HubJobs, HubLearning, HubPipeline, HubRapid, HubSkills, HubFunding, HubPublic, HubSystem, HubUpskill } from './screens-hub-program'
 import { HubApplications, HubReport } from './screens-hub-flow'
+import { WfReports } from './screens-reports'
 import { HubSkillsGaps, HubTalent } from './screens-hub-skills'
 import { HubNetwork } from './screens-hub-network'
 import { HubCompare } from './screens-hub-compare'
@@ -147,6 +148,10 @@ import { TargetCompanyForm } from '@/components/institution/TargetCompanyForm'
 import { CoreRecruiterForm, RecruitingDateForm, EarlyCareerRoleForm } from '@/components/institution/RecruitingForms'
 import { listRecruitingDates, listEarlyCareerRoles } from '@/lib/higher-ed/recruiting'
 import { RECRUITING_DATE_LABELS, EARLY_CAREER_LABELS, splitUpcoming, deadlinePassed, safeHttpUrl } from '@/lib/higher-ed/recruiting-rules'
+import { BulkInviteForm } from './BulkInviteForm'
+import { StaffMfaSetting } from './StaffMfaSetting'
+import { bulkInviteStaff, setStaffMfaRequired } from '@/app/i/[slug]/(portal)/setup-actions'
+import { getSessionAal } from '@/lib/supabase/get-current-user'
 import { StaffInviteForm } from './StaffInviteForm'
 import { LockedFeature } from '@/components/plans/LockedFeature'
 import { EducationAssign, EducationCatalog, EducationGaps } from './screens-education'
@@ -215,7 +220,7 @@ import { removeStaff, resendStaffInvite } from '@/app/i/[slug]/(portal)/staff-ac
 import { ActionButton } from './CommunityForms'
 import { addEarlyCareerRoleAction, addRecruitingDateAction, archiveEarlyCareerRoleAction, removeRecruitingDateAction, saveCoreRecruiter, archiveAlumniJob, addTargetCompany, inviteStaff, postAlumniJob, removeTargetCompany, saveBranding, saveCollegeSettings, saveOfficeNames, uploadCrmFile } from '@/app/i/[slug]/(portal)/staff-actions'
 
-export type ScreenSearchParams = { bb?: string; canvas?: string; cc?: string; brightspace?: string; field?: string; purpose?: string; q?: string; page?: string; status?: string; transition?: string; member?: string; industry?: string; fn?: string; edit?: string; group?: string; company?: string; track?: string; need?: string; notice?: string } & CommunityParams
+export type ScreenSearchParams = { bb?: string; canvas?: string; cc?: string; brightspace?: string; field?: string; purpose?: string; q?: string; page?: string; status?: string; transition?: string; member?: string; industry?: string; fn?: string; edit?: string; group?: string; company?: string; track?: string; need?: string; r?: string; period?: string; notice?: string } & CommunityParams
 type ScreenProps = { ctx: WorkspaceContext; searchParams: ScreenSearchParams; base: string }
 
 const dateFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
@@ -1939,6 +1944,18 @@ async function SettingsStaff({ ctx }: ScreenProps) {
         <StaffInviteForm inviteAction={inviteStaff.bind(null, ctx.institution.slug)} lockedRoles={lockedRoles} adminOnly={!institutionEntitlements({ plan: ctx.institution.plan }).staffRoles} kind={orgKindOf(ctx.institution.orgType)} units={ctx.units?.length ? ctx.units.map((u) => ({ id: u.id, name: u.name })) : units} unitRequired={!!ctx.units?.length} />
       )}
       {!institutionEntitlements({ plan: ctx.institution.plan }).staffRoles && <LockedFeature feature="staffRoles" slug={ctx.institution.slug} plan={ctx.institution.plan} trial={trialForLock(ctx.institution)} compact />}
+      {/* Several at once, with access presets (workforce organizations; owner brief 2026-12-21). Folded so the one-person form stays the primary action. */}
+      {canManage && orgKindOf(ctx.institution.orgType) === 'workforce' && institutionEntitlements({ plan: ctx.institution.plan }).staffRoles && (
+        <details className="rounded-lg border border-border bg-card p-4">
+          <summary className="cursor-pointer text-sm font-semibold">Invite a list (paste or CSV)</summary>
+          <div className="pt-4">
+            <BulkInviteForm kind="staff" slug={ctx.institution.slug} run={bulkInviteStaff.bind(null, ctx.institution.slug)} />
+          </div>
+        </details>
+      )}
+      {canManage && !ctx.units?.length && (
+        <StaffMfaSetting required={!!ctx.staffMfaRequired} selfVerified={(await getSessionAal('org')) === 'aal2'} mfaHref={`/i/mfa?next=${encodeURIComponent(`/i/${ctx.institution.slug}/admin/users`)}`} save={setStaffMfaRequired.bind(null, ctx.institution.slug)} />
+      )}
     </div>
   )
 }
@@ -2145,7 +2162,7 @@ export const WORKSPACE_SCREENS: Record<string, ComponentType<ScreenProps>> = {
   // A workforce organization's Admin pages that moved (owner, 2026-11-18); a college keeps them in Admin.
   'wfhub:publicpage': AdminPublicPage,
   'wfhub:branding': AdminBranding,
-  'wfhub:board': AdminBoard,
+  'wfhub:board': WfReports,
   'wfhub:layoffdata': AdminLayoffData,
   'partnerhub:related': AdminRelatedOrgs,
   'execed:bridge': StaffSkillsBridge,

@@ -189,6 +189,7 @@ export const GATED_EXPORTS: Record<string, EntitlementFeature> = {
   etpl: 'exports',
   programs: 'exports',
   wioa: 'wioa',
+  'edo-report': 'reporting',
 }
 
 export function featureOn(e: Entitlements, feature: EntitlementFeature): boolean {
