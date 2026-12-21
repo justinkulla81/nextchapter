@@ -58,7 +58,7 @@ export const CRON_BUNDLES: Readonly<Record<string, readonly string[]>> = {
   'bundle-gov-jobs': ['k12jobspot-feed', 'careersingov-feed', 'edjoin-feed', 'neogov-feed', 'gov-oracle-feed', 'gov-csod-feed', 'florida-state-feed', 'gov-workday-feed'],
   'bundle-gov-jobs-2': ['gov-taleo-feed', 'gov-ukg-feed', 'gov-nyc-feed', 'gov-keps-feed', 'gov-calcareers-feed', 'jobsreport-neogov', 'regional-employer-feed'],
   'bundle-sunday': ['partner-scores', 'workforce-boards', 'job-segments', 'competitor-board-discovery'],
-  'bundle-afternoon': ['lead-nurture', 'layoff-alerts', 'job-alerts', 'deadline-reminders', 'census-comms', 'notify-recruiters-new-candidates', 'backchannel-match', 'registration-reminders', 'interim-role-reverify'],
+  'bundle-afternoon': ['lead-nurture', 'layoff-alerts', 'job-alerts', 'deadline-reminders', 'census-comms', 'notify-recruiters-new-candidates', 'backchannel-match', 'registration-reminders', 'interim-role-reverify', 'mover-checkins'],
   'bundle-hourly-light': ['egress-watch', 'ai-spend-watch', 'not-found-held', 'indexnow-layoffs', 'mailing-verify', 'mailing-open-reconcile', 'topic-snapshots', 'layoff-outreach', 'layoff-backfill', 'warn-webhooks', 'direct-reverify'],
   'bundle-every-5': ['lead-lifecycle', 'mailing-send', 'social-filings', 'slow-page-alert', 'inbox-receipts'],
   'bundle-data-light': ['ceo-speaking', 'higher-ed-nightly', 'blackbaud-sync', 'slate-sync', 'workday-sync', 'encompass-sync', 'dataverse-sync', 'recruit-sync', 'advance-sync', 'salesforce-sync', 'anthology-student-sync', 'peoplesoft-sync', 'populi-sync', 'hubspot-sync', 'canvas-sync', 'moodle-sync', 'brightspace-sync', 'entra-sync', 'google-groups-sync', 'blackboard-sync', 'okta-sync', 'hivebrite-sync', 'mailchimp-sync', 'constant-contact-sync', 'emma-sync', 'catalog-seeds', 'landed-to-managing', 'events-refresh', 'funding-opportunities', 'expire-job-postings', 'job-soc-fill', 'likely-openings', 'ellucian-sync'],
@@ -112,6 +112,8 @@ export const RERUN_SAFE_JOBS: ReadonlySet<string> = new Set([
   'ai-citation-check',
   // Emails only the owner, and at most once per warning a day (src/lib/ai-spend/watch.ts): a second run sends nothing new.
   'ai-spend-watch',
+  // Sends each mover check-in once (status SENT), so a second run sends nothing new.
+  'mover-checkins',
 ])
 
 /** The rankings job builds three packs of lists by default; the admin "Run now" can rebuild one group on its own (src/app/api/cron/rankings). */

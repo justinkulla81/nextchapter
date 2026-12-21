@@ -47,6 +47,20 @@ export function ReportCsvLink({ href, report, institutionId }: { href: string; r
   )
 }
 
+/** The year's report for funders and the state, as a PDF. The server counts the download (annual_report_downloaded). */
+export function AnnualReportLink({ href, institutionId, year }: { href: string; institutionId: string; year: number }) {
+  return (
+    <a
+      href={href}
+      download
+      onClick={() => posthog.capture('annual_report_clicked', { institutionId, year })}
+      className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90 print:hidden"
+    >
+      Download the {year} report (PDF)
+    </a>
+  )
+}
+
 export function AddCampaignLinkForm({ slug, markets, homeCity = null }: { slug: string; markets: { cbsa: string; name: string }[]; homeCity?: string | null }) {
   const [state, action] = useActionState<ReportResult, FormData>(addCampaignLink.bind(null, slug), undefined)
   // Where people land: four choices side by side (src/lib/campaigns/campaign-links.ts). An event asks for its date and place.
