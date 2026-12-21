@@ -1,6 +1,8 @@
 import 'server-only'
 import { getAnthropicClient } from '@/lib/anthropic'
 import { prisma } from '@/lib/prisma'
+import { withUserAi } from '@/lib/ai-spend/user-scope'
+import { aiBudgetMessage } from '@/lib/ai-spend/user-budget'
 
 /**
  * A short cover note for one job board posting, drafted on a member's
@@ -65,19 +67,23 @@ Work history: ${
   }`
 
   try {
-    const message = await getAnthropicClient().messages.create({
-      model: 'claude-haiku-4-5-20251001',
-      max_tokens: 500,
-      messages: [{ role: 'user', content: prompt }],
+    return await withUserAi({ userId: candidateId, feature: 'cover_note' }, async () => {
+      const message = await getAnthropicClient().messages.create({
+        model: 'claude-haiku-4-5-20251001',
+        max_tokens: 500,
+        messages: [{ role: 'user', content: prompt }],
+      })
+      const body = message.content
+        .map((b) => (b.type === 'text' ? b.text : ''))
+        .join('')
+        .trim()
+      if (!body) return { ok: false, error: 'The draft came back empty. Try again in a moment.' }
+      await prisma.jobCoverNote.create({ data: { candidateId, postingId, body } })
+      return { ok: true, body, remainingToday: COVER_NOTE_DAILY_LIMIT - usedToday - 1, reused: false }
     })
-    const body = message.content
-      .map((b) => (b.type === 'text' ? b.text : ''))
-      .join('')
-      .trim()
-    if (!body) return { ok: false, error: 'The draft came back empty. Try again in a moment.' }
-    await prisma.jobCoverNote.create({ data: { candidateId, postingId, body } })
-    return { ok: true, body, remainingToday: COVER_NOTE_DAILY_LIMIT - usedToday - 1, reused: false }
-  } catch {
+  } catch (error) {
+    const capped = aiBudgetMessage(error)
+    if (capped) return { ok: false, error: capped }
     return { ok: false, error: "We couldn't draft a note right now. Try again in a moment." }
   }
 }

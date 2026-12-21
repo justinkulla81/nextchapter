@@ -325,3 +325,147 @@ export async function adpDetail(b: AdpBoard, j: AdpJob, location: string): Promi
   if (!d?.requisitionTitle) return null
   return regionalPosting(b.employer, d.requisitionTitle, location, d.requisitionDescription ?? '', d.postDate ?? j.postDate, d.workLevelCode?.shortName ?? j.workLevelCode?.shortName)
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Small-employer job systems (2026-12-21), each read the way the employer's own careers page links it. robots.txt read on
+// 2026-12-21: apply.workable.com disallows nothing; <slug>.applytojob.com disallows only /cb; <slug>.applicantpro.com and
+// <slug>.isolvedhire.com disallow only their admin, stats and internal-job paths. Rippling's job pages (ats.rippling.com)
+// answer a bot-check page, so they are not read; those employers are on docs/louisville/outreach-blocked-employers.csv.
+
+// Workable (https://apply.workable.com/api/v1/widget/accounts/<slug>?details=true, the widget employers embed): every job
+// with its town and full text. OHM Advisors, AI International, Endeavor Southeast.
+export type WorkableJob = {
+  shortcode: string; title: string; city?: string; state?: string; country?: string; telecommuting?: boolean
+  description?: string; published_on?: string; created_at?: string; employment_type?: string; locations?: { city?: string; region?: string; country?: string }[]
+}
+export const workableUrl = (b: SlugBoard, shortcode: string) => `https://apply.workable.com/${b.slug}/j/${shortcode}/`
+/** Every place a job names ("Louisville, Kentucky"). */
+export const workableLocations = (j: WorkableJob): string[] =>
+  [[j.city, j.state].filter(Boolean).join(', '), ...(j.locations ?? []).map((l) => [l.city, l.region].filter(Boolean).join(', '))].filter(Boolean)
+
+export async function listWorkable(b: SlugBoard): Promise<{ posts: BoardPost[]; complete: boolean }> {
+  const d = (await getJson(`https://apply.workable.com/api/v1/widget/accounts/${b.slug}?details=true`)) as { jobs?: WorkableJob[] } | null
+  if (!Array.isArray(d?.jobs)) return { posts: [], complete: false }
+  return { posts: d.jobs.filter((j) => j.shortcode && j.title).map((j) => ({ key: j.shortcode, title: j.title, data: j })), complete: true }
+}
+
+export const workablePosting = (b: SlugBoard, j: WorkableJob, location: string): FeedPosting =>
+  regionalPosting(b.employer, j.title, location, j.description ?? '', j.published_on ?? j.created_at, j.employment_type)
+
+// JazzHR (https://<slug>.applytojob.com/apply): the list page names each job's title and town; the job page carries
+// schema.org JobPosting data. Boys & Girls Haven, Akebono Brake.
+export type JazzJob = { id: string; path: string; title: string; location: string }
+export const jazzUrl = (b: SlugBoard, path: string) => `https://${b.slug}.applytojob.com/apply/${path}`
+
+export function parseJazzList(slug: string, html: string): JazzJob[] {
+  const out: JazzJob[] = []
+  for (const item of html.split('<li class="list-group-item">').slice(1)) {
+    const a = new RegExp(`href="https://${slug}\\.applytojob\\.com/apply/([A-Za-z0-9]+)/([^"]+)"[^>]*>([\\s\\S]*?)</a>`, 'i').exec(item)
+    if (!a) continue
+    const location = decodeEntities(/fa-map-marker['"]><\/i>([^<]*)</.exec(item)?.[1] ?? '').trim()
+    out.push({ id: a[1], path: `${a[1]}/${a[2]}`, title: decodeEntities(a[3].replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim(), location })
+  }
+  return out
+}
+
+export async function listJazz(b: SlugBoard): Promise<{ posts: BoardPost[]; complete: boolean }> {
+  const html = await getText(`https://${b.slug}.applytojob.com/apply`)
+  if (html === null) return { posts: [], complete: false }
+  return { posts: parseJazzList(b.slug, html).filter((j) => j.title).map((j) => ({ key: j.path, title: j.title, data: j })), complete: true }
+}
+
+export async function jazzDetail(b: SlugBoard, j: JazzJob): Promise<FeedPosting | null> {
+  const page = await getText(jazzUrl(b, j.path))
+  const p = page ? parseJobPostingLd(page) : null
+  return p ? { ...p, employer: b.employer, location: j.location || p.location } : null
+}
+
+// isolved Hire, also sold as ApplicantPro (https://<slug>.applicantpro.com, https://<slug>.isolvedhire.com): the site's
+// job sitemap (/job_site_map.xml) lists every open job; the job page (/jobs/<id>.html) carries schema.org JobPosting data.
+// Harrison County Hospital, Kentucky College of Art and Design, PRA Events.
+export interface IsolvedBoard extends RegionalBoardBase { host: string; category?: 'employer' | 'public_sector' }
+export const isolvedUrl = (b: IsolvedBoard, id: string) => `https://${b.host}/jobs/${id}${id ? '.html' : ''}`
+
+/** The job ids a site's job sitemap lists (written either as https://www.applicantpro.com/openings/<slug>/jobs/<id> or /jobs/<id>.html). */
+export function parseIsolvedSitemap(xml: string): string[] {
+  const ids = new Set<string>()
+  for (const m of xml.matchAll(/<loc>[^<]*\/jobs\/(\d+)(?:\.html)?\s*<\/loc>/g)) ids.add(m[1])
+  return [...ids]
+}
+
+export async function listIsolved(b: IsolvedBoard, deadline: number): Promise<{ posts: BoardPost[]; complete: boolean }> {
+  const xml = await getText(`https://${b.host}/job_site_map.xml`)
+  if (xml === null || !xml.includes('<urlset')) return { posts: [], complete: false }
+  // The sitemap has no titles or towns, so each job page is read here (a small employer's site, tens of jobs, a second apart)
+  // and the posting kept for detail; the title screen then runs on the page's own title.
+  const posts: BoardPost[] = []
+  for (const id of parseIsolvedSitemap(xml).slice(0, 200)) {
+    if (Date.now() > deadline) return { posts, complete: false }
+    const page = await getText(isolvedUrl(b, id))
+    const p = page ? parseJobPostingLd(page) : null
+    if (p) posts.push({ key: id, title: p.title, data: { ...p, employer: b.employer, location: p.location ?? b.place } satisfies FeedPosting })
+    await sleep(1000)
+  }
+  return { posts, complete: true }
+}
+
+/** The posting the list already read from the job page. */
+export const isolvedPosting = (post: BoardPost): FeedPosting => post.data as FeedPosting
+
+// Jobvite (https://jobs.jobvite.com/<slug>/search?nl=0&p=<page>, the list the career site itself pages through, 50 a page,
+// each row's title and towns; the job page /<slug>/job/<id> carries the text). Samtec (New Albany). jobs.jobvite.com serves
+// no robots.txt (404), so no path is disallowed.
+export type JobviteJob = { id: string; title: string; location: string }
+export const jobviteUrl = (b: SlugBoard, id: string) => `https://jobs.jobvite.com/${b.slug}/job/${id}`
+const squash = (s: string) => decodeEntities(s.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').replace(/\s+,/g, ',').trim()
+
+export function parseJobviteList(slug: string, html: string): JobviteJob[] {
+  const out: JobviteJob[] = []
+  for (const row of html.split('<td class="jv-job-list-name">').slice(1)) {
+    const a = new RegExp(`href="//jobs\\.jobvite\\.com/${slug}/job/([A-Za-z0-9]+)"[^>]*>([^<]+)</a>`, 'i').exec(row)
+    if (!a) continue
+    const loc = /<td class="jv-job-list-location">([\s\S]*?)<\/td>/.exec(row)?.[1] ?? ''
+    out.push({ id: a[1], title: squash(a[2]), location: squash(loc) })
+  }
+  return out
+}
+/** "1-50 of 166": the total the list reports. */
+export const jobviteTotal = (html: string): number => Number(/jv-pagination-text">\s*\d+-\d+ of (\d+)/.exec(html)?.[1] ?? 0)
+
+export async function listJobvite(b: SlugBoard, deadline: number): Promise<{ posts: BoardPost[]; complete: boolean }> {
+  const posts: BoardPost[] = []
+  for (let page = 0; page < 40; page++) {
+    if (Date.now() > deadline) return { posts, complete: false }
+    const html = await getText(`https://jobs.jobvite.com/${b.slug}/search?nl=0&p=${page}`)
+    if (html === null) return { posts, complete: false }
+    const jobs = parseJobviteList(b.slug, html)
+    for (const j of jobs) posts.push({ key: j.id, title: j.title, data: j })
+    if (jobs.length === 0 || posts.length >= jobviteTotal(html)) return { posts, complete: true }
+    await sleep(1000)
+  }
+  return { posts, complete: false }
+}
+
+/** The job's text: the description block, up to the apply buttons. */
+export function jobviteDescription(page: string): string {
+  const start = page.indexOf('<div class="jv-job-detail-description')
+  if (start < 0) return ''
+  const end = page.indexOf('jv-job-detail-bottom', start)
+  return page.slice(start, end > start ? end : start + 40_000)
+}
+
+/** The towns the job page names under its title ("Engineering | New Albany, Indiana | Columbia, South Carolina | United States"). */
+export function jobviteMetaTowns(page: string): string[] {
+  const meta = /<p class="jv-job-detail-meta">([\s\S]*?)<\/p>/.exec(page)?.[1] ?? ''
+  return meta.split(/<span class=['"]jv-inline-separator['"]><\/span>/).map(squash).filter((t) => t.includes(','))
+}
+
+/** The job's text, and its place: the region town the page names (pick), else the first town it names. */
+export async function jobviteDetail(b: SlugBoard, j: JobviteJob, pick: (towns: string[]) => string | null): Promise<FeedPosting | null> {
+  const page = await getText(jobviteUrl(b, j.id))
+  const html = page ? jobviteDescription(page) : ''
+  if (!page || !html) return null
+  const towns = /^\d+ locations$/i.test(j.location) ? jobviteMetaTowns(page) : [j.location]
+  const location = pick(towns) ?? towns[0] ?? j.location
+  return regionalPosting(b.employer, j.title, location, html, null, /part[- ]time/i.test(j.title) ? 'part_time' : null)
+}

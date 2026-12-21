@@ -3,6 +3,7 @@ import { readdirSync } from "node:fs";
 import renamedFirms from "./src/lib/search-firms/renamed-firms.json";
 import { STATE_NAMES } from "./src/lib/workforce/places";
 import { MAJOR, EXTRA_CITY_STATES } from "./src/lib/places/major-cities-data";
+import { REGIONS } from "./src/lib/regions/regions";
 import { STATE_WARN_LAWS } from "./src/lib/warn-guide/rules";
 
 // Same region as NEXT_PUBLIC_POSTHOG_HOST (e.g. https://us.i.posthog.com or
@@ -145,6 +146,7 @@ const nextConfig: NextConfig = {
         ['/network', '/layoffs'],
         ['/network/company', '/layoffs'],
         ['/jobs/type', '/jobs'],
+        ['/jobs/region', '/jobs'],
         ['/authors', '/about'],
         ['/places/:state/city', '/places/:state'],
         ['/places/:state/county', '/places/:state'],
@@ -495,13 +497,24 @@ const nextConfig: NextConfig = {
           { key: "Content-Security-Policy", value: csp.replace("frame-ancestors 'self'", "frame-ancestors *") },
         ],
       },
+      // A region's board embed may be framed only by that region's own sites (RegionConfig.embedOrigins); listed after the /embed rule
+      // so its Content-Security-Policy replaces the "any site" one.
+      ...REGIONS.map((r) => ({
+        source: `/embed/region-jobs/${r.slug}`,
+        headers: [
+          { key: "Content-Security-Policy", value: csp.replace("frame-ancestors 'self'", `frame-ancestors 'self' ${r.embedOrigins.join(" ")}`) },
+          { key: "Vercel-CDN-Cache-Control", value: "max-age=3600, stale-while-revalidate=86400" },
+        ],
+      })),
+      // The region boards read one shared snapshot; the CDN keeps each address (each filter) an hour, with a stale copy for a day.
+      { source: "/jobs/region/:region([a-z0-9-]+)", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=3600, stale-while-revalidate=86400" }] },
       // Pages that read the job-title scan are rendered per request (not at build) and kept by the CDN for six hours.
       // Next answers a per-request page with "private, no-store", which ignores a Cache-Control set here, so these pages were
       // never cached (checked live 2026-10-27: x-vercel-cache MISS every time). Vercel-CDN-Cache-Control is read by Vercel's CDN
       // alone and is not overridden; the browser still gets no-store.
       // The One Louisville demo reads one stored snapshot; the CDN keeps each market's page 10 minutes so visits rarely reach a server.
       { source: "/demo/louisville-talent", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=600, stale-while-revalidate=3600" }] },
-      ...["/jobs/title", "/jobs/entry-level", "/salaries", "/tools/pay-check", "/roles"].map((source) => ({ source, headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=21600, stale-while-revalidate=86400" }] })),
+      ...["/jobs/title", "/jobs/entry-level", "/jobs/internships", "/salaries", "/tools/pay-check", "/roles"].map((source) => ({ source, headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=21600, stale-while-revalidate=86400" }] })),
       // The bare /jobs board (newest openings, the same for everyone) is rendered per request because it reads searchParams, so the
       // CDN answered MISS on every crawler and visitor hit (checked live 2026-11-25). Kept 10 minutes, with a stale copy served for an
       // hour while it refreshes. Typed searches (q, loc, remote) are not cached: one can carry the per-IP "you have searched a lot" note.

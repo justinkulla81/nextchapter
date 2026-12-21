@@ -23,7 +23,9 @@ import { Prisma } from '@prisma/client'
 import { reconcileBoardLightRows } from '@/lib/jobs/board-light-rows'
 import { importBenefitsFields } from '@/lib/jobs/benefits'
 import { writeJobBenefits } from '@/lib/jobs/great-employers-data'
+import { isUsLocation } from '@/lib/jobs/us-location'
 import { isInternshipJob } from '@/lib/jobs/work-type'
+import { INTERNSHIP_LEVEL, professionalInternship } from '@/lib/internships/professional'
 import { DIRECT_MAX_AGE_DAYS, FRESH_DAYS_DEFAULT, FRESH_DAYS_SENIOR, seniorWindowLevels } from '@/lib/jobs/job-status'
 import { levelsInGroup, SENIORITY_GROUPS } from '@/lib/jobs/job-seniority'
 import { stampVerified } from '@/lib/jobs/liveness-store'
@@ -57,6 +59,14 @@ const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000
 // rows almost always means a broken crawl, not a market that emptied —
 // refuse unless the caller passes `force`.
 const MAX_ARCHIVE_SHARE = 0.5
+
+/** A per-source finalize names at most this many sources per call. */
+const MAX_FINALIZE_SOURCES = 1_000
+/**
+ * A per-source finalize with fewer live rows than this is not held to the over-half check: one small employer closing most of its
+ * openings is normal, and the check is there to catch a broken crawl, which shows across many sources.
+ */
+const SCOPED_GUARD_MIN_LIVE = 200
 
 interface ImportJobInput {
   title: string
@@ -169,11 +179,17 @@ interface ImportRequestBody {
   fullSync?: boolean
   // Batched full sync, last step: archive every 'ncrawl' row not confirmed
   // since `startedAt` (the moment the run's first batch was sent).
-  finalizeSync?: { startedAt: string; force?: boolean }
+  /**
+   * `sourceNames` (up to MAX_FINALIZE_SOURCES exact sourceName values) finalizes only those sources: a crawl split over days finalizes
+   * each day's sources as it finishes them. Without it, every ncrawl row is in scope (a full sync).
+   */
+  finalizeSync?: { startedAt: string; force?: boolean; sourceNames?: string[] }
   // Daily refresh of bulk-imported jobs (scripts/jobsreport/import): the urls the employer's system still lists. Stamps the
   // 'bulk_import' rows among them confirmed and live again, writes nothing else, reads no posting text, and answers with the urls it
   // held (the sender posts the rest in full).
   confirmUrls?: string[]
+  // Professional internships are kept (stored with employmentType 'internship') unless this is false.
+  keepInternships?: boolean
 }
 
 function isValidJob(job: unknown): job is ImportJobInput {
@@ -182,9 +198,10 @@ function isValidJob(job: unknown): job is ImportJobInput {
   return typeof j.title === 'string' && j.title.trim().length > 0 && typeof j.companyName === 'string' && j.companyName.trim().length > 0 && typeof j.url === 'string' && j.url.trim().length > 0
 }
 
-type Screened = { job: ImportJobInput; level: string }
+// internship: a professional internship or co-op kept by professionalInternship (stored with employmentType 'internship').
+type Screened = { job: ImportJobInput; level: string; internship?: boolean }
 
-function screen(jobs: unknown[]) {
+function screen(jobs: unknown[], keepInternships = true) {
   const kept: Screened[] = []
   const skipped: { url: string | null; reason: string }[] = []
   const seen = new Set<string>()
@@ -195,10 +212,18 @@ function screen(jobs: unknown[]) {
     }
     if (seen.has(job.url)) continue
     seen.add(job.url)
-    // Internships never go on the member board; they have their own table and
-    // import (/api/admin/internships/import) and show only in Higher Ed portals.
-    if (isInternshipJob({ title: job.title, employmentType: job.employmentType })) {
-      skipped.push({ url: job.url, reason: 'internship (use /api/admin/internships/import)' })
+    // Internships are a journey of the core product (owner, 2026-12-21; docs/internship-journey.md): a professional one
+    // (degree-track field, professionalInternship) is kept nationally with employmentType 'internship' at the entry level,
+    // for the student board, the Higher Ed portals and org boards that opt in. The mid-career member board, alumni jobs
+    // and job-search emails still drop that type (notInternshipWhere, isInternshipJob). Other internships stay out.
+    // keepInternships: false (or NATIONAL_INTERNSHIPS=off) turns it off for a run.
+    if (isInternshipJob({ title: job.title, employmentType: job.employmentType }) || professionalInternship(job.title)) {
+      const location = cleanLocation(job.location)
+      if (keepInternships && professionalInternship(job.title) && isUsLocation(location)) {
+        kept.push({ job, level: INTERNSHIP_LEVEL, internship: true })
+      } else {
+        skipped.push({ url: job.url, reason: keepInternships ? 'internship outside a degree-track field (or outside the US)' : 'internship (internships off for this run)' })
+      }
       continue
     }
     const verdict = screenImportedJob(job.title, job.location, { schoolContext: job.schoolContext === true, recentGraduate: job.pathwaysRecentGraduates === true, description: job.description, companyName: job.companyName })
@@ -226,7 +251,7 @@ function yearsRequiredOf(description: string | null | undefined) {
   return { yearsRequired: years ? (years as unknown as Prisma.InputJsonValue) : Prisma.DbNull }
 }
 
-function rowData({ job, level }: Screened) {
+function rowData({ job, level, internship }: Screened) {
   const optional = importOptionalFields(job)
   const sentFunction = 'function' in job && job.function !== undefined ? functionLabelForTitle(job.function, job.title) : null
   return {
@@ -275,6 +300,7 @@ function rowData({ job, level }: Screened) {
       ? { trainingPhrase: typeof job.trainingPhrase === 'string' && job.trainingPhrase.trim() ? job.trainingPhrase.trim().slice(0, 240) : null }
       : {}),
     ...(typeof job.directListing === 'boolean' ? { directListing: job.directListing } : {}),
+    ...(internship ? { employmentType: 'internship' } : {}),
   }
 }
 
@@ -409,7 +435,7 @@ async function closeOpeningsSafely() {
 // backstop) → 'aged_out', since the crawl's export drops it even if it is still up;
 // otherwise the employer stopped listing it → 'removed'. The same rows the old
 // updateMany archived, one batch at a time (see archive-in-batches.ts).
-async function archiveStaleBatch(startedAt: Date, now: Date, limit: number): Promise<number> {
+async function archiveStaleBatch(startedAt: Date, now: Date, limit: number, sourceNames: string[] | null): Promise<number> {
   const senior = seniorWindowLevels(levelsInAnyGroup())
   return prisma.$executeRaw`
     UPDATE "ExclusiveJobPosting"
@@ -421,32 +447,40 @@ async function archiveStaleBatch(startedAt: Date, now: Date, limit: number): Pro
       SELECT "id" FROM "ExclusiveJobPosting"
       WHERE "addedBy" = 'ncrawl' AND "archivedAt" IS NULL
         AND ("lastConfirmedAt" IS NULL OR "lastConfirmedAt" < ${startedAt})
+        ${sourceNames ? Prisma.sql`AND "sourceName" = ANY(${sourceNames}::text[])` : Prisma.empty}
       LIMIT ${limit}
     )
   `
 }
 
-async function finalize(startedAt: Date, force: boolean, dryRun: boolean) {
-  const stale = { addedBy: 'ncrawl', archivedAt: null, OR: [{ lastConfirmedAt: null }, { lastConfirmedAt: { lt: startedAt } }] }
-  const [live, wouldArchive] = await Promise.all([
-    prisma.exclusiveJobPosting.count({ where: { addedBy: 'ncrawl', archivedAt: null } }),
-    prisma.exclusiveJobPosting.count({ where: stale }),
-  ])
-  if (!force && live > 0 && wouldArchive / live > MAX_ARCHIVE_SHARE) {
+async function finalize(startedAt: Date, force: boolean, dryRun: boolean, sourceNames: string[] | null = null) {
+  // Per-source (sourceNames): only those sources' live ncrawl rows are in scope, through ExclusiveJobPosting_ncrawl_live_source_idx
+  // (prisma/manual/exclusive-job-posting-ncrawl-source-idx.sql).
+  const scope = { addedBy: 'ncrawl', archivedAt: null, ...(sourceNames ? { sourceName: { in: sourceNames } } : {}) }
+  const stale = { ...scope, OR: [{ lastConfirmedAt: null }, { lastConfirmedAt: { lt: startedAt } }] }
+  const [live, wouldArchive] = await Promise.all([prisma.exclusiveJobPosting.count({ where: scope }), prisma.exclusiveJobPosting.count({ where: stale })])
+  const scopeLabel = sourceNames ? `live ncrawl jobs in these ${sourceNames.length} sources` : 'live ncrawl jobs'
+  const guarded = !sourceNames || live >= SCOPED_GUARD_MIN_LIVE
+  if (!force && guarded && live > 0 && wouldArchive / live > MAX_ARCHIVE_SHARE) {
     return NextResponse.json(
       {
-        error: `Refusing to archive ${wouldArchive} of ${live} live ncrawl jobs (over ${MAX_ARCHIVE_SHARE * 100}%). That usually means the crawl broke. Check the run, then re-send with force: true if the drop is real.`,
+        error: `Refusing to archive ${wouldArchive} of ${live} ${scopeLabel} (over ${MAX_ARCHIVE_SHARE * 100}%). That usually means the crawl broke. Check the run, then re-send with force: true if the drop is real.`,
         wouldArchive,
         live,
+        ...(sourceNames ? { sources: sourceNames.length } : {}),
       },
       { status: 409 }
     )
   }
-  if (dryRun) return NextResponse.json({ dryRun: true, wouldArchive, live })
+  if (dryRun) return NextResponse.json({ dryRun: true, wouldArchive, live, ...(sourceNames ? { sources: sourceNames.length } : {}) })
   const now = new Date()
-  const { archived: archivedCount, done } = await archiveInBatches((limit) => archiveStaleBatch(startedAt, now, limit))
+  const { archived: archivedCount, done } = await archiveInBatches((limit) => archiveStaleBatch(startedAt, now, limit, sourceNames))
   // Out of time with rows left: the caller finalizes again with the same startedAt and this picks up where it stopped.
-  if (!done) return NextResponse.json({ archived: archivedCount, live: live - archivedCount, done: false })
+  if (!done) return NextResponse.json({ archived: archivedCount, live: live - archivedCount, done: false, ...(sourceNames ? { sources: sourceNames.length } : {}) })
+  // A per-source finalize leaves the openings and the board copy to the nightly jobs: the company hiring index closes the openings of
+  // postings archived since its last run, and triggers keep the board's narrow copy in step. The full close and reconcile below read
+  // every archived posting, too heavy to run after each of many small finalizes a day.
+  if (sourceNames) return NextResponse.json({ archived: archivedCount, live: live - archivedCount, done: true, sources: sourceNames.length })
   await closeOpeningsSafely()
   // The board's narrow copy of this table is kept in step by triggers; after a
   // full sync, check it (and repair any drift) once the response is sent.
@@ -463,11 +497,11 @@ async function finalize(startedAt: Date, force: boolean, dryRun: boolean) {
  * batch and will be called again), FAILED when it was refused or threw. The watchdog emails when it fails or when none has run for 7 days,
  * because until one runs the listings the crawl dropped stay live. A dry run is not recorded.
  */
-async function finalizeRecorded(startedAt: Date, force: boolean, dryRun: boolean): Promise<Response> {
-  if (dryRun) return finalize(startedAt, force, dryRun)
+async function finalizeRecorded(startedAt: Date, force: boolean, dryRun: boolean, sourceNames: string[] | null): Promise<Response> {
+  if (dryRun) return finalize(startedAt, force, dryRun, sourceNames)
   const began = new Date()
   try {
-    const response = await finalize(startedAt, force, dryRun)
+    const response = await finalize(startedAt, force, dryRun, sourceNames)
     const text = await response.clone().text().catch(() => '')
     let message: string | null = null
     try {
@@ -525,14 +559,25 @@ export async function POST(request: NextRequest) {
     if (Number.isNaN(startedAt.getTime())) {
       return NextResponse.json({ error: 'finalizeSync.startedAt must be an ISO timestamp' }, { status: 400 })
     }
-    return finalizeRecorded(startedAt, !!body.finalizeSync.force, !!body.dryRun)
+    const raw = body.finalizeSync.sourceNames
+    let sourceNames: string[] | null = null
+    if (raw !== undefined) {
+      if (!Array.isArray(raw) || raw.some((n) => typeof n !== 'string' || !n.trim())) {
+        return NextResponse.json({ error: 'finalizeSync.sourceNames must be a list of source names (sourceName as sent with each job)' }, { status: 400 })
+      }
+      sourceNames = [...new Set(raw)]
+      if (sourceNames.length === 0 || sourceNames.length > MAX_FINALIZE_SOURCES) {
+        return NextResponse.json({ error: `finalizeSync.sourceNames must name 1 to ${MAX_FINALIZE_SOURCES} sources; split a longer list over several calls` }, { status: 400 })
+      }
+    }
+    return finalizeRecorded(startedAt, !!body.finalizeSync.force, !!body.dryRun, sourceNames)
   }
 
   if (!Array.isArray(body.jobs)) {
     return NextResponse.json({ error: '"jobs" must be an array' }, { status: 400 })
   }
 
-  const screened = screen(body.jobs)
+  const screened = screen(body.jobs, body.keepInternships !== false && process.env.NATIONAL_INTERNSHIPS !== 'off')
   const skipped = screened.skipped
   // Second copies of a role already listed elsewhere: collapsed, never on the board.
   const isDuplicate = (k: Screened) => typeof k.job.duplicateOf === 'string' && !!k.job.duplicateOf.trim() && k.job.duplicateOf.trim() !== k.job.url
@@ -648,7 +693,8 @@ export async function POST(request: NextRequest) {
   }))
   const collapsed = await collapseDuplicates(collapsePlan, now)
   const priceUrls = new Set([...toCreate, ...edits, ...unlinked].map((k) => k.job.url))
-  await recordOpenings(kept.filter((k) => !staysClosed(k)), (k) => existingByUrl.get(k.job.url)?.companyId ?? companyIds.get(rowData(k).companyName) ?? null, now, priceUrls)
+  // An internship is not a job opening: the hiring index and company opening history leave it out.
+  await recordOpenings(kept.filter((k) => !staysClosed(k) && !k.internship), (k) => existingByUrl.get(k.job.url)?.companyId ?? companyIds.get(rowData(k).companyName) ?? null, now, priceUrls)
   await recordBenefits(kept)
 
   let archived = 0

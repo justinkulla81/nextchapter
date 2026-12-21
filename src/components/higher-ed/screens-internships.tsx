@@ -1,6 +1,7 @@
 // Candidate › Internships (and Career Services' view of the same list).
-// Owner rule: internships appear only here, in a college's Higher Ed portal —
-// never on a member's job board, emails or counts. requireWorkspace() has
+// Internships are a journey of the core product (owner, 2026-12-21; docs/internship-journey.md):
+// this tab, the student board (/jobs/internships) and org boards that opt in show
+// them; the mid-career job board, emails and counts never do. requireWorkspace() has
 // already checked that the viewer is a member (or staff) of this college.
 
 import Link from 'next/link'

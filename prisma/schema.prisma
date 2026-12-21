@@ -10237,6 +10237,16 @@ model CrucibleSession {
   resumeShareConsent   Boolean   @default(false)
   resumeShareConsentAt DateTime?
 
+  // Phase 2: a separate yes to employers seeing the work itself (answers,
+  // feedback, the AI conversation). Rows that only agreed to the resume
+  // show scores but never the work.
+  workShareConsentAt DateTime?
+  // Optional, asked with the share consent; employers filter on them.
+  locationCity  String?
+  locationState String? // two-letter US state code
+  gradYear      Int?
+  availability  String? // NOW | SOON (within 3 months) | LATER
+
   // Auto-entry leaderboard (per direct instruction — no opt-in, unlike the
   // main app's CandidateProfile.leaderboardOptIn). If a resume was
   // uploaded, this is derived from it ("First L.", same anonymize() shape
@@ -10268,6 +10278,7 @@ model CrucibleSession {
   weeklyAttempts      CrucibleWeeklyAttempt[]
   contestEntries      CrucibleContestEntry[]
   employerResumeViews CrucibleEmployerResumeView[]
+  hiringOutcomes      CrucibleHiringOutcome[]
 
   @@index([email])
   @@index([source])
@@ -10339,8 +10350,9 @@ model CrucibleEmployerProfile {
   suspendedAt DateTime?
   suspendedBy String? // admin's email, for audit purposes
 
-  contests    CrucibleContest[]
-  resumeViews CrucibleEmployerResumeView[]
+  contests       CrucibleContest[]
+  resumeViews    CrucibleEmployerResumeView[]
+  hiringOutcomes CrucibleHiringOutcome[]
 
   @@index([functionInterest])
 }
@@ -10367,6 +10379,13 @@ model CrucibleContest {
 
   targetFunction CrucibleFunctionInterest? // null = open to every PASS + resume-share-consented candidate, regardless of function
   state          CrucibleContestState      @default(DRAFT)
+
+  // Phase 2 contest builder: AI turns the pasted problem into a candidate
+  // brief and a scoring rubric ({ brief, deliverable, criteria[], strongAnswer[] }).
+  // Entries are AI-graded only once the employer approves it.
+  brief           Json?
+  briefApprovedAt DateTime?
+  briefDraftCount Int       @default(0)
 
   createdAt   DateTime  @default(now())
   publishedAt DateTime?
@@ -10410,6 +10429,12 @@ model CrucibleContestEntry {
   shortlisted   Boolean   @default(false) // employer's own manual flag for their review list — no AI ranking in v1
   shortlistedAt DateTime?
 
+  // Phase 2: graded against the contest's approved rubric.
+  aiScore    Int?
+  aiGrade    Json? // { feedback, criteria: [{ name, score, note }], fallback }
+  gradedAt   DateTime?
+  gradeCount Int       @default(0)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -10421,6 +10446,29 @@ model CrucibleContestEntry {
 // scraping the directory: one row per (employerId, sessionId), so
 // re-viewing an already-seen candidate never counts twice against the
 // rolling 24h view cap enforced in application code.
+enum CrucibleHiringOutcomeStatus {
+  INTERVIEWED
+  HIRED
+  PERFORMING
+}
+
+// What happened after an employer met a candidate. The proof that scores
+// predict hiring success is built from these rows.
+model CrucibleHiringOutcome {
+  id         String                      @id @default(cuid())
+  employerId String
+  employer   CrucibleEmployerProfile     @relation(fields: [employerId], references: [id], onDelete: Cascade)
+  sessionId  String
+  session    CrucibleSession             @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  status     CrucibleHiringOutcomeStatus
+  contestId  String?
+  createdAt  DateTime                    @default(now())
+  updatedAt  DateTime                    @updatedAt
+
+  @@unique([employerId, sessionId])
+  @@index([status])
+}
+
 model CrucibleEmployerResumeView {
   id         String                  @id @default(cuid())
   employerId String
@@ -13218,6 +13266,7 @@ enum InstitutionConsentScope {
   LIST_IN_DIRECTORY // default off: appear in the alumni directory
   SHARE_NEEDS // default off: workforce programs see the help a member said they need (childcare, housing...), to match benefits
   SHARE_VENTURE // default off: the college's entrepreneurship center sees that the member is building or buying a business, and its name and stage
+  TALENT_EXCHANGE // default off: a workforce org's participant laid off by a member company is shown, without their name, to the other member companies hiring in their field (src/lib/workforce/talent-exchange.ts). prisma/manual/2026-12-21-member-loops.sql
 }
 
 enum TransitionFlagState {
@@ -16123,6 +16172,20 @@ model WorkforceBoardConnection {
 // never a raw address. Counted over a sliding window by
 // src/lib/security/rate-limit.ts, which fails OPEN if this table is missing so
 // a deploy can precede the DDL. Rows older than two days are swept at random.
+/// A 404 alert held until the next batch deploy: main has an undeployed change that may add the page
+/// (src/lib/not-found/pending-deploy.ts). Released, and emailed only if still missing, by the not-found-held job.
+model NotFoundAlertHold {
+  key       String   @id
+  host      String
+  path      String
+  referrer  String?
+  deploySha String
+  reason    String
+  heldAt    DateTime @default(now())
+
+  @@index([heldAt])
+}
+
 model RateLimitHit {
   id        String   @id @default(cuid())
   bucket    String
@@ -16816,6 +16879,23 @@ model MemberCompany {
   profile  MemberCompanyProfile?
 
   @@unique([institutionId, name])
+}
+
+// A workforce org's household (owner, 2026-12-21): a participant moving with a partner who also needs a job shares this
+// link themselves (copy or their own email; NextChapter never sends it). The partner's sign-up through it joins the
+// household, and the organization counts households, not people, as relocation grants do. One link per inviter.
+// src/lib/workforce/household.ts. Applied by hand: prisma/manual/2026-12-21-member-loops.sql.
+model HouseholdLink {
+  id              String    @id @default(cuid())
+  institutionId   String
+  inviterMemberId String    @unique
+  token           String    @unique
+  partnerMemberId String?   @unique
+  joinedAt        DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([institutionId])
 }
 
 // A member company's public profile (2026-12-21), shown on its employer page (/employers/<slug>) when published: what it
@@ -20042,6 +20122,13 @@ model EmployerCoverage {
   siteJobs   Int
   heldOpen   Int
   measuredAt DateTime @default(now())
+  /// A regional feed's measure (2026-12-21, prisma/manual/2026-12-21-employer-coverage-region.sql): the region's CBSA code ("31140"
+  /// Louisville), the jobs the site lists in the region, and our open rows from the site located in the region. Null on national rows.
+  region         String?
+  regionSiteJobs Int?
+  regionHeld     Int?
+
+  @@index([region])
 }
 
 /// An employer job board found in Common Crawl's public index (src/lib/jobs/board-discovery.ts): Greenhouse, Lever, Ashby,
@@ -20345,4 +20432,74 @@ model InstitutionEmmaConnection {
   lastSyncAt    DateTime?
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
+}
+
+// Someone moving to the region, flagged by a partner (county, college, employer, workforce board, a neighboring chamber), a member
+// employer or the organization's own staff, and worked by the organization: matched to open jobs, introduced to a member employer
+// (an email the organization sends itself), or handed to a partner. What the flagger typed is held as typed until the person joins
+// (memberId set once the organization invites them); an intro or a handoff names them only when they joined and shared their profile
+// with employers. source: PARTNER | EMPLOYER | STAFF. status: NEW | MATCHED | INTRODUCED | INTERVIEWING | HIRED | MOVED | CLOSED
+// (src/lib/workforce/relocators-core.ts). Applied by hand: prisma/manual/2026-12-21-relocator-handoffs-layoff-outreach.sql.
+model RelocatorHandoff {
+  id                String    @id @default(cuid())
+  institutionId     String
+  source            String
+  sourcePartnerId   String?
+  sourceCompanyId   String?
+  /// Who flagged them, as a name the organization reads ("KentuckianaWorks", "Humana").
+  sourceName        String?
+  flaggedBy         String
+  name              String
+  email             String?
+  profileUrl        String?
+  field             String?
+  movingFrom        String?
+  timing            String?
+  note              String?   @db.Text
+  status            String    @default("NEW")
+  /// The organization's roster row, once it invited them (or they were already on it).
+  memberId          String?
+  invitedAt         DateTime?
+  /// The open jobs that fit, saved when the organization matched them: [{id, title, companyName, url, location, score, member}].
+  matchedJobs       Json?
+  matchedAt         DateTime?
+  handedToPartnerId String?
+  handedAt          DateTime?
+  handoffNote       String?   @db.Text
+  partnerAnswer     String?   @db.Text
+  partnerAnsweredAt DateTime?
+  /// What happened, newest last: [{at, by, kind, text}], at most 50.
+  log               Json      @default("[]")
+  isSampleData      Boolean   @default(false)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([institutionId, status])
+  @@index([handedToPartnerId])
+  @@index([sourcePartnerId])
+  @@index([sourceCompanyId])
+}
+
+// The organization's rapid response work on one layoff notice in its region: a contact it added at the company (kind CONTACT; kept
+// on its side, never written to NextChapter's CRM; shareWithNc says it is willing for NextChapter to have it) or an offer of rapid
+// response it drafted and sent from its own mail (kind OFFER, with a follow-up date that shows as a to-do until doneAt).
+// Applied by hand: prisma/manual/2026-12-21-relocator-handoffs-layoff-outreach.sql.
+model LayoffOutreach {
+  id            String    @id @default(cuid())
+  institutionId String
+  warnNoticeId  String
+  kind          String
+  contactName   String?
+  contactTitle  String?
+  contactEmail  String?
+  contactPhone  String?
+  note          String?   @db.Text
+  shareWithNc   Boolean   @default(false)
+  followUpOn    DateTime?
+  doneAt        DateTime?
+  createdBy     String
+  createdAt     DateTime  @default(now())
+
+  @@index([institutionId, warnNoticeId])
+  @@index([institutionId, kind, doneAt])
 }

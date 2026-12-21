@@ -48,7 +48,12 @@ export async function listBoard(b: WorkdayBoard, deadline: number): Promise<{ po
   for (let offset = 0; total === null || offset < total; offset += 20) {
     if (Date.now() > deadline) return { posts, complete: false }
     let page = null as { total?: number; jobPostings?: WorkdayListing[] } | null
-    for (let attempt = 0; attempt < 2 && !page; attempt++) {
+    // A refused page (Workday answers 429 when several boards are read at once) is retried after a pause, not taken as the end.
+    for (let attempt = 0; attempt < 3 && !page; attempt++) {
+      if (attempt > 0) {
+        if (Date.now() + 2_000 * attempt > deadline) break
+        await new Promise((r) => setTimeout(r, 2_000 * attempt))
+      }
       page = (await request(api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ appliedFacets: {}, limit: 20, offset, searchText: b.searchText ?? '' }) }, 20_000)) as typeof page
     }
     if (!page) return { posts, complete: false }

@@ -129,7 +129,7 @@ async function industryPostingIds(bucket: string): Promise<string[]> {
 export async function searchPublicBoard(query: PublicBoardQuery): Promise<PublicBoardResult> {
   const scope = parseScope(query.q)
   const where = publicWhere(query, scope?.kind === 'industry' ? await industryPostingIds(scope.value) : undefined)
-  // Internships live in the Higher Ed portals, not on member surfaces; the copy has no type column, so drop them by title.
+  // Internships have their own board (/jobs/internships), not this one; the copy has no type column, so drop them by title.
   const noIntern: Prisma.BoardLightRowWhereInput = {
     NOT: {
       OR: [

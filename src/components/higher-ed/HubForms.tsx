@@ -91,12 +91,14 @@ export function LayoffSeatsForm({
   notices,
   seatsLeft,
   defaultCompanyId,
+  defaultNoticeId,
 }: {
   slug: string
   companies: { id: string; name: string }[]
   notices: { id: string; label: string }[]
   seatsLeft: number | null
   defaultCompanyId?: string
+  defaultNoticeId?: string
 }) {
   const [state, action] = useActionState<HubResult, FormData>(openLayoffSeats.bind(null, slug), undefined)
   if (!companies.length) return <p className="text-sm text-muted-foreground">Add the company first, under Member companies.</p>
@@ -120,7 +122,7 @@ export function LayoffSeatsForm({
       {notices.length > 0 && (
         <div className="space-y-1.5 sm:col-span-3">
           <Label htmlFor="lo-warn">The layoff notice, if there is one (optional)</Label>
-          <select id="lo-warn" name="warnNoticeId" className={sel} defaultValue="">
+          <select id="lo-warn" name="warnNoticeId" className={sel} defaultValue={defaultNoticeId && notices.some((n) => n.id === defaultNoticeId) ? defaultNoticeId : ''}>
             <option value="">None</option>
             {notices.map((n) => (
               <option key={n.id} value={n.id}>

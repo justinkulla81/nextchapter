@@ -3,6 +3,7 @@ import { getAnthropicClient } from '@/lib/anthropic'
 import { prisma } from '@/lib/prisma'
 import { estimateActionEffort } from '@/lib/weekly/action-effort'
 import { getCurrentWeekSprint, autoCompleteEngagementAction } from '@/lib/weekly/sprint'
+import { withUserAi } from '@/lib/ai-spend/user-scope'
 
 export interface HardQuestionAnswers {
   whatHappened: string // casual, honest answer to "so what happened at your last job?"
@@ -61,20 +62,22 @@ export async function generateHardQuestions(candidateId: string): Promise<void> 
     return
   }
 
-  let text: string
+  let text = ''
   try {
-    const client = getAnthropicClient()
-    const stream = client.messages.stream({
-      model: 'claude-sonnet-5',
-      max_tokens: 1200,
-      thinking: { type: 'disabled' },
-      messages: [{ role: 'user', content: `${PROMPT_PREFIX}${narrative.coreStatement}` }],
+    await withUserAi({ userId: candidateId, feature: 'hard_questions' }, async () => {
+      const client = getAnthropicClient()
+      const stream = client.messages.stream({
+        model: 'claude-sonnet-5',
+        max_tokens: 1200,
+        thinking: { type: 'disabled' },
+        messages: [{ role: 'user', content: `${PROMPT_PREFIX}${narrative.coreStatement}` }],
+      })
+      const message = await stream.finalMessage()
+      text = message.content
+        .filter((block) => block.type === 'text')
+        .map((block) => block.text)
+        .join('')
     })
-    const message = await stream.finalMessage()
-    text = message.content
-      .filter((block) => block.type === 'text')
-      .map((block) => block.text)
-      .join('')
   } catch (error) {
     console.error('Failed to generate hard questions for candidate', candidateId, error)
     return

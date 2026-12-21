@@ -8,10 +8,11 @@
 // is full-time, since that is what almost every board job is.
 
 // The four types a member's job board offers. Internships are a fifth kind of
-// job but never a member board type: the owner's rule is that internships only
-// appear in Higher Ed portals (src/lib/internships/), so 'internship' is not in
-// WORK_TYPES, can't be saved as a board preference or picked in the URL, and
-// every member surface drops it (isInternshipJob).
+// job but never a mid-career board type: they are their own journey (owner,
+// 2026-12-21; docs/internship-journey.md), shown on the student internship board
+// (/jobs/internships), in the Higher Ed portals and on org boards that opt in. So
+// 'internship' is not in WORK_TYPES, can't be saved as a board preference or picked
+// in the URL, and the mid-career member surfaces drop it (isInternshipJob).
 export const WORK_TYPES = ['full_time', 'part_time', 'contract', 'advisory'] as const
 export type WorkType = (typeof WORK_TYPES)[number]
 /** What classifyWorkType can say about a job: a member board type, or an internship. */
@@ -80,8 +81,8 @@ export interface WorkTypeInput {
 }
 
 /**
- * Which of the four board types a job is, or 'internship'. Internships never
- * reach a member: callers drop them (isInternshipJob) before showing anything.
+ * Which of the four board types a job is, or 'internship'. Internships never reach
+ * the mid-career board: its callers drop them (isInternshipJob) before showing anything.
  */
 export function classifyWorkType(input: WorkTypeInput): JobWorkType {
   if (isInternshipJob(input)) return 'internship'
@@ -114,7 +115,7 @@ export function isFractionalJob(input: { title: string; employmentType?: string 
   return sent === 'fractional' || /\bfractional\b/i.test(input.title)
 }
 
-/** An internship or co-op (by the crawler's employment type or the title). Never shown on a member surface. */
+/** An internship or co-op (by the crawler's employment type or the title). Kept off the mid-career member surfaces; shown in the internship journey. */
 export function isInternshipJob(input: { title: string; employmentType?: string | null }): boolean {
   const sent = input.employmentType?.trim().toLowerCase().replace(/[\s-]+/g, '_')
   if (sent && EMPLOYMENT_TYPE_TO_WORK_TYPE[sent] === 'internship') return true
@@ -284,8 +285,8 @@ export function defaultWorkTypes(p: WorkTypeDefaultsInput): WorkType[] {
   if (saved.length > 0) return WORK_TYPES.filter((t) => saved.includes(t))
   if (p.journey === 'NEXT_ACT') return ['part_time', 'contract', 'advisory']
   const out = new Set<WorkType>(['full_time'])
-  // Students and new grads get full-time (entry-level) jobs here; internships
-  // are never on the member board — they live in the Higher Ed portals.
+  // Students and new grads get full-time (entry-level) jobs here; internships are
+  // never on this board — they have their own journey (docs/internship-journey.md).
   if (p.interimConsultingInterest || p.gigDirectoryUnlockAnswer) {
     out.add('part_time')
     out.add('contract')

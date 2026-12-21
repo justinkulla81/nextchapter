@@ -9,7 +9,9 @@ const base = { slug: 'one-lou', key: 'dallas-linkedin', home, market: '19100', m
 
 describe('landingTarget', () => {
   it('lands each choice where it should', () => {
-    expect(landingTarget({ ...base, lands: 'jobs' })).toEqual({ target: '/jobs?loc=Louisville%2C%20KY' })
+    expect(landingTarget({ ...base, lands: 'jobs' })).toEqual({ target: '/jobs/region/louisville-ky' })
+    const nashville = { city: 'Nashville', state: 'TN', slug: 'nashville-tn', cbsa: '34980' }
+    expect(landingTarget({ ...base, home: nashville, lands: 'jobs' })).toEqual({ target: '/jobs?loc=Nashville%2C%20TN' })
     expect(landingTarget({ ...base, lands: 'compare' })).toEqual({ target: '/rankings/places/compare/louisville-ky-vs-dallas-tx' })
     expect(landingTarget({ ...base, lands: 'event' })).toEqual({ target: '/events/e/one-lou/dallas-linkedin' })
     expect(landingTarget({ ...base, lands: 'page', custom: '/demo/louisville-talent' })).toEqual({ target: '/demo/louisville-talent' })

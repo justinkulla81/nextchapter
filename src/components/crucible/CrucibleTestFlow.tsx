@@ -32,6 +32,7 @@ import {
 import { CrucibleDesignMockup } from '@/components/crucible/CrucibleDesignMockup'
 import { CrucibleAiWorkspace } from '@/components/crucible/CrucibleAiWorkspace'
 import { CrucibleResultExtras } from '@/components/crucible/CrucibleResultExtras'
+import { CrucibleShareDetails, EMPTY_SHARE_DETAILS, type CrucibleShareDetailsValue } from '@/components/crucible/CrucibleShareDetails'
 import type { CrucibleChecklistOption } from '@/lib/crucible/variants'
 import type { CrucibleTierKey, CrucibleVerdictValue } from '@/lib/crucible/scoring-types'
 import { Button } from '@/components/ui/button'
@@ -212,6 +213,7 @@ export function CrucibleTestFlow({
   const [aiTools, setAiTools] = useState<string[]>([])
   const [bestMove, setBestMove] = useState('')
   const [resumeShareConsent, setResumeShareConsent] = useState(false)
+  const [shareDetails, setShareDetails] = useState<CrucibleShareDetailsValue>(EMPTY_SHARE_DETAILS)
   const [result, setResult] = useState<CrucibleResultSummary | null>(resume?.result ?? null)
   const [jobIntent, setJobIntent] = useState<CrucibleJobIntentKey | null>(resume?.jobIntent ?? null)
 
@@ -505,7 +507,13 @@ export function CrucibleTestFlow({
     }
     startTransition(async () => {
       try {
-        await submitCrucibleResume(sessionId, file, shareConsent)
+        await submitCrucibleResume(sessionId, file, shareConsent, {
+          shareWork: shareDetails.shareWork,
+          city: shareDetails.city,
+          state: shareDetails.state,
+          gradYear: shareDetails.gradYear ? Number(shareDetails.gradYear) : null,
+          availability: shareDetails.availability,
+        })
       } catch {
         // Resume upload failing must never block seeing results.
       }
@@ -1079,6 +1087,7 @@ export function CrucibleTestFlow({
               />
               Share this resume with real employers hiring on noexperienceneeded.ai
             </label>
+            {resumeShareConsent && <CrucibleShareDetails value={shareDetails} onChange={setShareDetails} />}
             <div className="flex gap-2">
               <Button type="submit" className="flex-1" disabled={isPending || !resumeShareConsent}>
                 Upload resume

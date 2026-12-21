@@ -43,3 +43,13 @@ export function outcomeFigures(raw: OutcomeRaw): OutcomeFigures {
 
 /** A major is shown only when at least OUTCOMES_MIN_CELL alumni on the roster have it. */
 export const majorShown = (alumni: number) => alumni >= OUTCOMES_MIN_CELL
+
+/**
+ * The employers or titles a major's alumni share, each named only when at least OUTCOMES_MIN_CELL of them share it (a name
+ * that 2 alumni of a small major share points to them). Most first, at most `limit`.
+ */
+export function sharedByMajor(values: (string | null)[], limit = 6): [string, number][] {
+  const m = new Map<string, number>()
+  for (const x of values) if (x) m.set(x, (m.get(x) ?? 0) + 1)
+  return [...m.entries()].filter(([, n]) => n >= OUTCOMES_MIN_CELL).sort((a, b) => b[1] - a[1]).slice(0, limit)
+}
