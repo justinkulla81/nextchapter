@@ -222,7 +222,7 @@ export function SplitTable({ id, title, rows }: { id: string; title: string; row
         </table>
       </div>
       <p className="text-xs text-muted-foreground">
-        From what people say when they sign up: a returner came home through a partner college’s Come home campaign; a mover lives outside the region or said they are moving here; a local lives in it.
+        From what people say when they sign up: a returner said they are moving here and have lived in the region before, or came home through a partner college’s Come home campaign; a mover lives outside the region or said they are moving here; a local lives in it.
       </p>
     </section>
   )
