@@ -1,6 +1,7 @@
 import 'server-only'
 import { prisma } from '@/lib/prisma'
 import { getSalaryHistogram, histogramPercentile, isAdzunaInsightsEnabled, resolveState } from '@/lib/market/adzuna-insights'
+import { notInternshipWhere } from '@/lib/internships/exclude'
 
 // Partners Master Build Script §A3.2/§A3.3 — "comp bands by role, level, and
 // metro" is listed as an already-built proprietary input. It is not: no
@@ -45,7 +46,7 @@ export interface CompBand {
 
 export async function computeCompBandForTarget(targetFunction: string | null): Promise<CompBand> {
   const approvedWithSalary = await prisma.exclusiveJobPosting.findMany({
-    where: { status: 'approved', archivedAt: null, institutionScopeId: null, salaryMin: { not: null }, salaryMax: { not: null } },
+    where: { status: 'approved', archivedAt: null, institutionScopeId: null, salaryMin: { not: null }, salaryMax: { not: null }, AND: [notInternshipWhere()] },
     select: { salaryMin: true, salaryMax: true, title: true },
     take: 500,
   })

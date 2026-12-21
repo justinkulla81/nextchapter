@@ -84,4 +84,14 @@ export interface CrucibleScoreResult {
 export interface CrucibleAiGradeResult {
   score: number
   feedback: string
+  // true when this is the neutral stand-in (grader error or rate limit),
+  // not a real grade.
+  fallback?: boolean
+  // Real grading calls this result took (1, or 2 when a near-threshold
+  // score was graded twice). Counted into aiGradeCallCount.
+  calls?: number
+  // Gap between the two grades when it was graded twice; null otherwise.
+  disagreement?: number | null
+  // Clarity of the writing, 0-100; null on a fallback.
+  clarity?: number | null
 }

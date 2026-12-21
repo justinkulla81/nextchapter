@@ -1,6 +1,9 @@
 import { CompanyOutlookSection } from '@/components/seo/CompanyOutlookSection'
 import { publishedContentFor } from '@/lib/public-page/store'
 import { OrgOwnSection } from '@/components/public-page/OrgOwnSection'
+import { MemberProfileSection } from '@/components/employers/MemberProfileSection'
+import { memberProfilesForCompany } from '@/lib/workforce/member-profile'
+import { shownProfile } from '@/lib/workforce/member-profile-rules'
 import { shownInSearch } from '@/lib/seo/shown-in-search'
 import { RankingContext } from '@/components/rankings/RankingContext'
 import { BestCompanyNote } from '@/components/rankings/BestCompanyNote'
@@ -120,6 +123,8 @@ export default async function EmployerPublicPage({ params }: { params: Promise<{
   const secEvents = await eventsForCompanyIds([e.id], 12, 8).catch(() => [])
   // What the company wrote on its own page (paid plan, src/lib/public-page), read through the shared cache.
   const own = await publishedContentFor(e.crmOrgId)
+  // A member company's own profile, written in its organization's portal (src/lib/workforce/member-profile.ts), when published.
+  const memberProfiles = (await memberProfilesForCompany(e.id).catch(() => [])).filter((m) => shownProfile(m) !== null)
   // Soonest first: events with upcoming confirmed dates, then the rest by name. The whole list is shown (an employer rarely appears at more than a few dozen).
   const seenAll = seenAt.length ? await prisma.conferenceEvent.findMany({ where: { id: { in: seenAt.map((x) => x.id) }, published: true }, select: { id: true, name: true, startDate: true, endDate: true, datesConfirmed: true, importance: true } }).catch(() => []) : []
   const seenConfs = sortConferences(seenAll)
@@ -192,6 +197,13 @@ export default async function EmployerPublicPage({ params }: { params: Promise<{
         properties={{ kind: 'EMPLOYER', slug: e.slug }}
       />
       {own && <OrgOwnSection orgName={e.name} kind="EMPLOYER" content={own} headingClass={H2} />}
+      {memberProfiles.map((m) => (
+        <MemberProfileSection
+          key={m.memberCompanyId}
+          headingClass={H2}
+          p={{ memberCompanyId: m.memberCompanyId, orgName: m.orgName, companyName: e.name, logoUrl: m.logoUrl ?? m.employerLogoUrl, about: m.about, whyWorkHere: m.whyWorkHere, benefits: m.benefits, considersRelocation: m.considersRelocation, openRoles: p?.openNow ?? 0 }}
+        />
+      ))}
       <div className="mt-10">
         <SituationFlow variant="neither" company={e.name} slug={e.slug} state={null} action={submitJourneyLead} searchSchools={searchSchools} source={`employer:${e.slug}`} />
       </div>

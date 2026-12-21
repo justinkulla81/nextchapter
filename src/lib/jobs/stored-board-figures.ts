@@ -42,6 +42,9 @@ export type BoardFigureKey =
   | `role:${string}`
   | `pay-data-snapshot:${string}`
   | 'demo-louisville-talent'
+  | 'ui-claims'
+  | 'org-weekly-history'
+  | `metro-track:${string}`
 
 /**
  * A figure is read from the shared data cache through a five-minute copy on the instance: pages read these on every render (~1.9M

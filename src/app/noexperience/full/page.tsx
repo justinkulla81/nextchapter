@@ -23,7 +23,7 @@ export default function CrucibleFullPage() {
         </h1>
         <Squiggle className="mx-auto mt-2 block" />
         <p className="mt-4 text-muted-foreground">
-          The full noexperienceneeded.ai assessment is a 75-minute evaluation on a real codebase, with a report you can share
+          The full noexperienceneeded.ai assessment is a longer evaluation on real work in your field, with a report you can share
           directly with employers — the interview, before the interview. It&apos;s not open yet. Leave your email
           and we&apos;ll tell you the moment it is.
         </p>

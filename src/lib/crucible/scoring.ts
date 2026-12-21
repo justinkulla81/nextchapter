@@ -85,9 +85,10 @@ export interface CrucibleQaScoreResult {
 function scoreDefectDetection(
   variant: CrucibleVariantKey,
   tier: CrucibleTierKey,
-  selectedOptionIds: string[]
+  selectedOptionIds: string[],
+  scenarioId: string | null | undefined
 ): { detection: CrucibleScoreBreakdown['defectDetection']; points: number } {
-  const defectOption = getQaContent(variant, tier).checklistOptions.find((o) => o.isDefect)
+  const defectOption = getQaContent(variant, tier, scenarioId).checklistOptions.find((o) => o.isDefect)
   if (defectOption && selectedOptionIds.includes(defectOption.id)) {
     return { detection: 'exact', points: POINTS.defectExact }
   }
@@ -104,9 +105,10 @@ function scoreHerring(
   variant: CrucibleVariantKey,
   tier: CrucibleTierKey,
   selectedOptionIds: string[],
-  verdict: CrucibleQaSubmission['verdict']
+  verdict: CrucibleQaSubmission['verdict'],
+  scenarioId: string | null | undefined
 ): { outcome: CrucibleScoreBreakdown['herringOutcome']; points: number } {
-  const herringOption = getQaContent(variant, tier).checklistOptions.find((o) => o.isHerring)
+  const herringOption = getQaContent(variant, tier, scenarioId).checklistOptions.find((o) => o.isHerring)
   const selected = !!herringOption && selectedOptionIds.includes(herringOption.id)
 
   if (!selected) return { outcome: 'calibrated', points: POINTS.herringCalibrated }
@@ -121,11 +123,14 @@ function scoreHerring(
 export function scoreQaSubmission(
   variant: CrucibleVariantKey,
   tier: CrucibleTierKey,
-  submission: CrucibleQaSubmission
+  submission: CrucibleQaSubmission,
+  // Which pool scenario was shown (CrucibleSession.qaScenarioId); omitted or
+  // unknown = the tier's original scenario.
+  scenarioId?: string | null
 ): CrucibleQaScoreResult {
-  const { detection, points: defectPoints } = scoreDefectDetection(variant, tier, submission.selectedOptionIds)
+  const { detection, points: defectPoints } = scoreDefectDetection(variant, tier, submission.selectedOptionIds, scenarioId)
   const verdictPoints = scoreVerdict(submission.verdict, detection)
-  const { outcome: herringOutcome, points: herringPoints } = scoreHerring(variant, tier, submission.selectedOptionIds, submission.verdict)
+  const { outcome: herringOutcome, points: herringPoints } = scoreHerring(variant, tier, submission.selectedOptionIds, submission.verdict, scenarioId)
 
   return {
     defectDetection: detection,
