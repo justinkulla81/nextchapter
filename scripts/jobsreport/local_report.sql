@@ -2,6 +2,7 @@
 -- Each query is separated by a "-- name:" line. The shared CTE `l` is prepended by local-report.ts.
 -- Source: the app's ExclusiveJobPosting feed. History-based queries (functions gaining and losing,
 -- reposts) read jobsreport_posting and return no rows until it has at least two months of data.
+-- The shared CTE drops internships (employmentType internship, co_op or coop, any case), as notInternshipWhere does.
 
 -- name: overview
 select count(*) postings, count(distinct c) employers,
