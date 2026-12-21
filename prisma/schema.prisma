@@ -16927,6 +16927,57 @@ model MemberCompany {
   @@unique([institutionId, name])
 }
 
+// The employer relocation network (src/lib/workforce/relocation-network.ts). Applied by hand:
+// prisma/manual/2026-12-21_employer_relocation_network.sql. Plain ids, no relations, so ExclusiveJobPosting and Institution are untouched.
+// A job's relocation tag: open_to_relocators | remote_then_move (employer or staff) | assistance_mentioned (the import's text detector).
+model JobRelocationTag {
+  postingId        String
+  tag              String
+  source           String // employer | staff | detected
+  moveWithinMonths Int?
+  phrase           String?
+  institutionId    String?
+  setBy            String?
+  createdAt        DateTime @default(now())
+
+  @@id([postingId, tag])
+  @@index([tag, createdAt(sort: Desc)])
+}
+
+// A member employer's pledge: "We consider candidates relocating to <areaLabel>", for all its jobs. pledgedAt null = invited only.
+model EmployerRelocationPledge {
+  id              String    @id @default(cuid())
+  institutionId   String
+  memberCompanyId String
+  companyId       String?
+  areaLabel       String
+  pledgedAt       DateTime?
+  recordedBy      String?
+  recordedByRole  String? // employer | staff
+  withdrawnAt     DateTime?
+  withdrawnBy     String?
+  invitedAt       DateTime?
+  invitedBy       String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([institutionId, memberCompanyId])
+  @@index([companyId])
+}
+
+// Each monthly mover-interest report an organization reviewed and sent to a member employer.
+model EmployerMoverReportSend {
+  id              String   @id @default(cuid())
+  institutionId   String
+  memberCompanyId String
+  month           String // YYYY-MM
+  sentTo          String
+  sentBy          String
+  sentAt          DateTime @default(now())
+
+  @@index([institutionId, month])
+}
+
 // A workforce org's household (owner, 2026-12-21): a participant moving with a partner who also needs a job shares this
 // link themselves (copy or their own email; NextChapter never sends it). The partner's sign-up through it joins the
 // household, and the organization counts households, not people, as relocation grants do. One link per inviter.

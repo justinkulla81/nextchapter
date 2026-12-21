@@ -9,6 +9,7 @@ import { noticeInRegion, regionFromProfileAreas } from '@/lib/warn/region-export
 import type { MetroStat } from '@/lib/rankings/metro-places'
 import { readLocal } from '@/lib/workforce/local'
 import { marketJobs } from '@/lib/workforce/market-jobs'
+import { moverInterest } from './relocation-network-server'
 import { buildAttraction, readHousehold, readIntent, sampleAttraction, timingBucket, type IncomingPerson } from './edo-attraction'
 import { loadMoveCounts } from './move-verification-data'
 import { moveSettingsFrom } from './move-verification'
@@ -186,6 +187,7 @@ async function loadIncoming(institutionId: string, own: MetroStat | null, tracke
       household: readHousehold(plan?.household),
       keywords: c?.resumeKeywords ?? [],
       field: c?.primaryFunction ?? null,
+      candidateId: m.candidateId!,
     }
   })
 }
@@ -226,7 +228,11 @@ async function build(institutionId: string, key: ReportKey, previous: boolean) {
       return { key, report: buildMarketTracker(own ? figuresOf(own) : null, tracked.map(figuresOf), layoffs, current, edition), regionName: own?.name ?? null }
     }
     case 'employer': {
-      return { key, report: await employerReport(institutionId, own, metros, current, prior), regionName: own?.name ?? null }
+      const [report, movers] = await Promise.all([
+        employerReport(institutionId, own, metros, current, prior),
+        moverRows(institutionId, own, tracked, metros, current).catch(() => []),
+      ])
+      return { key, report: { ...report, movers }, regionName: own?.name ?? null }
     }
     case 'movers': {
       const settings = moveSettingsFrom(inst.enabledFeatures, inst.orgType)
@@ -281,6 +287,28 @@ async function employerReport(institutionId: string, own: MetroStat | null, metr
     current,
   )
 }
+
+// ── Movers' interest in each member employer's jobs (relocation-network.ts) ──
+
+/** The organization's movers: its people who plan or consider a move and live outside its region, with the market they come from. */
+async function moverRows(institutionId: string, own: MetroStat | null, tracked: MetroStat[], metros: MetroStat[], period: Period) {
+  const people = await loadIncoming(institutionId, own, tracked, metros)
+  const movers = people
+    .filter((p) => p.candidateId && (p.intent === 'yes' || p.intent === 'maybe') && p.market !== REGION)
+    .map((p) => ({ candidateId: p.candidateId!, market: p.market }))
+  const name = (k: string) => (k === OTHER ? 'Other markets' : k === UNKNOWN ? 'Location not given' : metros.find((m) => m.cbsa === k)?.name ?? k)
+  return moverInterest(institutionId, movers, period, name)
+}
+
+/** One month of the mover-interest report for every member employer, held 10 minutes (staff open it to review and send). */
+export const loadMoverMonth = memoTtl(
+  10 * 60_000,
+  (institutionId: string, period: Period) => `${institutionId}|${period.from.toISOString()}`,
+  async (institutionId: string, period: Period) => {
+    const { own, tracked, metros } = await orgBasics(institutionId)
+    return moverRows(institutionId, own, tracked, metros, period)
+  },
+)
 
 const held = memoTtl(10 * 60_000, (institutionId: string, key: ReportKey, previous: boolean) => `${institutionId}|${key}|${previous ? 1 : 0}`, build)
 
