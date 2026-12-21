@@ -325,7 +325,7 @@ export function moverReportDraft(a: {
     lines.push('', 'Where they are moving from:')
     for (const m of r.markets) lines.push(`- ${m.name}: ${m.cell.text}`)
   }
-  if (a.talent) lines.push('', a.talent.line, `On ${a.talent.planLabel} you see the people who share their candidate profile with hiring companies and can ask each for an introduction, in your portal: ${a.talent.portalUrl}`)
+  if (a.talent) lines.push('', a.talent.line, `On ${a.talent.planLabel} you see the people who share their ${a.talent.line.includes('Dossier') ? 'Dossier' : 'Dossier (their candidate profile)'} with hiring companies and can ask each for an introduction, in your portal: ${a.talent.portalUrl}`)
   lines.push('', `Counts of people only, never names. A count under ${REPORT_MIN_CELL} is shown as "Fewer than ${REPORT_MIN_CELL}".`, 'Reply to this email to stop these monthly reports.', '', a.orgName)
   return { subject: `Relocators to ${a.areaLabel} who looked at ${possessive(r.name)} jobs, ${a.monthLabel}`, body: lines.join('\n') }
 }
