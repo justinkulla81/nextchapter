@@ -45,8 +45,11 @@ function jobsChange(s: BoardWageSeries, from: number, to: number, years: number[
   return a && b ? Math.round(((b - a) / a) * 1000) / 10 : null
 }
 
-/** The section for a workforce board's page; renders nothing when the board is not in the QCEW file. */
-export function BoardWageHistory({ history, areaName }: { history: History | null; areaName: string }) {
+/**
+ * The section for a workforce board's page, or (heading "h3") inside an organization's Market tracker report, where the history is
+ * its own counties summed (src/lib/workforce/county-wage-history.ts). Renders nothing when there is no history.
+ */
+export function BoardWageHistory({ history, areaName, heading = 'h2', missing = [] }: { history: History | null; areaName: string; heading?: 'h2' | 'h3'; missing?: string[] }) {
   const all = history?.series['10']
   if (!history || !all) return null
   const { years } = history
@@ -57,8 +60,12 @@ export function BoardWageHistory({ history, areaName }: { history: History | nul
   const partial = all.n[last] < history.counties
   const rows = ROW_ORDER.filter((c) => history.series[c] && history.series[c].e[last] != null)
   return (
-    <section aria-labelledby="wage-history" className="mt-12">
-      <h2 id="wage-history" className={H2}>Jobs and pay in {areaName}, {years[0]} to {years[last]}</h2>
+    <section aria-labelledby="wage-history" className={heading === 'h2' ? 'mt-12' : 'space-y-2'}>
+      {heading === 'h2' ? (
+        <h2 id="wage-history" className={H2}>Jobs and pay in {areaName}, {years[0]} to {years[last]}</h2>
+      ) : (
+        <h3 id="wage-history" className="text-base font-semibold">Jobs and pay in {areaName}, {years[0]} to {years[last]}</h3>
+      )}
       <p className="mt-3 max-w-3xl text-sm text-muted-foreground">
         Private-sector employers in the area employed {n0(jobs)} people in {years[last]} at an average of {usd(pay)} a year. Jobs are {pct(jobsChange(all, years[0], years[last], years))} and average pay is {pct(payChangePct(all, years, years[0], years[last]))} since {years[0]}, before adjusting for inflation.
       </p>
@@ -99,6 +106,7 @@ export function BoardWageHistory({ history, areaName }: { history: History | nul
         Source: U.S. Bureau of Labor Statistics, Quarterly Census of Employment and Wages, annual averages, private ownership, summed over the area’s counties.
         {partial && ` The ${years[last]} figure rests on ${all.n[last]} of the area’s ${history.counties} counties; BLS withholds some county figures to protect employer privacy.`}
         {' '}An industry is left out when BLS withholds its figure for the whole area.
+        {missing.length > 0 && ` Not yet included: ${missing.join('; ')}.`}
       </p>
     </section>
   )

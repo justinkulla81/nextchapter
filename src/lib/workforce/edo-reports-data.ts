@@ -11,6 +11,7 @@ import { readLocal } from '@/lib/workforce/local'
 import { marketJobs } from '@/lib/workforce/market-jobs'
 import { buildAttraction, readHousehold, readIntent, sampleAttraction, timingBucket, type IncomingPerson } from './edo-attraction'
 import { loadMoveCounts } from './move-verification-data'
+import { areaWageHistory } from './county-wage-history'
 import { moveSettingsFrom } from './move-verification'
 import {
   OTHER, REGION, UNKNOWN, buildBoardSummary, moveSection, type MoversReport, buildCampaignReport, buildEmployerReport, buildGrantReport, buildMarketTracker, monthKey, periodsFor,
@@ -223,7 +224,10 @@ async function build(institutionId: string, key: ReportKey, previous: boolean) {
     }
     case 'market': {
       const layoffs = await regionLayoffs(inst.profile, previous ? new Date(current.to.getTime() - DAY) : now).catch(() => ({ notices: 0, workers: 0, prevWorkers: 0 }))
-      return { key, report: buildMarketTracker(own ? figuresOf(own) : null, tracked.map(figuresOf), layoffs, current, edition), regionName: own?.name ?? null }
+      // The region's own counties summed from the bundled QCEW file (src/lib/workforce/data/county-wage-history.json): no database read.
+      const areas = regionAreas(readProfile(inst.profile).region)
+      const history = areas.length ? await areaWageHistory(areas).catch(() => null) : null
+      return { key, report: { ...buildMarketTracker(own ? figuresOf(own) : null, tracked.map(figuresOf), layoffs, current, edition), history }, regionName: own?.name ?? null }
     }
     case 'employer': {
       return { key, report: await employerReport(institutionId, own, metros, current, prior), regionName: own?.name ?? null }

@@ -6,6 +6,7 @@
 // named, and residents' skills are never reported. Employers and markets are named; people are counted.
 
 import type { AttractionReport } from './edo-attraction'
+import type { AreaWageHistory } from './county-wage-history'
 import { RECRUITED_RULES, moveLines, type MoveCounts, type MoveLine, type RecruitedRule } from './move-verification'
 import { REPORT_MIN_CELL, reportCount, reportCountText, reportShare, suppressColumn } from '@/lib/privacy/reporting'
 
@@ -370,6 +371,8 @@ export interface MarketTracker {
   rows: (MetroFigures & { own: boolean })[]
   layoffs: { notices: number; workers: number; prevWorkers: number }
   edition: string | null
+  /** Private-sector jobs and pay by industry, 2015 to 2025, summed over the organization's own counties (QCEW); null when none is built. */
+  history?: AreaWageHistory | null
 }
 
 const avg = (xs: (number | null)[]) => {

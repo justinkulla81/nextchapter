@@ -3,6 +3,7 @@
 // most two sections. Every report downloads as CSV and prints on one page. Counts of people under 10 never show
 // (src/lib/privacy/reporting.ts); no person is named. A college keeps its own board report (AdminBoard).
 
+import { BoardWageHistory } from '@/components/seo/BoardWageHistory'
 import Link from 'next/link'
 import type { WorkspaceContext } from '@/lib/higher-ed/access'
 import { orgBasePath, orgKindOf } from '@/lib/higher-ed/workspaces'
@@ -293,6 +294,7 @@ function Market({ r, settingsHref }: { r: MarketTracker; settingsHref: string })
         White-collar jobs. Openings, pay and AI exposure from NextChapter&apos;s job board; layoffs from WARN notices; growth from QCEW. Metro figures {r.edition ? `from the ${r.edition} scan` : 'from the latest monthly scan'}.
         {r.layoffs.notices > 0 && ` ${r.layoffs.notices} layoff ${r.layoffs.notices === 1 ? 'notice' : 'notices'} filed in your region this month.`}
       </p>
+      {r.history && <div className="pt-4"><BoardWageHistory history={r.history} areaName="your region" heading="h3" missing={r.history.missing} /></div>}
     </section>
   )
 }
