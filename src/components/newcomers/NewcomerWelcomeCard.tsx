@@ -41,7 +41,7 @@ export async function NewcomerWelcomeCard({ candidateId }: { candidateId: string
     <section aria-label={`Moving with ${name}`} className="flex flex-col gap-3 rounded-2xl border border-border bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <p className="font-semibold text-ink">Thinking of moving? {name} can help</p>
-        <p className="text-sm text-muted-foreground">Incentives you may qualify for, costs next to {area.metro?.name ? area.metro.name.replace(/ (Metro|Micro) Area$/, '') : 'where you live now'}, and a person to talk to.</p>
+        <p className="text-sm text-muted-foreground">Resources for newcomers you may qualify for, costs next to {area.metro?.name ? area.metro.name.replace(/ (Metro|Micro) Area$/, '') : 'where you live now'}, and a person to talk to.</p>
       </div>
       <ActionLink
         href={`/i/${found.slug}/newcomers${from ? `?from=${from}` : ''}`}

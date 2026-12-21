@@ -106,7 +106,7 @@ describe('the organization’s reports keep alumni campaigns on their own line',
     expect(r.alumni.visits).toBe(90)
   })
   it('state grant report: an alumni line when there are alumni campaigns, under the privacy rule', () => {
-    const g = buildGrantReport([], [], current, prior, undefined, null, null, 4)
+    const g = buildGrantReport([], [], current, prior, null, null, 4)
     const line = g.lines.find((l) => l.key === 'alumni_campaigns')
     expect(line?.text).toBe('Fewer than 10')
     expect(buildGrantReport([], [], current, prior).lines.some((l) => l.key === 'alumni_campaigns')).toBe(false)

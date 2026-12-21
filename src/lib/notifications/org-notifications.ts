@@ -108,6 +108,20 @@ export async function listOrgFeed(institutionId: string, base: string, opts: { t
   }
 }
 
+/**
+ * Talent Hub Home's "This week" block: the newest few items, no unread count. One indexed read of at most `take` (≤ 8) narrow rows,
+ * ~300 B each, per Home view. Empty when the table is not there.
+ */
+export async function latestOrgFeed(institutionId: string, base: string, take = 5): Promise<OrgFeedItem[]> {
+  try {
+    const rows = await prisma.orgNotification.findMany({ where: { institutionId, dismissedAt: null }, orderBy: { createdAt: 'desc' }, take: Math.min(take, 8), select: ITEM_SELECT })
+    return rows.map((r) => toFeedItem(r, base))
+  } catch (e) {
+    if (!isMissingTable(e)) console.error('[org-notifications] latestOrgFeed failed', e instanceof Error ? e.message : e)
+    return []
+  }
+}
+
 async function unreadCount(institutionId: string): Promise<number> {
   // Counting stops at the cap, so an organization with thousands of old unread items still reads at most 100 index entries.
   const r = await prisma.$queryRaw<{ n: number }[]>`

@@ -1,6 +1,6 @@
 import { Body, FactList, MUTED, Small } from '@/lib/email/card-layout'
 import { withEmailUtm } from '@/lib/email/utm'
-import { valueRows, type ValueSection } from '@/lib/workforce/member-value-report'
+import { valueCountsShown, valueLeadLines, valueRows, type ValueSection } from '@/lib/workforce/member-value-report'
 
 // The quarterly member value report as a section of the employer email (src/lib/workforce/member-value-report.ts). No email of its own.
 
@@ -30,8 +30,10 @@ export function MemberValueSection({ s }: { s: ValueSection }) {
       <Body>
         What your {s.orgName} membership did for {s.companyName} last quarter, on the regional job board.
       </Body>
-      <FactList rows={valueRows(s)} />
-      <Body>{s.relocators.text}</Body>
+      {valueRows(s).length > 0 && <FactList rows={valueRows(s)} />}
+      {valueLeadLines(s).map((line) => (
+        <Body key={line}>{line}</Body>
+      ))}
       {/* A link, not a second green button: the email keeps one primary action. */}
       <Body>
         {s.cta.line}{' '}
@@ -40,7 +42,7 @@ export function MemberValueSection({ s }: { s: ValueSection }) {
         </a>
       </Body>
       <Small>
-        {s.sincePosted ? 'Your first report: views and Apply clicks count from when each job was posted. ' : ''}
+        {s.sincePosted && valueCountsShown(s) ? 'Your first report: views and Apply clicks count from when each job was posted. ' : ''}
         Counts of people only, never names. A relocator count under 10 is not shown.
       </Small>
     </div>

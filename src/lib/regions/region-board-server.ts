@@ -189,6 +189,22 @@ export async function regionJobCounts(region: RegionConfig): Promise<{ total: nu
   return { total: jobs.length, byFips }
 }
 
+/**
+ * The board's always-full figures for a new organization's reports (src/lib/regions/portal-thresholds.ts): open jobs as the public
+ * board counts them, and how many employers they come from. The same shared snapshot as the board: no read of its own.
+ */
+export async function regionBoardGlance(region: RegionConfig): Promise<{ jobs: number; employers: number }> {
+  const jobs = (await loadRegionView(region)).filter((j) => !j.intern)
+  return { jobs: jobs.length, employers: new Set(jobs.map((j) => employerKey(j.company))).size }
+}
+
+/** Open jobs on the board for each employer, keyed by employerKey (the member directory's open-jobs count). Same snapshot, no read. */
+export async function regionJobsByEmployer(region: RegionConfig): Promise<Map<string, number>> {
+  const out = new Map<string, number>()
+  for (const j of await loadRegionView(region)) if (!j.intern) out.set(employerKey(j.company), (out.get(employerKey(j.company)) ?? 0) + 1)
+  return out
+}
+
 /** The metros a visitor can compare pay from (those with a price parity), short names. Bundled data, no read. */
 let metros: { code: string; name: string }[] | null = null
 export const payCompareMetros = () => (metros ??= metroOptions().map((m) => ({ code: m.code, name: m.name })))

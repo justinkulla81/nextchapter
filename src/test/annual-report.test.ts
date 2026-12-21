@@ -61,9 +61,10 @@ describe('the year’s report', () => {
     expect(JSON.stringify(r)).not.toMatch(/@example\.com/)
   })
 
-  it('says "Not collected yet" before check-ins exist and "No region board yet" without a board', () => {
+  it('leaves the moves section out before check-ins exist and says "No region board yet" without a board', () => {
     const r = buildAnnualReport(input({ moves: null, jobs: { live: null, board: null, readAt: NOW } }))
-    expect(figure(r, 'moves', 'Recruited households')).toBe('Not collected yet')
+    expect(r.sections.some((s) => s.key === 'moves')).toBe(false)
+    expect(JSON.stringify(r)).not.toMatch(/Not collected yet/)
     expect(figure(r, 'jobs', 'Open jobs on the region board')).toBe('No region board yet')
   })
 
