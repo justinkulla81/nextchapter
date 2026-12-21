@@ -212,7 +212,16 @@ export function buildBoardSummary(people: PersonRow[], markets: MarketName[], no
 
 // ── Campaign report ─────────────────────────────────────────────────────
 
-export interface CampaignLink { key: string; label: string; market: string | null; target: string | null }
+export interface CampaignLink {
+  key: string
+  label: string
+  market: string | null
+  target: string | null
+  /** The job family it is about (SOC major group, "15"; src/lib/campaigns/campaign-links.ts), when one was picked. */
+  family?: string
+  /** A link made for an event: its date ("2027-02-12") and place. The link lands on the event page (/events/e/<slug>/<key>). */
+  event?: { date: string; place: string }
+}
 export interface CampaignCounts { visits: number; signups: number }
 
 export interface CampaignReport {
@@ -259,8 +268,15 @@ export function readCampaignLinks(enabledFeatures: unknown): CampaignLink[] {
   const raw = (enabledFeatures as { campaignLinks?: unknown } | null)?.campaignLinks
   if (!Array.isArray(raw)) return []
   return raw
-    .filter((x): x is { key: string; label: string; market?: unknown; target?: unknown } => !!x && typeof x === 'object' && typeof (x as { key?: unknown }).key === 'string' && typeof (x as { label?: unknown }).label === 'string')
-    .map((x) => ({ key: x.key, label: x.label, market: typeof x.market === 'string' && x.market ? x.market : null, target: typeof x.target === 'string' ? cleanTarget(x.target) : null }))
+    .filter((x): x is { key: string; label: string; market?: unknown; target?: unknown; family?: unknown; event?: unknown } => !!x && typeof x === 'object' && typeof (x as { key?: unknown }).key === 'string' && typeof (x as { label?: unknown }).label === 'string')
+    .map((x) => {
+      const ev = x.event as { date?: unknown; place?: unknown } | null | undefined
+      return {
+        key: x.key, label: x.label, market: typeof x.market === 'string' && x.market ? x.market : null, target: typeof x.target === 'string' ? cleanTarget(x.target) : null,
+        ...(typeof x.family === 'string' && /^\d{2}$/.test(x.family) ? { family: x.family } : {}),
+        ...(ev && typeof ev.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(ev.date) && typeof ev.place === 'string' ? { event: { date: ev.date, place: ev.place.slice(0, 120) } } : {}),
+      }
+    })
     .slice(0, CAMPAIGN_LINK_LIMIT)
 }
 

@@ -25,6 +25,7 @@ import {
   upcomingEvents,
 } from '@/lib/higher-ed/lifecycle'
 import { outcomesByMajor, boardDashboard } from '@/lib/higher-ed/outcomes-report'
+import { REPORT_MIN_CELL, reportCountText } from '@/lib/privacy/reporting'
 import { listSegments, segmentOptions } from '@/lib/higher-ed/segments'
 import { etplMissing, etplRows, listPrograms } from '@/lib/higher-ed/programs'
 import { listRapidResponses, regionNotices } from '@/lib/higher-ed/rapid-response'
@@ -442,10 +443,11 @@ export async function CandidateNetwork({ ctx, searchParams }: Props) {
           <h2 id="major-h" className="text-base font-semibold">
             What {ctx.institution.name} {major.major} grads do
           </h2>
-          <p className="text-sm text-muted-foreground">From {major.alumni} alumni on the roster. Shown only where at least two share it.</p>
+          <p className="text-sm text-muted-foreground">From {major.alumni} alumni on the roster. An employer or title is shown only where at least {REPORT_MIN_CELL} share it.</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <ul className="rounded-lg border border-border bg-card p-4 text-sm">
               <li className="mb-1 font-medium">Employers</li>
+              {major.employers.length === 0 && <li className="text-muted-foreground">None shared by {REPORT_MIN_CELL} or more yet.</li>}
               {major.employers.map((e) => (
                 <li key={e.employer} className="flex justify-between">
                   <span>{e.employer}</span>
@@ -455,6 +457,7 @@ export async function CandidateNetwork({ ctx, searchParams }: Props) {
             </ul>
             <ul className="rounded-lg border border-border bg-card p-4 text-sm">
               <li className="mb-1 font-medium">Titles</li>
+              {major.titles.length === 0 && <li className="text-muted-foreground">None shared by {REPORT_MIN_CELL} or more yet.</li>}
               {major.titles.map((t) => (
                 <li key={t.title} className="flex justify-between">
                   <span>{t.title}</span>
@@ -615,7 +618,7 @@ export async function AdminBoard({ ctx }: Props) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
-        <p className="max-w-2xl text-sm text-muted-foreground">One page for the president and trustees. Counts only; the last 12 months unless it says otherwise.</p>
+        <p className="max-w-2xl text-sm text-muted-foreground">One page for the president and trustees. Counts only; the last 12 months unless it says otherwise. A count under {REPORT_MIN_CELL} shows as &ldquo;Fewer than {REPORT_MIN_CELL}&rdquo;.</p>
         <div className="flex gap-2">
           <Link href={`/i/${ctx.institution.slug}/outcomes`} target="_blank" className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}>
             Public outcomes report
@@ -624,17 +627,17 @@ export async function AdminBoard({ ctx }: Props) {
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label="Alumni participating" value={pct(b.participation)} note={`${b.joined.toLocaleString()} of ${r.members.toLocaleString()} on the roster`} />
-        <StatTile label="Landed new roles" value={r.landed ?? '<5'} />
+        <StatTile label="Alumni participating" value={pct(b.participation)} note={`${reportCountText(b.joined)} of ${reportCountText(b.members)} on the roster`} />
+        <StatTile label="Landed new roles" value={reportCountText(r.landed)} />
         <StatTile label="Median days to land" value={r.medianDaysToLand ?? '—'} />
         <StatTile label="Said the college helped" value={pct(r.helpedShare)} />
         <StatTile label={`Giving lift, ${b.fy.label}`} value={b.roi.lift === null ? 'Too early' : `${b.roi.lift > 0 ? '+' : ''}${b.roi.lift.toFixed(1)} pts`} note="Users vs matched alumni who never joined" />
-        <StatTile label="In transition now" value={b.inTransition} />
-        <StatTile label="Resilience Fund" value={usd(b.fund.fund?.raisedCents ?? 0)} note={`${b.fund.awards} funded · ${b.fund.placed} placed`} />
-        <StatTile label="Program completions" value={r.programsCompleted ?? '<5'} />
-        <StatTile label="Mentor calls" value={r.mentorCalls ?? '<5'} />
-        <StatTile label="Event check-ins" value={b.eventAttendance} />
-        <StatTile label="VP-and-up promotions" value={r.promotions ?? '<5'} />
+        <StatTile label="In transition now" value={reportCountText(b.inTransition)} />
+        <StatTile label="Resilience Fund" value={usd(b.fund.fund?.raisedCents ?? 0)} note={`${reportCountText(b.fund.awards)} funded · ${reportCountText(b.fund.placed)} placed`} />
+        <StatTile label="Program completions" value={reportCountText(r.programsCompleted)} />
+        <StatTile label="Mentor calls" value={reportCountText(r.mentorCalls)} />
+        <StatTile label="Event check-ins" value={reportCountText(b.eventAttendance)} />
+        <StatTile label="VP-and-up promotions" value={reportCountText(r.promotions)} />
       </div>
       {r.peers && (
         <section aria-labelledby="board-peers" className="space-y-2">

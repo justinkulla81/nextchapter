@@ -143,6 +143,9 @@ async function regionLayoffs(profile: unknown, now: Date) {
  * against the skills list, never shown). Move plans are newer profile data; they are read by name from the profile row as JSON,
  * so a column that does not exist yet reads as empty rather than failing: relocationIntent (or planToMove / plansToMove),
  * relocationTiming (or moveTiming / relocationTimeline), relocationHouseholdSize (or householdSize).
+ * The region sign-up question stores its answer on journeyDetails.relocationIntent ({ intent, timing, household }; src/lib/regions/
+ * relocation-intent.ts) and is read first. Its household is a choice, not a size: "just me" reads as 1, "with a partner who also
+ * needs a job" as 2 and "with family" as 3 (at least three people).
  * At most 5,000 people × ~300 B, plus the plan fields (~60 B each).
  */
 async function loadIncoming(institutionId: string, own: MetroStat | null, tracked: MetroStat[], metros: MetroStat[]): Promise<IncomingPerson[]> {
@@ -157,9 +160,10 @@ async function loadIncoming(institutionId: string, own: MetroStat | null, tracke
     const chunk = ids.slice(i, i + 2000)
     const rows = await prisma.$queryRaw<{ id: string; intent: string | null; timing: string | null; household: string | null }[]>`
       select c.id,
-        coalesce(j->>'relocationIntent', j->>'planToMove', j->>'plansToMove') as intent,
-        coalesce(j->>'relocationTiming', j->>'moveTiming', j->>'relocationTimeline') as timing,
-        coalesce(j->>'relocationHouseholdSize', j->>'householdSize') as household
+        coalesce(j->'journeyDetails'->'relocationIntent'->>'intent', j->>'relocationIntent', j->>'planToMove', j->>'plansToMove') as intent,
+        coalesce(j->'journeyDetails'->'relocationIntent'->>'timing', j->>'relocationTiming', j->>'moveTiming', j->>'relocationTimeline') as timing,
+        coalesce(case j->'journeyDetails'->'relocationIntent'->>'household' when 'just_me' then '1' when 'partner_job' then '2' when 'family' then '3' end,
+          j->>'relocationHouseholdSize', j->>'householdSize') as household
       from "CandidateProfile" c, lateral (select to_jsonb(c) as j) x
       where c.id = any(${chunk}::text[])`.catch(() => [])
     for (const r of rows) plans.set(r.id, { intent: r.intent, timing: r.timing, household: r.household })

@@ -3,6 +3,7 @@ import { readdirSync } from "node:fs";
 import renamedFirms from "./src/lib/search-firms/renamed-firms.json";
 import { STATE_NAMES } from "./src/lib/workforce/places";
 import { MAJOR, EXTRA_CITY_STATES } from "./src/lib/places/major-cities-data";
+import { REGIONS } from "./src/lib/regions/regions";
 import { STATE_WARN_LAWS } from "./src/lib/warn-guide/rules";
 
 // Same region as NEXT_PUBLIC_POSTHOG_HOST (e.g. https://us.i.posthog.com or
@@ -121,6 +122,9 @@ const nextConfig: NextConfig = {
       { source: '/feeds/industries', destination: '/feeds', permanent: true },
       // /rankings/topic/[family] is one topic's page; the folder itself has no page.
       { source: '/rankings/topic', destination: '/rankings', permanent: true },
+      // /events/e/<slug>/<link> is one organization's event page; the folders above it have no page.
+      { source: '/events/e', destination: '/events', permanent: true },
+      { source: '/events/e/:slug', destination: '/events', permanent: true },
       // /for-colleges is only a folder of ad landing pages; its parent address goes to the higher education page.
       { source: '/for-colleges', destination: '/higher-education', permanent: true },
       // People type the higher education address without its hyphen (404 alert 2026-11-30: /highereducation/majors).
@@ -139,6 +143,7 @@ const nextConfig: NextConfig = {
         ['/network', '/layoffs'],
         ['/network/company', '/layoffs'],
         ['/jobs/type', '/jobs'],
+        ['/jobs/region', '/jobs'],
         ['/authors', '/about'],
         ['/places/:state/city', '/places/:state'],
         ['/places/:state/county', '/places/:state'],
@@ -489,6 +494,17 @@ const nextConfig: NextConfig = {
           { key: "Content-Security-Policy", value: csp.replace("frame-ancestors 'self'", "frame-ancestors *") },
         ],
       },
+      // A region's board embed may be framed only by that region's own sites (RegionConfig.embedOrigins); listed after the /embed rule
+      // so its Content-Security-Policy replaces the "any site" one.
+      ...REGIONS.map((r) => ({
+        source: `/embed/region-jobs/${r.slug}`,
+        headers: [
+          { key: "Content-Security-Policy", value: csp.replace("frame-ancestors 'self'", `frame-ancestors 'self' ${r.embedOrigins.join(" ")}`) },
+          { key: "Vercel-CDN-Cache-Control", value: "max-age=3600, stale-while-revalidate=86400" },
+        ],
+      })),
+      // The region boards read one shared snapshot; the CDN keeps each address (each filter) an hour, with a stale copy for a day.
+      { source: "/jobs/region/:region([a-z0-9-]+)", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=3600, stale-while-revalidate=86400" }] },
       // Pages that read the job-title scan are rendered per request (not at build) and kept by the CDN for six hours.
       // Next answers a per-request page with "private, no-store", which ignores a Cache-Control set here, so these pages were
       // never cached (checked live 2026-10-27: x-vercel-cache MISS every time). Vercel-CDN-Cache-Control is read by Vercel's CDN
@@ -534,6 +550,10 @@ const nextConfig: NextConfig = {
       // Niche directory pages are rendered per request (company list read from the database) and kept by the CDN for six hours.
       ...["/niches", "/niches/:niche"].map((source) => ({ source, headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=21600, stale-while-revalidate=86400" }] })),
       { source: "/vs/:competitor", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=21600, stale-while-revalidate=86400" }] },
+      // City-vs-city pages (/rankings/places/compare/<a>-vs-<b>) and their index: per request, kept by the CDN six hours.
+      ...["/rankings/places/compare", "/rankings/places/compare/:pair([a-z0-9-]+)"].map((source) => ({ source, headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=21600, stale-while-revalidate=86400" }] })),
+      // An organization's event page (/events/e/<slug>/<link>): per request, kept by the CDN ten minutes so a room scanning the QR at once reads it once.
+      { source: "/events/e/:slug([a-z0-9-]+)/:link([a-z0-9-]+)", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=600, stale-while-revalidate=3600" }] },
       { source: "/top-employers", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=3600, stale-while-revalidate=86400" }] },
       // Pay data pages are rendered per request (a heavy scan; a build-time prerender ran out of database connections on 2026-11-03) and kept by the CDN for six hours.
       ...["/resources/pay-data", "/resources/pay-data/:path*"].map((source) => ({ source, headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=21600, stale-while-revalidate=86400" }] })),
