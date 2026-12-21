@@ -251,7 +251,7 @@ export async function partnerClicks(orgId: string, now = new Date()): Promise<{ 
 async function loadPartners(): Promise<PartnerOrg[]> {
   const rows = await prisma.$queryRaw<PartnerOrg[]>`
     SELECT id, slug, name, plan, "isDemo", "orgType"::text AS "orgType", "logoUrl", "enabledFeatures" FROM "Institution"
-    WHERE "orgType" = 'ECONOMIC_DEVELOPMENT' AND "isDemo" = false AND "enabledFeatures"->>'partnerPackage' = 'complete'
+    WHERE "orgType"::text IN ('ECONOMIC_DEVELOPMENT', 'CHAMBER') AND "isDemo" = false AND "enabledFeatures"->>'partnerPackage' = 'complete'
     LIMIT 100`
   return rows.filter((o) => partnerBenefitsOn(o))
 }

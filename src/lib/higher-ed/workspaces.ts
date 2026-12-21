@@ -6,6 +6,7 @@
 
 import type { InstitutionOrgType, InstitutionTier, InstitutionUserRole } from '@prisma/client'
 import { orgAppPath, type OrgHostKind } from '@/lib/org-hosts'
+import { REGIONAL_PROGRAM_ORG_TYPES } from '@/lib/regions/program-org-types'
 
 export type WorkspaceKey =
   | 'candidate'
@@ -379,7 +380,7 @@ export const WORKSPACES: WorkspaceConfig[] = [
       { key: 'layoffdata', label: 'Layoff data feed', comingIn: null, group: 'Layoff data', from: { workspace: 'admin', tab: 'layoffdata' } },
       // The regional program's packages (owner, 2026-12-21): what was asked for, what is included, what Complete adds (src/lib/regions/plan-items.ts).
       // Listed last so Grants and funding stays second; it sits under Home in the rail.
-      { key: 'plan', label: 'Your plan', comingIn: null, group: 'Home', orgTypes: ['ECONOMIC_DEVELOPMENT'] },
+      { key: 'plan', label: 'Your plan', comingIn: null, group: 'Home', orgTypes: [...REGIONAL_PROGRAM_ORG_TYPES] },
     ],
   },
   {
