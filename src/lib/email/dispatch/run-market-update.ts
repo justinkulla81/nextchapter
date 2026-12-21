@@ -13,6 +13,7 @@ import { matchNewCourses, type NewCourse } from '@/lib/learning/new-course-match
 import { captureServerEvent } from '@/lib/posthog/server'
 import { getAdviceTipForDigest } from '@/lib/advice/advice-inbox'
 import { markWeeklySent, weeklyNoticedFor } from '@/lib/get-noticed/server'
+import { markEmailed, relocationPromptsForEmail, type EmailPrompt } from '@/lib/regions/relocation-prompt-server'
 
 /** Courses added to the catalog in the week since the last Tuesday send. One narrow read a run (~10 rows, ~6 KB). */
 async function loadNewCourses(): Promise<NewCourse[]> {
@@ -64,6 +65,12 @@ export async function runMarketUpdate(introCopy: string | null, eligiblePrivacyT
 
   // Members who have stopped using the product get less email (see engagement-state.ts).
   const engagement = await loadEngagementStates(eligible.map((c) => c.id))
+  // "Suggested on NextChapter" (src/lib/regions/relocation-prompt.ts): a partner region hiring in the member's field, for members who
+  // said they would move, at most once a week. No read at all while no partner organization has it on. Never a reason to send alone.
+  const relocation = await relocationPromptsForEmail(eligible.map((c) => c.id)).catch((error) => {
+    console.error('Market Update: relocation prompts failed', error)
+    return new Map<string, EmailPrompt>()
+  })
 
   let sentCount = 0
   for (const candidate of eligible) {
@@ -87,9 +94,11 @@ export async function runMarketUpdate(introCopy: string | null, eligiblePrivacyT
 
       // Only courses tagged for this member's field (src/lib/learning/new-course-matches.ts).
       const courses = matchNewCourses(newCourses, candidate)
-      const result = await sendMarketDigestCandidateEmail(candidate, marketConditions, nugget, introCopy, courses, tip, noticed?.lines ?? null)
+      const reloc = relocation.get(candidate.id) ?? null
+      const result = await sendMarketDigestCandidateEmail(candidate, marketConditions, nugget, introCopy, courses, tip, noticed?.lines ?? null, reloc?.match ?? null)
       if (result.sent) {
         sentCount += 1
+        if (reloc) await markEmailed(candidate.id, reloc).catch((error) => console.error('Market Update: relocation prompt mark failed', candidate.id, error))
         if (noticed) {
           await markWeeklySent(noticed.seenIds, noticed.nudgeId)
           captureServerEvent(candidate.userId, 'market_update_noticed_included', {

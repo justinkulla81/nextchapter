@@ -211,6 +211,10 @@
       "schedule": "20 8 * * *"
     },
     {
+      "path": "/api/cron/pivot-market",
+      "schedule": "35 8 * * *"
+    },
+    {
       "path": "/api/cron/company-hiring-pricing",
       "schedule": "40 8 * * *"
     },

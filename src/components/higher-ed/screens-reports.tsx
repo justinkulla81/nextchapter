@@ -28,6 +28,8 @@ import { PrintButton } from './PrintButton'
 import { homeMetro } from '@/lib/places/home-metro'
 import { eventPath } from '@/lib/campaigns/campaign-links'
 import { PartnerBenefitsPanel } from '@/components/partners/PartnerBenefitsPanel'
+import { SuggestedSectionView } from '@/components/relocate/SuggestedPromptPreview'
+import { regionForOrg } from '@/lib/regions/region-org'
 import { AddCampaignLinkForm, AnnualReportLink, CampaignLinkActions, CampaignSpendForm, ReportCsvLink, ReportLink } from './ReportForms'
 
 type Props = { ctx: WorkspaceContext; searchParams: { r?: string; period?: string }; base: string }
@@ -298,6 +300,10 @@ async function Campaign({ r, ctx }: { r: CampaignReport; ctx: WorkspaceContext }
           </div>
         </section>
       )}
+      {r.suggested && (() => {
+        const region = regionForOrg(inst?.enabledFeatures)
+        return <SuggestedSectionView {...r.suggested} orgName={ctx.institution.name} town={region ? region.name.replace(/^Greater /, '') : null} regionName={region?.name ?? null} />
+      })()}
       {!ctx.readOnly && (
         <section aria-labelledby="camp-edit" className="space-y-4 print:hidden">
           <h3 id="camp-edit" className="sr-only">Manage campaign links</h3>

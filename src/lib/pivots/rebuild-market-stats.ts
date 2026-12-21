@@ -1,10 +1,11 @@
 import 'server-only'
+import { getHeapStatistics } from 'node:v8'
 import { isInternshipJob } from '@/lib/jobs/work-type'
 import { isGenericTitle, roleFromDescription, roleFromFunction } from './pivot-map'
 import { inferFunctionFromTitle } from '@/lib/jobs/infer-job-function'
 import { rolesForTitle } from './market-stats'
 import { prisma } from '@/lib/prisma'
-import { aggregateMarketRows, memo, type MarketInputRow } from './market-stats'
+import { aggregateMarketRows, memo, memo2, type MarketInputRow } from './market-stats'
 import { readManifest, readParts, snapshotsDisabled, writeSnapshot } from '@/lib/jobs/board-snapshot'
 import { canCarryForward, changedJobIds, factsSince } from '@/lib/jobs/facts-changes'
 import { carryPivotRows, decodePivotRows, encodePivotRows, expiryToRecheck, HISTORY_DAYS, type PivotRow } from './pivot-rows'
@@ -40,9 +41,8 @@ type LiveRead = { [K in keyof typeof LIVE_SELECT]: PivotRow[K] }
 type ArchivedRead = { [K in keyof typeof ARCHIVED_SELECT]: PivotRow[K] }
 const fromArchived = (r: ArchivedRead): PivotRow => ({ ...r, companyName: null, sourceCategory: null, sourceCount: null, salaryMin: null, salaryMax: null, expiresAt: null })
 
-/** Every row matching `where`, in id-ordered pages. */
-async function readPages<T extends { id: string }>(where: Prisma.BoardLightRowWhereInput, select: Prisma.BoardLightRowSelect): Promise<T[]> {
-  const out: T[] = []
+/** Every row matching `where`, in id-ordered pages, each turned into a PivotRow and pushed onto `out` as its page arrives. */
+async function readPages<T extends { id: string }>(where: Prisma.BoardLightRowWhereInput, select: Prisma.BoardLightRowSelect, out: PivotRow[], toRow: (r: T) => PivotRow): Promise<void> {
   let after: string | null = null
   for (;;) {
     const page = (await prisma.boardLightRow.findMany({
@@ -51,17 +51,29 @@ async function readPages<T extends { id: string }>(where: Prisma.BoardLightRowWh
       orderBy: { id: 'asc' },
       take: PAGE_SIZE,
     })) as unknown as T[]
-    for (const r of page) out.push(r)
+    for (const r of page) out.push(toRow(r))
     if (page.length < PAGE_SIZE) break
     after = page[page.length - 1].id
   }
+}
+
+/**
+ * One array, filled page by page. It used to read every archived row, then map all ~1.4M of them to new objects and spread both lists
+ * into a third array, so two copies of the archived rows were held at once just as the read finished: the run was killed for memory
+ * 11 s after "board read whole" (2026-12-21 08:27).
+ */
+async function readAllPivotRows(now: Date): Promise<PivotRow[]> {
+  const out: PivotRow[] = []
+  await readPages<LiveRead>(liveWhere(now), LIVE_SELECT, out, (r) => r)
+  await readPages<ArchivedRead>(archivedWhere(now), ARCHIVED_SELECT, out, fromArchived)
   return out
 }
 
-async function readAllPivotRows(now: Date): Promise<PivotRow[]> {
-  const live = await readPages<LiveRead>(liveWhere(now), LIVE_SELECT)
-  const archived = await readPages<ArchivedRead>(archivedWhere(now), ARCHIVED_SELECT)
-  return [...live, ...archived.map(fromArchived)]
+/** The JS heap in use and its limit, for the stage notes: a run near the limit slows to a crawl in garbage collection before it dies. */
+function heapNote(): string {
+  const used = process.memoryUsage().heapUsed
+  const limit = getHeapStatistics().heap_size_limit
+  return `heap ${Math.round(used / 1e6)} of ${Math.round(limit / 1e6)} MB`
 }
 
 /** The rows among `ids` that belong now, as they are now. */
@@ -152,17 +164,15 @@ export async function rebuildPivotMarketStats(now = new Date(), onStage: (stage:
         return null
       })
   const rows = carried?.rows ?? (await readAllPivotRows(now))
-  await onStage(carried ? `rows carried (${carried.changed} changed)` : `board read whole (${rows.length} rows)`)
+  await onStage(`${carried ? `rows carried (${carried.changed} changed)` : `board read whole (${rows.length} rows)`}, ${heapNote()}`)
   const titleRoles = memo(rolesForTitle)
   const descriptionsRead = await resolveHints(rows, titleRoles)
+  await onStage(`role hints (${descriptionsRead} descriptions read), ${heapNote()}`)
 
   // Internships are Higher Ed portal only: never part of a member's pivot paths. Stored all the same, so a change to the test applies to carried rows.
-  const internKey = memo((key: string) => {
-    const cut = key.indexOf('|')
-    return isInternshipJob({ employmentType: key.slice(0, cut) || null, title: key.slice(cut + 1) })
-  })
-  const stats = aggregateMarketRows(rows.filter((r) => !internKey(`${r.employmentType ?? ''}|${r.title}`)) as MarketInputRow[], now, titleRoles)
-  await onStage(`aggregated (${stats.length} stats)`)
+  const isIntern = memo2((employmentType: string, title: string) => isInternshipJob({ employmentType: employmentType || null, title }))
+  const stats = aggregateMarketRows(rows.filter((r) => !isIntern(r.employmentType ?? '', r.title)) as MarketInputRow[], now, titleRoles)
+  await onStage(`aggregated (${stats.length} stats), ${heapNote()}`)
   const computedAt = new Date()
   await prisma.$transaction(
     async (tx) => {
@@ -173,12 +183,13 @@ export async function rebuildPivotMarketStats(now = new Date(), onStage: (stage:
     },
     { timeout: 120_000 }
   )
-  await onStage('stats written')
+  await onStage(`stats written, ${heapNote()}`)
   if (!snapshotsDisabled()) {
     const at = now.getTime()
     const parts: (() => unknown)[] = []
     for (let i = 0; i < rows.length; i += SNAPSHOT_PART_ROWS) parts.push(() => encodePivotRows(rows.slice(i, i + SNAPSHOT_PART_ROWS)))
     await writeSnapshot('pivot-rows', `pivot-${at}`, at, parts, rows.length, { fullAt: carried?.fullAt ?? at })
+    await onStage(`snapshot written, ${heapNote()}`)
   }
   return {
     rowsRead: carried ? carried.changed : rows.length,

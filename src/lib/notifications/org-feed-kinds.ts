@@ -42,6 +42,8 @@ export const ORG_NOTIFICATION_KINDS = [
   'alumni_moved',
   // A region partner's monthly jobs report under its name is ready to download (partner benefits, src/lib/regions/partner-benefits.ts).
   'partner_report',
+  // "Suggested on NextChapter" (src/lib/regions/relocation-prompt.ts): the first job seeker who asked for help moving. Never names them.
+  'suggested_relocation',
   ...AI_BUDGET_KINDS,
 ] as const
 export type OrgNotificationKind = (typeof ORG_NOTIFICATION_KINDS)[number]
@@ -75,7 +77,7 @@ export const isOrgFeedFilter = (k: string | null | undefined): k is OrgFeedFilte
 const FILTER_KINDS: Record<Exclude<OrgFeedFilter, 'all' | 'action'>, readonly string[]> = {
   layoffs: ['layoff', 'rapid_response', 'industry_layoff'],
   jobs: ['job_waiting', 'job_live', 'jobs_count', 'partner_report'],
-  people: ['member_joined', 'partner_joined', 'relocator_intro', 'newcomer_intro', 'invite_setup_finished', 'move_first_confirmed', 'move_employer_answered', 'relocation_network', 'alumni_signup', 'alumni_moved'],
+  people: ['member_joined', 'partner_joined', 'relocator_intro', 'newcomer_intro', 'invite_setup_finished', 'move_first_confirmed', 'move_employer_answered', 'relocation_network', 'alumni_signup', 'alumni_moved', 'suggested_relocation'],
   campaigns: ['campaign_visit', 'campaign_signup'],
   funding: ['funding'],
 }
@@ -111,6 +113,7 @@ export const KIND_LABELS: Record<OrgNotificationKind, string> = {
   alumni_signup: 'Alumni',
   alumni_moved: 'Alumni',
   partner_report: 'Jobs report',
+  suggested_relocation: 'Relocation',
   ai_budget_80: 'Usage',
   ai_budget_100: 'Usage',
   ai_downshifted: 'Usage',
