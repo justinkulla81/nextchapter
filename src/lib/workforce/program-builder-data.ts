@@ -33,6 +33,8 @@ import {
   PARTNER_STEP_KEYS, buildSetupTodos, progressLine, campaignHref, demoProgram, readDismissed, readDrafts, readMarkets, readProgram, splitTodos,
   type ModuleKey, type ProgramState, type SetupDrafts, type Todo, type TrackKey,
 } from './program-builder'
+import { industryChoices, readLayoffMin, readTrackedIndustries } from './industries'
+import { regionIndustries } from './industries-data'
 import { currentSetupStep, readSkipped, setupSteps, type SetupFacts, type SetupStep, type SetupStepKey } from './setup-sequence'
 
 const DAY = 86_400_000
@@ -75,6 +77,8 @@ export interface BuilderData {
   jobKinds: { code: string; label: string; n: number | null }[]
   metros: MetroOption[]
   suggestedMarkets: string[]
+  /** The Industries step: the region's suggested industries, the rest, what is tracked and the layoff size; null without a region. */
+  industries?: { suggested: ReturnType<typeof industryChoices>['suggested']; others: ReturnType<typeof industryChoices>['others']; tracked: string[]; layoffMin: number } | null
   marketDetail: Record<string, MarketDetail>
   incentives: { program: string; place: string; pays: string; url: string }[]
   grants: { title: string; agency: string; closesAt: string | null; url: string }[]
@@ -279,11 +283,18 @@ export async function loadProgramBuilder(args: { institutionId: string; slug: st
     orgSaved: !!(inst.logoUrl || inst.accentColor) || state.steps.org?.status === 'done',
     region: local ? { label: `${local.anchorCity}, ${local.anchorState}`, radiusMiles: local.radiusMiles } : null,
     trackedMarkets: markets.map((m) => m.cbsa),
+    trackedIndustries: readTrackedIndustries(inst.enabledFeatures),
     campaigns: state.campaigns.length,
     rulesSaved: state.steps.rules?.status === 'done',
     staffDrafted: drafts.staff?.rows ?? 0,
     partnersDrafted: (drafts.partners?.rows ?? 0) + (drafts.companies?.rows ?? 0),
   })
+
+  // The Industries step's suggestions: the home region's industries (one stored figure by key, or the bundled county figures).
+  const industryFig = home && !partner ? await regionIndustries(home.cbsa).catch(() => null) : null
+  const industries = home && !partner
+    ? { ...industryChoices(industryFig), tracked: readTrackedIndustries(inst.enabledFeatures), layoffMin: readLayoffMin(inst.enabledFeatures) }
+    : null
 
   const regionLayoffs90d = counties.length ? counties.reduce((t, c) => t + c.layoffs90d, 0) : null
   const chosen = state.region.counties.length ? counties.filter((c) => state.region.counties.includes(c.fips)) : counties
@@ -340,6 +351,7 @@ export async function loadProgramBuilder(args: { institutionId: string; slug: st
     jobKinds,
     metros: metroOptions,
     suggestedMarkets,
+    industries,
     marketDetail,
     incentives,
     grants: grantRows.slice(0, 5).map((g) => ({ title: g.title, agency: g.agency, closesAt: g.closesAt ? new Date(g.closesAt).toISOString() : null, url: g.url })),

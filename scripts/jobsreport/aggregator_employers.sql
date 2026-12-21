@@ -1,4 +1,6 @@
 -- Employers with MORE THAN ONE live Jooble or Careerjet job: the list to go direct for (docs/jobs-report/go-direct-loop.md).
+-- Internships are out of every count (employmentType internship, co_op or coop, any case; NULL kept), the same rule as
+-- notInternshipWhere (src/lib/internships/exclude.ts): since #2086 the national import stores professional internships here.
 -- Run once per cycle from a session or the Supabase SQL editor; save the JSON result as the input of go_direct.py
 -- (`scripts/jobsreport/out/aggregator-employers-YYYY-MM-DD.json`, a list of {co, rows_total, jooble, careerjet, company_id}).
 --
@@ -11,7 +13,7 @@ with a as (
          case when url ~* '^https?://([a-z0-9-]+\.)*jooble\.org' then 'jooble' else 'careerjet' end as agg,
          "companyId" as cid
   from "ExclusiveJobPosting"
-  where status = 'approved' and "archivedAt" is null and "closeReason" is null
+  where status = 'approved' and "archivedAt" is null and coalesce(lower("employmentType"),'') not in ('internship','co_op','coop') and "closeReason" is null
     and "sourceCategory" = 'aggregator'
     and url ~* '^https?://([a-z0-9-]+\.)*(jooble\.org|jobviewtrack\.com|careerjet\.[a-z.]+)'
     and coalesce("directListing", false) is false

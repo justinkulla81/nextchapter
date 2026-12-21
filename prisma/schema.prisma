@@ -12655,6 +12655,12 @@ model WarnNotice {
   /// NAICS sector text as published — this is what makes it filterable to
   /// the industries our candidates actually work in.
   industry         String?
+  /// The NAICS sector ("52", "31-33"), worked out once from the filing's industry code, else the Company's industry
+  /// (src/lib/warn/industry-sector.ts); null when neither places it, never guessed. sectorSource: 'filing' or 'company'.
+  /// sectorCheckedAt is set when it was looked at, found or not. SQL: prisma/manual/2026-12-21_warn-notice-sector.sql.
+  naicsSector      String?
+  sectorSource     String?
+  sectorCheckedAt  DateTime?
   /// Country the job cuts are in, ISO 3166-1 alpha-2 ("US", "GB"). Null for a state filing (its state says it: always US) and for
   /// a reported layoff whose country is not stated or spans several. countryCheckedAt is set once it has been looked up, found or
   /// not, so it is asked once.
@@ -12728,6 +12734,8 @@ model WarnNotice {
   @@index([workforceBoardId, noticeDate])
   @@index([companyId])
   @@index([companyMatchStatus])
+  /// The industry tracker reads a sector's notices by date (src/lib/workforce/industries-data.ts).
+  @@index([naicsSector, noticeDate])
   /// The WARN webhooks read notices fetched since each subscription's cursor (src/lib/warn/webhooks.ts).
   @@index([fetchedAt])
 }
@@ -13668,6 +13676,7 @@ model InstitutionMember {
   classNotes           ClassNote[]
   circleMemberships    JobSearchCircleMember[]
   fairVisits           FairBoothVisit[]
+  moverCheckIns        MoverCheckIn[]
 
   @@unique([institutionId, externalId])
   @@unique([institutionId, email])
@@ -14328,6 +14337,57 @@ model CaseloadAssignment {
 
 // Scheduled from classYear (graduation assumed May unless known). Unique on
 // (member, kind, dueAt) so the scheduler can rerun.
+/// A talent-attraction organization's check-in with a person who lived outside its region at sign-up and planned to move
+/// (src/lib/workforce/move-verification.ts): one row per step (30, 90, 180 days after sign-up), with the answers, the consent
+/// flags and the employer's confirmation. SQL: prisma/manual/2026-12-21_mover_checkin.sql.
+model MoverCheckIn {
+  id                  String            @id @default(cuid())
+  institutionId       String
+  memberId            String
+  member              InstitutionMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  /// Days after sign-up: 30 | 90 | 180.
+  step                Int
+  dueAt               DateTime
+  /// SCHEDULED | SENT | ANSWERED | STOPPED | SKIPPED
+  status              String            @default("SCHEDULED")
+  /// The market they lived in at sign-up (a CBSA code, or OTHER).
+  fromMarket          String?
+  sentAt              DateTime?
+  answeredAt          DateTime?
+  /// yes | not_yet | not_moving
+  moved               String?
+  /// region | elsewhere | not_yet
+  job                 String?
+  employer            String?
+  memberCompanyId     String?
+  /// YYYY-MM
+  startMonth          String?
+  newZip              String?
+  newState            String?
+  /// countyKey form ("jefferson")
+  newCounty           String?
+  addressInRegion     Boolean?
+  /// When they answered under the statement that the organization counts answers, in total, in its report to the state.
+  countConsentAt      DateTime?
+  /// "<Org> may confirm this with my employer"
+  employerConsent     Boolean           @default(false)
+  /// REQUESTED | YES | NO | NOT_SURE
+  employerStatus      String?
+  employerEmail       String?
+  employerRequestedAt DateTime?
+  employerRequestedBy String?
+  employerAnsweredAt  DateTime?
+  /// Earlier answers, oldest first, when an answer is changed.
+  history             Json?
+  isSampleData        Boolean           @default(false)
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  @@unique([memberId, step])
+  @@index([status, dueAt])
+  @@index([institutionId, status])
+}
+
 model CheckIn {
   id           String            @id @default(cuid())
   memberId     String
@@ -16910,6 +16970,57 @@ model MemberCompany {
   profile  MemberCompanyProfile?
 
   @@unique([institutionId, name])
+}
+
+// The employer relocation network (src/lib/workforce/relocation-network.ts). Applied by hand:
+// prisma/manual/2026-12-21_employer_relocation_network.sql. Plain ids, no relations, so ExclusiveJobPosting and Institution are untouched.
+// A job's relocation tag: open_to_relocators | remote_then_move (employer or staff) | assistance_mentioned (the import's text detector).
+model JobRelocationTag {
+  postingId        String
+  tag              String
+  source           String // employer | staff | detected
+  moveWithinMonths Int?
+  phrase           String?
+  institutionId    String?
+  setBy            String?
+  createdAt        DateTime @default(now())
+
+  @@id([postingId, tag])
+  @@index([tag, createdAt(sort: Desc)])
+}
+
+// A member employer's pledge: "We consider candidates relocating to <areaLabel>", for all its jobs. pledgedAt null = invited only.
+model EmployerRelocationPledge {
+  id              String    @id @default(cuid())
+  institutionId   String
+  memberCompanyId String
+  companyId       String?
+  areaLabel       String
+  pledgedAt       DateTime?
+  recordedBy      String?
+  recordedByRole  String? // employer | staff
+  withdrawnAt     DateTime?
+  withdrawnBy     String?
+  invitedAt       DateTime?
+  invitedBy       String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([institutionId, memberCompanyId])
+  @@index([companyId])
+}
+
+// Each monthly mover-interest report an organization reviewed and sent to a member employer.
+model EmployerMoverReportSend {
+  id              String   @id @default(cuid())
+  institutionId   String
+  memberCompanyId String
+  month           String // YYYY-MM
+  sentTo          String
+  sentBy          String
+  sentAt          DateTime @default(now())
+
+  @@index([institutionId, month])
 }
 
 // A workforce org's household (owner, 2026-12-21): a participant moving with a partner who also needs a job shares this

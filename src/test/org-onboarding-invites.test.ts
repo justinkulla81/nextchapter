@@ -73,8 +73,8 @@ describe('access presets', () => {
 
 describe('setup sequence', () => {
   const facts: SetupFacts = { orgSaved: true, region: { label: 'Louisville, KY', radiusMiles: 40 }, trackedMarkets: [], campaigns: 0, rulesSaved: false, otherStaff: 0, staffRoles: true, staffDrafted: 0, partnersInvited: 0, partnersJoined: 0, memberCompanies: 0, partnersDrafted: 0 }
-  it('is a registry of seven steps in the owner’s order, each with what, why and how', () => {
-    expect(SETUP_STEPS.map((s) => s.key)).toEqual(['org', 'people', 'region', 'markets', 'campaign', 'rules', 'partners'])
+  it('is a registry of eight steps in the owner’s order, each with what, why and how', () => {
+    expect(SETUP_STEPS.map((s) => s.key)).toEqual(['org', 'people', 'region', 'markets', 'industries', 'campaign', 'rules', 'partners'])
     for (const s of setupSteps(facts)) expect(s.title && s.why && s.how).toBeTruthy()
   })
   it('resumes at the first step neither done nor skipped, and shows the payoff once done', () => {
@@ -82,14 +82,21 @@ describe('setup sequence', () => {
     expect(steps[2].payoff).toBe('Jobs within 40 miles of Louisville, KY rank first.')
     expect(currentSetupStep(steps, [])).toBe('people')
     expect(currentSetupStep(steps, ['people'])).toBe('markets')
+    expect(currentSetupStep(steps, ['people', 'markets'])).toBe('industries')
     expect(currentSetupStep(steps, ['people'], 'region')).toBe('region')
-    expect(currentSetupStep(steps, ['people', 'markets', 'campaign', 'rules', 'partners'])).toBeNull()
+    expect(currentSetupStep(steps, ['people', 'markets', 'industries', 'campaign', 'rules', 'partners'])).toBeNull()
     expect(nextSetupStep(steps, 'partners')).toBe('people')
   })
   it('counts a send list as the step done, with nothing sent', () => {
     const steps = setupSteps({ ...facts, staffDrafted: 3, partnersDrafted: 2 })
     expect(steps.find((s) => s.key === 'people')?.payoff).toBe('3 people on your send list.')
     expect(steps.find((s) => s.key === 'partners')?.done).toBe(true)
+  })
+  it('counts the Industries step done once an industry is tracked', () => {
+    expect(setupSteps(facts).find((s) => s.key === 'industries')?.done).toBe(false)
+    const done = setupSteps({ ...facts, trackedIndustries: ['52', '48-49'] }).find((s) => s.key === 'industries')
+    expect(done?.done).toBe(true)
+    expect(done?.payoff).toBe('Tracking 2 industries.')
   })
   it('reads stored settings defensively', () => {
     expect(readSkipped(['people', 'bogus', 3])).toEqual(['people'])

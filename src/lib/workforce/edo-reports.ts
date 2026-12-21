@@ -5,10 +5,12 @@
 // Privacy (src/lib/privacy/reporting.ts, docs/privacy-reporting.md): counts of people under 10 never print, no person is
 // named, and residents' skills are never reported. Employers and markets are named; people are counted.
 
+import type { MoverInterestRow } from './relocation-network'
 import type { AttractionReport } from './edo-attraction'
+import { RECRUITED_RULES, moveLines, type MoveCounts, type MoveLine, type RecruitedRule } from './move-verification'
 import { REPORT_MIN_CELL, reportCount, reportCountText, reportShare, suppressColumn } from '@/lib/privacy/reporting'
 
-export type ReportKey = 'board' | 'attraction' | 'grant' | 'campaign' | 'market' | 'employer'
+export type ReportKey = 'board' | 'attraction' | 'grant' | 'campaign' | 'market' | 'employer' | 'movers'
 
 export const REPORTS: { key: ReportKey; label: string; cadence: string; blurb: string }[] = [
   { key: 'board', label: 'Board summary', cadence: 'Last 12 months', blurb: 'Three numbers and one chart for the board of directors.' },
@@ -17,6 +19,7 @@ export const REPORTS: { key: ReportKey; label: string; cadence: string; blurb: s
   { key: 'campaign', label: 'Campaign report', cadence: 'Monthly', blurb: 'Visits and sign-ups by link and market, with cost per sign-up.' },
   { key: 'market', label: 'Market tracker', cadence: 'Monthly', blurb: 'Openings, layoffs, AI exposure and pay for your region and the markets you track.' },
   { key: 'employer', label: 'Employer report', cadence: 'Last 90 days', blurb: 'Applicants and relocating applicants for each member employer.' },
+  { key: 'movers', label: 'Movers', cadence: 'Staff only', blurb: 'People from outside the region who planned to move: check-ins, moves, hires and employer confirmations.' },
 ]
 
 export const isReportKey = (v: unknown): v is ReportKey => typeof v === 'string' && REPORTS.some((r) => r.key === v)
@@ -63,7 +66,8 @@ export function periodsFor(report: ReportKey, now: Date, previous = false): { cu
     case 'market': return { current: monthPeriod(now, b), prior: monthPeriod(now, b + 1) }
     case 'attraction':
     case 'employer': return { current: rollingPeriod(now, 90, b), prior: rollingPeriod(now, 90, b + 1) }
-    case 'board': return { current: rollingPeriod(now, 365, b), prior: rollingPeriod(now, 365, b + 1) }
+    case 'board':
+    case 'movers': return { current: rollingPeriod(now, 365, b), prior: rollingPeriod(now, 365, b + 1) }
   }
 }
 
@@ -129,6 +133,29 @@ export interface GrantReport {
   headline: Headline
   lines: GrantLine[]
   byMarket: { key: string; name: string; reached: ReportCell; signedUp: ReportCell }[]
+  /** Moves and hires from the mover check-ins, each level on its own (null before check-ins can be read). */
+  moves: MoveSection | null
+}
+
+/** The move and hire levels from mover check-ins (src/lib/workforce/move-verification.ts), never blended into one number. */
+export interface MoveSection {
+  rule: RecruitedRule
+  ruleLabel: string
+  lines: MoveLine[]
+  /** People sent at least one check-in, as the report prints it. */
+  asked: string
+}
+
+/** The levels as a report section, under the privacy rule (counts under 10 withheld) unless `staff`. */
+export function moveSection(counts: MoveCounts, rule: RecruitedRule, staff = false): MoveSection {
+  return { rule, ruleLabel: RECRUITED_RULES.find((r) => r.key === rule)!.label, lines: moveLines(counts, rule, staff), asked: staff ? counts.asked.toLocaleString('en-US') : reportCountText(counts.asked) }
+}
+
+/** The Movers report: its headline and the levels; the staff list of people is read by the screen, never cached or exported. */
+export interface MoversReport {
+  period: Period
+  headline: Headline
+  moves: MoveSection
 }
 
 const qualified = (p: PersonRow) => p.market !== REGION && p.market !== UNKNOWN && p.openToMove && !!p.firstResumeAt
@@ -141,7 +168,7 @@ function marketRows(people: PersonRow[], markets: MarketName[], count: (p: Perso
   return order.map((o) => ({ ...o, counts: count(people.filter((p) => bucket(p) === o.key)) }))
 }
 
-export function buildGrantReport(people: PersonRow[], markets: MarketName[], period: Period, prior: Period, collected: typeof NOT_COLLECTED = NOT_COLLECTED): GrantReport {
+export function buildGrantReport(people: PersonRow[], markets: MarketName[], period: Period, prior: Period, collected: typeof NOT_COLLECTED = NOT_COLLECTED, moves: MoveSection | null = null): GrantReport {
   const joined = (p: Period) => people.filter((x) => within(x.joinedAt, p))
   const cur = joined(period)
   const prev = joined(prior)
@@ -172,8 +199,11 @@ export function buildGrantReport(people: PersonRow[], markets: MarketName[], per
       { key: 'relocation_timing', label: 'Relocation timing', cell: null, text: notYet(collected.relocationTiming), note: 'When people plan to move. The question is not asked yet.' },
       line('applications', 'Applications', applications, appliers > 0 ? `From ${reportCountText(appliers).toLowerCase()} people.` : undefined),
       line('hires', 'Hired (reported)', hires, 'Only people who share their outcome.'),
-      { key: 'moves', label: 'Moved to your region', cell: null, text: notYet(collected.moves), note: 'Confirmed moves. Not collected yet.' },
+      moves
+        ? { key: 'moves', label: 'Recruited households', cell: null, text: moves.lines[0].text, note: `${moves.ruleLabel}. Each level is below.` }
+        : { key: 'moves', label: 'Moved to your region', cell: null, text: notYet(collected.moves), note: 'Confirmed moves. Not collected yet.' },
     ],
+    moves,
     byMarket: rows.map((r, i) => ({ key: r.key, name: r.name, reached: reachedCol[i], signedUp: signedCol[i] })),
   }
 }
@@ -379,6 +409,8 @@ export interface EmployerReport {
   period: Period
   headline: Headline
   rows: { name: string; connected: boolean; applicants: ReportCell; relocating: ReportCell; relocatingShare: number | null }[]
+  /** Movers' interest in each member employer's jobs (relocation-network.ts), attached by the loader. */
+  movers?: MoverInterestRow[]
 }
 
 export function buildEmployerReport(employers: EmployerInput[], period: Period): EmployerReport {
@@ -403,9 +435,11 @@ export function buildEmployerReport(employers: EmployerInput[], period: Period):
 // ── CSV ─────────────────────────────────────────────────────────────────
 
 /** Rows for the export: what the screen shows, with withheld cells written as the words the screen uses. */
-export function csvRows(report: GrantReport | BoardSummary | CampaignReport | MarketTracker | EmployerReport | AttractionReport, key: ReportKey): Record<string, string | number | null>[] {
+export function csvRows(report: GrantReport | BoardSummary | CampaignReport | MarketTracker | EmployerReport | AttractionReport | MoversReport, key: ReportKey): Record<string, string | number | null>[] {
   const head = { period: report.period.label }
   switch (key) {
+    case 'movers':
+      return moveCsvRows((report as MoversReport).moves, report.period.label)
     case 'grant': {
       const r = report as GrantReport
       return [
@@ -414,6 +448,7 @@ export function csvRows(report: GrantReport | BoardSummary | CampaignReport | Ma
           { ...head, section: 'Reached by market', item: m.name, value: m.reached.text, note: '' },
           { ...head, section: 'Signed up by market', item: m.name, value: m.signedUp.text, note: '' },
         ]),
+        ...(r.moves ? moveCsvRows(r.moves, report.period.label) : []),
       ]
     }
     case 'board': {
@@ -442,11 +477,28 @@ export function csvRows(report: GrantReport | BoardSummary | CampaignReport | Ma
         ...r.byMarket.map((m) => ({ ...head, section: 'By source market', item: m.name, signed_up: m.signups.text, plan_to_move: m.planning.text, within_6_months: m.soon.text, households: m.households.text, people_in_households: m.people.text, demand_pct: null, incoming_pct: null })),
         ...r.timing.map((t) => ({ ...head, section: 'When they plan to move', item: t.bucket, signed_up: null, plan_to_move: t.cell.text, within_6_months: null, households: null, people_in_households: null, demand_pct: null, incoming_pct: null })),
         ...r.skills.map((x) => ({ ...head, section: 'Skills: region asks vs incoming bring', item: x.skill, signed_up: x.incoming.text, plan_to_move: null, within_6_months: null, households: null, people_in_households: null, demand_pct: p(x.demandShare), incoming_pct: p(x.incomingShare) })),
+        ...(r.moves ? moveCsvRows(r.moves, report.period.label).map((x) => ({ ...head, section: x.section, item: x.item, signed_up: x.value, plan_to_move: null, within_6_months: null, households: null, people_in_households: null, demand_pct: null, incoming_pct: null })) : []),
       ]
     }
     case 'employer': {
       const r = report as EmployerReport
-      return r.rows.map((x) => ({ ...head, employer: x.name, hiring_login: x.connected ? 'connected' : 'not connected', applicants: x.applicants.text, relocating_applicants: x.relocating.text }))
+      const movers = new Map((r.movers ?? []).map((m) => [m.name, m]))
+      return r.rows.map((x) => {
+        const m = movers.get(x.name)
+        return {
+          ...head, employer: x.name, hiring_login: x.connected ? 'connected' : 'not connected', applicants: x.applicants.text, relocating_applicants: x.relocating.text,
+          movers_who_looked: m?.people.text ?? null, movers_opened: m?.opened.text ?? null, movers_saved: m?.saved.text ?? null, movers_applied: m?.applied.text ?? null,
+          movers_from: m?.markets.map((k) => `${k.name} (${k.cell.text})`).join('; ') ?? null,
+        }
+      })
     }
   }
+}
+
+/** The move and hire levels as CSV rows: one row per level, the counts as the report prints them. */
+export function moveCsvRows(m: MoveSection, period: string): Record<string, string>[] {
+  return [
+    ...m.lines.map((l) => ({ period, section: 'Moves and hires', item: l.label, value: l.text, note: l.note })),
+    { period, section: 'Moves and hires', item: 'People sent a check-in', value: m.asked, note: 'Lived outside the region at sign-up and planned to move.' },
+  ]
 }
