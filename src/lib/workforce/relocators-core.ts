@@ -79,6 +79,17 @@ export function describeRelocator(r: { field: string | null; movingFrom: string 
   return `${who}${from}${when}`
 }
 
+/** The organization's feed item when a partner or employer flags someone: who flagged them and the person without their name. */
+export function relocatorFeedItem(r: { id: string; sourceName: string | null; field: string | null; movingFrom: string | null; timing?: string | null }) {
+  const d = describeRelocator({ field: r.field, movingFrom: r.movingFrom, timing: r.timing ?? null })
+  return {
+    requestId: r.id,
+    title: `${r.sourceName ?? 'A partner'} flagged someone moving to the region`,
+    body: `${d.charAt(0).toUpperCase()}${d.slice(1)}. Match them to open jobs or introduce them to an employer.`,
+    href: `/hub/relocators#relocator-${r.id}`,
+  }
+}
+
 // ── Matching to open jobs ────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Words that say a level or a generic role, not the work: they never make a match on their own. */

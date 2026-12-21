@@ -9,13 +9,14 @@ import type { Prisma } from '@prisma/client'
 import { requireWorkspace } from '@/lib/higher-ed/access'
 import { prisma } from '@/lib/prisma'
 import { captureServerEvent } from '@/lib/posthog/server'
+import { notifyRelocatorIntro } from '@/lib/notifications/org-feed-sources'
 import { mainOrigin } from '@/lib/org-hosts'
 import { memberCompanyFor } from '@/lib/workforce/company-portal'
 import { readLocal } from '@/lib/workforce/local'
 import { loadRegionJobs } from '@/components/higher-ed/screens-hub-jobs'
 import { mayName } from '@/lib/workforce/relocators'
 import {
-  advance, handoffDraft, introDraft, inviteDraft, isRelocatorStatus, matchJobs, readMatches, relocatorStatusLabel, validateRelocator, withLog,
+  advance, handoffDraft, introDraft, inviteDraft, isRelocatorStatus, matchJobs, readMatches, relocatorFeedItem, relocatorStatusLabel, validateRelocator, withLog,
   type Draft, type FlagSource, type LogEntry,
 } from '@/lib/workforce/relocators-core'
 
@@ -72,6 +73,8 @@ export async function flagRelocator(slug: string, as: FlagSource, _prev: Relocat
     .catch(() => null)
   if (!created) return { error: NOT_READY }
   captureServerEvent(ctx.userId, 'relocator_flagged', { institutionId: ctx.institution.id, relocatorId: created.id, source: as, sourcePartnerId, sourceCompanyId, hasEmail: !!r.email, hasProfile: !!r.profileUrl, onRoster: !!member, hasField: !!r.field })
+  // A partner or member employer handed someone over: the organization's feed and bell (staff adding someone need no notice).
+  if (as !== 'STAFF') await notifyRelocatorIntro(ctx.institution.id, relocatorFeedItem({ id: created.id, sourceName, field: r.field, movingFrom: r.movingFrom, timing: r.timing })).catch(() => false)
   done(slug)
   const org = ctx.institution.programBrandName ?? ctx.institution.name
   return { ok: true, message: as === 'STAFF' ? `Added ${r.name}. Match them to open jobs next.` : `Thank you. ${org} has ${r.name} now and will follow up. You can see how it goes here.` }
