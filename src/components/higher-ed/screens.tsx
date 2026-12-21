@@ -13,6 +13,7 @@ import { getJourney, getStage, type JourneyStage, type JourneyType } from '@/lib
 import Link from 'next/link'
 import { listOrgKeys } from '@/lib/census/api-keys'
 import { HubCompanies, HubHome, HubLayoffs, HubLocal, WorkforceOverview } from './screens-hub'
+import { MemberValueReport } from './screens-member-value'
 import { HubAttract, HubBenefits, HubGrants, HubJobs, HubLearning, HubPipeline, HubRapid, HubSkills, HubFunding, HubPublic, HubSystem, HubUpskill } from './screens-hub-program'
 import { HubApplications, HubReport } from './screens-hub-flow'
 import { WfReports } from './screens-reports'
@@ -2214,6 +2215,7 @@ export const WORKSPACE_SCREENS: Record<string, ComponentType<ScreenProps>> = {
   'career:checkins': CareerCheckIns,
   'hub:home': HubHome,
   'hub:companies': HubCompanies,
+  'hub:membervalue': MemberValueReport,
   'hub:layoffs': HubLayoffs,
   'hub:participants': HubPeople,
   'hub:cohorts': HubCohorts,

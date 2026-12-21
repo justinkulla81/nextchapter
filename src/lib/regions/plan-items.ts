@@ -49,8 +49,8 @@ export const PLAN_ITEMS: PlanItem[] = [
   { key: 'come-home', column: 'included', label: 'One come-home campaign', line: 'One partner college’s alumni who left the region, invited home in the college’s name.', href: 'workforce-hub/board?r=campaign' },
   { key: 'relocation-suggestions', column: 'included', label: 'Relocation suggestions in your tracked markets', line: 'Job seekers on NextChapter in the markets you follow who would move are shown your region.', href: 'workforce-hub/board?r=campaign' },
   { key: 'grant-alerts', column: 'included', label: 'Grant opportunity alerts', line: 'Grants and funding your organization can apply for, as they open.', href: 'workforce-hub/grantlist', tabs: ['wfhub:grantlist'] },
-  // A report another build is making (branch claude/member-value-report): no link until it ships.
-  { key: 'member-value', column: 'included', label: 'Member value report (quarterly, to each member employer)', line: 'Each member employer gets a quarterly report of what membership did for it.', href: null },
+  // src/lib/workforce/member-value-report.ts: a section in each member employer's employer email once a quarter; the portal page lists who got it.
+  { key: 'member-value', column: 'included', label: 'Member value report (quarterly, to each member employer)', line: 'Each member employer gets a quarterly report of what membership did for it.', href: 'hub/membervalue', tabs: ['hub:membervalue'] },
   { key: 'founding-partner', column: 'included', label: 'Founding partner: case study, introductions to other regions, grant alerts and support for your next applications', line: 'As a founding partner you get a published case study, introductions to other regions, grant alerts and help with your next applications.', href: null },
 
   // ── With Complete ──
