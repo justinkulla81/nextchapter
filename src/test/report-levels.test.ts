@@ -58,6 +58,15 @@ describe('monthly activity', () => {
     expect(rows[0]).toMatchObject({ item: 'Signed up', movers: '14', locals: '20' })
     expect(rows.some((x) => x.item === 'Views of jobs posted through your board' && x.visits === 55)).toBe(true)
   })
+  it('shows board visitors by source, not split, and puts them in the CSV', () => {
+    const v = buildActivityReport({ people, period: monthPeriod(NOW), prior: monthPeriod(NOW, 1), links, counts, suggested: null, boardViews: null, trackingFrom: '2026-12-21', boardVisits: [{ source: 'search', visits: 40 }, { source: 'link:dallas', visits: 90 }, { source: 'site:liveinlou.com', visits: 15 }, { source: 'direct', visits: 0 }] })
+    expect(v.boardVisitors!.total).toBe(145)
+    expect(v.boardVisitors!.rows.map((x) => x.label)).toEqual(['Campaign link: Dallas ad', 'Search engines', 'liveinlou.com'])
+    const rows = csvRows(v, 'activity').filter((x) => x.section === 'Board visitors')
+    expect(rows.map((x) => x.visits)).toEqual([90, 40, 15, 145])
+    expect(rows.every((x) => x.movers === null)).toBe(true)
+    expect(r.boardVisitors).toBeNull()
+  })
   it('has quarters for the state report', () => {
     expect(quarterPeriod(NOW).from.toISOString().slice(0, 10)).toBe('2026-10-01')
     expect(quarterPeriod(NOW, 1).label).toMatch(/^Q3 2026/)

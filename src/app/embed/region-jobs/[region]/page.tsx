@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation'
 import { TrackedLink } from '@/components/marketing/TrackedLink'
 import { RegionBoardFilters } from '@/components/regions/RegionBoardFilters'
 import { RegionBoardList } from '@/components/regions/RegionBoardList'
+import { BoardVisitBeacon } from '@/components/regions/BoardVisitBeacon'
+import { partnerHosts } from '@/lib/regions/board-visits'
 import { EMBED_PAGE_SIZE, parseBoardFilter } from '@/lib/regions/region-board'
 import { loadRegionBoard, payCompareMetros } from '@/lib/regions/region-board-server'
 import { regionBoardPath, regionBySlug, regionEmbedPath } from '@/lib/regions/regions'
@@ -25,6 +27,7 @@ export default async function RegionJobsEmbed({ params, searchParams }: { params
   const countyName = (fips: string) => region.counties.find((c) => c.fips === fips)?.name ?? ''
   return (
     <main className="theme-redesign min-h-screen bg-white p-4 text-ink">
+      <BoardVisitBeacon region={region.slug} partners={partnerHosts(region.embedOrigins)} />
       <h1 className="text-lg font-bold text-navy">{region.name} jobs</h1>
       <div className="mt-3 space-y-4">
         {board ? (
