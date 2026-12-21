@@ -9,7 +9,7 @@ import { GET as regional_employer_feed } from '../regional-employer-feed/route'
 
 // More government job feeds, weekly (the day after bundle-gov-jobs), lightest first: Taleo sites 40 s, UKG 60 s, New York City 70 s,
 // Kentucky school districts 70 s, California state 60 s, jobs-report NEOGOV refresh 110 s, then the Louisville region's large
-// employers' own job systems, up to 220 s.
+// employers' own job systems, up to 270 s.
 export const maxDuration = 800
 
 export const GET = cronBundle({

@@ -446,4 +446,8 @@ export const EMPLOYER_SITEMAP_BOARDS: readonly EmployerSitemapBoard[] = [
   { employer: "Electronic Arts", host: "jobs.ea.com", sitemaps: [], match: '/careers/JobDetail/', format: 'avature', search: "https://jobs.ea.com/en_US/careers/SearchJobs/" }, // Avature
   { employer: "Two Sigma", host: "careers.twosigma.com", sitemaps: [], match: '/careers/JobDetail/', format: 'avature', search: "https://careers.twosigma.com/careers/SearchJobs/" }, // Avature
   { employer: "Bloomberg", host: "bloomberg.avature.net", sitemaps: [], match: '/careers/JobDetail/', format: 'avature', search: "https://bloomberg.avature.net/careers/SearchJobs/" }, // Avature
+  // Louisville-region employers (2026-12-21): Atria Senior Living's headquarters, and the Louisville offices of Forvis Mazars and Jacobs.
+  { employer: "Atria Senior Living", host: "www.atriacareers.com", sitemaps: ["https://www.atriacareers.com/careers-sitemap.xml"], match: "/careers/" }, // 919 job links
+  { employer: "Forvis Mazars", host: "forvis.avature.net", sitemaps: ["https://forvis.avature.net/experiencedcareers/sitemap_index.xml"], match: "/experiencedcareers/JobDetail/", format: 'avature' }, // Avature
+  { employer: "Jacobs", host: "careers.jacobs.com", sitemaps: [], match: '/careers/JobDetail/', format: 'avature', search: "https://careers.jacobs.com/en_US/careers/SearchJobs/" }, // Avature
 ]
