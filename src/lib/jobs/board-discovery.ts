@@ -206,7 +206,7 @@ export async function runWorkdaySiteCheck(): Promise<WorkdaySiteCheckResult> {
  * Discovered Workday sites, read by the national Workday feed's own code: the live sites with an employer name that are due, oldest
  * first, at most `limit` a run, each then due again a day later.
  */
-export async function runDiscoveredWorkday(now = new Date(), limit = 25) {
+export async function runDiscoveredWorkday(now = new Date(), limit = 50) {
   const due = await prisma.discoveredBoard.findMany({
     where: { system: 'workday', status: 'live', employer: { not: null }, nextReadAt: { lte: now } },
     select: { id: true, key: true, employer: true },

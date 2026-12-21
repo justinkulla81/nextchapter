@@ -39,6 +39,7 @@ export interface WorkdayNationalResult {
   revived: number
   candidates: number
   fetched: number
+  detailFailures?: Record<string, number>
   created: number
   skippedByScreen: number
   skippedNotUs: number
@@ -190,11 +191,13 @@ export async function runWorkdayNationalFeed(now = new Date(), opts: { boards?: 
   res.candidates = candidates.length
   const kept: KeptJob[] = []
   let next = 0
-  await Promise.all(Array.from({ length: 8 }, async () => {
+  // Four at a time (eight lost most reads on 2026-12-21); detailFailures says why the rest were not read.
+  const failures: Record<string, number> = {}
+  await Promise.all(Array.from({ length: 4 }, async () => {
     while (next < candidates.length) {
       if (Date.now() - started > WORKDAY_TOTAL_BUDGET_MS) { res.stoppedAtBudget = true; return }
       const { board, post } = candidates[next++]
-      const posting = await fetchDetail(board, post)
+      const posting = await fetchDetail(board, post, failures)
       if (!posting) continue
       res.fetched += 1
       // A job whose own place does not name a US state is kept only when its listing says outright it is in the US.
@@ -205,6 +208,7 @@ export async function runWorkdayNationalFeed(now = new Date(), opts: { boards?: 
     }
   }))
 
+  if (Object.keys(failures).length) res.detailFailures = failures
   if (kept.length) {
     const companyIds = await linkPostingsToCompanies([...new Set(kept.map((k) => k.posting.employer))])
     const r = await prisma.exclusiveJobPosting.createMany({

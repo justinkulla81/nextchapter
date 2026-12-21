@@ -40,6 +40,16 @@ async function request(url: string, init: RequestInit, timeoutMs: number): Promi
   }
 }
 
+async function requestWithStatus(url: string, timeoutMs: number): Promise<{ status: number; challenge: boolean; body: unknown | null }> {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), headers: { 'User-Agent': USER_AGENT, Accept: 'application/json', 'Accept-Language': 'en-US' } })
+    const challenge = /challenge/i.test(res.headers.get('cf-mitigated') ?? '')
+    return { status: res.status, challenge, body: res.ok ? await res.json().catch(() => null) : (await res.body?.cancel(), null) }
+  } catch {
+    return { status: 0, challenge: false, body: null }
+  }
+}
+
 /** Every open job of a board, 20 at a time; `complete` is false when the list could not be read to the end. */
 export async function listBoard(b: WorkdayBoard, deadline: number): Promise<{ posts: WorkdayListing[]; complete: boolean }> {
   const api = `${boardOrigin(b)}/wday/cxs/${tenantOf(b)}/${b.site}/jobs`
@@ -82,10 +92,20 @@ export function yearlyPayFrom(text: string): { min: number; max: number } | null
 }
 
 /** A job's detail as a posting, or null when the page could not be read. */
-export async function fetchDetail(b: WorkdayBoard, post: WorkdayListing): Promise<FeedPosting | null> {
-  const body = (await request(`${boardOrigin(b)}/wday/cxs/${tenantOf(b)}/${b.site}${post.externalPath}`, { method: 'GET' }, 20_000)) as
-    | { jobPostingInfo?: { title?: string; jobDescription?: string; location?: string; startDate?: string; timeType?: string } }
-    | null
+/**
+ * A job's own page. `failures`, when given, counts each failed read by its answer ("429", "429-challenge", "404", "error", "no-title"),
+ * so a feed's result says why jobs were not read. A plain 429 or 503 (a rate limit, not a bot challenge) is asked once more after a pause.
+ */
+export async function fetchDetail(b: WorkdayBoard, post: WorkdayListing, failures?: Record<string, number>): Promise<FeedPosting | null> {
+  const url = `${boardOrigin(b)}/wday/cxs/${tenantOf(b)}/${b.site}${post.externalPath}`
+  let got = await requestWithStatus(url, 20_000)
+  if ((got.status === 429 || got.status === 503) && !got.challenge) {
+    await new Promise((r) => setTimeout(r, 2_000 + Math.random() * 2_000))
+    got = await requestWithStatus(url, 20_000)
+  }
+  const body = got.body as { jobPostingInfo?: { title?: string; jobDescription?: string; location?: string; startDate?: string; timeType?: string } } | null
+  const failure = got.status === 0 ? 'error' : got.status !== 200 ? `${got.status}${got.challenge ? '-challenge' : ''}` : !body?.jobPostingInfo?.title ? 'no-title' : null
+  if (failure && failures) failures[failure] = (failures[failure] ?? 0) + 1
   const info = body?.jobPostingInfo
   if (!info?.title) return null
   const rawLocation = (info.location || post.locationsText || '').trim()
