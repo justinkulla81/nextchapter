@@ -73,7 +73,7 @@ const STEPS: readonly (readonly [string, () => Promise<void>])[] = [
 const ROLE_STEPS: readonly (readonly [string, () => Promise<void>])[] = [
   ['entry-roles', refreshEntryRoleFigures],
   ['roles', refreshRoleFigures],
-  // The One Louisville demo's four-metro snapshot (src/lib/demo/louisville-talent-data.ts): ~3 MB and under a minute a run.
+  // The One Louisville demo: Louisville's snapshot and the three default markets (src/lib/demo/louisville-talent-data.ts), ~0.8 MB a run.
   ['louisville-demo', refreshDemoSnapshot],
 ]
 

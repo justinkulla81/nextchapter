@@ -10107,6 +10107,13 @@ model CrucibleSession {
   selectedOptionIds Json?
   verdict           CrucibleVerdict?
   qaTier            CrucibleTier     @default(EASY)
+  // Which scenario of the tier's pool this session got (see CRUCIBLE_QA_POOL
+  // in src/lib/crucible/variants.ts) — re-picked on each tier advance, read
+  // back when the QA part is re-scored. null = the tier's original scenario.
+  qaScenarioId      String?
+  // The candidate's optional one-line "why" for their verdict. Not scored
+  // (scoring stays deterministic); shown to employers as a reasoning sample.
+  qaReason          String?          @db.Text
 
   // Prompt-authoring activity — candidate writes a prompt to get an AI to
   // analyze/improve a fixed demo webpage. AI-graded (real per-attempt LLM
@@ -10153,6 +10160,9 @@ model CrucibleSession {
   // themselves, since one session clearing all 3 tiers of an activity now
   // makes 3 real calls, not 1.
   aiGradeCallCount Int @default(0)
+  // How many AI-graded parts fell back to the neutral 50 (grader error or
+  // rate limit) — a score with fallbacks in it is partly estimated.
+  aiGradeFallbackCount Int @default(0)
 
   // { tools: string[], bestMove: string }
   aiTools        Json?

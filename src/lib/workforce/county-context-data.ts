@@ -28,6 +28,7 @@ export const openJobsByCounty = ttlCached(10 * 60 * 1000, async () => {
     prisma.$queryRaw<{ st: string; city: string; n: bigint }[]>`
       select "locationState" st, "locationCity" city, count(*) n from "ExclusiveJobPosting"
        where status = 'approved' and "archivedAt" is null and "locationState" is not null and "locationCity" is not null
+         and coalesce("employmentType", '') not in ('internship', 'co_op', 'coop')
        group by 1, 2`,
     loadCountyContext(),
   ])

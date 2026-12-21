@@ -38,7 +38,7 @@ export const CRUCIBLE_JOB_INTENT_LABEL: Record<CrucibleJobIntentKey, string> = {
 // Crucible where the defect is purely visual. `lines` stays an empty array
 // on these entries; CrucibleTestFlow.tsx branches on `visualMockup` being
 // set and renders the mockup component instead.
-export type CrucibleDesignMockupId = 'design_easy' | 'design_medium' | 'design_hard'
+export type CrucibleDesignMockupId = 'design_easy' | 'design_medium' | 'design_hard' | 'design_easy_2' | 'design_easy_3' | 'design_medium_2' | 'design_medium_3' | 'design_hard_2' | 'design_hard_3'
 
 export interface CrucibleArtifactLine {
   line: number
@@ -1295,14 +1295,71 @@ export const CRUCIBLE_QA_HARD: Record<CrucibleVariantKey, CrucibleVariantContent
   BUSINESS: BUSINESS_HARD,
 }
 
-// Single lookup for QA content — every variant now has genuinely distinct
-// content at every tier (previously only MEDIUM was discipline-specific;
-// EASY/HARD were one shared CODE-flavored scenario regardless of which
-// discipline a candidate was routed into — see git history).
-export function getQaContent(variant: CrucibleVariantKey, tier: CrucibleTierKey): CrucibleVariantContent {
-  if (tier === 'EASY') return CRUCIBLE_QA_EASY[variant]
-  if (tier === 'HARD') return CRUCIBLE_QA_HARD[variant]
-  return CRUCIBLE_VARIANTS[variant]
+// ── Scenario pool ──
+// Each track has several QA scenarios per tier, so two candidates on the
+// same track (or one candidate retrying) rarely see the same artifact and
+// answers can't simply be passed around. The scenario a session got is
+// stored on CrucibleSession.qaScenarioId (picked at start and again on each
+// tier advance) so a later re-score reads the same content, even after new
+// scenarios are added. The first entry of each list is the original
+// scenario and the fallback for a missing or unknown id (sessions from
+// before the pool existed).
+//
+// Extra scenarios live in ./scenarios/<track>.ts and are listed below.
+export interface CrucibleQaScenario {
+  id: string
+  tier: CrucibleTierKey
+  content: CrucibleVariantContent
+}
+
+import { CODE_EXTRA_SCENARIOS } from './scenarios/code'
+import { MARKETING_EXTRA_SCENARIOS } from './scenarios/marketing'
+import { DATA_EXTRA_SCENARIOS } from './scenarios/data'
+import { DESIGN_EXTRA_SCENARIOS } from './scenarios/design'
+import { BUSINESS_EXTRA_SCENARIOS } from './scenarios/business'
+
+const EXTRA_SCENARIOS: Record<CrucibleVariantKey, CrucibleQaScenario[]> = {
+  CODE: CODE_EXTRA_SCENARIOS,
+  MARKETING: MARKETING_EXTRA_SCENARIOS,
+  DATA: DATA_EXTRA_SCENARIOS,
+  DESIGN: DESIGN_EXTRA_SCENARIOS,
+  BUSINESS: BUSINESS_EXTRA_SCENARIOS,
+}
+
+function buildPool(variant: CrucibleVariantKey): Record<CrucibleTierKey, CrucibleQaScenario[]> {
+  const slug = variant.toLowerCase()
+  const pool: Record<CrucibleTierKey, CrucibleQaScenario[]> = {
+    EASY: [{ id: `${slug}-easy-1`, tier: 'EASY', content: CRUCIBLE_QA_EASY[variant] }],
+    MEDIUM: [{ id: `${slug}-medium-1`, tier: 'MEDIUM', content: CRUCIBLE_VARIANTS[variant] }],
+    HARD: [{ id: `${slug}-hard-1`, tier: 'HARD', content: CRUCIBLE_QA_HARD[variant] }],
+  }
+  for (const s of EXTRA_SCENARIOS[variant]) pool[s.tier].push(s)
+  return pool
+}
+
+export const CRUCIBLE_QA_POOL: Record<CrucibleVariantKey, Record<CrucibleTierKey, CrucibleQaScenario[]>> = {
+  CODE: buildPool('CODE'),
+  MARKETING: buildPool('MARKETING'),
+  DATA: buildPool('DATA'),
+  DESIGN: buildPool('DESIGN'),
+  BUSINESS: buildPool('BUSINESS'),
+}
+
+// Picks a scenario at random from the tier's pool (server-side, at session
+// start and at each tier advance), avoiding `excludeIds` when it can.
+export function pickQaScenarioId(variant: CrucibleVariantKey, tier: CrucibleTierKey, excludeIds: string[] = []): string {
+  const all = CRUCIBLE_QA_POOL[variant][tier]
+  const fresh = all.filter((s) => !excludeIds.includes(s.id))
+  const list = fresh.length > 0 ? fresh : all
+  return list[Math.floor(Math.random() * list.length)].id
+}
+
+// Single lookup for QA content — every caller (scoring + UI) uses this.
+// With no id, or an id not in this tier's pool, it returns the tier's
+// original scenario.
+export function getQaContent(variant: CrucibleVariantKey, tier: CrucibleTierKey, scenarioId?: string | null): CrucibleVariantContent {
+  const list = CRUCIBLE_QA_POOL[variant][tier]
+  return (scenarioId ? list.find((s) => s.id === scenarioId) : undefined)?.content ?? list[0].content
 }
 
 export const CRUCIBLE_BAND_LABEL = (score: number): string => {
