@@ -27,7 +27,11 @@ export function setOrgFeedSink(fn: Sink | null): void {
 /** The feed's own writer, imported on first use (a dynamic import keeps the feed's reads out of this module's graph). */
 async function defaultSink(): Promise<Sink> {
   const { notifyAiBudget } = await import('@/lib/notifications/org-feed-sources')
-  return (institutionId, n) => notifyAiBudget(institutionId, { kind: n.kind, title: n.title, body: n.body, priority: n.priority, data: n.data })
+  // The budget's month ("2026-12") is the feed's period: one notice per kind per month.
+  return (institutionId, n) => {
+    const month = typeof n.data?.month === 'string' ? n.data.month : undefined
+    return notifyAiBudget(institutionId, { kind: n.kind, title: n.title, body: n.body, priority: n.priority, data: n.data ? { ...(month ? { period: month } : {}), ...n.data } : undefined })
+  }
 }
 
 /** Write a notice to the organization's feed. Best effort: never throws. */
