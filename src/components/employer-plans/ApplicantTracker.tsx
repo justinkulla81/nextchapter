@@ -24,7 +24,10 @@ export interface TrackerJobView {
 export interface TrackerApplicantView {
   id: string
   postingId: string
-  source: 'APPLIED' | 'ADDED'
+  source: 'APPLIED' | 'ADDED' | 'FLAGGED'
+  /** FLAGGED (src/lib/get-noticed/): the signed link to the Dossier they shared with you, and whether you opened it. */
+  dossierUrl?: string | null
+  seen?: boolean
   name: string
   email: string | null
   phone: string | null
@@ -146,10 +149,28 @@ function ApplicantRow({ slug, a, jobTitle, companyName, readOnly, onSaved }: { s
       <div className="space-y-1">
         <p className="font-medium">{a.name}</p>
         <p className="text-sm text-muted-foreground">
-          {[a.location, a.source === 'APPLIED' ? `Applied on NextChapter ${day(a.appliedAt)}` : `Added by you ${day(a.appliedAt)}`, a.phone].filter(Boolean).join(' · ')}
+          {[
+            a.location,
+            a.source === 'APPLIED' ? `Applied on NextChapter ${day(a.appliedAt)}` : a.source === 'FLAGGED' ? `From the board, applied in your system ${day(a.appliedAt)}` : `Added by you ${day(a.appliedAt)}`,
+            a.source === 'FLAGGED' ? (a.seen ? 'Dossier opened' : 'Dossier not opened yet') : null,
+            a.phone,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </p>
         <div className="flex flex-wrap gap-3 text-sm">
-          {mailto ? (
+          {a.source === 'FLAGGED' && a.dossierUrl && (
+            <a
+              href={a.dossierUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => posthog.capture('flagged_dossier_clicked', { slug, applicant: a.id.split(':')[0], seen: !!a.seen, placement: 'tracker' })}
+              className="font-medium text-primary hover:underline"
+            >
+              Open {a.name.split(' ')[0]}&apos;s Dossier
+            </a>
+          )}
+          {a.source === 'FLAGGED' ? null : mailto ? (
             <a href={mailto} onClick={() => posthog.capture('applicant_emailed', { slug, applicant: a.id.split(':')[0], stage })} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
               <Mail className="size-3.5" aria-hidden="true" />
               Email {a.name.split(' ')[0]}

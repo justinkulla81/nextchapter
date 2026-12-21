@@ -22,11 +22,18 @@ export const stageLabel = (s: string) => APPLICANT_STAGES.find((x) => x.key === 
 export const NOTE_MAX = 2000
 export const cleanNote = (raw: unknown) => String(raw ?? '').replace(/\r\n/g, '\n').trim().slice(0, NOTE_MAX) || null
 
-/** One row in the tracker. `source` APPLIED: applied on NextChapter; ADDED: the employer added someone who applied elsewhere. */
+/**
+ * One row in the tracker. `source` APPLIED: applied on NextChapter; ADDED: the employer added someone who applied elsewhere;
+ * FLAGGED: someone from the board who applied in the employer's own system and let it know, sharing their Dossier with it
+ * (src/lib/get-noticed/).
+ */
 export interface TrackedApplicant {
   id: string
   postingId: string
-  source: 'APPLIED' | 'ADDED'
+  source: 'APPLIED' | 'ADDED' | 'FLAGGED'
+  /** FLAGGED only: the signed Dossier link, and whether the employer has opened it. */
+  dossierUrl?: string | null
+  seen?: boolean
   name: string
   email: string | null
   phone: string | null

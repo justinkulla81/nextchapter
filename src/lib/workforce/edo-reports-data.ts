@@ -17,9 +17,10 @@ import { yearPeriod, type AnnualReportInput } from './annual-report'
 import { REGIONS } from '@/lib/regions/regions'
 import { loadRegionJobs } from '@/lib/regions/region-board-server'
 import { moveSettingsFrom } from './move-verification'
+import { seenCounts } from '@/lib/get-noticed/server'
 import {
   OTHER, REGION, UNKNOWN, buildBoardSummary, moveSection, type MoversReport, buildCampaignReport, buildEmployerReport, buildGrantReport, buildMarketTracker, monthKey, periodsFor,
-  readCampaignLinks, readCampaignSpend, readTrackedMarkets,
+  readCampaignLinks, readCampaignSpend, readTrackedMarkets, noticedCells,
   type CampaignCounts, type MarketName, type MetroFigures, type Period, type PersonRow, type ReportKey,
 } from './edo-reports'
 
@@ -27,6 +28,7 @@ import {
 //   - its list: InstitutionMember rows with narrow candidate columns, at most 20,000 × ~200 B (One Louisville: 210 rows, ~40 KB)
 //   - first résumé per person (one grouped row each) and applications by its people (NativeJobApplication, ~60 B a row, 2 years)
 //   - campaign events: two grouped AnalyticsEvent counts (a few dozen rows) by the (event, createdAt) index
+//   - Get noticed: two ApplicationFlag counts by the (institutionId, seenAt) index (src/lib/get-noticed/)
 //   - WARN notices in the region's states for two months (≤2,000 × ~100 B) and the cached metro-stats figure (shared, held an hour)
 // Held 10 minutes per organization, so a few dozen report views a day stay well under 0.05 GB a day.
 
@@ -219,7 +221,8 @@ async function build(institutionId: string, key: ReportKey, previous: boolean) {
     }
     case 'grant': {
       const people = await loadPeople(institutionId, own, tracked, metros)
-      return { key, report: buildGrantReport(people, names, current, prior, undefined, await movesFor(inst, current)), regionName: own?.name ?? null }
+      const [moves, noticed] = await Promise.all([movesFor(inst, current), seenCounts(institutionId, current.from, current.to)])
+      return { key, report: buildGrantReport(people, names, current, prior, undefined, moves, noticed), regionName: own?.name ?? null }
     }
     case 'campaign': {
       const links = readCampaignLinks(inst.enabledFeatures)
@@ -235,11 +238,12 @@ async function build(institutionId: string, key: ReportKey, previous: boolean) {
       return { key, report: { ...buildMarketTracker(own ? figuresOf(own) : null, tracked.map(figuresOf), layoffs, current, edition), history }, regionName: own?.name ?? null }
     }
     case 'employer': {
-      const [report, movers] = await Promise.all([
+      const [report, movers, noticed] = await Promise.all([
         employerReport(institutionId, own, metros, current, prior),
         moverRows(institutionId, own, tracked, metros, current).catch(() => []),
+        seenCounts(institutionId, current.from, current.to),
       ])
-      return { key, report: { ...report, movers }, regionName: own?.name ?? null }
+      return { key, report: { ...report, movers, noticed: noticedCells(noticed) }, regionName: own?.name ?? null }
     }
     case 'movers': {
       const settings = moveSettingsFrom(inst.enabledFeatures, inst.orgType)
@@ -307,7 +311,7 @@ async function moverRows(institutionId: string, own: MetroStat | null, tracked: 
   return moverInterest(institutionId, movers, period, name)
 }
 
-/** One month of the mover-interest report for every member employer, held 10 minutes (staff open it to review and send). */
+/** One month of the mover-interest report for every member employer, held 10 minutes (staff view it; the monthly digest sends it, mover-report-auto.ts). */
 export const loadMoverMonth = memoTtl(
   10 * 60_000,
   (institutionId: string, period: Period) => `${institutionId}|${period.from.toISOString()}`,

@@ -9,8 +9,8 @@ import { employerRoleError, requireEmployerRole, requireWorkspace } from '@/lib/
 import { prisma } from '@/lib/prisma'
 import { memberCompanyFor } from '@/lib/workforce/company-portal'
 import { EMPLOYER_TAG, employerProfileFor } from '@/lib/higher-ed/employers'
-import { isSettableTag, moveWindow, moverReportMonth, type SettableTag } from '@/lib/workforce/relocation-network'
-import { notifyOrgRelocation, sendMoverReport, sendPledgeInvite, setJobTag, setPledge } from '@/lib/workforce/relocation-network-server'
+import { isSettableTag, moveWindow, type SettableTag } from '@/lib/workforce/relocation-network'
+import { notifyOrgRelocation, sendPledgeInvite, setJobTag, setPledge } from '@/lib/workforce/relocation-network-server'
 
 export type RelocResult = { error?: string; ok?: boolean; message?: string } | undefined
 
@@ -70,17 +70,6 @@ export async function sendPledgeInviteAction(slug: string, _prev: RelocResult, f
   const r = await sendPledgeInvite({ institutionId: ctx.institution.id, memberCompanyId: companyId, subject: str(f, 'subject'), body: String(f.get('body') ?? ''), by: ctx.email ?? ctx.userId, replyTo: ctx.email ?? null })
   if ('error' in r) return { error: r.error }
   captureServerEvent(ctx.userId, 'employer_pledge_invite_sent', { companyId, orgId: ctx.institution.id, emailed: r.sent })
-  revalidatePath(`/i/${slug}`, 'layout')
-  return { ok: true, message: r.sent ? `Sent to ${r.to}.` : `Demo: nothing is emailed. In your own account this goes to ${r.to}.` }
-}
-
-export async function sendMoverReportAction(slug: string, _prev: RelocResult, f: FormData): Promise<RelocResult> {
-  const ctx = await requireWorkspace(slug, 'hub', { write: true })
-  const companyId = str(f, 'companyId')
-  const month = moverReportMonth().key
-  const r = await sendMoverReport({ institutionId: ctx.institution.id, memberCompanyId: companyId, subject: str(f, 'subject'), body: String(f.get('body') ?? ''), by: ctx.email ?? ctx.userId, replyTo: ctx.email ?? null, month })
-  if ('error' in r) return { error: r.error }
-  captureServerEvent(ctx.userId, 'employer_mover_report_sent', { companyId, orgId: ctx.institution.id, month, emailed: r.sent })
   revalidatePath(`/i/${slug}`, 'layout')
   return { ok: true, message: r.sent ? `Sent to ${r.to}.` : `Demo: nothing is emailed. In your own account this goes to ${r.to}.` }
 }
