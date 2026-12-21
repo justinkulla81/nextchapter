@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS "ApplicationFlag" (
 CREATE INDEX IF NOT EXISTS "ApplicationFlag_candidateId_idx" ON "ApplicationFlag" ("candidateId");
 CREATE INDEX IF NOT EXISTS "ApplicationFlag_memberCompanyId_digestSentAt_idx" ON "ApplicationFlag" ("memberCompanyId", "digestSentAt");
 CREATE INDEX IF NOT EXISTS "ApplicationFlag_institutionId_seenAt_idx" ON "ApplicationFlag" ("institutionId", "seenAt");
+ALTER TABLE "ApplicationFlag" ENABLE ROW LEVEL SECURITY;
 
 -- "Tell me when someone from the board applies". Null: the plan's default (on for Hiring and Hiring Pro, off for Free).
 ALTER TABLE "EmployerPlanSetting" ADD COLUMN IF NOT EXISTS "flagDigest" BOOLEAN;
