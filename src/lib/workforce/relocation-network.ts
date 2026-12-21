@@ -145,7 +145,7 @@ export const pledgeStep = {
   why: (areaLabel: string) => `People planning a move to ${areaLabel} look for employers who will consider them before they arrive.`,
   how: 'One click. It shows as a small badge on your jobs and your profile. You can take it back at any time.',
   done: (f: { pledged: boolean }) => f.pledged,
-  payoff: (areaLabel: string) => `Your jobs say you consider candidates relocating to ${areaLabel}, and movers see them first.`,
+  payoff: (areaLabel: string) => `Your jobs say you consider candidates relocating to ${areaLabel}, and relocators see them first.`,
 } as const
 
 // ── Drafted emails ───────────────────────────────────────────────────────
@@ -314,9 +314,9 @@ export function moverReportDraft(a: {
   const lines = [
     hi,
     '',
-    `Here is how people planning a move to ${a.areaLabel} engaged with ${possessive(r.name)} jobs in ${a.monthLabel}, from ${a.orgName}.`,
+    `Here is how relocators (people planning a move to ${a.areaLabel}) engaged with ${possessive(r.name)} jobs in ${a.monthLabel}, from ${a.orgName}.`,
     '',
-    `People moving here who looked at your jobs: ${r.people.text}`,
+    `Relocators who looked at your jobs: ${r.people.text}`,
     `Opened a job: ${r.opened.text}`,
     `Saved a job: ${r.saved.text}`,
     `Applied: ${r.applied.text}`,
@@ -325,9 +325,9 @@ export function moverReportDraft(a: {
     lines.push('', 'Where they are moving from:')
     for (const m of r.markets) lines.push(`- ${m.name}: ${m.cell.text}`)
   }
-  if (a.talent) lines.push('', a.talent.line, `On ${a.talent.planLabel} you see who they are and can ask each for an introduction, in your portal: ${a.talent.portalUrl}`)
+  if (a.talent) lines.push('', a.talent.line, `On ${a.talent.planLabel} you see the people who share their candidate profile with hiring companies and can ask each for an introduction, in your portal: ${a.talent.portalUrl}`)
   lines.push('', `Counts of people only, never names. A count under ${REPORT_MIN_CELL} is shown as "Fewer than ${REPORT_MIN_CELL}".`, 'Reply to this email to stop these monthly reports.', '', a.orgName)
-  return { subject: `People moving to ${a.areaLabel} who looked at ${possessive(r.name)} jobs, ${a.monthLabel}`, body: lines.join('\n') }
+  return { subject: `Relocators to ${a.areaLabel} who looked at ${possessive(r.name)} jobs, ${a.monthLabel}`, body: lines.join('\n') }
 }
 
 // ── The organization's feed ──────────────────────────────────────────────
@@ -339,7 +339,7 @@ export type RelocationFeedEvent =
 /** The line the organization's feed shows. */
 export function relocationFeedItem(e: RelocationFeedEvent): { title: string; body: string } {
   if (e.kind === 'pledge') {
-    return { title: `${e.companyName} now considers candidates relocating here`, body: e.by === 'employer' ? 'The employer added the pledge from its portal.' : 'Your staff recorded it for the employer.' }
+    return { title: `${e.companyName} now considers relocators`, body: e.by === 'employer' ? 'The employer added the pledge from its portal.' : 'Your staff recorded it for the employer.' }
   }
   return { title: `${e.companyName}: ${e.title} is open to relocators`, body: e.tag === 'remote_then_move' ? 'Marked remote, then move.' : 'Marked open to relocators.' }
 }

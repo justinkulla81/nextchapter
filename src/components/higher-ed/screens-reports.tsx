@@ -409,15 +409,15 @@ function Employers({ r }: { r: EmployerReport }) {
       {r.noticed && (
         <>
           <h3 id="emp-noticed" className="pt-4 text-base font-semibold">Applications seen by employers</h3>
-          <Table head={['Applications flagged to member employers', 'Seen by the employer']} rows={[[r.noticed.flagged.text, r.noticed.seen.text]]} />
+          <Table head={['Profiles shared with member employers', 'Opened by the employer']} rows={[[r.noticed.flagged.text, r.noticed.seen.text]]} />
           <p className="text-xs text-muted-foreground">{NOTICED_NOTE} Counts only; under 10 is shown as fewer than 10.</p>
         </>
       )}
       {r.movers && r.movers.length > 0 && (
         <>
-          <h3 id="emp-movers" className="pt-4 text-base font-semibold">People moving here who looked at each employer’s jobs</h3>
+          <h3 id="emp-movers" className="pt-4 text-base font-semibold">Relocators who looked at each employer’s jobs</h3>
           <Table
-            head={['Employer', 'Movers', 'Opened a job', 'Saved a job', 'Applied', 'Moving from']}
+            head={['Employer', 'Relocators', 'Opened a job', 'Saved a job', 'Applied', 'Moving from']}
             rows={r.movers.map((m) => [m.name, m.people.text, m.opened.text, m.saved.text, m.applied.text, m.markets.length ? m.markets.map((x) => `${x.name} (${x.cell.text})`).join(', ') : '—'])}
           />
           <p className="text-xs text-muted-foreground">

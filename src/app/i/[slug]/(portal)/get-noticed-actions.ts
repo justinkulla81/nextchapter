@@ -66,7 +66,7 @@ export async function setEmployerWebhookActiveAction(slug: string, id: string, a
   if (!(await setWebhookActive(r.ctx.institution.id, id, active, r.c.id))) return { ok: false, message: 'That webhook was not found. Reload the page.' }
   captureServerEvent(r.ctx.userId, active ? 'employer_webhook_enabled' : 'employer_webhook_disabled', { institutionId: r.ctx.institution.id, companyId: r.c.id, subscriptionId: id })
   revalidatePath(`/i/${slug}`, 'layout')
-  return { ok: true, message: active ? 'Turned on. New flagged applicants from now on will be sent.' : 'Turned off. Nothing is sent until you turn it back on.' }
+  return { ok: true, message: active ? 'Turned on. Applicants who share their profile with you from now on will be sent.' : 'Turned off. Nothing is sent until you turn it back on.' }
 }
 
 export async function deleteEmployerWebhookAction(slug: string, id: string): Promise<WebhookActionResult> {
