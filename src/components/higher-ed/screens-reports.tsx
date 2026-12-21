@@ -32,7 +32,7 @@ import { AdminBoard } from './screens-lifecycle'
 import { PrintButton } from './PrintButton'
 import { homeMetro } from '@/lib/places/home-metro'
 import { eventPath } from '@/lib/campaigns/campaign-links'
-import { PartnerBenefitsPanel } from '@/components/partners/PartnerBenefitsPanel'
+import { PartnerBenefitsPanel, RECRUITING_TITLE, RecruitingLayoffsPanel } from '@/components/partners/PartnerBenefitsPanel'
 import { SuggestedSectionView } from '@/components/relocate/SuggestedPromptPreview'
 import { regionForOrg } from '@/lib/regions/region-org'
 import { AddCampaignLinkForm, AnnualReportLink, CampaignLinkActions, CampaignSpendForm, ReportCsvLink, ReportLink } from './ReportForms'
@@ -48,9 +48,13 @@ const num = (x: number | null, d = 1) => (x === null ? '—' : x.toFixed(d))
 export async function WfReports(props: Props) {
   const { ctx, searchParams, base } = props
   if (orgKindOf(ctx.institution.orgType) !== 'workforce') return <AdminBoard ctx={ctx} base={base} />
-  // Partner benefits (chambers and economic development organizations): its own panel, not one of the CSV reports.
+  // Chambers and economic development organizations: two panels of their own, not CSV reports. "Recruiting where the layoffs are"
+  // (Essentials: the layoff-page box and its clicks) and the monthly jobs report with its comparison pages (Complete).
   const isEdo = isRegionalProgramOrg(ctx.institution.orgType)
-  const partnerView = searchParams.r === 'partner' && isEdo
+  const recruitingView = searchParams.r === 'recruiting' && isEdo
+  const jobsReportView = searchParams.r === 'partner' && isEdo
+  const panelView: 'recruiting' | 'partner' | null = recruitingView ? 'recruiting' : jobsReportView ? 'partner' : null
+  const partnerView = !!panelView
   const key: ReportKey = isReportKey(searchParams.r) ? searchParams.r : isEdo ? 'activity' : 'board'
   const previous = searchParams.period === 'previous'
   const slug = ctx.institution.slug
@@ -60,7 +64,7 @@ export async function WfReports(props: Props) {
   const instRow = await prisma.institution.findUnique({ where: { id: ctx.institution.id }, select: { enabledFeatures: true } })
   const mode = completeMode({ plan: ctx.institution.plan, isDemo: ctx.institution.isDemo, orgType: ctx.institution.orgType, enabledFeatures: instRow?.enabledFeatures })
   const levelOf = (r: string): PlanItem | null => (mode === 'na' ? null : completeItemForReport(r))
-  const shownItem = levelOf(partnerView ? 'partner' : key)
+  const shownItem = levelOf(panelView ?? key)
   const previewOnly = !!shownItem && !completeOpen(mode)
   const loaded = partnerView || previewOnly ? null : await loadEdoReport(ctx.institution.id, key, previous).catch((e) => {
     console.error('[reports]', key, e)
@@ -96,14 +100,21 @@ export async function WfReports(props: Props) {
       </ReportLink>
     </li>
   )
-  const partnerLink = isEdo && (
-    <li>
-      <ReportLink href={`${here}?r=partner`} active={partnerView} report="partner" institutionId={ctx.institution.id}>
-        <span className="flex flex-wrap items-center gap-1.5">Partner benefits{levelOf('partner') && mode !== 'on' && <CompleteTag />}</span>
-        <span className="block text-xs font-normal text-muted-foreground">Monthly report · hiring box · comparisons</span>
+  const panelLink = (r: 'recruiting' | 'partner', label: string, cadence: string) => isEdo && (
+    <li key={r}>
+      <ReportLink href={`${here}?r=${r}`} active={panelView === r} report={r} institutionId={ctx.institution.id}>
+        <span className="flex flex-wrap items-center gap-1.5">{label}{levelOf(r) && mode !== 'on' && <CompleteTag />}</span>
+        <span className="block text-xs font-normal text-muted-foreground">{cadence}</span>
       </ReportLink>
     </li>
   )
+  const PANELS = [
+    { r: 'recruiting' as const, label: RECRUITING_TITLE, cadence: 'Layoff-page box · clicks by market' },
+    { r: 'partner' as const, label: 'Monthly jobs report', cadence: 'Under your name · comparison pages' },
+  ]
+  const panels = PANELS.map((p) => panelLink(p.r, p.label, p.cadence))
+  const essentialPanels = PANELS.filter((p) => !levelOf(p.r)).map((p) => panelLink(p.r, p.label, p.cadence))
+  const advancedPanels = PANELS.filter((p) => !!levelOf(p.r)).map((p) => panelLink(p.r, p.label, p.cadence))
   const essentials = REPORTS.filter((r) => !levelOf(r.key))
   const advanced = REPORTS.filter((r) => !!levelOf(r.key))
 
@@ -113,17 +124,17 @@ export async function WfReports(props: Props) {
         {mode === 'na' ? (
           <ul className="space-y-1">
             {REPORTS.map(link)}
-            {partnerLink}
+            {panels}
           </ul>
         ) : (
           <>
             <div className="space-y-1">
               <h2 className="px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Essentials reporting</h2>
-              <ul className="space-y-1">{essentials.map(link)}{!levelOf('partner') && partnerLink}</ul>
+              <ul className="space-y-1">{essentials.map(link)}{essentialPanels}</ul>
             </div>
             <div className="space-y-1">
               <h2 className="px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Advanced reporting</h2>
-              <ul className="space-y-1">{advanced.map(link)}{levelOf('partner') && partnerLink}</ul>
+              <ul className="space-y-1">{advanced.map(link)}{advancedPanels}</ul>
             </div>
           </>
         )}
@@ -135,10 +146,10 @@ export async function WfReports(props: Props) {
 
       {previewOnly && shownItem ? (
         <article className="min-w-0">
-          <CompletePreview orgId={ctx.institution.id} orgName={ctx.institution.name} item={shownItem.key} label={partnerView ? 'Partner benefits' : meta.label} line={shownItem.line} email={PLAN_CONTACT_EMAIL} planHref={planHref} />
+          <CompletePreview orgId={ctx.institution.id} orgName={ctx.institution.name} item={shownItem.key} label={panelView === 'recruiting' ? RECRUITING_TITLE : panelView === 'partner' ? 'Monthly jobs report' : meta.label} line={shownItem.line} email={PLAN_CONTACT_EMAIL} planHref={planHref} />
         </article>
       ) : partnerView ? (
-        <article className="min-w-0"><PartnerBenefitsPanel ctx={ctx} /></article>
+        <article className="min-w-0">{panelView === 'recruiting' ? <RecruitingLayoffsPanel ctx={ctx} /> : <PartnerBenefitsPanel ctx={ctx} />}</article>
       ) : (
       <article className="min-w-0 space-y-6">
         <header className="flex flex-wrap items-start justify-between gap-3">
