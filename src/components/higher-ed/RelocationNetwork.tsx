@@ -7,13 +7,9 @@ import { prisma } from '@/lib/prisma'
 import { orgCallbackOrigin } from '@/lib/org-hosts'
 import { REPORT_MIN_CELL } from '@/lib/privacy/reporting'
 import { loadMoverMonth } from '@/lib/workforce/edo-reports-data'
-import { moverReportDraft, moverReportMonth, pledgeBadge, pledgeByLine, pledgeInviteDraft, pledgeReferralDraft, pledgeState, pledgeText, type MoverInterestRow } from '@/lib/workforce/relocation-network'
+import { moverReportMonth, pledgeBadge, pledgeByLine, pledgeInviteDraft, pledgeReferralDraft, pledgeState, pledgeText, type MoverInterestRow } from '@/lib/workforce/relocation-network'
 import { areaLabelFor, moverReportsSent, pledgeFor, pledgesForOrg, type PledgeRow } from '@/lib/workforce/relocation-network-server'
 import { OrgDraftForm, PledgeReferral, PledgeToggle } from './RelocationControls'
-import { hiringPlan, planAllows, planFor } from '@/lib/employer/hiring-plans'
-import { defaultPlanRow, planRows } from '@/lib/employer/hiring-plan-server'
-import { talentCountLine } from '@/lib/employer/talent-count'
-import { orgSharedCounts } from '@/lib/employer/talent-count-server'
 
 const day = (d: Date) => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(d))
 
@@ -42,9 +38,6 @@ export async function OrgRelocationNetwork({ ctx }: { ctx: WorkspaceContext }) {
     moverReportsSent(id, month.key),
   ])
   if (!companies.length) return null
-  // Free member employers get the count of people who share with hiring companies in their note; who they are is on Hiring.
-  const [plans, shared] = await Promise.all([planRows(id), orgSharedCounts(id)])
-  const freeIds = new Set(companies.filter((c) => !planAllows((plans.get(c.id) ?? defaultPlanRow(c.id, ctx.institution.isDemo)).plan, 'shared_people')).map((c) => c.id))
   return (
     <OrgRelocationNetworkView
       slug={slug}
@@ -57,14 +50,12 @@ export async function OrgRelocationNetwork({ ctx }: { ctx: WorkspaceContext }) {
       pledges={pledges}
       report={report}
       sent={sent}
-      freeIds={freeIds}
-      talentLine={talentCountLine(shared, areaLabel)}
     />
   )
 }
 
 /** The section itself, from plain props (the dev preview renders it with sample data). */
-export function OrgRelocationNetworkView({ slug, readOnly, orgName, areaLabel, monthLabel, portalUrl, companies, pledges, report, sent, freeIds, talentLine }: {
+export function OrgRelocationNetworkView({ slug, readOnly, orgName, areaLabel, monthLabel, portalUrl, companies, pledges, report, sent }: {
   slug: string
   readOnly: boolean
   orgName: string
@@ -75,9 +66,6 @@ export function OrgRelocationNetworkView({ slug, readOnly, orgName, areaLabel, m
   pledges: Map<string, PledgeRow>
   report: MoverInterestRow[]
   sent: Map<string, Date>
-  /** Member employers on Free, whose note carries the count of people who share (talentLine) and where to see who. */
-  freeIds?: Set<string>
-  talentLine?: string
 }) {
   const ctx = { readOnly }
   const month = { label: monthLabel }
@@ -154,7 +142,7 @@ export function OrgRelocationNetworkView({ slug, readOnly, orgName, areaLabel, m
       <details className="rounded-lg border border-border bg-card p-4">
         <summary className="cursor-pointer text-sm font-medium text-primary">Monthly mover-interest reports, {month.label}</summary>
         <p className="mt-2 text-xs text-muted-foreground">
-          For each employer: how many people planning a move here opened, saved or applied to its jobs, and where they are moving from. Counts only; under {REPORT_MIN_CELL} shows as “Fewer than {REPORT_MIN_CELL}”. Review each one, then send it.
+          For each employer: how many people planning a move here opened, saved or applied to its jobs, and where they are moving from. Counts only; under {REPORT_MIN_CELL} shows as “Fewer than {REPORT_MIN_CELL}”. We send it automatically on the first Tuesday of each month, in the employer’s weekly email or, if it gets none, on its own to the contact on its company row. An employer no mover looked at gets nothing.
         </p>
         <ul className="mt-3 space-y-3">
           {companies.map((c) => {
@@ -162,17 +150,16 @@ export function OrgRelocationNetworkView({ slug, readOnly, orgName, areaLabel, m
             const when = sent.get(c.id)
             return (
               <li key={c.id} className="rounded-md border border-border p-3 text-sm">
-                <details>
-                  <summary className="cursor-pointer">
-                    <span className="font-medium">{c.name}</span>
-                    <span className="ml-2 text-xs text-muted-foreground">{row ? `${row.people.text} movers looked` : 'No jobs found for this employer yet'}{when ? ` · sent ${day(when)}` : ''}</span>
-                  </summary>
-                  {row && !ctx.readOnly && (
-                    <div className="pt-2">
-                      <OrgDraftForm slug={slug} kind="report" companyId={c.id} companyName={c.name} to={to(c)} draft={moverReportDraft({ orgName, areaLabel, monthLabel: month.label, row, contactName: c.contactName, talent: talentLine && freeIds?.has(c.id) ? { line: talentLine, planLabel: hiringPlan(planFor('shared_people')).label, portalUrl: `${portalUrl}/employer/plan` } : null })} sentNote={when ? `Already sent for ${month.label} on ${day(when)}.` : null} />
-                    </div>
-                  )}
-                </details>
+                <p>
+                  <span className="font-medium">{c.name}</span>
+                  <span className="ml-2 text-xs text-muted-foreground">{row ? `${row.people.text} movers looked` : 'No jobs found for this employer yet'}{when ? ` · sent ${day(when)}` : row?.active ? ' · goes out on the first Tuesday' : ''}</span>
+                </p>
+                {row && row.active && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Opened {row.opened.text} · saved {row.saved.text} · applied {row.applied.text}
+                    {row.markets.length > 0 && ` · from ${row.markets.map((m) => `${m.name} (${m.cell.text})`).join(', ')}`}
+                  </p>
+                )}
               </li>
             )
           })}

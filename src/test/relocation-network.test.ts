@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  buildMoverInterestRow, countsAsOpen, detectRelocationMention, isSettableTag, moveWindow, moverReportDraft, moverReportMonth, moversFirst,
+  buildMoverInterestRow, countsAsOpen, detectRelocationMention, isFirstDigestOfMonth, isSettableTag, moveWindow, moverReportDraft, moverReportMonth, moversFirst,
   pledgeBadge, pledgeByLine, pledgeInviteDraft, pledgeReferralDraft, pledgeState, pledgeStep, pledgeText, primaryTag, relocationFeedItem,
   relocatorsFirst, settableTagOf, tagLabel, tagWhy, type MoverActivity,
 } from '@/lib/workforce/relocation-network'
@@ -203,6 +203,24 @@ describe('the mover-interest report: privacy threshold 10', () => {
     const d = moverReportDraft({ orgName: 'One Louisville', areaLabel: 'the Louisville area', monthLabel: 'November 2026', row: r, contactName: null })
     expect(d.body).toContain('People moving here who looked at your jobs: 11')
     expect(d.body).not.toMatch(/16980-/)
+  })
+
+  it('is sent only when some mover looked, without giving the small count away', () => {
+    expect(buildMoverInterestRow(company, [], name).active).toBe(false)
+    const few = buildMoverInterestRow(company, act(2, '16980'), name)
+    expect(few.active).toBe(true)
+    expect(few.people.text).toBe('Fewer than 10')
+  })
+
+  it('rides on the first Tuesday digest of the month (day 1 to 7)', () => {
+    expect(isFirstDigestOfMonth(new Date('2027-01-05T13:00:00Z'))).toBe(true)
+    expect(isFirstDigestOfMonth(new Date('2026-12-01T13:00:00Z'))).toBe(true)
+    expect(isFirstDigestOfMonth(new Date('2026-12-08T13:00:00Z'))).toBe(false)
+  })
+
+  it('the monthly email says how to stop it', () => {
+    const d = moverReportDraft({ orgName: 'One Louisville', areaLabel: 'the Louisville area', monthLabel: 'November 2026', row: buildMoverInterestRow(company, act(3, '16980'), name), contactName: 'Ana Ruiz' })
+    expect(d.body).toContain('Reply to this email to stop these monthly reports.')
   })
 
   it('a Free employer\'s note adds the count of people who share and where to see who (owner, 2026-12-21)', () => {

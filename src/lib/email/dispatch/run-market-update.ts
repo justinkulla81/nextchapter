@@ -12,6 +12,7 @@ import { sendWeeklyNewsletter } from '@/lib/newsletter/send-weekly'
 import { matchNewCourses, type NewCourse } from '@/lib/learning/new-course-matches'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { getAdviceTipForDigest } from '@/lib/advice/advice-inbox'
+import { markWeeklySent, weeklyNoticedFor } from '@/lib/get-noticed/server'
 
 /** Courses added to the catalog in the week since the last Tuesday send. One narrow read a run (~10 rows, ~6 KB). */
 async function loadNewCourses(): Promise<NewCourse[]> {
@@ -79,13 +80,26 @@ export async function runMarketUpdate(introCopy: string | null, eligiblePrivacyT
         targetIndustries: candidate.targetIndustries,
       })
 
-      if (!marketConditions.dataAvailable && !nugget && !tip) continue
+      // Get noticed (src/lib/get-noticed/): "Did you apply?", "Your Dossier was viewed" and the follow-up note ride on this email.
+      const noticed = await weeklyNoticedFor(candidate.id, candidate.firstName)
+
+      if (!marketConditions.dataAvailable && !nugget && !tip && !noticed) continue
 
       // Only courses tagged for this member's field (src/lib/learning/new-course-matches.ts).
       const courses = matchNewCourses(newCourses, candidate)
-      const result = await sendMarketDigestCandidateEmail(candidate, marketConditions, nugget, introCopy, courses, tip)
+      const result = await sendMarketDigestCandidateEmail(candidate, marketConditions, nugget, introCopy, courses, tip, noticed?.lines ?? null)
       if (result.sent) {
         sentCount += 1
+        if (noticed) {
+          await markWeeklySent(noticed.seenIds, noticed.nudgeId)
+          captureServerEvent(candidate.userId, 'market_update_noticed_included', {
+            candidateId: candidate.id,
+            prompt: !!noticed.lines.prompt,
+            trackedJobId: noticed.lines.prompt?.trackedJobId ?? null,
+            seenFlagIds: noticed.seenIds,
+            nudgeFlagId: noticed.nudgeId,
+          })
+        }
         if (courses.length > 0) {
           captureServerEvent(candidate.userId, 'market_update_course_included', {
             candidateId: candidate.id,

@@ -5,6 +5,7 @@ import { useState, useTransition } from 'react'
 import { cn } from '@/lib/utils'
 import type { PromptAnswer } from '@/lib/jobs/my-jobs'
 import { answerApplyPrompts } from '@/app/dashboard/find-my-job/my-jobs-actions'
+import { GetNoticedLines, hasNoticed, type NoticedOfferView, type NoticedView } from './GetNoticedLines'
 
 export interface ApplyPromptView {
   trackedJobId: string
@@ -34,9 +35,17 @@ function jobName(p: ApplyPromptView) {
  * "Did you apply to <title> at <company>?" — one compact prompt for every employer
  * application the member opened in the last 7 days and hasn't logged. Yes logs it in
  * My jobs (and toward Candidate+), then shows the updated Candidate+ count.
+ * Get noticed (src/lib/get-noticed/) adds its lines in the same box, not a new card: after a Yes for a member employer that takes
+ * flags, "Let <company> know"; and "Your Dossier was viewed" and the follow-up note.
  */
-export function ApplyPrompts({ prompts }: { prompts: ApplyPromptView[] }) {
+export function ApplyPrompts({ prompts, noticed }: { prompts: ApplyPromptView[]; noticed?: NoticedView }) {
   const [answered, setAnswered] = useState<Record<string, PromptAnswer>>({})
+  const [newOffers, setNewOffers] = useState<NoticedOfferView[]>([])
+  const lines: NoticedView = {
+    offers: [...newOffers, ...(noticed?.offers ?? []).filter((o) => !newOffers.some((n) => n.trackedJobId === o.trackedJobId))],
+    seen: noticed?.seen ?? [],
+    nudges: noticed?.nudges ?? [],
+  }
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [progress, setProgress] = useState<string | null>(null)
@@ -44,6 +53,14 @@ export function ApplyPrompts({ prompts }: { prompts: ApplyPromptView[] }) {
   const open = prompts.filter((p) => !answered[p.trackedJobId])
 
   if (open.length === 0) {
+    if (hasNoticed(lines)) {
+      return (
+        <div className="space-y-2 rounded-md border border-border bg-muted/40 px-3 py-2">
+          {progress && <p role="status" className="text-xs text-muted-foreground">Logged in My jobs. {progress}</p>}
+          <GetNoticedLines noticed={lines} />
+        </div>
+      )
+    }
     if (!progress) return null
     return (
       <p role="status" className="rounded-md border border-success/40 bg-success/5 px-3 py-2 text-sm text-foreground">
@@ -65,6 +82,7 @@ export function ApplyPrompts({ prompts }: { prompts: ApplyPromptView[] }) {
         if (!r.ok) return setError(r.error)
         setAnswered((x) => ({ ...x, ...Object.fromEntries(ids.map((id) => [id, a])) }))
         if (r.progress) setProgress(r.progress)
+        if (r.offers?.length) setNewOffers((x) => [...x, ...r.offers!.filter((o) => !x.some((y) => y.trackedJobId === o.trackedJobId))])
       } catch {
         setError('We couldn’t save that. Check your connection and try again.')
       } finally {
@@ -112,6 +130,7 @@ export function ApplyPrompts({ prompts }: { prompts: ApplyPromptView[] }) {
         </>
       )}
       {progress && <p className="text-xs text-muted-foreground">{progress}</p>}
+      {hasNoticed(lines) && <GetNoticedLines noticed={lines} />}
       {error && (
         <p role="alert" className="text-xs text-destructive">
           {error}

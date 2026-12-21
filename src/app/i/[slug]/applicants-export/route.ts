@@ -22,7 +22,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   if (!c || !employerProfileId) return NextResponse.json({ error: 'Your login isn’t connected to a member company.' }, { status: 403 })
   const plan = await planOf(c.id, ctx.institution.isDemo)
   if (!planAllows(plan.plan, 'hiring_report')) return NextResponse.json({ error: 'The export is part of Hiring. Ask for Hiring on Your plan.' }, { status: 402 })
-  const d = await trackerData({ institutionId: ctx.institution.id, employerProfileId, isDemo: ctx.institution.isDemo })
+  const d = await trackerData({ institutionId: ctx.institution.id, employerProfileId, isDemo: ctx.institution.isDemo, flagged: { memberCompanyId: c.id, slug, orgType: ctx.institution.orgType } })
   const title = new Map(d.jobs.map((j) => [j.id, j.title]))
   const rows = d.applicants.map((a) => ({
     job: safe(title.get(a.postingId) ?? ''),
@@ -33,7 +33,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     stage: stageLabel(a.stage),
     applied: day(a.appliedAt),
     hired: day(a.hiredAt),
-    source: a.source === 'APPLIED' ? 'Applied on NextChapter' : 'Added by you',
+    source: a.source === 'APPLIED' ? 'Applied on NextChapter' : a.source === 'FLAGGED' ? 'From the board, applied in your system' : 'Added by you',
     note: safe(a.note),
   }))
   captureServerEvent(ctx.userId, 'applicants_exported', { institutionId: ctx.institution.id, companyId: c.id, rows: rows.length, sample: d.sample })

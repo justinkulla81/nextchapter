@@ -16,6 +16,12 @@ interface MarketDigestCandidateEmailProps {
   tip?: { headline: string; text: string; sourceLabel: string; url: string | null } | null
   /** Courses added this week that are tagged for the member's field; at most two. */
   courses?: { title: string; sponsor: string | null; level: string; free: boolean; field: string; url: string }[]
+  /** Get noticed (src/lib/get-noticed/): "Did you apply?", "viewed by" and the follow-up note. Each at most one line. */
+  noticed?: {
+    prompt: { job: string; yesUrl: string; notYetUrl: string } | null
+    seen: { companyName: string; jobTitle: string }[]
+    nudge: { companyName: string; jobTitle: string; mailtoUrl: string; copyUrl: string } | null
+  } | null
   dashboardUrl: string
   unsubscribeUrl: string
 }
@@ -33,6 +39,7 @@ export default function MarketDigestCandidateEmail({
   aiMarketText,
   tip = null,
   courses = [],
+  noticed = null,
   dashboardUrl,
   unsubscribeUrl,
 }: MarketDigestCandidateEmailProps) {
@@ -49,6 +56,22 @@ export default function MarketDigestCandidateEmail({
       <Card pad="28px 32px 36px">
         <Wordmark label="Market digest candidate" />
         <Headline>Hi {firstName || 'there'}, here&apos;s this week&apos;s market update for your target role.</Headline>
+        {noticed?.seen.map((s) => (
+          <Lead key={`${s.companyName}-${s.jobTitle}`}>
+            <strong>Your Dossier was viewed by {s.companyName}</strong> ({s.jobTitle}).
+          </Lead>
+        ))}
+        {noticed?.prompt && (
+          <Lead>
+            <strong>Did you apply to {noticed.prompt.job}?</strong> <a href={noticed.prompt.yesUrl}>Yes</a> · <a href={noticed.prompt.notYetUrl}>Not yet</a>
+          </Lead>
+        )}
+        {noticed?.nudge && (
+          <Lead>
+            <strong>No word from {noticed.nudge.companyName} on {noticed.nudge.jobTitle} yet?</strong> A short follow-up to someone you know there helps. We wrote one for you:{' '}
+            <a href={noticed.nudge.mailtoUrl}>open it in your email</a> or <a href={noticed.nudge.copyUrl}>copy it from Home</a>.
+          </Lead>
+        )}
         {adzunaIdealCount !== null && (
           <Hero
             value={adzunaIdealCount.toLocaleString()}

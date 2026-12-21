@@ -20,6 +20,13 @@ import { FEATURE_LABELS, hiringPlan, planAllows, planFor } from '@/lib/employer/
 import { defaultPlanRow, filledCounts, orgPlanSettings, planOf, planRows, sponsorships } from '@/lib/employer/hiring-plan-server'
 import { trackerData } from '@/lib/employer/applicant-tracker-server'
 import { stageCounts } from '@/lib/employer/applicant-tracker-rules'
+import { flagDigestChoice } from '@/lib/get-noticed/server'
+import { flagDigestOn } from '@/lib/get-noticed/rules'
+import { listWebhooks } from '@/lib/warn/webhooks'
+import { displayUrl, MAX_SUBSCRIPTIONS_PER_ORG } from '@/lib/warn/webhook-rules'
+import type { WebhookRow } from '@/components/warn/WarnWebhooksPanel'
+import { GetNoticedPanel } from '@/components/employer-plans/GetNoticedPanel'
+import { createEmployerWebhookAction, deleteEmployerWebhookAction, setEmployerWebhookActiveAction, testEmployerWebhookAction } from '@/app/i/[slug]/(portal)/get-noticed-actions'
 
 type Props = { ctx: WorkspaceContext }
 
@@ -59,7 +66,7 @@ export async function CompanyApplicants({ ctx, base }: Props & { base?: string }
   const plan = await planOf(c.id, ctx.institution.isDemo)
   if (!planAllows(plan.plan, 'applicant_tracker')) {
     const need = hiringPlan(planFor('applicant_tracker'))
-    return (
+    const locked = (
       <section aria-labelledby="tracker-locked" className="max-w-2xl space-y-3 rounded-lg border border-border bg-card p-6">
         <Lock className="size-5 text-muted-foreground" aria-hidden="true" />
         <h2 id="tracker-locked" className="text-lg font-semibold">
@@ -73,11 +80,28 @@ export async function CompanyApplicants({ ctx, base }: Props & { base?: string }
         </Link>
       </section>
     )
+    // Free: no tracker, but the company can still choose to hear about people from the board (in its Tuesday email and webhook).
+    return (
+      <div className="space-y-6">
+        {locked}
+        {await GetNoticedSettings({ ctx, memberCompanyId: c.id, plan: plan.plan })}
+      </div>
+    )
   }
   const employerProfileId = await employerProfileFor(ctx)
   if (!employerProfileId) return <EmptyState icon={Building2} title="Your hiring login isn’t connected yet" description={`Accept ${ctx.institution.name}’s invite to post jobs; applicants to them appear here.`} />
-  const d = await trackerData({ institutionId: ctx.institution.id, employerProfileId, isDemo: ctx.institution.isDemo })
-  if (!d.jobs.length) return <EmptyState icon={Building2} title="No jobs yet" description="Post a job under Jobs you post. Its applicants appear here, each with a stage and your notes." />
+  const [d, noticed] = await Promise.all([
+    trackerData({ institutionId: ctx.institution.id, employerProfileId, isDemo: ctx.institution.isDemo, flagged: { memberCompanyId: c.id, slug: ctx.institution.slug, orgType: ctx.institution.orgType } }),
+    GetNoticedSettings({ ctx, memberCompanyId: c.id, plan: plan.plan }),
+  ])
+  if (!d.jobs.length) {
+    return (
+      <div className="space-y-6">
+        <EmptyState icon={Building2} title="No jobs yet" description="Post a job under Jobs you post. Its applicants appear here, each with a stage and your notes." />
+        {noticed}
+      </div>
+    )
+  }
   const counts = stageCounts(d.applicants)
   const hired = counts.find((s) => s.key === 'HIRED')!.count
   return (
@@ -98,7 +122,38 @@ export async function CompanyApplicants({ ctx, base }: Props & { base?: string }
         notOn={d.notOn}
         exportHref={`/i/${ctx.institution.slug}/applicants-export`}
       />
+      {noticed}
     </div>
+  )
+}
+
+/**
+ * Get noticed (src/lib/get-noticed/), under the tracker: "Tell me when someone from the board applies" (on by default for Hiring
+ * and up) and the company's own webhook for those people, for its ATS or Zapier. Collapsed: set once, rarely changed.
+ */
+async function GetNoticedSettings({ ctx, memberCompanyId, plan }: Props & { memberCompanyId: string; plan: Parameters<typeof flagDigestOn>[0] }) {
+  const [choice, hooks] = await Promise.all([flagDigestChoice(memberCompanyId), listWebhooks(ctx.institution.id, memberCompanyId).catch(() => null)])
+  const rows: WebhookRow[] = (hooks ?? []).map((w) => ({
+    id: w.id, url: displayUrl(w.url), region: '', events: w.events, active: w.active, createdAt: w.createdAt.toISOString(),
+    deliveries: w.deliveries.map((x) => ({ ...x, createdAt: x.createdAt.toISOString(), nextAttemptAt: x.nextAttemptAt?.toISOString() ?? null })),
+  }))
+  const slug = ctx.institution.slug
+  return (
+    <GetNoticedPanel
+      slug={slug}
+      orgName={orgName(ctx)}
+      on={flagDigestOn(plan, choice)}
+      planDefault={flagDigestOn(plan, null)}
+      readOnly={ctx.readOnly}
+      webhooks={hooks === null ? null : rows}
+      max={MAX_SUBSCRIPTIONS_PER_ORG}
+      actions={{
+        create: createEmployerWebhookAction.bind(null, slug),
+        test: testEmployerWebhookAction.bind(null, slug),
+        setActive: setEmployerWebhookActiveAction.bind(null, slug),
+        remove: deleteEmployerWebhookAction.bind(null, slug),
+      }}
+    />
   )
 }
 

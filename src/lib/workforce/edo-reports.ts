@@ -169,11 +169,21 @@ function marketRows(people: PersonRow[], markets: MarketName[], count: (p: Perso
   return order.map((o) => ({ ...o, counts: count(people.filter((p) => bucket(p) === o.key)) }))
 }
 
+/** Applications flagged to member employers and how many the employer opened (Get noticed, src/lib/get-noticed/). Counts only. */
+export interface NoticedCounts { flagged: number; seen: number }
+
+export const NOTICED_NOTE = 'People from your board who applied in a member employer’s own system and let it know; seen means the employer opened the Dossier they shared.'
+
+/** The two Get noticed counts as report cells, under the privacy rule (counts under 10 withheld). */
+export function noticedCells(n: NoticedCounts | null): { flagged: ReportCell; seen: ReportCell } | null {
+  return n ? { flagged: cellOf(n.flagged), seen: cellOf(n.seen) } : null
+}
+
 /**
  * `alumniSignups`: sign-ups this period through colleges' "Come home" alumni campaigns (src/lib/alumni/come-home.ts), printed as
  * their own line and never blended into another; null leaves the line out (no alumni campaign yet).
  */
-export function buildGrantReport(people: PersonRow[], markets: MarketName[], period: Period, prior: Period, collected: typeof NOT_COLLECTED = NOT_COLLECTED, moves: MoveSection | null = null, alumniSignups: number | null = null): GrantReport {
+export function buildGrantReport(people: PersonRow[], markets: MarketName[], period: Period, prior: Period, collected: typeof NOT_COLLECTED = NOT_COLLECTED, moves: MoveSection | null = null, noticed: NoticedCounts | null = null, alumniSignups: number | null = null): GrantReport {
   const joined = (p: Period) => people.filter((x) => within(x.joinedAt, p))
   const cur = joined(period)
   const prev = joined(prior)
@@ -204,6 +214,7 @@ export function buildGrantReport(people: PersonRow[], markets: MarketName[], per
       line('qualified', 'Qualified interest', interest, 'Signed up this period, lives outside your region, open to moving, résumé on file.'),
       { key: 'relocation_timing', label: 'Relocation timing', cell: null, text: notYet(collected.relocationTiming), note: 'When people plan to move. The question is not asked yet.' },
       line('applications', 'Applications', applications, appliers > 0 ? `From ${reportCountText(appliers).toLowerCase()} people.` : undefined),
+      noticed ? line('seen', 'Applications seen by employers', noticed.seen, NOTICED_NOTE) : { key: 'seen', label: 'Applications seen by employers', cell: null, text: notYet(null), note: NOTICED_NOTE },
       line('hires', 'Hired (reported)', hires, 'Only people who share their outcome.'),
       moves
         ? { key: 'moves', label: 'Recruited households', cell: null, text: moves.lines[0].text, note: `${moves.ruleLabel}. Each level is below.` }
@@ -432,6 +443,8 @@ export interface EmployerReport {
   rows: { name: string; connected: boolean; applicants: ReportCell; relocating: ReportCell; relocatingShare: number | null }[]
   /** Movers' interest in each member employer's jobs (relocation-network.ts), attached by the loader. */
   movers?: MoverInterestRow[]
+  /** Applications flagged to member employers and seen by them in the period (src/lib/get-noticed/), attached by the loader. */
+  noticed?: { flagged: ReportCell; seen: ReportCell } | null
 }
 
 export function buildEmployerReport(employers: EmployerInput[], period: Period): EmployerReport {
@@ -505,14 +518,20 @@ export function csvRows(report: GrantReport | BoardSummary | CampaignReport | Ma
     case 'employer': {
       const r = report as EmployerReport
       const movers = new Map((r.movers ?? []).map((m) => [m.name, m]))
-      return r.rows.map((x) => {
+      const noticedRows = r.noticed
+        ? [
+            { ...head, employer: 'All member employers', hiring_login: null, applicants: null, relocating_applicants: null, movers_who_looked: null, movers_opened: null, movers_saved: null, movers_applied: null, movers_from: null, applications_flagged: r.noticed.flagged.text, applications_seen_by_employers: r.noticed.seen.text },
+          ]
+        : []
+      return [...noticedRows, ...r.rows.map((x) => {
         const m = movers.get(x.name)
         return {
           ...head, employer: x.name, hiring_login: x.connected ? 'connected' : 'not connected', applicants: x.applicants.text, relocating_applicants: x.relocating.text,
           movers_who_looked: m?.people.text ?? null, movers_opened: m?.opened.text ?? null, movers_saved: m?.saved.text ?? null, movers_applied: m?.applied.text ?? null,
           movers_from: m?.markets.map((k) => `${k.name} (${k.cell.text})`).join('; ') ?? null,
+          ...(r.noticed ? { applications_flagged: null, applications_seen_by_employers: null } : {}),
         }
-      })
+      })]
     }
   }
 }
