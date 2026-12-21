@@ -6,7 +6,19 @@ import { gunzipSync } from 'node:zlib'
 
 export const CC_USER_AGENT = 'NextChapterResearch/1.0 (+https://launchyournextchapter.com/reports)'
 
-export type BoardSystem = 'greenhouse' | 'lever' | 'ashby' | 'smartrecruiters' | 'workday'
+export type BoardSystem =
+  | 'greenhouse' | 'lever' | 'ashby' | 'smartrecruiters' | 'workday'
+  | 'recruitee' | 'bamboohr' | 'breezy' | 'teamtailor' | 'rippling' | 'paylocity'
+
+/** An employer's board on its own subdomain of the system's host ("acme.bamboohr.com"): the subdomain, unless it is the system's own. */
+const SYSTEM_SUBDOMAINS = /^(www|api|app|help|support|blog|status|careers|jobs|marketing|static|cdn|assets|mail|go|info|partners|developers?|docs|community|my|login|secure|demo|jobs-api)$/i
+function subdomainOf(host: string): (url: string) => string | null {
+  const re = new RegExp(`^https?://([a-z0-9-]+)\\.${host.replace(/\./g, '\\.')}(?:[:/?#]|$)`, 'i')
+  return (u) => {
+    const m = re.exec(u)
+    return m && !SYSTEM_SUBDOMAINS.test(m[1]) ? m[1].toLowerCase() : null
+  }
+}
 
 export const CC_DATA = 'https://data.commoncrawl.org/cc-index/collections'
 export const CC_COLLINFO = 'https://index.commoncrawl.org/collinfo.json'
@@ -56,6 +68,25 @@ export const DISCOVERY: Record<BoardSystem, { prefixes: string[]; key: (url: str
       if (!m || /^(wday|robots|favicon|sitemap|job|details)$/i.test(m[3])) return null
       return `${m[1].toLowerCase()}|${m[2].toLowerCase()}|${m[3]}`
     },
+  },
+  // Added 2026-12-21. Boards found in CC-MAIN-2026-51 alone: Recruitee 692, BambooHR 3,162, Breezy 67, Teamtailor 1,085, Rippling 455,
+  // Paylocity 3,341. Not here: UKG (its robots.txt disallows the job search, */JobBoardView), ADP Workforce Now (no robots.txt, the
+  // address redirects to a sign-in page), JazzHR and Jobvite (HTML pages only, 70 and 318 boards).
+  recruitee: { prefixes: ['com,recruitee,'], key: subdomainOf('recruitee.com') },
+  bamboohr: { prefixes: ['com,bamboohr,'], key: subdomainOf('bamboohr.com') },
+  breezy: { prefixes: ['hr,breezy,'], key: subdomainOf('breezy.hr') },
+  teamtailor: { prefixes: ['com,teamtailor,'], key: subdomainOf('teamtailor.com') },
+  rippling: {
+    prefixes: ['com,rippling,ats)/'],
+    key: (u) => {
+      const m = /ats\.rippling\.com\/(?:[a-z]{2}-[A-Z]{2}\/)?([a-z0-9_-]+)/i.exec(u)
+      return m && !/^(api|internal|robots|favicon|sitemap)$/i.test(m[1]) ? m[1].toLowerCase() : null
+    },
+  },
+  paylocity: {
+    // The company's id: recruiting.paylocity.com/Recruiting/Jobs/All/<guid>/<name>.
+    prefixes: ['com,paylocity,recruiting)/'],
+    key: (u) => /\/recruiting\/jobs\/all\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i.exec(u)?.[1].toLowerCase() ?? null,
   },
 }
 

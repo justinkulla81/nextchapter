@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { SeoPage } from '@/components/seo/SeoPage'
+import { TrackedLink } from '@/components/marketing/TrackedLink'
 import { RegionBoardFilters } from '@/components/regions/RegionBoardFilters'
 import { RegionBoardList } from '@/components/regions/RegionBoardList'
 import { canonical } from '@/lib/seo/canonical'
@@ -68,7 +69,13 @@ export default async function RegionJobsPage({ params, searchParams }: { params:
           <>
             <RegionBoardFilters region={region.slug} basePath={path} filter={filter} facets={board.facets} counties={region.counties} industries={region.industries} />
             <RegionBoardList region={region.slug} jobs={board.jobs} total={board.total} filter={filter} pages={board.pages} basePath={path} countyName={countyName} />
-            <p className="text-xs text-muted-foreground">{region.industriesNote} AI-skill jobs are postings that ask for AI tools or skills.</p>
+            <p className="text-xs text-muted-foreground">
+              {region.industriesNote} AI-skill jobs are postings that ask for AI tools or skills.{' '}
+              <TrackedLink href={`${path}/alerts`} prefetch={false} event="region_alerts_link_clicked" properties={{ region: region.slug, embed: false }} className="underline underline-offset-2">
+                New jobs by email each week
+              </TrackedLink>
+              .
+            </p>
           </>
         ) : (
           <div className="rounded-xl border border-border bg-white p-5 text-sm">
