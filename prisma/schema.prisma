@@ -16742,8 +16742,31 @@ model MemberCompany {
   people   InstitutionMember[]
   contacts MemberCompanyContact[]
   requests MemberCompanyRequest[]
+  profile  MemberCompanyProfile?
 
   @@unique([institutionId, name])
+}
+
+// A member company's public profile (2026-12-21), shown on its employer page (/employers/<slug>) when published: what it
+// does, why work here, benefits, and whether it considers relocating candidates. Edited by the company or its organization in
+// the portal. companyId is the Company the page belongs to (matched by name on save). Read and written with raw SQL, fail-soft.
+// Applied by hand: prisma/manual/2026-12-21-member-company-profiles.sql.
+model MemberCompanyProfile {
+  memberCompanyId     String        @id
+  memberCompany       MemberCompany @relation(fields: [memberCompanyId], references: [id], onDelete: Cascade)
+  institutionId       String
+  companyId           String?
+  logoUrl             String?
+  about               String?
+  whyWorkHere         String?
+  benefits            String[]      @default([])
+  considersRelocation Boolean       @default(false)
+  published           Boolean       @default(false)
+  updatedBy           String?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @default(now())
+
+  @@index([institutionId])
 }
 
 // What a member company asks its workforce org for, outside layoff seats (owner, 2026-11-17): TRAINING (an L&D contact
