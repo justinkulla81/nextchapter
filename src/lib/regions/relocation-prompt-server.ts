@@ -13,8 +13,8 @@ import { rankForMember } from './region-fit-server'
 import { regionForOrg } from './region-org'
 import type { RegionConfig } from './regions'
 import {
-  MIN_PAID_JOBS, SAMPLE_SUGGESTED, emailedOnce, mayPrompt, median, occupationPhrase, openToRegion, pickPrompt, promptStateOf, suggestedRelocationOn,
-  type PromptSource, type PromptState, type RegionMatch, type SuggestedCounts,
+  MIN_PAID_JOBS, SAMPLE_SUGGESTED, beforeShow, emailedThisWeek, mayPrompt, median, occupationPhrase, openToRegion, pickPrompt, promptStateOf, suggestedRelocationOn,
+  type PromptEvent, type PromptSource, type PromptState, type RegionMatch, type SuggestedCounts,
 } from './relocation-prompt'
 
 // Database side of "Suggested on NextChapter" (rules in relocation-prompt.ts).
@@ -125,18 +125,59 @@ export async function loadRegionMatch(p: PromptProfile, regionSlug: string): Pro
   return r && r.match.jobs > 0 ? r : null
 }
 
-/** The region to suggest to this member now on this surface, or null. Every partner region is worked out, then one is picked. */
-export async function loadRelocationPrompt(p: PromptProfile, source: PromptSource, now = new Date()): Promise<RegionMatch | null> {
+/** A region picked to show, with the member's record as it will be once it is shown (beforeShow in relocation-prompt.ts). */
+export interface PromptPick {
+  match: RegionMatch
+  state: PromptState
+  changed: boolean
+  events: PromptEvent[]
+}
+
+/**
+ * The region to suggest to this member now on this surface, or null. Every partner region is worked out, then one is picked. A
+ * region that goes quiet instead (4 weeks with no response, or an ignored check-in) is saved as quiet at once and the next is tried.
+ * Showing the pick is the caller's to record (commitShown / markEmailed), since Home may show another note.
+ */
+export async function loadRelocationPrompt(p: PromptProfile, source: PromptSource, now = new Date()): Promise<PromptPick | null> {
   if (!mightMove(p)) return null
   const partners = await livePartners().catch(() => [] as LivePartner[])
   if (!partners.length) return null
-  const state = promptStateOf(p.journeyDetails)
-  const matches = (await Promise.all(partners.filter((x) => mayPrompt(state, x.region.slug, source, now)).map((x) => matchFor(p, x).catch(() => null)))).filter((m): m is RegionMatch => !!m)
-  return pickPrompt(matches, p.id, now)
+  let state = promptStateOf(p.journeyDetails)
+  let matches = (await Promise.all(partners.filter((x) => mayPrompt(state, x.region.slug, source, now)).map((x) => matchFor(p, x).catch(() => null)))).filter((m): m is RegionMatch => !!m)
+  let quieted = false
+  for (let i = 0; i < partners.length; i++) {
+    const pick = pickPrompt(matches, p.id, now)
+    if (!pick) break
+    const d = beforeShow(state, pick.region, now)
+    if (d.show) {
+      if (quieted) await savePromptState(p.id, state).catch(() => null)
+      return { match: { ...pick, checkin: d.checkin }, state: d.state, changed: d.changed, events: d.events }
+    }
+    state = d.state
+    quieted = true
+    recordEvents(p.id, pick, source, d.events)
+    matches = matches.filter((m) => m.region !== pick.region)
+  }
+  if (quieted) await savePromptState(p.id, state).catch(() => null)
+  return null
+}
+
+function recordEvents(candidateId: string, m: RegionMatch, source: PromptSource, events: PromptEvent[]) {
+  for (const e of events) {
+    if (e.kind === 'quieted') captureServerEvent(candidateId, 'relocation_prompt_quieted', { ...promptProps(m, source), weeksIgnored: e.weeksIgnored, checkinNumber: e.checkinNumber, final: e.final })
+    else captureServerEvent(candidateId, 'relocation_prompt_checkin_shown', { ...promptProps(m, source), checkinNumber: e.checkinNumber })
+  }
+}
+
+/** Home showed the pick: its week is counted (and a check-in recorded), and the shown event for the organization's report. */
+export async function commitShown(candidateId: string, pick: PromptPick, source: PromptSource): Promise<void> {
+  if (pick.changed) await savePromptState(candidateId, pick.state)
+  recordEvents(candidateId, pick.match, source, pick.events)
+  recordPromptShown(candidateId, pick.match, source)
 }
 
 /** The PostHog properties every prompt event carries. */
-export const promptProps = (m: Pick<RegionMatch, 'region' | 'orgId' | 'occupation' | 'jobs'>, source: PromptSource) => ({ region: m.region, orgId: m.orgId, source, occupation: m.occupation, jobs: m.jobs })
+export const promptProps = (m: Pick<RegionMatch, 'region' | 'orgId' | 'occupation' | 'jobs' | 'checkin'>, source: PromptSource) => ({ region: m.region, orgId: m.orgId, source, occupation: m.occupation, jobs: m.jobs, checkin: m.checkin ?? null })
 
 export function recordPromptShown(candidateId: string, m: RegionMatch, source: PromptSource) {
   captureServerEvent(candidateId, 'relocation_prompt_shown', promptProps(m, source))
@@ -153,7 +194,7 @@ export async function savePromptState(candidateId: string, state: PromptState): 
  * This week's prompt for each of the week's recipients who may get one: nothing at all (no read) while no partner is live. One id
  * query finds the people open to moving; only their profiles are read.
  */
-export type EmailPrompt = { match: RegionMatch; state: PromptState }
+export type EmailPrompt = PromptPick
 
 export async function relocationPromptsForEmail(candidateIds: string[], now = new Date()): Promise<Map<string, EmailPrompt>> {
   const out = new Map<string, EmailPrompt>()
@@ -168,16 +209,15 @@ export async function relocationPromptsForEmail(candidateIds: string[], now = ne
   if (!open.length) return out
   const profiles = await prisma.candidateProfile.findMany({ where: { id: { in: open.map((r) => r.id) } }, select: { id: true, journeyDetails: true, isSampleData: true, ...FIT_CANDIDATE_SELECT }, take: 2000 })
   for (const p of profiles) {
-    const match = await loadRelocationPrompt(p, 'email', now).catch(() => null)
-    if (match) out.set(p.id, { match, state: promptStateOf(p.journeyDetails) })
+    const pick = await loadRelocationPrompt(p, 'email', now).catch(() => null)
+    if (pick) out.set(p.id, pick)
   }
   return out
 }
 
-/** After the email went out with the prompt: counted for the week, and the event for the organization's report. */
+/** After the email went out with the prompt: its week counted (shared with Home), one email a week, and the events. */
 export async function markEmailed(candidateId: string, e: EmailPrompt, now = new Date()) {
-  await savePromptState(candidateId, emailedOnce(e.state, e.match.region, now))
-  recordPromptShown(candidateId, e.match, 'email')
+  await commitShown(candidateId, { ...e, state: emailedThisWeek(e.state, now), changed: true }, 'email')
 }
 
 // ── What the organization sees ───────────────────────────────────────────────────────────────────────────────────

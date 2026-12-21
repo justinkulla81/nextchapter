@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  EMPTY_PROMPT_STATE, MAX_UNOPENED_EMAILS, SAMPLE_MATCH, SAMPLE_SUGGESTED, emailedOnce, mayPrompt, notInterested, openToRegion, optedIn, payLine, pickPrompt,
+  EMPTY_PROMPT_STATE, QUIET_DAYS, SAMPLE_MATCH, SAMPLE_SUGGESTED, beforeShow, emailedThisWeek, mayPrompt, type PromptState, notInterested, openToRegion, optedIn, payLine, pickPrompt,
   promptCopy, promptStateOf, qualifies, snoozed, suggestedLines, suggestedRelocationOn, weekIndex, type RegionMatch,
 } from '@/lib/regions/relocation-prompt'
 import { readSearchExpansion } from '@/lib/profile/search-expansion'
@@ -40,7 +40,10 @@ describe('the member’s record', () => {
   it('reads back what it wrote and drops bad values', () => {
     const s = optedIn(notInterested(snoozed(EMPTY_PROMPT_STATE, 'x', NOW), 'y'), 'louisville-ky', 'org1', NOW)
     expect(promptStateOf({ relocationPrompts: JSON.parse(JSON.stringify(s)) })).toEqual(s)
-    expect(promptStateOf({ relocationPrompts: { notInterested: [1, 'a'], emailed: { a: -1, b: 2 } } })).toMatchObject({ notInterested: ['a'], emailed: { b: 2 } })
+    expect(promptStateOf({ relocationPrompts: { notInterested: [1, 'a'], tracks: { r: { ignoredWeeks: ['w1', 2], ignoredCheckins: -1, stopped: 'yes' } } } })).toMatchObject({
+      notInterested: ['a'],
+      tracks: { r: { ignoredWeeks: ['w1'], ignoredCheckins: 0, stopped: false, quietUntil: null, checkinWeek: null } },
+    })
     expect(promptStateOf(null)).toEqual(EMPTY_PROMPT_STATE)
   })
   it('Not now waits a week; Not interested is for good; asking for help stops it', () => {
@@ -52,15 +55,62 @@ describe('the member’s record', () => {
     expect(mayPrompt(notInterested(EMPTY_PROMPT_STATE, 'louisville-ky'), 'columbus-oh', 'home', later)).toBe(true)
     expect(mayPrompt(optedIn(EMPTY_PROMPT_STATE, 'louisville-ky', 'o', NOW), 'louisville-ky', 'email', later)).toBe(false)
   })
-  it('one email a week, and none after four unopened', () => {
-    let s = emailedOnce(EMPTY_PROMPT_STATE, 'louisville-ky', NOW)
+  it('one email a week', () => {
+    const s = emailedThisWeek(EMPTY_PROMPT_STATE, NOW)
     expect(mayPrompt(s, 'louisville-ky', 'email', NOW)).toBe(false)
     expect(mayPrompt(s, 'louisville-ky', 'home', NOW)).toBe(true)
-    for (let i = 1; i < MAX_UNOPENED_EMAILS; i++) s = emailedOnce(s, 'louisville-ky', new Date(NOW.getTime() + i * 7 * 86_400_000))
-    const next = new Date(NOW.getTime() + MAX_UNOPENED_EMAILS * 7 * 86_400_000)
-    expect(mayPrompt(s, 'louisville-ky', 'email', next)).toBe(false)
-    // Opening it starts the count again.
-    expect(mayPrompt(snoozed(s, 'louisville-ky', NOW), 'louisville-ky', 'email', next)).toBe(true)
+    expect(mayPrompt(s, 'louisville-ky', 'email', new Date(NOW.getTime() + 7 * 86_400_000))).toBe(true)
+  })
+})
+
+describe('quiet after no response, then a check-in', () => {
+  const R = 'louisville-ky'
+  const week = (n: number) => new Date(NOW.getTime() + n * 7 * 86_400_000)
+  /** Shows the region whenever mayPrompt allows, Home and email alike, and never responds. Returns what happened each week. */
+  function ignore(weeks: number, from = 0, start: PromptState = EMPTY_PROMPT_STATE) {
+    let s = start
+    const log: string[] = []
+    for (let w = from; w < from + weeks; w++) {
+      const now = week(w)
+      if (!mayPrompt(s, R, 'home', now)) { log.push('-'); continue }
+      const d = beforeShow(s, R, now)
+      // Home and email in the same week count once.
+      const again = beforeShow(d.state, R, now)
+      expect(again.changed).toBe(false)
+      s = d.state
+      log.push(d.show ? (d.checkin ? `c${d.checkin}` : 'shown') : d.events.map((e) => (e.kind === 'quieted' ? (e.final ? 'stop' : 'quiet') : e.kind)).join(','))
+    }
+    return { s, log }
+  }
+  it('4 weeks shown, then quiet for 90 days, then one check-in week; 2 ignored check-ins stop it for good', () => {
+    const quietWeeks = Math.ceil(QUIET_DAYS / 7)
+    const { s, log } = ignore(4 + 1 + quietWeeks + 2 + quietWeeks + 2 + 10)
+    expect(log.slice(0, 5)).toEqual(['shown', 'shown', 'shown', 'shown', 'quiet'])
+    const checkins = log.flatMap((x, i) => (x.startsWith('c') ? [i] : []))
+    expect(log.filter((x) => x === 'c1')).toHaveLength(1)
+    expect(log.filter((x) => x === 'c2')).toHaveLength(1)
+    expect(checkins[0]).toBeGreaterThanOrEqual(4 + quietWeeks)
+    expect(log.filter((x) => x === 'stop')).toHaveLength(1)
+    expect(log.slice(log.indexOf('stop') + 1).every((x) => x === '-')).toBe(true)
+    expect(s.tracks[R].stopped).toBe(true)
+  })
+  it('a check-in uses check-in words and reports its number', () => {
+    const { s } = ignore(5)
+    const after = new Date(week(4).getTime() + (QUIET_DAYS + 1) * 86_400_000)
+    expect(mayPrompt(s, R, 'email', after)).toBe(true)
+    const d = beforeShow(s, R, after)
+    expect(d).toMatchObject({ show: true, checkin: 1, events: [{ kind: 'checkin_shown', checkinNumber: 1 }] })
+    expect(promptCopy({ ...SAMPLE_MATCH, checkin: d.checkin }, 'home').title).toBe('Still thinking about a move? Louisville is hiring in finance: 42 open jobs that fit you')
+  })
+  it('any response starts it over; Not interested stays for good', () => {
+    const { s } = ignore(3)
+    const reset = snoozed(s, R, week(3))
+    expect(reset.tracks[R].ignoredWeeks).toEqual([])
+    // A week's pause, then four more weeks before it goes quiet.
+    expect(ignore(6, 4, reset).log).toEqual(['shown', 'shown', 'shown', 'shown', 'quiet', '-'])
+    const checkin = beforeShow(ignore(5).s, R, new Date(week(4).getTime() + (QUIET_DAYS + 1) * 86_400_000))
+    expect(snoozed(checkin.state, R, NOW).tracks[R]).toMatchObject({ quietUntil: null, ignoredCheckins: 0, stopped: false })
+    expect(mayPrompt(notInterested(reset, R), R, 'home', week(100))).toBe(false)
   })
 })
 
