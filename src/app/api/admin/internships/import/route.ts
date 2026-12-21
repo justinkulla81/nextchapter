@@ -12,8 +12,8 @@ export const maxDuration = 300
 
 // Bulk import for the ncrawl internship stream (import-jobs.py --internships).
 // Writes only InternshipPosting — never ExclusiveJobPosting — so an internship
-// can't reach a member's board, emails or counts; the Higher Ed portal's
-// Internships tab is the only reader. Same bearer key as /api/admin/jobs/import.
+// can't reach the mid-career board, emails or counts; the Higher Ed portal's
+// Internships tab and the student internship board (/jobs/internships) read it. Same bearer key as /api/admin/jobs/import.
 //
 // Like the jobs import, a full sync is batches of `internships` (each confirming
 // its rows) and then one `finalizeSync` call that archives every ncrawl row the

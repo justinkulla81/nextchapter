@@ -452,7 +452,7 @@ const nextConfig: NextConfig = {
       // alone and is not overridden; the browser still gets no-store.
       // The One Louisville demo reads one stored snapshot; the CDN keeps each market's page 10 minutes so visits rarely reach a server.
       { source: "/demo/louisville-talent", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=600, stale-while-revalidate=3600" }] },
-      ...["/jobs/title", "/jobs/entry-level", "/salaries", "/tools/pay-check", "/roles"].map((source) => ({ source, headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=21600, stale-while-revalidate=86400" }] })),
+      ...["/jobs/title", "/jobs/entry-level", "/jobs/internships", "/salaries", "/tools/pay-check", "/roles"].map((source) => ({ source, headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=21600, stale-while-revalidate=86400" }] })),
       // The bare /jobs board (newest openings, the same for everyone) is rendered per request because it reads searchParams, so the
       // CDN answered MISS on every crawler and visitor hit (checked live 2026-11-25). Kept 10 minutes, with a stale copy served for an
       // hour while it refreshes. Typed searches (q, loc, remote) are not cached: one can carry the per-IP "you have searched a lot" note.
