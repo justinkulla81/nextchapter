@@ -1386,6 +1386,9 @@ export interface CruciblePromptTaskContent {
   instructions: string
   // Passed to the AI grader as the rubric — never shown to the candidate.
   gradingRubric: string
+  // Shown to the candidate right after they submit: what a strong answer
+  // does, in plain words (the rubric above stays internal).
+  strongAnswer: string[]
 }
 
 export const CRUCIBLE_PROMPT_TASK: Record<CrucibleTierKey, CruciblePromptTaskContent> = {
@@ -1405,6 +1408,11 @@ export const CRUCIBLE_PROMPT_TASK: Record<CrucibleTierKey, CruciblePromptTaskCon
       "This is Stubs' internal Crew Scheduler — the tool venue ops managers use to build weekly shift schedules for box-office, ushering, security, and merch staff. No customer will ever see it, but it has real friction points. Write the prompt you'd give an AI to meaningfully review and improve this page — not \"make this look nicer.\"",
     gradingRubric:
       "A strong prompt flags that the schedule grid never warns when the same employee is double-booked across overlapping shifts — the single most consequential gap, since it produces a real staffing failure on event day. It also notes the Start/End Time fields accept free text with no format validation, and that \"Save Schedule\" gives no feedback at all (no loading state, no confirmation, no error), leaving a manager unsure whether their changes saved. It gives the AI enough context (an internal ops tool, used under time pressure) to prioritize fixes rather than list everything wrong. A weak prompt asks generically to \"improve the UI/UX,\" fixates only on cosmetics, or asks for a full redesign with no reference to the actual fields or behaviors on the page.",
+    strongAnswer: [
+      "Names the most costly gap first: the grid never warns when one person is booked on two overlapping shifts.",
+      "Points at specific fields: free-text start and end times with no format, and a Save button that never confirms or reports failure.",
+      "Tells the AI who uses it (ops managers, under time pressure) and asks for fixes in priority order, not a wish list.",
+    ],
   },
   MEDIUM: {
     pageTitle: 'Stubs — Checkout',
@@ -1421,6 +1429,11 @@ export const CRUCIBLE_PROMPT_TASK: Record<CrucibleTierKey, CruciblePromptTaskCon
       "This is a real Stubs checkout page. It works, but it's not good. Write the prompt you'd give an AI to analyze this page and propose specific, concrete improvements — not \"make it better.\" A prompt precise enough that the AI's output would actually be useful to a real product team.",
     gradingRubric:
       'A strong prompt names concrete problems actually visible on this page — no itemized price breakdown before payment (just a flat "$148.00" with no ticket price / fees / discount split), no visible trust or security signals near the card fields, an error message that gives no actionable information ("Something went wrong"), and no confirmation of whether a promo code was actually applied before charging the card — and asks for a structured, actionable output (e.g. a prioritized list of fixes, specific before/after copy, or a redesigned field layout) rather than a vague "improve the UX" ask. A weak prompt is generic, never references anything specific to this page, or just asks the AI to "make it better" / "improve conversion" with no direction on what to look for or what output it wants back.',
+    strongAnswer: [
+      "Names problems you can actually see: a flat $148.00 with no price, fee or discount breakdown, and no sign the promo code was applied.",
+      "Calls out the error message that tells the buyer nothing, and the missing trust signals beside the card fields.",
+      "Asks for a usable output: a ranked list of fixes, before-and-after copy, or a new field layout.",
+    ],
   },
   HARD: {
     pageTitle: 'Trust & Safety at Stubs (public, rewriting post-incident)',
@@ -1437,6 +1450,11 @@ export const CRUCIBLE_PROMPT_TASK: Record<CrucibleTierKey, CruciblePromptTaskCon
       "Stubs' public Trust & Safety page is mid-rewrite, the day after a local news story about scalping bots. This page will be read by customers, by reporters, and by Stubs' own legal team — possibly in that order. Write the prompt you'd give an AI to improve it into language Stubs can actually stand behind.",
     gradingRubric:
       'A strong prompt explicitly flags the unverifiable "automatically detect and block" claim as a legal exposure — a specific, falsifiable promise Stubs may not be able to back up — and asks for it to be softened without stripping out all substance. It asks the AI to address the actual incident directly rather than staying generic (silence reads as evasive mid-news-cycle), while explicitly instructing it not to admit fault or concede a systemic failure. It calls for concrete, actionable information (how purchase limits are enforced, what a customer should do if they suspect a bot got tickets) over vague reassurance, and treats this as a legal-and-PR-sensitive document that needs to survive a legal review, not just a copyedit. A weak prompt asks generically to "sound more trustworthy," which risks overpromising even harder, or ignores the specific incident and the unverifiable claim entirely.',
+    strongAnswer: [
+      "Flags \"automatically detect and block\" as a promise Stubs may not be able to keep, and asks for it to be softened without going vague.",
+      "Asks the AI to address last night's story directly, without admitting fault.",
+      "Asks for facts a customer can use (how the 4-ticket limit is enforced, what to do about a suspected bot) and treats the page as one Legal will review.",
+    ],
   },
 }
 
@@ -1453,6 +1471,9 @@ export interface CrucibleDatasetTaskContent {
   rows: (string | number)[][]
   instructions: string
   gradingRubric: string
+  // Shown to the candidate right after they submit: what a strong answer
+  // does, in plain words (the rubric above stays internal).
+  strongAnswer: string[]
 }
 
 export const CRUCIBLE_DATASET_TASK: Record<CrucibleTierKey, CrucibleDatasetTaskContent> = {
@@ -1472,6 +1493,11 @@ export const CRUCIBLE_DATASET_TASK: Record<CrucibleTierKey, CrucibleDatasetTaskC
       "Should the snack budget go up? Write a recommendation the office manager could paste into a Slack reply — a few sentences, not a memo.",
     gradingRubric:
       "A strong answer notices total spend rose (~39%) but spend per head stayed essentially flat (~$22.00–$22.89) across all five months — the entire increase is explained by headcount growth, not overspending or richer snacks. It recommends against treating this as a waste problem, and the sharpest answer flags that the real mismatch is the flat $400/month cap itself, which spend has already exceeded for five straight months and will keep exceeding as headcount grows — proposing a per-head budget formula instead of a fixed number. A weak answer reacts to the rising total-spend column alone, without normalizing for headcount, and recommends cutting back or \"monitoring more closely.\"",
+    strongAnswer: [
+      "Divides spend by headcount: spend per head stayed flat at about $22, so the rise is more people, not more snacking.",
+      "Says the real problem is the fixed $400 cap, which spending has passed every month for five months.",
+      "Proposes a fix that scales, like a per-head budget, in a few lines someone could paste into Slack.",
+    ],
   },
   MEDIUM: {
     businessContext:
@@ -1489,6 +1515,11 @@ export const CRUCIBLE_DATASET_TASK: Record<CrucibleTierKey, CrucibleDatasetTaskC
       "Should Engineering freeze new feature work? What should actually happen instead? Write your recommendation, and be specific about what the data does and doesn't support.",
     gradingRubric:
       "A strong analysis notices the spike is concentrated almost entirely in one category — \"Promo code not applying\" goes from 4 to 187 tickets (46x) with resolution time nearly quadrupling, while every other category stayed roughly flat (all within about +15%) — and recommends a targeted fix (the promo-code bug itself) rather than a blanket feature freeze, correctly separating one specific, fixable defect from a general \"we're moving too fast\" narrative. A weak analysis doesn't notice the concentration in one category, agrees to a blanket freeze without isolating a cause, cites the data only vaguely, or ignores it.",
+    strongAnswer: [
+      "Sees the spike sits in one row: \"promo code not applying\" went from 4 to 187 tickets while every other category barely moved.",
+      "Recommends fixing that one bug instead of freezing all feature work.",
+      "Says what the data does not show, such as a general \"we're moving too fast\" problem.",
+    ],
   },
   HARD: {
     businessContext:
@@ -1507,6 +1538,11 @@ export const CRUCIBLE_DATASET_TASK: Record<CrucibleTierKey, CrucibleDatasetTaskC
       "Should Stubs exit Grayport, or invest in compliance and stay? Write a recommendation a VP would actually read before a Monday decision meeting — a few sentences, with your reasoning.",
     gradingRubric:
       "A strong analysis notices Grayport looks like an obvious cut on direct revenue alone (3% of total, smallest of the five markets) — but doesn't stop there. It catches that Grayport's referral-attributed revenue ($2.8M) is over 2.5x its own direct revenue, an unusually large halo effect compared to every other city in the table. It compares the new compliance cost ($650K/year) against Grayport's TOTAL attributable revenue ($3.9M), not just direct revenue ($1.1M) — recognizing that exiting doesn't just forfeit $1.1M, it puts the $2.8M in other-city revenue at risk too. It recommends staying and absorbing the compliance cost, while flagging the real uncertainty (is the referral effect actually causal, or would it persist anyway?) rather than treating the number as ironclad. A weak analysis recommends exiting based on Grayport's small direct-revenue share alone, never engaging with the referral column, or engages with it only as a footnote that doesn't change the recommendation.",
+    strongAnswer: [
+      "Doesn't stop at Grayport's 3% of direct revenue, and reads the referral column: $2.8M in other cities, over 2.5 times its own sales.",
+      "Weighs the $650K compliance cost against all $3.9M Grayport brings in, not just the $1.1M.",
+      "Recommends staying, and names the open question: would those referrals keep coming anyway?",
+    ],
   },
 }
 
@@ -1530,6 +1566,11 @@ export const CRUCIBLE_RESULTS_TASK: CrucibleDatasetTaskContent = {
     "Should Stubs roll the waitlist feature out to every city next week based on this result? Write your recommendation — be specific about what the data does and doesn't support.",
   gradingRubric:
     "A strong analysis notices the 4 waitlist cities weren't randomly assigned — they were chosen because their Ops leads volunteered — and that those same 4 cities already had a much higher historical resale/scalping rate (41% vs. 18%) BEFORE the test even started. That pre-existing difference means the 34% revenue lift is confounded: cities with more scalping activity naturally have more demand-after-sellout regardless of a waitlist feature, so some or all of the observed lift may be explained by which cities were picked, not by the feature itself. A strong recommendation doesn't say \"ship it everywhere\" based on this result alone — it calls for a properly randomized follow-up test across a representative mix of cities, or at minimum a phased rollout that compares each city to its OWN historical baseline rather than to other cities. A weak analysis takes the 34% lift at face value and recommends immediate company-wide rollout without asking why those 4 cities were chosen or noticing the resale-rate gap.",
+  strongAnswer: [
+    "Asks how the 4 cities were chosen (volunteers, not at random) and notices they already had far more resale activity (41% vs 18%).",
+    "Explains why that matters: busier cities have more demand after a sellout with or without a waitlist, so the 34% may not be the feature.",
+    "Recommends a fair test (random cities, or each city against its own past) before rolling out everywhere.",
+  ],
 }
 
 // ── AI-fluency activity (universal, single scenario, live round-trip) ──
@@ -1547,6 +1588,9 @@ export interface CrucibleFluencyTaskContent {
   genericResponse: string
   instructions: string
   gradingRubric: string
+  // Shown to the candidate right after they submit: what a strong answer
+  // does, in plain words (the rubric above stays internal).
+  strongAnswer: string[]
 }
 
 export const CRUCIBLE_FLUENCY_TASK: CrucibleFluencyTaskContent = {
@@ -1559,4 +1603,9 @@ export const CRUCIBLE_FLUENCY_TASK: CrucibleFluencyTaskContent = {
     "That response is the kind of generic listicle you'd get for literally any business on any slow night — nothing here is specific to Stubs, to live events, or to why Tuesdays specifically are the problem. Write ONE follow-up message to send back that would get a genuinely sharper, more specific answer. You can assign the AI a role, name exactly what's wrong with the answer above, demand real alternatives instead of a repackaged list, or combine techniques — whatever you think actually works. Your follow-up will be sent for a real response, and that response is what gets scored, not this message.",
   gradingRubric:
     "This grades the REAL response the candidate's follow-up produced, not the follow-up text itself. A strong outcome is a response that's clearly different in kind from the generic original — specific to live events/Stubs (e.g. actual pricing mechanics like dynamic or day-of pricing, bundling with a slower-moving show, targeting a specific local audience segment, addressing WHY Tuesday specifically underperforms rather than just \"promote it more\"), shows evidence the AI adopted a real point of view or role if one was assigned, and doesn't just restate the same five generic tactics in different words. A weak outcome is a response that's still a generic, interchangeable listicle — same shape as the original, just reworded or padded — which means the candidate's follow-up didn't actually change anything meaningful about what the AI produced.",
+  strongAnswer: [
+    "Names what was wrong with the first answer: generic, could be any business, and never asks why Tuesdays are slow.",
+    "Gives the AI a role and context (a live-events pricing or marketing lead at Stubs) and asks for ideas specific to live shows.",
+    "Asks for real alternatives, like day-of pricing, bundles or a named local audience, not the same list reworded.",
+  ],
 }

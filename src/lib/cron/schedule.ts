@@ -54,7 +54,7 @@ export const CRON_BUNDLES: Readonly<Record<string, readonly string[]>> = {
   'bundle-company-light': ['company-events', 'company-outcomes'],
   'bundle-tuesday-digests': ['market-digest-recruiters', 'market-digest-employers', 'weekly-read', 'market-digest-coaches', 'upgrade-offer', 'network-digest'],
   'bundle-wednesday': ['nudge-recruiter-network-unlock', 'win-back', 'competitor-boards'],
-  'bundle-monday': ['layoff-roundup', 'senior-brief', 'outplacement-agent', 'course-scan', 'higher-ed-weekly', 'market-reality-snapshot', 'auto-assign-sprint', 'conference-recheck', 'population-snapshot', 'db-slow-query-report', 'employer-coverage-report', 'talent-digest', 'ui-claims', 'org-weekly-email'],
+  'bundle-monday': ['layoff-roundup', 'senior-brief', 'outplacement-agent', 'course-scan', 'higher-ed-weekly', 'market-reality-snapshot', 'auto-assign-sprint', 'conference-recheck', 'population-snapshot', 'db-slow-query-report', 'employer-coverage-report', 'talent-digest', 'ui-claims', 'org-weekly-email', 'nen-weekly'],
   'bundle-gov-jobs': ['k12jobspot-feed', 'careersingov-feed', 'usajobs-board-feed', 'edjoin-feed', 'neogov-feed', 'gov-oracle-feed', 'gov-csod-feed', 'florida-state-feed', 'gov-workday-feed'],
   'bundle-gov-jobs-2': ['gov-taleo-feed', 'gov-ukg-feed', 'gov-nyc-feed', 'gov-keps-feed', 'gov-calcareers-feed', 'jobsreport-neogov', 'regional-employer-feed'],
   'bundle-sunday': ['partner-scores', 'workforce-boards', 'job-segments', 'competitor-board-discovery'],

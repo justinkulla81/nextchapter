@@ -13,6 +13,7 @@ import { GET as employer_coverage_report } from '../employer-coverage-report/rou
 import { GET as talent_digest } from '../talent-digest/route'
 import { GET as ui_claims } from '../ui-claims/route'
 import { GET as org_weekly_email } from '../org-weekly-email/route'
+import { GET as nen_weekly } from '../nen-weekly/route'
 
 // Jobs run in this order, lightest first, so one slow job at the end cannot hold up the rest.
 export const maxDuration = 800
@@ -32,4 +33,5 @@ export const GET = cronBundle({
   'talent-digest': talent_digest,
   'ui-claims': ui_claims,
   'org-weekly-email': org_weekly_email,
+  'nen-weekly': nen_weekly,
 })
