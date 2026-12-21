@@ -10,3 +10,15 @@ describe('guessed addresses', () => {
     expect(GUESSED.filter((u) => !sources.has(u))).toEqual([])
   })
 })
+
+// 404 alerts 2026-12-20: a state's postal code under /places, and the bare portal app address.
+describe('place and portal addresses', () => {
+  it('redirects /places/<code>/... to the state name and /i to its sign-in', async () => {
+    const config = (await import('../../next.config')).default
+    const redirects = (await config.redirects?.()) ?? []
+    const by = (s: string) => redirects.find((r) => r.source === s)?.destination
+    expect(by('/places/ky/:path+')).toBe('/places/kentucky/:path+')
+    expect(by('/places/dc/:path+')).toBe('/places/district-of-columbia/:path+')
+    expect(by('/i')).toBe('/i/login')
+  })
+})
