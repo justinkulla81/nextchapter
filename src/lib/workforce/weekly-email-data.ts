@@ -10,17 +10,17 @@ import { getStateCounties } from '@/lib/places/places'
 import { cityFromAddress, countyKey, placeKey, placeKeys } from '@/lib/workforce/places'
 import { loadCountyContext } from '@/lib/workforce/county-context-data'
 import { SECTOR_LABELS, naicsSector } from '@/lib/workforce/sector'
-import { ALL_METROS, recruitMatches, type DemoSnapshot, type MetroTracking } from '@/lib/demo/louisville-talent'
+import { LOUISVILLE_CBSA, recruitMatches, type DemoSnapshot, type MarketTrack, type MetroTracking } from '@/lib/demo/louisville-talent'
 import type { MetroStat } from '@/lib/rankings/metro-places'
 import OrgWeeklyEmail from '@/emails/org-weekly'
 import { orgMarkets } from './org-markets'
-import { metroStates, shortMetroName } from './org-markets-rules'
+import { DEFAULT_TRACKED_MARKETS, metroStates, shortMetroName } from './org-markets-rules'
 import { claimsSummary, type ClaimsFigure } from './ui-claims'
 import { buildWeeklyEmail, previousWeek, weekOf, weeklyEmailKey, withWeek, type MetroWeek, type OrgWeek, type WeeklyEmail, type WeeklyHistory } from './weekly-email'
 
 // The Monday "what changed" email (./weekly-email.ts) for economic development organizations that turned it on
 // (Institution.enabledFeatures.weeklyEmail). Data use per run: the stored figures (metro-stats ~0.4 MB held an hour, the One
-// Louisville snapshot ~60 KB, 'ui-claims' ~100 KB, 'org-weekly-history' < 5 KB), WARN notices of the last 14 days in the metros'
+// Louisville snapshot ~60 KB and a 'metro-track:<cbsa>' row ~15 KB per tracked metro, 'ui-claims' ~100 KB, 'org-weekly-history' < 5 KB), WARN notices of the last 14 days in the metros'
 // states (narrow, at most 2,000 rows x ~200 B = 0.4 MB) and two member counts per organization. Once a week: ~1 MB.
 
 const DAY = 86_400_000
@@ -30,7 +30,8 @@ interface Notice { state: string | null; county: string | null; address: string 
 
 interface Shared {
   now: Date
-  snapshot: DemoSnapshot | null
+  /** Each metro's stored tracking figures (the One Louisville snapshot, or 'metro-track:<cbsa>'), null where none is stored. */
+  tracks: Map<string, MetroTracking | null>
   claims: ClaimsFigure | null
   history: WeeklyHistory | null
   /** Notices of the last 14 days, by state. */
@@ -83,17 +84,30 @@ async function noticesIn(metro: MetroStat, shared: Shared): Promise<Notice[]> {
   return out
 }
 
-const tracking = (snap: DemoSnapshot | null, cbsa: string): MetroTracking | null => {
-  const key = ALL_METROS.find((m) => m.cbsa === cbsa)?.key
-  return (key && snap?.tracking.find((t) => t.key === key)) || null
+/**
+ * The stored tracking figures for these metros, read as stored (never built here): Louisville from its snapshot, any other metro from
+ * its 'metro-track:<cbsa>' row, which the One Louisville screens build when a market is first tracked.
+ */
+async function loadTracks(cbsas: string[]): Promise<Map<string, MetroTracking | null>> {
+  const out = new Map<string, MetroTracking | null>()
+  for (const cbsa of new Set(cbsas)) {
+    if (cbsa === LOUISVILLE_CBSA) {
+      const snap = await readBoardFigure<DemoSnapshot>('demo-louisville-talent').catch(() => null)
+      out.set(cbsa, snap?.louisville?.tracking ?? null)
+    } else {
+      const t = await readBoardFigure<MarketTrack>(`metro-track:${cbsa}`).catch(() => null)
+      out.set(cbsa, t?.tracking ?? null)
+    }
+  }
+  return out
 }
 
 /** The region's open degree jobs in the occupations a market's laid-off workers held, counted once per occupation. */
-function matchedJobs(snap: DemoSnapshot | null, regionCbsa: string | null, marketCbsa: string): number | null {
+function matchedJobs(tracks: Shared['tracks'], regionCbsa: string | null, marketCbsa: string): number | null {
   if (!regionCbsa) return null
-  const region = tracking(snap, regionCbsa)
-  const market = tracking(snap, marketCbsa)
-  if (!region || !market || region.key !== 'louisville') return null
+  const region = tracks.get(regionCbsa)
+  const market = tracks.get(marketCbsa)
+  if (!region || !market) return null
   const bySoc = new Map<string, number>()
   for (const m of recruitMatches(market, region, 25)) for (const x of m.matches) bySoc.set(x.soc, Math.max(bySoc.get(x.soc) ?? 0, x.louisvilleOpen))
   const n = [...bySoc.values()].reduce((s, v) => s + v, 0)
@@ -107,7 +121,7 @@ async function metroWeek(metro: MetroStat, role: MetroWeek['role'], regionCbsa: 
   const prev = placed.filter((n) => n.at.getTime() < cut)
   const top = [...last].sort((a, b) => (b.employees ?? 0) - (a.employees ?? 0))[0]
   const sector = top ? naicsSector(top.industry) : null
-  const t = tracking(shared.snapshot, metro.cbsa)
+  const t = shared.tracks.get(metro.cbsa) ?? null
   const prevWeek = previousWeek(shared.history, weekOf(shared.now))
   const st = metroStates(metro)[0]
   const c = st && shared.claims ? claimsSummary(st, shared.claims.states[st]) : null
@@ -121,7 +135,7 @@ async function metroWeek(metro: MetroStat, role: MetroWeek['role'], regionCbsa: 
     layoffWorkersPrev7: prev.reduce((s, n) => s + (n.employees ?? 0), 0),
     layoffNotices7: last.length,
     topLayoff: top ? { employer: top.employer, workers: top.employees ?? 0, sector: sector ? SECTOR_LABELS[sector] : null } : null,
-    matchedOpenJobs: role === 'market' ? matchedJobs(shared.snapshot, regionCbsa, metro.cbsa) : null,
+    matchedOpenJobs: role === 'market' ? matchedJobs(shared.tracks, regionCbsa, metro.cbsa) : null,
     claims: c ? { state: c.state, last4: c.last4, change: c.change } : null,
   }
 }
@@ -149,14 +163,16 @@ async function emailFor(org: Org, shared: Shared): Promise<WeeklyEmail | null> {
 }
 
 async function loadShared(orgs: Org[], now: Date): Promise<Shared> {
-  const [snapshot, claims, history, markets] = await Promise.all([
-    readBoardFigure<DemoSnapshot>('demo-louisville-talent').catch(() => null),
+  const [claims, history, markets] = await Promise.all([
     readBoardFigure<ClaimsFigure>('ui-claims').catch(() => null),
     readBoardFigure<WeeklyHistory>('org-weekly-history').catch(() => null),
     Promise.all(orgs.map((o) => orgMarkets(o).catch(() => ({ region: null, tracked: [] as MetroStat[] })))),
   ])
   const states = [...new Set(markets.flatMap((x) => [...(x.region ? metroStates(x.region) : []), ...x.tracked.flatMap(metroStates)]))]
-  return { now, snapshot, claims, history, notices: await loadNotices(states, now) }
+  // Louisville and the default markets always, so their history starts before any organization turns the email on.
+  const cbsas = [LOUISVILLE_CBSA, ...DEFAULT_TRACKED_MARKETS, ...markets.flatMap((x) => [...(x.region ? [x.region.cbsa] : []), ...x.tracked.map((t) => t.cbsa)])]
+  const [tracks, notices] = await Promise.all([loadTracks(cbsas), loadNotices(states, now)])
+  return { now, tracks, claims, history, notices }
 }
 
 async function send(org: Org, email: WeeklyEmail, to: { id: string; email: string }, preview: boolean): Promise<boolean> {
@@ -198,13 +214,11 @@ export async function sendOrgWeeklyEmails(now = new Date()): Promise<{ orgs: num
   })
   const summary = { orgs: orgs.length, sent: 0, quiet: 0, skipped: 0 }
   const shared = await loadShared(orgs, now)
-  // This week's degree-job counts, so next Monday can say what moved. Written once a run, even when no organization has the email on.
-  if (shared.snapshot) {
-    const degree: Record<string, number> = {}
-    for (const m of ALL_METROS) {
-      const t = shared.snapshot.tracking.find((x) => x.key === m.key)
-      if (t) degree[m.cbsa] = t.degree
-    }
+  // This week's degree-job counts, so next Monday can say what moved. Written once a run.
+  // A second run in the same week keeps what the first one stored.
+  const degree: Record<string, number> = { ...(shared.history?.weeks.find((w) => w.weekOf === weekOf(now))?.degree ?? {}) }
+  for (const [cbsa, t] of shared.tracks) if (t) degree[cbsa] = t.degree
+  if (Object.keys(degree).length) {
     await writeBoardFigure('org-weekly-history', withWeek(shared.history, { weekOf: weekOf(now), degree })).catch((e) => console.error('[org-weekly-email] history', e))
   }
   for (const org of orgs) {
