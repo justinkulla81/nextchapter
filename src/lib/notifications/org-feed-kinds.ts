@@ -2,7 +2,7 @@
 // Client-safe: the feed's filters and the bell read these too. A build that writes a new kind adds it here, so the filter it
 // shows under and its default priority are decided in one place.
 
-/** AI budget notices, written by the cost-cap build (it imports this list). */
+/** AI budget notices. No longer written (owner, 2026-12-21: the AI budget is internal and its notices go to NextChapter's admins); kept so the type stays readable. */
 export const AI_BUDGET_KINDS = ['ai_budget_80', 'ai_budget_100', 'ai_downshifted', 'ai_overage_block', 'ai_budget_paused'] as const
 export type AiBudgetKind = (typeof AI_BUDGET_KINDS)[number]
 

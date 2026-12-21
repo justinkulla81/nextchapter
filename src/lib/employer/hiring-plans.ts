@@ -19,6 +19,7 @@ export type HiringFeature =
   | 'mover_note'
   | 'introductions'
   | 'job_stats'
+  | 'career_site_jobs'
   // Hiring
   | 'shared_people'
   | 'featured_jobs'
@@ -27,7 +28,6 @@ export type HiringFeature =
   | 'hiring_report'
   // Hiring Pro
   | 'multi_location'
-  | 'ats_feed'
   | 'pay_data'
   | 'branded_careers'
   | 'relocation_incentives'
@@ -41,6 +41,8 @@ export const FEATURE_LABELS: Record<HiringFeature, string> = {
   mover_note: 'A monthly note on interested relocators',
   introductions: 'Introductions from the organization’s staff',
   job_stats: 'Views and applications for each job',
+  // Owner decision 2026-12-21: we read every employer's jobs for free, so no plan gates or sells it.
+  career_site_jobs: 'Jobs on your own career site are read for free',
   // Owner decision 2026-12-21: on Free a member employer sees counts only; who the people are unlocks on Hiring.
   shared_people: 'See who the people who chose to share are, and ask each for an introduction',
   featured_jobs: 'Featured and pinned jobs',
@@ -48,7 +50,6 @@ export const FEATURE_LABELS: Record<HiringFeature, string> = {
   talent_search: 'Search job seekers who opted in, including people moving to the region',
   hiring_report: 'A hiring report, with jobs filled through the board, and an export',
   multi_location: 'Several locations and users',
-  ats_feed: 'Jobs read automatically from your job system',
   pay_data: 'Pay and competitor hiring data for your roles',
   branded_careers: 'A careers page in your own branding',
   relocation_incentives: 'Help with relocation incentives for new hires',
@@ -71,7 +72,7 @@ export const HIRING_PLANS: HiringPlan[] = [
     key: 'FREE',
     label: 'Free',
     blurb: 'For every employer the organization invites.',
-    adds: ['post_jobs', 'company_profile', 'relocation_pledge', 'shared_movers', 'mover_note', 'introductions', 'job_stats'],
+    adds: ['post_jobs', 'company_profile', 'relocation_pledge', 'shared_movers', 'mover_note', 'introductions', 'job_stats', 'career_site_jobs'],
     price: null,
   },
   {
@@ -84,8 +85,8 @@ export const HIRING_PLANS: HiringPlan[] = [
   {
     key: 'HIRING_PRO',
     label: 'Hiring Pro',
-    blurb: 'For an employer with several sites, its own job system and a careers brand.',
-    adds: ['multi_location', 'ats_feed', 'pay_data', 'branded_careers', 'relocation_incentives', 'outplacement_discount'],
+    blurb: 'For an employer with several sites and hiring teams: several locations and users, pay and competitor data, and relocation help for new hires.',
+    adds: ['multi_location', 'pay_data', 'branded_careers', 'relocation_incentives', 'outplacement_discount'],
     price: { MONTH: 400, YEAR: 4000 },
   },
 ]

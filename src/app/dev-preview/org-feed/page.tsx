@@ -21,7 +21,6 @@ const ITEMS: OrgFeedItem[] = [
   item('3', 'member_joined', 'Jordan joined', 'Signed up through your campaign link “Spring LinkedIn ad”.', 75 * min, { sample: true }),
   item('4', 'campaign_visit', '“Spring LinkedIn ad” reached 50 visits', 'Visits counted on your campaign link (crawlers and link previews are not counted).', 3 * 60 * min),
   item('5', 'jobs_count', '4,312 open jobs in Louisville, up 86 since yesterday', 'More live postings than yesterday (2%), from employers’ own career sites.', 5 * 60 * min, { unread: false }),
-  item('6', 'ai_budget_100', 'You have used this month’s AI budget', 'New AI work is paused until you approve more or the month resets.', 7 * 60 * min, { priority: 'action' }),
   item('7', 'funding', 'New funding: Workforce Pathways for Displaced Workers', 'You could apply or partner. U.S. Department of Labor · up to $2.5M · closes 2027-02-14.', 26 * 60 * min, { unread: false }),
   item('8', 'partner_joined', 'Jefferson Community College accepted your invitation', 'Review what they offered to do and confirm the partnership.', 50 * 60 * min, { unread: false }),
   item('9', 'job_live', '“Warehouse supervisor” at Sample Logistics Co. is live', 'NextChapter approved it; it is on the public board, marked as posted through you.', 4 * 24 * 60 * min, { unread: false }),

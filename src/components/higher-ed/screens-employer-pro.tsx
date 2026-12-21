@@ -1,7 +1,8 @@
 // Hiring and Hiring Pro tools in a member company's Employer view (src/lib/employer/pro-tools-server.ts), each gated by planAllows:
 //   Talent search          (Hiring)      people who share their profile with hiring companies; filter by field, level, place, moving here
 //   Colleagues and sites   (Hiring Pro)  invite colleagues with the existing contact invite, and set each one's location
-//   Careers page           (Hiring Pro)  logo, colour and intro on the organization's site, and jobs from the company's own job system
+//   Careers page           (Hiring Pro)  logo, colour and intro on the organization's site. The company's own job system link
+//                          is free on every plan (owner, 2026-12-21: we read every employer's jobs for free)
 //   Pay and new hires      (Hiring Pro)  each role against posted pay, who else is hiring those roles, and incentives for hires who move here
 // A demo shows each tool with its own data and a "preview" note; its saves change nothing.
 
@@ -118,16 +119,16 @@ export async function CompanyTeam({ ctx }: Props) {
   )
 }
 
-// ── Careers page and job system (Hiring Pro) ────────────────────────────────
+// ── Careers page (Hiring Pro) and job system (every plan) ──────────────────
 
 export async function CompanyCareers({ ctx }: Props) {
   const c = await memberCompanyFor(ctx)
   if (!c) return <NotConnected ctx={ctx} />
   const plan = await planOf(c.id, ctx.institution.isDemo)
   const page = toolAccess(plan.plan, 'branded_careers', ctx.institution.isDemo)
-  const feed = toolAccess(plan.plan, 'ats_feed', ctx.institution.isDemo)
+  const feed = toolAccess(plan.plan, 'career_site_jobs', ctx.institution.isDemo)
   if (page === 'locked' && feed === 'locked')
-    return <Locked ctx={ctx} feature="branded_careers" what={`A careers page in your own colours on ${orgName(ctx)}’s site, with your jobs brought in each day from your own job system.`} />
+    return <Locked ctx={ctx} feature="branded_careers" what={`A careers page in your own colours on ${orgName(ctx)}’s site.`} />
   const [settings, inst] = await Promise.all([proSettings(c.id), prisma.institution.findUnique({ where: { id: ctx.institution.id }, select: { enabledFeatures: true } })])
   const status = await jobSystemState(settings)
   // The careers page is on hold (src/lib/workforce/held-features.ts); the job system link stays.
