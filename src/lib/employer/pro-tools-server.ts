@@ -2,7 +2,6 @@ import 'server-only'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { memoTtl } from '@/lib/db/heavy'
-import { orgAppUrl } from '@/lib/org-hosts'
 import { EMPLOYER_TAG } from '@/lib/higher-ed/employers'
 import { inferFunctionFromTitle } from '@/lib/jobs/infer-job-function'
 import { classifyTitleRung, seniorityGroupLabel, seniorityGroupOf } from '@/lib/jobs/job-seniority'
@@ -11,7 +10,6 @@ import { feedTag, MAX_FEEDS } from '@/lib/workforce/job-feeds'
 import { fetchBoard, syncFeed } from '@/lib/workforce/job-feeds-sync'
 import { listNewcomerItems } from '@/lib/newcomers/store'
 import type { NewcomerItem } from '@/lib/newcomers/core'
-import { fileOwnerRequest } from './hiring-plan-server'
 import { employerJobs } from './applicant-tracker-server'
 import { cleanBrandColor, pickBenchmark, readContactLocations, type Benchmark } from './pro-tools-rules'
 import { jobSystemStatus, type CareerSystem, type JobSystem } from './career-system'
@@ -21,8 +19,8 @@ import type { CareersJob, Competitor, RoleGroupMarket, RolePay } from './pro-too
 //   careers page    its logo, colour and intro on the organization's site (/i/<slug>/members/<memberCompanyId>) with its open jobs
 //   job system      its own careers link: Greenhouse, Lever and Ashby come in through the organization's connected-board feed (the
 //                   jobs wait for review like every feed job); every board system is also added to DiscoveredBoard (ON CONFLICT DO
-//                   NOTHING), so the national board readers and the coverage tracker pick it up; any other site goes to NextChapter
-//                   as a to-do to read with the career-site reader (scripts/jobsreport/career_site.py)
+//                   NOTHING), so the national board readers and the coverage tracker pick it up; any other link is refused
+//                   ("Post your jobs directly here"): only the systems read automatically (owner, 2026-12-21)
 //   locations       its sites, and which site each colleague works at
 //   pay and market  each of its roles against the posted-pay benchmark, and the companies hiring the same roles in its state
 //   new hires       the organization's published newcomer incentives (NewcomerResource) to hand a hire who is moving here
@@ -143,27 +141,16 @@ export async function connectJobSystem(args: {
         ? `Connected. ${r.matched} job${r.matched === 1 ? '' : 's'} near ${company.city ?? 'you'} on your board; ${r.added} came in for ${args.orgName}’s review. It refreshes daily.`
         : `Connected, but the first read failed: ${r.error} It tries again daily.`
     }
-  } else if (sys.kind === 'board') {
-    message = `Connected. Your ${sys.system === 'workday' ? 'Workday' : 'SmartRecruiters'} jobs come in with the next daily read of job systems.`
   } else {
-    const title = `Careers site to read: ${company.name} (${args.orgName})`
-    const notes = [
-      `${company.name}, a Hiring Pro member company of ${args.orgName}, gave its careers site: ${sys.url}`,
-      'It is not a job system we read automatically. Read it with the career-site reader (scripts/jobsreport/career_site.py) and add the jobs, or find the job system behind its Apply links.',
-      `Asked by ${args.by}. The company's portal: ${orgAppUrl(args.orgSlug, 'workforce', '/employer/careers')}`,
-    ].join('\n')
-    await fileOwnerRequest({ title, notes, label: 'Careers site to read', sourceRef: `employer-careers:${company.id}:${sys.host}` })
-    message = `Saved. NextChapter reads ${sys.host} and tells you when your jobs are in.`
+    message = `Connected. Your ${sys.system === 'workday' ? 'Workday' : 'SmartRecruiters'} jobs come in with the next daily read of job systems.`
   }
-  if (sys.kind !== 'other') {
-    await prisma.discoveredBoard
-      .createMany({ data: [{ id: sys.boardId, system: sys.system, key: sys.kind === 'feed' ? sys.boardId.slice(sys.system.length + 1) : sys.key, employer: company.name, foundIn: 'employer-portal' }], skipDuplicates: true })
-      .catch((e) => console.error('[employer-pro] board add failed', sys.boardId, e))
-  }
+  await prisma.discoveredBoard
+    .createMany({ data: [{ id: sys.boardId, system: sys.system, key: sys.kind === 'feed' ? sys.boardId.slice(sys.system.length + 1) : sys.key, employer: company.name, foundIn: 'employer-portal' }], skipDuplicates: true })
+    .catch((e) => console.error('[employer-pro] board add failed', sys.boardId, e))
   const saved = await save(
     args.institutionId,
     company.id,
-    Prisma.sql`"careersUrl" = ${sys.url}, "jobSystem" = ${sys.system}, "jobBoardId" = ${sys.kind === 'other' ? null : sys.boardId}, "groupJobFeedId" = ${groupJobFeedId}`,
+    Prisma.sql`"careersUrl" = ${sys.url}, "jobSystem" = ${sys.system}, "jobBoardId" = ${sys.boardId}, "groupJobFeedId" = ${groupJobFeedId}`,
     args.by,
   )
   if ('error' in saved) return saved

@@ -25,6 +25,8 @@ import { PartnerOverview, PartnerShared } from './screens-partner'
 import { HubEmployerJobs, HubGroupJobs, HubRegionJobs } from './screens-hub-jobs'
 import { HubHiringTrends } from './screens-hub-hiring'
 import { BoardDomainSection } from '@/components/regions/BoardDomainSection'
+import { readBoardDomain } from '@/lib/regions/board-domain'
+import { heldFeatureOn } from '@/lib/workforce/held-features'
 import { HubHappening } from './screens-happening'
 import { HubBoardCuration, HubBoardNews, HubBoardResults } from './screens-board-owner'
 import { HubPartnerViews } from './screens-hub-partners'
@@ -1720,7 +1722,8 @@ async function AdminBranding({ ctx }: ScreenProps) {
       }}
     />
     {ctx.tokens.has('INSTITUTION_ADMIN') && !ctx.readOnly && <OfficeNamesForm saveAction={saveOfficeNames.bind(null, ctx.institution.slug)} offices={offices} max={OFFICE_NAME_MAX} />}
-    {kind === 'workforce' && <BoardDomainSection ctx={ctx} enabledFeatures={i?.enabledFeatures} />}
+    {/* Her own web address is on hold (src/lib/workforce/held-features.ts): shown when the organization turned it on, or once NextChapter set one up for it. */}
+    {kind === 'workforce' && (heldFeatureOn(i?.enabledFeatures, 'boardDomainSelfServe') || !!readBoardDomain(i?.enabledFeatures)) && <BoardDomainSection ctx={ctx} enabledFeatures={i?.enabledFeatures} />}
     </div>
   )
 }
