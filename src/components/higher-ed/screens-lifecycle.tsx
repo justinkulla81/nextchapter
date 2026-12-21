@@ -443,10 +443,11 @@ export async function CandidateNetwork({ ctx, searchParams }: Props) {
           <h2 id="major-h" className="text-base font-semibold">
             What {ctx.institution.name} {major.major} grads do
           </h2>
-          <p className="text-sm text-muted-foreground">From {major.alumni} alumni on the roster. Shown only where at least two share it.</p>
+          <p className="text-sm text-muted-foreground">From {major.alumni} alumni on the roster. An employer or title is shown only where at least {REPORT_MIN_CELL} share it.</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <ul className="rounded-lg border border-border bg-card p-4 text-sm">
               <li className="mb-1 font-medium">Employers</li>
+              {major.employers.length === 0 && <li className="text-muted-foreground">None shared by {REPORT_MIN_CELL} or more yet.</li>}
               {major.employers.map((e) => (
                 <li key={e.employer} className="flex justify-between">
                   <span>{e.employer}</span>
@@ -456,6 +457,7 @@ export async function CandidateNetwork({ ctx, searchParams }: Props) {
             </ul>
             <ul className="rounded-lg border border-border bg-card p-4 text-sm">
               <li className="mb-1 font-medium">Titles</li>
+              {major.titles.length === 0 && <li className="text-muted-foreground">None shared by {REPORT_MIN_CELL} or more yet.</li>}
               {major.titles.map((t) => (
                 <li key={t.title} className="flex justify-between">
                   <span>{t.title}</span>
