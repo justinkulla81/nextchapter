@@ -4,7 +4,7 @@
 
 import Link from 'next/link'
 import { BAND_LABEL } from '@/lib/skills/ai-exposure'
-import { SEAT_PRICE_TEXT, nextStepWhy, retrainingText, roleJobsHref, type NextStep } from '@/lib/workforce/ai-retraining'
+import { SEAT_PRICE_TEXT, nextStepWhy, retrainingText, roleJobsHref, sharedText, type NextStep } from '@/lib/workforce/ai-retraining'
 
 const n0 = (n: number) => Math.round(n).toLocaleString('en-US')
 
@@ -34,7 +34,7 @@ export function NextStepCard({ step, region, home, boardHref, audience, linkClas
             </Link>
             <span className="text-muted-foreground">
               {' · '}
-              {t.same ? 'the same work' : `close to ${t.from.title}${t.shared.length ? `: both use ${t.shared.join(' and ').toLowerCase()}` : ''}`}
+              {t.same ? 'the same work' : `close to ${t.from.title}${t.shared.length ? `: both draw on ${sharedText(t.shared)}` : ''}`}
               {t.band ? ` · ${BAND_LABEL[t.band].toLowerCase()} AI exposure` : ''}
             </span>
           </li>

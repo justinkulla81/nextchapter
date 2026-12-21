@@ -16,14 +16,16 @@ import { areaWageHistory } from './county-wage-history'
 import { loadAiWorkforce } from './ai-retraining-data'
 import { yearPeriod, type AnnualReportInput } from './annual-report'
 import { REGIONS } from '@/lib/regions/regions'
-import { loadRegionJobs } from '@/lib/regions/region-board-server'
+import { trackedMarketCodes } from './org-markets-rules'
+import { regionJobCounts } from '@/lib/regions/region-board-server'
+import { campaignCounters } from '@/lib/notifications/org-notifications'
 import { suggestedFor } from '@/lib/regions/relocation-prompt-server'
 import { moveSettingsFrom } from './move-verification'
 import { seenCounts } from '@/lib/get-noticed/server'
 import { loadBoardVisitors } from '@/lib/regions/board-visits-server'
 import {
   OTHER, REGION, UNKNOWN, buildActivityReport, buildBoardSummary, gapLine, originFrom, quarterPeriod, suggestedSection, moveSection, type MoversReport, buildCampaignReport, buildEmployerReport, buildGrantReport, buildMarketTracker, monthKey, periodsFor,
-  readCampaignLinks, readCampaignSpend, readTrackedMarkets, noticedCells,
+  readCampaignLinks, readCampaignSpend, noticedCells,
   type CampaignCounts, type MarketName, type MetroFigures, type Period, type PersonRow, type ReportKey,
 } from './edo-reports'
 
@@ -66,13 +68,14 @@ async function orgBasics(institutionId: string) {
   const stats = await getMetroStats()
   const metros = stats?.metros ?? []
   const own = metros.length ? await ownMetroFor(inst, metros).catch(() => null) : null
-  const trackedCodes = readTrackedMarkets(inst.enabledFeatures)
+  // The same rule Admin and the feed use (an economic development org with none stored tracks the three defaults).
+  const trackedCodes = trackedMarketCodes(inst.enabledFeatures, inst.orgType)
   const tracked = trackedCodes.map((c) => metros.find((m) => m.cbsa === c)).filter((m): m is MetroStat => !!m)
   return { inst, metros, own, tracked, edition: stats?.edition ?? null }
 }
 
 /** The organization's people as report rows: where they live (as a market), whether they'd move, résumé, applications, outcome. */
-async function loadPeople(institutionId: string, own: MetroStat | null, tracked: MetroStat[], metros: MetroStat[]): Promise<PersonRow[]> {
+async function loadPeople(institutionId: string, own: MetroStat | null, tracked: MetroStat[], metros: MetroStat[], sample = false): Promise<PersonRow[]> {
   const members = await prisma.institutionMember.findMany({
     where: { institutionId, status: { not: 'OPTED_OUT' } },
     take: MAX_PEOPLE,
@@ -119,7 +122,7 @@ async function loadPeople(institutionId: string, own: MetroStat | null, tracked:
     const shares = m.consents[0]?.granted !== false
     const market = c ? marketOf(c.currentCity, c.currentState) : UNKNOWN
     const s = m.candidateId ? said.get(m.candidateId) : undefined
-    return {
+    const row: PersonRow = {
       listedAt: m.createdAt,
       joinedAt: m.candidateId ? m.claimedAt ?? m.createdAt : null,
       market,
@@ -130,7 +133,24 @@ async function loadPeople(institutionId: string, own: MetroStat | null, tracked:
       applications: m.candidateId ? apps.get(m.candidateId) ?? [] : [],
       landedAt: c?.journeyStage === 'LANDED' && shares ? c.journeyStageChangedAt ?? null : null,
     }
+    return sample && m.candidateId ? withSampleFunnel(row, m.candidateId, c?.journeyStage ?? null) : row
   })
+}
+
+/**
+ * A demo's made-up people have no résumé files or applications on the board (the generator, ./demo.ts, writes neither), so the
+ * funnel would show hires above applications. For a demo only, each sample person past exploring gets a résumé on the day they
+ * joined, and each one applying or further gets one to three applications that day, so the funnel narrows the way a real one does.
+ */
+function withSampleFunnel(row: PersonRow, candidateId: string, stage: string | null): PersonRow {
+  if (!row.joinedAt || !stage) return row
+  let h = 0
+  for (const ch of candidateId) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  const at = row.joinedAt.getTime()
+  const applying = ['APPLYING', 'INTERVIEWING', 'OFFER', 'LANDED'].includes(stage)
+  const firstResumeAt = row.firstResumeAt ?? (applying || (stage === 'PREPARING' && h % 3 !== 0) ? new Date(at + 60_000) : null)
+  const applications = row.applications.length || !applying ? row.applications : Array.from({ length: 1 + (h % 3) }, (_, k) => new Date(at + (k + 2) * 60_000))
+  return { ...row, firstResumeAt, applications }
 }
 
 const marketNames = (tracked: MetroStat[]): MarketName[] => tracked.map((m) => ({ key: m.cbsa, name: m.name }))
@@ -232,7 +252,7 @@ async function activityFor(institutionId: string, current: Period, prior: Period
   // The region board the organization runs (RegionConfig.ownerSlug): its visitors by source (one grouped read of BoardVisitDay).
   const board = REGIONS.find((r) => r.ownerSlug === inst.slug) ?? null
   const [people, counts, suggested, views, visits] = await Promise.all([
-    loadPeople(institutionId, own, tracked, metros),
+    loadPeople(institutionId, own, tracked, metros, inst.isDemo),
     campaignCounts(institutionId, current.from, current.to),
     suggestedFor(inst, current.from, current.to).catch(() => null),
     boardViews(institutionId, current),
@@ -257,7 +277,7 @@ export const loadGapLine = memoTtl(
   (institutionId: string, period: Period, withConfirmed: boolean) => `${institutionId}|${period.from.toISOString()}|${period.to.toISOString()}|${withConfirmed ? 1 : 0}`,
   async (institutionId: string, period: Period, withConfirmed: boolean) => {
     const { inst, metros, own, tracked } = await orgBasics(institutionId)
-    const [people, confirmed] = await Promise.all([loadPeople(institutionId, own, tracked, metros), withConfirmed ? movesFor(inst, period) : Promise.resolve(null)])
+    const [people, confirmed] = await Promise.all([loadPeople(institutionId, own, tracked, metros, inst.isDemo), withConfirmed ? movesFor(inst, period) : Promise.resolve(null)])
     return gapLine(people, period, confirmed)
   },
 )
@@ -270,7 +290,7 @@ async function build(institutionId: string, key: ReportKey, previous: boolean) {
   const names = marketNames(tracked)
   switch (key) {
     case 'board': {
-      const people = await loadPeople(institutionId, own, tracked, metros)
+      const people = await loadPeople(institutionId, own, tracked, metros, inst.isDemo)
       return { key, report: buildBoardSummary(people, names, previous ? new Date(now.getTime() - 365 * DAY) : now), regionName: own?.name ?? null }
     }
     case 'attraction': {
@@ -287,7 +307,7 @@ async function build(institutionId: string, key: ReportKey, previous: boolean) {
     case 'grant': {
       const alumniKeys = readCampaignLinks(inst.enabledFeatures).filter((l) => l.partnerId).map((l) => l.key)
       const [people, moves, noticed, counts, suggested] = await Promise.all([
-        loadPeople(institutionId, own, tracked, metros), movesFor(inst, current), seenCounts(institutionId, current.from, current.to),
+        loadPeople(institutionId, own, tracked, metros, inst.isDemo), movesFor(inst, current), seenCounts(institutionId, current.from, current.to),
         alumniKeys.length ? campaignCounts(institutionId, current.from, current.to) : Promise.resolve(null),
         suggestedFor(inst, current.from, current.to).catch(() => null),
       ])
@@ -296,12 +316,18 @@ async function build(institutionId: string, key: ReportKey, previous: boolean) {
     }
     case 'campaign': {
       const links = readCampaignLinks(inst.enabledFeatures)
-      const [cur, prev, suggested] = await Promise.all([
+      const [real, prev, suggested, sample] = await Promise.all([
         campaignCounts(institutionId, current.from, current.to), campaignCounts(institutionId, prior.from, prior.to),
         suggestedFor(inst, current.from, current.to).catch(() => null),
+        // A demo's feed shows sample campaign milestones (scripts/org-feed/demo-backfill.sql): the report reads the same counters, so
+        // the two agree. Only for the current period of a demo with no real visits; marked Sample in the headline.
+        inst.isDemo && !previous ? campaignCounters(institutionId) : Promise.resolve(null),
       ])
+      const useSample = !!sample?.size && real.size === 0
+      const cur = useSample ? sample! : real
       const name = (k: string | null) => (k ? metros.find((m) => m.cbsa === k)?.name ?? k : 'Any market')
       const report = buildCampaignReport(links, cur, prev, readCampaignSpend(inst.enabledFeatures, monthKey(current)), current, name, CAMPAIGN_TRACKING_FROM)
+      if (useSample) report.headline = { ...report.headline, why: `Sample figures: this demo has no real visits, so the report shows the same sample counts as the feed. ${report.headline.why}` }
       return { key, report: { ...report, suggested: suggested ? suggestedSection(suggested) : null }, regionName: own?.name ?? null }
     }
     case 'market': {
@@ -334,11 +360,19 @@ async function build(institutionId: string, key: ReportKey, previous: boolean) {
 }
 
 /** The move and hire levels for a report period, under the privacy rule; null when check-ins cannot be read yet. */
-async function movesFor(inst: { id: string; enabledFeatures: unknown; orgType: string | null }, period: Period) {
+async function movesFor(inst: { id: string; enabledFeatures: unknown; orgType: string | null; isDemo?: boolean }, period: Period) {
   const settings = moveSettingsFrom(inst.enabledFeatures, inst.orgType)
   const r = await loadMoveCounts(inst.id, settings, period).catch(() => null)
+  // A demo's made-up people get no mover check-ins, so every level would read 0: show sample levels instead, marked as sample.
+  if (inst.isDemo && (!r?.available || r.counts.asked === 0)) {
+    const m = moveSection(SAMPLE_MOVES, settings.recruited)
+    return { ...m, ruleLabel: `${m.ruleLabel} (sample figures: this demo has no real check-ins)` }
+  }
   return r?.available ? moveSection(r.counts, settings.recruited) : null
 }
+
+/** A demo's sample proof-of-moves levels: each level at or under the one before, each at least the 10 the privacy rule shows. */
+const SAMPLE_MOVES = { asked: 46, answered: 31, movedSelf: 19, movedAddress: 14, hiredSelf: 16, hiredEmployer: 11, recruited: 12, recruitedRemote: 0 }
 
 async function employerReport(institutionId: string, own: MetroStat | null, metros: MetroStat[], current: Period, prior: Period) {
   const companies = await prisma.memberCompany.findMany({ where: { institutionId }, take: 500, orderBy: { name: 'asc' }, select: { name: true, employerProfileId: true } })
@@ -422,7 +456,7 @@ export async function loadAnnualReportInput(institutionId: string, back = 0, now
     : regionFromProfileAreas(regionAreas(readProfile(inst.profile).region))
   const settings = moveSettingsFrom(inst.enabledFeatures, inst.orgType)
   const [people, campaigns, warn, rapidResponses, rapidReached, moves, jobs, companies, connected, hiring, membersTotal, joinedInYear, partnerKinds, partnersClaimed, suggested] = await Promise.all([
-    loadPeople(institutionId, own, tracked, metros),
+    loadPeople(institutionId, own, tracked, metros, inst.isDemo),
     campaignCounts(institutionId, period.from, period.to),
     areas.length
       ? prisma.warnNotice.findMany({
@@ -434,7 +468,7 @@ export async function loadAnnualReportInput(institutionId: string, back = 0, now
     prisma.rapidResponse.count({ where: { institutionId, createdAt: { gte: period.from, lt: period.to } } }),
     prisma.institutionMember.count({ where: { institutionId, rapidResponse: { createdAt: { gte: period.from, lt: period.to } } } }),
     loadMoveCounts(institutionId, settings, period).catch(() => null),
-    region ? loadRegionJobs(region).then((rows) => rows.filter((j) => !j.intern).length).catch(() => null) : Promise.resolve(null),
+    region ? regionJobCounts(region).then((c) => c.total).catch(() => null) : Promise.resolve(null),
     prisma.memberCompany.count({ where: { institutionId } }),
     prisma.memberCompany.count({ where: { institutionId, employerProfileId: { not: null } } }),
     prisma.memberCompany.count({ where: { institutionId, hiring: true } }),

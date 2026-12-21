@@ -1,4 +1,4 @@
-// Talent Hub › Partners › Partner views: make, copy and switch off the read-only links an organization shares with colleges and employers.
+// Partner Hub › Partner views: make, copy and switch off the read-only links an organization shares with colleges and employers.
 
 import type { WorkspaceContext } from '@/lib/higher-ed/access'
 import { prisma } from '@/lib/prisma'

@@ -3,7 +3,10 @@ import type { InstitutionOrgType } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { readProfile, regionAreas } from '@/lib/higher-ed/profile'
 import { regionFromProfileAreas } from '@/lib/warn/region-export-rules'
-import { readCampaignLinks, readTrackedMarkets } from '@/lib/workforce/edo-reports'
+import { readCampaignLinks } from '@/lib/workforce/edo-reports'
+import { trackedMarketCodes } from '@/lib/workforce/org-markets-rules'
+import { regionForOrg } from '@/lib/regions/region-org'
+import { regionJobCounts } from '@/lib/regions/region-board-server'
 import { listOpenOpportunities, type StoredOpportunity } from '@/lib/funding-opportunities/store'
 import { inStateScope, matchesOrgKinds } from '@/lib/funding-opportunities/eligibility'
 import { kindsForOrgType, orgState } from '@/lib/workforce/region-funding'
@@ -42,22 +45,22 @@ export interface FeedOrg {
   enabledFeatures: unknown
 }
 
-export function regionsOf(profile: unknown, enabledFeatures: unknown): OrgRegions {
+export function regionsOf(profile: unknown, enabledFeatures: unknown, orgType: string | null = null): OrgRegions {
   const own = regionFromProfileAreas(regionAreas(readProfile(profile).region))
-  const tracked = readTrackedMarkets(enabledFeatures).map((cbsa) => ({ cbsa, name: METROS.find((m) => m.c === cbsa)?.n ?? cbsa, areas: metroAreas(cbsa, METROS, countyNames) }))
+  const tracked = trackedMarketCodes(enabledFeatures, orgType).slice(0, 12).map((cbsa) => ({ cbsa, name: METROS.find((m) => m.c === cbsa)?.n ?? cbsa, areas: metroAreas(cbsa, METROS, countyNames) }))
   return { own, tracked }
 }
 
 /** The workforce organizations (every type but colleges), with only the parts of their settings the feed reads. */
 export async function loadFeedOrgs(): Promise<FeedOrg[]> {
-  const rows = await prisma.$queryRaw<{ id: string; slug: string; orgType: InstitutionOrgType; region: unknown; trackedMarkets: unknown; local: unknown }[]>`
-    SELECT "id", "slug", "orgType", "profile"->'region' AS "region", "enabledFeatures"->'trackedMarkets' AS "trackedMarkets", "enabledFeatures"->'local' AS "local"
+  const rows = await prisma.$queryRaw<{ id: string; slug: string; orgType: InstitutionOrgType; region: unknown; trackedMarkets: unknown; local: unknown; regionBoard: unknown }[]>`
+    SELECT "id", "slug", "orgType", "profile"->'region' AS "region", "enabledFeatures"->'trackedMarkets' AS "trackedMarkets", "enabledFeatures"->'local' AS "local", "enabledFeatures"->'regionBoard' AS "regionBoard"
       FROM "Institution" WHERE "orgType" <> 'COLLEGE' LIMIT 5000`
   return rows.map((r) => {
     const profile = { region: r.region ?? undefined }
-    const enabledFeatures = { trackedMarkets: r.trackedMarkets ?? undefined, local: r.local ?? undefined }
+    const enabledFeatures = { trackedMarkets: r.trackedMarkets ?? undefined, local: r.local ?? undefined, regionBoard: r.regionBoard ?? undefined }
     const local = readLocal(enabledFeatures)
-    return { id: r.id, slug: r.slug, orgType: r.orgType, regions: regionsOf(profile, enabledFeatures), state: orgState({ profile, enabledFeatures }), place: local?.anchorCity ?? null, profile, enabledFeatures }
+    return { id: r.id, slug: r.slug, orgType: r.orgType, regions: regionsOf(profile, enabledFeatures, r.orgType), state: orgState({ profile, enabledFeatures }), place: local?.anchorCity ?? null, profile, enabledFeatures }
   })
 }
 
@@ -113,7 +116,10 @@ async function notifyFunding(o: FeedOrg, open: StoredOpportunity[], now: Date): 
 // ── Region job count ────────────────────────────────────────────────────
 
 async function notifyJobCount(o: FeedOrg, byFips: Map<string, number>, day: string): Promise<boolean> {
-  const n = regionJobCount(o.regions.own, byFips, countyNames)
+  // An organization with a region board counts what the board shows (the shared snapshot, no read of its own), so the feed,
+  // Admin and the public board say the same number; the rest sum the county job figure over their counties.
+  const region = regionForOrg(o.enabledFeatures)
+  const n = region ? await regionJobCounts(region).then((c) => c.total).catch(() => null) : regionJobCount(o.regions.own, byFips, countyNames)
   if (n === null) return false
   const swapped = await swapOrgCounter(o.id, 'jobs:region', n)
   if (!swapped) return false
@@ -150,7 +156,7 @@ export async function runOrgFeed(now = new Date()) {
     const day = now.toISOString().slice(0, 10)
     for (const o of due) {
       funding += await notifyFunding(o, open, now)
-      if (byFips.size && (await notifyJobCount(o, byFips, day))) jobs++
+      if ((byFips.size || regionForOrg(o.enabledFeatures)) && (await notifyJobCount(o, byFips, day))) jobs++
     }
   }
   return { orgs: orgs.length, noticesRead: layoffs.read, layoffs: layoffs.written, dailyDue: due.length, funding, jobs }

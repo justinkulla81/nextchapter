@@ -296,7 +296,9 @@ export function nextStepFor(a: {
   const targets = [...best.values()].sort((x, y) => y.score - x.score).slice(0, a.limit ?? NEXT_STEP_TARGETS).map(({ score: _s, ...t }) => t)
   const affected = a.affected.map((x) => ({ soc: x.soc, title: shortRole(x.soc, a.exposure.get(x.soc)?.title), band: band(x.soc) }))
   const aiExposed = affected.slice(0, 3).some((x) => x.band === 'high')
-  const lead = affected.find((x) => x.band === 'high') ?? affected[0]
+  // The retraining reason names a role the shown targets step from, so a nurse's card never cites another occupation's exposure.
+  const sources = new Set(targets.map((t) => t.from.soc))
+  const lead = affected.find((x) => x.band === 'high' && sources.has(x.soc)) ?? affected.find((x) => x.band === 'high') ?? affected[0]
   const retraining = pickRetraining(a.catalog, { aiExposed, targetSocs: targets.map((t) => t.soc), roleTitle: lead?.title ?? 'this' })
   return { affected, targets, open: targets.reduce((n, t) => n + t.open, 0), aiExposed, retraining, basis: a.basis }
 }
@@ -305,6 +307,15 @@ export function nextStepFor(a: {
 export function affectedFromPattern(pattern: { soc: string; share: number }[], limit = 6): { soc: string; share: number }[] {
   const wc = pattern.filter((p) => isWhiteCollar(p.soc))
   return [...wc, ...pattern.filter((p) => !isWhiteCollar(p.soc))].slice(0, limit)
+}
+
+/**
+ * What two occupations share (O*NET knowledge or skill names, at most two), in plain words: "medicine and dentistry" or
+ * "medicine and dentistry, plus psychology". The names can hold "and" themselves, so two are never joined with another "and".
+ */
+export function sharedText(shared: string[]): string {
+  const xs = shared.map((x) => x.toLowerCase().trim()).filter(Boolean).slice(0, 2)
+  return xs.join(', plus ')
 }
 
 /** "claims adjusters (22, the same work), loan officers (12) and insurance underwriters (7)" */
@@ -322,7 +333,9 @@ export function nextStepLine(s: NextStep, region: string): string {
 /** Why the targets were picked, in one sentence. */
 export function nextStepWhy(s: NextStep): string {
   const src = s.basis === 'industry' ? 'the occupations this industry employs most (BLS staffing pattern)' : 'your occupation'
-  const exposed = s.affected.filter((a) => a.band === 'high').slice(0, 2).map((a) => a.title)
+  // Only the roles the shown jobs step from: an exposed role with no target here would read as if it were about another job.
+  const sources = new Set(s.targets.map((t) => t.from.soc))
+  const exposed = s.affected.filter((a) => a.band === 'high' && sources.has(a.soc)).slice(0, 2).map((a) => a.title)
   return `Matched from ${src} to work with the most similar skills (O*NET) that has open jobs here now.${exposed.length ? ` AI already does a large share of the tasks in ${exposed.join(' and ')} work.` : ''}`
 }
 
@@ -366,7 +379,7 @@ export function memberNextStep(s: NextStep, a: { region: string; orgName: string
   const t = s.targets[0]
   if (!t) return null
   const jobs = `${n0(t.open)} ${t.title} ${t.open === 1 ? 'job is' : 'jobs are'} open in ${a.region}`
-  const close = t.same ? 'the same work you do' : `work close to yours${t.shared.length ? ` (both use ${t.shared.join(' and ').toLowerCase()})` : ''}`
+  const close = t.same ? 'the same work you do' : `work close to yours${t.shared.length ? ` (both draw on ${sharedText(t.shared)})` : ''}`
   const detail = `We matched your occupation to similar work using O*NET skills and counted the open jobs in ${a.region} today.${s.aiExposed ? ' Your role is one where AI already does a large share of the tasks (Anthropic Economic Index), which is why a short course is offered.' : ''}`
   if (s.aiExposed && s.retraining) {
     return {
