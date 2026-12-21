@@ -72,7 +72,7 @@ import { earlyCareerAudience } from '@/lib/early-career/audience'
 import { EarlyCareerHomeModule } from '@/components/dashboard/early-career/EarlyCareerHomeModule'
 import { pickHomeNote, simpleNote, withinDaysOf } from '@/lib/redesign/home-note'
 import { loadMemberNextStep, nextStepEntry } from '@/lib/workforce/ai-retraining-data'
-import { loadRelocationPrompt, mightMove, recordPromptShown } from '@/lib/regions/relocation-prompt-server'
+import { commitShown, loadRelocationPrompt, mightMove } from '@/lib/regions/relocation-prompt-server'
 import { promptCopy } from '@/lib/regions/relocation-prompt'
 import { notInterestedInRegion, snoozeRelocationPrompt } from './relocate/actions'
 import { getUnviewedCoachUpdate } from '@/lib/coach/session-notes-service'
@@ -499,9 +499,11 @@ export default async function DashboardPage() {
     })
   }
   const nextStepNote = note === 'next_step' && memberNext ? { title: memberNext.note.title, why: memberNext.note.why, startLabel: memberNext.note.startLabel, startHref: memberNext.note.startHref, whyDetail: memberNext.note.whyDetail } : null
-  const reloc = note === 'relocation_prompt' && relocPrompt ? relocPrompt : null
+  const relocPick = note === 'relocation_prompt' && relocPrompt ? relocPrompt : null
+  const reloc = relocPick?.match ?? null
   const relocCopy = reloc ? promptCopy(reloc, 'home') : null
-  if (reloc) after(() => recordPromptShown(profile.id, reloc, 'home'))
+  // Shown: its week counts toward going quiet (4 weeks with no response), or the check-in is recorded (relocation-prompt.ts).
+  if (relocPick) after(() => commitShown(profile.id, relocPick, 'home').catch(() => null))
   const relocNote = relocCopy ? { title: relocCopy.title, why: relocCopy.why, startLabel: relocCopy.startLabel, startHref: relocCopy.startHref, whyDetail: relocCopy.whyDetail } : null
   // "Not now" waits a week on the server too; "Not interested in <region>" is for good.
   const noteExtras = reloc && relocCopy
