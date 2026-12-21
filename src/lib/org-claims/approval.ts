@@ -6,6 +6,7 @@ import { orgSlug } from '@/lib/crm/org-slug'
 import { FREE_WORKSPACE_TYPES, freeWorkspaceType } from './claim'
 import { applySectionClaim } from './section-claim'
 import { connectRelated } from './related-orgs'
+import { notifyPartnerJoined } from '@/lib/notifications/org-feed-sources'
 import { cleanDomain } from './rules'
 import { employerSection, isEmployerSectionKey, type EmployerSectionKey } from '@/lib/employer/sections'
 import { sendHiringClaimApprovedEmail } from '@/lib/email/send-org-claim-email'
@@ -125,6 +126,11 @@ export async function approveOrgClaim(claimId: string, adminEmail: string): Prom
   captureServerEvent(`org-claim:${claim.crmOrganizationId}`, 'org_claim_approved', { orgId: claim.crmOrganizationId, claimId: claim.id, orgType: workspaceType, institutionId: r.institutionId, workspaceCreated: r.created, relatedConnected: connected, referredByPartnerId: claim.referredByPartnerId })
   // The viral loop: an organization another one invited now has its own portal.
   if (connected > 0) captureServerEvent(`org-claim:${claim.crmOrganizationId}`, 'org_invite_accepted', { orgId: claim.crmOrganizationId, institutionId: r.institutionId, referredByPartnerId: claim.referredByPartnerId, via: 'claim', inviters: connected })
+  // The organization that invited it sees it in its "What's happening" feed.
+  if (claim.referredByPartnerId) {
+    const inviter = await prisma.ecosystemPartner.findUnique({ where: { id: claim.referredByPartnerId }, select: { id: true, institutionId: true } }).catch(() => null)
+    if (inviter) await notifyPartnerJoined(inviter.institutionId, { partnerId: inviter.id, name: claim.crmOrganization.name, via: 'claim' })
+  }
   return { ok: true, slug: r.slug }
 }
 

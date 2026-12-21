@@ -10,6 +10,7 @@ import { prisma } from '@/lib/prisma'
 import { linkPostingToCompany } from '@/lib/companies/posting-company'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
 import { ORG_PENDING } from '@/lib/workforce/employer-jobs'
+import { notifyJobWaiting } from '@/lib/notifications/org-feed-sources'
 import { orgKindOf } from './workspaces'
 import type { InstitutionAccess } from './resolve'
 import { sendCampaign } from './outreach'
@@ -96,7 +97,7 @@ export async function postEmployerRole(args: {
   const workforce = orgKindOf(inst.orgType) === 'workforce'
   const status = workforce ? ORG_PENDING : 'pending'
   const pub = workforce ? args.publicBoard : undefined
-  return prisma.exclusiveJobPosting.create({
+  const created = await prisma.exclusiveJobPosting.create({
     data: {
       title: args.title,
       companyName: p.companyName,
@@ -120,6 +121,9 @@ export async function postEmployerRole(args: {
     },
     select: { id: true, status: true, institutionScopeId: true },
   })
+  // The organization's feed: a job waits for its review (src/lib/notifications/org-feed-sources.ts).
+  if (created.status === ORG_PENDING) await notifyJobWaiting(args.institutionId, { id: created.id, title: args.title, companyName: p.companyName, isPublic: !!pub })
+  return created
 }
 
 export async function employerRoles(institutionId: string, employerProfileId: string) {

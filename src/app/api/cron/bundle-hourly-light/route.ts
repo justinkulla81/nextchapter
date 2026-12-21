@@ -10,6 +10,7 @@ import { GET as layoff_backfill } from '../layoff-backfill/route'
 import { GET as direct_reverify } from '../direct-reverify/route'
 import { GET as warn_webhooks } from '../warn-webhooks/route'
 import { GET as not_found_held } from '../not-found-held/route'
+import { GET as org_feed } from '../org-feed/route'
 
 // Jobs run in this order, lightest first, so one slow job at the end cannot hold up the rest.
 export const maxDuration = 800
@@ -25,5 +26,6 @@ export const GET = cronBundle({
   'layoff-outreach': layoff_outreach,
   'layoff-backfill': layoff_backfill,
   'warn-webhooks': warn_webhooks,
+  'org-feed': org_feed,
   'direct-reverify': direct_reverify,
 })
