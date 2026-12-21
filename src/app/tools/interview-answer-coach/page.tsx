@@ -34,7 +34,7 @@ export default function InterviewAnswerCoachPage() {
           ))}
         </dl>
         <p className="mt-6 text-sm text-muted-foreground">
-          More: <Link href="/tools/resume-bullet-rewriter" className={LINK}>résumé bullet rewriter</Link>, <Link href="/tools/resume-check" className={LINK}>résumé check</Link> and <Link href="/tools" className={LINK}>all tools</Link>.
+          More: <Link prefetch={false} href="/tools/resume-bullet-rewriter" className={LINK}>résumé bullet rewriter</Link>, <Link href="/tools/resume-check" className={LINK}>résumé check</Link> and <Link href="/tools" className={LINK}>all tools</Link>.
         </p>
       </section>
     </SeoPage>

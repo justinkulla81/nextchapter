@@ -88,7 +88,7 @@ export default async function SkillsPage() {
           </div>
         </div>
         <p className="mt-4 text-sm">
-          <Link href="/ai-skills" className={LINK}>Which AI skills employers ask for, and what they pay</Link>
+          <Link prefetch={false} href="/ai-skills" className={LINK}>Which AI skills employers ask for, and what they pay</Link>
         </p>
       </Section>
 

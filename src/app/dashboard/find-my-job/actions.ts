@@ -688,7 +688,7 @@ export async function reportJobClosed(postingId: string): Promise<{ ok: boolean 
   if (!posting || posting.source !== 'ats_feed' || !aggregatorKind(posting.url)) return { ok: false }
   if (!posting.archivedAt) {
     await archiveDeadPostings({ ids: [posting.id] })
-    after(closeOpeningsQuietly)
+    after(() => closeOpeningsQuietly([posting.url]))
   }
   captureServerEvent(profile.id, 'job_reported_closed', { jobId: posting.id, aggregator: aggregatorKind(posting.url), source: posting.sourceName })
   revalidatePath('/dashboard/find-my-job')

@@ -24,7 +24,7 @@ export function RoleResourceSections({ role, r, slug }: { role: RoleDef; r: Role
           <ul className="grid gap-3 sm:grid-cols-2">
             {r.firms.map((f) => (
               <li key={f.slug} className={CARD}>
-                <TrackedLink href={`/search-firms/${f.slug}`} event="role_resource_clicked" properties={{ roleSlug: slug, resource: 'recruiter', to: f.slug }} className="font-semibold text-navy hover:underline">{f.name}</TrackedLink>
+                <TrackedLink prefetch={false} href={`/search-firms/${f.slug}`} event="role_resource_clicked" properties={{ roleSlug: slug, resource: 'recruiter', to: f.slug }} className="font-semibold text-navy hover:underline">{f.name}</TrackedLink>
                 <p className="mt-1 text-sm text-muted-foreground">{f.searches.toLocaleString('en-US')} live public {f.searches === 1 ? 'search' : 'searches'} in {role.fn} {f.adjacent ? 'one level below' : 'at this level'}</p>
               </li>
             ))}
@@ -41,7 +41,7 @@ export function RoleResourceSections({ role, r, slug }: { role: RoleDef; r: Role
                 <p className="font-semibold text-navy">{t.company}</p>
                 <p className="mt-1 text-sm text-muted-foreground">{t.summary}</p>
                 <p className="mt-1 text-xs text-muted-foreground">{day(t.date)}</p>
-                {t.url && <TrackedLink href={t.url} event="role_resource_clicked" rel="noopener nofollow" properties={{ roleSlug: slug, resource: 'turnover', to: t.company }} className={`${LINK} mt-1 inline-block text-sm`}>{t.linkLabel}</TrackedLink>}
+                {t.url && <TrackedLink prefetch={false} href={t.url} event="role_resource_clicked" rel="noopener nofollow" properties={{ roleSlug: slug, resource: 'turnover', to: t.company }} className={`${LINK} mt-1 inline-block text-sm`}>{t.linkLabel}</TrackedLink>}
               </li>
             ))}
           </ul>
@@ -60,7 +60,7 @@ export function RoleResourceSections({ role, r, slug }: { role: RoleDef; r: Role
           <ul className="grid gap-3 sm:grid-cols-2">
             {r.courses.rows.map((c) => (
               <li key={c.slug} className={CARD}>
-                <TrackedLink href={coursePath(c)} event="role_resource_clicked" properties={{ roleSlug: slug, resource: 'course', to: c.slug }} className="font-semibold text-navy hover:underline">{c.title}</TrackedLink>
+                <TrackedLink prefetch={false} href={coursePath(c)} event="role_resource_clicked" properties={{ roleSlug: slug, resource: 'course', to: c.slug }} className="font-semibold text-navy hover:underline">{c.title}</TrackedLink>
                 <p className="mt-1 text-sm text-muted-foreground">{c.sponsor} · {c.free ? 'Free' : 'Paid'}</p>
               </li>
             ))}
@@ -74,7 +74,7 @@ export function RoleResourceSections({ role, r, slug }: { role: RoleDef; r: Role
           <ul className="grid gap-3 sm:grid-cols-2">
             {r.media.map((m) => (
               <li key={m.url} className={CARD}>
-                <TrackedLink href={m.url} event="role_resource_clicked" rel="noopener nofollow" properties={{ roleSlug: slug, resource: m.kind, to: m.name }} className="font-semibold text-navy hover:underline">{m.name}</TrackedLink>
+                <TrackedLink prefetch={false} href={m.url} event="role_resource_clicked" rel="noopener nofollow" properties={{ roleSlug: slug, resource: m.kind, to: m.name }} className="font-semibold text-navy hover:underline">{m.name}</TrackedLink>
                 <p className="mt-1 text-xs text-muted-foreground">{MEDIA_KIND_LABEL[m.kind]} · {m.by}</p>
                 <p className="mt-1 text-sm text-muted-foreground">{m.blurb}</p>
               </li>

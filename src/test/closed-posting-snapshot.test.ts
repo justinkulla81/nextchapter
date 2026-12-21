@@ -8,12 +8,20 @@ const db = vi.hoisted(() => ({
   deleteMany: vi.fn(),
   groupBy: vi.fn(),
   grouped: vi.fn(),
+  last: null as unknown,
 }))
 
 vi.mock('server-only', () => ({}))
 vi.mock('@/lib/prisma', () => ({
   prisma: {
-    closedPostingSnapshot: { findFirst: db.findFirst, create: db.create, findMany: db.findMany, deleteMany: db.deleteMany },
+    closedPostingSnapshot: {
+      // The data is read by id after the newest snapshot's id: findUnique hands back the data of the row findFirst just gave.
+      findFirst: (...args: unknown[]) => (db.last = db.findFirst(...args)),
+      findUnique: async () => {
+        const r = (await db.last) as { data?: unknown } | null | undefined
+        return r ? { data: r.data } : null
+      },
+      create: db.create, findMany: db.findMany, deleteMany: db.deleteMany },
     exclusiveJobPosting: { groupBy: db.groupBy },
   },
 }))
@@ -35,7 +43,8 @@ const load = async () => {
 }
 
 beforeEach(() => {
-  Object.values(db).forEach((f) => f.mockReset())
+  for (const f of [db.findFirst, db.create, db.findMany, db.deleteMany, db.groupBy, db.grouped]) f.mockReset()
+  db.last = null
   db.groupBy.mockResolvedValue([])
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -143,5 +152,51 @@ describe('rebuildClosedPostingSnapshot', () => {
     const { rebuildClosedPostingSnapshot } = await load()
     expect(await rebuildClosedPostingSnapshot()).toEqual({ keys: 0 })
     expect(db.deleteMany).not.toHaveBeenCalled()
+  })
+})
+
+describe('computeClosedPostingCounts: only the counts a reader can use', () => {
+  it('drops a single closure no live posting shares, and keeps one a live posting shares', async () => {
+    db.grouped.mockResolvedValue([
+      { companyName: 'acme', title: 'controller', location: 'austin, tx', count: 1, live: false },
+      { companyName: 'acme', title: 'analyst', location: 'austin, tx', count: 1, live: true },
+      { companyName: 'acme', title: 'buyer', location: '', count: 2, live: false },
+    ])
+    const { computeClosedPostingCounts } = await load()
+    const counts = await computeClosedPostingCounts()
+    expect(counts.has('acme|controller|austin, tx')).toBe(false)
+    expect(counts.get('acme|analyst|austin, tx')).toBe(1)
+    expect(counts.get('acme|buyer|')).toBe(2)
+  })
+
+  it('drops a key brought down to one closure by a collapsed duplicate when no live posting shares it', async () => {
+    db.grouped.mockResolvedValue([
+      { companyName: 'acme', title: 'buyer', location: '', count: 2, live: false },
+      { companyName: 'acme', title: 'clerk', location: '', count: 2, live: true },
+    ])
+    db.groupBy.mockResolvedValue([
+      { companyName: 'Acme', title: 'Buyer', location: null, _count: { _all: 1 } },
+      { companyName: 'Acme', title: 'Clerk', location: null, _count: { _all: 1 } },
+    ])
+    const { computeClosedPostingCounts } = await load()
+    const counts = await computeClosedPostingCounts()
+    expect(counts.has('acme|buyer|')).toBe(false)
+    expect(counts.get('acme|clerk|')).toBe(1)
+  })
+})
+
+describe('getClosedPostingCounts: the same snapshot is not read again', () => {
+  it('reuses the unpacked map (same object) while the newest snapshot is the same row', async () => {
+    db.findFirst.mockResolvedValue({ id: 's1', computedAt: new Date(Date.now() - DAY), data: { 'acme|controller|': 3 } })
+    vi.useFakeTimers()
+    try {
+      const { getClosedPostingCounts } = await load()
+      const first = await getClosedPostingCounts()
+      vi.advanceTimersByTime(61 * 60 * 1000)
+      const second = await getClosedPostingCounts()
+      expect(second).toBe(first)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

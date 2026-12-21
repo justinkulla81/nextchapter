@@ -48,3 +48,11 @@ describe('a generic mailbox is never ACTIVE on a mailing list (owner, 2026-11-24
     expect(ok.status).toBe('ACTIVE')
   })
 })
+
+describe('RFP shared inboxes are generic too (2026-12-03)', () => {
+  it('drops procurement, hotline and compliance mailboxes, keeps people', async () => {
+    const { isRoleAddress } = await import('@/lib/email/generic-address')
+    for (const e of ['proposals@theworkforcecouncil.org', 'oig.hotline@usdoj.gov', 'hsdccuproposals@santacruzcountyca.gov', 'informationsecurityofficer@santacruzcounty.us', 'grantsreform@its.ny.gov', 'labor.sm.sdvobadmin@labor.ny.gov', 'esdgpbids@esd.wa.gov'.replace('esdgp', 'rfp.')]) expect(isRoleAddress(e), e).toBe(true)
+    for (const e of ['rmoder@wcjp.org', 'joe.wilcox@wtb.wa.gov', 'grant.miller@x.org', 'bridget@ccwib.com', 'kristi.sarrett@bridgevalley.edu']) expect(isRoleAddress(e), e).toBe(false)
+  })
+})

@@ -15,15 +15,14 @@ import { titleMeta } from '@/lib/seo/title'
 import { getOrgBrand } from '@/lib/branding/store'
 import { boardWageHistory } from '@/lib/workforce/board-wage-history'
 import { boardConnectionCount } from '@/lib/affiliations/public-count'
+import { orgPlaceStandings } from '@/lib/rankings/place-lists-data'
 
 // A workforce board's page: who it is and what it serves, plus (shared with the job center and economic development
 // pages, src/components/seo/OrgPageView.tsx) the jobs open in its area, the employers hiring, colleges and the
 // other partners there. A page below the content bar (src/lib/seo/org-page-rules.ts) renders but is noindex.
-export const revalidate = 604800 // 7 days: slow-changing page, one of the larger ISR write sources
-export const dynamicParams = true
-export function generateStaticParams() {
-  return []
-}
+// Rendered per request and kept by Vercel's CDN for 7 days (Vercel-CDN-Cache-Control in next.config.ts), not ISR (2026-12-19), like the
+// employer and job pages: ISR bills every saved page as 8 KB writes and crawlers read these pages about once each. CDN cache writes are free.
+export const dynamic = 'force-dynamic'
 
 type Params = Promise<{ state: string; board: string }>
 
@@ -51,7 +50,7 @@ export default async function WorkforceBoardPage({ params }: { params: Params })
     if (isOrgStateSlug(state)) redirect(`/workforce-boards/${state}`)
     notFound()
   }
-  const [hiring, claim, notices, brand, peopleCount, own, wageHistory] = await Promise.all([
+  const [hiring, claim, notices, brand, peopleCount, own, wageHistory, standings] = await Promise.all([
     areaHiring(p.row.state, p.area),
     claimSlugFor('WORKFORCE_BOARD', p.row.id),
     noticesForOrgPage(p),
@@ -59,7 +58,8 @@ export default async function WorkforceBoardPage({ params }: { params: Params })
     boardConnectionCount([p.row.id, ...(p.row.aliasIds ?? [])]),
     publishedContentForSource('WORKFORCE_BOARD', p.row.id),
     boardWageHistory(p.row.id).catch(() => null),
+    orgPlaceStandings(p).catch(() => null),
   ])
   const events = await eventsForEmployerNames(hiring.employers.map((e) => e.name)).catch(() => [])
-  return <OrgPageView h1={workforceBoardSeo(boardDisplayName(p.row), p.row.state).h1} page={p} path={`/workforce-boards/${state}/${board}`} hiring={hiring} claimSlug={claim} notices={notices} events={events} brand={brand?.pair ?? null} peopleCount={peopleCount} own={own} wageHistory={wageHistory} />
+  return <OrgPageView h1={workforceBoardSeo(boardDisplayName(p.row), p.row.state).h1} page={p} path={`/workforce-boards/${state}/${board}`} hiring={hiring} claimSlug={claim} notices={notices} events={events} brand={brand?.pair ?? null} peopleCount={peopleCount} own={own} wageHistory={wageHistory} placeStandings={standings} />
 }

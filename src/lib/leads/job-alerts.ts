@@ -59,7 +59,7 @@ export interface ConfirmableLead {
 }
 
 /** Sends the one-time confirmation email. `what` is the phrase after "You asked for". Returns whether it went out. */
-export async function sendAlertConfirmation(lead: ConfirmableLead, opts: { what: string; subject: string; enabled: boolean; variant?: 'course_path' | 'ai_retraining'; reminder?: boolean }): Promise<boolean> {
+export async function sendAlertConfirmation(lead: ConfirmableLead, opts: { what: string; subject: string; enabled: boolean; variant?: 'course_path' | 'ai_retraining'; reminder?: boolean; leadKind?: string; jobs?: { title: string; company: string; location: string | null; href: string }[] }): Promise<boolean> {
   if (!opts.enabled || !process.env.RESEND_API_KEY || isUndeliverableAddress(lead.email)) return false
   if ((await sentToday()) >= jobAlertDailyCap()) return false
   try {
@@ -72,6 +72,7 @@ export async function sendAlertConfirmation(lead: ConfirmableLead, opts: { what:
         what: opts.what,
         variant: opts.variant,
         reminder: opts.reminder,
+        jobs: opts.jobs,
         confirmUrl: `${APP_URL()}/api/job-alerts/confirm/${lead.unsubscribeToken}`,
         unsubscribeUrl: `${APP_URL()}/api/unsubscribe/lead/${lead.unsubscribeToken}`,
       }),
@@ -82,7 +83,8 @@ export async function sendAlertConfirmation(lead: ConfirmableLead, opts: { what:
       return false
     }
     await prisma.homepageLead.update({ where: { id: lead.id }, data: { confirmSentAt: new Date() } })
-    captureServerEvent(lead.email, 'alert_confirmation_sent', {})
+    // email_kind matches email_link_clicked (fired by the confirm route), so confirm clicks ÷ these sends is the click rate.
+    captureServerEvent(lead.email, 'alert_confirmation_sent', { email_kind: 'alert_confirmation', leadKind: opts.leadKind ?? opts.variant ?? null, reminder: !!opts.reminder, jobs_shown: opts.jobs?.length ?? 0 })
     return true
   } catch (e) {
     console.error('alert confirmation failed:', e)
@@ -90,13 +92,37 @@ export async function sendAlertConfirmation(lead: ConfirmableLead, opts: { what:
   }
 }
 
-/** The confirmation email for a saved job search. */
-export function sendJobAlertConfirmation(lead: ConfirmableLead & AlertSearch, reminder = false): Promise<boolean> {
+const CONFIRM_JOBS = 5
+
+/**
+ * The jobs a saved search finds now, for its confirmation email (2026-12-19): 83 to 88% of job-alert signups never clicked a bare
+ * "confirm" email (Nov 303 signups, 37 confirmed; Dec 186, 32), so the first email gives them the jobs and the confirm button keeps
+ * them coming. Each link is the digest's tracked job link. Data: one board page of narrow rows (~250 B each) per confirmation.
+ */
+async function jobsForConfirmation(lead: ConfirmableLead & AlertSearch): Promise<{ title: string; company: string; location: string | null; href: string }[]> {
+  try {
+    const { jobs } = await searchPublicBoard({ q: lead.searchQ, loc: lead.searchLoc, remote: lead.searchRemote, skipTotal: true })
+    return jobs
+      .filter((j) => j.pagePath)
+      .slice(0, CONFIRM_JOBS)
+      .map((j) => ({ title: j.title, company: j.company, location: placeForSearch(j.location, lead.searchLoc), href: `${APP_URL()}/api/job-alerts/click/${lead.unsubscribeToken}?j=${encodeURIComponent(j.id)}` }))
+  } catch {
+    return []
+  }
+}
+
+/** The confirmation email for a saved job search, with the jobs it finds now when it finds any. */
+export async function sendJobAlertConfirmation(lead: ConfirmableLead & AlertSearch, reminder = false): Promise<boolean> {
+  const jobs = jobAlertEmailsOn() ? await jobsForConfirmation(lead) : []
   return sendAlertConfirmation(lead, {
     what: parseScope(lead.searchQ) ? `new ${searchLabel(lead)}` : `new jobs matching ${searchLabel(lead)}`,
-    subject: reminder ? `Still want job alerts? ${searchLabel(lead)}` : `Confirm your job alerts: ${searchLabel(lead)}`,
+    subject: jobs.length
+      ? reminder ? `Still want these? ${jobs.length} open now: ${searchLabel(lead)}` : `${jobs.length} open now: ${searchLabel(lead)}`
+      : reminder ? `Still want job alerts? ${searchLabel(lead)}` : `Confirm your job alerts: ${searchLabel(lead)}`,
     enabled: jobAlertEmailsOn(),
     reminder,
+    leadKind: 'job_alert',
+    jobs,
   })
 }
 
@@ -245,7 +271,7 @@ export async function runJobAlerts(): Promise<JobAlertRunSummary> {
         continue
       }
       await prisma.homepageLead.updateMany({ where: { id: { in: group.map((l) => l.id) } }, data: { lastAlertAt: new Date() } })
-      captureServerEvent(email, 'alert_sent', { jobs: picked.length, searches: group.length })
+      captureServerEvent(email, 'alert_sent', { kind: 'job_alert', email_kind: 'job_alert_digest', jobs: picked.length, searches: group.length })
       summary.sent++
       budget--
     } catch (e) {

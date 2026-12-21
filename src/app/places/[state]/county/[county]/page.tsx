@@ -21,14 +21,14 @@ import { countyIndexable, getCountyPage, getPlaceLinker, placeUrl } from '@/lib/
 import { placeJsonLd } from '@/lib/places/jsonld'
 import { PlaceSignals } from '@/components/places/PlaceSignals'
 import { PlaceRanks } from '@/components/rankings/PlaceRanks'
+import { AreaPlaceStandings } from '@/components/seo/PlaceStandings'
+import { RemoteWorkerPrograms } from '@/components/seo/RemoteWorkerPrograms'
 import { titleMeta } from '@/lib/seo/title'
 import { settingImage } from '@/lib/places/place-image'
 
-export const revalidate = 604800 // 7 days: slow-changing page, one of the larger ISR write sources
-export const dynamicParams = true
-export function generateStaticParams() {
-  return []
-}
+// Rendered per request and kept by Vercel's CDN for 7 days (Vercel-CDN-Cache-Control in next.config.ts), not ISR (2026-12-19), like the
+// job pages: ISR bills every saved page as 8 KB writes (~25 per page here) and crawlers read these pages about once each. CDN cache writes are free.
+export const dynamic = 'force-dynamic'
 
 async function load(stateSlug: string, countySlug: string) {
   const code = stateFromSlug(stateSlug)
@@ -89,6 +89,8 @@ export default async function CountyPlacePage({ params }: { params: Promise<{ st
       <YourState label="jobs" current={code} />
       <EconomySection id="economy" title={`${c.name} economy`} labor={c} scope={c.name} />
       <PlaceRanks placeKey={c.fips} scope={c.name} />
+      <AreaPlaceStandings state={code} fips={[c.fips]} stateLabel={name} />
+      <RemoteWorkerPrograms state={code} stateLabel={name} fips={c.fips} scope={c.name} surface="county_page" />
       <PlaceSignals scope={c.name} fips={[c.fips]} boardIds={d.boards.map((b) => b.id)} workforceHref="#workforce" />
 
       <LayoffsSection id="layoffs" title={`${c.name} layoffs`} scope={c.name} stats={d.layoffs} notices={d.notices}
@@ -113,7 +115,7 @@ export default async function CountyPlacePage({ params }: { params: Promise<{ st
 
       <PlaceLinks id="neighbors" title={`Other ${name} counties`}
         links={d.neighbors.map((x) => ({ href: placeUrl.county(state, x.slug), label: x.name }))} />
-      <p className="mt-4 text-sm"><Link href={placeUrl.state(state)} className={LINK}>All of {name}</Link></p>
+      <p className="mt-4 text-sm"><Link prefetch={false} href={placeUrl.state(state)} className={LINK}>All of {name}</Link></p>
 
 
       <p className="mt-10 max-w-3xl text-sm text-muted-foreground">

@@ -220,12 +220,25 @@ export function resolveCompanySlug(slug: string, known: Iterable<string>): strin
 /** Press reports that name the employer, newest first. */
 export async function getNewsMentions(company: CompanySummary) {
   const keys = [...new Set([...company.notices.map((n) => normalizeOrgName(n.employer)), normalizeOrgName(company.name)])]
-  return prisma.layoffNewsMention.findMany({
+  const rows = await prisma.layoffNewsMention.findMany({
     where: { OR: [{ companyKey: { in: keys } }, { noticeId: { in: company.notices.map((n) => n.id) } }] },
-    select: { id: true, headline: true, url: true, publisher: true, publishedAt: true },
+    select: { id: true, headline: true, url: true, publisher: true, publishedAt: true, noticeId: true },
     orderBy: { publishedAt: 'desc' },
     take: 20,
   })
+  const dismissed = await dismissedNoticeIds(rows.map((r) => r.noticeId))
+  return rows.filter((r) => !r.noticeId || !dismissed.has(r.noticeId)).map(({ noticeId: _n, ...r }) => r)
+}
+
+/**
+ * The notices among these that were dismissed. Their news is not about a layoff ("EiDLexit Moves Headquarters to Houston", taken
+ * down 2026-12-10), so it is never shown as layoff coverage, even on a company page that has a real filing. At most a few dozen ids.
+ */
+export async function dismissedNoticeIds(ids: (string | null)[]): Promise<Set<string>> {
+  const want = [...new Set(ids.filter((id): id is string => !!id))]
+  if (!want.length) return new Set()
+  const rows = await prisma.warnNotice.findMany({ where: { id: { in: want }, dismissedAt: { not: null } }, select: { id: true } })
+  return new Set(rows.map((r) => r.id))
 }
 
 /** "Oct 1, 2026", as a calendar date. */

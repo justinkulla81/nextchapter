@@ -32,7 +32,7 @@ export function CourseCard({ course, source }: { course: PublicCourse; source: s
         {course.category === 'CERTIFICATION' && <span className="rounded-full bg-off-white px-2 py-0.5 text-foreground">Certification</span>}
         {course.functions.slice(0, 3).map((f) => {
           const info = catalogFunctionByName(f)
-          return info ? <Link key={f} href={functionPath(info)} className="rounded-full bg-off-white px-2 py-0.5 text-foreground hover:underline">{f}</Link> : null
+          return info ? <Link prefetch={false} key={f} href={functionPath(info)} className="rounded-full bg-off-white px-2 py-0.5 text-foreground hover:underline">{f}</Link> : null
         })}
         {course.functions.length === 0 && <span className="rounded-full bg-off-white px-2 py-0.5 text-foreground">Any role</span>}
       </div>

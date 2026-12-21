@@ -1,3 +1,4 @@
+import { phaseOneLift } from '@/lib/jobs/professional-title-lift'
 import { describe, it, expect, vi } from 'vitest'
 
 vi.mock('@/lib/prisma', () => ({ prisma: {} }))
@@ -34,7 +35,9 @@ describe('employer-aware level calibration — parity with ncrawl', () => {
   it('the import screen stores the Python verdict on every calibration parity case', () => {
     const mismatches = (parity as [string, string | null, string, string][])
       .map(([title, text, company, expected]) => ({ title, text, expected, v: screenImportedJob(title, 'Remote', { description: text, companyName: company }) }))
-      .filter((m) => m.v.keep && m.v.level !== m.expected)
+      // Phase 1 (2026-12-19): professional titles the crawler's ladder leaves at OTHER now come in here; ncrawl's taxonomy
+      // has not been updated yet, so those cases differ on purpose.
+      .filter((m) => m.v.keep && m.v.level !== m.expected && !(m.expected === 'OTHER' && phaseOneLift(m.title)))
       .map(({ title, text, expected, v }) => ({ title, text, expected, got: v.keep ? v.level : null }))
     expect(mismatches).toEqual([])
   })

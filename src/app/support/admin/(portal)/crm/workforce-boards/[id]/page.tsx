@@ -20,6 +20,8 @@ import { getOrgBrand } from '@/lib/branding/store'
 import { claimSlugFor } from '@/lib/seo/org-pages'
 import { boardIntroFor } from '@/lib/workforce/board-intro-data'
 import { loadBoardMembers } from '@/lib/workforce/board-members'
+import { initiativesForBoard } from '@/lib/workforce/initiatives'
+import { KIND_LABELS, MONEY_LABELS, leadContact, moneyLabel, type InitiativeKind, type MoneyKind } from '@/lib/workforce/initiatives-core'
 
 export const maxDuration = 60
 
@@ -133,6 +135,7 @@ export default async function WorkforceBoardPage({
   const windowLabel = windowDef.label.toLowerCase()
   const brief = await getAreaBrief({ boardId: board.id }).catch(() => null)
   const members = await loadBoardMembers(board.id).catch(() => null)
+  const initiatives = await initiativesForBoard(board).catch(() => [])
   // The board's brand colors (read from its website) and its launch kit, when they exist: the kit page is what gets sent to the board.
   const intro = await boardIntroFor(board).catch(() => null)
   const [brand, claimSlug, kitLink] = await Promise.all([
@@ -211,6 +214,33 @@ export default async function WorkforceBoardPage({
           {brief ? <AreaBriefView brief={brief} audience="board" /> : <Empty>We could not build the brief for this board.</Empty>}
         </div>
       </details>
+
+      <Section title="Local workforce initiatives" summary={initiatives.length ? `${initiatives.length} · ranked by what we can act on · open one for who to reach and the pitch` : undefined}>
+        {initiatives.length === 0 ? (
+          <Empty>Not researched yet. The hourly research finds mayor&apos;s and governor&apos;s initiatives, employer and white-collar retraining, and programs that attract professionals here.</Empty>
+        ) : (
+          <ul className="divide-y divide-border text-sm">
+            {initiatives.map((i) => {
+              const lead = leadContact(i.contacts)
+              return (
+                <li key={i.id} className="flex items-start gap-3 py-2">
+                  <span className="w-10 shrink-0 text-right font-semibold tabular-nums">{Math.round(i.score)}</span>
+                  <div className="min-w-0 space-y-0.5">
+                    <Link href={`/support/admin/crm/workforce-opportunities/${i.id}`} className="font-medium text-primary underline underline-offset-4">{i.name}</Link>
+                    <p className="text-xs text-muted-foreground">
+                      {i.moneyKind ? MONEY_LABELS[i.moneyKind as MoneyKind] ?? i.moneyKind : 'Money not known'}
+                      {i.dollars ? ` · ${moneyLabel(i.dollars)}` : ''}
+                      {i.nextDeadline ? ` · deadline ${formatDate(i.nextDeadline)}` : ''}
+                      {' · '}{lead ? `${lead.name}${lead.title ? `, ${lead.title}` : ''}${lead.email ? ' (email)' : ''}` : 'nobody named yet'}
+                      {` · ${KIND_LABELS[i.kind as InitiativeKind] ?? i.kind}${i.level === 'STATE' ? ' (statewide)' : ''}`}
+                    </p>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </Section>
 
       <Section title="Members working with this board" summary={members ? `${members.connected.toLocaleString()} connected · ${members.named.length.toLocaleString()} shared their name` : undefined}>
         {!members ? (

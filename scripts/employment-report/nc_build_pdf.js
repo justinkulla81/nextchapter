@@ -18,10 +18,11 @@ const fs = require('fs');
   });
   // Compact print layout used for the published PDFs (print-compact.css, page scale 0.85).
   await page.addStyleTag({ content: fs.readFileSync(path.join(__dirname, 'print-compact.css'), 'utf8') });
+  if (process.env.NC_PDF_EXTRA_CSS) await page.addStyleTag({ content: process.env.NC_PDF_EXTRA_CSS });
   await page.emulateMedia({ media: 'print', colorScheme: 'light' });
   const small = 'font-family:Helvetica,Arial;font-size:7.5px;color:#56636e;width:100%;padding:0 0.7in;display:flex;justify-content:space-between';
   await page.pdf({
-    path: out, format: 'Letter', printBackground: true, scale: 0.85,
+    path: out, format: 'Letter', printBackground: true, scale: parseFloat(process.env.NC_PDF_SCALE || '0.85'),
     margin: { top: '0.7in', bottom: '0.7in', left: '0.7in', right: '0.7in' },
     displayHeaderFooter: true,
     headerTemplate: `<div style="${small}"><span>NextChapter White Collar Employment Report</span><span>${month} · Version ${version}</span></div>`,

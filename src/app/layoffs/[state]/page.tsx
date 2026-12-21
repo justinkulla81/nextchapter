@@ -5,6 +5,7 @@ import { stateBrand, statePhrase } from '@/lib/branding/state-colors'
 import { emptyStateOrNotFound } from '@/lib/seo/empty-state'
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { permanentRedirect } from 'next/navigation'
 import { IndustryLayoffLinks } from '@/components/layoffs/IndustryLayoffLinks'
 import { FeedLine } from '@/components/seo/FeedLine'
 import { PublicSiteHeader, PublicSiteFooter } from '@/components/marketing/PublicSiteChrome'
@@ -62,7 +63,9 @@ const H2 = 'text-2xl font-bold tracking-tight text-navy'
 export default async function StateLayoffsPage({ params }: { params: Promise<{ state: string }> }) {
   const { state } = await params
   const d = await load(state)
-  if (!d) emptyStateOrNotFound(state, '/layoffs')
+  // /layoffs/<employer> is what people type for an employer's page (404 alert 2026-12-02: /layoffs/cox-automotive); the
+  // employer page resolves the spelling or falls back to /layoffs.
+  if (!d) emptyStateOrNotFound(state, '/layoffs', `/layoffs/company/${encodeURIComponent(state)}`)
 
   const [linkPlace, counties, helpLinks] = await Promise.all([getPlaceLinker(d.code), getStateCounties(d.code), stateHelpLinks(d.code)])
   const placesWithPages = [...new Set(d.recent.map((n) => n.place))]
@@ -169,8 +172,8 @@ export default async function StateLayoffsPage({ params }: { params: Promise<{ s
               <li><FeedLine feed={`/feeds/layoffs/${state}`} label={`Get new ${d.name} notices by RSS`} /></li>
               <li><Link href="/resources/cobra-aca" className={LINK}>Keeping your health coverage: COBRA and the marketplace</Link></li>
               <li><Link href={`/resources/cobra-aca/${state}`} className={LINK}>COBRA vs ACA in {d.name}: which costs less</Link></li>
-              {helpLinks.map((l) => <li key={l.href}><Link href={l.href} className={LINK}>{l.label}</Link></li>)}
-              {LAYOFF_TOOL_LINKS.map((l) => <li key={l.href}><Link href={l.href} className={LINK}>{l.label}</Link></li>)}
+              {helpLinks.map((l) => <li key={l.href}><Link prefetch={false} href={l.href} className={LINK}>{l.label}</Link></li>)}
+              {LAYOFF_TOOL_LINKS.map((l) => <li key={l.href}><Link prefetch={false} href={l.href} className={LINK}>{l.label}</Link></li>)}
             </ul>
           </section>
 
@@ -180,7 +183,7 @@ export default async function StateLayoffsPage({ params }: { params: Promise<{ s
             {sources.length > 0 && <> ({sources.slice(0, 2).map((u, i) => <span key={u}>{i > 0 && ', '}<a href={u} className="underline underline-offset-2" target="_blank" rel="noopener noreferrer">{new URL(u).hostname}</a></span>)})</>}.
             A state may publish late or leave out worker counts, so this is a floor rather than a count of every layoff. States generally
             require a notice only from employers with 100 or more workers. See the{' '}
-            <Link href="/layoffs" className={LINK}>national tracker</Link> for how we collect notices.
+            <Link prefetch={false} href="/layoffs" className={LINK}>national tracker</Link> for how we collect notices.
           </p>
           <div className="mt-10">
             <LayoffAlertForm state={d.code} stateLabel={d.name} source="layoffs:state" />

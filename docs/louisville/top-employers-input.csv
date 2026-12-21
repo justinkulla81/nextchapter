@@ -1,0 +1,297 @@
+employer,county,size_source,domain,aliases
+UPS,Jefferson,W;G;M,ups.com,United Parcel Service|UPS Supply Chain Solutions
+Norton Healthcare,Jefferson,W;G;M;N,nortonhealthcare.com,
+UofL Health,Jefferson,W;M,uoflhealth.org,University of Louisville Health|UofL Health - UofL Hospital
+Ford Motor Company (Louisville Assembly and Kentucky Truck),Jefferson,W;G;N,ford.com,Ford|Ford Global|Ford Motor
+Humana,Jefferson,W;G;N;M,humana.com,Humana Inc.|Humana CenterWell Home Health Orangeburg
+Baptist Health,Jefferson,W;M;N,baptisthealth.com,Baptist Health Kentucky|BHS Baptist Healthcare System|Baptist Healthcare System|Baptist Health (Kentucky)
+Jefferson County Public Schools,Jefferson,G;M;N,jefferson.kyschools.us,JCPS
+Kroger,Jefferson,W;M,kroger.com,The Kroger Co.
+GE Appliances,Jefferson,W;N,geappliances.com,Haier US Appliance Solutions|GE Appliances, a Haier company
+Louisville Metro Government,Jefferson,W;G,louisvilleky.gov,Louisville-Jefferson County Metro Government|Louisville Metro
+University of Louisville,Jefferson,W;M;N,louisville.edu,
+Commonwealth of Kentucky,Jefferson,N;K,ky.gov,Kentucky Cabinet for Health and Family Services
+Amazon,Bullitt;Clark;Jefferson,N;K,amazon.jobs,Amazon.com
+Brown-Forman,Jefferson,W;N,brown-forman.com,Brown Forman
+Elevance Health (Anthem),Jefferson,W;M;N,elevancehealth.com,Anthem Insurance Companies|Anthem Blue Cross and Blue Shield of Kentucky|Anthem
+ScionHealth,Jefferson,W;N,scionhealth.com,Kindred Hospitals
+LG&E and KU Energy (PPL),Jefferson,W;N,lge-ku.com,PPL|LG&E and KU|Louisville Gas and Electric
+Robley Rex VA Medical Center,Jefferson,G;N,va.gov,Veterans Health Administration|Department of Veterans Affairs
+Yum! Brands,Jefferson,W;N;M,yum.com,Yum Brands|KFC
+BrightSpring Health Services,Jefferson,W;N;M,brightspringhealth.com,BrightSpring
+Charter Communications (Spectrum),Jefferson,G;N,spectrum.com,Spectrum|Charter Communications
+Manna Inc.,Jefferson,G,mannainc.com,
+Papa John's,Jefferson,M;N,papajohns.com,Papa Johns
+Texas Roadhouse,Jefferson,M;N,texasroadhouse.com,
+Churchill Downs Inc.,Jefferson,M;N,churchilldownsincorporated.com,Churchill Downs|Churchill Downs Race Track|Derby City Gaming & Hotel
+Republic Bank,Jefferson,M,republicbank.com,Republic Bank & Trust Company
+Stock Yards Bank & Trust,Jefferson,M;N,syb.com,
+Fort Knox (U.S. Army),Hardin;Meade;Bullitt,K;N,army.mil,US Army Human Resources Command (Dru)
+U.S. Census Bureau National Processing Center,Clark,K,census.gov,
+Archdiocese of Louisville,Jefferson,W,archlou.org,
+Louisville Water Company,Jefferson,N;K,louisvillewater.com,
+Louisville MSD,Jefferson,K,louisvillemsd.org,Metropolitan Sewer District
+TARC (Transit Authority of River City),Jefferson,K,ridetarc.org,
+Jefferson Community and Technical College,Jefferson,M,jefferson.kctcs.edu,JCTC
+Bellarmine University,Jefferson,M;N,bellarmine.edu,
+Spalding University,Jefferson,M,spalding.edu,
+Sullivan University,Jefferson,M,sullivan.edu,
+Southern Baptist Theological Seminary,Jefferson,N,sbts.edu,
+Indiana University Southeast,Floyd,M,southeast.iu.edu,Indiana University
+Ivy Tech Community College,Clark,M;N,ivytech.edu,
+Kentucky Community and Technical College System,Jefferson,M,kctcs.edu,KCTCS
+Oldham County Schools,Oldham,K,oldham.kyschools.us,
+Bullitt County Public Schools,Bullitt,K,bullittschools.org,
+Hardin County Schools,Hardin,K,hardin.kyschools.us,
+Shelby County Public Schools,Shelby,K,shelby.kyschools.us,
+Nelson County Schools,Nelson,K,nelson.kyschools.us,
+Meade County Schools,Meade,K,meade.kyschools.us,
+Spencer County Schools,Spencer,K,spencer.kyschools.us,
+Henry County Schools,Henry,K,henry.kyschools.us,
+Elizabethtown Independent Schools,Hardin,K,etown.kyschools.us,
+Greater Clark County Schools,Clark,K,gccschools.com,
+New Albany-Floyd County Schools,Floyd,K,nafcs.org,
+South Harrison Community Schools,Harrison,K,shcsc.k12.in.us,
+West Clark Community Schools,Clark,K,wclark.k12.in.us,
+Baptist Health Hardin,Hardin,K,baptisthealth.com,
+Baptist Health Floyd,Floyd,K,baptisthealth.com,
+Norton Clark Hospital,Clark,K,nortonhealthcare.com,
+Flaget Memorial Hospital (CommonSpirit),Nelson,K,commonspirit.org,CommonSpirit Health|CHI Saint Joseph Health
+Harrison County Hospital,Harrison,K,hchin.org,
+Hosparus Health,Jefferson,M,hosparushealth.org,
+Seven Counties Services,Jefferson,M;N,sevencounties.org,
+Signature HealthCARE,Jefferson,M;N,ltcrevolution.com,Signature HealthCARE of East Louisville
+Trilogy Health Services,Clark;Jefferson,M;N,trilogyhs.com,Trilogy Healthcare Services
+Atria Senior Living,Jefferson,K,atriaseniorliving.com,
+PharMerica,Jefferson,K,pharmerica.com,
+Passport by Molina Healthcare,Jefferson,M,molinahealthcare.com,Molina Healthcare
+WellCare of Kentucky (Centene),Jefferson,M,wellcare.com,Centene
+Waystar,Jefferson,M;N,waystar.com,
+Genentech (Louisville campus),Jefferson,M,gene.com,Genentech
+Amgen,Jefferson,M,amgen.com,
+CSL Plasma,Jefferson,M,cslplasma.com,
+Bamboo Health,Jefferson,M,bamboohealth.com,
+Park DuValle Community Health Center,Jefferson,M;N,pdchc.org,Park DuValle Community Health Centers|Park Duvalle Community Health
+Family Health Centers,Jefferson,K,fhclouisville.org,
+Cedar Lake,Oldham,M,cedarlake.org,
+Nazareth Home,Jefferson,M;N,nazhome.org,
+Confluent Health,Jefferson,M;N,confluenthealth.com,
+Galen College of Nursing,Jefferson,M,galencollege.edu,
+McKesson,Bullitt;Jefferson,N,mckesson.com,
+Fifth Third Bank,Jefferson,M;N,53.com,Fifth Third|Fifth Third Bank Kentucky
+PNC,Jefferson,M;N,pnc.com,
+JPMorgan Chase,Jefferson,M;N,jpmorganchase.com,JP Morgan Chase|JPMorganChase
+Truist,Jefferson,M;N,truist.com,
+U.S. Bank,Jefferson,M;N,usbank.com,
+Wells Fargo,Jefferson,K,wellsfargo.com,
+Old National Bank,Jefferson,M,oldnational.com,
+German American Bank,Jefferson;Floyd,M;N,germanamerican.com,
+First Financial Bank,Jefferson,M;N,bankatfirst.com,First Financial Bancorp
+WesBanco,Floyd,M,wesbanco.com,
+Central Bank,Jefferson,M,centralbank.com,
+Commonwealth Credit Union,Jefferson,M,ccuky.org,
+L&N Federal Credit Union,Jefferson,M,lnfcu.com,
+Park Community Credit Union,Jefferson,M,parkcommunity.com,
+Kentucky Farm Bureau,Jefferson,M;N,kyfb.com,Kentucky Farm Bureau Insurance|Kentucky Farm Bureau Federation
+Kentucky Employers' Mutual Insurance (KEMI),Jefferson,M,kemi.com,
+Delta Dental of Kentucky,Jefferson,M,deltadentalky.com,
+MetLife Pet Insurance,Clark,M,metlifepetinsurance.com,
+Computershare,Jefferson,M,computershare.com,
+Jack Henry & Associates,Jefferson,M;N,jackhenry.com,Jack Henry
+ADP,Jefferson,M;N,adp.com,ADP - Automatic Data Processing|Automatic Data Processing
+Global Payments,Clark,N,globalpayments.com,
+Baird,Jefferson,M,rwbaird.com,
+Deloitte,Jefferson,M;N,deloitte.com,Deloitte LLP|Deloitte Consulting
+PwC,Jefferson,M;N,pwc.com,PricewaterhouseCoopers
+KPMG,Jefferson,M;N,kpmg.com,
+EY,Jefferson,M;N,ey.com,Ernst & Young
+Crowe,Jefferson,N,crowe.com,
+Forvis Mazars,Jefferson,M,forvismazars.us,FORVIS
+Dean Dorton,Jefferson,M;N,deandorton.com,
+Cherry Bekaert,Jefferson,M;N,cbh.com,
+MCM CPAs & Advisors,Jefferson,K,mcmcpa.com,
+Mercer,Jefferson,M;N,mercer.com,Mercer Consulting
+Marsh McLennan,Jefferson,N,marshmclennan.com,Marsh|Marsh & McLennan Companies
+USI Insurance Services,Jefferson,M;N,usi.com,USI Insurance|USI Consulting Group
+AssuredPartners,Jefferson,M,assuredpartners.com,
+Frost Brown Todd,Jefferson,K,frostbrowntodd.com,FBT Gibbons
+Stites & Harbison,Jefferson,K,stites.com,
+Dinsmore & Shohl,Jefferson,K,dinsmore.com,
+Wyatt Tarrant & Combs,Jefferson,K,wyattfirm.com,
+Stoll Keenon Ogden,Jefferson,N,skofirm.com,Stoll Keenon Ogden PLLC
+Kentucky Lottery Corporation,Jefferson,M,kylottery.com,
+Kentucky Venues,Jefferson,M,kyvenues.com,
+Thorntons,Jefferson,M,mythorntons.com,
+Walmart,Jefferson;Clark;Hardin,K;N,walmart.com,Sam's Club
+Meijer,Jefferson;Floyd;Clark,N,meijer.com,
+Lowe's,Jefferson,K,lowes.com,
+The Home Depot,Jefferson,K,homedepot.com,
+Target,Jefferson,K,target.com,
+CVS Health,Jefferson,K,cvshealth.com,
+Walgreens,Jefferson,K,walgreens.com,
+Publix,Jefferson,M,publix.com,
+Costco,Jefferson,K,costco.com,
+The Fresh Market,Jefferson,M,thefreshmarket.com,Fresh Market
+Grainger,Jefferson,M,grainger.com,
+Zappos,Bullitt,K,zappos.com,
+Chewy,Bullitt;Jefferson,N,chewy.com,
+Arvato,Jefferson,M;N,arvato.us,Arvato Bertelsmann Supply Chain Solutions|Bertelsmann
+DHL,Jefferson,N,dhl.com,DHL Supply Chain
+FedEx,Jefferson,K,fedex.com,
+GXO Logistics,Clark;Jefferson,N,gxo.com,GXO
+Kenco Logistics,Clark,N,kencogroup.com,Kenco Group
+Geodis,Bullitt,K,geodis.com,
+Ryder,Jefferson,K,ryder.com,
+CTDI,Clark,N,ctdi.com,CTDI Careers
+Ingram Micro,Clark,K,ingrammicro.com,
+Gordon Food Service,Bullitt,K,gfs.com,
+Sysco,Jefferson,N,sysco.com,
+Dayton Freight Lines,Jefferson,N,daytonfreight.com,Dayton Freight
+ShipMonk,Jefferson,N,shipmonk.com,ShipMonk</em
+American Commercial Barge Line (ACBL),Clark,N,bargeacbl.com,ACBL Transportation Services
+Samtec,Floyd,N,samtec.com,
+Pillsbury / General Mills (New Albany),Floyd,K,generalmills.com,General Mills
+Tyson Foods (Corydon),Harrison,K,tysonfoods.com,
+Caesars Southern Indiana,Harrison,M,caesars.com,
+Heaven Hill Brands,Nelson;Jefferson,N,heavenhill.com,
+Sazerac (Barton 1792),Nelson;Jefferson,N,sazerac.com,Sazerac
+Suntory Global Spirits (Jim Beam),Bullitt;Nelson,N,suntoryglobalspirits.com,Beam Suntory|Jim Beam
+Diageo (Bulleit / Stitzel-Weller),Shelby;Jefferson,K,diageo.com,Diageo
+Bacardi (Angel's Envy),Jefferson,N,bacardi.com,Bacardi|Bacardi-Martini
+MGP Ingredients (Lux Row),Nelson,K,mgpingredients.com,
+Michter's Distillery,Jefferson,K,michters.com,
+Nucor Steel Brandenburg,Meade,N,nucor.com,Nucor
+Arxada (Brandenburg),Meade,K,arxada.com,
+BlueOval SK,Hardin,K,blueovalsk.com,
+AGC Automotive Americas,Hardin,K,agc-automotive.com,
+Akebono Brake,Hardin,K,akebonobrakes.com,
+Metalsa,Hardin,N,metalsa.com,
+Hendrickson,Hardin,K,hendrickson-intl.com,
+American Fuji Seal,Nelson,K,afseal.com,
+Autokiniton (Bardstown),Nelson,K,autokiniton.com,
+Jideco of Bardstown,Nelson,K,jideco.com,
+Martinrea (Shelbyville),Shelby,K,martinrea.com,
+Katayama American,Shelby,K,katayama.com,
+Ohio Valley Aluminum (Ovalco),Shelby,K,ovalco.com,
+Roll Forming Corporation,Shelby,K,rfcorp.com,
+Stanley Black & Decker,Shelby,N,stanleyblackanddecker.com,
+Kentucky Department of Corrections (La Grange prisons),Oldham,K,corrections.ky.gov,
+Zeon Chemicals,Jefferson,K,zeonchemicals.com,
+Chemours,Jefferson,N,chemours.com,The Chemours Company
+American Synthetic Rubber (Michelin),Jefferson,N,michelinman.com,Michelin
+Dow (Louisville),Jefferson,K,dow.com,
+Lubrizol,Jefferson,K,lubrizol.com,
+Clariant,Jefferson,K,clariant.com,
+Carbide Industries,Jefferson,K,carbidellc.com,
+OxyVinyls (Occidental),Jefferson,K,oxy.com,
+Hexion,Jefferson,K,hexion.com,
+Hillerich & Bradsby (Louisville Slugger),Jefferson,M,slugger.com,
+Kentucky Trailer,Jefferson,K,kytrailer.com,
+Zoeller Pump Company,Jefferson,K,zoellerpumps.com,
+Steel Technologies,Jefferson,K,steeltechnologies.com,
+Sypris Solutions,Jefferson,K,sypris.com,
+Jones Plastic & Engineering,Jefferson,K,jonesplastic.com,
+Trane Technologies,Jefferson,N,tranetechnologies.com,
+Johnson Controls,Jefferson,N,johnsoncontrols.com,1008 Johnson Controls
+Midea America,Jefferson,N,midea.com,
+Paccar,Jefferson,N,paccar.com,
+Reynolds Consumer Products,Jefferson,N,reynoldsconsumerproducts.com,
+Conagra Brands,Jefferson,N,conagrabrands.com,
+Ferrero North America,Jefferson,N,ferrero.com,
+Hood Container,Jefferson,N,hoodcontainer.com,Hoodcontainer
+Packsize,Jefferson,N,packsize.com,Packsize International
+Rev-A-Shelf,Jefferson,N,rev-a-shelf.com,
+Koroseal Interior Products,Jefferson,M,koroseal.com,
+Carhartt,Jefferson,M,carhartt.com,
+Vogt Power International,Jefferson,N,vogtpower.com,Vogt Power
+BAE Systems,Jefferson,N,baesystems.com,BAE Systems USA
+Lockheed Martin,Jefferson,N,lockheedmartin.com,
+Infleqtion,Jefferson,N,infleqtion.com,
+Creative Realities,Jefferson,N,cri.com,
+Hearst Television (WLKY),Jefferson,N,hearst.com,Hearst
+CenterWell Home Health,Jefferson,K,centerwellhomehealth.com,
+Schulte Hospitality Group,Jefferson,N,schultehospitality.com,Schulte
+Galt House Hotel,Jefferson,M;N,galthouse.com,
+Omni Louisville Hotel,Jefferson,M,omnihotels.com,
+Louisville Marriott Downtown,Jefferson,M,marriott.com,
+Brown Hotel,Jefferson,M,brownhotel.com,
+White Lodging Services,Jefferson,M,whitelodging.com,
+Kentucky Kingdom,Jefferson,M,kentuckykingdom.com,
+Levy Restaurants,Jefferson,M,levyrestaurants.com,
+Sodexo Live!,Jefferson,M,sodexolive.com,Sodexo
+Compass Group,Jefferson,N,compass-group.com,Compass Group USA|Compass Group, North America|Crothall Healthcare
+Aramark,Jefferson,N,aramark.com,
+Long John Silver's,Jefferson,N,ljsilvers.com,
+Goodwill Kentucky,Jefferson,M,goodwillky.org,
+Metro United Way,Jefferson,M,metrounitedway.org,
+YMCA of Greater Louisville,Jefferson,M,ymcalouisville.org,Republic Bank Foundation YMCA
+Volunteers of America Mid-States,Jefferson,N,voamid.org,
+Maryhurst,Jefferson,N,maryhurst.org,
+Dare to Care Food Bank,Jefferson,M,daretocare.org,
+Louisville Zoo,Jefferson,M,louisvillezoo.org,
+Kentucky Science Center,Jefferson,M,kysciencecenter.org,
+Kentucky Performing Arts,Jefferson,M,kentuckyperformingarts.org,
+Kentucky Derby Festival,Jefferson,M,kdf.org,
+Louisville Tourism,Jefferson,M,gotolouisville.com,
+Maximus,Jefferson,N,maximus.com,
+Teleperformance,Jefferson,K,teleperformance.com,
+AT&T,Jefferson,K,att.com,
+Enterprise Mobility,Jefferson,M,enterprisemobility.com,
+Bachman Auto Group,Jefferson,M,bachmanautogroup.com,
+Oxmoor Auto Group,Jefferson,K,oxmoorauto.com,
+Sam Swope Auto Group,Jefferson,K,samswope.com,
+Whayne Supply,Jefferson,K,whayne.com,
+Kentucky Air National Guard,Jefferson,N,ang.af.mil,Air National Guard Units
+U.S. Army Corps of Engineers Louisville District,Jefferson,K,usace.army.mil,
+U.S. Postal Service,Jefferson,K,usps.com,
+Elizabethtown Community and Technical College,Hardin,K,elizabethtown.kctcs.edu,
+City of Elizabethtown,Hardin,K,elizabethtownky.org,
+Hardin County Government,Hardin,K,hcky.org,
+Clark County (IN) Government,Clark,K,co.clark.in.us,
+Floyd County (IN) Government,Floyd,K,floydcounty.in.gov,
+City of Jeffersonville,Clark,K,cityofjeff.net,
+City of New Albany,Floyd,K,cityofnewalbany.com,
+Oldham County Fiscal Court,Oldham,K,oldhamcountyky.gov,
+Bullitt County Fiscal Court,Bullitt,K,bullittky.gov,
+Shelby County Fiscal Court,Shelby,K,shelbycountyky.gov,
+Louisville Regional Airport Authority,Jefferson,K,flylouisville.com,
+Kentucky State Police,Jefferson,K,kentuckystatepolice.ky.gov,
+Valeris,Jefferson,N,valeris.com,
+Enfra,Jefferson,N,enfra.com,
+STV,Jefferson,N,stvinc.com,
+HDR,Jefferson,N,hdrinc.com,
+WSP,Jefferson,N,wsp.com,
+Qualus,Jefferson,N,qualuspower.com,
+Kiewit,Jefferson,N,kiewit.com,
+Danaher,Bullitt,N,danaher.com,
+Snap-on,Jefferson,N,snapon.com,
+Stryker,Jefferson,N,stryker.com,
+Boston Scientific,Harrison,N,bostonscientific.com,
+Southeast Christian Church,Jefferson,N,southeastchristian.org,
+Sevita,Floyd,N,sevitahealth.com,
+Universal Health Services,Clark,N,uhs.com,
+LifePoint Health,Jefferson,N,lifepointhealth.net,
+UnitedHealth Group,Bullitt;Jefferson,N,unitedhealthgroup.com,
+Equifax,Jefferson,N,equifax.com,
+Cengage Group,Jefferson,N,cengagegroup.com,
+Kennametal,Floyd,N,kennametal.com,
+Parker Hannifin,Clark,N,parker.com,
+Niagara Bottling,Clark,N,niagarawater.com,
+Freudenberg Medical,Clark,N,freudenberg-medical.com,
+Amatrol,Clark,N,amatrol.com,Amatrol Technical Solutions
+Canadian Solar (Jeffersonville),Clark,N,canadiansolar.com,Jeffersonville PV Cells
+Reyes Coca-Cola Bottling,Hardin,N,reyescocacola.com,
+Coca-Cola Consolidated (CONA),Jefferson,N,cokeconsolidated.com,Coca-Cola North America bottlers (CONA)
+Toyota Automated Logistics,Jefferson,N,toyota.com,
+Schneider Electric,Jefferson,N,se.com,
+Dorman Products,Jefferson,N,dormanproducts.com,
+Kentucky Country Day School,Jefferson,N,kcd.org,
+Jewish Community Center of Louisville,Jefferson,N,jewishlouisville.org,
+Wawa,Hardin,N,wawa.com,
+Bass Pro Shops,Clark,N,basspro.com,
+Nordstrom,Hardin,N,nordstrom.com,
+D.R. Horton,Hardin,N,drhorton.com,
+Hoosier Energy,Harrison,N,hoosierenergy.com,
+AEP,Floyd,N,aep.com,AEP Service
+Duke Energy (Indiana),Clark,K,duke-energy.com,
+Sitel / Foundever,Jefferson,K,foundever.com,

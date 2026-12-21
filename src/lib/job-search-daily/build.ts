@@ -48,6 +48,8 @@ import {
 // than padded. No LLM call anywhere in here (founder decision, 2026-10-07).
 
 const DAY_MS = 24 * 60 * 60 * 1000
+/** How long the email waits for its optional profile nudge once everything else is built. */
+const NUDGE_WAIT_MS = 5_000
 const MAX_TODOS = 3
 const MAX_JOBS = 3
 const JOB_LOOKBACK_DAYS = 7 // first send, or a candidate returning after a gap
@@ -636,7 +638,14 @@ export async function buildJobSearchDaily(candidate: Candidate, now = new Date()
   // One profile nudge, each kind at most once a week (the key carries the week).
   const week = Math.floor(now.getTime() / (7 * DAY_MS))
   onStep('profile nudge')
-  const nudge = (await nudgeP).find((n) => !shownKeys.has(`profile:${n.key}:${week}`))
+  // The nudge is optional, and its job-market check can hang (2026-12-04: one member sat here past the 45 s cap, so their email
+  // was not sent and the run failed). By now it has run alongside the rest of the build; wait at most a few seconds more, then
+  // send without it.
+  const nudges = await Promise.race([
+    nudgeP,
+    new Promise<[]>((resolve) => { const t = setTimeout(() => resolve([]), NUDGE_WAIT_MS); t.unref?.() }),
+  ])
+  const nudge = nudges.find((n) => !shownKeys.has(`profile:${n.key}:${week}`))
   const fromProfile: DailyItem | null = nudge ? { key: `profile:${nudge.key}:${week}`, title: nudge.lead, detail: nudge.text, href: `${appUrl}${nudge.href}?src=job_search_daily` } : null
 
   // Once a week, in the first send that week: "Applied or reached out anywhere this week?"

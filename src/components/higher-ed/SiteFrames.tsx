@@ -16,12 +16,14 @@ type Place = { id: string; label: string; icon: LucideIcon; entries: { tab: stri
 
 // The candidate menu's places, in the same order and words as the dashboard (docs/candidate-redesign.md).
 // Each entry points at the portal tab that shows that part of the program.
+// A demo's featured participant also has his own search pages (strategy, week, jobs, agent, people, benefits, WIOA); they
+// appear only where those tabs exist (demo workforce portals).
 const PLACES: Place[] = [
-  { id: 'home', label: 'Home', icon: Home, entries: [{ tab: 'home', label: 'Your week' }] },
-  { id: 'jobs', label: 'Jobs', icon: Briefcase, entries: [] },
-  { id: 'network', label: 'Network', icon: Users, entries: [{ tab: 'groups', label: 'Groups' }, { tab: 'coaching', label: 'Coaching' }] },
-  { id: 'learn', label: 'Learn', icon: BookOpen, entries: [{ tab: 'programs', label: 'Skills and courses' }] },
-  { id: 'money', label: 'Finances and benefits', icon: Wallet, entries: [] },
+  { id: 'home', label: 'Home', icon: Home, entries: [{ tab: 'home', label: 'Home' }, { tab: 'strategy', label: 'Search strategy' }, { tab: 'week', label: 'Your week' }] },
+  { id: 'jobs', label: 'Jobs', icon: Briefcase, entries: [{ tab: 'jobsforyou', label: 'Jobs for you' }, { tab: 'agent', label: 'Search agent' }] },
+  { id: 'network', label: 'Network', icon: Users, entries: [{ tab: 'people', label: 'People' }, { tab: 'groups', label: 'Groups' }, { tab: 'coaching', label: 'Coaching' }] },
+  { id: 'learn', label: 'Learn', icon: BookOpen, entries: [{ tab: 'programs', label: 'Skills and courses' }, { tab: 'wioa', label: 'Training funds (WIOA)' }] },
+  { id: 'money', label: 'Finances and benefits', icon: Wallet, entries: [{ tab: 'benefits', label: 'From your communities' }] },
   { id: 'account', label: 'Account and privacy', icon: UserCog, entries: [{ tab: 'privacy', label: 'Privacy' }] },
 ]
 
@@ -31,6 +33,7 @@ export function ParticipantSiteFrame({
   active,
   firstName,
   groupName,
+  brand,
   children,
 }: {
   base: string
@@ -38,6 +41,8 @@ export function ParticipantSiteFrame({
   active: string
   firstName: string | null
   groupName: string
+  /** The program's own name and logo: the participant's account carries the organization that provides it (owner, 2026-12-07). */
+  brand?: { name: string; logoUrl: string | null }
   children: ReactNode
 }) {
   const open = new Set(tabs.map((t) => t.key))
@@ -51,7 +56,20 @@ export function ParticipantSiteFrame({
       </p>
       <div className="theme-candidate theme-redesign overflow-hidden rounded-2xl border border-border bg-white text-ink shadow-sm lg:grid lg:grid-cols-[15rem_1fr]">
         <aside className="border-b border-border bg-white px-4 py-5 lg:border-r lg:border-b-0">
-          <p className="px-2 pb-4 text-xl font-bold text-ink">NextChapter</p>
+          {brand ? (
+            <div className="flex items-center gap-2.5 px-2 pb-4">
+              {brand.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- organization logos are arbitrary hosted URLs
+                <img src={brand.logoUrl} alt="" className="size-9 shrink-0 rounded-md object-contain" />
+              ) : null}
+              <div className="min-w-0">
+                <p className="truncate text-lg font-bold leading-tight text-ink">{brand.name}</p>
+                <p className="text-xs font-medium text-muted-foreground">with NextChapter</p>
+              </div>
+            </div>
+          ) : (
+            <p className="px-2 pb-4 text-xl font-bold text-ink">NextChapter</p>
+          )}
           <nav aria-label="Participant menu" className="flex flex-wrap gap-1 lg:block lg:space-y-1">
             {places.map((p) => {
               const Icon = p.icon
@@ -95,7 +113,9 @@ export function ParticipantSiteFrame({
             </span>
           </nav>
           <p className="mt-4 hidden px-2 text-xs text-muted-foreground lg:block">
-            Grey places are the participant&apos;s own search. This preview opens only where {groupName} appears.
+            {places.some((p) => !p.entries.length)
+              ? <>Grey places are the participant&apos;s own search. This preview opens only where {groupName} appears.</>
+              : <>A sample participant&apos;s own account, every place open. {groupName} appears in it as one of his groups.</>}
           </p>
         </aside>
         <div className="min-w-0 px-5 py-6 sm:px-8 sm:py-8">
@@ -103,7 +123,7 @@ export function ParticipantSiteFrame({
             {current && (
               <p className="text-sm text-muted-foreground">
                 {current.label}
-                {current.id !== 'home' && (
+                {active !== 'home' && (
                   <>
                     {' '}
                     <span aria-hidden>›</span> <span className="text-ink">{current.entries.find((e) => e.tab === active)?.label}</span>

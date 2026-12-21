@@ -93,7 +93,7 @@ export async function SkillsBridgeSection({ ctx }: Props) {
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-sm text-muted-foreground">{ctx.institution.name} doesn’t offer this one yet. We’ve let them know alumni need it.</p>
+                  <p className="text-sm text-muted-foreground">{ctx.institution.name} doesn’t offer this one yet. We’ve let them know {ctx.institution.orgType === 'COLLEGE' ? 'alumni' : 'people'} need it.</p>
                 )}
               </li>
             ))}

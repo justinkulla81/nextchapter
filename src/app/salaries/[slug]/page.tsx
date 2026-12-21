@@ -80,7 +80,7 @@ export default async function SalaryPage({ params }: { params: Promise<{ slug: s
       )}
       <Section id="jobs" title={`Open ${stat.name.toLowerCase()} jobs`} note="Verified against the employer’s own career site within the last week.">
         <JobList jobs={d.jobs} total={stat.jobs} source={`salary:${slug}`} allHref={`/jobs/title/${slug}`} />
-        <p className="mt-3 text-sm"><Link href={`/jobs/title/${slug}`} className={LINK}>All {stat.jobs.toLocaleString('en-US')} {stat.name.toLowerCase()} jobs</Link></p>
+        <p className="mt-3 text-sm"><Link prefetch={false} href={`/jobs/title/${slug}`} className={LINK}>All {stat.jobs.toLocaleString('en-US')} {stat.name.toLowerCase()} jobs</Link></p>
       </Section>
       <RankingContext surface="salary" fn={stat.fn} />
       <div className="mt-8">

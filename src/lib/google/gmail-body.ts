@@ -12,7 +12,7 @@ export interface GmailHeader {
 export interface GmailPart {
   mimeType?: string
   filename?: string
-  body?: { data?: string }
+  body?: { data?: string; attachmentId?: string; size?: number }
   parts?: GmailPart[]
 }
 export interface GmailMessage {
@@ -92,4 +92,25 @@ export function getAttachmentFilenames(part: GmailPart | undefined, depth = 0): 
 
 export function getHeader(headers: GmailHeader[] | undefined, name: string): string {
   return headers?.find((h) => h.name.toLowerCase() === name.toLowerCase())?.value ?? ''
+}
+
+/** An image in a message (an attached or pasted-in screenshot): where to fetch its bytes. */
+export interface GmailImagePart {
+  mimeType: string
+  attachmentId: string | null
+  data: string | null
+  size: number
+}
+
+const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp'])
+
+/** Every PNG, JPEG, GIF or WebP part of a message, in order. Unsupported types (HEIC, SVG) are left out. */
+export function findImageParts(part: GmailPart | undefined, depth = 0): GmailImagePart[] {
+  if (!part || depth > 8) return []
+  const type = (part.mimeType ?? '').toLowerCase().replace('image/jpg', 'image/jpeg')
+  const own: GmailImagePart[] =
+    IMAGE_TYPES.has(type) && (part.body?.attachmentId || part.body?.data)
+      ? [{ mimeType: type, attachmentId: part.body?.attachmentId ?? null, data: part.body?.data ?? null, size: part.body?.size ?? 0 }]
+      : []
+  return own.concat((part.parts ?? []).flatMap((sub) => findImageParts(sub, depth + 1)))
 }

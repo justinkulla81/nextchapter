@@ -99,3 +99,41 @@ j as (select l.*, coalesce(p.n,0) n, coalesce(p.entry,0) entry, coalesce(p.ic,0)
 select coalesce(band,'all') band, count(*) cos, count(*) filter (where n>0) hiring, sum(cut) cut, sum(cut) filter (where n>0) cut_hiring, sum(n) posts, sum(entry) entry, sum(ic) ic, sum(mgr) mgr, sum(ai) ai, percentile_cont(0.5) within group (order by n) filter (where n>0) med_posts, count(*) filter (where ann) ann, count(*) filter (where ann and n>0) ann_hiring, count(*) filter (where filing) filing, count(*) filter (where filing and n>0) filing_hiring from j group by rollup(band) order by 1;
 -- denominator: employers with a live white-collar posting
 select count(distinct "companyId") cos_with_posts from "ExclusiveJobPosting" where "archivedAt" is null and "socCode" ~ '^(1[1-9]|2[0-9])-' and "companyId" is not null;
+
+-- 9. Monthly trend inputs, run 2026-12-02. Reads: (a) AiMarketSnapshot, one row per week (7 rows, summary keys only), (b) WarnNotice monthly counts (~5k rows, grouped, 15 rows out).
+-- (a) select "computedAt"::date d, data->'counts' counts, data->'overall' overall, data->'entry'->'entry' entry, data->'entry'->'liveUs' live_us, data->'entry'->'entryAi' entry_ai
+--     from "AiMarketSnapshot" where "computedAt"::date in (select max("computedAt"::date) from "AiMarketSnapshot" group by date_trunc('week',"computedAt")) order by "computedAt";
+--     (select only the keys needed: the full row is about 39 KB and includes per-function and per-industry lists)
+-- (b) layoff notices by month, state WARN filings versus press announcements
+select to_char(date_trunc('month',"noticeDate"),'YYYY-MM') m, count(*) filter (where source::text<>'MANUAL_ANNOUNCEMENT') filings, sum(employees) filter (where source::text<>'MANUAL_ANNOUNCEMENT') filing_workers,
+ count(*) filter (where source::text='MANUAL_ANNOUNCEMENT' and (country is null or country='US')) ann_us, sum(employees) filter (where source::text='MANUAL_ANNOUNCEMENT' and (country is null or country='US')) ann_us_workers,
+ count(distinct "companyId") filter (where source::text<>'MANUAL_ANNOUNCEMENT') filer_cos
+from "WarnNotice" where "noticeDate" >= '2025-09-01' and "noticeDate" < '2026-12-01' and "dismissedAt" is null group by 1 order by 1;
+
+-- 10. Value of EQ language: stated annual pay with and without EQ, raw and matched. Run 2026-12-03, once each, aggregates out (2 rows each).
+-- 10a: "values EQ" signal (postingSignals has high_eq), full white-collar live frame, annual pay $20k-$1M (midpoint of range). Matched = level x industry x 2-digit SOC cells with >=5 EQ and >=20 other postings, weighted by EQ postings.
+with b as (select hq, lv, ind, soc, mid from (select ('high_eq' = any(coalesce("postingSignals",'{}'))) hq, "level" lv, coalesce("industry",'(none)') ind, left("socCode",2) soc, ("salaryMin"+coalesce("salaryMax","salaryMin"))/2.0 mid from "ExclusiveJobPosting" where "archivedAt" is null and "socCode" ~ '^(1[1-9]|2[0-9])-' and "payPeriod"='year' and "salaryMin" between 20000 and 1000000) x),
+cells as (select lv,ind,soc, count(*) filter (where hq) nh, count(*) filter (where not hq) nn, percentile_cont(0.5) within group (order by mid) filter (where hq) mh, percentile_cont(0.5) within group (order by mid) filter (where not hq) mn from b group by 1,2,3)
+select 'raw' k, count(*) filter (where hq) n_eq, count(*) filter (where not hq) n_no, round((percentile_cont(0.5) within group (order by mid) filter (where hq))::numeric) med_eq, round((percentile_cont(0.5) within group (order by mid) filter (where not hq))::numeric) med_no from b
+union all select 'matched', count(*) filter (where nh>=5 and nn>=20), sum(nh) filter (where nh>=5 and nn>=20)::int, round((sum(mh*nh) filter (where nh>=5 and nn>=20)/sum(nh) filter (where nh>=5 and nn>=20))::numeric), round((sum(mn*nh) filter (where nh>=5 and nn>=20)/sum(nh) filter (where nh>=5 and nn>=20))::numeric) from cells;
+-- 10b: same on the 4% block text sample, EQ = any of empathy, emotional intelligence, EQ, self-aware, active listening, interpersonal; cells = level x 2-digit SOC.
+-- (same shape as 10a with hq := lower("description") ~ 'empath|emotional intelligence|\meq\M|self-aware|active listening|interpersonal' from "ExclusiveJobPosting" tablesample system (4); do not widen or loop)
+
+-- 11. AI pay gap, white-collar frame (names an AI skill group = cardinality("aiSkillGroups")>0), annual pay $20k-$1M, midpoint. Run 2026-12-03, once, 2 rows out.
+-- Same shape as query 10a with hq := coalesce(cardinality("aiSkillGroups"),0)>0 and cells = level x industry x 2-digit SOC (>=5 AI-skill and >=20 other postings per cell, weighted by AI-skill postings).
+-- Result: raw $198,750 vs $135,000 (10,915 vs 54,424 postings); matched $197,635 vs $170,803 (186 cells, 9,974 AI-skill postings).
+
+-- 12. Bellwether occupations (postings), live postings, all frames noted. Run 2026-12-04, once; one pass over narrow columns, 14 rows out (~600k rows x ~60 B read, ~35 MB).
+-- Groups (6-digit SOC, left(socCode,7)): software 15-1251/1252/1253/1254; design 15-1255, 27-1024, 27-1021, 27-1029, 27-1014; data 15-2051/2031/2041, 15-1243;
+-- it_support 15-1232; lawyer 23-1011; paralegal 23-2011/2093; writing_pr_translation 27-3031/3041/3042/3043/3091; marketing_and_sales_managers_research 13-1161, 11-2011/2021/2022;
+-- accounting 13-2011/2082; finance_analyst 13-2051/2052/2041/2099; hr 13-1071/1075/1151; customer service 43-4051 and other 43-xxxx are the ALL-JOBS frame (not white-collar) and thinly crawled.
+-- Columns out: n, entry share (ENTRY_IC, EARLY_IC), aiMention share, share naming an AI skill group, median annual pay (midpoint, $20k-$1M).
+
+-- 13. Louisville, KY live postings (locationState='KY', locationCity ilike 'louisville'), white-collar frame: top employers, top occupations, bellwether counts. Run 2026-12-04, once, ~2,200 narrow rows read, 33 rows out.
+-- WARN: WarnNotice where state='KY' and county ilike '%jefferson%' and noticeDate >= 2025-09-01 and dismissedAt is null (15 rows).
+
+-- 14. Software postings by area (SOC 15-1251/1252/1253/1254), live, run 2026-12-04, once, 9 rows out. Areas by locationState + locationCity regex:
+-- SF Bay (CA: san francisco, san jose, mountain view, palo alto, sunnyvale, santa clara, menlo park, redwood city, cupertino, oakland, fremont, south san francisco, san mateo, los gatos, milpitas, berkeley, emeryville, foster city, burlingame, campbell, san bruno);
+-- NYC (NY: new york, brooklyn, queens, bronx, manhattan, long island city); Washington (DC; VA: arlington, reston, mclean, alexandria, herndon, tysons, fairfax; MD: bethesda, rockville, silver spring, gaithersburg);
+-- Los Angeles (CA: los angeles, santa monica, culver city, el segundo, pasadena, burbank, irvine, long beach, playa vista, venice); Boston (MA: boston, cambridge, somerville, waltham, burlington, lexington, watertown, needham); Seattle (WA: seattle, bellevue, redmond, kirkland); Austin (TX: austin, round rock).
+-- 15. Louisville peer cities, white-collar postings by city (state + city ilike), 12 rows out; WARN by state since 2025-12-01 (8 rows). Run 2026-12-04, once each.

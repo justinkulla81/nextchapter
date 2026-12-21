@@ -1,4 +1,5 @@
 import { flowOfProfile } from '@/lib/onboarding/flag'
+import { hireabilityFirst } from '@/lib/onboarding/hireability-shared'
 import { afterAccountPath, nextPreAccountPath, progressOf } from '@/lib/onboarding/progress'
 
 // Where a person who started the registration path is now: the first page of onboarding they have not finished,
@@ -64,6 +65,8 @@ function stopForPath(path: string): Stop {
 export function registrationStop(p: StopInput): Stop {
   const registered = !!p.registrationCompletedAt
   if (p.duplicateEmailBlockedAt) return STOPS[6]
+  // The hireability flow (résumé first, the hub's first rule): résumé, then the account, then Home.
+  if (hireabilityFirst(p.journeyDetails)) return registered ? STOPS[9] : p.resumeStepComplete ? STOPS[6] : STOPS[1]
   if (flowOfProfile(p) === 'bundles') {
     if (registered) {
       return stopForPath(afterAccountPath({ ...progressOf(p.journeyDetails), introCommitted: !!p.introCommittedAt }))

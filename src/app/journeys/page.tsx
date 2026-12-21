@@ -16,7 +16,7 @@ export default function JourneysIndexPage() {
         {EMPLOYEE_JOURNEYS.map((j) => (
           <li key={j.slug} className="rounded-xl border border-border bg-white p-5">
             <h2 className="text-lg font-semibold tracking-tight text-navy">
-              <Link href={`/journeys/${j.slug}`} className={LINK}>{j.label}</Link>
+              <Link prefetch={false} href={`/journeys/${j.slug}`} className={LINK}>{j.label}</Link>
             </h2>
             <p className="mt-2 text-sm text-muted-foreground">{j.lede}</p>
           </li>

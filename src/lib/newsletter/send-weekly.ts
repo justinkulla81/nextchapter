@@ -8,6 +8,8 @@ import { buildLayoffWeekBrief } from './layoff-week'
 import { buildJourneyWeekBrief } from './journey-week'
 import { getPublishedNews } from '@/lib/news/published'
 import { handwritingUrl } from '@/lib/email/handwriting'
+import { leadLinker } from '@/lib/email/lead-click-link'
+import { captureServerEvent } from '@/lib/posthog/server'
 
 /**
  * Sends this week's article to everyone on the newsletter list.
@@ -56,6 +58,9 @@ export async function sendWeeklyNewsletter(
   for (const s of subscribers) {
     if (candidateEmails.has(s.email)) continue
     try {
+      // Every link but unsubscribe goes through the signed click redirect, so a click is counted (email_link_clicked) and tagged.
+      const link = leadLinker(appUrl, s.email, 'newsletter_weekly', 'newsletter')
+      const ctaVariant = emailCtaVariant(s.email)
       const { error } = await resend.emails.send({
         from: 'NextChapter <support@launchyournextchapter.com>',
         replyTo: 'support@launchyournextchapter.com',
@@ -68,12 +73,13 @@ export async function sendWeeklyNewsletter(
           articleSummary: article.summary,
           newsUrl: `${appUrl}/news`,
           signupUrl: `${appUrl}/onboarding/desire`,
-          ctaVariant: emailCtaVariant(s.email),
+          ctaVariant,
           unsubscribeUrl: `${appUrl}/api/unsubscribe/newsletter/${s.unsubscribeToken}`,
           layoffs,
           layoffsUrl: `${appUrl}/layoffs/this-week`,
           journeys,
           marginNote,
+          link,
         }),
         headers: { 'List-Unsubscribe': `<${appUrl}/api/unsubscribe/newsletter/${s.unsubscribeToken}>` },
       })
@@ -82,6 +88,7 @@ export async function sendWeeklyNewsletter(
         continue
       }
       await prisma.newsletterSubscriber.update({ where: { id: s.id }, data: { lastSentAt: new Date() } })
+      captureServerEvent(s.email, 'email_sent', { email_kind: 'newsletter_weekly', cta_variant: ctaVariant ?? null, layoffs_shown: !!layoffs, journeys_shown: journeys?.length ?? 0 })
       sent++
     } catch (e) {
       console.error('Newsletter send failed for subscriber', s.id, e)

@@ -29,15 +29,16 @@ import { isFractionalJob } from '@/lib/jobs/work-type'
 import { datePostedOf, descriptionParagraphs, isDirectJob, isIndexableJob, isRemoteJob, isStaleJob, jobPageIndexable, jobPostingJsonLd, payLabel, placeLabel } from '@/lib/jobs/public-job-page'
 import { pagesShownInSearch } from '@/lib/seo/shown-in-search'
 import { ClosedJobView } from '@/components/jobs/ClosedJobView'
-import { getClosedJobContext, getPublicJob, similarJobsAtCompany, similarJobsLike } from '@/lib/jobs/public-job-page-server'
+import { getClosedJobContext, getJobPageTags, getPublicJob, similarJobsAtCompany, similarJobsLike } from '@/lib/jobs/public-job-page-server'
 import { employerPath, isCompanyOfferedToSearch } from '@/lib/seo/employer-pages'
-import { prisma } from '@/lib/prisma'
 import { getTitleIndex, titlePlaceKeys } from '@/lib/seo/job-titles'
 import { baseTitle, titleSlug } from '@/lib/seo/job-title-rules'
 import { placeKey, type TitlePlace } from '@/lib/seo/job-title-places'
 import { readBoardFigure } from '@/lib/jobs/stored-board-figures'
 import { BrowseTheSite } from '@/components/marketing/BrowseTheSite'
 import { RankingContext } from '@/components/rankings/RankingContext'
+import { JobPlaceStandings } from '@/components/seo/PlaceStandings'
+import { JobRemoteWorkerPrograms } from '@/components/seo/RemoteWorkerPrograms'
 import { cityAwardKeys } from '@/lib/rankings/place-keys'
 import { ALL_STATE_CODES, stateName, stateSlug } from '@/lib/seo/states'
 import { bucketFromIndustryText, functionByName, functionPath, industryPath } from '@/lib/seo/topics'
@@ -51,17 +52,16 @@ import { Squiggle } from '@/components/ui/squiggle'
 // closed, private, unverified, unknown — is a 404 (notFound(), ./not-found.tsx), so
 // Google drops a page once its job closes. Rendered on first request and cached (ISR);
 // one primary-key read per render. No IP rate limit: crawlers must be able to read it.
-
-export const revalidate = 259200 // 3 days: this route was two thirds of ISR writes (Oct 23-30); a closed job now stays up to 3 days
-export const dynamicParams = true
-
-export function generateStaticParams() {
-  return []
-}
+//
+// Rendered per request and kept by Vercel's CDN for 3 days (Vercel-CDN-Cache-Control in next.config.ts), not ISR (2026-12-17).
+// ISR bills every saved page as writes of 8 KB (a job page is ~170 KB of HTML and page data, so ~20 writes), and crawlers walking
+// ~570k job pages once each made ISR writes 45% of the Vercel bill (25M writes against 9M reads, Dec 3-17). CDN cache writes are free.
+// A closed job still leaves within 3 days, as before.
+export const dynamic = 'force-dynamic'
 
 type Params = Promise<{ id: string }>
 
-const loadJob = cache((id: string) => getPublicJob(id))
+const loadJob = cache((id: string) => getPublicJob(id, { sharedRow: true }))
 
 async function indexTagFor(job: NonNullable<Awaited<ReturnType<typeof loadJob>>>): Promise<boolean> {
   if (isStaleJob(job)) return false
@@ -125,9 +125,7 @@ export default async function PublicJobPage({ params }: { params: Params }) {
   const excerpt = isExcerpt(job.description)
   const remote = isRemoteJob(job)
   // Where the job sits on the industry and function pages. A failed read just leaves the links out.
-  const tags = await prisma.exclusiveJobPosting
-    .findUnique({ where: { id: job.id }, select: { industry: true, targetFunction: true, socCode: true, level: true, skills: true, company: { select: { id: true, canonicalNameNormalized: true, sizeBand: true } } } })
-    .catch(() => null)
+  const tags = await getJobPageTags(job.id).catch(() => null)
   // The employer's own page lists every open role it has; link to it when that page is offered to search engines.
   const employerHref =
     tags?.company && (await isCompanyOfferedToSearch(tags.company.id).catch(() => false)) ? employerPath(tags.company.canonicalNameNormalized, tags.company.id) : null
@@ -268,7 +266,7 @@ export default async function PublicJobPage({ params }: { params: Params }) {
                 <ul className="mt-3 space-y-2 text-sm">
                   {likeJobs.map((j) => (
                     <li key={j.id}>
-                      <TrackedLink href={`/jobs/${j.id}`} event="job_page_similar_job_clicked" properties={{ jobId: job.id, toJobId: j.id, kind: 'same_occupation' }} className="font-medium text-brand underline underline-offset-4">
+                      <TrackedLink prefetch={false} href={`/jobs/${j.id}`} event="job_page_similar_job_clicked" properties={{ jobId: job.id, toJobId: j.id, kind: 'same_occupation' }} className="font-medium text-brand underline underline-offset-4">
                         {j.title}
                       </TrackedLink>
                       <span className="text-muted-foreground"> · {[j.companyName, j.locationCity && j.locationState ? `${j.locationCity}, ${j.locationState}` : j.locationState].filter(Boolean).join(' · ')}</span>
@@ -282,7 +280,11 @@ export default async function PublicJobPage({ params }: { params: Params }) {
               surface="job"
               places={job.locationCity && job.locationState ? [{ name: `${job.locationCity}, ${job.locationState}`, keys: cityAwardKeys(job.locationCity, job.locationState) }] : []}
               fn={tags?.targetFunction}
+              compact
             />
+
+            {!remote && job.locationState && ALL_STATE_CODES.includes(job.locationState) && <JobPlaceStandings city={job.locationCity} state={job.locationState} />}
+            {!remote && job.locationState && ALL_STATE_CODES.includes(job.locationState) && <JobRemoteWorkerPrograms city={job.locationCity} state={job.locationState} />}
 
             <PayVsMarket jobId={job.id} title={job.title} salaryMin={job.salaryMin} salaryMax={job.salaryMax} payPeriod={job.payPeriod} />
 

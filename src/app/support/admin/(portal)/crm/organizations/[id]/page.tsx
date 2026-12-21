@@ -37,6 +37,8 @@ import { publicPageForOrg } from '@/lib/seo/public-page-for-org'
 import { CompanyHiringIndex, CompanyHiringIndexSkeleton } from '@/components/companies/CompanyHiringIndex'
 import { costLines } from '@/lib/warn/layoff-cost'
 import { setLayoffCosts } from '@/app/support/admin/(portal)/crm/warn/actions'
+import { emailCountsFor, NO_EMAIL } from '@/lib/crm/email-counts'
+import { CrmEmailCounts } from '@/components/admin/CrmEmailCounts'
 
 export const maxDuration = 30
 
@@ -144,6 +146,9 @@ export default async function CrmOrganizationPage({ params }: { params: Promise<
     })
   }
   const alumniList = [...alumni.values()]
+  // How often each of their people has been emailed (newsletters and personal), and the total for the organization.
+  const orgEmails = await emailCountsFor(org.affiliations.slice(0, 500).map((a) => a.person.id))
+  const orgEmailTotal = [...orgEmails.values()].reduce((t, c) => ({ newsletters: t.newsletters + c.newsletters, personal: t.personal + c.personal }), { newsletters: 0, personal: 0 })
   const year = (d: Date | null) => (d ? String(d.getFullYear()) : '')
   const money = (n: number) => `$${n.toLocaleString()}`
 
@@ -229,7 +234,7 @@ export default async function CrmOrganizationPage({ params }: { params: Promise<
             </span>
             <div>
               <p className="text-sm font-semibold">{BAND_LABEL[rating.band]}</p>
-              <p className="text-xs text-muted-foreground">Prospect rating · {rating.score}/100</p>
+              <p className="text-xs text-muted-foreground" title="How good a fit they are as a customer or partner. Not the priority rank, which says how urgent the next step is.">Prospect fit · {rating.score}/100 · not the priority rank</p>
             </div>
           </div>
           {rating.reasons.length > 0 && (
@@ -350,7 +355,7 @@ export default async function CrmOrganizationPage({ params }: { params: Promise<
                               <span className={`rounded px-1.5 py-0.5 font-semibold ${qualityClass(o.leadQuality)}`} title="Rating">
                                 {o.leadQuality === 'UNGRADED' ? 'Ungraded' : o.leadQuality}
                               </span>
-                              <span title="Priority score">Score {o.priorityOverride ?? Math.round(o.priorityScore)}</span>
+                              <span title={o.priorityWhy ? `Why: ${o.priorityWhy}` : 'Priority rank: how urgent the next step is'}>Priority {o.priorityOverride ?? Math.round(o.priorityScore)}{o.priorityWhy ? ` · ${o.priorityWhy}` : ''}</span>
                               <span title="Stage">{o.stage.label}</span>
                               <span title="Date">
                                 {due && dueLabel ? `${dueLabel} ${formatDate(due)}` : `Added ${formatDate(o.createdAt)}`}
@@ -446,7 +451,10 @@ export default async function CrmOrganizationPage({ params }: { params: Promise<
         </dl>
 
         <div>
-          <h3 className="mb-2 text-sm font-semibold">People in the CRM ({org.affiliations.length})</h3>
+          <h3 className="mb-2 text-sm font-semibold">
+            People in the CRM ({org.affiliations.length})
+            <span className="ml-2 text-xs font-normal text-muted-foreground">emailed: {orgEmailTotal.newsletters} newsletters · {orgEmailTotal.personal} personal</span>
+          </h3>
           {org.affiliations.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nobody here is in your network yet — add a route in below.</p>
           ) : (
@@ -458,8 +466,9 @@ export default async function CrmOrganizationPage({ params }: { params: Promise<
                     {a.title && <span className="text-muted-foreground"> — {a.title}</span>}
                     {isDecisionMakerTitle(a.title) && <span className="ml-2 rounded-full bg-muted px-1.5 py-0.5 text-xs">Decision maker</span>}
                   </span>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-right text-xs text-muted-foreground">
                     {a.person.lastTouchedAt ? `Last contacted ${formatDate(a.person.lastTouchedAt)}` : 'Never contacted'}
+                    <CrmEmailCounts className="block" counts={orgEmails.get(a.person.id) ?? NO_EMAIL} />
                   </span>
                 </li>
               ))}

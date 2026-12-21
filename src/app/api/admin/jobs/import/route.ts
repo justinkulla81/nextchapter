@@ -29,6 +29,7 @@ import { levelsInGroup, SENIORITY_GROUPS } from '@/lib/jobs/job-seniority'
 import { stampVerified } from '@/lib/jobs/liveness-store'
 import { archiveInBatches } from '@/lib/jobs/archive-in-batches'
 import { planCollapses, type CollapsePlan, type PrimaryRow } from '@/lib/jobs/direct-replacement'
+import { recordExternalRun } from '@/lib/cron/run'
 
 const levelsInAnyGroup = () => SENIORITY_GROUPS.flatMap((g) => levelsInGroup(g.key))
 
@@ -457,6 +458,34 @@ async function finalize(startedAt: Date, force: boolean, dryRun: boolean) {
   return NextResponse.json({ archived: archivedCount, live: live - archivedCount, done: true })
 }
 
+/**
+ * Each real finalize leaves a ledger row (job ncrawl-finalize, src/lib/cron/schedule.ts EXTERNAL_JOBS): OK when it archived (or archived a
+ * batch and will be called again), FAILED when it was refused or threw. The watchdog emails when it fails or when none has run for 7 days,
+ * because until one runs the listings the crawl dropped stay live. A dry run is not recorded.
+ */
+async function finalizeRecorded(startedAt: Date, force: boolean, dryRun: boolean): Promise<Response> {
+  if (dryRun) return finalize(startedAt, force, dryRun)
+  const began = new Date()
+  try {
+    const response = await finalize(startedAt, force, dryRun)
+    const text = await response.clone().text().catch(() => '')
+    let message: string | null = null
+    try {
+      message = (JSON.parse(text) as { error?: string }).error ?? null
+    } catch {}
+    await recordExternalRun('ncrawl-finalize', {
+      status: response.ok ? 'OK' : 'FAILED',
+      startedAt: began,
+      error: response.ok ? null : `Responded ${response.status}: ${message ?? text}`,
+      detail: text,
+    })
+    return response
+  } catch (error) {
+    await recordExternalRun('ncrawl-finalize', { status: 'FAILED', startedAt: began, error: error instanceof Error ? error.message : String(error) })
+    throw error
+  }
+}
+
 export async function POST(request: NextRequest) {
   const authHeader = request.headers.get('authorization')
   if (!isBearerAuthorized(authHeader, process.env.NC_ATS_API_KEY) && !isBearerAuthorized(authHeader, process.env.NC_IMPORT_KEY_CLOUD)) {
@@ -496,7 +525,7 @@ export async function POST(request: NextRequest) {
     if (Number.isNaN(startedAt.getTime())) {
       return NextResponse.json({ error: 'finalizeSync.startedAt must be an ISO timestamp' }, { status: 400 })
     }
-    return finalize(startedAt, !!body.finalizeSync.force, !!body.dryRun)
+    return finalizeRecorded(startedAt, !!body.finalizeSync.force, !!body.dryRun)
   }
 
   if (!Array.isArray(body.jobs)) {

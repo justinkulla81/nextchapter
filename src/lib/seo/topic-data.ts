@@ -329,6 +329,17 @@ export async function getAssociation(slug: string): Promise<Association | null> 
   return (await getAssociations()).find((a) => a.slug === slug) ?? null
 }
 
+/**
+ * Where an association address with no page should send a visitor: an organizer below the conference bar (it had a page until a
+ * conference was unpublished) goes to its best remaining conference, anything else to the associations hub. Read from the cached
+ * catalog, no database read.
+ */
+export async function associationFallbackPath(slug: string): Promise<string> {
+  const rows = (await getCatalogIndex()).filter((r) => r.organizer && associationSlug(r.organizer) === slug).map(catalogConf)
+  const best = sortConferences(rows)[0]
+  return best ? `/conferences/${best.id}` : '/associations'
+}
+
 export interface ConferenceDetail {
   conf: Conf
   editions: { year: number; startDate: Date | null; endDate: Date | null; city: string | null; state: string | null; status: string }[]

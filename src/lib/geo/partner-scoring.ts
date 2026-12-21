@@ -63,7 +63,7 @@ export interface PartnerInput {
   /** The strongest contact we have there: hot / warm (a lot) or any (a little). Counts outside the 100. */
   contact?: 'hot' | 'warm' | 'any' | null
 }
-/** Same values as college-score.ts CONTACT_POINTS. */
+/** Partner scoring's own contact points (the college ranking uses CONTACT_POINTS in college-score.ts). */
 const CONTACT_POINTS = { hot: 25, warm: 20, any: 5 } as const
 
 /** How directly this kind of body can act on a laid-off professional (0-1). */

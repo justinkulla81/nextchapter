@@ -214,6 +214,7 @@ export async function resetDemoInstitution(db: Db = prisma, now = new Date(), te
   const state = tenant.profile?.region?.state ?? tenant.profile?.college?.state ?? null
   const recent = { dismissedAt: null, source: 'WARN_FILING' as const, state: { not: null }, noticeDate: { gte: new Date(now.getTime() - 150 * DAY), lte: now }, employees: { gte: 25 } }
   const notice =
+    (state && tenant.layoffCounty ? await db.warnNotice.findFirst({ where: { ...recent, state, county: { equals: tenant.layoffCounty, mode: 'insensitive' } }, orderBy: { noticeDate: 'desc' }, select: { id: true, employer: true, companyId: true } }) : null) ??
     (state ? await db.warnNotice.findFirst({ where: { ...recent, state: state }, orderBy: { noticeDate: 'desc' }, select: { id: true, employer: true, companyId: true } }) : null) ??
     (await db.warnNotice.findFirst({ where: recent, orderBy: { noticeDate: 'desc' }, select: { id: true, employer: true, companyId: true } }))
 

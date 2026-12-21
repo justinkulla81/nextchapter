@@ -140,7 +140,7 @@ export function ContactDirectory({
               key={c.id}
               name={c.name}
               title={
-                <Link href={`/dashboard/network/contacts/${c.id}`} className="hover:underline">
+                <Link prefetch={false} href={`/dashboard/network/contacts/${c.id}`} className="hover:underline">
                   {c.name}
                 </Link>
               }

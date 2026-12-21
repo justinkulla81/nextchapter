@@ -36,7 +36,7 @@ export default async function AiCoursesHub() {
       <Section id="levels" title="Start with your AI level" note="Three levels, based on what you already do with AI, not on what you know.">
         <div className="grid gap-4 sm:grid-cols-3">
           {LEVELS.map((l) => (
-            <Link key={l.slug} href={levelPath(l)} className="rounded-xl border border-border bg-white p-5 hover:border-navy">
+            <Link prefetch={false} key={l.slug} href={levelPath(l)} className="rounded-xl border border-border bg-white p-5 hover:border-navy">
               <p className="text-lg font-semibold text-navy">{l.label}</p>
               <p className="mt-1 text-sm text-muted-foreground">{l.who}</p>
               <p className="mt-3 text-xs text-muted-foreground"><span className="font-semibold text-foreground">Start with:</span> {l.before}</p>
@@ -53,8 +53,8 @@ export default async function AiCoursesHub() {
           event="ai_courses_link_clicked"
           items={CATALOG_FUNCTIONS.map((f) => ({ href: functionPath(f), label: f.name, detail: String(coursesForFunction(catalog, f.name).length) }))}
         />
-        <p className="mt-4 text-sm"><Link href={freePath()} className="text-brand underline underline-offset-4">Only the {free} free courses</Link></p>
-        <p className="mt-2 text-sm"><Link href="/ai-retraining" className="text-brand underline underline-offset-4">Best AI retraining programs, and register your interest</Link></p>
+        <p className="mt-4 text-sm"><Link prefetch={false} href={freePath()} className="text-brand underline underline-offset-4">Only the {free} free courses</Link></p>
+        <p className="mt-2 text-sm"><Link prefetch={false} href="/ai-retraining" className="text-brand underline underline-offset-4">Best AI retraining programs, and register your interest</Link></p>
       </Section>
 
       <Section id="all" title="Every course, beginner first">

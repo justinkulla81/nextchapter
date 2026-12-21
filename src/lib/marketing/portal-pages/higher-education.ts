@@ -105,7 +105,7 @@ export const HIGHER_EDUCATION: PortalPageDef = {
       intro: 'Claim your page at the address above. For the Institution plan, or if your page does not open, send us a message.',
       form: { audience: 'ORGANIZATION', source: 'higher-education', heading: 'Talk to us' },
     },
-    footerLinks: [{ href: '/reports/latest', label: 'White Collar Employment Report' }],
+    footerLinks: [{ href: '/reports/latest', label: 'White Collar Employment Report' }, { href: '/for-colleges/integrations', label: 'Integrations' }],
     jsonLd: {
       serviceName: 'Alumni and student career workspace for colleges',
       serviceType: 'Career services and alumni workspace',

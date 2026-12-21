@@ -2,6 +2,7 @@
 
 import { prisma } from '@/lib/prisma'
 import { captureServerEvent } from '@/lib/posthog/server'
+import { fileB2bSignupLeadLater } from '@/lib/crm/b2b-signup-lead'
 import { emailDomain, readSearchRequest, validateSearchRequest, valuesOf, type SearchRequestValues } from '@/lib/search-firms/search-request'
 
 export type SubmitSearchState = { error?: string; sent?: boolean; values?: SearchRequestValues } | undefined
@@ -33,6 +34,26 @@ export async function submitSearch(_prev: SubmitSearchState, formData: FormData)
     knownFirm: !!firm,
     searchFirmId: firm?.id ?? null,
     ref: input.ref,
+  })
+
+  // Into the CRM and the owner's inbox (after the response; never fails the submission).
+  fileB2bSignupLeadLater({
+    source: 'search_request', ref: request.id, email: input.contactEmail, fullName: input.contactName, orgName: input.firmName,
+    orgType: 'SEARCH_FIRM', phone: input.contactPhone, roles: ['RECRUITER_PROSPECT'], channel: 'Search request',
+    summary: `Sent a search: ${input.roleTitle}`,
+    note: [
+      'Sent a search through https://launchyournextchapter.com/submit-search.',
+      `Role: ${input.roleTitle}`,
+      `Firm: ${input.firmName}`,
+      input.clientName && `Client: ${input.clientName}${input.confidential ? ' (confidential)' : ''}`,
+      !input.clientName && input.confidential && 'Confidential search',
+      input.level && `Level: ${input.level}`,
+      input.function && `Function: ${input.function}`,
+      input.location && `Location: ${input.location}`,
+      input.compensation && `Compensation: ${input.compensation}`,
+      input.ref && `Came in from: ${input.ref}`,
+      input.description && `\n${input.description}`,
+    ].filter(Boolean).join('\n'),
   })
   return { sent: true }
 }

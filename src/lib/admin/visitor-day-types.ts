@@ -2,7 +2,7 @@ import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { classifyUserAgent } from '@/lib/http/user-agent'
 import { isDatacenterIp } from '@/lib/http/datacenter-ip'
-import { isJobPageScrapeVisit } from '@/lib/http/job-page-scrape'
+import { isLoneViewScrapeVisit } from '@/lib/http/lone-view-scrape'
 import { loadScannerIps } from '@/lib/marketing/mail-scanners'
 import { extractEmailLinkId, extractUnsubscribeToken, resolveEmailRecipients, resolveMailingRecipients } from '@/lib/marketing/email-attribution'
 import { userTypeFromCrm, userTypeFromLandingPath, type UserTypeBasis, type VisitorUserType } from '@/lib/admin/visitor-user-type'
@@ -72,9 +72,9 @@ export async function snapshotVisitorTypes(day: string): Promise<{ day: string; 
     acc.referrer = acc.referrer || g.referrer
     byIp.set(g.ip, acc)
   }
-  // The job-page scraper (job-page-scrape.ts): one view of one job page all day is not a visitor.
+  // The lone-view scraper (lone-view-scrape.ts): one view of one deep page all day is not a visitor.
   for (const [ip, acc] of byIp) {
-    if (isJobPageScrapeVisit({ views: acc.views, firstPath: acc.firstPath, userAgent: acc.userAgent, referrer: acc.referrer, hasAccount: acc.account })) byIp.delete(ip)
+    if (isLoneViewScrapeVisit({ views: acc.views, firstPath: acc.firstPath, userAgent: acc.userAgent, referrer: acc.referrer, hasAccount: acc.account })) byIp.delete(ip)
   }
   const ips = Array.from(byIp.keys())
   const dayStartApprox = new Date(`${day}T04:00:00Z`) // an Eastern day starts 04:00 or 05:00 UTC; the extra hour is harmless for click matching

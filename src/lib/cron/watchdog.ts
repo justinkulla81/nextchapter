@@ -2,7 +2,7 @@ import 'server-only'
 import { prisma } from '@/lib/prisma'
 import { createResend } from '@/lib/email/resend-client'
 import { captureServerEvent } from '@/lib/posthog/server'
-import { cronSchedules, RERUN_SAFE_JOBS } from './schedule'
+import { RERUN_SAFE_JOBS, watchedSchedules } from './schedule'
 import { invokeCron } from './invoke'
 import { assessJob, forgiveOneOff, STUCK_AFTER_MS, UNHEALTHY, type JobHealth } from './health'
 
@@ -45,7 +45,7 @@ export interface JobStatus {
 }
 
 export async function loadJobStatuses(now = new Date(), opts: { recordFirstSeen?: boolean } = {}): Promise<JobStatus[]> {
-  const schedules = cronSchedules()
+  const schedules = watchedSchedules()
   const [latestRuns] = await Promise.all([
     Promise.all(
       schedules.map((s) =>

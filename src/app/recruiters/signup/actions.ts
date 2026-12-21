@@ -7,6 +7,7 @@ import { captureServerEvent } from '@/lib/posthog/server'
 import { grantRoleIfMissing } from '@/lib/auth/role-grants'
 import { slugify } from '@/lib/recruiter/intake/slug'
 import { claimFirmWithToken } from '@/lib/recruiter/firm-invite'
+import { fileB2bSignupLeadLater } from '@/lib/crm/b2b-signup-lead'
 
 export type CompleteRecruiterSignupState = { error?: string } | undefined
 
@@ -55,6 +56,23 @@ async function finishRecruiterSignup(
   const claimed = firmToken ? await claimFirmWithToken({ id: recruiter.id, fullName: recruiter.fullName, workEmail: recruiter.workEmail, firmRole: invite ? invite.role : recruiter.firmRole }, firmToken) : null
 
   captureServerEvent(recruiter.id, 'recruiter_signup_completed', { recruiterId: recruiter.id, joinedFirmViaInvite: !!invite, claimedFirm: !!claimed })
+
+  // Into the CRM and the owner's inbox (after the response; never fails the signup). Sample accounts are not leads.
+  if (!recruiter.isSampleData) {
+    const firm = invite?.firm.name ?? firmName
+    fileB2bSignupLeadLater({
+      source: 'recruiter_signup', ref: recruiter.id, email: workEmail, fullName, orgName: firm, orgType: 'SEARCH_FIRM',
+      roles: ['RECRUITER_PROSPECT'], channel: 'Recruiter signup',
+      summary: invite ? `Signed up as a recruiter on ${invite.firm.name}'s Talent team` : claimed ? 'Signed up as a recruiter and set up their firm' : 'Signed up as a recruiter',
+      note: [
+        'Created a recruiter account at https://launchyournextchapter.com/recruiters/signup.',
+        firm && `Firm: ${firm}`,
+        specialty && `Specialty: ${specialty}`,
+        invite && `Joined through a Talent team invite (${invite.role}).`,
+        claimed && 'Used a firm registration link and is setting up the firm.',
+      ].filter(Boolean).join('\n'),
+    })
+  }
   return { recruiter, claimedFirm: claimed }
 }
 

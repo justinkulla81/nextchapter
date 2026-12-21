@@ -113,6 +113,11 @@ const priorClosures = (p: LightRow, closedCounts: Map<string, number>) => closed
 /** Not confidently outside the US, and not a listing that looks evergreen or fake (ghost-risk.ts). */
 function keepRelevant(all: LightRow[], closedCounts: Map<string, number>, listed: Map<string, number>): LightRow[] {
   const nowMs = Date.now()
+  return onBoardSave(all).filter((p) => notGhost(p, priorClosures(p, closedCounts), nowMs, listed))
+}
+
+/** The rows that pass everything keepRelevant tests but ghost risk: what a row's own fields decide, so it changes only with the row. */
+function onBoardSave(all: LightRow[]): LightRow[] {
   // Only relevant jobs reach a member. Excluded rows are kept in the database —
   // this filters the view, it deletes nothing — and the board totals are
   // computed over what is kept, so they match what is shown.
@@ -127,8 +132,7 @@ function keepRelevant(all: LightRow[], closedCounts: Map<string, number>, listed
       outside = classifyLocation(p.location) === 'non_us'
       nonUs.set(p.location, outside)
     }
-    if (outside) return false
-    return notGhost(p, priorClosures(p, closedCounts), nowMs, listed)
+    return !outside
   })
 }
 
@@ -189,6 +193,17 @@ interface HeldBoard {
   expires: Float64Array
   priors: Uint32Array
   byId: Map<string, LightRow>
+  /**
+   * Rows that pass every test but ghost risk (id order), with their expiry. Ghost risk moves without a write to the row (the nightly
+   * closure counts, a direct listing's still-listed confirmation), so these are tested again at every refresh (stillLive) and come back
+   * the moment they pass, as a whole read would bring them back. A few thousand rows (live jobs past 90 days: 1,829 on 2026-12-20).
+   */
+  parked: LightRow[]
+  parkedExpires: Float64Array
+  /** False for a board from a snapshot written before parked rows were kept: it cannot bring a row back, so it is read whole every LEGACY_FULL_READ_MS. */
+  parkedKnown: boolean
+  /** The closure counts `priors` were read with (getClosedPostingCounts); null = unknown, read again at the next refresh. */
+  countsRef: Map<string, number> | null
   /** The board's version when these rows were read (boardFingerprint); null = unknown, never reused. */
   fingerprint: string | null
   /** When the rows were read (ms). */
@@ -197,32 +212,74 @@ interface HeldBoard {
   fullAt: number
 }
 
+type BoardRows = Pick<HeldBoard, 'rows' | 'expires' | 'priors'> & Partial<Pick<HeldBoard, 'parked' | 'parkedExpires' | 'countsRef'>>
+
 /**
- * The held board as a read now would give it: jobs that expired since, or aged into
- * likely ghost risk (listed: direct listings confirmed still listed, getStillListedDirect), dropped (the rest of the filter can't change without a write to
- * the board). The same object when nothing dropped.
+ * The held board as a read now would give it: jobs that expired since dropped; ghost risk (listed: direct listings confirmed still listed,
+ * getStillListedDirect) read again for every row, with each row's prior closures read again from `closedCounts` when those are another
+ * map than the ones the board was read with; rows that now look like ghost jobs parked, and parked rows that no longer do put back. The
+ * rest of the filter can't change without a write to the row (readSharedDelta). The same object when nothing moved.
  */
-export function stillLive<B extends Pick<HeldBoard, 'rows' | 'expires' | 'priors'>>(
-  board: B,
-  nowMs = Date.now(),
-  listed: Map<string, number> = new Map()
-): B {
-  const keepAt = (i: number) => !(board.expires[i] <= nowMs) && notGhost(board.rows[i], board.priors[i], nowMs, listed)
-  let drop = 0
-  for (let i = 0; i < board.rows.length; i++) if (!keepAt(i)) drop++
-  if (drop === 0) return board
-  const n = board.rows.length - drop
-  const rows: LightRow[] = new Array(n)
-  const expires = new Float64Array(n)
-  const priors = new Uint32Array(n)
-  let k = 0
-  for (let i = 0; i < board.rows.length; i++) {
-    if (!keepAt(i)) continue
-    rows[k] = board.rows[i]
-    expires[k] = board.expires[i]
-    priors[k++] = board.priors[i]
+export function stillLive<B extends BoardRows>(board: B, nowMs = Date.now(), listed: Map<string, number> = new Map(), closedCounts?: Map<string, number>): B {
+  const n = board.rows.length
+  const recount = closedCounts !== undefined && closedCounts !== (board.countsRef ?? null)
+  const priors = recount ? Uint32Array.from(board.rows, (r) => priorClosures(r, closedCounts!)) : board.priors
+  const parked = board.parked ?? []
+  const parkedExpires = board.parkedExpires ?? new Float64Array(0)
+  // 0 = gone (expired), 1 = on the board, 2 = parked.
+  const fate = new Uint8Array(n)
+  let moved = false
+  for (let i = 0; i < n; i++) {
+    fate[i] = board.expires[i] <= nowMs ? 0 : notGhost(board.rows[i], priors[i], nowMs, listed) ? 1 : 2
+    if (fate[i] !== 1) moved = true
   }
-  return { ...board, rows, expires, priors }
+  const parkedFate = new Uint8Array(parked.length)
+  const counts = closedCounts ?? null
+  for (let i = 0; i < parked.length; i++) {
+    const prior = counts ? priorClosures(parked[i], counts) : 0
+    parkedFate[i] = parkedExpires[i] <= nowMs ? 0 : counts && notGhost(parked[i], prior, nowMs, listed) ? 1 : 2
+    if (parkedFate[i] !== 2) moved = true
+  }
+  const withCounts = (b: B): B => (recount ? { ...b, countsRef: closedCounts } : b)
+  if (!moved) {
+    if (!recount) return board
+    let same = true
+    for (let i = 0; i < n && same; i++) same = priors[i] === board.priors[i]
+    return same ? withCounts(board) : withCounts({ ...board, priors })
+  }
+  // Both lists are in id order: merge what stays or comes back onto the board, and what is (still) parked.
+  const rows: LightRow[] = []
+  const expires: number[] = []
+  const keptPriors: number[] = []
+  const nextParked: LightRow[] = []
+  const nextParkedExpires: number[] = []
+  let i = 0
+  let j = 0
+  while (i < n || j < parked.length) {
+    const fromBoard = j >= parked.length || (i < n && byId(board.rows[i], parked[j]) <= 0)
+    const row = fromBoard ? board.rows[i] : parked[j]
+    const f = fromBoard ? fate[i] : parkedFate[j]
+    const expiry = fromBoard ? board.expires[i] : parkedExpires[j]
+    if (f === 1) {
+      rows.push(row)
+      expires.push(expiry)
+      keptPriors.push(fromBoard ? priors[i] : priorClosures(row, counts!))
+    } else if (f === 2) {
+      nextParked.push(row)
+      nextParkedExpires.push(expiry)
+    }
+    if (fromBoard) i++
+    else j++
+  }
+  return withCounts({
+    ...board,
+    rows,
+    expires: Float64Array.from(expires),
+    priors: Uint32Array.from(keptPriors),
+    parked: nextParked,
+    parkedExpires: Float64Array.from(nextParkedExpires),
+    ...('byId' in board ? { byId: new Map(rows.map((r) => [r.id, r])) } : {}),
+  })
 }
 
 // The board is read a page at a time (findLightRowsPage), and each page is interned,
@@ -241,7 +298,10 @@ async function readSharedRows(
   const rows: LightRow[] = []
   const expiresAt: number[] = []
   const priors: number[] = []
+  const parked: LightRow[] = []
+  const parkedExpires: number[] = []
   const kept = new Map<string, LightRow>()
+  const nowMs = Date.now()
   let afterId: string | null = null
   for (;;) {
     const read = await findLightRowsPage(where, afterId, PAGE_ROWS)
@@ -253,32 +313,53 @@ async function readSharedRows(
       return row as LightRow
     })
     internRepeated(page, pool)
-    for (const r of keepRelevant(page, closedCounts, listed)) {
+    for (const r of onBoardSave(page)) {
       const before = previous.get(r.id)
       const keep = before && sameRow(before, r) ? before : r
+      const prior = priorClosures(r, closedCounts)
+      if (!notGhost(r, prior, nowMs, listed)) {
+        parked.push(keep)
+        parkedExpires.push(expiry.get(r.id) ?? NaN)
+        continue
+      }
       kept.set(keep.id, keep)
       rows.push(keep)
       expiresAt.push(expiry.get(r.id) ?? NaN)
-      priors.push(priorClosures(r, closedCounts))
+      priors.push(prior)
     }
     if (read.length < PAGE_ROWS) break
   }
   // Already id-ordered by the pages; sorted anyway so ranking ties never depend on the database's collation.
   const order = rows.map((_, i) => i).sort((a, b) => byId(rows[a], rows[b]))
+  const parkedOrder = parked.map((_, i) => i).sort((a, b) => byId(parked[a], parked[b]))
   return {
     rows: order.map((i) => rows[i]),
     expires: Float64Array.from(order, (i) => expiresAt[i]),
     priors: Uint32Array.from(order, (i) => priors[i]),
     byId: kept,
+    parked: parkedOrder.map((i) => parked[i]),
+    parkedExpires: Float64Array.from(parkedOrder, (i) => parkedExpires[i]),
+    parkedKnown: true,
+    countsRef: closedCounts,
   }
 }
 
 /**
- * How long a board may be carried forward by reading only the rows changed since (readSharedDelta) before it is read whole again.
- * The whole read re-applies what a row's own changes don't: its prior closures (ghost risk) as the nightly counts move, and a direct
- * listing that came back into the still-listed set.
+ * How long a board may be carried forward by reading only the rows changed since (readSharedDelta) before it is read whole again: a
+ * safety net only. What a row's own changes don't move — its prior closures as the nightly counts change, a direct listing coming back
+ * into the still-listed set — is re-applied at every refresh from the held parked rows (stillLive). Twelve hours until 2026-12-20, when
+ * the whole read was the board's largest cost (~1.4M BoardLightRow rows a day across both boards, ~0.36 GB).
  */
-const BOARD_FULL_READ_MS = 12 * 60 * 60_000
+const BOARD_FULL_READ_MS = 7 * 24 * 60 * 60_000
+/** The old cadence, for a board from a snapshot written before parked rows were kept (it cannot bring a parked row back). */
+const LEGACY_FULL_READ_MS = 12 * 60 * 60_000
+/**
+ * The oldest snapshot a cold instance carries forward on changed rows; older, and the whole board is read. ~45k rows change in 12 hours,
+ * so a day and a half of changes stays well under DELTA_MAX_ROWS.
+ */
+const DELTA_BASE_MAX_MS = 36 * 60 * 60_000
+const canCarry = (board: Pick<HeldBoard, 'fullAt' | 'parkedKnown'>, nowMs: number) =>
+  nowMs - board.fullAt < (board.parkedKnown ? BOARD_FULL_READ_MS : LEGACY_FULL_READ_MS)
 /** Changed rows are read from this long before the base was read, so a write that committed late (a long import) is not missed. */
 const DELTA_OVERLAP_MS = 10 * 60_000
 /** More changed rows than this and the whole board is read instead (a full re-import): the delta would not be much smaller. */
@@ -306,6 +387,8 @@ async function readSharedDelta(
   // The changed rows still on this board, a page at a time.
   const pool = new Map<string, string>()
   const fresh: { row: LightRow; expires: number; prior: number }[] = []
+  const freshParked: { row: LightRow; expires: number }[] = []
+  const nowMs = Date.now()
   const live = { AND: [where, { changedAt: { gt: since } }] } as Prisma.BoardLightRowWhereInput
   let afterId: string | null = null
   for (;;) {
@@ -323,40 +406,64 @@ async function readSharedDelta(
       return row as LightRow
     })
     internRepeated(page, pool)
-    for (const r of keepRelevant(page, closedCounts, listed)) {
+    for (const r of onBoardSave(page)) {
       const before = base.byId.get(r.id)
-      fresh.push({ row: before && sameRow(before, r) ? before : r, expires: expiry.get(r.id) ?? NaN, prior: priorClosures(r, closedCounts) })
+      const row = before && sameRow(before, r) ? before : r
+      const prior = priorClosures(r, closedCounts)
+      if (notGhost(r, prior, nowMs, listed)) fresh.push({ row, expires: expiry.get(r.id) ?? NaN, prior })
+      else freshParked.push({ row, expires: expiry.get(r.id) ?? NaN })
     }
     if (read.length < PAGE_ROWS) break
   }
-  return mergeChangedRows(base, changed, fresh)
+  // The carried rows' priors were read with the base's counts: stillLive reads them again when the counts are another map.
+  return { ...mergeChangedRows(base, changed, fresh, freshParked), parkedKnown: base.parkedKnown, countsRef: base.countsRef }
 }
 
 /**
  * `base` (id-ordered) with every `changed` id taken out and the `fresh` rows (re-read changed rows still on the board, any order) put
- * back, in id order. Exported for tests.
+ * back, in id order; the same for its parked rows and `freshParked`. Exported for tests.
  */
 export function mergeChangedRows(
-  base: Pick<HeldBoard, 'rows' | 'expires' | 'priors'>,
+  base: Pick<HeldBoard, 'rows' | 'expires' | 'priors'> & Partial<Pick<HeldBoard, 'parked' | 'parkedExpires'>>,
+  changed: Set<string>,
+  fresh: { row: LightRow; expires: number; prior: number }[],
+  freshParked: { row: LightRow; expires: number }[] = []
+): Omit<HeldBoard, 'fingerprint' | 'readAt' | 'fullAt' | 'parkedKnown' | 'countsRef'> {
+  const kept = mergeSorted(base.rows, (i) => ({ expires: base.expires[i], prior: base.priors[i] }), changed, fresh)
+  const parked = mergeSorted(base.parked ?? [], (i) => ({ expires: base.parkedExpires![i], prior: 0 }), changed, freshParked.map((p) => ({ ...p, prior: 0 })))
+  return {
+    rows: kept.rows,
+    expires: Float64Array.from(kept.expires),
+    priors: Uint32Array.from(kept.priors),
+    byId: new Map(kept.rows.map((r) => [r.id, r])),
+    parked: parked.rows,
+    parkedExpires: Float64Array.from(parked.expires),
+  }
+}
+
+function mergeSorted(
+  rowsIn: LightRow[],
+  at: (i: number) => { expires: number; prior: number },
   changed: Set<string>,
   fresh: { row: LightRow; expires: number; prior: number }[]
-): Omit<HeldBoard, 'fingerprint' | 'readAt' | 'fullAt'> {
+): { rows: LightRow[]; expires: number[]; priors: number[] } {
   const sorted = [...fresh].sort((a, b) => byId(a.row, b.row))
-  const n = base.rows.length
+  const n = rowsIn.length
   const rows: LightRow[] = []
   const expires: number[] = []
   const priors: number[] = []
   let i = 0
   let j = 0
   while (i < n || j < sorted.length) {
-    if (i < n && changed.has(base.rows[i].id)) {
+    if (i < n && changed.has(rowsIn[i].id)) {
       i++
       continue
     }
-    if (j >= sorted.length || (i < n && byId(base.rows[i], sorted[j].row) < 0)) {
-      rows.push(base.rows[i])
-      expires.push(base.expires[i])
-      priors.push(base.priors[i])
+    if (j >= sorted.length || (i < n && byId(rowsIn[i], sorted[j].row) < 0)) {
+      const x = at(i)
+      rows.push(rowsIn[i])
+      expires.push(x.expires)
+      priors.push(x.prior)
       i++
     } else {
       rows.push(sorted[j].row)
@@ -365,7 +472,7 @@ export function mergeChangedRows(
       j++
     }
   }
-  return { rows, expires: Float64Array.from(expires), priors: Uint32Array.from(priors), byId: new Map(rows.map((r) => [r.id, r])) }
+  return { rows, expires, priors }
 }
 
 const SNAPSHOT_PART_ROWS = 50_000
@@ -402,6 +509,18 @@ function publishBoard(kind: SnapshotKind, board: HeldBoard, fingerprint: string 
           priors: Array.from(board.priors.subarray(i, end)),
           // Each title's function too: a cold instance would otherwise work it out for every job.
           titleFns: board.rows.slice(i, end).map((r) => inferFunctionFromTitle(r.title)),
+          kind: 'kept',
+        })
+      )
+    }
+    for (let i = 0; i < board.parked.length; i += SNAPSHOT_PART_ROWS) {
+      const end = Math.min(board.parked.length, i + SNAPSHOT_PART_ROWS)
+      parts.push(() =>
+        encodeBoardPart({
+          rows: board.parked.slice(i, end),
+          expires: Array.from(board.parkedExpires.subarray(i, end), (x) => (Number.isNaN(x) ? null : x)),
+          priors: new Array(end - i).fill(0),
+          kind: 'parked',
         })
       )
     }
@@ -424,11 +543,23 @@ async function readBoardSnapshot(kind: SnapshotKind, fingerprint: Promise<string
   const rows: LightRow[] = new Array(manifest.rows)
   const expires = new Float64Array(manifest.rows)
   const priors = new Uint32Array(manifest.rows)
+  const parked: LightRow[] = []
+  const parkedExpires: number[] = []
+  let parkedKnown = true
   let k = 0
   for (let p = 0; p < encoded.length; p++) {
     const part = decodeBoardPart(encoded[p], pool)
     encoded[p] = null // the parsed JSON can go as soon as its rows are built
-    if (!part || k + part.rows.length > manifest.rows) return null
+    if (!part) return null
+    if (part.kind === 'parked') {
+      for (let i = 0; i < part.rows.length; i++) {
+        parked.push(part.rows[i])
+        parkedExpires.push(part.expires[i] ?? NaN)
+      }
+      continue
+    }
+    if (part.kind !== 'kept') parkedKnown = false
+    if (k + part.rows.length > manifest.rows) return null
     for (let i = 0; i < part.rows.length; i++, k++) {
       if (part.titleFns) rememberTitleFunction(part.rows[i].title, part.titleFns[i])
       rows[k] = part.rows[i]
@@ -442,6 +573,11 @@ async function readBoardSnapshot(kind: SnapshotKind, fingerprint: Promise<string
     expires,
     priors,
     byId: new Map(rows.map((r) => [r.id, r])),
+    parked,
+    parkedExpires: Float64Array.from(parkedExpires),
+    parkedKnown,
+    // The writer's counts: read again at the first refresh.
+    countsRef: null,
     fingerprint: manifest.fingerprint,
     readAt: manifest.at,
     fullAt: manifest.fullAt ?? manifest.at,
@@ -462,7 +598,8 @@ function sharedBoard(extra: Prisma.ExclusiveJobPostingWhereInput, kind: Snapshot
     // Unchanged since the held copy was read: the held copy, brought up to now.
     // Read every load: a direct listing's still-listed confirmation moves without a board write.
     const listed = getStillListedDirect()
-    if (held && held.fingerprint && (await fingerprint) === held.fingerprint) return stillLive(held, Date.now(), await listed)
+    const counts = getClosedPostingCounts()
+    if (held && held.fingerprint && (await fingerprint) === held.fingerprint) return stillLive(held, Date.now(), await listed, await counts)
     // The snapshot another instance wrote, when the board hasn't changed since or it is only minutes old. An instance that already holds a
     // board waits a random moment and looks again before reading the database, so one instance's read serves the rest.
     if (!snapshotsDisabled()) {
@@ -480,18 +617,18 @@ function sharedBoard(extra: Prisma.ExclusiveJobPostingWhereInput, kind: Snapshot
       if (!snap && !(await claimSnapshotRefresh(kind))) snap = await fromSnapshot(REFRESH_GRACE_MS)
       if (snap) {
         logBoardMemory(`shared board (${name}) from snapshot`, { rows: snap.rows.length, ms: Date.now() - started })
-        return stillLive(snap, Date.now(), await listed)
+        return stillLive(snap, Date.now(), await listed, await counts)
       }
     }
     const before = await fingerprint
     const where = liveBoardWhere(extra)
-    const [closedCounts, listedNow] = await Promise.all([getClosedPostingCounts(), listed])
+    const [closedCounts, listedNow] = await Promise.all([counts, listed])
     // A board read whole within BOARD_FULL_READ_MS (the held copy, else the last snapshot) is carried forward with only the rows changed
     // since; otherwise, or when that can't be done, the whole board is read.
-    let base = held && started - held.fullAt < BOARD_FULL_READ_MS ? held : null
+    let base = held && canCarry(held, started) ? held : null
     if (!base && !snapshotsDisabled()) {
-      const last = await readBoardSnapshot(kind, fingerprint, null, BOARD_FULL_READ_MS).catch(() => null)
-      if (last && started - last.fullAt < BOARD_FULL_READ_MS) base = last
+      const last = await readBoardSnapshot(kind, fingerprint, null, DELTA_BASE_MAX_MS).catch(() => null)
+      if (last && canCarry(last, started)) base = last
     }
     const delta = base ? await readSharedDelta(base, where, closedCounts, listedNow).catch((error) => {
       console.error(`Board light rows (${name}): changed-rows read failed, reading the whole board`, error)
@@ -501,8 +638,8 @@ function sharedBoard(extra: Prisma.ExclusiveJobPostingWhereInput, kind: Snapshot
     // Version unchanged across the whole read: these rows are that version, and can be reused / shared.
     const after = before ? await boardFingerprint() : null
     const read: HeldBoard = { ...out, fingerprint: before && before === after ? before : null, readAt: started, fullAt: delta && base ? base.fullAt : started }
-    // Rows carried from the base may have expired or aged into ghost risk since it was read; a whole read leaves those out itself.
-    const board = delta ? stillLive(read, Date.now(), listedNow) : read
+    // Rows carried from the base may have expired, or moved in or out of ghost risk, since it was read; a whole read does that itself.
+    const board = delta ? stillLive(read, Date.now(), listedNow, closedCounts) : read
     logBoardMemory(`shared board (${name})${delta ? ' from changed rows' : ''}`, { rows: board.rows.length, ms: Date.now() - started })
     publishBoard(kind, board, snapshotVersion(before, after))
     return board

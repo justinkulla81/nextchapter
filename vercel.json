@@ -5,10 +5,27 @@
   "functions": {
     "src/app/api/cron/job-search-daily/route.ts": {
       "memory": 4096
+    },
+    "src/app/api/cron/bundle-hourly-light/route.ts": {
+      "memory": 4096
+    },
+    "src/app/api/cron/bundle-market-data/route.ts": {
+      "memory": 4096
+    },
+    "src/app/api/cron/pivot-market/route.ts": {
+      "memory": 4096
     }
   },
   "ignoreCommand": "sh scripts/vercel-ignore-build.sh",
   "crons": [
+    {
+      "path": "/api/cron/employer-live-figures",
+      "schedule": "40 9 * * *"
+    },
+    {
+      "path": "/api/cron/crm-scores",
+      "schedule": "17 6 * * *"
+    },
     {
       "path": "/api/cron/ai-citation-check",
       "schedule": "0 16 1 * *"
@@ -194,6 +211,10 @@
       "schedule": "20 8 * * *"
     },
     {
+      "path": "/api/cron/company-hiring-pricing",
+      "schedule": "40 8 * * *"
+    },
+    {
       "path": "/api/cron/bundle-contracts",
       "schedule": "20 9 * * *"
     },
@@ -204,6 +225,66 @@
     {
       "path": "/api/cron/deploy-batch",
       "schedule": "5 1,13 * * *"
+    },
+    {
+      "path": "/api/cron/rfp-contacts-backfill",
+      "schedule": "17 * * * *"
+    },
+    {
+      "path": "/api/cron/workforce-initiatives",
+      "schedule": "41 * * * *"
+    },
+    {
+      "path": "/api/cron/board-reverify",
+      "schedule": "28 * * * *"
+    },
+    {
+      "path": "/api/cron/phenom-feed",
+      "schedule": "52 * * * *"
+    },
+    {
+      "path": "/api/cron/eightfold-feed",
+      "schedule": "41 * * * *"
+    },
+    {
+      "path": "/api/cron/amazon-feed",
+      "schedule": "17 */3 * * *"
+    },
+    {
+      "path": "/api/cron/oracle-national-feed",
+      "schedule": "11 * * * *"
+    },
+    {
+      "path": "/api/cron/interfolio-feed",
+      "schedule": "23 */12 * * *"
+    },
+    {
+      "path": "/api/cron/applitrack-feed",
+      "schedule": "41 */4 * * *"
+    },
+    {
+      "path": "/api/cron/board-discovery",
+      "schedule": "47 */6 * * *"
+    },
+    {
+      "path": "/api/cron/discovered-board-feed",
+      "schedule": "17 * * * *"
+    },
+    {
+      "path": "/api/cron/discovered-workday-feed",
+      "schedule": "33 * * * *"
+    },
+    {
+      "path": "/api/cron/schoolspring-feed",
+      "schedule": "34 */6 * * *"
+    },
+    {
+      "path": "/api/cron/workday-national-feed",
+      "schedule": "3 * * * *"
+    },
+    {
+      "path": "/api/cron/employer-sitemap-feed",
+      "schedule": "7 */2 * * *"
     }
   ]
 }

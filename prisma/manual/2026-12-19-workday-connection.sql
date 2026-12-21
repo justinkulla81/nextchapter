@@ -1,0 +1,18 @@
+-- Workday Student connector (src/lib/higher-ed/workday/). Additive: one new table.
+create table if not exists public."InstitutionWorkdayConnection" (
+  "id" text primary key,
+  "institutionId" text not null unique references public."Institution"("id") on delete cascade,
+  "host" text not null,
+  "tenant" text not null,
+  "reportUrl" text not null,
+  "username" text not null,
+  "password" text not null,
+  "connectedBy" text not null,
+  "connectedAt" timestamp(3) not null default current_timestamp,
+  "status" text not null default 'CONNECTED',
+  "lastError" text,
+  "lastSyncAt" timestamp(3),
+  "createdAt" timestamp(3) not null default current_timestamp,
+  "updatedAt" timestamp(3) not null
+);
+alter table public."InstitutionWorkdayConnection" enable row level security;

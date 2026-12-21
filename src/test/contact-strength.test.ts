@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { contactStrength, strongerContact, type ContactPerson } from '@/lib/crm/contact-strength'
+import { contactStrength, rankingContactStrength, strongerContact, type ContactPerson } from '@/lib/crm/contact-strength'
 
 const now = new Date('2026-10-11T12:00:00Z')
 const daysAgo = (n: number) => new Date(now.getTime() - n * 86_400_000)
@@ -40,5 +40,22 @@ describe('contactStrength', () => {
     expect(strongerContact('any', 'warm')).toBe('warm')
     expect(strongerContact(null, 'any')).toBe('any')
     expect(strongerContact('hot', 'warm')).toBe('hot')
+  })
+})
+
+describe('rankingContactStrength (the college ranking)', () => {
+  it('a LinkedIn connection alone is barely a contact', () => {
+    expect(rankingContactStrength(p({ connectedAt: daysAgo(900) }), now)).toBe('any')
+    expect(rankingContactStrength(p({ linkedinDegree: '1st' }), now)).toBe('any')
+    expect(rankingContactStrength(p({ linkedinDegree: '2nd' }), now)).toBe('any')
+  })
+  it('a HOT or WARM mark, or a reply, is a warm relationship', () => {
+    expect(rankingContactStrength(p({ warmth: 'HOT', connectedAt: daysAgo(10) }), now)).toBe('hot')
+    expect(rankingContactStrength(p({ firstRepliedAt: daysAgo(40), lastTouchedAt: daysAgo(30) }), now)).toBe('hot')
+    expect(rankingContactStrength(p({ warmth: 'WARM' }), now)).toBe('warm')
+    expect(rankingContactStrength(p({ firstRepliedAt: daysAgo(400), lastTouchedAt: daysAgo(300), linkedinDegree: '1st' }), now)).toBe('warm')
+  })
+  it('leaves untouched directory entries out', () => {
+    expect(rankingContactStrength(p({ notes: "Career Services at Y. From the college's own website: https://y" }), now)).toBeNull()
   })
 })

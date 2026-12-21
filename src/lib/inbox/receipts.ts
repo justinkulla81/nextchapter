@@ -9,7 +9,7 @@ import { extractNewsLinks } from '@/lib/research/news-inbox-text'
 import { unwrapFeedLink } from '@/lib/news/discover'
 import { layoffReceiptText, replySubject, type LayoffReceiptArticle } from './receipt-text'
 
-// Receipts for what the owner emails to news@ and layoffs@ (owner request, 2026-11-20). Both addresses are aliases on the
+// Receipts for what the owner emails to news@, layoffs@ (owner request, 2026-11-20) and advice@ (2026-12-19). Both addresses are aliases on the
 // connected Google mailboxes, not on the Resend inbound domain, so mail sent there is found by a Gmail search, not a webhook.
 //
 // One receipt per email, however many mailboxes hold a copy (the owner's Sent folder and the company inbox both do): the
@@ -77,7 +77,7 @@ export function senderAddress(from: string | null): string | null {
 /** Sends the receipt as a reply on the owner's own thread. Never throws: a failed receipt must not stop the filing. */
 export async function sendReceipt(args: {
   message: GmailHeaderMessage
-  address: 'news' | 'layoffs'
+  address: 'news' | 'layoffs' | 'advice'
   text: string
   extra?: Record<string, unknown>
 }): Promise<boolean> {

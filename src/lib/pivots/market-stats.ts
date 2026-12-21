@@ -1,8 +1,9 @@
 // Nightly market aggregates behind pivot paths (PivotMarketStat).
 //
-// Reads the live board's narrow copy (BoardLightRow) in pages of PAGE_SIZE by
-// id, plus jobs archived in the last 180 days (they still count as postings for
-// the trend windows), and counts per pivot role x geography x level band:
+// Reads the live board's narrow copy (BoardLightRow), plus jobs archived in the
+// last 180 days (they still count as postings for the trend windows): last night's
+// rows carried forward on the jobs changed since (pivot-rows.ts), the whole board
+// once a week. Counts per pivot role x geography x level band:
 // open now, open and low-competition, new postings in the last 30/90 days and
 // the windows before, and the median posted pay. Then replaces the table in one
 // transaction. Members' pages read a handful of these rows — never the board.
@@ -13,6 +14,7 @@ import { inferLevelFromTitle } from '@/lib/jobs/infer-job-function'
 import { scoreCompetition } from '@/lib/jobs/competition'
 import { annualizePay, statesFromLocation } from '@/lib/pay/market-pay'
 import { classifyLocation } from '@/lib/jobs/us-location'
+import { metroPlace } from '@/lib/jobs/metro-region'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
 import { ROLES, titleVariants } from './pivot-map'
 import type { Band, MarketStatRow } from './scoring'
@@ -99,21 +101,53 @@ function median(xs: number[]): number | null {
   return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2)
 }
 
+/** The cache tag for reads of PivotMarketStat that are held for hours; the nightly rebuild clears it. */
+export const MARKET_STATS_TAG = 'pivot-market-stats'
+
+/** A metro area's geography: 'M:' and its CBSA code ('M:16740' is Charlotte). Only the metros in metro-regions.json. */
+export const metroGeo = (cbsa: string) => `M:${cbsa}`
+
 /** Median pay is only stored with at least this many posted salaries in the cell. */
 export const MIN_PAY_SAMPLE = 10
 
 /**
  * Pure aggregation. Every row counts toward geography 'US' (when it is a US or
  * unknown-location job), 'REMOTE' when remote, and each state its location
- * names; and toward role '*' (all jobs) plus every pivot role its title matches.
+ * names, and the metro area its town is in (metroGeo, for the relocation planner); and toward role '*' (all jobs)
+ * plus every pivot role its title matches.
  */
-export function aggregateMarketRows(rows: MarketInputRow[], now: Date): MarketStatRow[] {
+/** Remembers fn's answer per key for one run: the board's ~2M rows hold ~690k distinct titles and ~130k distinct locations. */
+export function memo<T>(fn: (key: string) => T): (key: string) => T {
+  const seen = new Map<string, T>()
+  return (key) => {
+    let v = seen.get(key)
+    if (v === undefined && !seen.has(key)) {
+      v = fn(key)
+      seen.set(key, v)
+    }
+    return v as T
+  }
+}
+
+export function aggregateMarketRows(rows: MarketInputRow[], now: Date, titleRoles: (title: string) => string[] = memo(rolesForTitle)): MarketStatRow[] {
   const t = now.getTime()
+  // Each distinct title, location and employer is read once (the regexes behind them were most of the nightly run, 2026-12-20).
+  const orgKey = memo(normalizeOrgName)
+  const placeOf = memo((location: string) => {
+    if (classifyLocation(location) === 'non_us') return null
+    const { states, isRemote } = statesFromLocation(location)
+    const metro = metroPlace(location)
+    return ['US', ...(isRemote ? ['REMOTE'] : []), ...states, ...(metro ? [metroGeo(metro.cbsa)] : [])]
+  })
+  const bandOf = memo((key: string) => {
+    const cut = key.indexOf('|')
+    return bandForRow(key.slice(0, cut) || null, key.slice(cut + 1))
+  })
   // Live jobs per employer, the size proxy competition.ts uses.
   const companyLive = new Map<string, number>()
   for (const r of rows) {
     if (r.archivedAt || !r.companyName) continue
-    const k = normalizeOrgName(r.companyName)
+    const k = orgKey(r.companyName)
     companyLive.set(k, (companyLive.get(k) ?? 0) + 1)
   }
 
@@ -128,11 +162,10 @@ export function aggregateMarketRows(rows: MarketInputRow[], now: Date): MarketSt
   }
 
   for (const r of rows) {
-    if (classifyLocation(r.location) === 'non_us') continue
-    const { states, isRemote } = statesFromLocation(r.location)
-    const geos = ['US', ...(isRemote ? ['REMOTE'] : []), ...states]
-    const band = bandForRow(r.level, r.title)
-    const byTitle = rolesForTitle(r.title)
+    const geos = placeOf(r.location ?? '')
+    if (!geos) continue
+    const band = bandOf(`${r.level ?? ''}|${r.title}`)
+    const byTitle = titleRoles(r.title)
     const roles = ['*', ...(byTitle.length ? byTitle : r.roleHint ? [r.roleHint] : [])]
     const live = r.archivedAt === null
     const age = (t - (r.postedAt ?? r.createdAt).getTime()) / DAY
@@ -140,7 +173,7 @@ export function aggregateMarketRows(rows: MarketInputRow[], now: Date): MarketSt
       live &&
       scoreCompetition(
         { sourceCategory: r.sourceCategory, location: r.location, postedAt: r.postedAt, createdAt: r.createdAt, sourceCount: r.sourceCount },
-        r.companyName ? (companyLive.get(normalizeOrgName(r.companyName)) ?? 0) : 0,
+        r.companyName ? (companyLive.get(orgKey(r.companyName)) ?? 0) : 0,
         now
       ).level === 'low'
     const pay = live ? annualizePay(r.salaryMin, r.salaryMax, null) : null

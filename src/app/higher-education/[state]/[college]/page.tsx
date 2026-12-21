@@ -27,15 +27,15 @@ import { MAJORS_PATH, MAJOR_YEAR, collegeFamilyPath } from '@/lib/rankings/major
 import { collegeMajorsView, loadCollegeMajors } from '@/lib/rankings/college-majors'
 import { getDegreeFields } from '@/lib/rankings/store'
 import { CollegeMajorsSection } from '@/components/seo/CollegeMajorsSection'
+import { PlaceStandings } from '@/components/seo/PlaceStandings'
+import { areaPlaceStandings } from '@/lib/rankings/place-lists-data'
 
 // One page per college: IPEDS and College Scorecard facts, the job market in its county, the workforce board and
 // American Job Centers that serve it, and peer colleges. Built on first visit, refreshed daily. A college below the
 // bar (college-bar.ts) renders but is kept out of search results and the sitemap. No layoff data on any page.
-export const revalidate = 604800 // 7 days: slow-changing page, one of the larger ISR write sources
-export const dynamicParams = true
-export function generateStaticParams() {
-  return []
-}
+// Rendered per request and kept by Vercel's CDN for 7 days (Vercel-CDN-Cache-Control in next.config.ts), not ISR (2026-12-19), like the
+// job pages: ISR bills every saved page as 8 KB writes (~25 per page here) and crawlers read these pages about once each. CDN cache writes are free.
+export const dynamic = 'force-dynamic'
 
 const n0 = (n: number) => n.toLocaleString('en-US')
 const usd = (n: number) => `$${n0(Math.round(n))}`
@@ -98,6 +98,8 @@ export default async function CollegePublicPage({ params }: { params: Promise<{ 
   // Its majors from a static federal file, read against each field's national job market (one stored row, hourly copy).
   const [rawMajors, degreeFields] = await Promise.all([loadCollegeMajors(c.state, c.unitid), getDegreeFields()])
   const majors = collegeMajorsView(rawMajors, degreeFields)
+  // Where the college's metro (else its state) stands on the place rankings: bundled research and one held row.
+  const places = await areaPlaceStandings({ state: code, fips: c.countyFips ? [c.countyFips] : [] }).catch(() => null)
   // What the college wrote on its own page (paid plan, src/lib/public-page), read through the shared cache.
   const own = await publishedContentFor((await crmOrgForCollege(c).catch(() => null))?.id)
 
@@ -194,7 +196,7 @@ export default async function CollegePublicPage({ params }: { params: Promise<{ 
               <tbody>
                 {c.topMajors.map((x) => (
                   <tr key={x.field} className="border-b border-border last:border-0">
-                    <td className="p-3">{((href) => href ? <TrackedLink href={href} event="majors_link_clicked" properties={{ from: 'college_page', to: href, unitid: c.unitid }} className={LINK}>{x.field}</TrackedLink> : x.field)(collegeFamilyPath(x.field))}</td><td className="p-3 tabular-nums">{pct(x.share)}</td><td className="p-3 tabular-nums">{n0(x.awards)}</td>
+                    <td className="p-3">{((href) => href ? <TrackedLink prefetch={false} href={href} event="majors_link_clicked" properties={{ from: 'college_page', to: href, unitid: c.unitid }} className={LINK}>{x.field}</TrackedLink> : x.field)(collegeFamilyPath(x.field))}</td><td className="p-3 tabular-nums">{pct(x.share)}</td><td className="p-3 tabular-nums">{n0(x.awards)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -254,25 +256,27 @@ export default async function CollegePublicPage({ params }: { params: Promise<{ 
           {m.matchedFunctions.length > 0 && (
             <p className="mt-4 max-w-3xl text-sm text-muted-foreground">
               <span className="font-medium text-foreground">Jobs that fit what students study here:</span> most degrees are in {m.matchedFields.map((f) => f.toLowerCase()).join(', ')}, which lead to{' '}
-              {m.matchedFunctions.map((f, i) => <span key={f.function}>{i > 0 && ', '}<Link href={functionPath(f.function)} className={LINK}>{f.function.toLowerCase()}</Link> ({n0(f.count)} open)</span>)}.
+              {m.matchedFunctions.map((f, i) => <span key={f.function}>{i > 0 && ', '}<Link prefetch={false} href={functionPath(f.function)} className={LINK}>{f.function.toLowerCase()}</Link> ({n0(f.count)} open)</span>)}.
             </p>
           )}
           {m.topEmployers.length > 0 && (
             <p className="mt-4 max-w-3xl text-sm text-muted-foreground">
               <span className="font-medium text-foreground">Hiring most:</span>{' '}
               {m.topEmployers.map((e, i) => (
-                <span key={e.name}>{i > 0 && ', '}{e.href ? <Link href={e.href} className={LINK}>{e.name}</Link> : e.name} ({n0(e.openRoles)})</span>
+                <span key={e.name}>{i > 0 && ', '}{e.href ? <Link prefetch={false} href={e.href} className={LINK}>{e.name}</Link> : e.name} ({n0(e.openRoles)})</span>
               ))}.
             </p>
           )}
           {m.topFunctions.length > 0 && (
             <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
               <span className="font-medium text-foreground">What they hire for:</span> {m.topFunctions.map((f) => `${f.function} (${n0(f.count)})`).join(', ')}.
-              {topFn && <> <Link href={functionPath(topFn.name)} className={LINK}>{topFn.name} jobs</Link></>}
+              {topFn && <> <Link prefetch={false} href={functionPath(topFn.name)} className={LINK}>{topFn.name} jobs</Link></>}
             </p>
           )}
         </section>
       )}
+
+      {places && <PlaceStandings standings={places.standings} areaName={places.metro ? `the ${places.metro} area` : st} />}
 
       {(c.boards.length > 0 || c.centers.length > 0) && (
         <section aria-labelledby="help" className="mt-12">
@@ -280,7 +284,7 @@ export default async function CollegePublicPage({ params }: { params: Promise<{ 
           {c.boards.length > 0 && (
             <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
               <span className="font-medium text-foreground">Workforce {c.boards.length === 1 ? 'board' : 'boards'}:</span>{' '}
-              {c.boards.map((b, i) => <span key={b.href}>{i > 0 && ', '}<Link href={b.href} className={LINK}>{b.name}</Link></span>)}.
+              {c.boards.map((b, i) => <span key={b.href}>{i > 0 && ', '}<Link prefetch={false} href={b.href} className={LINK}>{b.name}</Link></span>)}.
             </p>
           )}
           {c.centers.length > 0 && (
@@ -288,7 +292,7 @@ export default async function CollegePublicPage({ params }: { params: Promise<{ 
               {c.centers.map((j) => (
                 <li key={j.name} className="flex flex-wrap items-baseline justify-between gap-2 p-4">
                   <span className="font-medium text-navy">{j.detailsUrl && /^https?:\/\//.test(j.detailsUrl)
-                    ? <TrackedLink href={j.detailsUrl} event="college_outbound_clicked" properties={{ ...events, target: 'job_center' }} className={LINK}>{j.name}</TrackedLink>
+                    ? <TrackedLink prefetch={false} href={j.detailsUrl} event="college_outbound_clicked" properties={{ ...events, target: 'job_center' }} className={LINK}>{j.name}</TrackedLink>
                     : j.name}</span>
                   <span className="text-xs text-muted-foreground">{[j.city, j.phone, j.hours].filter(Boolean).join(' · ')}</span>
                 </li>
@@ -313,7 +317,7 @@ export default async function CollegePublicPage({ params }: { params: Promise<{ 
           <ul className="mt-4 grid gap-3 sm:grid-cols-2 text-sm">
             {c.peers.map((p) => (
               <li key={p.unitid} className="rounded-xl border border-border bg-white p-4">
-                <Link href={collegePath(state, p.slug)} className={`${LINK} font-medium`}>{p.name}</Link>
+                <Link prefetch={false} href={collegePath(state, p.slug)} className={`${LINK} font-medium`}>{p.name}</Link>
                 <span className="block text-xs text-muted-foreground">{[p.city, p.enrollment ? `${n0(p.enrollment)} students` : ''].filter(Boolean).join(' · ')}</span>
               </li>
             ))}
@@ -363,7 +367,7 @@ export default async function CollegePublicPage({ params }: { params: Promise<{ 
       {m && (
         <p className="mt-6 flex max-w-3xl flex-wrap gap-x-4 gap-y-1 text-sm">
           <Link href={`/places/${state}/county/${m.county.slug}#layoffs`} className={LINK}>Layoff notices in {m.county.name}</Link>
-          {layoffLinks.map((l) => <Link key={l.href} href={l.href} className={LINK}>{l.label}</Link>)}
+          {layoffLinks.map((l) => <Link prefetch={false} key={l.href} href={l.href} className={LINK}>{l.label}</Link>)}
         </p>
       )}
       <LinkToUs path={path} name={c.name} kind="college" />

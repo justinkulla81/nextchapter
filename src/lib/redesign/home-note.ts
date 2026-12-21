@@ -10,6 +10,7 @@ import { noteWhyWithMotivation } from '@/lib/personalization/blocker-step'
 
 export type HomeNoteKind =
   | 'coaching_form'
+  | 'hireability_score'
   | 'upload_resume'
   | 'setup_strategy'
   | 'report_ready'
@@ -27,6 +28,8 @@ export type HomeNoteKind =
 
 export interface HomeNoteInputs {
   needsCoachingForm: boolean
+  /** Joined on the hireability flow (résumé first) and the questions are not answered yet: the score is the note. */
+  hireabilityScore?: boolean
   /** Signed up without a résumé: the Market Reality and the tailoring wait for one. */
   needsResume?: boolean
   searchStrategyIncomplete: boolean
@@ -55,6 +58,9 @@ export function withinDaysOf(since: Date | null, days: number, now = new Date())
 /** The one note for today. Time-sensitive and setup first, then nudges, then prompts. */
 export function pickHomeNote(i: HomeNoteInputs): HomeNoteKind {
   if (i.needsCoachingForm) return 'coaching_form'
+  // The hireability flow's payoff (owner, 2026-12-19): the score comes first on the first login, with the questions as the way to
+  // make it more accurate. It takes the place of the search-strategy note, which asks the same questions.
+  if (i.hireabilityScore) return 'hireability_score'
   if (i.needsResume) return 'upload_resume'
   if (i.searchStrategyIncomplete) return 'setup_strategy'
   if (i.reportReady) return 'report_ready'

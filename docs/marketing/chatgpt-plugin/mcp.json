@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "nextchapter": {
+      "type": "streamable-http",
+      "url": "https://launchyournextchapter.com/api/mcp"
+    }
+  }
+}

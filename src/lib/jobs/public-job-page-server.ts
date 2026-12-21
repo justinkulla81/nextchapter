@@ -88,10 +88,11 @@ export async function withDescriptionStubs<T extends { id: string }>(rows: T[]):
  * private job, and each read the whole text only to drop it (~55k a day, 2026-11-17). The text comes from the shared data cache
  * (jobPostingText), so a re-render after a deploy reads only the narrow row.
  */
-export async function getPublicJob(id: string): Promise<PublicJobRow | null> {
+export async function getPublicJob(id: string, opts: { sharedRow?: boolean } = {}): Promise<PublicJobRow | null> {
   if (!/^[a-z0-9]{10,40}$/i.test(id)) return null
+  const readRow = () => retryOnPoolTimeout(() => prisma.exclusiveJobPosting.findUnique({ where: { id }, select: PUBLIC_JOB_LIST_SELECT }))
   const [row, ghosts] = await Promise.all([
-    retryOnPoolTimeout(() => prisma.exclusiveJobPosting.findUnique({ where: { id }, select: PUBLIC_JOB_LIST_SELECT })),
+    opts.sharedRow ? sharedLoad(`job-row:${id}`, JOB_ROW_SHARED_SEC, readRow) : readRow(),
     retryOnPoolTimeout(() => getConfirmedGhostIds()),
   ])
   const now = Date.now()
@@ -105,11 +106,36 @@ export async function getPublicJob(id: string): Promise<PublicJobRow | null> {
 /**
  * How long a job's posting text is kept in the shared data cache. The data cache outlives a deploy; the page cache (ISR) does not, so
  * after every production deploy crawlers re-rendered job pages and each render read the text again: ~128k reads in 7 hours, ~2.2 GB
- * a day, the top statement in the 2026-11-19 egress alert (11.6 GB a day). The same three days as the page's own revalidate: a
- * posting whose text is edited shows the old text up to three days, as the cached page already did. Whether the job is still
- * public is decided on the live row above, never on this copy.
+ * a day, the top statement in the 2026-11-19 egress alert (11.6 GB a day). Seven days since 2026-12-19 (was three, the page's CDN
+ * lifetime): the text read was still the top request-path statement, ~227,000 reads a day of ~4 KB (~0.9 GB a day), almost all of
+ * them jobs whose three-day copy had run out while the job stayed open (~6,500 new jobs a day). A posting whose text is edited shows
+ * the old text up to seven days. Whether the job is still public, its title, pay and place are decided on the live row above, never on
+ * this copy, so a closed job leaves when it did before (when the page's CDN copy runs out or the next deploy).
  */
-const JOB_TEXT_SHARED_SEC = 3 * 86400
+const JOB_TEXT_SHARED_SEC = 7 * 86400
+
+/**
+ * The job page's row (sharedRow, 2026-12-20): kept a day in the shared data cache, so the renders after each deploy, when the CDN copy
+ * is gone, do not each read it again (~242k reads a day of ~1 KB, Nov 12-Dec 20, and growing with the board). A job that closes, is
+ * retitled or repriced shows the change within a day; the CDN copy of the page already kept a closed job up to three days.
+ * Applying and saving (apply-save, resume-match) read the live row.
+ */
+const JOB_ROW_SHARED_SEC = 86400
+
+/** Where a job sits (industry, function, occupation, level, skills, employer): kept a week, since import sets it and it rarely moves. */
+const JOB_TAGS_SHARED_SEC = 7 * 86400
+
+export function getJobPageTags(id: string) {
+  return sharedLoad(`job-tags:${id}`, JOB_TAGS_SHARED_SEC, () =>
+    retryOnPoolTimeout(() =>
+      prisma.exclusiveJobPosting.findUnique({
+        where: { id },
+        select: { industry: true, targetFunction: true, socCode: true, level: true, skills: true, company: { select: { id: true, canonicalNameNormalized: true, sizeBand: true } } },
+      })
+    ),
+    { reviveDates: false }
+  )
+}
 
 function jobPostingText(id: string): Promise<string | null> {
   return sharedLoad(

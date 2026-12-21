@@ -37,7 +37,7 @@ export default function Page() {
           ))}
         </dl>
         <p className="mt-6 text-sm text-muted-foreground">
-          More: <Link href="/tools/unemployment-estimator" className={LINK}>unemployment benefit estimator</Link>, <Link href="/tools/severance-calculator" className={LINK}>severance calculator</Link>, <Link href="/resources/bridge-income" className={LINK}>bridge income while you search</Link> and <Link href="/resources/cobra-aca" className={LINK}>health coverage after a layoff</Link>.
+          More: <Link prefetch={false} href="/tools/unemployment-estimator" className={LINK}>unemployment benefit estimator</Link>, <Link href="/tools/severance-calculator" className={LINK}>severance calculator</Link>, <Link href="/resources/bridge-income" className={LINK}>bridge income while you search</Link> and <Link href="/resources/cobra-aca" className={LINK}>health coverage after a layoff</Link>.
         </p>
       </section>
     </SeoPage>

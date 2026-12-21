@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aggregateMarketRows, bandForRow, rolesForTitle, MIN_PAY_SAMPLE, type MarketInputRow } from './market-stats'
+import { aggregateMarketRows, bandForRow, rolesForTitle, MIN_PAY_SAMPLE, metroGeo, type MarketInputRow } from './market-stats'
 
 const NOW = new Date('2026-10-14T12:00:00Z')
 const daysAgo = (d: number) => new Date(NOW.getTime() - d * 86_400_000)
@@ -57,6 +57,13 @@ describe('aggregateMarketRows', () => {
     expect(find(out, '*', 'US', 'IC')!.openNow).toBe(3) // the non-US job is left out
     expect(find(out, '*', 'IL', 'IC')!.openNow).toBe(1)
     expect(find(out, 'account_executive', 'IL', 'IC')).toBeUndefined()
+  })
+
+  it('counts a job toward the metro area its town is in, and a remote job toward none', () => {
+    const out = aggregateMarketRows([row(), row({ location: 'Remote, US' }), row({ title: 'Line Cook', location: 'Chicago, IL' })], NOW)
+    expect(find(out, 'account_executive', metroGeo('31140'), 'IC')!.openNow).toBe(1) // Louisville
+    expect(find(out, '*', metroGeo('16980'), 'IC')!.openNow).toBe(1) // Chicago
+    expect(out.filter((r) => r.geo.startsWith('M:')).reduce((n, r) => n + (r.roleKey === '*' ? r.openNow : 0), 0)).toBe(2)
   })
 
   it('puts postings in the 30/90-day windows by posted date, including archived ones', () => {

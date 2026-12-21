@@ -209,6 +209,9 @@ async function serveHomepageTest(request: NextRequest): Promise<NextResponse> {
 }
 
 // College and workforce portals on their own hosts (src/lib/org-hosts.ts).
+/** Demo pages that live on the main site (src/app/demo/<name>), not on the workforce host. */
+const MAIN_SITE_DEMOS: ReadonlySet<string> = new Set(['/demo/louisville-talent'])
+
 function routeOrgHosts(request: NextRequest, host: string, pathname: string): Promise<NextResponse> | NextResponse | null {
   const kind = orgKindForHost(host)
   const search = request.nextUrl.search
@@ -218,7 +221,11 @@ function routeOrgHosts(request: NextRequest, host: string, pathname: string): Pr
     const m = pathname.match(/^\/(workforce|highered)(\/.*)?$/)
     if (m) return NextResponse.redirect(`${orgOrigin(m[1] as 'workforce' | 'highered')}${m[2] ?? '/'}${search}`, 308)
     // /demo on the main site has no page of its own (404 alerts 2026-11-19): it is the workforce demo, like /demo/workforce.
-    if (pathname === '/demo' || pathname === '/demo/workforce') return NextResponse.redirect(`${orgOrigin('workforce')}/demo${search}`, 308)
+    // Any other /demo/<name> (a typed guess) lands on the same page rather than a 404: the demo picker, where a prospect builds or
+    // opens their region's demo. The main site's own demo pages (MAIN_SITE_DEMOS) are served here: /demo/louisville-talent was a 404
+    // on 2026-12-19 only because it was not deployed yet, and the redirect then sent the shipped page away too (2026-12-20).
+    if (MAIN_SITE_DEMOS.has(pathname)) return null
+    if (pathname === '/demo' || pathname.startsWith('/demo/')) return NextResponse.redirect(`${orgOrigin('workforce')}/demo${search}`, 308)
     return null // /i/<slug>/... moves in its layout, which knows the org's kind
   }
 
@@ -243,11 +250,25 @@ function routeOrgHosts(request: NextRequest, host: string, pathname: string): Pr
 }
 
 export const config = {
+  // The proxy runs before the CDN cache, so every request it matches is a billed function run even when the page itself is
+  // served from cache (24.5M runs against 20.5M requests, Dec 3-17 2026). The public page families below (SKIP) are left out
+  // when the visitor needs nothing from it: on the main site, no sign-in or member cookie (session refresh, the member's
+  // redirect to the portal), not a named AI crawler (the crawler log) and a clean lowercase address (the capital-letter and
+  // trailing-punctuation fixes). Anything else, and every other host, still runs it. Families the PAUSE_HEAVY_PAGES brake covers
+  // (places, industries, functions, topics, conferences, associations) are not in SKIP, so the brake still works.
+  // Next reads this object at build time, so the patterns are written out; src/test/proxy-matcher.test.ts keeps them in step
+  // with src/lib/http/ai-crawlers.ts and checks who runs the proxy.
   matcher: [
     // Static assets and public text/data files never need a session refresh
     // (sitemap.xml, robots.txt, llms.txt, ads/verification .txt, feed.xml,
-    // guide PDFs, fonts). None of them sit behind auth.
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|pdf|xml|txt|json|woff2|zip)$).*)',
+    // guide PDFs, fonts). None of them sit behind auth. SKIP addresses are matched by the entries after this one.
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|pdf|xml|txt|json|woff2|zip)$|(?:jobs|employers|layoffs|salaries|rankings|skills|top-employers|roles|search-firms|higher-education|workforce-boards|job-centers|economic-development|nonprofits|news|ai-courses|niches|network)/[a-z0-9][a-z0-9/_.-]*[a-z0-9]/?$).*)',
+    // SKIP with a member's session or marker cookie (sb-*-auth-token, nc_member).
+    { source: '/:path((?:jobs|employers|layoffs|salaries|rankings|skills|top-employers|roles|search-firms|higher-education|workforce-boards|job-centers|economic-development|nonprofits|news|ai-courses|niches|network)/[a-z0-9][a-z0-9/_.-]*[a-z0-9])', has: [{ type: 'header', key: 'cookie', value: '.*(?:sb-[^=;]*auth-token|nc_member)[^=;]*=.*' }] },
+    // SKIP read by a named AI crawler (matchAiCrawler), case-insensitive.
+    { source: '/:path((?:jobs|employers|layoffs|salaries|rankings|skills|top-employers|roles|search-firms|higher-education|workforce-boards|job-centers|economic-development|nonprofits|news|ai-courses|niches|network)/[a-z0-9][a-z0-9/_.-]*[a-z0-9])', has: [{ type: 'header', key: 'user-agent', value: '.*(?:[gG][pP][tT][bB][oO][tT]|[oO][aA][iI]-[sS][eE][aA][rR][cC][hH][bB][oO][tT]|[cC][hH][aA][tT][gG][pP][tT]-[uU][sS][eE][rR]|[cC][lL][aA][uU][dD][eE][bB][oO][tT]|[cC][lL][aA][uU][dD][eE]-[sS][eE][aA][rR][cC][hH][bB][oO][tT]|[cC][lL][aA][uU][dD][eE]-[uU][sS][eE][rR]|[aA][nN][tT][hH][rR][oO][pP][iI][cC]-[aA][iI]|[pP][eE][rR][pP][lL][eE][xX][iI][tT][yY][bB][oO][tT]|[pP][eE][rR][pP][lL][eE][xX][iI][tT][yY]-[uU][sS][eE][rR]|[gG][oO][oO][gG][lL][eE]-[eE][xX][tT][eE][nN][dD][eE][dD]|[gG][oO][oO][gG][lL][eE]-[nN][oO][tT][eE][bB][oO][oO][kK][lL][mM]|[mM][eE][tT][aA]-[eE][xX][tT][eE][rR][nN][aA][lL][aA][gG][eE][nN][tT]|[mM][eE][tT][aA]-[eE][xX][tT][eE][rR][nN][aA][lL][fF][eE][tT][cC][hH][eE][rR]|[mM][iI][sS][tT][rR][aA][lL][aA][iI]-[uU][sS][eE][rR]|[dD][uU][cC][kK][aA][sS][sS][iI][sS][tT][bB][oO][tT]|[aA][pP][pP][lL][eE][bB][oO][tT]-[eE][xX][tT][eE][nN][dD][eE][dD]|[aA][mM][aA][zZ][oO][nN][bB][oO][tT]|[cC][cC][bB][oO][tT]|[bB][yY][tT][eE][sS][pP][iI][dD][eE][rR]|[cC][oO][hH][eE][rR][eE]-[aA][iI]|[yY][oO][uU][bB][oO][tT]|[gG][rR][oO][kK]).*' }] },
+    // SKIP on any host but the main site (portal, college and customer hosts route every path here).
+    { source: '/:path((?:jobs|employers|layoffs|salaries|rankings|skills|top-employers|roles|search-firms|higher-education|workforce-boards|job-centers|economic-development|nonprofits|news|ai-courses|niches|network)/[a-z0-9][a-z0-9/_.-]*[a-z0-9])', missing: [{ type: 'host', value: '(?:www\\.)?launchyournextchapter\\.com' }] },
   ],
 }
 

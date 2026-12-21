@@ -82,6 +82,24 @@ async function classifyAndCacheCompanySize(companyName: string, normalized: stri
   })
 }
 
+/**
+ * Classifies and caches the size of companies the cache has never seen, a few at a time, within a time budget. For a cron
+ * (the crm-scores cron sizes outplacement employers with it). Returns how many were classified.
+ */
+export async function classifyCompanySizes(names: string[], opts: { concurrency?: number; budgetMs?: number } = {}): Promise<number> {
+  const deadline = Date.now() + (opts.budgetMs ?? 90_000)
+  const queue = [...new Map(names.map((n) => [normalizeOrgName(n), n])).entries()].filter(([norm]) => norm)
+  let done = 0
+  const worker = async () => {
+    for (let next = queue.shift(); next && Date.now() < deadline; next = queue.shift()) {
+      await classifyAndCacheCompanySize(next[1], next[0])
+      done++
+    }
+  }
+  await Promise.all(Array.from({ length: opts.concurrency ?? 6 }, worker))
+  return done
+}
+
 // Resolves a company name to an approximate employee-count band: static
 // curated list first (free, no DB/LLM), then the permanent shared cache.
 // On a genuine cache miss (this company name has never been seen platform-

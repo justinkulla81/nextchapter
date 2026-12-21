@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { permanentRedirect } from 'next/navigation'
 import { RankingContext } from '@/components/rankings/RankingContext'
 import { Chips, JoinBand, LINK, Section, TopicShell } from '@/components/topics/blocks'
 import { skillSlug } from '@/lib/rankings/awards'
@@ -33,7 +33,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function SkillPageRoute({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const d = await loadSkillPage(slug)
-  if (!d) notFound()
+  // Never ranked (a mistyped or made-up address): send it to the list of AI skills, not a 404.
+  if (!d) permanentRedirect('/ai-skills')
   const { row, kind, list, peers } = d
   const path = `/ai-skills/${slug}`
   const label = editionLabel(list.edition)
@@ -52,7 +53,7 @@ export default async function SkillPageRoute({ params }: { params: Promise<{ slu
             <div key={k} className="rounded-xl bg-white p-4"><dt className="text-xs text-muted-foreground">{k}</dt><dd className="mt-1 text-xl font-bold tabular-nums text-navy">{v}</dd></div>
           ))}
         </dl>
-        <p className="mt-4 text-sm"><Link href={`/jobs?q=${encodeURIComponent(row.name)}`} className={LINK}>See open jobs that name {row.name}</Link> · <Link href={`/rankings/${list.slug}`} className={LINK}>{list.title}</Link></p>
+        <p className="mt-4 text-sm"><Link prefetch={false} href={`/jobs?q=${encodeURIComponent(row.name)}`} className={LINK}>See open jobs that name {row.name}</Link> · <Link href={`/rankings/${list.slug}`} className={LINK}>{list.title}</Link></p>
       </Section>
       <RankingContext surface="skill" places={[{ name: row.name, keys: [row.key] }]} />
       <Section id="others" title={`Other ${noun(kind)}s employers name`}>

@@ -51,18 +51,26 @@ export const yieldToRequests = () => new Promise<void>((resolve) => setImmediate
 const gzip = promisify(gzipCb)
 const gunzip = promisify(gunzipCb)
 
-export type SnapshotKind = 'board-core' | 'board-early' | 'occupations' | 'search-facts'
+export type SnapshotKind = 'board-core' | 'board-early' | 'occupations' | 'search-facts' | 'market-rows' | 'pivot-rows'
 
 /** Kinds a snapshot of another build may serve (see the header). The other kinds are read only by the build that wrote them. */
-export const SHARED_ACROSS_BUILDS: ReadonlySet<SnapshotKind> = new Set<SnapshotKind>(['occupations', 'search-facts', 'board-core', 'board-early'])
+export const SHARED_ACROSS_BUILDS: ReadonlySet<SnapshotKind> = new Set<SnapshotKind>(['occupations', 'search-facts', 'board-core', 'board-early', 'market-rows', 'pivot-rows'])
 
 /** What a build-independent snapshot must have been written as. Bump with its codec (board-snapshot-codec.ts) or its query. */
 export const SNAPSHOT_SHAPES: Partial<Record<SnapshotKind, string>> = {
-  occupations: 'occupations-1',
-  'search-facts': 'search-facts-1',
+  // -2 (2026-12-20): carried forward on changed rows (facts-changes.ts), so a snapshot read before the change stamp existed is never a base;
+  // the occupations also carry each job's stored industry. A change to jobIndustryBucket needs no bump: a carried copy is re-bucketed.
+  occupations: 'occupations-2',
+  'search-facts': 'search-facts-2',
+  // The market-size pass's rows (market-size-stats.ts), as stored: every count is derived from them again each night.
+  'market-rows': 'market-rows-1',
+  // The pivot-market pass's rows (pivots/rebuild-market-stats.ts) with each generic title's role read from its description.
+  'pivot-rows': 'pivot-rows-1',
   // The board's rows are what keepRelevant (board-shortlist.ts) kept, with each row's prior closures and title function. A new LIGHT_SELECT
   // column needs no bump (the codec refuses a part with other columns), but a change to what keepRelevant keeps, priorClosures counts or
   // inferFunctionFromTitle returns does: bump it, or a deploy's cold instances serve the old build's board for up to BOARD_OTHER_BUILD_MAX_MS.
+  // Parts are marked 'kept' or 'parked' (rows off the board only for ghost risk) since 2026-12-20; an older snapshot has neither and is
+  // still read, as a base that is read whole again on the old 12-hour cadence (board-shortlist.ts parkedKnown), so no bump was needed.
   'board-core': 'board-1',
   'board-early': 'board-1',
 }

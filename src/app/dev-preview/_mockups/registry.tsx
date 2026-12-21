@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import { LightAccountReady, LightSavedJobs } from './light-account'
 import { HomeToday, ProgressBuilt, ProgressTimeline } from './home'
+import { HireabilityScoreC, HireabilityScorePending } from './hireability-score'
 import { HomeTodayShort, HomeTodayShortQuiet, HomeTodayPaper } from './home-short'
 import { NetworkShort, NetworkTracker } from './network-short'
 import { LearnShort, LearnLibrary } from './learn-short'
@@ -30,6 +31,9 @@ import { CandidatePlusUnlock, WeeklyEmail, OnboardingSituation, FirstWeek, Empty
 import { MoneyRunway, MoneyDeadlines, MoneyEntrepreneur } from './money'
 import { CareerStoryShortMock, CareerStoryShortEmpty } from './career-story'
 import { PeopleNew, PeopleFull, MoveWithPlaces, MoveEmpty } from './people-move-short'
+import { RelocationPlannerSolo, RelocationPlannerPartner, RelocationPlannerNoHome } from './relocation-planner'
+import { RelocationStandOut, JobFromAway } from './relocation-standout'
+import { RelocationPlannerLiveSolo, RelocationPlannerLivePartner, RelocationPlannerLiveNoRole, JobFromAwayLive } from './relocation-planner-live'
 import { StatsTabsMock } from './stats-tabs'
 import { SearchStrategySimple } from './strategy'
 import { WidenStrategyPreview } from './widen-strategy'
@@ -38,6 +42,7 @@ import { StrategyNegotiationLive, StrategyNegotiationEmptyLive } from './strateg
 import { SearchStrategyApplicationMatch, ApplicationMatchFew } from './application-match'
 import { NotFoundCandidate, NotFoundAdmin } from './not-found'
 import { AdminSkillsMatch } from './admin-skills-match'
+import { CrmToday } from './crm-today'
 import { CheckInUnlock } from './checkin-unlock'
 import { CollegeNewGrad } from './college-newgrad'
 import { CollegeJourney } from './college-journey'
@@ -51,6 +56,7 @@ import { PortalLiveRecruiter, PortalLiveWorkforce, PortalLiveCoachHome } from '.
 import { PortalLookEmployer, PortalLookHigherEd, PortalLookWorkforce, PortalLookRecruiter, PortalLookCoach } from './portal-look'
 import { PublicNavPreview } from './public-nav'
 import { BoardBidsLive, CompetitorWinsLive } from './bids-live'
+import { WorkforcePeerCompare } from './workforce-peer-compare'
 import { PartnerInvite, PartnerYourPeople, PartnerMoving, PartnerMovingAsk, PartnerMovingWorth } from './partner'
 import { CoachSessionPrep, CoachSessionNotes } from './coach-session'
 import { CoachWhatCandidateSees } from './coach-candidate'
@@ -156,6 +162,8 @@ export const MOCKUPS: Mockup[] = [
   { path: 'home/tailored/ai-exposure-strategy', place: 'Home', title: 'AI exposure: search strategy', replaces: 'the “AI skills” line under open roles', Component: ExposureSearchStrategy },
   { path: 'learn/path/ai-exposure-pivots', place: 'Learn', title: 'AI exposure: career pivots', replaces: 'the “AI task exposure” line on each pivot role', Component: ExposurePivots },
   { path: 'learn/learn/ai-exposure', place: 'Learn', title: 'AI exposure: what to learn next', replaces: 'the generic “AI Training” description line', Component: ExposureLearn },
+  { path: 'home/hireability-score', place: 'Home', title: 'First login on the hireability flow: the score in the place of today’s note (sample data)', replaces: 'today’s note (the search-strategy note) until the questions are answered', Component: HireabilityScoreC },
+  { path: 'home/hireability-score-pending', place: 'Home', title: 'First login, score still being worked out (sample data)', replaces: 'today’s note', Component: HireabilityScorePending },
   { path: 'home/today', place: 'Home', title: 'Your week', replaces: '/dashboard', Component: HomeToday },
   { path: 'home/today-short', place: 'Home', title: 'Your week, shortened: one next step, a Needs you strip, three modules (sample data)', replaces: 'the journey card, weekly focus, sprint and the stack of program, funding, employer-interest, portfolio, reconnect and session-impact cards above Jobs, Network and Learn; Unlocks moves to Effort and results', Component: HomeTodayShort },
   { path: 'home/today-paper', place: 'Home', title: 'Your week on paper: the note signed by Victoria with a handwritten aside, the minutes as one number (sample data)', replaces: "the white note card's Cue pill and the minutes line in the eyebrow; no card is added", Component: HomeTodayPaper },
@@ -258,6 +266,15 @@ export const MOCKUPS: Mockup[] = [
   { path: 'network/circles/people-new', place: 'Network', title: 'Your people, nobody yet: one Invite someone with a supporter / partner choice (sample data)', replaces: '/dashboard/supporters: two open invite forms stacked (Invite your partner, then Invite someone), the intro, and the weekly-note promise written twice', Component: PeopleNew },
   { path: 'network/circles/people-full', place: 'Network', title: 'Your people, with supporters, a partner and cheers: Invite someone is one button (sample data)', replaces: '/dashboard/supporters: the invite form at the bottom below the lists', Component: PeopleFull },
   { path: 'network/circles/move-places', place: 'Network', title: 'Your move plan: places as rows, Add a place on a button (sample data)', replaces: '/dashboard/move-plan: the always-open add form, and the 8-line place cards', Component: MoveWithPlaces },
+  { path: 'network/circles/relocation-planner', place: 'Network', title: 'Relocation planner: places ranked for you, with a partner invite (sample data)', replaces: '/dashboard/move-plan: the empty Add the places intro, the Invite your partner line under the places, and the market page Open to a move switch (now a link here)', Component: RelocationPlannerSolo },
+  { path: 'network/circles/relocation-planner-partner', place: 'Network', title: 'Relocation planner with a partner: how each place fits you both (sample data)', replaces: '/dashboard/move-plan with a partner: places the two of you add by hand', Component: RelocationPlannerPartner },
+  { path: 'network/circles/relocation-planner-no-home', place: 'Network', title: 'Relocation planner, no home city yet (sample data)', replaces: '/dashboard/move-plan with no city: costs compared with the United States', Component: RelocationPlannerNoHome },
+  { path: 'jobs/market/relocation-planner-live', place: 'Jobs', title: 'Relocation planner, the built page: real metros, costs and programs, made-up job counts', replaces: '/dashboard/move-plan Places and costs as the first tab', Component: RelocationPlannerLiveSolo },
+  { path: 'jobs/market/relocation-planner-live-partner', place: 'Jobs', title: 'Relocation planner, the built page, with a partner who shares their work', replaces: '/dashboard/move-plan with a partner', Component: RelocationPlannerLivePartner },
+  { path: 'jobs/market/relocation-planner-live-no-role', place: 'Jobs', title: 'Relocation planner, the built page, role not known yet', replaces: 'none (new state)', Component: RelocationPlannerLiveNoRole },
+  { path: 'jobs/market/relocation-standout', place: 'Jobs', title: 'Relocation planner: where you would stand out, the cities in your search, and applying from out of town (sample data)', replaces: 'the Most jobs for you button (folded into Best for you)', Component: RelocationStandOut },
+  { path: 'jobs/find/job-from-away-live', place: 'Jobs', title: 'A job in another city, the built help: applying from out of town (sample contact and help)', replaces: 'none: one collapsed line under What to do next', Component: JobFromAwayLive },
+  { path: 'jobs/find/job-from-away', place: 'Jobs', title: 'A job in another city: applying from out of town (sample data)', replaces: 'the generic Are you willing to relocate? answer in the apply kit, for jobs outside the member area', Component: JobFromAway },
   { path: 'network/circles/move-empty', place: 'Network', title: 'Your move plan, no places yet (sample data)', replaces: '/dashboard/move-plan with no places: the form is open', Component: MoveEmpty },
   { path: 'learn/path/story-short', place: 'Learn', title: 'Career story: the story and one action, where it could go, one fold (the built page, sample data)', replaces: '/dashboard/my-career: the outline Add a chapter button, the privacy badge, the phase bar and list shown together on every door, the always-open pause calculator and People like you (now one fold), and the doors, pause and peers cards under an empty story', Component: CareerStoryShortMock },
   { path: 'learn/path/story-short-empty', place: 'Learn', title: 'Career story, shortened: no history yet (sample data)', replaces: 'the empty card plus the doors, pause and peers cards below it', Component: CareerStoryShortEmpty },
@@ -278,6 +295,7 @@ export const MOCKUPS: Mockup[] = [
   { path: 'college/new-grad', place: 'College portal', title: 'College: first five years and career paths (W&J sample)', replaces: 'new: candidate Home and Learn for recent grads', Component: CollegeNewGrad },
   { path: 'college/checkin-unlock', place: 'College portal', title: 'College check-in: what the answer unlocked (W&J sample)', replaces: 'new: /i/[slug]/checkin/[id] step three', Component: CheckInUnlock },
   { path: 'admin/skills-match', place: 'Admin', title: 'Admin: skills match and gaps in applications (sample data)', replaces: 'new: support/admin/jobs/skills-match', Component: AdminSkillsMatch },
+  { path: 'admin/crm-today', place: 'Admin', title: 'Admin: CRM Today list (sample data)', replaces: 'support/admin/crm/home Needs you today, crm/todos, crm/queue, crm/queue/people', Component: CrmToday },
   { path: 'home/strategy/negotiation', place: 'Home', title: 'Search strategy step 5: interviews, offers and pay (the built form, sample answers)', replaces: 'the step 5 form with nine benefits questions; they moved to Know your worth', Component: StrategyNegotiationLive },
   { path: 'home/strategy/negotiation-empty', place: 'Home', title: 'Search strategy step 5, nothing answered yet (the built form)', replaces: 'the same form, empty', Component: StrategyNegotiationEmptyLive },
   { path: 'home/strategy', place: 'Home', title: 'Search strategy, simplified', replaces: '/dashboard/search-strategy (about twelve blocks down to three)', Component: SearchStrategySimple },
@@ -349,6 +367,7 @@ export const MOCKUPS: Mockup[] = [
   { path: 'portals/headers', place: 'Portals', title: 'Portal top bars: employer, higher education, workforce, recruiter, coach', replaces: 'the one navy top bar on every non-candidate portal (PartnerTopBar)', Component: PortalHeaders },
   { path: 'jobs/simple', place: 'Jobs', title: 'Find a job, simplified: one next move, then the jobs', replaces: '/dashboard/find-my-job (Jobs view)', Component: FindSimple },
   { path: 'jobs/looking-for', place: 'Jobs', title: 'Find a job: full-time or fractional choice', replaces: '/dashboard/find-my-job (Jobs view)', Component: FindLookingFor },
+  { path: 'workforce/peer-compare', place: 'Workforce portal', title: 'Talent Hub › Compare with peers (sample metro figures)', replaces: 'new tab; adds a Market tab, removes nothing', Component: WorkforcePeerCompare },
   { path: 'admin/board-bids-live', place: 'Admin', title: 'CRM funding: workforce board bids (live rows)', replaces: 'new', Component: BoardBidsLive as unknown as ComponentType },
   { path: 'admin/competitor-wins-live', place: 'Admin', title: 'CRM funding: competitor federal wins (live rows)', replaces: 'new', Component: CompetitorWinsLive as unknown as ComponentType },
   { path: 'onboarding/light-account-ready', place: 'Onboarding', title: 'Light account: "Your account is ready" (from an email)', replaces: 'new', Component: LightAccountReady },

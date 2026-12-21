@@ -32,11 +32,11 @@ export async function IndustryPaySection({ bucket }: { bucket: string }) {
       <ul className="max-w-3xl space-y-2 text-base text-navy">
         {groups.map((g) => (
           <li key={g.key}>
-            <Link href={industryPayPath(g.key)} className={LINK}>{g.label}</Link>: median {usd(g.p50)}, middle half {usd(g.p25)} to {usd(g.p75)} ({num(g.n)} postings).
+            <Link prefetch={false} href={industryPayPath(g.key)} className={LINK}>{g.label}</Link>: median {usd(g.p50)}, middle half {usd(g.p25)} to {usd(g.p75)} ({num(g.n)} postings).
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-sm"><Link href={`${PAY_DATA}/industry`} className={LINK}>Compare all industries</Link></p>
+      <p className="mt-3 text-sm"><Link prefetch={false} href={`${PAY_DATA}/industry`} className={LINK}>Compare all industries</Link></p>
     </Section>
   )
 }

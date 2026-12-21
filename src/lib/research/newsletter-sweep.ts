@@ -3,11 +3,13 @@ import { prisma } from '@/lib/prisma'
 import { getAnthropicClient } from '@/lib/anthropic'
 import { getMessageHtml, listNewsletterMessages } from '@/lib/google/gmail'
 import { getOrCreateCompany } from '@/lib/companies/company-lookup'
+import { isLinkableCompanyName } from '@/lib/companies/posting-company'
 import { discoverAtsBoards } from '@/lib/market/ats-discovery'
 import { sourceFromUrl } from '@/lib/news/kind'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
 import { newsSignalFromEvent } from '@/lib/likely-openings/news-signal'
 import { EVENT_LABELS, extractNewsletterEvents, newsletterText } from './newsletter-events'
+import { articleDateFromUrl, readRumorOrDenial } from '@/lib/warn/news-vetting'
 
 export interface NewsletterSweepResult {
   emails: number
@@ -74,12 +76,13 @@ export async function sweepNewsletters(accessToken: string): Promise<NewsletterS
             },
           })
           result.events++
-          if (e.kind === 'layoff' && e.url) {
+          // A rumour or a denial is not a layoff; the story's own date (from its address) beats the day the newsletter arrived.
+          if (e.kind === 'layoff' && e.url && !readRumorOrDenial(e.summary)) {
             await prisma.layoffNewsMention.upsert({
               where: { url: e.url }, update: {},
               create: {
                 companyKey: normalizeOrgName(e.company), company: e.company, headline: e.summary.slice(0, 300),
-                url: e.url, publisher: publisherName(e.url), employees: e.employees, publishedAt: new Date(),
+                url: e.url, publisher: publisherName(e.url), employees: e.employees, publishedAt: articleDateFromUrl(e.url) ?? new Date(),
               },
             })
             result.layoffMentions++
@@ -101,7 +104,7 @@ export async function sweepNewsletters(accessToken: string): Promise<NewsletterS
               }
             }
           }
-          companyIds.add((await getOrCreateCompany(e.company)).id)
+          if (isLinkableCompanyName(e.company)) companyIds.add((await getOrCreateCompany(e.company)).id)
         }
       }
       await prisma.newsletterMessage.createMany({ data: [{ messageId: message.id, events: result.events - before }], skipDuplicates: true })

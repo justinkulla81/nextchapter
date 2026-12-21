@@ -39,6 +39,8 @@ export interface LeadEmailContext {
   match?: { score: number; bandLabel: string; missing: string[] } | null
   /** A résumé dropped on a layoff company page: the employer it named. */
   layoffCompany?: string | null
+  /** A résumé dropped on the cities-that-pay-you-to-move list (any: open to relocating) or a place's page: the places it fit best. */
+  relocate?: { places: string[]; any: boolean; topScore: number | null } | null
 }
 
 export interface LeadEmailJob {
@@ -63,6 +65,18 @@ const hello = (c: LeadEmailContext) => (c.firstName ? `Hi ${c.firstName},` : 'Hi
  * them. Once they have answered, the reminder is their first-week plan instead of the generic pitch.
  */
 export function leadEmailContent(variant: LeadVariant, step: LeadStep, c: LeadEmailContext): LeadEmailContent {
+  return jobsFirst(composeLeadEmail(variant, step, c))
+}
+
+/** The button under a list of jobs (2026-12-19): people click the jobs in these emails, not "Open my free account" (2 opens in 28
+ * days against 12 job clicks), so the button asks about the jobs they are looking at. It opens the same light account. */
+export const JOBS_CTA = 'See how I fit these jobs'
+function jobsFirst(content: LeadEmailContent): LeadEmailContent {
+  if (!content.jobs?.length || content.ctaLabel !== 'Open my free account') return content
+  return { ...content, ctaLabel: JOBS_CTA }
+}
+
+function composeLeadEmail(variant: LeadVariant, step: LeadStep, c: LeadEmailContext): LeadEmailContent {
   const base = baseContent(variant, step, c)
   if (variant === 'waitlist_b2b' || !base.ctaLabel) return base
   const followUp = variant === 'applied_job' && step === 'nudge1'
@@ -90,6 +104,30 @@ export function leadEmailContent(variant: LeadVariant, step: LeadStep, c: LeadEm
       choicesPrompt: undefined,
       ctaLabel: 'Open my free account',
       afterJobs: 'Your free account ranks every open job by how well you fit, so you read the ones you match first.',
+    }
+  }
+
+  // A résumé dropped on the cities-that-pay-you-to-move list or a place's page (src/lib/relocate/resume-actions.ts).
+  if (c.relocate && variant === 'waitlist' && step === 'welcome') {
+    const where = c.relocate.places.length ? c.relocate.places.join('; ') : null
+    return {
+      ...base,
+      subject: c.relocate.any ? 'Your résumé is in: the places you fit' : `Your résumé is in: your move to ${c.relocate.places[0] ?? 'a new city'}`,
+      headline: 'Your résumé is in',
+      paragraphs: [
+        hello(c),
+        c.relocate.any
+          ? where
+            ? `You told us you would consider relocating. The places where your résumé fits open jobs best: ${where}.`
+            : 'You told us you would consider relocating. We have your résumé and will match it as new jobs open in the places on our list.'
+          : `You are thinking of moving to ${where}. We have your résumé${c.relocate.topScore ? `, and your closest match there is ${c.relocate.topScore}%` : ''}.`,
+        'Open your free account and every open job comes back ranked by how well you fit, with what to add for the ones you nearly fit.',
+        FREE,
+      ],
+      benefits: BENEFITS,
+      choices: undefined,
+      choicesPrompt: undefined,
+      ctaLabel: 'See the jobs I fit',
     }
   }
 
@@ -236,16 +274,17 @@ export function leadEmailContent(variant: LeadVariant, step: LeadStep, c: LeadEm
     }
   }
   // The second reminder asks for something different from the first: not a plan to save but a look at where they stand,
-  // starting with a few questions (the résumé is optional), in the words of the situation they picked or the job they saved.
+  // with the résumé (the hireability flow, owner 2026-12-19: the account link leads to the upload, then the score), in the words of
+  // the situation they picked or the job they saved.
   if (step === 'nudge2' && variant !== 'applied_job') {
-    const stand = 'Your free Market Reality Assessment shows how the market reads you, what people in your role are paid, and a weekly plan matched to how soon you want to move. Start with a few questions; add your résumé now or later.'
+    const stand = 'Your free hireability score shows how employers will read your résumé right now and which open jobs it fits. Add your résumé and you see it in about a minute, with no questions first.'
     if (persona) {
       return { ...base, subject: 'What the market sees when it reads you', headline: 'Before an employer does', paragraphs: [hello(c), persona.hook, stand, 'This is our last note.'], benefits: [], ctaLabel: 'See where I stand', footerNote: 'This is the last reminder.' }
     }
     if (variant === 'saved_job' && c.detail) {
-      return { ...base, subject: `How well do you fit ${c.detail}?`, headline: 'How well do you fit?', paragraphs: [hello(c), `You saved ${c.detail}. A free profile shows how well you fit it, what is missing, and which similar jobs fit you better.`, 'Start with a few questions; add your résumé now or later. This is our last note.'], benefits: [], ctaLabel: 'Show me my fit', footerNote: 'This is the last reminder.' }
+      return { ...base, subject: `How well do you fit ${c.detail}?`, headline: 'How well do you fit?', paragraphs: [hello(c), `You saved ${c.detail}. A free profile shows how well you fit it, what is missing, and which similar jobs fit you better.`, 'Add your résumé and you see your fit in about a minute, with no questions first. This is our last note.'], benefits: [], ctaLabel: 'Show me my fit', footerNote: 'This is the last reminder.' }
     }
-    return { ...base, subject: 'Where do you stand? Find out in five minutes', headline: 'Where do you stand?', paragraphs: [hello(c), stand, 'This is our last note.'], benefits: [], ctaLabel: 'See where I stand', footerNote: 'This is the last reminder.' }
+    return { ...base, subject: 'Where do you stand? Find out in a minute', headline: 'Where do you stand?', paragraphs: [hello(c), stand, 'This is our last note.'], benefits: [], ctaLabel: 'See where I stand', footerNote: 'This is the last reminder.' }
   }
   if (!persona && c.choices?.length && (step === 'welcome' || (step === 'nudge1' && !followUp))) {
     return {
@@ -289,6 +328,37 @@ function baseContent(variant: LeadVariant, step: LeadStep, c: LeadEmailContext):
       benefits: BENEFITS,
       ctaLabel: 'Open my free account',
       footerNote: 'This is the only follow-up reminder we send about this application.',
+    }
+  }
+
+  if (variant === 'recruiter_interest' && step === 'nudge1') {
+    return {
+      subject: 'Recruiters cannot find you yet',
+      headline: 'Recruiters cannot find you yet',
+      paragraphs: [
+        hello(c),
+        `A few days ago you asked for recruiters ${c.detail ? `in ${c.detail}` : 'in your field'} to be able to find you. You do not have a profile yet, and your profile is what they see.`,
+        FREE,
+      ],
+      benefits: BENEFITS,
+      ctaLabel: 'Open my free account',
+      footerNote: 'One more reminder after this, then we stop.',
+    }
+  }
+
+  if (variant === 'company_interest' && step === 'nudge1') {
+    const name = c.detail ?? 'the company you picked'
+    return {
+      subject: `${c.detail ?? 'Your company'} is not on your list yet`,
+      headline: 'Not on your list yet',
+      paragraphs: [
+        hello(c),
+        `A few days ago you said you are interested in ${name}. It goes on your company list, with its open jobs, once you open your free account.`,
+        FREE,
+      ],
+      benefits: BENEFITS,
+      ctaLabel: 'Open my free account',
+      footerNote: 'One more reminder after this, then we stop.',
     }
   }
 
@@ -365,6 +435,40 @@ function baseContent(variant: LeadVariant, step: LeadStep, c: LeadEmailContext):
         hello(c),
         c.detail ? `We will email you new jobs for ${c.detail}.` : 'We will email you new jobs that match your search.',
         'Right now they match on the words you searched. Create a free profile and they match on you: your experience, your level, what you are good at.',
+        FREE,
+      ],
+      benefits: BENEFITS,
+      ctaLabel: 'Open my free account',
+      footerNote: note,
+    }
+  }
+
+  if (variant === 'recruiter_interest') {
+    const space = c.detail ? `in ${c.detail}` : 'in your field'
+    return {
+      subject: `Recruiters ${space}: one step left`,
+      headline: 'One step left',
+      paragraphs: [
+        hello(c),
+        `You asked for recruiters ${space} to be able to find you. What they see is your NextChapter profile, so the next step is to make one.`,
+        'Add your résumé and every job on the site comes back ranked for you too.',
+        FREE,
+      ],
+      benefits: BENEFITS,
+      ctaLabel: 'Open my free account',
+      footerNote: note,
+    }
+  }
+
+  if (variant === 'company_interest') {
+    const name = c.detail ?? 'the company you picked'
+    return {
+      subject: c.detail ? `Keep ${c.detail} on your list` : 'Keep that company on your list',
+      headline: c.detail ? `Keep ${c.detail} on your list` : 'Keep that company on your list',
+      paragraphs: [
+        hello(c),
+        `You said you are interested in ${name}. Open your free account and ${name} goes on your company list, with its open jobs in one place.`,
+        'Add your résumé and every job on the site comes back ranked for you too.',
         FREE,
       ],
       benefits: BENEFITS,

@@ -69,10 +69,18 @@ describe('computePriority', () => {
     expect(both.score).toBe(onlyPromise.score)
   })
 
-  it('penalises going cold', () => {
+  it('does not mark a lead down for never having been contacted (owner, 2026-12-04)', () => {
     const fresh = computePriority(base)
-    const stale = computePriority({ ...base, lastTouchedAt: days(-90) })
-    expect(stale.score).toBeLessThan(fresh.score)
+    const untouched = computePriority({ ...base, lastTouchedAt: null, createdAt: days(-200) })
+    expect(untouched.score).toBe(fresh.score)
+  })
+
+  it('more named contacts rank higher: one 5, two 8, three or more 10', () => {
+    expect(computePriority({ ...base, contactCount: 0 }).contacts).toBe(0)
+    expect(computePriority({ ...base, contactCount: 1 }).contacts).toBe(5)
+    expect(computePriority({ ...base, contactCount: 2 }).contacts).toBe(8)
+    expect(computePriority({ ...base, contactCount: 6 }).contacts).toBe(10)
+    expect(computePriority({ ...base, contactCount: 2 }).score).toBeGreaterThan(computePriority(base).score)
   })
 
   it('never returns a negative score', () => {
@@ -138,5 +146,29 @@ describe('preconditions', () => {
   it('costs nothing when nothing stands in the way', () => {
     expect(computePriority({ ...base, preconditionLeadTimeDays: null }).score)
       .toBe(computePriority(base).score)
+  })
+})
+
+describe('replies and reasons (2026-12-03)', () => {
+  const now = new Date('2026-12-03T12:00:00Z')
+  const base = {
+    quality: 'UNGRADED' as const, eligibility: 'NOT_APPLICABLE' as const, warmPath: 0.2, nextDueAt: null, committedFollowUpAt: null,
+    stageProgress: 0, lastTouchedAt: new Date('2026-11-30'), createdAt: new Date('2026-01-01'), now,
+  }
+  it('a reply in the last two weeks outranks the same contact with none', async () => {
+    const { computePriority } = await import('@/lib/crm/scoring')
+    const replied = computePriority({ ...base, repliedAt: new Date('2026-11-28') })
+    const silent = computePriority(base)
+    expect(replied.engagement).toBe(10)
+    expect(replied.score).toBeGreaterThan(silent.score)
+    expect(computePriority({ ...base, repliedAt: new Date('2026-10-20') }).engagement).toBe(5)
+  })
+  it('says why in words, the largest reason first', async () => {
+    const { computePriority, priorityWhy } = await import('@/lib/crm/scoring')
+    const input = { ...base, nextDueAt: new Date('2026-12-08T12:00:00Z'), repliedAt: new Date('2026-11-30T12:00:00Z') }
+    expect(priorityWhy(computePriority(input), input)).toBe('due in 5 days · replied 3 days ago')
+    expect(priorityWhy(computePriority({ ...base, lastTouchedAt: null, createdAt: new Date('2026-06-01') }), { ...base, lastTouchedAt: null, createdAt: new Date('2026-06-01') })).toBe('no strong signal yet')
+    const two = { ...base, contactCount: 2 }
+    expect(priorityWhy(computePriority(two), two)).toBe('2 named contacts')
   })
 })

@@ -150,7 +150,7 @@ export function NewHome({ variant = 'control', fresh = null }: { variant?: HomeV
           Not job hunting? NextChapter is also for{' '}
           {AUDIENCES.map((a, i) => (
             <span key={a.href}>
-              <Link href={a.href} className="font-medium text-brand underline underline-offset-4">
+              <Link prefetch={false} href={a.href} className="font-medium text-brand underline underline-offset-4">
                 {a.label}
               </Link>
               {i < AUDIENCES.length - 2 ? ', ' : i === AUDIENCES.length - 2 ? ' and ' : '.'}
@@ -167,14 +167,14 @@ export function NewHome({ variant = 'control', fresh = null }: { variant?: HomeV
           {fresh}
           <nav aria-label="Topics" className="mt-12 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-white/80">
             {TOPIC_LINKS.map((l) => (
-              <Link key={l.href} href={l.href} className="underline-offset-4 hover:text-white hover:underline">
+              <Link prefetch={false} key={l.href} href={l.href} className="underline-offset-4 hover:text-white hover:underline">
                 {l.label}
               </Link>
             ))}
           </nav>
           <nav aria-label="Footer" className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-white/80">
             {FOOTER_LINKS.map((l) => (
-              <Link key={l.href} href={l.href} className="underline-offset-4 hover:text-white hover:underline">
+              <Link prefetch={false} key={l.href} href={l.href} className="underline-offset-4 hover:text-white hover:underline">
                 {l.label}
               </Link>
             ))}

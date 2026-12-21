@@ -18,6 +18,24 @@ const IDLE_MS = 40_000
 const ARM_MS = 5_000
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+// Shown only after the person has looked at two or more jobs on this browser (2026-12-19): one job page and gone is a passer-by
+// (556 shown, 20 emails, 3.6%, in the 28 days to 2026-12-19); two is someone looking. The modal lists the jobs they looked at.
+const VIEWED_KEY = 'nc_jobs_viewed_v1'
+const MIN_VIEWED = 2
+type Viewed = { id: string; title: string; company: string }
+
+/** Adds this job to the browser's recent list (newest first, at most 10) and returns the list. */
+function recordView(job: Viewed): Viewed[] {
+  try {
+    const before = JSON.parse(localStorage.getItem(VIEWED_KEY) ?? '[]') as Viewed[]
+    const list = [job, ...(Array.isArray(before) ? before : []).filter((j) => j && j.id !== job.id)].slice(0, 10)
+    localStorage.setItem(VIEWED_KEY, JSON.stringify(list))
+    return list
+  } catch {
+    return [job]
+  }
+}
+
 function alreadyHandled(): boolean {
   try {
     return !!localStorage.getItem(RESUME_EMAIL_KEY) || !!sessionStorage.getItem(DISMISSED_KEY)
@@ -31,10 +49,12 @@ export function ExitIntentCapture({ jobId, company, jobTitle, industry }: { jobI
   const [trigger, setTrigger] = useState<'exit' | 'idle'>('exit')
   const [state, action, pending] = useActionState<ApplySaveState, FormData>(saveAppliedJob, undefined)
   const emailRef = useRef<HTMLInputElement>(null)
-  const props = { jobId, company }
+  const [viewed, setViewed] = useState<Viewed[]>([])
+  const props = { jobId, company, viewed: viewed.length }
 
   useEffect(() => {
-    if (alreadyHandled()) return
+    const list = recordView({ id: jobId, title: jobTitle, company })
+    if (alreadyHandled() || list.length < MIN_VIEWED) return
     let armed = false
     let fired = false
     const show = (why: 'exit' | 'idle') => {
@@ -48,8 +68,9 @@ export function ExitIntentCapture({ jobId, company, jobTitle, industry }: { jobI
         sessionStorage.setItem(DISMISSED_KEY, '1')
       } catch {}
       setTrigger(why)
+      setViewed(list)
       setOpen(true)
-      posthog.capture('exit_capture_shown', { ...props, trigger: why })
+      posthog.capture('exit_capture_shown', { jobId, company, viewed: list.length, trigger: why })
     }
     const arm = setTimeout(() => (armed = true), ARM_MS)
     const idle = setTimeout(() => show('idle'), IDLE_MS)
@@ -115,9 +136,18 @@ export function ExitIntentCapture({ jobId, company, jobTitle, industry }: { jobI
               posthog.capture('exit_capture_submitted', { ...props, trigger, valid: EMAIL_SHAPE.test(email) })
             }}
           >
-            <h2 id="exit-capture-title" className="text-xl font-semibold text-navy">Get jobs like this every morning</h2>
-            <p className="mt-2 text-sm">
-              New {jobTitle} jobs{industry ? ` and more in ${industry}` : ''}, the day they open, before they fill. One email a day at most.
+            <h2 id="exit-capture-title" className="text-xl font-semibold text-navy">We can’t help you if we don’t know you</h2>
+            <p className="mt-2 text-sm">Jobs you looked at recently:</p>
+            <ul className="mt-2 space-y-1 text-sm">
+              {viewed.slice(0, 4).map((j) => (
+                <li key={j.id} className="truncate">
+                  <span className="font-medium text-navy">{j.title}</span>
+                  <span className="text-muted-foreground"> · {j.company}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-sm">
+              Tell us where to send new {jobTitle} jobs{industry ? ` and more in ${industry}` : ''}, the day they open. One email a day at most. We save this job for you too.
             </p>
             <input type="hidden" name="jobId" value={jobId} />
             <input type="hidden" name="trigger" value="save_link" />

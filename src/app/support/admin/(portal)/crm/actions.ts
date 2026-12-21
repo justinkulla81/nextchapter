@@ -3,6 +3,7 @@
 import { addressVerdict } from '@/lib/mailing/address-check'
 import { isRoleAddress } from '@/lib/email/generic-address'
 import { FOLLOW_UP_FLOOR, KEEP_IN_TOUCH_FLOOR, orgDealFloor, raisePriorityTo } from '@/lib/crm/status-priority'
+import { OFFERS } from '@/lib/crm/pitch'
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { requireAdmin } from '@/lib/admin/auth'
@@ -1081,6 +1082,14 @@ export async function updateOpportunity(opportunityId: string, formData: FormDat
   const committedTo = String(formData.get('committedTo') ?? '').trim() || null
   const leadQuality = String(formData.get('leadQuality') ?? '').trim()
   const overrideRaw = String(formData.get('priorityOverride') ?? '').trim()
+  // The pitch fields come with the edit form; a lead whose pitch changes here is never overwritten by the nightly one.
+  const hasPitch = formData.has('pitchConstraints')
+  const pitchOffers = formData.getAll('pitchOffers').map(String).filter((x) => (OFFERS as readonly string[]).includes(x))
+  const pitchConstraints = String(formData.get('pitchConstraints') ?? '').split('\n').map((x) => x.trim().replace(/\|/g, '/')).filter(Boolean).slice(0, 10)
+  const before = hasPitch
+    ? await prisma.crmOpportunity.findUnique({ where: { id: opportunityId }, select: { pitchOffers: true, pitchConstraints: true } })
+    : null
+  const pitchChanged = !!before && (before.pitchOffers.join('|') !== pitchOffers.join('|') || before.pitchConstraints.join('|') !== pitchConstraints.join('|'))
 
   const opp = await prisma.crmOpportunity.update({
     where: { id: opportunityId },
@@ -1091,12 +1100,14 @@ export async function updateOpportunity(opportunityId: string, formData: FormDat
       committedTo,
       ...(leadQuality ? { leadQuality: leadQuality as CrmLeadQuality } : {}),
       priorityOverride: overrideRaw ? Math.max(0, Math.min(100, parseInt(overrideRaw, 10) || 0)) : null,
+      ...(pitchChanged ? { pitchOffers, pitchConstraints, pitchSetBy: 'HAND' } : {}),
     },
     select: { pipeline: { select: { key: true } } },
   })
 
   captureServerEvent(admin.email ?? 'admin', 'crm_opportunity_edited', {
-    opportunityId, hasCommitment: Boolean(committedFollowUpAt), hasOverride: Boolean(overrideRaw),
+    opportunityId, hasCommitment: Boolean(committedFollowUpAt), hasOverride: Boolean(overrideRaw), pitchChanged,
+    ...(pitchChanged ? { pitchOffers, pitchConstraintCount: pitchConstraints.length } : {}),
   })
   revalidatePath(`${CRM}/pipelines/${opp.pipeline.key}`)
   revalidatePath(`${CRM}/leads`)

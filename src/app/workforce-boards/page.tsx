@@ -26,7 +26,7 @@ export default async function WorkforceHubPage() {
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {states.map((s) => (
             <li key={s.state} className="rounded-xl border border-border bg-white p-4 text-sm">
-              <Link href={`/workforce-boards/${stateSlug(s.state)}`} className={`${LINK} font-medium`}>{stateName(s.state)}</Link>
+              <Link prefetch={false} href={`/workforce-boards/${stateSlug(s.state)}`} className={`${LINK} font-medium`}>{stateName(s.state)}</Link>
               <p className="mt-1 text-xs text-muted-foreground">{s.boards} {s.boards === 1 ? 'board' : 'boards'} · {s.centers} job {s.centers === 1 ? 'center' : 'centers'}</p>
             </li>
           ))}

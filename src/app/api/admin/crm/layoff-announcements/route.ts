@@ -25,8 +25,9 @@ function parse(raw: unknown): AnnouncedLayoff | null {
 
 // Write path for the layoff-watch scheduled task: it finds layoffs in news and EDGAR, and this files each one
 // and sends the app's full alert, so the task never mails a shorter version of its own. Same Bearer key as the
-// other local scheduled jobs. Re-posting a layoff is harmless: a source link already on file, or the same
-// employer within 45 days, comes back as not filed.
+// other local scheduled jobs. Re-posting a layoff is harmless: a source link already on file, the same
+// employer within 45 days, or the same employer and headcount at any date comes back as not filed, and so does
+// a news story whose own address dates it before the last week.
 export async function POST(request: NextRequest) {
   if (!isBearerAuthorized(request.headers.get('authorization'), process.env.NC_ATS_API_KEY)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

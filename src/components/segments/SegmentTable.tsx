@@ -73,7 +73,7 @@ export function SegmentJobs({ jobs, segment, cut, allHref }: { jobs: SegmentJob[
       {jobs.map((j) => (
         <li key={j.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-3">
           <div className="min-w-0">
-            <TrackedLink href={`/jobs/${j.id}`} event="segment_job_clicked" properties={{ segment, cut, jobId: j.id }} className="font-medium text-navy hover:underline">{j.title}</TrackedLink>
+            <TrackedLink prefetch={false} href={`/jobs/${j.id}`} event="segment_job_clicked" properties={{ segment, cut, jobId: j.id }} className="font-medium text-navy hover:underline">{j.title}</TrackedLink>
             <p className="text-sm text-muted-foreground">{j.company}{j.location ? ` · ${j.location}` : ''}</p>
           </div>
           <p className="text-sm tabular-nums text-muted-foreground">{j.pay ? `${j.pay} · ` : ''}{day(j.postedAt)}</p>

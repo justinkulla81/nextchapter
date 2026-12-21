@@ -16,6 +16,9 @@ export type BoardFigureKey =
   | 'job-type-summaries'
   | `job-title:${string}`
   | 'ranking-index'
+  | 'relocate-places'
+  | 'relocate-titles'
+  | 'metro-stats'
   | 'ranking-places'
   | 'ranking-method'
   | 'degree-fields'
@@ -38,6 +41,7 @@ export type BoardFigureKey =
   | 'fresh-job-counts'
   | `role:${string}`
   | `pay-data-snapshot:${string}`
+  | 'demo-louisville-talent'
 
 /**
  * A figure is read from the shared data cache through a five-minute copy on the instance: pages read these on every render (~1.9M

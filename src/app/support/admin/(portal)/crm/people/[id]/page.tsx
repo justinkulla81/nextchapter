@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { CrmEmailRiskFlag, isUnsendable } from '@/components/admin/CrmEmailRiskFlag'
+import { CrmEmailRiskFlag, CrmEmailSourceFlag, isUnsendable } from '@/components/admin/CrmEmailRiskFlag'
 import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import { requireAdmin } from '@/lib/admin/auth'
@@ -18,6 +18,8 @@ import { CrmInlineSelect } from '@/components/admin/CrmInlineSelect'
 import { CrmPersonOrg } from '@/components/admin/CrmPersonOrg'
 import { CrmMandates } from '@/components/admin/CrmMandates'
 import { Collapsible, GroupHeading } from '@/components/admin/Collapsible'
+import { CrmEmailCounts } from '@/components/admin/CrmEmailCounts'
+import { emailCountsFor } from '@/lib/crm/email-counts'
 import { CrmOutreachCompose } from '@/components/admin/CrmOutreachCompose'
 import { CrmActivityReviewInline } from '@/components/admin/CrmActivityReviewInline'
 import { CrmMeetLink } from '@/components/admin/CrmMeetLink'
@@ -31,6 +33,7 @@ import { CrmOrgContext } from '@/components/admin/CrmOrgContext'
 import { PersonMailingSection } from '@/components/admin/mailing/PersonMailingSection'
 import { MAILING_REF_PREFIX } from '@/lib/mailing/editions'
 import { groupEmailChains, latestReplyOnly } from '@/lib/crm/email-thread'
+import { needsAnswer } from '@/lib/crm/today-load'
 import { updatePersonRoles, updatePersonField, setPersonLinkedIn } from '../../actions'
 import {
   PERSON_ROLES, PERSON_ROLE_LABELS, QUALITIES, QUALITY_LABELS, WARMTH_LABELS,
@@ -73,7 +76,10 @@ export default async function CrmPersonPage({ params }: { params: Promise<{ id: 
       },
       tasks: { where: { status: 'OPEN' }, orderBy: [{ dueAt: { sort: 'asc', nulls: 'last' } }, { createdAt: 'asc' }] },
       opportunities: {
-        select: { id: true, title: true, pipeline: { select: { label: true } }, stage: { select: { label: true } } },
+        select: {
+          id: true, title: true, orgId: true, outcome: true, nextStep: true, nextStepDueAt: true, committedFollowUpAt: true, committedTo: true,
+          priorityScore: true, priorityWhy: true, pipeline: { select: { label: true } }, stage: { select: { label: true } },
+        },
       },
       // Only ever set when this person is also a real NextChapter
       // candidate (see CrmPerson.candidateId's schema comment) — shown as a
@@ -92,7 +98,10 @@ export default async function CrmPersonPage({ params }: { params: Promise<{ id: 
   // List emails on the history: what each person did with them lives on the recipient row.
   const mailingIds = person.activities.flatMap((a) => (a.sourceRef?.startsWith(MAILING_REF_PREFIX) ? [a.sourceRef.slice(MAILING_REF_PREFIX.length)] : []))
   // Three independent lookups, run together instead of one after another.
-  const [othersAtOrg, inviteMatches, mailingRecipientRows] = await Promise.all([
+  // The newest email, when they wrote last: shown in Next up as a reply to answer, the same rule as the Today list.
+  const lastEmail = person.activities.find((a) => a.type === 'EMAIL' && !a.needsReview)
+  const lastIsReply = lastEmail?.direction === 'INBOUND' && needsAnswer({ subject: lastEmail.subject, body: lastEmail.body, outcome: lastEmail.outcome, email: person.email })
+  const [othersAtOrg, inviteMatches, mailingRecipientRows, emailCountMap, orgDeals, replyClosed] = await Promise.all([
     primaryAff
       ? prisma.crmAffiliation.count({ where: { orgId: primaryAff.orgId, personId: { not: person.id }, person: { deletedAt: null } } })
       : Promise.resolve(0),
@@ -109,7 +118,22 @@ export default async function CrmPersonPage({ params }: { params: Promise<{ id: 
           select: { id: true, editionId: true, deliveredAt: true, openCount: true, clickCount: true, repliedAt: true, bouncedAt: true, unsubscribedAt: true },
         })
       : Promise.resolve([]),
+    emailCountsFor([person.id]),
+    // Open deals at their organization that are not already theirs, so the person page shows the whole picture.
+    primaryAff
+      ? prisma.crmOpportunity.findMany({
+          where: { orgId: primaryAff.orgId, outcome: 'OPEN', OR: [{ primaryPersonId: null }, { primaryPersonId: { not: person.id } }] },
+          orderBy: { priorityScore: 'desc' }, take: 5,
+          select: { id: true, title: true, nextStep: true, nextStepDueAt: true, priorityScore: true, stage: { select: { label: true } }, pipeline: { select: { label: true } } },
+        })
+      : Promise.resolve([]),
+    lastIsReply && lastEmail
+      ? prisma.crmTodayDismissal.findUnique({ where: { key: `reply:${lastEmail.id}` }, select: { until: true } })
+      : Promise.resolve(null),
   ])
+  const openDeals = person.opportunities.filter((o) => o.outcome === 'OPEN')
+  const closedDeals = person.opportunities.filter((o) => o.outcome !== 'OPEN')
+  const replyToAnswer = lastIsReply && lastEmail && !(replyClosed && (!replyClosed.until || replyClosed.until > new Date())) ? lastEmail : null
 
   const saveNotes = async (formData: FormData) => {
     'use server'
@@ -243,14 +267,19 @@ export default async function CrmPersonPage({ params }: { params: Promise<{ id: 
         <div>
           <h1 className="text-2xl font-semibold">{person.fullName}</h1>
           {person.location && <p className="mt-0.5 text-sm text-muted-foreground">{person.location}</p>}
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Rank <span className="font-semibold tabular-nums text-foreground">{person.priorityOverride ?? Math.round(person.priorityScore)}</span>
+            {person.priorityOverride !== null ? ' (set by hand)' : person.priorityWhy ? ` · ${person.priorityWhy}` : ' · scored tonight'}
+          </p>
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-            {person.email && <span><a href={`mailto:${person.email}`} className="underline">{person.email}</a><CrmEmailRiskFlag status={person.emailVerifiedStatus} /></span>}
+            {person.email && <span><a href={`mailto:${person.email}`} className="underline">{person.email}</a><CrmEmailRiskFlag status={person.emailVerifiedStatus} /><CrmEmailSourceFlag source={person.emailSource} /></span>}
             {!person.email && person.guessedEmail && (
               <span title={`Guessed from the format others there use: ${person.guessedEmailBasis ?? ''}. Not confirmed.`}>
                 <a href={`mailto:${person.guessedEmail}`} className="underline">{person.guessedEmail}</a>
                 <span className="ml-1 rounded-full bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">guessed</span>
               </span>
             )}
+            <span>Emailed: <CrmEmailCounts counts={emailCountMap.get(person.id)} className="text-sm" /></span>
             {person.phone && <a href={`tel:${person.phone}`} className="underline">{person.phone}</a>}
             {person.linkedinUrl ? (
               <a href={person.linkedinUrl} target="_blank" rel="noreferrer" className="underline">LinkedIn profile ↗</a>
@@ -299,7 +328,7 @@ export default async function CrmPersonPage({ params }: { params: Promise<{ id: 
               label={`Priority for ${person.fullName}`}
               options={[{ value: '', label: 'No priority' }, ...PRIORITY_TIERS.map((t) => ({ value: t, label: `${t} — ${PRIORITY_TIER_LABELS[t]}` }))]}
             />
-            {person.email && <span><a href={`mailto:${person.email}`} className="underline">{person.email}</a><CrmEmailRiskFlag status={person.emailVerifiedStatus} /></span>}
+            {person.email && <span><a href={`mailto:${person.email}`} className="underline">{person.email}</a><CrmEmailRiskFlag status={person.emailVerifiedStatus} /><CrmEmailSourceFlag source={person.emailSource} /></span>}
             {!person.email && person.guessedEmail && (
               <span title={`Guessed from the format others there use: ${person.guessedEmailBasis ?? ''}. Not confirmed.`}>
                 <a href={`mailto:${person.guessedEmail}`} className="underline">{person.guessedEmail}</a>
@@ -338,9 +367,49 @@ export default async function CrmPersonPage({ params }: { params: Promise<{ id: 
         </div>
       )}
 
-      {(person.nextMeetingAt || person.tasks.length > 0) && (
+      {(person.nextMeetingAt || person.tasks.length > 0 || replyToAnswer || person.nextFollowUpAt || openDeals.length > 0 || orgDeals.length > 0) && (
         <section className="space-y-3">
           <GroupHeading tone="action">Next up</GroupHeading>
+          {replyToAnswer && (
+            <div className="rounded-lg border border-orange/50 bg-orange/10 p-3 text-sm">
+              <span className="font-medium">They wrote last, {formatDate(replyToAnswer.occurredAt)}:</span> {replyToAnswer.subject ?? '(no subject)'}
+            </div>
+          )}
+          {person.nextFollowUpAt && (
+            <div className="rounded-lg border border-orange/30 bg-orange/5 p-3 text-sm">
+              <span className="font-medium">{person.nextFollowUpAt < new Date() ? 'Follow-up overdue' : 'Follow up'} · {formatDate(person.nextFollowUpAt)}</span>
+              {person.nextFollowUpNote && <span className="text-muted-foreground"> · {person.nextFollowUpNote}</span>}
+            </div>
+          )}
+          {(openDeals.length > 0 || orgDeals.length > 0) && (
+            <ul className="divide-y divide-border rounded-lg border border-border">
+              {openDeals.map((o) => (
+                <li key={o.id} className="flex flex-wrap items-baseline justify-between gap-2 p-3 text-sm">
+                  <span className="min-w-0 flex-1">
+                    <Link href={o.orgId ? `/support/admin/crm/organizations/${o.orgId}` : '/support/admin/crm/pipelines'} className="font-medium hover:underline">{o.title}</Link>
+                    <span className="block text-xs text-muted-foreground">
+                      {[`${o.pipeline.label} · ${o.stage.label}`, o.committedFollowUpAt && `you promised ${formatDate(o.committedFollowUpAt)}${o.committedTo ? `: “${o.committedTo}”` : ''}`,
+                        o.nextStep && `next: ${o.nextStep}${o.nextStepDueAt ? ` by ${formatDate(o.nextStepDueAt)}` : ''}`,
+                        o.priorityScore != null && `rank ${Math.round(o.priorityScore)}${o.priorityWhy ? `: ${o.priorityWhy}` : ''}`].filter(Boolean).join(' · ')}
+                    </span>
+                  </span>
+                  <span className="text-xs text-muted-foreground">their deal</span>
+                </li>
+              ))}
+              {orgDeals.map((o) => (
+                <li key={o.id} className="flex flex-wrap items-baseline justify-between gap-2 p-3 text-sm">
+                  <span className="min-w-0 flex-1">
+                    <Link href={`/support/admin/crm/organizations/${primaryAff!.orgId}`} className="font-medium hover:underline">{o.title}</Link>
+                    <span className="block text-xs text-muted-foreground">
+                      {[`${o.pipeline.label} · ${o.stage.label}`, o.nextStep && `next: ${o.nextStep}${o.nextStepDueAt ? ` by ${formatDate(o.nextStepDueAt)}` : ''}`,
+                        `rank ${Math.round(o.priorityScore)}`].filter(Boolean).join(' · ')}
+                    </span>
+                  </span>
+                  <span className="text-xs text-muted-foreground">at {primaryAff!.org.name}</span>
+                </li>
+              ))}
+            </ul>
+          )}
           {person.nextMeetingAt && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-orange/50 bg-orange/10 p-3 text-sm">
               <span className="font-medium">Meeting {meetingLabel(person.nextMeetingAt)}</span>
@@ -630,11 +699,12 @@ export default async function CrmPersonPage({ params }: { params: Promise<{ id: 
             <div className="mt-3"><SubmitButton pendingLabel="Saving…">Save notes</SubmitButton></div>
           </form>
         </Collapsible>
-      {person.opportunities.length > 0 && (
+      {/* Open deals moved up to Next up; only closed ones stay here. */}
+      {closedDeals.length > 0 && (
         <section>
-          <h2 className="mb-2 text-base font-semibold">Pipelines</h2>
+          <h2 className="mb-2 text-base font-semibold">Closed deals</h2>
           <ul className="rounded-lg border border-border divide-y divide-border">
-            {person.opportunities.map((o) => (
+            {closedDeals.map((o) => (
               <li key={o.id} className="flex items-center justify-between gap-2 p-3 text-sm">
                 <span>{o.title}</span>
                 <span className="text-xs text-muted-foreground">{o.pipeline.label} · {o.stage.label}</span>

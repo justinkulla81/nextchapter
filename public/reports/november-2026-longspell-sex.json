@@ -1,0 +1,111 @@
+{
+ "window": "Jan-Sep 2025 against Jan-Sep 2026 (pooled counts)",
+ "groups": [
+  {
+   "group": "All workers, men",
+   "n_2025": 9248,
+   "n_2026": 8631,
+   "share_2025": 23.7,
+   "share_2026": 27.0,
+   "change_pts": 3.3,
+   "se_simple": 0.65,
+   "z_simple": 5.05,
+   "se_conservative": 1.46,
+   "z_conservative": 2.26,
+   "moe90_conservative": 2.4,
+   "clears_conservative": true,
+   "se_boot_cluster_x_deff5": 3.09,
+   "z_boot": 1.06,
+   "clears_boot": false
+  },
+  {
+   "group": "All workers, women",
+   "n_2025": 7856,
+   "n_2026": 7339,
+   "share_2025": 21.4,
+   "share_2026": 24.6,
+   "change_pts": 3.1,
+   "se_simple": 0.68,
+   "z_simple": 4.58,
+   "se_conservative": 1.53,
+   "z_conservative": 2.05,
+   "moe90_conservative": 2.5,
+   "clears_conservative": true,
+   "se_boot_cluster_x_deff5": 2.79,
+   "z_boot": 1.12,
+   "clears_boot": false
+  },
+  {
+   "group": "White-collar, men",
+   "n_2025": 2071,
+   "n_2026": 2023,
+   "share_2025": 25.8,
+   "share_2026": 32.4,
+   "change_pts": 6.6,
+   "se_simple": 1.42,
+   "z_simple": 4.66,
+   "se_conservative": 3.17,
+   "z_conservative": 2.08,
+   "moe90_conservative": 5.2,
+   "clears_conservative": true,
+   "se_boot_cluster_x_deff5": 6.16,
+   "z_boot": 1.07,
+   "clears_boot": false
+  },
+  {
+   "group": "White-collar, women",
+   "n_2025": 2351,
+   "n_2026": 2298,
+   "share_2025": 20.7,
+   "share_2026": 25.2,
+   "change_pts": 4.5,
+   "se_simple": 1.23,
+   "z_simple": 3.61,
+   "se_conservative": 2.76,
+   "z_conservative": 1.62,
+   "moe90_conservative": 4.5,
+   "clears_conservative": false,
+   "se_boot_cluster_x_deff5": 4.85,
+   "z_boot": 0.92,
+   "clears_boot": false
+  }
+ ],
+ "gaps": [
+  {
+   "label": "All workers: change for women minus change for men",
+   "gap_pts": -0.2,
+   "se_conservative": 2.11,
+   "z": -0.09,
+   "moe90": 3.5,
+   "clears": false,
+   "se_boot": 4.16,
+   "z_boot": -0.05
+  },
+  {
+   "label": "White-collar: change for women minus change for men",
+   "gap_pts": -2.1,
+   "se_conservative": 4.2,
+   "z": -0.5,
+   "moe90": 6.9,
+   "clears": false,
+   "se_boot": 7.84,
+   "z_boot": -0.27
+  },
+  {
+   "label": "All workers: 2026 level, women minus men",
+   "gap_pts": -2.4,
+   "se_conservative": 1.55,
+   "z": -1.55,
+   "moe90": 2.6,
+   "clears": false
+  },
+  {
+   "label": "White-collar: 2026 level, women minus men",
+   "gap_pts": -7.2,
+   "se_conservative": 3.08,
+   "z": -2.33,
+   "moe90": 5.1,
+   "clears": true
+  }
+ ]
+}

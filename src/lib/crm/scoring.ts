@@ -63,7 +63,13 @@ export interface ScoreInput {
    * college at once, so it nudges rather than reorders.
    */
   fundingCloseAt?: Date | null
-  /** Most recent touch of any kind, or null if never contacted. */
+  /**
+   * Named people we could write to at this organization. More than one is a better shot (another way in when one goes quiet).
+   * Opportunities only.
+   */
+  contactCount?: number
+  /** Most recent touch of any kind, or null if never contacted. Not scored (owner, 2026-12-04: most leads are people he
+   * does not know yet, so "never contacted" is the normal state, not a fault). */
   lastTouchedAt: Date | null
   /** Used as the staleness floor when nothing has ever been logged. */
   createdAt: Date
@@ -84,6 +90,11 @@ export interface ScoreInput {
    * looked at and made a call on. Person-only.
    */
   isCategorized?: boolean
+  /**
+   * When they last wrote to us (an inbound email). Someone who replied this fortnight is a live conversation and outranks an
+   * identical contact who has never answered. Person-only.
+   */
+  repliedAt?: Date | null
 }
 
 export interface ScoreBreakdown {
@@ -93,10 +104,13 @@ export interface ScoreBreakdown {
   deadline: number
   funding: number
   momentum: number
+  /** Always 0 since 2026-12-04; kept so stored breakdowns still read. */
   staleness: number
+  contacts: number
   multiplier: number
   precondition: number
   curation: number
+  engagement: number
 }
 
 const DAY = 86_400_000
@@ -153,21 +167,46 @@ export function computePriority(input: ScoreInput): ScoreBreakdown {
   const deadline = 20 * urgency
   const funding = FUNDING_WEIGHT * deadlineUrgency(input.fundingCloseAt ?? null, now)
   const momentum = 15 * clamp01(input.stageProgress)
-  const stale = 10 * staleness(input.lastTouchedAt, input.createdAt, now)
+  // Named people to write to: one is worth 5, two 8, three or more 10. Time since the last contact is not scored.
+  const n = input.contactCount ?? 0
+  const contacts = n >= 3 ? 10 : n === 2 ? 8 : n === 1 ? 5 : 0
   // A flat bump, not a percentage of anything else — the point is that a row
   // you've actually categorized should never rank BELOW an identical, still-
   // ungraded one, which a multiplier on an already-small base can't
   // guarantee.
   const curation = input.isCategorized ? 5 : 0
 
-  const base = quality + warmPath + deadline + funding + momentum + curation - stale
+  // A reply in the last two weeks is worth 10, in the last two months 5.
+  const repliedDays = input.repliedAt ? (now.getTime() - input.repliedAt.getTime()) / DAY : Infinity
+  const engagement = repliedDays <= 14 ? 10 : repliedDays <= 60 ? 5 : 0
+
+  const base = quality + warmPath + deadline + funding + momentum + curation + engagement + contacts
   const multiplier = ELIGIBILITY_MULTIPLIER[input.eligibility] ?? 1
   // A discount, not a disqualification: a valuable program with a long
   // runway should still surface, just below one you could act on this month.
   const precondition = 1 - preconditionPenalty(input.preconditionLeadTimeDays)
   const score = Math.max(0, Math.round(base * multiplier * precondition * 10) / 10)
 
-  return { score, quality, warmPath, deadline, funding, momentum, staleness: stale, multiplier, precondition, curation }
+  return { score, quality, warmPath, deadline, funding, momentum, staleness: 0, contacts, multiplier, precondition, curation, engagement }
+}
+
+/** The score's reasons in words, largest first: "deadline in 9 days · warm path · replied 3 days ago · quality A". */
+export function priorityWhy(b: ScoreBreakdown, input: ScoreInput, extra: string[] = []): string {
+  const now = input.now ?? new Date()
+  const days = (d: Date) => Math.round((d.getTime() - now.getTime()) / DAY)
+  const due = [input.nextDueAt, input.committedFollowUpAt].filter((d): d is Date => !!d).sort((a, c) => a.getTime() - c.getTime())[0]
+  const n = (k: number) => `${k} day${k === 1 ? '' : 's'}`
+  const parts: [number, string][] = []
+  if (b.deadline > 0 && due) parts.push([b.deadline, days(due) < 0 ? `overdue by ${n(-days(due))}` : days(due) === 0 ? 'due today' : `due in ${n(days(due))}`])
+  if (b.engagement > 0 && input.repliedAt) parts.push([b.engagement, `replied ${n(Math.max(0, -days(input.repliedAt)))} ago`])
+  if (b.warmPath >= 12) parts.push([b.warmPath, 'warm path in'])
+  if (b.momentum >= 5) parts.push([b.momentum, 'well along the pipeline'])
+  if (b.funding > 0) parts.push([b.funding, 'an open grant they can apply for'])
+  if (b.contacts > 0) parts.push([b.contacts, input.contactCount === 1 ? '1 named contact' : `${input.contactCount} named contacts`])
+  if (input.quality !== 'UNGRADED') parts.push([b.quality, `quality ${input.quality}`])
+  const out = parts.sort((x, y) => y[0] - x[0]).map(([, t]) => t)
+  if (b.multiplier < 1) out.push('eligibility limits it')
+  return [...out, ...extra].join(' · ') || 'no strong signal yet'
 }
 
 /**

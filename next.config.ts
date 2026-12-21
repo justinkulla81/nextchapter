@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { readdirSync } from "node:fs";
 import renamedFirms from "./src/lib/search-firms/renamed-firms.json";
 import { STATE_NAMES } from "./src/lib/workforce/places";
 import { MAJOR, EXTRA_CITY_STATES } from "./src/lib/places/major-cities-data";
@@ -15,6 +16,12 @@ const REPORT_NAME = "white-collar-employment-report";
 const REPORT_CUTOFFS = Array.from({ length: REPORT_NAME.length - 4 }, (_, i) => REPORT_NAME.slice(0, i + 5)).join("|");
 // Every cut-off of a published edition's month ("o" ... "october"), for links cut inside the month.
 const MONTH_CUTOFFS = [...new Set(["october", "september"].flatMap((m) => Array.from({ length: m.length }, (_, i) => m.slice(0, i + 1))))].join("|");
+
+// A month and year that has no edition ("...-june-2026", before the report started, or one not yet out) goes to the newest
+// edition instead of a 404. Published editions are read from the route folders, so a new edition is never redirected away.
+const MONTHS = "january|february|march|april|may|june|july|august|september|october|november|december";
+const PUBLISHED_EDITIONS = readdirSync("src/app/reports").filter((d) => d.startsWith(`${REPORT_NAME}-`)).map((d) => d.slice(REPORT_NAME.length + 1));
+const UNPUBLISHED_EDITION = `${REPORT_NAME}-(?!(?:${PUBLISHED_EDITIONS.join("|")})$)(?:${MONTHS})-\\d{4}`;
 
 const nextConfig: NextConfig = {
   // The email handwriting route reads this font from disk at request time, so the build has to ship it with the function.
@@ -140,6 +147,11 @@ const nextConfig: NextConfig = {
         ['/ai-courses/from', '/ai-courses'],
         ['/ai-courses/course', '/ai-courses'],
       ].map(([source, destination]) => ({ source, destination, permanent: true })),
+      // A company's page is /employers/<slug>; /company/<slug> and /companies/<slug> are the addresses people guess (404 alert,
+      // 2026-12-03). The employer page sends an unknown slug on to the nearest real one.
+      { source: '/company', destination: '/employers', permanent: true },
+      { source: '/company/:slug', destination: '/employers/:slug', permanent: true },
+      { source: '/companies/:slug', destination: '/employers/:slug', permanent: true },
       // Addresses crawlers and first-time visitors guess on any company site (the alert emails of 2026-10-28 were all
       // these, in one minute). Each goes to the nearest real page.
       ...[
@@ -193,6 +205,9 @@ const nextConfig: NextConfig = {
         ['/tickets', '/conferences'],
         ['/register-now', '/conferences'],
         ['/data/layoffs', '/data'],
+        // The layoff download lives under /data; /layoffs.csv and /layoffs.json are the addresses people guess (404 alert, Nov 2026).
+        ['/layoffs.csv', '/data/layoffs.csv'],
+        ['/layoffs.json', '/data/layoffs.json'],
       ].map(([source, destination]) => ({ source, destination, permanent: true })),
       // Other names for layoffs. People type and link these (job cuts, downsizing, a reduction in force or RIF, mass
       // firings, WARN notices); each lands on the layoff tracker, and a deeper address keeps its place
@@ -341,6 +356,11 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
+        source: `/reports/:edition(${UNPUBLISHED_EDITION})`,
+        destination: '/reports/latest',
+        permanent: false,
+      },
+      {
         source: '/crucible/:path*',
         destination: '/noexperience/:path*',
         permanent: true,
@@ -430,6 +450,8 @@ const nextConfig: NextConfig = {
       // Next answers a per-request page with "private, no-store", which ignores a Cache-Control set here, so these pages were
       // never cached (checked live 2026-10-27: x-vercel-cache MISS every time). Vercel-CDN-Cache-Control is read by Vercel's CDN
       // alone and is not overridden; the browser still gets no-store.
+      // The One Louisville demo reads one stored snapshot; the CDN keeps each market's page 10 minutes so visits rarely reach a server.
+      { source: "/demo/louisville-talent", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=600, stale-while-revalidate=3600" }] },
       ...["/jobs/title", "/jobs/entry-level", "/salaries", "/tools/pay-check", "/roles"].map((source) => ({ source, headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=21600, stale-while-revalidate=86400" }] })),
       // The bare /jobs board (newest openings, the same for everyone) is rendered per request because it reads searchParams, so the
       // CDN answered MISS on every crawler and visitor hit (checked live 2026-11-25). Kept 10 minutes, with a stale copy served for an
@@ -439,6 +461,19 @@ const nextConfig: NextConfig = {
         missing: [{ type: "query", key: "q" }, { type: "query", key: "loc" }, { type: "query", key: "remote" }],
         headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=600, stale-while-revalidate=3600" }],
       },
+      // One job's page (/jobs/<cuid>) is rendered per request and kept by the CDN for 3 days, in place of ISR (src/app/jobs/[id]/page.tsx).
+      // Matched on the id's shape so the other /jobs/<segment> pages (title, industry, type, alerts), which are ISR, are untouched.
+      { source: "/jobs/:id(c[a-z0-9]{20,30})", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=259200" }] },
+      // Employer, city, county, college and layoff-company pages, the same way (2026-12-19), each kept as long as its old ISR lifetime.
+      // Matched on their exact shapes so no ISR page gets the header (it upsets ISR's own caching): /employers/sitemap.xml has a dot,
+      // and /higher-education/majors/<major> is left out by name.
+      { source: "/employers/:slug([a-z0-9-]+)", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=604800" }] },
+      { source: "/places/:state([a-z-]+)/city/:city([a-z0-9-]+)", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=604800" }] },
+      { source: "/places/:state([a-z-]+)/county/:county([a-z0-9-]+)", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=604800" }] },
+      { source: "/higher-education/:state((?!majors\\b)[a-z-]+)/:college([a-z0-9-]+)", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=604800" }] },
+      { source: "/layoffs/company/:slug([a-z0-9-]+)", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=86400" }] },
+      // Workforce board, job center and economic development pages, the same way (2026-12-19). /<type>/sitemap/0.xml has a dot, so no match.
+      ...["/workforce-boards/:state([a-z-]+)/:board([a-z0-9-]+)", "/job-centers/:state([a-z-]+)/:slug([a-z0-9-]+)", "/economic-development/:state([a-z-]+)/:slug([a-z0-9-]+)"].map((source) => ({ source, headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=604800" }] })),
       // Rendered per request, not at build; the CDN keeps each page for an hour.
       { source: "/sitemap.xml", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=3600, stale-while-revalidate=86400" }] },
       // The job sitemap shards (/jobs/sitemap/N.xml, ~11k URLs each) are rendered per request from the database. Without this the CDN

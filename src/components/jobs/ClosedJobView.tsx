@@ -38,7 +38,7 @@ export function ClosedJobView({ jobId, title, companyName, place, similar, sameT
             <ul className={list}>
               {sameTitle.map((j) => (
                 <li key={j.id}>
-                  <TrackedLink href={`/jobs/${j.id}`} event="closed_job_similar_clicked" properties={{ jobId, toJobId: j.id, kind: 'same_title' }} className={link}>
+                  <TrackedLink prefetch={false} href={`/jobs/${j.id}`} event="closed_job_similar_clicked" properties={{ jobId, toJobId: j.id, kind: 'same_title' }} className={link}>
                     {j.title}
                   </TrackedLink>
                   <span className="text-muted-foreground"> · {[j.company, j.location].filter(Boolean).join(' · ')}</span>
@@ -53,7 +53,7 @@ export function ClosedJobView({ jobId, title, companyName, place, similar, sameT
             <ul className={list}>
               {similar.map((j) => (
                 <li key={j.id}>
-                  <TrackedLink href={`/jobs/${j.id}`} event="closed_job_similar_clicked" properties={{ jobId, toJobId: j.id, kind: 'same_company' }} className={link}>
+                  <TrackedLink prefetch={false} href={`/jobs/${j.id}`} event="closed_job_similar_clicked" properties={{ jobId, toJobId: j.id, kind: 'same_company' }} className={link}>
                     {j.title}
                   </TrackedLink>
                   {j.locationCity && j.locationState ? <span className="text-muted-foreground"> · {j.locationCity}, {j.locationState}</span> : null}

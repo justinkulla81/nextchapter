@@ -21,6 +21,31 @@ const OUR_PRICE: Record<string, string> = {
   coaches: 'Free for now.',
 }
 
+/**
+ * Our offer beside each market we are priced against. "ours" is what we charge for the same job, where decided; a proposal is
+ * labelled as one. Competitor rows come from the tracker by category, so a new card shows up here without a code change.
+ */
+const PRODUCT_LINES: { key: string; title: string; categories: string[]; ours: string }[] = [
+  {
+    key: 'regional_job_boards',
+    title: 'Regional and chamber job boards',
+    categories: ['regional_job_boards'],
+    ours: 'Not decided yet. Includes a job board filtered to the region with jobs pulled from employers\' career sites, employer posting, résumé fit for job seekers, and layoff alerts, export and webhooks.',
+  },
+  {
+    key: 'layoff_data',
+    title: 'Layoff and WARN data',
+    categories: ['layoff_data'],
+    ours: 'Not sold on its own. Public layoff pages, RSS feeds and the layoff API are free; regional export, alerts and webhooks come with a workforce or economic development plan.',
+  },
+  {
+    key: 'outplacement',
+    title: 'Outplacement',
+    categories: ['outplacement'],
+    ours: OUR_PRICE.outplacement,
+  },
+]
+
 function money(n: number | null): string {
   if (!n) return '—'
   if (n >= 1e9) return `$${(n / 1e9).toFixed(1)}B`
@@ -37,7 +62,7 @@ export default async function CompetitorComparePage({ searchParams }: { searchPa
 
   const [events, cards] = await Promise.all([
     prisma.competitorEvent.findMany({ where: { kind: { in: PRESENCE } }, orderBy: [{ occurredAt: 'desc' }, { createdAt: 'desc' }], take: 3000 }),
-    prisma.productCompetitor.findMany({ where: { status: 'ACTIVE', ...(keyOnly ? { keyCompetitor: true } : {}) }, orderBy: [{ keyCompetitor: 'desc' }, { name: 'asc' }], select: { id: true, name: true, url: true, relationship: true, keyCompetitor: true, fundingRaisedUsd: true, lastRound: true, investors: true, pricingNote: true, weWin: true, theyWin: true, weNeed: true } }),
+    prisma.productCompetitor.findMany({ where: { status: 'ACTIVE', ...(keyOnly ? { keyCompetitor: true } : {}) }, orderBy: [{ keyCompetitor: 'desc' }, { name: 'asc' }], select: { id: true, name: true, url: true, relationship: true, keyCompetitor: true, fundingRaisedUsd: true, lastRound: true, investors: true, category: true, pricingNote: true, weWin: true, theyWin: true, weNeed: true } }),
   ])
   const by = new Map(cards.map((c) => [c.id, c]))
   const inScope = (id: string) => { const c = by.get(id); return !!c && (rel ? c.relationship === rel : c.relationship !== 'NOT_A_COMPETITOR') }
@@ -134,6 +159,35 @@ export default async function CompetitorComparePage({ searchParams }: { searchPa
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section aria-labelledby="lines" className="space-y-3">
+        <h2 id="lines" className="text-lg font-semibold">Price by product: us against each market</h2>
+        <p className="text-sm text-muted-foreground">For each thing we sell, what we charge first, then what the companies in that market publish. A dash means we have not found a public price.</p>
+        {PRODUCT_LINES.map((line) => {
+          const rows = cards.filter((c) => c.category && line.categories.includes(c.category) && c.relationship !== 'NOT_A_COMPETITOR')
+          return (
+            <div key={line.key} className="overflow-x-auto rounded-xl border border-border">
+              <table className="w-full min-w-[760px] text-sm">
+                <caption className="bg-muted/50 px-2 py-2 text-left font-medium">{line.title}</caption>
+                <tbody className="divide-y divide-border align-top">
+                  <tr className="bg-primary/5">
+                    <td className="w-48 px-2 py-1.5 font-medium">NextChapter</td>
+                    <td className="px-2 py-1.5 text-xs">{line.ours}</td>
+                  </tr>
+                  {rows.length === 0 ? (
+                    <tr><td colSpan={2} className="px-2 py-1.5 text-xs text-muted-foreground">No competitors filed in this market yet.</td></tr>
+                  ) : rows.map((c) => (
+                    <tr key={c.id}>
+                      <td className="px-2 py-1.5 font-medium">{c.keyCompetitor && <span className="mr-1 text-amber-500" title="Key competitor">★</span>}<Link href={link(c.id)} className="hover:underline">{c.name}</Link>{c.url && <a href={c.url} target="_blank" rel="noreferrer" aria-label={`${c.name} website`} className="ml-1 text-muted-foreground">↗</a>}</td>
+                      <td className="px-2 py-1.5 text-xs">{c.pricingNote ?? '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
+        })}
       </section>
 
       <section aria-labelledby="ours" className="space-y-2">

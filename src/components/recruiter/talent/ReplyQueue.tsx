@@ -85,7 +85,7 @@ export function ReplyQueue({
           <li key={item.replyId} className="rounded-lg border border-border p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <Link href={`/recruiters/talent/${item.connectionId}`} className="font-medium underline-offset-4 hover:underline">
+                <Link prefetch={false} href={`/recruiters/talent/${item.connectionId}`} className="font-medium underline-offset-4 hover:underline">
                   {item.candidateName}
                 </Link>
                 <p className="text-xs text-muted-foreground">

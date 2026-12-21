@@ -19,14 +19,14 @@ import { getCityPage, placeUrl } from '@/lib/places/places'
 import { placeJsonLd } from '@/lib/places/jsonld'
 import { PlaceSignals } from '@/components/places/PlaceSignals'
 import { PlaceRanks } from '@/components/rankings/PlaceRanks'
+import { AreaPlaceStandings } from '@/components/seo/PlaceStandings'
+import { RemoteWorkerPrograms } from '@/components/seo/RemoteWorkerPrograms'
 import { titleMeta } from '@/lib/seo/title'
 import { settingImage } from '@/lib/places/place-image'
 
-export const revalidate = 604800 // 7 days: slow-changing page, one of the larger ISR write sources
-export const dynamicParams = true
-export function generateStaticParams() {
-  return []
-}
+// Rendered per request and kept by Vercel's CDN for 7 days (Vercel-CDN-Cache-Control in next.config.ts), not ISR (2026-12-19), like the
+// job pages: ISR bills every saved page as 8 KB writes (~25 per page here) and crawlers read these pages about once each. CDN cache writes are free.
+export const dynamic = 'force-dynamic'
 
 async function load(stateSlug: string, citySlug: string) {
   const code = stateFromSlug(stateSlug)
@@ -101,6 +101,8 @@ export default async function CityPlacePage({ params }: { params: Promise<{ stat
         source={`place:city:${code}:${p.slug}`} load={() => conferencesAtPlace('city', code, p.slug, 12)} more={{ href: '/conferences', label: 'All conferences' }} />
 
       <PlaceRanks placeKey={`${code}|${p.key}`} scope={p.name} />
+      <AreaPlaceStandings state={code} fips={d.county ? [d.county.fips] : []} stateLabel={name} />
+      <RemoteWorkerPrograms state={code} stateLabel={name} fips={d.county?.fips ?? null} scope={p.name} surface="city_page" />
       <PlaceSignals scope={p.name} outlookScope={d.county?.name} fips={d.county ? [d.county.fips] : []} boardIds={d.boards.map((b) => b.id)} workforceHref="#workforce" />
 
       <WorkforceSection id="workforce" state={name} stateSlugValue={state} boards={d.boards} centers={d.centers} scope={p.name} across={await acrossStateForCounties((d.county?.fips ? [d.county.fips] : []), code).catch(() => [])} community={await communityForCounties((d.county?.fips ? [d.county.fips] : []), code).catch(() => [])} />
@@ -111,7 +113,7 @@ export default async function CityPlacePage({ params }: { params: Promise<{ stat
 
       <PlaceLinks id="nearby" title={d.county ? `More cities in ${d.county.name}` : `More ${name} cities`}
         links={d.nearby.map((x) => ({ href: placeUrl.city(state, x.slug), label: x.name, note: x.jobs ? `${x.jobs.toLocaleString()} jobs` : undefined }))} />
-      <p className="mt-4 text-sm"><Link href={placeUrl.state(state)} className={LINK}>All of {name}</Link></p>
+      <p className="mt-4 text-sm"><Link prefetch={false} href={placeUrl.state(state)} className={LINK}>All of {name}</Link></p>
 
 
       <p className="mt-10 max-w-3xl text-sm text-muted-foreground">

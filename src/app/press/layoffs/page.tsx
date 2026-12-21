@@ -45,7 +45,7 @@ export default async function LayoffReleasesPage() {
                 {latest.findings.slice(1, 4).map((f) => <li key={f}>{f}</li>)}
               </ul>
               <p className="mt-4 text-sm">
-                <Link href={`/press/layoffs/${latest.slug}`} className={LINK}>Read the full release</Link>
+                <Link prefetch={false} href={`/press/layoffs/${latest.slug}`} className={LINK}>Read the full release</Link>
                 {' · '}
                 <PressDownload href={`/press/layoffs/${latest.slug}/layoffs.csv`} id={`layoff-release-hub-${latest.slug}-csv`}>Download the CSV</PressDownload>
               </p>
@@ -57,7 +57,7 @@ export default async function LayoffReleasesPage() {
               <h2 id="all" className="text-2xl font-bold tracking-tight text-navy">All releases</h2>
               <ul className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
                 {releases.map((r) => (
-                  <li key={r.slug}><Link href={`/press/layoffs/${r.slug}`} className="block rounded-lg border border-border bg-white px-4 py-2.5 font-medium text-navy hover:border-brand">{r.label}</Link></li>
+                  <li key={r.slug}><Link prefetch={false} href={`/press/layoffs/${r.slug}`} className="block rounded-lg border border-border bg-white px-4 py-2.5 font-medium text-navy hover:border-brand">{r.label}</Link></li>
                 ))}
               </ul>
             </section>

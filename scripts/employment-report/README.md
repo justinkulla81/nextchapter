@@ -132,6 +132,15 @@ to it when they differ (October 2026: ADP private payrolls +86,000, professional
 +4.7%; BLS payrolls +165,000, professional and business services +70,000). A consent request to ADP is drafted at
 `data/employment-report/indicators/adp-license-request-draft.md` (not sent).
 
+**Articles the owner sends to news@ are read for every edition (owner rule, 2026-12-08).** The news@ sweep marks articles that are
+useful evidence for the report (`ResearchLibraryItem.forReport`). Before drafting, run `npm run report:articles -- --month <YYYY-MM>`:
+it writes `data/employment-report/<YYYY-MM>/owner-articles.md` with every marked article not yet used, plus news@ articles nobody could
+route (paywalled pages, failed routing), which need a human read. Read each one, but include it only when it earns its place (owner,
+2026-12-08): a compelling, credible figure our own data lacks, or an anecdote or development that supports or sharpens a finding the
+edition already makes. Never include one just because it was sent. Cite what is used (outlet and date); for the rest, one line in the
+edition log on why it was left out (restates our data, thin, opinion, weak source). Once the edition is drafted, run it again with `--mark-used` so the next
+edition does not list them again. Tell the owner in the reply which of their articles the edition used.
+
 **Grants, policies, retraining money and initiatives we find go into the CRM, and the owner is told what was added.** Owner rule
 (2026-11-22). Whenever research for a report turns up a grant, policy, retraining program or funding initiative (a company or
 foundation pledge, a state or federal program, a college or union program), do three things: (1) make sure its sponsor or issuer is a
@@ -140,7 +149,10 @@ CRM organization (`CrmOrganization`; `orgTypes` from `FOUNDATION`, `FUNDER_GRANT
 `CrmActivity` of type `NOTE`, direction `INTERNAL`, on that organization with a subject ("Retraining: <program>") and a body that
 says what it is, who it targets (white-collar, blue-collar or both), dollars and people, the source URL and date, and a status line:
 **VERIFIED** (the sponsor's own page was read) or **TO VERIFY** (secondary source only), with `sourceRef` set to the source URL so
-a repeat does not double-file; (3) say in the reply what was added: organizations created, notes filed, and anything skipped. This is
+a repeat does not double-file; (3) when the sponsor's page names the program's contact person, file them too with
+`fileRfpContact` (`src/lib/crm/rfp-contacts.ts`): a named person only, their own address only (never info@ or a program mailbox),
+affiliated with the sponsor and with the program on their notes (owner, 2026-12-02); (4) say in the reply what was added:
+organizations created, notes filed, people added, and anything skipped. This is
 the same convention as `src/lib/funding-opportunities/foundations.ts` (nothing marked TO VERIFY is a fact; adding an entry is not
 outreach). Media voices (podcasts, writers) are filed the same way as `MEDIA` organizations or people only when the owner asks.
 These new sections and every sentence about retraining split blue-collar from white-collar programs; where two sources give different
@@ -210,3 +222,32 @@ New ideas are watched, not asserted. Each edition appends the latest value and i
 | Link to the job market | Field-of-study trends against postings and pay by occupation; degree vs no degree by age (`nc_cps_degree_age.py`); New York Fed outcomes by major | Same pipeline |
 | Hypotheses (labeled as such) | The exposure-versus-AI-asks gap by function (high exposure, low AI-skill postings) and what moves it; AI-skill share in finance, HR, legal and administration; within-employer AI pay gap in those functions; solo-founder share; entry-level applications per posting | Our postings (once per edition), AEI, Carta, Handshake |
 
+
+## `nc_cps_hidden_unemployment.py` — long spells and people who want a job
+
+Monthly long-term unemployed (all and white-collar), and people outside the labor force who want a job (`PRWNTJOB` 1), discouraged (`PRDISC` 1), with bachelor's-or-more (`PEEDUCA` >= 43) as the stand-in where occupation is missing. Counts divide the composite weight by 10,000. `python3 -I scripts/employment-report/nc_cps_hidden_unemployment.py DIR out.json` with `janYY.csv` ... files in DIR.
+
+## Yearly check: World Economic Forum Future of Jobs Report
+
+Published around **December 3** (the 2027 edition came out December 2026; the Future of Jobs Survey runs **every two years**, so the next report is expected about
+December 2028). Every December, check https://www.weforum.org/reports/ for a new Future of Jobs Report. If there is one, read the key findings, the jobs outlook (growing and
+declining jobs, net AI effect), the skills and job-transition chapters, and the United States profile; compare with the previous edition's notes in `data/employment-report/<YYYY-MM>/wef-future-of-jobs-*.md`;
+file new notes in the edition folder; label it **[research] employer expectations, not outcomes**; and keep it separate from our measured US data. The 2027 notes: `data/employment-report/2026-12/wef-future-of-jobs-2027.md`.
+
+## Monthly series by sex (every edition)
+
+Owner request (2026-12-09): track sex over time. `nc_cps_sex_series.py` writes `public/reports/wc-sex-series.csv` (Jan 2024 on; one row per month x window x frame x sex): unemployment rate,
+share of the unemployed out 27+ weeks, the share of unemployed people outside the labor force the next month, and women/men 25-54 outside the labor force, all workers and white-collar, with 90% conservative margins.
+Monthly white-collar cells are small, so read window 3 (the latest three months pooled); October 2025 was not collected and is skipped.
+Each edition, with the new month's public file in the same folder as the earlier ones (keep the two prior months):
+`python3 scripts/employment-report/nc_cps_sex_series.py DIR public/reports/wc-sex-series.csv` (it adds only new months), then update the "Men and women" paragraph in the seniority section with the new window, its margins and any change that clears them.
+
+## Company size, revenue and hiring/firing (December 2026 edition, feasibility)
+
+Read `data/employment-report/2026-12/company-size-revenue-tracking.md` before building. Hiring and firing by firm size come from
+Census BDS and BLS BED (free, official). Revenue per worker by size comes from Census SUSB (annual, 2-3 years old). There is no
+official productivity series by firm size, and `Company` has no revenue field. ADP size-class data is off limits without ADP's
+written consent.
+
+Run it: `OPS_TOKEN=<NC_OPS_TOKEN from Supabase OpsSecret> python3 scripts/employment-report/nc_firm_size_dynamics.py 2019 2022`
+(`nc_firm_size_dynamics.py` goes through `/api/admin/ops-fetch`; see CLAUDE.md "Census and BLS API keys"). Revenue was dropped.

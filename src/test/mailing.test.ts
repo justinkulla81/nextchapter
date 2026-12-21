@@ -222,6 +222,8 @@ describe('unsubscribe replies', () => {
   })
   it('matches reply subjects to the original', () => {
     expect(baseSubject('RE: Fwd: Re:  The October   report')).toBe('the october report')
+    expect(baseSubject('RE: [EXTERNAL] Job matching for the people leaving HP')).toBe('job matching for the people leaving hp')
+    expect(baseSubject('Automatic reply: [EXTERNAL] Job matching for the people leaving HP')).not.toBe('job matching for the people leaving hp')
   })
 })
 

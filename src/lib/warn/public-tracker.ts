@@ -3,7 +3,7 @@ import { memoTtl, sharedLoad } from '@/lib/db/heavy'
 import { LAYOFF_TRACKER_TAG } from '@/lib/warn/layoff-cache-tags'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
-import { employerSlug } from './layoff-pages'
+import { dismissedNoticeIds, employerSlug } from './layoff-pages'
 import { MERGE_WINDOW_DAYS, mergeReported, reportedKind, type LooseNotice, type MergedLayoff } from './tracker-merge'
 import { sameEmployer } from './news-headline'
 import { normalizeIndustryBucket } from '@/lib/constants/industry-buckets'
@@ -40,6 +40,23 @@ export interface TrackerRow {
   sources: { label: string; url: string | null }[]
   /** The page a visitor lands on from the employer's name: where people say they were affected, or the company page. */
   href: string | null
+}
+
+/**
+ * The fields the browser table (LayoffTable) reads. The tracker page hands every row to the table so its filters work
+ * without a round trip; sending only these, not the whole TrackerRow (its duplicate sourceUrl and sourceLabel, origin,
+ * alsoReported, companySlug), keeps the 400-row /layoffs page about a sixth lighter.
+ */
+export type TrackerTableRow = Pick<TrackerRow,
+  'key' | 'employer' | 'state' | 'county' | 'workers' | 'sites' | 'noticeDate' | 'effectiveDate' | 'type' | 'unconfirmed'
+  | 'country' | 'industry' | 'roles' | 'division' | 'sources' | 'href'>
+
+export function toTableRow(r: TrackerRow): TrackerTableRow {
+  return {
+    key: r.key, employer: r.employer, state: r.state, county: r.county, workers: r.workers, sites: r.sites,
+    noticeDate: r.noticeDate, effectiveDate: r.effectiveDate, type: r.type, unconfirmed: r.unconfirmed,
+    country: r.country, industry: r.industry, roles: r.roles, division: r.division, sources: r.sources, href: r.href,
+  }
 }
 
 export interface LayoffTrackerData {
@@ -109,11 +126,14 @@ async function addPressSources(state: (TrackerRow & { nkey?: string; noticeAt?: 
   const rows = shown.filter((r) => r.origin === 'state' && byKey.get(r.key)?.nkey)
   if (!rows.length) return
   const keys = [...new Set(rows.map((r) => byKey.get(r.key)!.nkey!))]
-  const mentions = await prisma.layoffNewsMention.findMany({
+  const read = await prisma.layoffNewsMention.findMany({
     where: { companyKey: { in: keys }, publishedAt: { not: null, gte: new Date(Date.now() - 400 * DAY_MS) } },
-    select: { companyKey: true, publisher: true, url: true, publishedAt: true },
+    select: { companyKey: true, publisher: true, url: true, publishedAt: true, noticeId: true },
     orderBy: { publishedAt: 'desc' },
   })
+  // News filed under a dismissed notice is not about a layoff (a headquarters move), so it is not a source for a filing either.
+  const dismissed = await dismissedNoticeIds(read.map((m) => m.noticeId))
+  const mentions = read.filter((m) => !m.noticeId || !dismissed.has(m.noticeId))
   for (const r of rows) {
     const src = byKey.get(r.key)!
     const at = src.noticeAt!.getTime()

@@ -122,9 +122,24 @@ const BARE_WORD = /^(?:the|a|an|ai|us|u\.s\.|usa|announcing|announces|corporate 
 const FRAGMENT = /\b(?:on|to|expects?|expected|blamed|blames?|posts?|defends?|defend|aims?|discontinues?|shuts?|closes?|closing|decision|proposal|budget|calls?|will|would|could|reorganization|says?|said|says|names?|hits?|falls?|rises?|invites?|urges?|asks?|woos?|courts?|lures?|assures?)\b/i
 const PLACE_OR_THING = /\b(?:facility|factory|plant|operator|manufacturer|contractor|council|dev|news|skill games)\b/i
 const DANGLING_END = /\b(?:to|and|for|of|at|in|on|with|by|as|the|a)$/i
+/**
+ * Found in the news-reported layoffs on 2026-12-19 (64 of them hidden or renamed by hand): a headline's verb left on the name
+ * ("Kim's sister threatens"; "SAP weighs" is cleaned to SAP by cleanName), a place or country ("Singapore", "North Korea", "N.J."), a lone word ("Nearly", "Remaining", "Police"),
+ * a statistic or question ("Lowest October Level Since", "Where Did America", "A Stack of 11 Michigan"), a rule ("Proposed Labor Rule")
+ * or an elected official ("Rep. Smith").
+ */
+const HEDGE_END = /\s(?:threatens|telegraphs|warns|predicts)$/i
+const PLACE = /^(?:(?:north|south|east|west|northeast|northwest|southeast|southwest|central|northern|southern|eastern|western) )?(?:america|american|europe|european|asia|africa|china|india|japan|korea|north korea|south korea|iran|israel|russia|ukraine|germany|france|italy|spain|sweden|norway|denmark|finland|netherlands|the netherlands|holland|belgium|switzerland|austria|poland|hungary|ireland|uk|u\.k\.|britain|england|scotland|wales|canada|mexico|brazil|australia|singapore|hong kong|taiwan|frankfurt|london|paris|berlin|tokyo|n\.j\.|nj|n\.y\.|ny|silicon valley|wall street|greensboro|killeen|philadelphia|pittsburgh|detroit|chicago|seattle|atlanta|houston|dallas|boston|michigan|ohio|texas|california|florida|new jersey|new york|pennsylvania|illinois|virginia|washington|oregon|arizona|georgia|carolina|north carolina|south carolina)$/i
+const LONE_WORD = /^(?:nearly|no|none|remaining|pre-holiday|holiday|police|passenger|passengers|commercial|planemaking|super|records|data|federal workers|several|some|many|most|all|top|first|second|third|last|other|others|one|two|three|four|five|ten|half|massive|huge|sweeping|deep|steep|surprise|sudden|abrupt)$/i
+const STATISTIC = /\b(?:lowest|highest|level since|since \d{4}|where did|stack of|proposed|labor rule|rule|records reveal|survey|poll|index|data shows?)\b|^(?:a|an|the) \w+ of\b|(?:^|\s)\d[\d,.]*(?=\s|$)/i
+const OFFICIAL = /^(?:rep|reps|sen|sens|gov|lt\.? gov|mayor|president|senator|governor|congressman|congresswoman|councilman|councilwoman|minister|secretary)\.?\s/i
 export function isPlausibleCompany(name: string): boolean {
   const n = name.trim()
   if (n.length < 2 || BARE_WORD.test(n) || DANGLING_END.test(n)) return false
+  if (HEDGE_END.test(n) || PLACE.test(n) || LONE_WORD.test(n) || OFFICIAL.test(n)) return false
+  if (STATISTIC.test(n)) return false
+  // "Fred Meyer's corporate owner": the company is unnamed.
+  if (/\b(?:owner|parent|parent company)$/i.test(n)) return false
   if (n.split(/\s+/).length > 5) return false
   if (FRAGMENT.test(n) || PLACE_OR_THING.test(n)) return false
   // A tracker or list page, a superlative description, an industry group or an unnamed company ('Largest Australian airline', 'Restaurants and bars', 'Staffing co.').
@@ -150,10 +165,18 @@ const BRAND_NAMES: Record<string, string> = {
  * The company inside a name the shapes above let through (2026-11-13): "SpaceX's AI Group" is SpaceX (a unit of it), and "PVH Simplifies"
  * is PVH (the headline's verb stuck to the name). Each of these made a second page for a company that already had one.
  */
+/** Cities and regions a headline puts in front of a name with 's ("Burbank's Warner Bros"), beyond the countries and states in PLACE. */
+const PLACE_POSSESSIVE = /^(?:burbank|oakland|austin|denver|portland|phoenix|miami|cleveland|cincinnati|columbus|charlotte|nashville|memphis|baltimore|milwaukee|minneapolis|omaha|tulsa|boise|sacramento|toledo|akron|dayton|buffalo|rochester|albany|hartford|richmond|raleigh|durham|tampa|orlando|jacksonville|louisville|indianapolis|kansas|missouri|iowa|indiana|wisconsin|minnesota|colorado|utah|nevada|alabama|tennessee|kentucky|maryland|massachusetts|connecticut|vermont|maine|ohio|delaware|montana|idaho|alaska|hawaii|canada|mexico|ireland|scotland|norway|denmark|finland|belgium|austria|poland|portugal|greece|turkey|egypt|nigeria|kenya|vietnam|thailand|malaysia|indonesia|philippines|pakistan|bangladesh|argentina|chile|colombia|peru)$/i
 export function cleanName(name: string): string {
   return name
     .replace(/^(.+?)['’]s\s+(?:[\w&-]+\s+){0,3}?(?:group|unit|division|team|arm|business|subsidiary|operations|segment|lab|labs)$/i, '$1')
-    .replace(/\s+(?:simplifies|restructures|streamlines|trims|slashes|cuts|reorganizes|reorganises|reshuffles|shrinks|downsizes|eliminates|axes|sheds|lays|plans|unveils)$/i, '')
+    .replace(/\s+(?:reportedly|again|now|also|abruptly|quietly|suddenly)$/i, '')
+    .replace(/\s+(?:reportedly\s+)?(?:weighs|considers|mulls|eyes|explores|ponders|targets|proposes)$/i, '')
+    .replace(/\s+(?:simplifies|restructures|streamlines|trims|slashes|cuts|reorganizes|reorganises|reshuffles|shrinks|downsizes|eliminates|axes|sheds|lays|plans|unveils|ties|links|blames|counts|maps out|reveals?|flags|launches|faces|sees|halts|orders)$/i, '')
+    // "British Gas owner Centrica", "Northeast Philadelphia distributor Acme Foods", "Italy's Pirelli": the description in front of the name
+    // is not part of it (2026-12-19). A possessive is a description only when it is a place: "Amazon's AWS" keeps its owner.
+    .replace(/^(?:[A-Z][\w.&-]*\s+){1,3}(?:owner|parent|operator|distributor|supplier|maker|retailer|chain|airline|carrier|lender|bank|insurer|publisher|giant|firm|company|group|developer|manufacturer|contractor|startup)\s+(?=[A-Z0-9])/, '')
+    .replace(/^([A-Z][\w.]*(?: [A-Z][\w.]*)?)['’]s\s+(?=[A-Z0-9])/, (m, place: string) => (PLACE.test(place) || /^[A-Z][a-z]+$/.test(place) && PLACE_POSSESSIVE.test(place) ? '' : m))
     .trim()
 }
 
@@ -187,7 +210,12 @@ export function readLayoffHeadline(headline: string): HeadlineLayoff | null {
   if (/\b(?:box office|representative office|embassy|consulate)\b/i.test(h)) return null
   // A running list of layoffs ('Fierce Biotech Layoff Tracker 2026') is a page about many companies, not one company's layoff.
   if (/\blayoffs? trackers?\b|\btracker\b.*\blayoffs?\b/i.test(h)) return null
-  const weak = strong || buyout ? null : h.match(RELOCATION) ?? h.match(CLOSURE)
+  // A move is a workforce event only when the headline says jobs or people go with it or are lost: "EiDLexit Moves Headquarters to
+  // Houston" names a headquarters, not a layoff, and was filed and published as one (company complained, 2026-12-10). The office and
+  // headquarters words that let a closure through do not count for a move.
+  const relocation = strong || buyout ? null : h.match(RELOCATION)
+  if (relocation && !JOB_LOSS.test(h)) return null
+  const weak = strong || buyout ? null : relocation ?? h.match(CLOSURE)
   if (weak && !PEOPLE_AFFECTED.test(h)) return null
   const m = strong ?? buyout ?? weak
   const raw = (m?.groups?.co ?? m?.groups?.tco?.replace(/\s+(?:teams?|staff|workforce|employees|workers)$/i, ''))?.trim()
@@ -204,6 +232,8 @@ export function readLayoffHeadline(headline: string): HeadlineLayoff | null {
 
 /** Words that say people lose or change jobs, or a corporate workplace (not a road, a plant's output or a product) is affected. */
 const PEOPLE_AFFECTED = /\b(?:jobs?|workers?|employees?|staff(?:ers)?|workforce|layoffs?|laid off|redundan\w+|headcount|positions|roles|severance|job (?:losses|cuts)|offices?|headquarters|hq|head office|law firm)\b/i
+/** Words that say people's jobs are cut or go with a move; a place word (office, headquarters) is not one. */
+const JOB_LOSS = /\b(?:jobs?|workers?|employees?|staff(?:ers)?|workforce|layoffs?|laid off|lay(?:s|ing)? off|redundan\w+|headcount|positions|roles|severance|job (?:losses|cuts))\b/i
 
 /**
  * Whether a headline points at white-collar work (Census groups 1 and 2), blue-collar work, or neither. Most headlines say neither, so
@@ -227,7 +257,8 @@ export const workforceEventLabel = (e: WorkforceEvent): string => EVENT_LABEL[e]
 /** The most specific event a headline names; a plain layoff when it names none of the others. */
 export function readWorkforceEvent(headline: string): WorkforceEvent {
   if (/buy-?outs?|voluntary (?:separation|departure|exit|retirement)|early[- ]retirement/i.test(headline)) return 'buyout'
-  if (/\b(?:relocat\w*|moving (?:its )?(?:corporate |global )?(?:headquarters|hq|offices?))\b/i.test(headline)) return 'relocation'
+  // "Moves", "move", "moved" as well as "moving": "EiDLexit Moves Headquarters to Houston" was read as a plain layoff (2026-12-10).
+  if (/\b(?:relocat\w*|mov(?:e|es|ed|ing) (?:its |their |the )?(?:corporate |global |world |u\.s\. |us )?(?:headquarters|hq|head office|offices?))\b/i.test(headline)) return 'relocation'
   if (/\b(?:clos(?:e|es|ing|ure|ures)|shut(?:s|ting)? down|shutter\w*|wind(?:s|ing)? down|cease(?:s)? operations|shutdown)\b/i.test(headline)) return 'closure'
   if (/\b(?:merger|acquisition|takeover|combination)\b/i.test(headline)) return 'merger'
   if (/\bredundan(?:t|cies|cy)\b/i.test(headline)) return 'redundancy'

@@ -29,13 +29,20 @@ describe('college score with facts', () => {
 describe('contacts in the CRM', () => {
   it('a warm contact lifts a college well above no contact; any contact a little', () => {
     const none = scoreCollege(base).score
-    expect(scoreCollege({ ...base, contactStrength: 'any' }).score).toBeCloseTo(none + 5, 1)
+    expect(scoreCollege({ ...base, contactStrength: 'any' }).score).toBeCloseTo(none + 3, 1)
     expect(scoreCollege({ ...base, contactStrength: 'warm' }).score).toBeCloseTo(none + 20, 1)
     expect(scoreCollege({ ...base, contactStrength: 'hot' }).score).toBeGreaterThan(none + 20)
   })
   it('never lowers a P0 relationship', () => {
     const p0 = scoreCollege({ ...base, relationship: 'P0' }).score
     expect(scoreCollege({ ...base, relationship: 'P0', contactStrength: 'any' }).score).toBe(p0)
+  })
+  it('someone on our team knowing a leader counts like a P1 and puts the college in tier A', () => {
+    const none = scoreCollege(base).score
+    const known = scoreCollege({ ...base, knownContact: true })
+    expect(known.score).toBeCloseTo(none + 30, 1)
+    expect(known.tier).toBe('A')
+    expect(scoreCollege({ ...base, knownContact: true, contactStrength: 'hot' }).score).toBe(known.score)
   })
   it('a warm contact puts even a community college at tier B at least', () => {
     expect(scoreCollege({ ...base, carnegie: 3, sector: 4, contactStrength: 'warm' }).tier).not.toBe('C')

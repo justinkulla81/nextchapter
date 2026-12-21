@@ -43,7 +43,7 @@ export default function ResumeCheckPage() {
           ))}
         </dl>
         <p className="mt-6 text-sm text-muted-foreground">
-          More: <Link href="/topics/resume-review" className={LINK}>how to review a résumé yourself</Link>, <Link href="/topics/resume-tips" className={LINK}>résumé tips for experienced professionals</Link> and <Link href="/tools" className={LINK}>all tools</Link>.
+          More: <Link prefetch={false} href="/topics/resume-review" className={LINK}>how to review a résumé yourself</Link>, <Link href="/topics/resume-tips" className={LINK}>résumé tips for experienced professionals</Link> and <Link href="/tools" className={LINK}>all tools</Link>.
         </p>
       </section>
     </SeoPage>

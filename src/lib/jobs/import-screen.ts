@@ -1,3 +1,4 @@
+import { phaseOneLift } from '@/lib/jobs/professional-title-lift'
 import { calibrateLevel, classifyTitleRung, degreeLift, ENTRY_IC_FLOOR, refineLevelByYears, screenJobTitle, type ClassifyOptions, type RungName } from '@/lib/jobs/job-seniority'
 import { NON_US } from '@/lib/jobs/job-seniority-rules.generated'
 import { isUsLocation, namesNonUsPlace } from '@/lib/jobs/us-location'
@@ -34,7 +35,7 @@ export function screenImportedJob(
   title: string,
   rawLocation: string | null | undefined,
   opts: ClassifyOptions & { description?: string | null } = {}
-): { keep: true; level: string; location: string | null } | { keep: false; reason: string } {
+): { keep: true; level: string; location: string | null; lifted?: boolean } | { keep: false; reason: string } {
   // isUsLocation knows US places; NON_US catches foreign towns it doesn't
   // ("DEU - Bayern", "Poznań") and European "(f/m/d)" titles.
   const location = cleanJobLocation(rawLocation)
@@ -42,7 +43,9 @@ export function screenImportedJob(
   const verdict = screenJobTitle(title, { ...opts, floor: IMPORT_SENIORITY_FLOOR })
   // An excluded title whose posting asks for a bachelor's degree can still be an
   // early professional role (degreeLift: allowlisted families, never frontline/clinical/retail).
-  const lifted = verdict.keep ? null : degreeLift(title, opts.description)
+  // Phase 1 (owner, 2026-12-19): a professional title the ladder doesn't know (teacher, RN, pharmacist, engineer, analyst),
+  // with strict vetoes for assistant, aide, substitute, coach, technician and frontline roles (professional-title-lift.ts).
+  const lifted = verdict.keep ? null : (degreeLift(title, opts.description) ?? phaseOneLift(title))
   if (!verdict.keep && !lifted) return { keep: false, reason: verdict.reason }
   const rung = verdict.keep ? verdict.level : lifted!.rung
   // The posting's years requirement settles the stage of an early or mid-level
@@ -62,5 +65,6 @@ export function screenImportedJob(
   // mid-level "Senior" titles and quota sales directors. Mirrors ncrawl level_for_posting.
   const own = classifyTitleRung(title, opts)
   const calibrated = calibrateLevel(title, { rung: level as RungName, rank: own.rung === level ? own.rank : 0 }, opts.description, opts.companyName).rung
-  return { keep: true, level: calibrated, location }
+  // lifted: kept by a professional-title rule rather than the ladder; a feed that knows the job is part-time leaves it out.
+  return { keep: true, level: calibrated, location, ...(verdict.keep ? {} : { lifted: true }) }
 }

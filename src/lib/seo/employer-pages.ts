@@ -1,6 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
 import { prisma } from '@/lib/prisma'
+import { memoTtl, sharedLoad } from '@/lib/db/heavy'
 import { claimSlug } from '@/lib/org-claims/urls'
 import { uniqueClaimSlugs } from '@/lib/org-claims/org'
 import { summarizePay, type PayGroup } from '@/lib/companies/pay-ranges'
@@ -101,6 +102,37 @@ export const getEmployerCardBySlug = cache(async (slug: string): Promise<{ name:
   return { name: company.name, openNow: company.hiringProfile?.openNow ?? 0, opened90d: company.hiringProfile?.opened90d ?? 0 }
 })
 
+type EmployerLiveJob = { id: string; title: string; location: string | null; salaryMin: number | null; salaryMax: number | null; salaryCurrency: string | null }
+
+/**
+ * An employer's open public roles for its page, newest confirmed first, kept on the instance ten minutes and in the shared data cache
+ * three hours (2026-12-19, Supabase egress). The page itself is kept by the CDN, but every production deploy (twice a day) empties that
+ * cache and each CDN region renders on its own, so crawlers re-rendered employer pages ~25,700 times a day, each reading up to 60 job
+ * rows of ~750 B (~0.26 GB a day). The data cache outlives a deploy. A job that closes can stay listed here up to three hours.
+ */
+const employerLiveJobs = memoTtl(10 * 60_000, (companyId: string) => companyId, (companyId: string) =>
+  sharedLoad(`employer-live-jobs:${companyId}`, 3 * 3600, () => readEmployerLiveJobs(companyId), { reviveDates: false }))
+
+async function readEmployerLiveJobs(companyId: string): Promise<EmployerLiveJob[]> {
+  const [listed, ghosts] = await Promise.all([
+    // closeReason: null matches the partial index (companyId, lastVerifiedAt DESC) WHERE approved, live and not closed, so this reads the
+    // 60 rows it keeps. Without it the read fetched and sorted every row the employer ever had: up to 6 s and ~15,000 blocks for a large
+    // employer, 27,103 calls in a day and a half (2026-11-17). isPublicJob drops closed rows anyway.
+    prisma.exclusiveJobPosting.findMany({
+      where: { companyId, status: 'approved', archivedAt: null, closeReason: null },
+      select: PUBLIC_JOB_LIST_SELECT,
+      orderBy: { lastVerifiedAt: 'desc' },
+      take: 60,
+    }),
+    getConfirmedGhostIdsForPage(),
+  ])
+  const rows = await withDescriptionStubs(listed)
+  const now = Date.now()
+  return rows
+    .filter((r) => isPublicJob(r, now, ghosts.has(r.id)))
+    .map((r) => ({ id: r.id, title: r.title, location: r.location, salaryMin: r.salaryMin, salaryMax: r.salaryMax, salaryCurrency: r.salaryCurrency }))
+}
+
 export const getEmployerBySlug = cache(async (slug: string): Promise<EmployerPage | null> => {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return null
   const select = {
@@ -116,22 +148,7 @@ export const getEmployerBySlug = cache(async (slug: string): Promise<EmployerPag
   }
   if (!company || employerSlug(company.canonicalNameNormalized, company.id) !== slug) return null
 
-  const [listed, ghosts] = await Promise.all([
-    // closeReason: null matches the partial index (companyId, lastVerifiedAt DESC) WHERE approved, live and not closed, so this reads the
-    // 60 rows it keeps. Without it the read fetched and sorted every row the employer ever had: up to 6 s and ~15,000 blocks for a large
-    // employer, 27,103 calls in a day and a half (2026-11-17). isPublicJob drops closed rows anyway.
-    prisma.exclusiveJobPosting.findMany({
-      where: { companyId: company.id, status: 'approved', archivedAt: null, closeReason: null },
-      select: PUBLIC_JOB_LIST_SELECT,
-      orderBy: { lastVerifiedAt: 'desc' },
-      take: 60,
-    }),
-    getConfirmedGhostIdsForPage(),
-  ])
-  const rows = await withDescriptionStubs(listed)
-
-  const now = Date.now()
-  const live = rows.filter((r) => isPublicJob(r, now, ghosts.has(r.id)))
+  const live = await employerLiveJobs(company.id)
   const jobs: EmployerJob[] = live.slice(0, 10).map((r) => ({
     id: r.id,
     title: r.title,

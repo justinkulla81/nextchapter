@@ -27,11 +27,11 @@ export function WorkforceBoardOpenedTracker({ boardId, state, window }: { boardI
 }
 
 /** The ranked colleges list, per search, filter or sort. */
-export function CollegesViewTracker(props: { q: string; state: string; tier: string; sort: string; contacts: string; theme: string; rel: string; results: number }) {
-  const { q, state, tier, sort, contacts, theme, rel, results } = props
+export function CollegesViewTracker(props: { q: string; state: string; tier: string; sort: string; contacts: string; theme: string; rel: string; signal?: string; results: number }) {
+  const { q, state, tier, sort, contacts, theme, rel, signal = '', results } = props
   useEffect(() => {
-    posthog.capture('colleges_ranked_viewed', { q: q || null, state: state || null, tier, sort, contacts: contacts || null, theme: theme || null, relationship: rel || null, results })
-  }, [q, state, tier, sort, contacts, theme, rel, results])
+    posthog.capture('colleges_ranked_viewed', { q: q || null, state: state || null, tier, sort, contacts: contacts || null, theme: theme || null, relationship: rel || null, signal: signal || null, results })
+  }, [q, state, tier, sort, contacts, theme, rel, signal, results])
   return null
 }
 
@@ -58,5 +58,21 @@ export function CrmOrganizationsViewTracker(props: { q: string; type: string; re
   useEffect(() => {
     posthog.capture('crm_organizations_viewed', { q: q || null, type: type || null, relationship: rel || null, goal: goal || null, deal: deal || null, ldHead: ldHead || null, chro: chro || null, layoffs: layoffs || null, results })
   }, [q, type, rel, goal, deal, ldHead, chro, layoffs, results])
+  return null
+}
+
+/** The ranked workforce opportunities list, per filter set. */
+export function WorkforceOpportunitiesViewTracker({ state, filter, size, results }: { state: string; filter: string; size: string; results: number }) {
+  useEffect(() => {
+    posthog.capture('workforce_opportunities_viewed', { state: state || null, filter, size, results })
+  }, [state, filter, size, results])
+  return null
+}
+
+/** One workforce initiative's page opened: which ranks get looked at. */
+export function WorkforceOpportunityOpenedTracker({ initiativeId, state, score, moneyKind }: { initiativeId: string; state: string; score: number; moneyKind: string | null }) {
+  useEffect(() => {
+    posthog.capture('workforce_opportunity_opened', { initiativeId, state, score, moneyKind })
+  }, [initiativeId, state, score, moneyKind])
   return null
 }

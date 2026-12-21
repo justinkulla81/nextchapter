@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 import { getDashboardProfile, getVerifiedSessionUser } from '@/lib/dashboard/get-dashboard-data'
-import { loadMovePlan } from '@/lib/partner-search/move-plan'
+import { loadMovePlan, type MovePlanData } from '@/lib/partner-search/move-plan'
 import { pendingInviteFor } from '@/lib/partner-search/partner'
+import { loadRelocationPlanner } from '@/lib/relocate/planner-server'
 import { AREA_COSTS_SOURCE, againstLastSalaryLine, costsFor, homeLine, metroOptions, priceLine, rentLine, shortName, worthLine } from '@/lib/market/area-costs'
 import { PageHeader } from '@/components/candidate/PageHeader'
-import { TrackedAction } from '@/components/candidate/TrackedAction'
+import { RelocationPlanner } from '@/components/relocate/RelocationPlanner'
 import { NetworkParts } from '@/components/network/NetworkParts'
 import { LastSalaryAsk } from '@/components/dashboard/LastSalaryAsk'
 import { AcceptInviteCard, AddPlaceForm, RemovePlaceButton } from './MovePlanForms'
@@ -12,36 +13,68 @@ import { AddPlaceShell } from './AddPlaceShell'
 import { CompareSection } from './CompareSection'
 import { ActionLink } from '@/components/candidate/ActionLink'
 
-export const metadata: Metadata = { title: 'Your move plan' }
+export const metadata: Metadata = { title: 'Relocation planner' }
 
 const dollars = (n: number) => `$${n.toLocaleString('en-US')}`
 
-// Places you are thinking of moving to, side by side: what it costs to live there, and what your pay would buy.
-// A partner sees the same places and, when allowed, their pay there; their own search stays their own.
+type Tab = 'for-you' | 'places' | 'compare'
+
+// The relocation planner. Places for you (the first tab): metro areas ranked for the member, and for their partner when the
+// partner shares their work, from where their jobs are, what their pay buys and programs that recruit newcomers. Your places:
+// the places a member or a couple picked, side by side, with what it costs to live there and what their pay would buy.
+// Compare job markets: home against up to three metro areas, measured the same way.
 export default async function MovePlanPage({ searchParams }: { searchParams: Promise<{ tab?: string; m?: string; lens?: string }> }) {
   const params = await searchParams
-  const compare = params.tab === 'compare'
+  const tab: Tab = params.tab === 'compare' ? 'compare' : params.tab === 'places' ? 'places' : 'for-you'
   const profile = await getDashboardProfile()
   const user = await getVerifiedSessionUser()
-  const [plan, invite] = await Promise.all([loadMovePlan(profile.id), user?.email_confirmed_at ? pendingInviteFor(user.email) : Promise.resolve(null)])
+  const [invite, forYou, plan] = await Promise.all([
+    user?.email_confirmed_at ? pendingInviteFor(user.email) : Promise.resolve(null),
+    tab === 'for-you' ? loadRelocationPlanner(profile.id) : Promise.resolve(null),
+    tab === 'places' ? loadMovePlan(profile.id) : Promise.resolve(null),
+  ])
+  const both = !!forYou?.partner?.joined && !!forYou.partner.sharesWork && !!forYou.partner.roleLabel
+  const costsFrom = forYou?.homeName ? ` Costs are compared with ${forYou.homeName}.` : ''
+  const intro =
+    tab === 'compare'
+      ? 'Where you live now against up to three other metro areas, measured the same way.'
+      : plan
+        ? plan.places.length === 0
+          ? 'Add the places you are thinking about. We show what it costs to live there and what your pay would buy.'
+          : `${plan.places.length} ${plan.places.length === 1 ? 'place' : 'places'} you picked, side by side.`
+        : both
+          ? `Places where you and ${forYou!.partner!.name} could both find work, ranked from what you each do.${costsFrom}`
+          : `Places where your search goes further, ranked from your role, level and pay.${costsFrom}`
+  const tabLink = (to: Tab, label: string) => (
+    <ActionLink href={to === 'for-you' ? '/dashboard/move-plan' : `/dashboard/move-plan?tab=${to}`} kind={tab === to ? 'dark' : 'secondary'} event="move_plan_tab_changed" props={{ tab: to }}>
+      {label}
+    </ActionLink>
+  )
+  return (
+    <div className="space-y-8">
+      <PageHeader title="Relocation planner" intro={intro} />
+      {tab !== 'compare' && <NetworkParts current="close" />}
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Relocation planner sections">
+        {tabLink('for-you', 'Places for you')}
+        {tabLink('places', 'Your places')}
+        {tabLink('compare', 'Compare job markets')}
+      </div>
+      {/* The partner invite email links here, so an invited partner accepts on this page as well as on Your people. */}
+      {invite && <AcceptInviteCard linkId={invite.id} ownerName={invite.ownerFirstName ?? 'Your partner'} />}
+      {forYou && <RelocationPlanner data={forYou} />}
+      {tab === 'compare' && <CompareSection m={params.m} lens={params.lens} />}
+      {plan && <PlacesTab plan={plan} />}
+    </div>
+  )
+}
+
+// Your places: the places the member (or their partner) added by hand.
+function PlacesTab({ plan }: { plan: MovePlanData }) {
   const home = costsFor({ metroCode: plan.homeMetroCode, stateFips: plan.homeStateFips })
   const homeName = home ? shortName(home.name) : 'where you live now'
   const them = plan.partnerName
-  const intro =
-    plan.places.length === 0
-      ? 'Add the places you are thinking about. We show what it costs to live there and what your pay would buy.'
-      : `${plan.places.length} ${plan.places.length === 1 ? 'place' : 'places'}, side by side. Costs are compared with ${home ? homeName : 'the United States as a whole'}.`
   return (
-    <div className="space-y-8">
-      <PageHeader title="Your move plan" intro={compare ? 'Where you live now against up to three other metro areas, measured the same way.' : intro} />
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Move plan sections">
-        <ActionLink href="/dashboard/move-plan" kind={compare ? 'secondary' : 'dark'} event="move_plan_tab_changed" props={{ tab: 'places' }}>Places and costs</ActionLink>
-        <ActionLink href="/dashboard/move-plan?tab=compare" kind={compare ? 'dark' : 'secondary'} event="move_plan_tab_changed" props={{ tab: 'compare' }}>Compare job markets</ActionLink>
-      </div>
-      {compare ? <CompareSection m={params.m} lens={params.lens} /> : <>
-      <NetworkParts current="close" />
-      {/* The partner invite email links here, so an invited partner accepts on this page as well as on Your people. */}
-      {invite && plan.role !== 'partner' && <AcceptInviteCard linkId={invite.id} ownerName={invite.ownerFirstName ?? 'Your partner'} />}
+    <>
       <AddPlaceShell
         startOpen={plan.places.length === 0 && !plan.placesHidden}
         places={plan.places.length}
@@ -100,14 +133,6 @@ export default async function MovePlanPage({ searchParams }: { searchParams: Pro
           <p className="text-xs text-muted-foreground">Costs: {AREA_COSTS_SOURCE}. Pay is the BLS median for the occupation in that metro area, before taxes.</p>
         </section>
       )}
-      {plan.role === 'solo' && (
-        <p className="text-base text-ink">
-          Moving with a partner?{' '}
-          <TrackedAction variant="text" href="/dashboard/supporters?invite=partner#invite" event="partner_invite_started" properties={{ source: 'move_plan' }}>Invite your partner</TrackedAction>{' '}
-          to compare places together.
-        </p>
-      )}
-      </>}
-    </div>
+    </>
   )
 }

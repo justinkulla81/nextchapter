@@ -127,7 +127,7 @@ export default function ReportsHubPage() {
           <ul className="mt-4 divide-y divide-light-gray border-t border-light-gray">
             {editions.map((e) => (
               <li key={e.slug} className="py-4">
-                <Link href={reportPath(e)} className="group block">
+                <Link prefetch={false} href={reportPath(e)} className="group block">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                     <span className="font-semibold text-navy group-hover:text-brand">{e.month}: {e.title}</span>
                     <span className="text-xs text-muted-foreground">{monthShortLabel(e.publishedAt)}</span>

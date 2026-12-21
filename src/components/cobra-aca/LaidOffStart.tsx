@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { SITUATION_SESSION_KEY } from '@/lib/constants/onboarding'
 import { getPersona } from '@/lib/constants/personas'
-import { MARKET_REALITY_START_HREF } from '@/lib/onboarding/resume-rule'
+import { QUESTIONS_START_HREF } from '@/lib/onboarding/resume-rule'
 import { posthog } from '@/lib/posthog/client'
 import { AssessmentCtaLabel } from '@/components/ab/AssessmentCtaLabel'
 
@@ -11,7 +11,7 @@ import { AssessmentCtaLabel } from '@/components/ab/AssessmentCtaLabel'
 export function LaidOffStart({ placement, label = 'Get my laid-off game plan', eventPrefix = 'cobra_vs_aca' }: { placement: string; label?: string; eventPrefix?: string }) {
   return (
     <Link
-      href={MARKET_REALITY_START_HREF}
+      href={QUESTIONS_START_HREF}
       onClick={() => {
         const situation = getPersona('laid-off')?.situation
         try {

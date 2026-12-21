@@ -3,7 +3,8 @@ import { prisma } from '@/lib/prisma'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { getPersona } from '@/lib/constants/personas'
 import { makeUnsubscribeToken } from '@/lib/mailing/unsubscribe-token'
-import { profileDestination, setLeadCookie } from '@/lib/leads/lifecycle/prefill'
+import { isMailScanner, profileDestination, setLeadCookie } from '@/lib/leads/lifecycle/prefill'
+import { digestKindForLead } from '@/lib/email/lead-click-link'
 
 /**
  * A situation button: "Which is closest to you?" on the alert confirmation page and the tools, and the next-step button in alert
@@ -27,6 +28,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       if (!picked && lead.journeySlug === slug) picked = true
       if (picked && lead.journeySlug !== slug) await prisma.homepageLead.update({ where: { id: lead.id }, data: { journeySlug: slug } })
       captureServerEvent(lead.email, 'onboarding_started_from_alert', { situation: slug, via, picked })
+      // The next-step button in an alert digest: counted with the other email links (people only, not scanner prefetches).
+      if (via === 'email' && request.method === 'GET' && !isMailScanner(request.headers.get('user-agent'))) {
+        captureServerEvent(lead.email, 'email_link_clicked', { email_kind: digestKindForLead(lead.kind), link_kind: 'cta', jobId: null, leadKind: lead.kind, situation: slug })
+      }
     }
   } catch (error) {
     console.error('job alert journey failed:', error instanceof Error ? error.message : error)

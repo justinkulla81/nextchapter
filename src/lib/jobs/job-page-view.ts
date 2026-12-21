@@ -16,6 +16,7 @@ import { loadSkillsFit } from '@/lib/careers/skills-fit-server'
 import { loadSkillsMarket } from '@/lib/skills/market-server'
 import { skillsForPosting } from '@/lib/skills/for-job'
 import { loadJobContacts } from '@/lib/jobs/job-contacts'
+import { fromAwayForJob } from '@/lib/relocate/from-away-server'
 import { employerSignalsFor } from '@/lib/jobs/great-employers'
 import { loadJobBenefits, loadPayHighCompanies } from '@/lib/jobs/great-employers-data'
 import { isExplainGapsEnabled } from '@/lib/jobs/explain-gaps'
@@ -152,5 +153,6 @@ export async function loadJobPageView(profile: Profile, posting: ExclusiveJobPos
     employer: confidential ? undefined : employerSignalsFor(posting.companyName, payHigh ?? new Set()),
     benefits: benefits?.get(posting.id),
     candidatePlus,
+    fromAway: await soft(step('fromAway', fromAwayForJob(profile, posting, contacts)), 'applying from out of town'),
   }
 }

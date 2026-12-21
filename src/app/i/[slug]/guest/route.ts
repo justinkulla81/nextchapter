@@ -4,7 +4,7 @@ import { DEMO_GUEST_COOKIE, DEMO_GUEST_DAYS, guestCookieValue, guestSlugs } from
 import { ORG_SUBDOMAINS_ON, orgAppPath } from '@/lib/org-hosts'
 import { orgHostKindOf } from '@/lib/higher-ed/workspaces'
 import { captureServerEvent } from '@/lib/posthog/server'
-import { fillDemoIfEmpty } from '@/lib/higher-ed/demo-fill'
+import { fillDemoIfEmpty, fillWorkforceDemoIfEmpty } from '@/lib/higher-ed/demo-fill'
 
 export const dynamic = 'force-dynamic'
 // The first visit to an empty demo fills it (about a minute, once).
@@ -20,6 +20,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (!inst) return NextResponse.redirect(new URL(ORG_SUBDOMAINS_ON ? '/demo' : '/demo/workforce', request.url), 307)
   // A placeholder demo with no people yet is filled now rather than at the next nightly run.
   await fillDemoIfEmpty(slug, 'public_link').catch((err) => console.error('[demo-guest] fill', slug, err))
+  if (inst.orgType !== 'COLLEGE') await fillWorkforceDemoIfEmpty(slug).catch((err) => console.error('[demo-guest] workforce fill', slug, err))
   const kind = orgHostKindOf(inst.orgType)
   const res = NextResponse.redirect(new URL(orgAppPath(slug, kind, kind === 'workforce' ? '/hub' : ''), request.url), 307)
   const mine = guestSlugs(request.cookies.get(DEMO_GUEST_COOKIE)?.value)

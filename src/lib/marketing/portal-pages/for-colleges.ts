@@ -4,6 +4,7 @@ import { PORTALS } from '@/lib/marketing/portals'
 import { HIGHER_ED_SHOTS } from './higher-education'
 import type { PortalPageContent } from '@/components/marketing/PortalMarketingPage'
 import type { PortalPageDef } from './types'
+import { INTEGRATIONS_SENTENCE } from '@/lib/marketing/college-integrations'
 
 // /for-colleges/<angle>: four landing pages for the higher education ad campaign (plan: 2026-11-02). Each ad sends its
 // click to the page that matches its promise, and each page has its own analytics key, so a click, a booking and a
@@ -32,7 +33,7 @@ const SHARED_FAQ = {
   },
   crm: {
     q: 'Does it connect to our CRM?',
-    a: 'The Institution plan exchanges records with your CRM and adds reporting and exports. Talk to us to set it up.',
+    a: `The Institution plan exchanges records with your CRM and adds reporting and exports. ${INTEGRATIONS_SENTENCE} The list is at https://launchyournextchapter.com/for-colleges/integrations.`,
   },
 }
 
@@ -251,4 +252,45 @@ export const CAREER_SERVICES = page({
   },
 })
 
-export const FOR_COLLEGES: PortalPageDef[] = [ENGAGEMENT, OUTCOMES, GIVING, CAREER_SERVICES]
+export const INTEGRATIONS = page({
+  slug: 'integrations',
+  key: 'college_integrations',
+  seoPath: '/for-colleges/integrations',
+  eyebrow: 'Integrations',
+  headline: 'Your alumni roster, kept current from the systems you already run',
+  subhead:
+    'NextChapter connects to Raiser’s Edge NXT, Slate, Salesforce Education Cloud, HubSpot, Ellucian Banner, Colleague, CRM Recruit and CRM Advance, PeopleSoft Campus Solutions, Populi, Workday Student, Canvas, Moodle, Brightspace, Blackboard Learn, Microsoft 365 groups, Google Workspace groups, Okta groups, Hivebrite, Mailchimp, Constant Contact, Emma, and Anthology Student, Encompass, Reach and Raise. Your roster updates each night, and job news alumni choose to share can go back to your CRM.',
+  primaryNote: 'Connections come with the Institution plan. On the free workspace, upload a roster file.',
+  visuals: [admin, caseload, alumni],
+  proofHeading: 'What your administrator sees',
+  proofIntro: 'The overview your administrator opens on arrival. Riverside College is invented.',
+  steps: [
+    { title: 'Your administrator connects', body: 'Your systems administrator sets up a login or app for NextChapter in your system, and your NextChapter administrator enters it under Roster. It is checked before it is saved, and stored encrypted.' },
+    { title: 'The roster syncs each night', body: 'People added or changed in your system come in to the roster, with class year, degree and major where you keep them. Deceased people are left out where your system marks them, and do-not-contact flags carry over.' },
+    { title: 'Job news goes back, if you want it', body: 'With Raiser’s Edge NXT and Slate, a new employer or title that an alum chose to share can go back to their record, and an alum between jobs is marked do-not-solicit until they are back at work.' },
+  ],
+  faq: [
+    {
+      q: 'What does NextChapter write to our systems?',
+      a: 'Nothing, unless you turn on write-back for Raiser’s Edge NXT or Slate. Then it sends what each alum agreed to share and a do-not-solicit flag while they are between jobs, never the reason. Salesforce, HubSpot, Ellucian, PeopleSoft, Populi, Workday, Canvas, Moodle, Brightspace, Blackboard, Microsoft 365, Google Workspace, Okta, Hivebrite, Mailchimp, Constant Contact, Emma, Anthology Student, Encompass, Reach and Raise are read from and never written to.',
+    },
+    {
+      q: 'Does a sync sign our alumni up?',
+      a: 'No. A sync adds people to your roster. Joining NextChapter stays each alum’s own choice, and what they share with your college is up to them.',
+    },
+    {
+      q: 'Our system is not on the list. Can we still connect?',
+      a: 'Yes. Any system that exports a spreadsheet can exchange roster and gift files with the workspace. Book a call and tell us which system you run.',
+    },
+    SHARED_FAQ.counts,
+  ],
+  finalTitle: 'Book a call about connecting your systems',
+  jsonLd: {
+    serviceName: 'Alumni roster integrations for colleges',
+    serviceType: 'CRM and student information system integration',
+    description: 'Nightly roster sync from Raiser’s Edge NXT, Slate, Ellucian Banner, Colleague, CRM Recruit and CRM Advance, Workday Student, and Anthology Encompass, Reach and Raise, with optional write-back of shared job news.',
+    trailName: 'Integrations',
+  },
+})
+
+export const FOR_COLLEGES: PortalPageDef[] = [ENGAGEMENT, OUTCOMES, GIVING, CAREER_SERVICES, INTEGRATIONS]

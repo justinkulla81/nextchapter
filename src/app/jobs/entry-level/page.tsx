@@ -37,7 +37,7 @@ export default async function EntryLevelHubPage() {
         return (
           <Section key={c.slug} id={c.slug} title={c.name} note={c.blurb}>
             <Chips kind="entry_hub_role" event="topic_link_clicked" items={roles.map((r) => ({ href: `/jobs/entry-level/${r.slug}`, label: r.name, detail: counts.get(r.slug) ? counts.get(r.slug)!.toLocaleString('en-US') : undefined }))} />
-            <p className="mt-3 text-sm"><Link href={`/jobs/entry-level/category/${c.slug}`} className="text-brand underline underline-offset-4">What each {c.name.toLowerCase()} role does</Link></p>
+            <p className="mt-3 text-sm"><Link prefetch={false} href={`/jobs/entry-level/category/${c.slug}`} className="text-brand underline underline-offset-4">What each {c.name.toLowerCase()} role does</Link></p>
           </Section>
         )
       })}

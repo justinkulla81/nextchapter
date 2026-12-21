@@ -5,16 +5,7 @@ export interface SortState {
   dir: 'asc' | 'desc'
 }
 
-/**
- * A sortable column heading.
- *
- * Sort state lives in the query string so a sorted view is bookmarkable and
- * survives an inline edit — client-side sorting would reset the moment the
- * page revalidated after a save.
- */
-export function SortHeader({
-  label, sortKey, current, basePath, params, defaultDir = 'asc', className,
-}: {
+type SortProps = {
   label: string
   sortKey: string
   current: SortState
@@ -22,8 +13,16 @@ export function SortHeader({
   params: Record<string, string>
   /** First click direction. Dates and scores read better newest/highest first. */
   defaultDir?: 'asc' | 'desc'
-  className?: string
-}) {
+}
+
+/**
+ * A sort control: a link that sorts by its key, or flips the direction when it is already the sort.
+ *
+ * Sort state lives in the query string so a sorted view is bookmarkable and
+ * survives an inline edit — client-side sorting would reset the moment the
+ * page revalidated after a save.
+ */
+export function SortLink({ label, sortKey, current, basePath, params, defaultDir = 'asc', className }: SortProps & { className?: string }) {
   const active = current.sort === sortKey
   const nextDir = active ? (current.dir === 'asc' ? 'desc' : 'asc') : defaultDir
 
@@ -34,17 +33,25 @@ export function SortHeader({
   qs.delete('page')
 
   return (
+    <Link
+      href={`${basePath}?${qs.toString()}`}
+      className={className ?? 'inline-flex items-center gap-1 hover:text-foreground focus-visible:ring-2 focus-visible:ring-brand'}
+      aria-sort={active ? (current.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+      aria-current={active ? 'true' : undefined}
+    >
+      {label}
+      <span aria-hidden className={active ? 'text-brand' : 'text-muted-foreground/40'}>
+        {active ? (current.dir === 'asc' ? '↑' : '↓') : '↕'}
+      </span>
+    </Link>
+  )
+}
+
+/** A sortable column heading. */
+export function SortHeader({ className, ...props }: SortProps & { className?: string }) {
+  return (
     <th className={className ?? 'px-3 py-2 font-medium'}>
-      <Link
-        href={`${basePath}?${qs.toString()}`}
-        className="inline-flex items-center gap-1 hover:text-foreground focus-visible:ring-2 focus-visible:ring-brand"
-        aria-sort={active ? (current.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
-      >
-        {label}
-        <span aria-hidden className={active ? 'text-brand' : 'text-muted-foreground/40'}>
-          {active ? (current.dir === 'asc' ? '↑' : '↓') : '↕'}
-        </span>
-      </Link>
+      <SortLink {...props} />
     </th>
   )
 }

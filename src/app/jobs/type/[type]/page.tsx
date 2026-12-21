@@ -9,6 +9,7 @@ import { JOB_TYPES, getJobTypeDetail } from '@/lib/seo/job-titles'
 import { usd } from '@/lib/seo/job-title-rules'
 import { jobTypeSeo } from '@/lib/seo/templates'
 import { titleMeta } from '@/lib/seo/title'
+import { FractionalPlatformsBlock } from '@/components/fractional/FractionalPlatformsBlock'
 
 export const revalidate = 21600 // 6 hours: was hourly; every regeneration is a billed ISR write
 export const dynamicParams = true
@@ -45,8 +46,13 @@ export default async function JobTypePage({ params }: { params: Promise<{ type: 
     >
       <Section id="jobs" title={`Newest ${d.type.noun} jobs`} note="Verified against the employer’s own career site within the last week.">
         <JobList jobs={d.jobs} total={d.total} source={`type:${type}`} />
-        <p className="mt-3 text-sm"><Link href="/jobs" className={LINK}>Search all jobs</Link></p>
+        <p className="mt-3 text-sm"><Link prefetch={false} href="/jobs" className={LINK}>Search all jobs</Link></p>
       </Section>
+      {['fractional', 'interim', 'contract', 'part-time'].includes(type) && (
+        <Section id="platforms" title={`Platforms for ${d.type.noun} work`} note="Beyond single employers: platforms with fractional, interim, expert-call and AI-training work, best rated first.">
+          <FractionalPlatformsBlock professions={[]} placement={`job_type:${type}`} n={8} />
+        </Section>
+      )}
       {d.titles.length > 0 && (
         <Section id="titles" title={`Most common ${d.type.noun} job titles`}>
           <Chips kind="type_to_title" event="topic_link_clicked" items={d.titles.map((t) => ({ href: `/jobs/title/${t.slug}`, label: t.name, detail: t.jobs.toLocaleString('en-US') }))} />

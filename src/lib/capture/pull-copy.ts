@@ -11,6 +11,11 @@ export interface PullCopy {
   button: string | null
   /** The same page for a signed-in member: the payoff of a fuller profile, in this page's own terms. They never see the registration ask. */
   member: MemberCopy
+  /**
+   * Where the button goes. 'questions': the question flow, for a laid-off or next-move plan that starts from the state and the last
+   * day (QUESTIONS_START_HREF). Unset: the hireability flow, résumé first with no questions (owner, 2026-12-19).
+   */
+  start?: 'questions'
 }
 
 /** The organization ask (workforce boards, employers, colleges); its button goes to the contact form. Members never see this box, so it has no member copy. */
@@ -39,6 +44,7 @@ export const LAID_OFF_COPY: PullCopy = {
   headline: 'Just got laid off? Do not spend week one guessing.',
   sentence: 'Answer a few questions and get a plan that starts with the deadlines that cost people money: filing for unemployment, severance and health coverage. Free. No résumé needed.',
   button: 'Get my laid-off game plan',
+  start: 'questions',
   member: { headline: 'Put your deadlines in order', sentence: 'Your state and last day decide which deadlines come first. Add them and your plan starts with the ones that cost money.', button: 'Improve my plan' },
 }
 
@@ -55,7 +61,7 @@ export const LAYOFF_TRACKER_COPY: PullCopy = {
 
 const PAY_COPY: PullCopy = {
   headline: 'Not sure you are paid what you are worth?',
-  sentence: 'See how the market reads your background and which open jobs fit you best. Free. No résumé needed.',
+  sentence: 'See how employers read your background and which open jobs fit you and pay more. Free. Upload your résumé, no questions first.',
   button: 'Show me what I am worth',
   member: { headline: 'See where your pay stands', sentence: 'Your title, location and experience set who you are compared with. Add what is missing and the range fits you.', button: 'Improve my pay check' },
 }
@@ -64,13 +70,14 @@ const AI_COPY: PullCopy = {
   headline: 'Worried a computer could take your job?',
   sentence: 'See how exposed your kind of work is and the skills that keep you hired, with a plan for the weeks ahead. Free. No résumé needed.',
   button: 'Start my AI-proof plan',
+  start: 'questions',
   member: { headline: 'See how exposed your work is', sentence: 'Your skills and tools decide your exposure. Add them and your plan names the skills worth learning first.', button: 'Add my skills' },
 }
 
 /** Anything else: the job search that is not working. The button stays the tested assessment label. */
 export const DEFAULT_COPY: PullCopy = {
   headline: 'Applying and hearing nothing back?',
-  sentence: 'Find out where you stand: your odds, the jobs that fit you and a plan for the week ahead. Free. No résumé needed.',
+  sentence: 'See your hireability score: how employers will read your résumé right now, and the open jobs it fits. Free. Upload your résumé, no questions first.',
   button: null,
   member: { headline: 'Tighten your search', sentence: 'Your profile decides why each job ranks where it does. Add what is missing and the list gets closer to the jobs that reply.', button: 'Improve my search' },
 }
@@ -119,15 +126,19 @@ export function orgCopyForSlug(slug: string): OrgCopy {
   return ORG_COPY
 }
 
-const FREE = 'Free. No résumé needed.'
-const copy = (headline: string, sentence: string, button: string, member: MemberCopy): PullCopy => ({ headline, sentence: `${sentence} ${FREE}`, button, member })
+const FREE_PLAN = 'Free. No résumé needed.'
+const FREE_SCORE = 'Free. Upload your résumé, no questions first.'
+/** A page whose payoff is the résumé read (the hireability flow). */
+const copy = (headline: string, sentence: string, button: string, member: MemberCopy): PullCopy => ({ headline, sentence: `${sentence} ${FREE_SCORE}`, button, member })
+/** A page whose payoff is a plan built from a few answers (the question flow). */
+const plan = (headline: string, sentence: string, button: string, member: MemberCopy): PullCopy => ({ headline, sentence: `${sentence} ${FREE_PLAN}`, button, member, start: 'questions' })
 
 /** Pages with their own pain, by path prefix (the longest prefix wins). The tool pages used to end in a second band saying this; the one box says it now. */
 const BY_PREFIX: Record<string, PullCopy> = {
-  '/tools/job-loss-readiness': copy('Not sure your job is safe?', 'Get a plan for your next move, whether you move now or just want options open.', 'Get my next-move plan', { headline: 'Know how safe your job is', sentence: 'Your role, employer and savings set your risk. Add them and the plan fits your timeline.', button: 'Improve my next-move plan' }),
-  '/tools/layoff-runway': copy('Running out of runway?', 'Get a plan that starts with the deadlines that cost people money.', 'Get my laid-off game plan', { headline: 'Make the runway yours', sentence: 'Your savings, severance and expenses set how long you have. Add them and the plan starts from your real date.', button: 'Improve my plan' }),
-  '/tools/layoff-deadlines': copy('Missing a deadline can cost you money.', 'Get a plan that starts with the dates that matter, then your job search.', 'Get my laid-off game plan', { headline: 'Your dates, not the general ones', sentence: 'Your state and last day set every deadline. Add them and the list shows only yours.', button: 'Improve my plan' }),
-  '/tools/unemployment-estimator': copy('Do not wait to file.', 'Get a plan that starts with the deadlines, then your job search.', 'Start my first-week plan', { headline: 'Your state and wages set your benefit', sentence: 'Benefits depend on where you worked and what you earned. Add them and the plan starts with your filing date.', button: 'Improve my plan' }),
+  '/tools/job-loss-readiness': plan('Not sure your job is safe?', 'Get a plan for your next move, whether you move now or just want options open.', 'Get my next-move plan', { headline: 'Know how safe your job is', sentence: 'Your role, employer and savings set your risk. Add them and the plan fits your timeline.', button: 'Improve my next-move plan' }),
+  '/tools/layoff-runway': plan('Running out of runway?', 'Get a plan that starts with the deadlines that cost people money.', 'Get my laid-off game plan', { headline: 'Make the runway yours', sentence: 'Your savings, severance and expenses set how long you have. Add them and the plan starts from your real date.', button: 'Improve my plan' }),
+  '/tools/layoff-deadlines': plan('Missing a deadline can cost you money.', 'Get a plan that starts with the dates that matter, then your job search.', 'Get my laid-off game plan', { headline: 'Your dates, not the general ones', sentence: 'Your state and last day set every deadline. Add them and the list shows only yours.', button: 'Improve my plan' }),
+  '/tools/unemployment-estimator': plan('Do not wait to file.', 'Get a plan that starts with the deadlines, then your job search.', 'Start my first-week plan', { headline: 'Your state and wages set your benefit', sentence: 'Benefits depend on where you worked and what you earned. Add them and the plan starts with your filing date.', button: 'Improve my plan' }),
   '/tools/severance-calculator': LAID_OFF_COPY,
   '/tools/ai-job-check': copy('Does that number worry you?', 'See how recruiters read your background and which open jobs fit you best.', 'Show me jobs that fit me', { headline: 'Get this check for your own work', sentence: 'Your tasks and tools decide your exposure, not the title alone. Add them and the score is yours.', button: 'Add my skills' }),
   '/tools/pay-check': copy('Not sure you are paid fairly?', 'See which open jobs fit you and what they pay.', 'Show me jobs that fit me', { headline: 'Check pay against your own background', sentence: 'Your experience and location set a fair range. Add what is missing and the open jobs show what they pay you.', button: 'Improve my pay check' }),
@@ -166,7 +177,7 @@ export function pullCopyFor(path: string): PullCopy {
  * find a job or a client. Named (`Going to X?`) on an event page, general on the hub.
  */
 export function conferenceSeekerCopy(name?: string): PullCopy {
-  return copy(
+  return plan(
     name ? `Going to ${name} to find your next role?` : 'Going to a conference to find your next role?',
     'Do not walk in without a plan. Find out where you stand: your odds, the jobs that fit you and what to do this week.',
     'Get my plan before I go',

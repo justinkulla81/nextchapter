@@ -8,6 +8,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { PrismaClient, type CrmEligibility } from '@prisma/client'
 import { ask, jsonOf, pool, spent } from '../geo/_llm'
+import { cleanContact, fileRfpContact } from '@/lib/crm/rfp-contacts'
 
 const prisma = new PrismaClient()
 const STEP = 'resolve-unknown-roles'
@@ -52,7 +53,7 @@ async function apply() {
   for (const [id, r] of Object.entries(done)) {
     const role = (r.role ?? 'UNKNOWN').toUpperCase()
     tally[role] = (tally[role] ?? 0) + 1
-    const opp = await prisma.crmOpportunity.findUnique({ where: { id }, select: { id: true, orgId: true, nextStep: true, primaryPersonId: true } })
+    const opp = await prisma.crmOpportunity.findUnique({ where: { id }, select: { id: true, orgId: true, nextStep: true, primaryPersonId: true, title: true, url: true } })
     if (!opp) continue
     const contact = [r.contactName ? `${r.contactName}${r.contactTitle ? `, ${r.contactTitle}` : ''}` : null, r.contactEmail, r.contactPhone, r.contactPage].filter(Boolean).join(' · ')
     const rest = (opp.nextStep ?? '').split('\n').filter((l) => /^Source notes:/.test(l)).join('\n')
@@ -62,14 +63,13 @@ async function apply() {
       `Contact${r.contactName ? '' : ' (office)'}: ${contact || 'none published'} (read by the research API, not checked by hand)`,
       r.nextAction ? `Next: ${r.nextAction}` : null, r.amount ? `Amount: ${r.amount}` : null, r.deadline ? `Deadline: ${r.deadline}` : null, rest || null,
     ].filter(Boolean).join('\n')
-    let personId: string | null = null
-    if (r.contactName && (r.contactEmail || r.contactPhone) && opp.orgId) {
-      const ex = r.contactEmail ? await prisma.crmPerson.findFirst({ where: { email: r.contactEmail.toLowerCase() }, select: { id: true } }) : null
-      personId = ex?.id ?? (await prisma.crmPerson.create({ data: { fullName: r.contactName, firstName: r.contactName.split(' ')[0], lastName: r.contactName.split(' ').slice(1).join(' ') || null, email: r.contactEmail?.toLowerCase() ?? null, emails: r.contactEmail ? [r.contactEmail.toLowerCase()] : [], phone: r.contactPhone ?? null, roles: ['GRANTS'], needsCompletion: true, notes: `Program contact, from ${r.contactPage ?? 'the funder page'}.` }, select: { id: true } })).id
-      if (!ex) people++
-      if (!(await prisma.crmAffiliation.findFirst({ where: { personId, orgId: opp.orgId }, select: { id: true } }))) await prisma.crmAffiliation.create({ data: { personId, orgId: opp.orgId, title: r.contactTitle ?? null } })
+    // A named person only, with their own address only, filed with this lead on their notes (src/lib/crm/rfp-contacts.ts).
+    const person = cleanContact({ name: r.contactName, title: r.contactTitle, email: r.contactEmail, phone: r.contactPhone })
+    if (person && opp.orgId) {
+      const f = await fileRfpContact({ orgId: opp.orgId, contact: person, rfp: { title: opp.title, url: opp.url ?? r.contactPage ?? '', source: 'funding lead' }, role: 'GRANTS', opportunityId: opp.id })
+      if (f.created) people++
     }
-    await prisma.crmOpportunity.update({ where: { id }, data: { nextStep: note, ...(ELIG[role] ? { eligibility: ELIG[role] } : {}), ...(personId && !opp.primaryPersonId ? { primaryPersonId: personId } : {}) } })
+    await prisma.crmOpportunity.update({ where: { id }, data: { nextStep: note, ...(ELIG[role] ? { eligibility: ELIG[role] } : {}) } })
     n++
   }
   console.log({ updated: n, newPeople: people, roles: tally })

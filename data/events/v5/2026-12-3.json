@@ -1,0 +1,1078 @@
+[
+ {
+  "id": "ulc-annual-leadership-forum",
+  "name": "ULC Annual Leadership Forum",
+  "organizer": "Urban Libraries Council",
+  "url": "https://www.urbanlibraries.org/ulcevents",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": "2027-10-06",
+  "endDate": "2027-10-08",
+  "datesConfirmed": true,
+  "typicalMonth": "October",
+  "city": "Miami",
+  "state": "FL",
+  "country": "US",
+  "industries": [
+   "Media & Entertainment"
+  ],
+  "functions": [
+   "Executive Leadership"
+  ],
+  "seniorities": [
+   "SENIOR",
+   "EXECUTIVE"
+  ],
+  "importance": 2,
+  "whyAttend": "Directors and senior leaders of large North American public libraries meet to trade strategy.",
+  "access": "MIXED",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Price and eligibility not published on the events page; registration through the ULC Member Hub.",
+  "speaking": "BY_INVITE",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": "Forum programming is set by ULC; no public call found.",
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": [
+   "Libraries and information science"
+  ],
+  "roles": [
+   "library director",
+   "librarian"
+  ],
+  "journeys": [
+   "PROMOTION"
+  ]
+ },
+ {
+  "id": "ulc-ceo-roundtable",
+  "name": "ULC CEO Roundtable",
+  "organizer": "Urban Libraries Council",
+  "url": "https://www.urbanlibraries.org/ulcevents",
+  "kind": "SUMMIT",
+  "format": "IN_PERSON",
+  "startDate": "2027-05-02",
+  "endDate": "2027-05-04",
+  "datesConfirmed": true,
+  "typicalMonth": "May",
+  "city": "San Francisco",
+  "state": "CA",
+  "country": "US",
+  "industries": [
+   "Media & Entertainment"
+  ],
+  "functions": [
+   "Executive Leadership"
+  ],
+  "seniorities": [
+   "EXECUTIVE"
+  ],
+  "importance": 3,
+  "whyAttend": "A small peer forum for chief executives of urban public library systems.",
+  "access": "INVITE",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Eligibility and price not published on the events page; registration through the ULC Member Hub.",
+  "speaking": "BY_INVITE",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": null,
+  "applyUrl": "https://www.urbanlibraries.org/ulcevents",
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": [
+   "Libraries and information science"
+  ],
+  "roles": [
+   "library director"
+  ],
+  "journeys": [
+   "PROMOTION"
+  ]
+ },
+ {
+  "id": "cni-membership-meeting",
+  "name": "CNI Spring Membership Meeting",
+  "organizer": "Coalition for Networked Information",
+  "url": "https://www.cni.org/events/membership-meetings/future-meetings",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": "2027-04-05",
+  "endDate": "2027-04-06",
+  "datesConfirmed": true,
+  "typicalMonth": "April",
+  "city": "Seattle",
+  "state": "WA",
+  "country": "US",
+  "industries": [
+   "Media & Entertainment",
+   "Education & EdTech"
+  ],
+  "functions": [],
+  "seniorities": [
+   "MID",
+   "SENIOR",
+   "EXECUTIVE"
+  ],
+  "importance": 3,
+  "whyAttend": "Library, archive and IT leaders at research institutions discuss digital collections, data and scholarly infrastructure.",
+  "access": "INVITE",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Attendance is included in member dues; each member institution may send up to two representatives (CNI membership FAQ).",
+  "speaking": "BY_INVITE",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": "Project briefings are by CNI program; no public call checked.",
+  "cheaperWays": null,
+  "applyUrl": "https://www.cni.org/about-cni/membership/join-cni-form",
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official domain search",
+  "segments": [
+   "Libraries and information science"
+  ],
+  "roles": [
+   "librarian",
+   "archivist",
+   "digital librarian"
+  ],
+  "journeys": [
+   "EXPLORING_MOVE"
+  ]
+ },
+ {
+  "id": "arl-association-meeting",
+  "name": "ARL Association Meeting (joint with CARL)",
+  "organizer": "Association of Research Libraries",
+  "url": "https://www.arl.org/event/association-meeting-spring-2027/",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": "2027-05-03",
+  "endDate": "2027-05-05",
+  "datesConfirmed": true,
+  "typicalMonth": "May",
+  "city": "Calgary",
+  "state": "AB",
+  "country": "CA",
+  "industries": [
+   "Media & Entertainment",
+   "Education & EdTech"
+  ],
+  "functions": [
+   "Executive Leadership"
+  ],
+  "seniorities": [
+   "EXECUTIVE"
+  ],
+  "importance": 3,
+  "whyAttend": "Deans and directors of North America's research libraries meet in person twice a year.",
+  "access": "INVITE",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Invitation only for ARL member representatives; Fairmont Palliser Calgary.",
+  "speaking": "BY_INVITE",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": null,
+  "applyUrl": "https://www.arl.org/future-membership-meetings/",
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official domain search",
+  "segments": [
+   "Libraries and information science"
+  ],
+  "roles": [
+   "library director",
+   "dean of libraries"
+  ],
+  "journeys": [
+   "PROMOTION"
+  ]
+ },
+ {
+  "id": "arma-infocon",
+  "name": "ARMA InfoCon",
+  "organizer": "ARMA International",
+  "url": "https://infocon.arma.org/",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": null,
+  "endDate": null,
+  "datesConfirmed": false,
+  "typicalMonth": "October",
+  "city": "Savannah",
+  "state": "GA",
+  "country": "US",
+  "industries": [
+   "Media & Entertainment",
+   "Legal Services",
+   "Government & Public Sector"
+  ],
+  "functions": [],
+  "seniorities": [
+   "EARLY",
+   "MID",
+   "SENIOR"
+  ],
+  "importance": 3,
+  "whyAttend": "Records, archive and information governance professionals gather; 2026 edition ran Oct 25-28 in Savannah.",
+  "access": "PAID",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "2027 dates, city and pricing not found on the official site.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": false,
+  "verified": false,
+  "checkedAt": null,
+  "source": "official domain search",
+  "segments": [
+   "Libraries and information science"
+  ],
+  "roles": [
+   "archivist",
+   "records manager"
+  ],
+  "journeys": [
+   "CAREER_CHANGE"
+  ]
+ },
+ {
+  "id": "nsba-annual-conference",
+  "name": "NSBA Annual Conference",
+  "organizer": "National School Boards Association",
+  "url": "https://www.nsba.org/events/2027-annual-conference",
+  "kind": "CONFERENCE",
+  "format": "HYBRID",
+  "startDate": "2027-04-02",
+  "endDate": "2027-04-04",
+  "datesConfirmed": true,
+  "typicalMonth": "April",
+  "city": "Washington",
+  "state": "DC",
+  "country": "US",
+  "industries": [
+   "Education & EdTech"
+  ],
+  "functions": [
+   "Executive Leadership"
+  ],
+  "seniorities": [
+   "SENIOR",
+   "EXECUTIVE"
+  ],
+  "importance": 2,
+  "whyAttend": "School board members, superintendents and state association leaders meet on governance and policy.",
+  "access": "PAID",
+  "costLow": 715,
+  "costHigh": 1500,
+  "costNote": "In-person by tier: state association/CUBE $715 early to $935 standard; members $845-$1,045; general public $1,020-$1,375; onsite $1,500; corporate $1,500. Online-only $250.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": "Call for proposals closed; presenters notified in September.",
+  "cheaperWays": "Online-only pass $250; one-day onsite pass $475 members.",
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": [
+   "K-12 school leadership"
+  ],
+  "roles": [
+   "superintendent",
+   "school business official"
+  ],
+  "journeys": [
+   "PROMOTION"
+  ]
+ },
+ {
+  "id": "acsa-leadership-summit",
+  "name": "ACSA Leadership Summit",
+  "organizer": "Association of California School Administrators",
+  "url": "https://www.acsa.org/conferences",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": "2027-11-03",
+  "endDate": "2027-11-06",
+  "datesConfirmed": true,
+  "typicalMonth": "November",
+  "city": "Sacramento",
+  "state": "CA",
+  "country": "US",
+  "industries": [
+   "Education & EdTech"
+  ],
+  "functions": [],
+  "seniorities": [
+   "MID",
+   "SENIOR",
+   "EXECUTIVE"
+  ],
+  "importance": 2,
+  "whyAttend": "California principals, assistant principals and district leaders in one room; 2.5-day event for all educational leaders.",
+  "access": "PAID",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Price not listed on the conferences page.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": "Page links a Calls for Presenters form; no deadline found.",
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": [
+   "K-12 school leadership"
+  ],
+  "roles": [
+   "principal",
+   "assistant principal",
+   "superintendent"
+  ],
+  "journeys": [
+   "PROMOTION"
+  ]
+ },
+ {
+  "id": "acsa-superintendents-symposium",
+  "name": "ACSA Superintendents' Symposium",
+  "organizer": "Association of California School Administrators",
+  "url": "https://www.acsa.org/conferences",
+  "kind": "SUMMIT",
+  "format": "IN_PERSON",
+  "startDate": "2027-01-27",
+  "endDate": "2027-01-29",
+  "datesConfirmed": true,
+  "typicalMonth": "January",
+  "city": "Monterey",
+  "state": "CA",
+  "country": "US",
+  "industries": [
+   "Education & EdTech"
+  ],
+  "functions": [
+   "Executive Leadership"
+  ],
+  "seniorities": [
+   "SENIOR",
+   "EXECUTIVE"
+  ],
+  "importance": 3,
+  "whyAttend": "New and experienced California superintendents compare notes over 2.5 days.",
+  "access": "PAID",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Price not listed on the conferences page.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": [
+   "K-12 school leadership"
+  ],
+  "roles": [
+   "superintendent"
+  ],
+  "journeys": [
+   "PROMOTION"
+  ]
+ },
+ {
+  "id": "tasa-midwinter-conference",
+  "name": "TASA Midwinter Conference",
+  "organizer": "Texas Association of School Administrators",
+  "url": "https://tasanet.org/event/aspiring-superintendents-academy/",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": "2027-01-24",
+  "endDate": "2027-01-27",
+  "datesConfirmed": true,
+  "typicalMonth": "January",
+  "city": "San Antonio",
+  "state": "TX",
+  "country": "US",
+  "industries": [
+   "Education & EdTech"
+  ],
+  "functions": [],
+  "seniorities": [
+   "MID",
+   "SENIOR",
+   "EXECUTIVE"
+  ],
+  "importance": 2,
+  "whyAttend": "Superintendents and district leaders from across Texas; the Aspiring Superintendents Academy runs alongside.",
+  "access": "PAID",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Midwinter prices on the registration page not read; Aspiring Superintendents Academy $250 members / $300 non-members online by Jan 13 (requires Midwinter registration). Dates from official-site search result and academy page.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": "Aspiring Superintendents Academy track for future superintendents.",
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official domain search",
+  "segments": [
+   "K-12 school leadership"
+  ],
+  "roles": [
+   "superintendent",
+   "principal",
+   "school business official"
+  ],
+  "journeys": [
+   "PROMOTION"
+  ]
+ },
+ {
+  "id": "isacs-heads-conference",
+  "name": "ISACS Heads Conference",
+  "organizer": "Independent Schools Association of the Central States",
+  "url": "https://www.isacs.org/professionallearning/headsconference",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": "2027-01-28",
+  "endDate": "2027-01-29",
+  "datesConfirmed": true,
+  "typicalMonth": "January",
+  "city": "Chicago",
+  "state": "IL",
+  "country": "US",
+  "industries": [
+   "Education & EdTech"
+  ],
+  "functions": [
+   "Executive Leadership"
+  ],
+  "seniorities": [
+   "EXECUTIVE"
+  ],
+  "importance": 3,
+  "whyAttend": "Current and incoming heads of Midwest independent schools talk shop at the Swissotel.",
+  "access": "INVITE",
+  "costLow": 750,
+  "costHigh": 780,
+  "costNote": "For heads of ISACS member schools only; member fee $750 early (by Jan 8), $780 regular, late fees after Jan 20.",
+  "speaking": "BY_INVITE",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": "Keynotes and presenters already announced.",
+  "cheaperWays": null,
+  "applyUrl": "https://www.isacs.org/professionallearning/headsconference",
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": [
+   "Charter, private and independent schools"
+  ],
+  "roles": [
+   "head of school"
+  ],
+  "journeys": [
+   "PROMOTION"
+  ]
+ },
+ {
+  "id": "colorado-charter-schools-annual-conference",
+  "name": "Colorado Charter Schools Annual Conference",
+  "organizer": "Colorado League of Charter Schools",
+  "url": "https://coloradoleague.org/events/annual-conference-2027/attend.html",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": "2027-03-03",
+  "endDate": "2027-03-05",
+  "datesConfirmed": true,
+  "typicalMonth": "March",
+  "city": "Aurora",
+  "state": "CO",
+  "country": "US",
+  "industries": [
+   "Education & EdTech"
+  ],
+  "functions": [],
+  "seniorities": [
+   "MID",
+   "SENIOR",
+   "EXECUTIVE"
+  ],
+  "importance": 3,
+  "whyAttend": "Colorado's charter leaders, board members and operators; the venue is the Gaylord Rockies.",
+  "access": "PAID",
+  "costLow": 495,
+  "costHigh": 595,
+  "costNote": "Members $495, non-members $595 (pricing stated as available through December). Another page lists March 4-5.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": "Workshop proposal deadline has passed.",
+  "cheaperWays": "Up to two complimentary registrations for Great Schools Colorado subgrantees, Pipeline participants and Colorado authorizers.",
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": [
+   "Charter, private and independent schools"
+  ],
+  "roles": [
+   "charter school leader",
+   "head of school"
+  ],
+  "journeys": [
+   "PROMOTION"
+  ]
+ },
+ {
+  "id": "ema-annual-conference",
+  "name": "EMA Annual Conference (E3n)",
+  "organizer": "Enrollment Management Association",
+  "url": "https://www.enrollment.org/",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": null,
+  "endDate": null,
+  "datesConfirmed": false,
+  "typicalMonth": "September",
+  "city": null,
+  "state": null,
+  "country": "US",
+  "industries": [
+   "Education & EdTech"
+  ],
+  "functions": [],
+  "seniorities": [
+   "MID",
+   "SENIOR"
+  ],
+  "importance": 3,
+  "whyAttend": "Admission and enrollment leaders at independent schools; the 2026 edition drew 1,300+ colleagues.",
+  "access": "PAID",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "2027 dates, city and price not found on the official site; EMA/ERB merged into E3n.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": false,
+  "verified": false,
+  "checkedAt": null,
+  "source": "official domain search",
+  "segments": [
+   "Charter, private and independent schools"
+  ],
+  "roles": [
+   "independent school admissions director"
+  ],
+  "journeys": [
+   "PROMOTION"
+  ]
+ },
+ {
+  "id": "nten-nonprofit-technology-conference",
+  "name": "Nonprofit Technology Conference (NTC)",
+  "organizer": "NTEN",
+  "url": "https://www.nten.org/ntc",
+  "kind": "CONFERENCE",
+  "format": "HYBRID",
+  "startDate": "2027-03-23",
+  "endDate": "2027-03-26",
+  "datesConfirmed": true,
+  "typicalMonth": "March",
+  "city": "Portland",
+  "state": "OR",
+  "country": "US",
+  "industries": [
+   "Non-profit & Social Impact"
+  ],
+  "functions": [],
+  "seniorities": [
+   "EARLY",
+   "MID",
+   "SENIOR"
+  ],
+  "importance": 2,
+  "whyAttend": "Nonprofit fundraisers, data and digital leads share what works with donor tools.",
+  "access": "PAID",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Prices not shown on the main page.",
+  "speaking": "OPEN_CFP",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": "Proposals open in the fall; community votes then a committee selects. No deadline given.",
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": [
+   "Fundraising and development"
+  ],
+  "roles": [
+   "fundraiser",
+   "development director",
+   "donor database manager"
+  ],
+  "journeys": [
+   "CAREER_CHANGE"
+  ]
+ },
+ {
+  "id": "bloomerang-givecon",
+  "name": "GiveCon",
+  "organizer": "Bloomerang",
+  "url": "https://bloomerang.com/givecon",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": "2027-05-03",
+  "endDate": "2027-05-06",
+  "datesConfirmed": true,
+  "typicalMonth": "May",
+  "city": "Atlanta",
+  "state": "GA",
+  "country": "US",
+  "industries": [
+   "Non-profit & Social Impact"
+  ],
+  "functions": [],
+  "seniorities": [
+   "EARLY",
+   "MID",
+   "SENIOR"
+  ],
+  "importance": 3,
+  "whyAttend": "Development directors and fundraisers swap donor-engagement tactics; Bloomerang customers not required.",
+  "access": "PAID",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Ticket price not read; price rose Nov 1 per Bloomerang. Scholarships not available for 2027. Dates from official site; Hyatt Regency Atlanta per domain search.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site + domain search",
+  "segments": [
+   "Fundraising and development"
+  ],
+  "roles": [
+   "fundraiser",
+   "development director",
+   "major gifts officer"
+  ],
+  "journeys": [
+   "GROWING"
+  ]
+ },
+ {
+  "id": "case-major-gift-strategies",
+  "name": "CASE Major Gift Strategies",
+  "organizer": "CASE",
+  "url": "https://www.case.org/conferences-training/case-major-gift-strategies-spring-session-2027",
+  "kind": "WORKSHOP",
+  "format": "IN_PERSON",
+  "startDate": null,
+  "endDate": null,
+  "datesConfirmed": false,
+  "typicalMonth": "April",
+  "city": null,
+  "state": null,
+  "country": "US",
+  "industries": [
+   "Education & EdTech",
+   "Non-profit & Social Impact"
+  ],
+  "functions": [],
+  "seniorities": [
+   "MID",
+   "SENIOR"
+  ],
+  "importance": 3,
+  "whyAttend": "Education fundraisers learn major-gift practice; spring session pricing is listed for 2027.",
+  "access": "PAID",
+  "costLow": 1335,
+  "costHigh": 1870,
+  "costNote": "Early-bird member $1,335, non-member $1,870 (ends Mar 3, 2027) per search snippet; page returned 403, so not opened.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": false,
+  "verified": false,
+  "checkedAt": null,
+  "source": "official domain search",
+  "segments": [
+   "Fundraising and development"
+  ],
+  "roles": [
+   "major gifts officer",
+   "development director"
+  ],
+  "journeys": [
+   "PROMOTION"
+  ]
+ },
+ {
+  "id": "franchise-expo-dallas",
+  "name": "Franchise Expo Dallas",
+  "organizer": "MFV Expositions",
+  "url": "https://www.franchiseexpo.com/",
+  "kind": "TRADE_SHOW",
+  "format": "IN_PERSON",
+  "startDate": "2027-11-05",
+  "endDate": "2027-11-06",
+  "datesConfirmed": true,
+  "typicalMonth": "November",
+  "city": "Irving",
+  "state": "TX",
+  "country": "US",
+  "industries": [],
+  "functions": [],
+  "seniorities": [],
+  "importance": 3,
+  "whyAttend": "Prospective franchise buyers meet dozens of franchisors face to face.",
+  "access": "UNKNOWN",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Admission price not published on the homepage.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": [
+   "Franchise ownership"
+  ],
+  "roles": [
+   "franchise buyer",
+   "franchisee",
+   "franchise consultant"
+  ],
+  "journeys": [
+   "ENTREPRENEUR",
+   "LAID_OFF",
+   "CAREER_CHANGE"
+  ]
+ },
+ {
+  "id": "franchise-expo-charlotte",
+  "name": "Franchise Expo Charlotte",
+  "organizer": "MFV Expositions",
+  "url": "https://www.franchiseexpo.com/charlotte",
+  "kind": "TRADE_SHOW",
+  "format": "IN_PERSON",
+  "startDate": null,
+  "endDate": null,
+  "datesConfirmed": false,
+  "typicalMonth": "April",
+  "city": "Concord",
+  "state": "NC",
+  "country": "US",
+  "industries": [],
+  "functions": [],
+  "seniorities": [],
+  "importance": 3,
+  "whyAttend": "Franchise buyers meet brands; last confirmed edition April 4-5, 2025.",
+  "access": "UNKNOWN",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "No 2027 dates found; organizer page listed TBD.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": false,
+  "verified": false,
+  "checkedAt": null,
+  "source": "official domain search",
+  "segments": [
+   "Franchise ownership"
+  ],
+  "roles": [
+   "franchise buyer",
+   "franchisee"
+  ],
+  "journeys": [
+   "ENTREPRENEUR"
+  ]
+ },
+ {
+  "id": "franchise-growth-marketing-conference",
+  "name": "Franchise Growth and Marketing Conference (FGMC)",
+  "organizer": "International Franchise Association",
+  "url": "https://www.franchise.org/franchise-growth-marketing-conference/",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": "2027-06-15",
+  "endDate": "2027-06-17",
+  "datesConfirmed": true,
+  "typicalMonth": "June",
+  "city": "Atlanta",
+  "state": "GA",
+  "country": "US",
+  "industries": [],
+  "functions": [
+   "Marketing"
+  ],
+  "seniorities": [
+   "MID",
+   "SENIOR",
+   "EXECUTIVE"
+  ],
+  "importance": 3,
+  "whyAttend": "Franchisor marketing chiefs and brand teams; useful for franchise consultants and suppliers.",
+  "access": "PAID",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Fees not listed; an IFA search snippet gave June 21-23, so the date conflict needs a check. InterContinental Buckhead.",
+  "speaking": "UNKNOWN",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": [
+   "Franchise ownership"
+  ],
+  "roles": [
+   "franchise consultant"
+  ],
+  "journeys": [
+   "FRACTIONAL"
+  ]
+ },
+ {
+  "id": "npelra-annual-training-conference",
+  "name": "NPELRA Annual Training Conference",
+  "organizer": "National Public Employer Labor Relations Association",
+  "url": "https://npelra.org/1419/2027---Fort-Worth-TX",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": "2027-04-11",
+  "endDate": "2027-04-14",
+  "datesConfirmed": true,
+  "typicalMonth": "April",
+  "city": "Fort Worth",
+  "state": "TX",
+  "country": "US",
+  "industries": [
+   "Government & Public Sector",
+   "Staffing & Human Capital"
+  ],
+  "functions": [
+   "Human Resources",
+   "Legal"
+  ],
+  "seniorities": [
+   "MID",
+   "SENIOR",
+   "EXECUTIVE"
+  ],
+  "importance": 2,
+  "whyAttend": "Public-sector labor relations negotiators and HR directors trade bargaining and arbitration practice.",
+  "access": "PAID",
+  "costLow": 890,
+  "costHigh": 1445,
+  "costNote": "Members $890 early/$1,210; non-members $1,100 early/$1,445; early rate ends Jan 8, 2027.",
+  "speaking": "OPEN_CFP",
+  "speakingUrl": "https://npelra.org/1419/2027---Fort-Worth-TX",
+  "speakingDeadline": null,
+  "speakingNote": "Speaker applications open; no deadline listed.",
+  "cheaperWays": "Retirees 50% off; free cancellation before Nov 30, 2026.",
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": [
+   "Employment law and labor relations"
+  ],
+  "roles": [
+   "labor relations specialist",
+   "employee relations lead"
+  ],
+  "journeys": [
+   "PROMOTION"
+  ]
+ },
+ {
+  "id": "awi-training-institute",
+  "name": "AWI Training Institute for Workplace Investigators (Denver)",
+  "organizer": "Association of Workplace Investigators",
+  "url": "https://www.awi.org/page/training-institute",
+  "kind": "WORKSHOP",
+  "format": "IN_PERSON",
+  "startDate": "2027-05-03",
+  "endDate": "2027-05-07",
+  "datesConfirmed": true,
+  "typicalMonth": "May",
+  "city": "Denver",
+  "state": "CO",
+  "country": "US",
+  "industries": [
+   "Staffing & Human Capital",
+   "Legal Services"
+  ],
+  "functions": [
+   "Human Resources",
+   "Legal"
+  ],
+  "seniorities": [
+   "MID",
+   "SENIOR"
+  ],
+  "importance": 3,
+  "whyAttend": "Employee relations investigators and employment lawyers train together for five days.",
+  "access": "PAID",
+  "costLow": 3800,
+  "costHigh": 4100,
+  "costNote": "Tuition: member $3,800, non-member $4,100; later pages mention San Francisco, Portland and virtual editions.",
+  "speaking": "NONE",
+  "speakingUrl": null,
+  "speakingDeadline": null,
+  "speakingNote": null,
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official domain search",
+  "segments": [
+   "Employment law and labor relations"
+  ],
+  "roles": [
+   "employee relations lead",
+   "workplace investigator"
+  ],
+  "journeys": [
+   "CAREER_CHANGE"
+  ]
+ },
+ {
+  "id": "nela-annual-convention",
+  "name": "NELA Annual Convention",
+  "organizer": "National Employment Lawyers Association",
+  "url": "https://www.nela.org/programs-events/convention/",
+  "kind": "CONFERENCE",
+  "format": "IN_PERSON",
+  "startDate": "2027-06-23",
+  "endDate": "2027-06-26",
+  "datesConfirmed": true,
+  "typicalMonth": "June",
+  "city": "St. Louis",
+  "state": "MO",
+  "country": "US",
+  "industries": [
+   "Legal Services"
+  ],
+  "functions": [
+   "Legal"
+  ],
+  "seniorities": [
+   "MID",
+   "SENIOR"
+  ],
+  "importance": 3,
+  "whyAttend": "Plaintiff-side employment lawyers and workers' rights advocates (about 600) with 11.5 CLE hours.",
+  "access": "PAID",
+  "costLow": null,
+  "costHigh": null,
+  "costNote": "Rates not listed on the convention page.",
+  "speaking": "OPEN_CFP",
+  "speakingUrl": "https://survey.alchemer.com/s3/8834320/2027-Convention-Call-For-Proposals",
+  "speakingDeadline": null,
+  "speakingNote": "Call for proposals open; no deadline stated.",
+  "cheaperWays": null,
+  "applyUrl": null,
+  "applyDeadline": null,
+  "published": true,
+  "verified": true,
+  "checkedAt": "2026-12-07",
+  "source": "official site",
+  "segments": [
+   "Employment law and labor relations"
+  ],
+  "roles": [
+   "employment law attorney",
+   "labor relations specialist"
+  ],
+  "journeys": [
+   "CAREER_CHANGE"
+  ]
+ }
+]

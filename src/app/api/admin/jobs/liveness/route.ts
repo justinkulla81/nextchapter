@@ -50,7 +50,8 @@ export async function POST(request: NextRequest) {
   const archived = await archiveDeadPostings({ urls: closed }, now)
   const stamped = await stampVerified(verified)
   const links = await moveLinks(moved)
-  if (archived > 0 || links.collapsed > 0) after(closeOpeningsQuietly)
+  // The openings of the postings just closed, and of the old copies a moved link collapsed into the new one.
+  if (archived > 0 || links.collapsed > 0) after(() => closeOpeningsQuietly([...closed, ...moved.map((m) => m.from)]))
   return NextResponse.json({ archived, stamped, moved: links.moved, collapsed: links.collapsed })
 }
 

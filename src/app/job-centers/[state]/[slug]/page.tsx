@@ -10,14 +10,13 @@ import { areaHiring, claimSlugFor, getOrgPage, isOrgStateSlug, renamedOrgSlug } 
 import { stateName } from '@/lib/seo/states'
 import { orgPageTitle } from '@/lib/seo/org-page-rules'
 import { titleMeta } from '@/lib/seo/title'
+import { orgPlaceStandings } from '@/lib/rankings/place-lists-data'
 
 // One page per organization, built on first visit and refreshed daily. A page below the content bar
 // (src/lib/seo/org-page-rules.ts) renders but is noindex and left out of the sitemap.
-export const revalidate = 604800 // 7 days: slow-changing page, one of the larger ISR write sources
-export const dynamicParams = true
-export function generateStaticParams() {
-  return []
-}
+// Rendered per request and kept by Vercel's CDN for 7 days (Vercel-CDN-Cache-Control in next.config.ts), not ISR (2026-12-19), like the
+// employer and job pages: ISR bills every saved page as 8 KB writes and crawlers read these pages about once each. CDN cache writes are free.
+export const dynamic = 'force-dynamic'
 
 type Params = Promise<{ state: string; slug: string }>
 
@@ -46,7 +45,7 @@ export default async function Page({ params }: { params: Params }) {
     if (isOrgStateSlug(state)) redirect(`/job-centers/${state}`)
     notFound()
   }
-  const [hiring, claim, notices, brand, own] = await Promise.all([areaHiring(p.row.state, p.area), claimSlugFor('JOB_CENTER', p.row.id), noticesForOrgPage(p), getOrgBrand('JOB_CENTER', p.row.id), publishedContentForSource('JOB_CENTER', p.row.id)])
+  const [hiring, claim, notices, brand, own, standings] = await Promise.all([areaHiring(p.row.state, p.area), claimSlugFor('JOB_CENTER', p.row.id), noticesForOrgPage(p), getOrgBrand('JOB_CENTER', p.row.id), publishedContentForSource('JOB_CENTER', p.row.id), orgPlaceStandings(p).catch(() => null)])
   const events = await eventsForEmployerNames(hiring.employers.map((e) => e.name)).catch(() => [])
-  return <OrgPageView page={p} path={`/job-centers/${state}/${slug}`} hiring={hiring} claimSlug={claim} notices={notices} events={events} brand={brand?.pair ?? null} own={own} />
+  return <OrgPageView page={p} path={`/job-centers/${state}/${slug}`} hiring={hiring} claimSlug={claim} notices={notices} events={events} brand={brand?.pair ?? null} own={own} placeStandings={standings} />
 }

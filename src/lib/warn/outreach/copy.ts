@@ -2,7 +2,8 @@
  * Layoff outreach copy v4 (owner, 2026-11-20). v3 (one offer, no introduction, a link-or-call ask) drew no reply: nobody knows what
  * NextChapter is. v4 says who is writing and why: the long-search figure, what NextChapter does (an AI agent runs each person's search,
  * and AI skills retraining), how it sits alongside outplacement and training the reader already has, the AI-skill pay premium, then a
- * call ask with a reason to act now. No link in the first email. Subjects are unchanged and sentence case. Pure, so the words and the
+ * call ask with a reason to act now. No link in the first email, except the workforce board's: it carries the page for the affected
+ * workers, to hand out as is (owner, 2026-12-19). Subjects are unchanged and sentence case. Pure, so the words and the
  * two tests are tested.
  *
  * Two tests run at once, each on its own hash of the address, so each is judged on half the list:
@@ -94,6 +95,11 @@ export interface CopyInput {
   signOff: string
   /** Other organizations serving the same people (workforce board only): the board, not us, brings them in (owner, 2026-11-17). */
   partners?: string[]
+  /**
+   * The page for the affected workers (/layoffs/company/<slug> or /network/company/<slug>), tagged. Workforce board only (owner,
+   * 2026-12-19): the board's rapid-response team hands it to the workers.
+   */
+  workersPage?: string | null
 }
 
 /** "A", "A and B", "A, B and C". */
@@ -130,6 +136,11 @@ export function subjectFor(f: HeadlineFacts): string {
   }
 }
 
+/**
+ * v5 (owner, 2026-12-20): one short email per audience, no test. v4 made five claims before it asked for anything and drew 1 reply in
+ * 145 sends. v5 is the layoff, the one thing we do for those people, and the ask. Free is for each person who joins (owner, 2026-12-20):
+ * an employer gets no free setup. `arm`, `close` and `sendAt` are ignored; they stay on the input so callers need not change.
+ */
 export function outreachCopy(i: CopyInput): { subject: string; body: string } {
   const p = i.picture
   const org = cleanEmployerName(p.employer)
@@ -137,38 +148,30 @@ export function outreachCopy(i: CopyInput): { subject: string; body: string } {
   const older = i.mode === 'older'
   const subject = subjectFor({ org: p.employer, employees: p.employees, state: p.state, county: p.county, audience: i.audience, mode: i.mode })
   const name = !i.greet || i.greet === 'team' ? 'team' : i.greet
-  const founderFirst = i.arm === 'A'
+  const place = p.county ? `${p.county.replace(/\s+county$/i, '')} County` : p.state ? (STATE_NAMES[p.state] ?? p.state) : null
+  const people = N ? `the ${N} people` : 'the people'
+  const count = N ? `${N} people` : 'people'
+  const leaving = older ? 'who left' : 'leaving'
+  const JOIN = 'can join NextChapter free, with local openings matched to their skills, for as long as they are searching.'
 
-  const gap = i.audience === 'hr'
-    ? 'most outplacement ends long before their search does'
-    : i.audience === 'economic_development'
-      ? 'the help most laid-off professionals get ends long before their search does'
-      : "training programs and caseloads weren't built for searches that long"
-
-  const offer = 'An AI agent runs each person\'s job search, and we retrain them in the AI skills employers now ask for.'
-  let middle: string
-  let target: string
+  let lines: string[]
   if (i.audience === 'hr') {
-    middle = `We work alongside your outplacement provider and your own training. An AI agent keeps running each person's job search after the package ends, and we retrain them in the AI skills employers now ask for. ${AI_PAY} That gap is why employers are talking with us.`
-    middle = founderFirst ? `I know it was hard to let those people go. ${middle}` : `${FOUNDER_LINE} ${middle}`
-    target = `we'd get ${N ? `the ${N}` : 'the people'} ${older ? 'who left' : 'leaving'} ${org} back to work faster, in better jobs`
+    lines = [
+      older ? `I saw ${org} let ${count} go in the last few weeks.` : `I saw ${org} is letting ${count} go.`,
+      `Each of them ${older ? 'can join NextChapter free' : 'can join NextChapter free before their last day'}, with local openings matched to their skills, and it keeps going after the outplacement package ends.`,
+    ]
+  } else if (i.audience === 'rapid_response') {
+    lines = [`${older ? `about ${people} who left ${org}: each of them` : `ahead of your ${org} meeting: each of ${people} leaving`} ${JOIN}`]
+  } else if (i.audience === 'job_center') {
+    lines = [`if someone from ${org} walks in, they ${JOIN} It adds help without adding work for your team.`]
   } else if (i.audience === 'economic_development') {
-    middle = `${founderFirst ? '' : `${FOUNDER_LINE} `}An AI agent matches each person to local openings for as long as they're searching, and we retrain them in the AI skills employers now ask for. ${AI_PAY} That gap is why cities and workforce boards are talking with us.`
-    target = `this keeps the people ${older ? `${org} let go` : `leaving ${org}`} working here`
+    lines = [`I saw the ${org} layoff${place ? ` in ${place}` : ''}. Everyone ${leaving} ${JOIN} Local openings come first, so they find work here rather than moving away.`]
   } else {
-    const others = i.audience === 'workforce_board' && i.partners?.length ? othersLine(i.partners) : null
-    middle = `${founderFirst ? '' : `${FOUNDER_LINE} `}We work alongside your programs. ${offer} ${AI_PAY} That's why workforce boards are talking with us: it adds capacity without adding work for your team.${others ? ` ${others}` : ''}`
-    target = `this could work for ${N ? `the ${N} people` : 'the people'} ${older ? 'who left' : 'leaving'} ${org}`
+    const others = i.partners?.length ? othersLine(i.partners) : null
+    lines = [`I saw the ${org} layoff${place ? ` in ${place}` : ''}. Everyone ${leaving} ${JOIN}${others ? ` ${others}` : ''}`]
+    if (i.workersPage) lines.push(`For ${people} ${leaving}, here is a free page with the notice, who is hiring for their roles and the benefit steps. Hand it out as is: ${i.workersPage}`)
   }
-
-  const stayLocal = i.audience === 'economic_development' ? ' Every extra month is a month they might spend looking somewhere else.' : ''
-  const opening = founderFirst
-    ? [`Hi ${name} - I'm Justin, founder of NextChapter. I started it because ${LONG_SEARCH}, and ${gap}.${stayLocal}`]
-    : [`Hi ${name} -`, `${i.audience === 'hr' ? 'I know it was hard to let those people go. ' : ''}${sentence(LONG_SEARCH)}, and ${gap}.${stayLocal}`]
-  const ask = (i.close ?? 'week') === 'days' ? daysAsk(i.sendAt ?? new Date()) : WEEK_ASK
-  const close = `${founderFirst ? 'After 20 years in education and retraining, I' : 'I'}'d like to show you how ${target}. ${URGENCY} ${ask}`
-
-  return { subject, body: [...opening, middle, close, 'Justin', noteSignature(i.signOff)].join('\n\n') }
+  return { subject, body: [`Hi ${name} - ${lines[0]}`, ...lines.slice(1), 'Worth 20 minutes next week?', 'Justin', noteSignature(i.signOff)].join('\n\n') }
 }
 
 /** The page link with the campaign tags: PostHog reads utm_* on its own, and the landing page reads them to show the HR or partner block. */

@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { BOT_SIGNATURES } from '@/lib/http/user-agent'
-import { notJobPageScrapeSql } from '@/lib/http/job-page-scrape'
+import { notLoneViewScrapeSql } from '@/lib/http/lone-view-scrape'
 import { homeAbOn, visitorsPerArm } from '@/lib/home-ab'
 import { computeAiPayOffers } from '@/lib/admin/funnel-ai-pay'
 
@@ -90,7 +90,7 @@ const botPatterns = BOT_SIGNATURES.map((s) => `%${s}%`)
 
 function humanOnly(): Prisma.Sql {
   // Rows with no user agent are excluded, matching the Visitors report (unknown is not human).
-  return Prisma.sql`"userAgent" IS NOT NULL AND NOT ("userAgent" ILIKE ANY(${botPatterns})) AND ${notJobPageScrapeSql}`
+  return Prisma.sql`"userAgent" IS NOT NULL AND NOT ("userAgent" ILIKE ANY(${botPatterns})) AND ${notLoneViewScrapeSql}`
 }
 
 async function countRaw(query: Prisma.Sql): Promise<number> {
@@ -140,7 +140,7 @@ async function computeHomeTest(since: Date): Promise<HomeTestData> {
       COUNT(*) FILTER (WHERE (SELECT COUNT(DISTINCT e."path") FROM "HomepageVisitEvent" e
         WHERE e."ip" = arm."ip" AND e."eventType" = 'PAGE_VIEW' AND e."path" IS NOT NULL AND e."createdAt" >= ${since}) >= 2)::bigint AS multi,
       COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM "HomepageVisitEvent" e
-        WHERE e."ip" = arm."ip" AND e."eventType" = 'LINK_CLICK' AND e."href" LIKE '%/onboarding/desire%' AND e."createdAt" >= ${since}))::bigint AS clicked,
+        WHERE e."ip" = arm."ip" AND e."eventType" = 'LINK_CLICK' AND (e."href" LIKE '%/onboarding/desire%' OR e."href" LIKE '%/onboarding/hireability%') AND e."createdAt" >= ${since}))::bigint AS clicked,
       COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM "HomepageLead" l
         WHERE l."ip" = arm."ip" AND l."kind" = 'journey' AND l."createdAt" >= ${since}))::bigint AS emailed
     FROM arm GROUP BY arm.v`)
@@ -196,7 +196,7 @@ async function computeOffers(since: Date, registered: number): Promise<OfferRow[
   ] = await Promise.all([
     countRaw(Prisma.sql`
       SELECT COUNT(DISTINCT "ip")::bigint AS n FROM "HomepageVisitEvent"
-      WHERE "eventType" = 'LINK_CLICK' AND "ip" IS NOT NULL AND "href" LIKE '%/onboarding/desire%'
+      WHERE "eventType" = 'LINK_CLICK' AND "ip" IS NOT NULL AND ("href" LIKE '%/onboarding/desire%' OR "href" LIKE '%/onboarding/hireability%')
         AND "createdAt" >= ${since} AND ${humanOnly()}`),
     reachedByPath(since, '^/$'),
     reachedByPath(since, '^/jobs$'),
@@ -244,7 +244,7 @@ async function computeOffers(since: Date, registered: number): Promise<OfferRow[
   }
   const mem = (key: string) => members.get(key) ?? 0
   return [
-    { key: 'marketReality', label: 'Market Reality Assessment', where: 'Homepage, funding, how-it-works buttons to /onboarding/desire', reached: marketRealityClicks, captured: registered, capturedMeans: 'accounts registered in the window, from any route', becameMembers: null },
+    { key: 'marketReality', label: 'Market Reality Assessment', where: 'Homepage, funding, how-it-works buttons to /onboarding/hireability (before 2026-12-19, /onboarding/desire)', reached: marketRealityClicks, captured: registered, capturedMeans: 'accounts registered in the window, from any route', becameMembers: null },
     { key: 'journey', label: 'Journey picker + first-week plan', where: 'Homepage "Where are you in your search?"', reached: rHome, captured: cJourney, capturedMeans: 'emails', becameMembers: mem('journey') },
     { key: 'jobSearch', label: 'Saved job search', where: '/jobs', reached: rJobs, captured: cJobAlert, capturedMeans: 'emails', becameMembers: mem('jobSearch') },
     { key: 'jobSave', label: 'Save this job', where: 'Job detail pages', reached: rJobPage, captured: cApplySave, capturedMeans: 'emails', becameMembers: mem('jobSave') },

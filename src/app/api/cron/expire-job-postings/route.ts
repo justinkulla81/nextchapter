@@ -15,22 +15,51 @@ import { withCronRun } from '@/lib/cron/run'
 // URL still live — never a bare "bump."
 export const maxDuration = 300
 
+const EXPIRE_BATCH = 2000
+const EXPIRE_MAX_BATCHES = 60
 const TRIM_BATCH = 500
 const TRIM_MAX_BATCHES = 100
 
 export const GET = withCronRun('expire-job-postings', async () => {
-  const result = await prisma.exclusiveJobPosting.updateMany({
-    where: { archivedAt: null, expiresAt: { lt: new Date() } },
-    // closeReason 'expired': not reconfirmed in time (src/lib/jobs/job-status.ts).
-    data: { archivedAt: new Date(), closeReason: 'expired' },
-  })
+  // closeReason 'expired': not reconfirmed in time (src/lib/jobs/job-status.ts).
+  // Bounded batches through the partial index "ExclusiveJobPosting_open_expiresAt_idx"
+  // (prisma/manual/exclusive-job-posting-open-expires-idx.sql). One unbounded updateMany over the
+  // ~2M-row table hit the statement timeout on 2026-12-16 and 12-17 and expired nothing, leaving
+  // ~80k stale postings open. A batch that times out stops the expiry for this run without failing
+  // it; the committed batches stand and the next run continues.
+  let expired = 0
+  let expireStopped: string | null = null
+  for (let i = 0; i < EXPIRE_MAX_BATCHES; i++) {
+    let n: number
+    try {
+      n = await prisma.$transaction(async (tx) => {
+        await tx.$executeRawUnsafe(`SET LOCAL statement_timeout = '20s'`)
+        await tx.$executeRawUnsafe(`SET LOCAL lock_timeout = '5s'`)
+        return tx.$executeRaw`
+          UPDATE public."ExclusiveJobPosting" SET "archivedAt" = now(), "closeReason" = 'expired'
+          WHERE id IN (
+            SELECT id FROM public."ExclusiveJobPosting"
+            WHERE "archivedAt" IS NULL AND "expiresAt" IS NOT NULL AND "expiresAt" < now()
+            LIMIT ${EXPIRE_BATCH}
+            FOR UPDATE SKIP LOCKED
+          )`
+      }, { timeout: 30_000 })
+    } catch (err) {
+      expireStopped = err instanceof Error ? err.message.slice(-200) : String(err).slice(0, 200)
+      console.error('expire-job-postings: expiry stopped', err)
+      break
+    }
+    expired += n
+    if (n < EXPIRE_BATCH) break
+  }
+  if (expired === 0 && expireStopped) throw new Error(`expire-job-postings: no batch committed: ${expireStopped}`)
 
   // Full descriptions are stored for open jobs (aggregator feeds need them). A posting closed
   // over 30 days ago goes back to the ~1,000-character excerpt, so closed rows don't grow the
   // database without bound; if it is listed again the next import stores the full text.
   // Bounded batches with a short statement timeout, so the cron never holds long locks.
   // Batches of 500 (2,000 hit the 20 s timeout on 2026-11-17). A batch that still times out stops the
-  // trim for today without failing the run: the expiry above has already committed, and tomorrow's
+  // trim for today without failing the run: the expiry batches above have already committed, and tomorrow's
   // run picks the rest up.
   let trimmed = 0
   let trimStopped: string | null = null
@@ -57,5 +86,5 @@ export const GET = withCronRun('expire-job-postings', async () => {
     if (n < TRIM_BATCH) break
   }
 
-  return NextResponse.json({ expired: result.count, trimmedClosedDescriptions: trimmed, trimStopped })
+  return NextResponse.json({ expired, expireStopped, trimmedClosedDescriptions: trimmed, trimStopped })
 })

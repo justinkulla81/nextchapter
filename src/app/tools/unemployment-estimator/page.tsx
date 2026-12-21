@@ -37,7 +37,7 @@ export default function Page() {
           ))}
         </dl>
         <p className="mt-6 text-sm text-muted-foreground">
-          More: <Link href="/unemployment-benefits" className={LINK}>unemployment benefits by state</Link>, <Link href="/tools/layoff-runway" className={LINK}>layoff runway calculator</Link> and <Link href="/tools/layoff-deadlines" className={LINK}>layoff deadlines</Link>.
+          More: <Link prefetch={false} href="/unemployment-benefits" className={LINK}>unemployment benefits by state</Link>, <Link href="/tools/layoff-runway" className={LINK}>layoff runway calculator</Link> and <Link href="/tools/layoff-deadlines" className={LINK}>layoff deadlines</Link>.
         </p>
       </section>
     </SeoPage>

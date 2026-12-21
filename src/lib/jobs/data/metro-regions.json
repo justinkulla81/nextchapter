@@ -1,0 +1,3993 @@
+{
+ "built": "2026-12-11",
+ "method": "JOLTS state openings x QCEW employment share; OEWS May 2025 MSA mix x EP 2025-35 openings rates x EP typical entry education",
+ "national": {
+  "degreeShare": 0.2034,
+  "wcShare": 0.2575
+ },
+ "unmatched": [
+  "Sandestin, FL (city)",
+  "Abbeville, GA (city)",
+  "Frankfort, KY (city)",
+  "Acton, MA (city)",
+  "Bedford, MA (city)",
+  "Billerica, MA (city)",
+  "Watertown, MA (city)",
+  "Annapolis Junction, MD (city)",
+  "Hanover, MD (city)",
+  "Hunt Valley, MD (city)",
+  "Linthicum Heights, MD (city)",
+  "Mackinac Island, MI (city)",
+  "Bridgewater, NJ (city)",
+  "Edison, NJ (city)",
+  "Mount Laurel, NJ (city)",
+  "Piscataway, NJ (city)",
+  "Purchase, NY (city)",
+  "Wright-Patterson AFB, OH (city)",
+  "Cranberry, PA (city)",
+  "Radnor, PA (city)",
+  "United, PA (city)",
+  "Johnston, RI (city)",
+  "Middletown, RI (city)",
+  "Dahlgren, VA (city)",
+  "Dulles, VA (city)",
+  "White Sulphur Springs, WV (city)"
+ ],
+ "metros": [
+  {
+   "cbsa": "35620",
+   "name": "New York-Newark-Jersey City, NY-NJ",
+   "counties": [
+    "34003",
+    "34013",
+    "34017",
+    "34019",
+    "34023",
+    "34025",
+    "34027",
+    "34029",
+    "34031",
+    "34035",
+    "34037",
+    "34039",
+    "36005",
+    "36047",
+    "36059",
+    "36061",
+    "36079",
+    "36081",
+    "36085",
+    "36087",
+    "36103",
+    "36119"
+   ],
+   "population": 20112448,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 465203,
+   "degreeShare": 0.2227,
+   "wcShare": 0.2791,
+   "degreeOpenings": 103589,
+   "wcOpenings": 129848,
+   "boardWcOpenings": 16948
+  },
+  {
+   "cbsa": "31080",
+   "name": "Los Angeles-Long Beach-Anaheim, CA",
+   "counties": [
+    "06037",
+    "06059"
+   ],
+   "population": 12844441,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 233172,
+   "degreeShare": 0.202,
+   "wcShare": 0.2629,
+   "degreeOpenings": 47104,
+   "wcOpenings": 61294,
+   "boardWcOpenings": 10895
+  },
+  {
+   "cbsa": "16980",
+   "name": "Chicago-Naperville-Elgin, IL-IN",
+   "counties": [
+    "17031",
+    "17037",
+    "17043",
+    "17063",
+    "17089",
+    "17093",
+    "17097",
+    "17111",
+    "17197",
+    "18073",
+    "18089",
+    "18111",
+    "18127"
+   ],
+   "population": 9434123,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 202474,
+   "degreeShare": 0.2134,
+   "wcShare": 0.2663,
+   "degreeOpenings": 43199,
+   "wcOpenings": 53927,
+   "boardWcOpenings": 6769
+  },
+  {
+   "cbsa": "19100",
+   "name": "Dallas-Fort Worth-Arlington, TX",
+   "counties": [
+    "48085",
+    "48113",
+    "48121",
+    "48139",
+    "48231",
+    "48251",
+    "48257",
+    "48367",
+    "48397",
+    "48439",
+    "48497"
+   ],
+   "population": 8477157,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 179652,
+   "degreeShare": 0.2213,
+   "wcShare": 0.2671,
+   "degreeOpenings": 39763,
+   "wcOpenings": 47978,
+   "boardWcOpenings": 6409
+  },
+  {
+   "cbsa": "26420",
+   "name": "Houston-Pasadena-The Woodlands, TX",
+   "counties": [
+    "48015",
+    "48039",
+    "48071",
+    "48157",
+    "48167",
+    "48201",
+    "48291",
+    "48339",
+    "48407",
+    "48473"
+   ],
+   "population": 7904627,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 142974,
+   "degreeShare": 0.203,
+   "wcShare": 0.2526,
+   "degreeOpenings": 29022,
+   "wcOpenings": 36110,
+   "boardWcOpenings": 3674
+  },
+  {
+   "cbsa": "12060",
+   "name": "Atlanta-Sandy Springs-Roswell, GA",
+   "counties": [
+    "13013",
+    "13015",
+    "13035",
+    "13045",
+    "13057",
+    "13063",
+    "13067",
+    "13077",
+    "13085",
+    "13089",
+    "13097",
+    "13113",
+    "13117",
+    "13121",
+    "13135",
+    "13143",
+    "13149",
+    "13151",
+    "13159",
+    "13187",
+    "13199",
+    "13211",
+    "13217",
+    "13223",
+    "13227",
+    "13231",
+    "13247",
+    "13255",
+    "13297"
+   ],
+   "population": 6482182,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 173668,
+   "degreeShare": 0.2246,
+   "wcShare": 0.2759,
+   "degreeOpenings": 39009,
+   "wcOpenings": 47919,
+   "boardWcOpenings": 5115
+  },
+  {
+   "cbsa": "47900",
+   "name": "Washington-Arlington-Alexandria, DC-VA-MD-WV",
+   "counties": [
+    "11001",
+    "24017",
+    "24021",
+    "24031",
+    "24033",
+    "51013",
+    "51043",
+    "51047",
+    "51059",
+    "51061",
+    "51107",
+    "51153",
+    "51157",
+    "51177",
+    "51179",
+    "51187",
+    "51510",
+    "51600",
+    "51610",
+    "51630",
+    "51683",
+    "51685",
+    "54037"
+   ],
+   "population": 6465724,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 153539,
+   "degreeShare": 0.3172,
+   "wcShare": 0.3696,
+   "degreeOpenings": 48706,
+   "wcOpenings": 56752,
+   "boardWcOpenings": 10905
+  },
+  {
+   "cbsa": "33100",
+   "name": "Miami-Fort Lauderdale-West Palm Beach, FL",
+   "counties": [
+    "12011",
+    "12086",
+    "12099"
+   ],
+   "population": 6391072,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 121189,
+   "degreeShare": 0.1813,
+   "wcShare": 0.2307,
+   "degreeOpenings": 21971,
+   "wcOpenings": 27957,
+   "boardWcOpenings": 2927
+  },
+  {
+   "cbsa": "37980",
+   "name": "Philadelphia-Camden-Wilmington, PA-NJ-DE-MD",
+   "counties": [
+    "10003",
+    "24015",
+    "34005",
+    "34007",
+    "34015",
+    "34033",
+    "42017",
+    "42029",
+    "42045",
+    "42091",
+    "42101"
+   ],
+   "population": 6329118,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 136633,
+   "degreeShare": 0.2155,
+   "wcShare": 0.2765,
+   "degreeOpenings": 29439,
+   "wcOpenings": 37778,
+   "boardWcOpenings": 3064
+  },
+  {
+   "cbsa": "38060",
+   "name": "Phoenix-Mesa-Chandler, AZ",
+   "counties": [
+    "04013",
+    "04021"
+   ],
+   "population": 5228938,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 113048,
+   "degreeShare": 0.2027,
+   "wcShare": 0.2507,
+   "degreeOpenings": 22912,
+   "wcOpenings": 28337,
+   "boardWcOpenings": 3296
+  },
+  {
+   "cbsa": "14460",
+   "name": "Boston-Cambridge-Newton, MA-NH",
+   "counties": [
+    "25009",
+    "25017",
+    "25021",
+    "25023",
+    "25025",
+    "33015",
+    "33017"
+   ],
+   "population": 5034221,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 122952,
+   "degreeShare": 0.2843,
+   "wcShare": 0.3398,
+   "degreeOpenings": 34958,
+   "wcOpenings": 41782,
+   "boardWcOpenings": 6864
+  },
+  {
+   "cbsa": "40140",
+   "name": "Riverside-San Bernardino-Ontario, CA",
+   "counties": [
+    "06065",
+    "06071"
+   ],
+   "population": 4769007,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 60764,
+   "degreeShare": 0.1379,
+   "wcShare": 0.1906,
+   "degreeOpenings": 8381,
+   "wcOpenings": 11583,
+   "boardWcOpenings": 789
+  },
+  {
+   "cbsa": "41860",
+   "name": "San Francisco-Oakland-Fremont, CA",
+   "counties": [
+    "06001",
+    "06013",
+    "06041",
+    "06075",
+    "06081"
+   ],
+   "population": 4630041,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 88304,
+   "degreeShare": 0.2671,
+   "wcShare": 0.3264,
+   "degreeOpenings": 23587,
+   "wcOpenings": 28820,
+   "boardWcOpenings": 13671
+  },
+  {
+   "cbsa": "19820",
+   "name": "Detroit-Warren-Dearborn, MI",
+   "counties": [
+    "26087",
+    "26093",
+    "26099",
+    "26125",
+    "26147",
+    "26163"
+   ],
+   "population": 4390913,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 101649,
+   "degreeShare": 0.2066,
+   "wcShare": 0.2597,
+   "degreeOpenings": 21005,
+   "wcOpenings": 26394,
+   "boardWcOpenings": 1784
+  },
+  {
+   "cbsa": "42660",
+   "name": "Seattle-Tacoma-Bellevue, WA",
+   "counties": [
+    "53033",
+    "53053",
+    "53061"
+   ],
+   "population": 4161883,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 76397,
+   "degreeShare": 0.2609,
+   "wcShare": 0.3123,
+   "degreeOpenings": 19931,
+   "wcOpenings": 23857,
+   "boardWcOpenings": 6105
+  },
+  {
+   "cbsa": "33460",
+   "name": "Minneapolis-St. Paul-Bloomington, MN-WI",
+   "counties": [
+    "27003",
+    "27019",
+    "27025",
+    "27037",
+    "27053",
+    "27059",
+    "27079",
+    "27095",
+    "27123",
+    "27139",
+    "27141",
+    "27163",
+    "27171",
+    "55093",
+    "55109"
+   ],
+   "population": 3790295,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 94930,
+   "degreeShare": 0.2204,
+   "wcShare": 0.2768,
+   "degreeOpenings": 20923,
+   "wcOpenings": 26278,
+   "boardWcOpenings": 2214
+  },
+  {
+   "cbsa": "45300",
+   "name": "Tampa-St. Petersburg-Clearwater, FL",
+   "counties": [
+    "12053",
+    "12057",
+    "12101",
+    "12103"
+   ],
+   "population": 3418895,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 62584,
+   "degreeShare": 0.2076,
+   "wcShare": 0.2636,
+   "degreeOpenings": 12993,
+   "wcOpenings": 16497,
+   "boardWcOpenings": 1406
+  },
+  {
+   "cbsa": "41740",
+   "name": "San Diego-Chula Vista-Carlsbad, CA",
+   "counties": [
+    "06073"
+   ],
+   "population": 3282248,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 55340,
+   "degreeShare": 0.2164,
+   "wcShare": 0.2779,
+   "degreeOpenings": 11977,
+   "wcOpenings": 15376,
+   "boardWcOpenings": 2651
+  },
+  {
+   "cbsa": "19740",
+   "name": "Denver-Aurora-Centennial, CO",
+   "counties": [
+    "08001",
+    "08005",
+    "08014",
+    "08019",
+    "08031",
+    "08035",
+    "08039",
+    "08047",
+    "08059",
+    "08093"
+   ],
+   "population": 3092037,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 71620,
+   "degreeShare": 0.2466,
+   "wcShare": 0.289,
+   "degreeOpenings": 17660,
+   "wcOpenings": 20699,
+   "boardWcOpenings": 3437
+  },
+  {
+   "cbsa": "36740",
+   "name": "Orlando-Kissimmee-Sanford, FL",
+   "counties": [
+    "12069",
+    "12095",
+    "12097",
+    "12117"
+   ],
+   "population": 2957672,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 61869,
+   "degreeShare": 0.173,
+   "wcShare": 0.2251,
+   "degreeOpenings": 10704,
+   "wcOpenings": 13928,
+   "boardWcOpenings": 1245
+  },
+  {
+   "cbsa": "16740",
+   "name": "Charlotte-Concord-Gastonia, NC-SC",
+   "counties": [
+    "37007",
+    "37025",
+    "37071",
+    "37097",
+    "37109",
+    "37119",
+    "37159",
+    "37179",
+    "45023",
+    "45057",
+    "45091"
+   ],
+   "population": 2938830,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 71672,
+   "degreeShare": 0.212,
+   "wcShare": 0.2576,
+   "degreeOpenings": 15192,
+   "wcOpenings": 18463,
+   "boardWcOpenings": 2144
+  },
+  {
+   "cbsa": "12580",
+   "name": "Baltimore-Columbia-Towson, MD",
+   "counties": [
+    "24003",
+    "24005",
+    "24013",
+    "24025",
+    "24027",
+    "24035",
+    "24510"
+   ],
+   "population": 2857781,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 64548,
+   "degreeShare": 0.2485,
+   "wcShare": 0.3054,
+   "degreeOpenings": 16040,
+   "wcOpenings": 19712,
+   "boardWcOpenings": 1848
+  },
+  {
+   "cbsa": "41180",
+   "name": "St. Louis, MO-IL",
+   "counties": [
+    "17005",
+    "17013",
+    "17027",
+    "17083",
+    "17117",
+    "17119",
+    "17133",
+    "17163",
+    "29071",
+    "29099",
+    "29113",
+    "29183",
+    "29189",
+    "29219",
+    "29510"
+   ],
+   "population": 2814421,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 64368,
+   "degreeShare": 0.2048,
+   "wcShare": 0.2569,
+   "degreeOpenings": 13181,
+   "wcOpenings": 16537,
+   "boardWcOpenings": 1297
+  },
+  {
+   "cbsa": "41700",
+   "name": "San Antonio-New Braunfels, TX",
+   "counties": [
+    "48013",
+    "48019",
+    "48029",
+    "48091",
+    "48187",
+    "48259",
+    "48325",
+    "48493"
+   ],
+   "population": 2813140,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 47094,
+   "degreeShare": 0.1915,
+   "wcShare": 0.2448,
+   "degreeOpenings": 9019,
+   "wcOpenings": 11528,
+   "boardWcOpenings": 993
+  },
+  {
+   "cbsa": "12420",
+   "name": "Austin-Round Rock-San Marcos, TX",
+   "counties": [
+    "48021",
+    "48055",
+    "48209",
+    "48453",
+    "48491"
+   ],
+   "population": 2620945,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 55834,
+   "degreeShare": 0.2618,
+   "wcShare": 0.3091,
+   "degreeOpenings": 14615,
+   "wcOpenings": 17259,
+   "boardWcOpenings": 4580
+  },
+  {
+   "cbsa": "38900",
+   "name": "Portland-Vancouver-Hillsboro, OR-WA",
+   "counties": [
+    "41005",
+    "41009",
+    "41051",
+    "41067",
+    "41071",
+    "53011",
+    "53059"
+   ],
+   "population": 2542282,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 50299,
+   "degreeShare": 0.2142,
+   "wcShare": 0.2738,
+   "degreeOpenings": 10775,
+   "wcOpenings": 13770,
+   "boardWcOpenings": 940
+  },
+  {
+   "cbsa": "40900",
+   "name": "Sacramento-Roseville-Folsom, CA",
+   "counties": [
+    "06017",
+    "06061",
+    "06067",
+    "06113"
+   ],
+   "population": 2477274,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 35264,
+   "degreeShare": 0.2191,
+   "wcShare": 0.2838,
+   "degreeOpenings": 7727,
+   "wcOpenings": 10007,
+   "boardWcOpenings": 742
+  },
+  {
+   "cbsa": "38300",
+   "name": "Pittsburgh, PA",
+   "counties": [
+    "42003",
+    "42005",
+    "42007",
+    "42019",
+    "42051",
+    "42073",
+    "42125",
+    "42129"
+   ],
+   "population": 2421992,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 50531,
+   "degreeShare": 0.2062,
+   "wcShare": 0.264,
+   "degreeOpenings": 10417,
+   "wcOpenings": 13339,
+   "boardWcOpenings": 1318
+  },
+  {
+   "cbsa": "29820",
+   "name": "Las Vegas-Henderson-North Las Vegas, NV",
+   "counties": [
+    "32003"
+   ],
+   "population": 2407226,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 46243,
+   "degreeShare": 0.1341,
+   "wcShare": 0.1777,
+   "degreeOpenings": 6199,
+   "wcOpenings": 8215,
+   "boardWcOpenings": 661
+  },
+  {
+   "cbsa": "17140",
+   "name": "Cincinnati, OH-KY-IN",
+   "counties": [
+    "18029",
+    "18047",
+    "18115",
+    "21015",
+    "21023",
+    "21037",
+    "21077",
+    "21081",
+    "21117",
+    "21191",
+    "39015",
+    "39017",
+    "39025",
+    "39061",
+    "39165"
+   ],
+   "population": 2312858,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 56543,
+   "degreeShare": 0.2043,
+   "wcShare": 0.2549,
+   "degreeOpenings": 11554,
+   "wcOpenings": 14415,
+   "boardWcOpenings": 1261
+  },
+  {
+   "cbsa": "28140",
+   "name": "Kansas City, MO-KS",
+   "counties": [
+    "20091",
+    "20103",
+    "20107",
+    "20121",
+    "20209",
+    "29013",
+    "29025",
+    "29037",
+    "29047",
+    "29049",
+    "29095",
+    "29107",
+    "29165",
+    "29177"
+   ],
+   "population": 2270682,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 51984,
+   "degreeShare": 0.2063,
+   "wcShare": 0.2587,
+   "degreeOpenings": 10724,
+   "wcOpenings": 13446,
+   "boardWcOpenings": 1528
+  },
+  {
+   "cbsa": "18140",
+   "name": "Columbus, OH",
+   "counties": [
+    "39041",
+    "39045",
+    "39049",
+    "39073",
+    "39089",
+    "39097",
+    "39117",
+    "39127",
+    "39129",
+    "39159"
+   ],
+   "population": 2242028,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 54040,
+   "degreeShare": 0.2176,
+   "wcShare": 0.2735,
+   "degreeOpenings": 11757,
+   "wcOpenings": 14780,
+   "boardWcOpenings": 1721
+  },
+  {
+   "cbsa": "26900",
+   "name": "Indianapolis-Carmel-Greenwood, IN",
+   "counties": [
+    "18011",
+    "18013",
+    "18057",
+    "18059",
+    "18063",
+    "18081",
+    "18095",
+    "18097",
+    "18109",
+    "18145",
+    "18159"
+   ],
+   "population": 2205695,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 48286,
+   "degreeShare": 0.1822,
+   "wcShare": 0.238,
+   "degreeOpenings": 8797,
+   "wcOpenings": 11491,
+   "boardWcOpenings": 988
+  },
+  {
+   "cbsa": "34980",
+   "name": "Nashville-Davidson--Murfreesboro--Franklin, TN",
+   "counties": [
+    "47015",
+    "47021",
+    "47037",
+    "47043",
+    "47081",
+    "47111",
+    "47119",
+    "47147",
+    "47149",
+    "47159",
+    "47165",
+    "47169",
+    "47187",
+    "47189"
+   ],
+   "population": 2197416,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 52241,
+   "degreeShare": 0.2002,
+   "wcShare": 0.2456,
+   "degreeOpenings": 10460,
+   "wcOpenings": 12828,
+   "boardWcOpenings": 1460
+  },
+  {
+   "cbsa": "17410",
+   "name": "Cleveland, OH",
+   "counties": [
+    "39007",
+    "39035",
+    "39055",
+    "39085",
+    "39093",
+    "39103"
+   ],
+   "population": 2165775,
+   "why": [
+    "city-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 51260,
+   "degreeShare": 0.199,
+   "wcShare": 0.2573,
+   "degreeOpenings": 10202,
+   "wcOpenings": 13191,
+   "boardWcOpenings": 1073
+  },
+  {
+   "cbsa": "41940",
+   "name": "San Jose-Sunnyvale-Santa Clara, CA",
+   "counties": [
+    "06069",
+    "06085"
+   ],
+   "population": 1984473,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 44506,
+   "degreeShare": 0.323,
+   "wcShare": 0.3733,
+   "degreeOpenings": 14373,
+   "wcOpenings": 16615,
+   "boardWcOpenings": 7574
+  },
+  {
+   "cbsa": "47260",
+   "name": "Virginia Beach-Chesapeake-Norfolk, VA-NC",
+   "counties": [
+    "37029",
+    "37053",
+    "37073",
+    "51073",
+    "51093",
+    "51095",
+    "51115",
+    "51181",
+    "51199",
+    "51550",
+    "51650",
+    "51700",
+    "51710",
+    "51735",
+    "51740",
+    "51800",
+    "51810",
+    "51830"
+   ],
+   "population": 1797213,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 38848,
+   "degreeShare": 0.1977,
+   "wcShare": 0.2492,
+   "degreeOpenings": 7679,
+   "wcOpenings": 9683,
+   "boardWcOpenings": 702
+  },
+  {
+   "cbsa": "27260",
+   "name": "Jacksonville, FL",
+   "counties": [
+    "12003",
+    "12019",
+    "12031",
+    "12089",
+    "12109"
+   ],
+   "population": 1785500,
+   "why": [
+    "city-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 32772,
+   "degreeShare": 0.1963,
+   "wcShare": 0.248,
+   "degreeOpenings": 6433,
+   "wcOpenings": 8129,
+   "boardWcOpenings": 769
+  },
+  {
+   "cbsa": "39300",
+   "name": "Providence-Warwick, RI-MA",
+   "counties": [
+    "25005",
+    "44001",
+    "44003",
+    "44005",
+    "44007",
+    "44009"
+   ],
+   "population": 1708161,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 33573,
+   "degreeShare": 0.2001,
+   "wcShare": 0.2609,
+   "degreeOpenings": 6717,
+   "wcOpenings": 8759,
+   "boardWcOpenings": 330
+  },
+  {
+   "cbsa": "39580",
+   "name": "Raleigh-Cary, NC",
+   "counties": [
+    "37069",
+    "37101",
+    "37183"
+   ],
+   "population": 1595720,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 38719,
+   "degreeShare": 0.2407,
+   "wcShare": 0.2962,
+   "degreeOpenings": 9321,
+   "wcOpenings": 11468,
+   "boardWcOpenings": 1153
+  },
+  {
+   "cbsa": "33340",
+   "name": "Milwaukee-Waukesha, WI",
+   "counties": [
+    "55079",
+    "55089",
+    "55131",
+    "55133"
+   ],
+   "population": 1575010,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 36485,
+   "degreeShare": 0.186,
+   "wcShare": 0.2407,
+   "degreeOpenings": 6785,
+   "wcOpenings": 8781,
+   "boardWcOpenings": 816
+  },
+  {
+   "cbsa": "36420",
+   "name": "Oklahoma City, OK",
+   "counties": [
+    "40017",
+    "40027",
+    "40051",
+    "40081",
+    "40083",
+    "40087",
+    "40109"
+   ],
+   "population": 1512813,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 39740,
+   "degreeShare": 0.1935,
+   "wcShare": 0.2496,
+   "degreeOpenings": 7690,
+   "wcOpenings": 9918,
+   "boardWcOpenings": 468
+  },
+  {
+   "cbsa": "31140",
+   "name": "Louisville/Jefferson County, KY-IN",
+   "counties": [
+    "18019",
+    "18043",
+    "18061",
+    "18175",
+    "21029",
+    "21103",
+    "21111",
+    "21163",
+    "21179",
+    "21185",
+    "21211",
+    "21215"
+   ],
+   "population": 1402509,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 35503,
+   "degreeShare": 0.1592,
+   "wcShare": 0.2074,
+   "degreeOpenings": 5653,
+   "wcOpenings": 7362,
+   "boardWcOpenings": 1846
+  },
+  {
+   "cbsa": "40060",
+   "name": "Richmond, VA",
+   "counties": [
+    "51007",
+    "51036",
+    "51041",
+    "51053",
+    "51075",
+    "51085",
+    "51087",
+    "51097",
+    "51101",
+    "51127",
+    "51145",
+    "51149",
+    "51183",
+    "51570",
+    "51670",
+    "51730",
+    "51760"
+   ],
+   "population": 1389338,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 35326,
+   "degreeShare": 0.2305,
+   "wcShare": 0.2787,
+   "degreeOpenings": 8144,
+   "wcOpenings": 9844,
+   "boardWcOpenings": 804
+  },
+  {
+   "cbsa": "32820",
+   "name": "Memphis, TN-MS-AR",
+   "counties": [
+    "05035",
+    "28009",
+    "28033",
+    "28093",
+    "28137",
+    "28143",
+    "47047",
+    "47157",
+    "47167"
+   ],
+   "population": 1341412,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 29557,
+   "degreeShare": 0.1579,
+   "wcShare": 0.2014,
+   "degreeOpenings": 4668,
+   "wcOpenings": 5953,
+   "boardWcOpenings": 554
+  },
+  {
+   "cbsa": "41620",
+   "name": "Salt Lake City-Murray, UT",
+   "counties": [
+    "49035",
+    "49045"
+   ],
+   "population": 1308377,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 35222,
+   "degreeShare": 0.2358,
+   "wcShare": 0.2906,
+   "degreeOpenings": 8304,
+   "wcOpenings": 10235,
+   "boardWcOpenings": 933
+  },
+  {
+   "cbsa": "23420",
+   "name": "Fresno, CA",
+   "counties": [
+    "06019",
+    "06039"
+   ],
+   "population": 1203383,
+   "why": [
+    "city-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 16996,
+   "degreeShare": 0.1636,
+   "wcShare": 0.2217,
+   "degreeOpenings": 2780,
+   "wcOpenings": 3768,
+   "boardWcOpenings": 121
+  },
+  {
+   "cbsa": "13820",
+   "name": "Birmingham, AL",
+   "counties": [
+    "01007",
+    "01009",
+    "01021",
+    "01073",
+    "01115",
+    "01117",
+    "01127"
+   ],
+   "population": 1197766,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 27763,
+   "degreeShare": 0.1911,
+   "wcShare": 0.2468,
+   "degreeOpenings": 5305,
+   "wcOpenings": 6852,
+   "boardWcOpenings": 542
+  },
+  {
+   "cbsa": "24340",
+   "name": "Grand Rapids-Wyoming-Kentwood, MI",
+   "counties": [
+    "26015",
+    "26067",
+    "26081",
+    "26117",
+    "26139"
+   ],
+   "population": 1183645,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 32189,
+   "degreeShare": 0.1733,
+   "wcShare": 0.2264,
+   "degreeOpenings": 5577,
+   "wcOpenings": 7287,
+   "boardWcOpenings": 407
+  },
+  {
+   "cbsa": "25540",
+   "name": "Hartford-West Hartford-East Hartford, CT",
+   "counties": [
+    "09110",
+    "09130"
+   ],
+   "population": 1171426,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 26229,
+   "degreeShare": 0.2326,
+   "wcShare": 0.2949,
+   "degreeOpenings": 6100,
+   "wcOpenings": 7734,
+   "boardWcOpenings": 476
+  },
+  {
+   "cbsa": "15380",
+   "name": "Buffalo-Cheektowaga, NY",
+   "counties": [
+    "36029",
+    "36063"
+   ],
+   "population": 1155653,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 25334,
+   "degreeShare": 0.1908,
+   "wcShare": 0.2571,
+   "degreeOpenings": 4835,
+   "wcOpenings": 6513,
+   "boardWcOpenings": 294
+  },
+  {
+   "cbsa": "46060",
+   "name": "Tucson, AZ",
+   "counties": [
+    "04019"
+   ],
+   "population": 1074685,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 16714,
+   "degreeShare": 0.1991,
+   "wcShare": 0.2543,
+   "degreeOpenings": 3327,
+   "wcOpenings": 4251,
+   "boardWcOpenings": 280
+  },
+  {
+   "cbsa": "46140",
+   "name": "Tulsa, OK",
+   "counties": [
+    "40037",
+    "40111",
+    "40113",
+    "40117",
+    "40131",
+    "40143",
+    "40145"
+   ],
+   "population": 1069273,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 28876,
+   "degreeShare": 0.1669,
+   "wcShare": 0.2187,
+   "degreeOpenings": 4820,
+   "wcOpenings": 6316,
+   "boardWcOpenings": 352
+  },
+  {
+   "cbsa": "40380",
+   "name": "Rochester, NY",
+   "counties": [
+    "36051",
+    "36055",
+    "36069",
+    "36073",
+    "36117"
+   ],
+   "population": 1056149,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 24263,
+   "degreeShare": 0.201,
+   "wcShare": 0.2689,
+   "degreeOpenings": 4878,
+   "wcOpenings": 6524,
+   "boardWcOpenings": 488
+  },
+  {
+   "cbsa": "24860",
+   "name": "Greenville-Anderson-Greer, SC",
+   "counties": [
+    "45007",
+    "45045",
+    "45059",
+    "45077"
+   ],
+   "population": 1014101,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 23143,
+   "degreeShare": 0.1722,
+   "wcShare": 0.219,
+   "degreeOpenings": 3985,
+   "wcOpenings": 5068,
+   "boardWcOpenings": 334
+  },
+  {
+   "cbsa": "36540",
+   "name": "Omaha, NE-IA",
+   "counties": [
+    "19085",
+    "19129",
+    "19155",
+    "31025",
+    "31055",
+    "31153",
+    "31155",
+    "31177"
+   ],
+   "population": 1009836,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 21316,
+   "degreeShare": 0.1968,
+   "wcShare": 0.2531,
+   "degreeOpenings": 4196,
+   "wcOpenings": 5394,
+   "boardWcOpenings": 462
+  },
+  {
+   "cbsa": "46520",
+   "name": "Urban Honolulu, HI",
+   "counties": [
+    "15003"
+   ],
+   "population": 988703,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 16232,
+   "degreeShare": 0.1811,
+   "wcShare": 0.2408,
+   "degreeOpenings": 2939,
+   "wcOpenings": 3909,
+   "boardWcOpenings": 318
+  },
+  {
+   "cbsa": "14860",
+   "name": "Bridgeport-Stamford-Danbury, CT",
+   "counties": [
+    "09120",
+    "09190"
+   ],
+   "population": 978179,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 18479,
+   "degreeShare": 0.2287,
+   "wcShare": 0.2874,
+   "degreeOpenings": 4226,
+   "wcOpenings": 5312,
+   "boardWcOpenings": 580
+  },
+  {
+   "cbsa": "35380",
+   "name": "New Orleans-Metairie, LA",
+   "counties": [
+    "22051",
+    "22071",
+    "22075",
+    "22087",
+    "22089",
+    "22093",
+    "22095"
+   ],
+   "population": 970849,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 24654,
+   "degreeShare": 0.1768,
+   "wcShare": 0.2352,
+   "degreeOpenings": 4360,
+   "wcOpenings": 5799,
+   "boardWcOpenings": 411
+  },
+  {
+   "cbsa": "28940",
+   "name": "Knoxville, TN",
+   "counties": [
+    "47001",
+    "47009",
+    "47013",
+    "47057",
+    "47093",
+    "47105",
+    "47129",
+    "47145",
+    "47173"
+   ],
+   "population": 968137,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 19747,
+   "degreeShare": 0.1805,
+   "wcShare": 0.2294,
+   "degreeOpenings": 3564,
+   "wcOpenings": 4530,
+   "boardWcOpenings": 499
+  },
+  {
+   "cbsa": "35840",
+   "name": "North Port-Bradenton-Sarasota, FL",
+   "counties": [
+    "12081",
+    "12115"
+   ],
+   "population": 948158,
+   "why": [
+    "city-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 15085,
+   "degreeShare": 0.1546,
+   "wcShare": 0.2049,
+   "degreeOpenings": 2332,
+   "wcOpenings": 3091,
+   "boardWcOpenings": 165
+  },
+  {
+   "cbsa": "12540",
+   "name": "Bakersfield-Delano, CA",
+   "counties": [
+    "06029"
+   ],
+   "population": 927068,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 11747,
+   "degreeShare": 0.1529,
+   "wcShare": 0.2132,
+   "degreeOpenings": 1796,
+   "wcOpenings": 2505,
+   "boardWcOpenings": 258
+  },
+  {
+   "cbsa": "10740",
+   "name": "Albuquerque, NM",
+   "counties": [
+    "35001",
+    "35043",
+    "35057",
+    "35061"
+   ],
+   "population": 925279,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 20029,
+   "degreeShare": 0.1805,
+   "wcShare": 0.2393,
+   "degreeOpenings": 3615,
+   "wcOpenings": 4793,
+   "boardWcOpenings": 312
+  },
+  {
+   "cbsa": "32580",
+   "name": "McAllen-Edinburg-Mission, TX",
+   "counties": [
+    "48215"
+   ],
+   "population": 921549,
+   "why": [
+    "top100"
+   ],
+   "oews": true,
+   "openings": 11924,
+   "degreeShare": 0.1351,
+   "wcShare": 0.1844,
+   "degreeOpenings": 1611,
+   "wcOpenings": 2198,
+   "boardWcOpenings": 79
+  },
+  {
+   "cbsa": "10580",
+   "name": "Albany-Schenectady-Troy, NY",
+   "counties": [
+    "36001",
+    "36083",
+    "36091",
+    "36093",
+    "36095"
+   ],
+   "population": 915835,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 19999,
+   "degreeShare": 0.2382,
+   "wcShare": 0.3076,
+   "degreeOpenings": 4764,
+   "wcOpenings": 6152,
+   "boardWcOpenings": 355
+  },
+  {
+   "cbsa": "16700",
+   "name": "Charleston-North Charleston, SC",
+   "counties": [
+    "45015",
+    "45019",
+    "45035"
+   ],
+   "population": 889263,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 20167,
+   "degreeShare": 0.1832,
+   "wcShare": 0.238,
+   "degreeOpenings": 3695,
+   "wcOpenings": 4799,
+   "boardWcOpenings": 252
+  },
+  {
+   "cbsa": "12940",
+   "name": "Baton Rouge, LA",
+   "counties": [
+    "22005",
+    "22007",
+    "22033",
+    "22037",
+    "22047",
+    "22063",
+    "22077",
+    "22091",
+    "22121",
+    "22125"
+   ],
+   "population": 888699,
+   "why": [
+    "city-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 21136,
+   "degreeShare": 0.1883,
+   "wcShare": 0.2487,
+   "degreeOpenings": 3980,
+   "wcOpenings": 5257,
+   "boardWcOpenings": 166
+  },
+  {
+   "cbsa": "49340",
+   "name": "Worcester, MA",
+   "counties": [
+    "25027"
+   ],
+   "population": 888502,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 15474,
+   "degreeShare": 0.216,
+   "wcShare": 0.2822,
+   "degreeOpenings": 3342,
+   "wcOpenings": 4366,
+   "boardWcOpenings": 328
+  },
+  {
+   "cbsa": "10900",
+   "name": "Allentown-Bethlehem-Easton, PA-NJ",
+   "counties": [
+    "34041",
+    "42025",
+    "42077",
+    "42095"
+   ],
+   "population": 887615,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 17324,
+   "degreeShare": 0.1693,
+   "wcShare": 0.2289,
+   "degreeOpenings": 2934,
+   "wcOpenings": 3966,
+   "boardWcOpenings": 277
+  },
+  {
+   "cbsa": "21340",
+   "name": "El Paso, TX",
+   "counties": [
+    "48141",
+    "48229"
+   ],
+   "population": 881291,
+   "why": [
+    "city-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 13540,
+   "degreeShare": 0.1682,
+   "wcShare": 0.2155,
+   "degreeOpenings": 2277,
+   "wcOpenings": 2918,
+   "boardWcOpenings": 187
+  },
+  {
+   "cbsa": "17900",
+   "name": "Columbia, SC",
+   "counties": [
+    "45017",
+    "45039",
+    "45055",
+    "45063",
+    "45079",
+    "45081"
+   ],
+   "population": 879918,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 19539,
+   "degreeShare": 0.1745,
+   "wcShare": 0.2321,
+   "degreeOpenings": 3409,
+   "wcOpenings": 4535,
+   "boardWcOpenings": 263
+  },
+  {
+   "cbsa": "15980",
+   "name": "Cape Coral-Fort Myers, FL",
+   "counties": [
+    "12071"
+   ],
+   "population": 875607,
+   "why": [
+    "city-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 13172,
+   "degreeShare": 0.1545,
+   "wcShare": 0.2037,
+   "degreeOpenings": 2035,
+   "wcOpenings": 2683,
+   "boardWcOpenings": 145
+  },
+  {
+   "cbsa": "29460",
+   "name": "Lakeland-Winter Haven, FL",
+   "counties": [
+    "12105"
+   ],
+   "population": 874790,
+   "why": [
+    "top100"
+   ],
+   "oews": true,
+   "openings": 11401,
+   "degreeShare": 0.1494,
+   "wcShare": 0.2031,
+   "degreeOpenings": 1703,
+   "wcOpenings": 2315,
+   "boardWcOpenings": 93
+  },
+  {
+   "cbsa": "14260",
+   "name": "Boise City, ID",
+   "counties": [
+    "16001",
+    "16015",
+    "16027",
+    "16045",
+    "16073"
+   ],
+   "population": 864243,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 18374,
+   "degreeShare": 0.1805,
+   "wcShare": 0.2361,
+   "degreeOpenings": 3317,
+   "wcOpenings": 4339,
+   "boardWcOpenings": 356
+  },
+  {
+   "cbsa": "37100",
+   "name": "Oxnard-Thousand Oaks-Ventura, CA",
+   "counties": [
+    "06111"
+   ],
+   "population": 830851,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 12395,
+   "degreeShare": 0.1799,
+   "wcShare": 0.2374,
+   "degreeOpenings": 2230,
+   "wcOpenings": 2943,
+   "boardWcOpenings": 217
+  },
+  {
+   "cbsa": "19430",
+   "name": "Dayton-Kettering-Beavercreek, OH",
+   "counties": [
+    "39057",
+    "39109",
+    "39113"
+   ],
+   "population": 826554,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 18143,
+   "degreeShare": 0.2214,
+   "wcShare": 0.2815,
+   "degreeOpenings": 4017,
+   "wcOpenings": 5107,
+   "boardWcOpenings": 601
+  },
+  {
+   "cbsa": "44700",
+   "name": "Stockton-Lodi, CA",
+   "counties": [
+    "06077"
+   ],
+   "population": 823815,
+   "why": [
+    "city-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 10464,
+   "degreeShare": 0.1452,
+   "wcShare": 0.2012,
+   "degreeOpenings": 1519,
+   "wcOpenings": 2106,
+   "boardWcOpenings": 106
+  },
+  {
+   "cbsa": "24660",
+   "name": "Greensboro-High Point, NC",
+   "counties": [
+    "37081",
+    "37151",
+    "37157"
+   ],
+   "population": 805945,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 19247,
+   "degreeShare": 0.1659,
+   "wcShare": 0.2108,
+   "degreeOpenings": 3193,
+   "wcOpenings": 4057,
+   "boardWcOpenings": 347
+  },
+  {
+   "cbsa": "17820",
+   "name": "Colorado Springs, CO",
+   "counties": [
+    "08041",
+    "08119"
+   ],
+   "population": 781796,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 13507,
+   "degreeShare": 0.2112,
+   "wcShare": 0.2667,
+   "degreeOpenings": 2853,
+   "wcOpenings": 3603,
+   "boardWcOpenings": 573
+  },
+  {
+   "cbsa": "30780",
+   "name": "Little Rock-North Little Rock-Conway, AR",
+   "counties": [
+    "05045",
+    "05053",
+    "05085",
+    "05105",
+    "05119",
+    "05125"
+   ],
+   "population": 777607,
+   "why": [
+    "city-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 16937,
+   "degreeShare": 0.199,
+   "wcShare": 0.2529,
+   "degreeOpenings": 3370,
+   "wcOpenings": 4283,
+   "boardWcOpenings": 193
+  },
+  {
+   "cbsa": "39340",
+   "name": "Provo-Orem-Lehi, UT",
+   "counties": [
+    "49023",
+    "49049"
+   ],
+   "population": 773426,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 13378,
+   "degreeShare": 0.2091,
+   "wcShare": 0.2733,
+   "degreeOpenings": 2798,
+   "wcOpenings": 3655,
+   "boardWcOpenings": 324
+  },
+  {
+   "cbsa": "19780",
+   "name": "Des Moines-West Des Moines, IA",
+   "counties": [
+    "19049",
+    "19077",
+    "19099",
+    "19121",
+    "19153",
+    "19181"
+   ],
+   "population": 758539,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 17286,
+   "degreeShare": 0.2148,
+   "wcShare": 0.275,
+   "degreeOpenings": 3714,
+   "wcOpenings": 4753,
+   "boardWcOpenings": 344
+  },
+  {
+   "cbsa": "19660",
+   "name": "Deltona-Daytona Beach-Ormond Beach, FL",
+   "counties": [
+    "12035",
+    "12127"
+   ],
+   "population": 746933,
+   "why": [
+    "city-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 9305,
+   "degreeShare": 0.1515,
+   "wcShare": 0.2037,
+   "degreeOpenings": 1409,
+   "wcOpenings": 1896,
+   "boardWcOpenings": 81
+  },
+  {
+   "cbsa": "28880",
+   "name": "Kiryas Joel-Poughkeepsie-Newburgh, NY",
+   "counties": [
+    "36027",
+    "36071"
+   ],
+   "population": 718377,
+   "why": [
+    "top100"
+   ],
+   "oews": true,
+   "openings": 12828,
+   "degreeShare": 0.1648,
+   "wcShare": 0.2316,
+   "degreeOpenings": 2114,
+   "wcOpenings": 2971,
+   "boardWcOpenings": 126
+  },
+  {
+   "cbsa": "49180",
+   "name": "Winston-Salem, NC",
+   "counties": [
+    "37057",
+    "37059",
+    "37067",
+    "37169",
+    "37197"
+   ],
+   "population": 712206,
+   "why": [
+    "top100"
+   ],
+   "oews": true,
+   "openings": 14362,
+   "degreeShare": 0.1734,
+   "wcShare": 0.233,
+   "degreeOpenings": 2490,
+   "wcOpenings": 3347,
+   "boardWcOpenings": 101
+  },
+  {
+   "cbsa": "31540",
+   "name": "Madison, WI",
+   "counties": [
+    "55021",
+    "55025",
+    "55045",
+    "55049"
+   ],
+   "population": 709685,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 15883,
+   "degreeShare": 0.2496,
+   "wcShare": 0.3114,
+   "degreeOpenings": 3965,
+   "wcOpenings": 4946,
+   "boardWcOpenings": 389
+  },
+  {
+   "cbsa": "10420",
+   "name": "Akron, OH",
+   "counties": [
+    "39133",
+    "39153"
+   ],
+   "population": 701780,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 16093,
+   "degreeShare": 0.1893,
+   "wcShare": 0.2466,
+   "degreeOpenings": 3047,
+   "wcOpenings": 3968,
+   "boardWcOpenings": 321
+  },
+  {
+   "cbsa": "36260",
+   "name": "Ogden, UT",
+   "counties": [
+    "49011",
+    "49029",
+    "49057"
+   ],
+   "population": 672784,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 10719,
+   "degreeShare": 0.2002,
+   "wcShare": 0.2596,
+   "degreeOpenings": 2146,
+   "wcOpenings": 2783,
+   "boardWcOpenings": 312
+  },
+  {
+   "cbsa": "37340",
+   "name": "Palm Bay-Melbourne-Titusville, FL",
+   "counties": [
+    "12009"
+   ],
+   "population": 663982,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 10392,
+   "degreeShare": 0.2126,
+   "wcShare": 0.2718,
+   "degreeOpenings": 2210,
+   "wcOpenings": 2824,
+   "boardWcOpenings": 733
+  },
+  {
+   "cbsa": "48620",
+   "name": "Wichita, KS",
+   "counties": [
+    "20015",
+    "20079",
+    "20173",
+    "20191"
+   ],
+   "population": 663809,
+   "why": [
+    "city-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 14507,
+   "degreeShare": 0.1677,
+   "wcShare": 0.228,
+   "degreeOpenings": 2433,
+   "wcOpenings": 3308,
+   "boardWcOpenings": 164
+  },
+  {
+   "cbsa": "45060",
+   "name": "Syracuse, NY",
+   "counties": [
+    "36053",
+    "36067",
+    "36075"
+   ],
+   "population": 652273,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 14027,
+   "degreeShare": 0.1927,
+   "wcShare": 0.2634,
+   "degreeOpenings": 2703,
+   "wcOpenings": 3695,
+   "boardWcOpenings": 322
+  },
+  {
+   "cbsa": "12260",
+   "name": "Augusta-Richmond County, GA-SC",
+   "counties": [
+    "13033",
+    "13073",
+    "13181",
+    "13189",
+    "13245",
+    "45003",
+    "45037"
+   ],
+   "population": 641231,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 12865,
+   "degreeShare": 0.1828,
+   "wcShare": 0.2394,
+   "degreeOpenings": 2352,
+   "wcOpenings": 3080,
+   "boardWcOpenings": 228
+  },
+  {
+   "cbsa": "20500",
+   "name": "Durham-Chapel Hill, NC",
+   "counties": [
+    "37037",
+    "37063",
+    "37135",
+    "37145"
+   ],
+   "population": 625485,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 16748,
+   "degreeShare": 0.299,
+   "wcShare": 0.3564,
+   "degreeOpenings": 5008,
+   "wcOpenings": 5968,
+   "boardWcOpenings": 542
+  },
+  {
+   "cbsa": "22220",
+   "name": "Fayetteville-Springdale-Rogers, AR",
+   "counties": [
+    "05007",
+    "05087",
+    "05143"
+   ],
+   "population": 622177,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 14206,
+   "degreeShare": 0.1917,
+   "wcShare": 0.2416,
+   "degreeOpenings": 2723,
+   "wcOpenings": 3432,
+   "boardWcOpenings": 236
+  },
+  {
+   "cbsa": "25420",
+   "name": "Harrisburg-Carlisle, PA",
+   "counties": [
+    "42041",
+    "42043",
+    "42099"
+   ],
+   "population": 617427,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 14327,
+   "degreeShare": 0.2025,
+   "wcShare": 0.2581,
+   "degreeOpenings": 2901,
+   "wcOpenings": 3697,
+   "boardWcOpenings": 385
+  },
+  {
+   "cbsa": "27140",
+   "name": "Jackson, MS",
+   "counties": [
+    "28029",
+    "28049",
+    "28051",
+    "28089",
+    "28121",
+    "28123",
+    "28127",
+    "28163"
+   ],
+   "population": 609847,
+   "why": [
+    "city-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 14584,
+   "degreeShare": 0.164,
+   "wcShare": 0.2153,
+   "degreeOpenings": 2393,
+   "wcOpenings": 3140,
+   "boardWcOpenings": 132
+  },
+  {
+   "cbsa": "44060",
+   "name": "Spokane-Spokane Valley, WA",
+   "counties": [
+    "53063",
+    "53065"
+   ],
+   "population": 608012,
+   "why": [
+    "city-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 9146,
+   "degreeShare": 0.1788,
+   "wcShare": 0.2324,
+   "degreeOpenings": 1635,
+   "wcOpenings": 2126,
+   "boardWcOpenings": 102
+  },
+  {
+   "cbsa": "45780",
+   "name": "Toledo, OH",
+   "counties": [
+    "39051",
+    "39095",
+    "39173"
+   ],
+   "population": 599376,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 14289,
+   "degreeShare": 0.1721,
+   "wcShare": 0.2259,
+   "degreeOpenings": 2459,
+   "wcOpenings": 3229,
+   "boardWcOpenings": 210
+  },
+  {
+   "cbsa": "16860",
+   "name": "Chattanooga, TN-GA",
+   "counties": [
+    "13047",
+    "13083",
+    "13295",
+    "47065",
+    "47115",
+    "47153"
+   ],
+   "population": 594530,
+   "why": [
+    "city-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 13141,
+   "degreeShare": 0.1672,
+   "wcShare": 0.2118,
+   "degreeOpenings": 2198,
+   "wcOpenings": 2783,
+   "boardWcOpenings": 140
+  },
+  {
+   "cbsa": "35300",
+   "name": "New Haven, CT",
+   "counties": [
+    "09170"
+   ],
+   "population": 578741,
+   "why": [
+    "city-list",
+    "metro-list",
+    "top100"
+   ],
+   "oews": true,
+   "openings": 12575,
+   "degreeShare": 0.2128,
+   "wcShare": 0.2732,
+   "degreeOpenings": 2676,
+   "wcOpenings": 3435,
+   "boardWcOpenings": 299
+  },
+  {
+   "cbsa": "39900",
+   "name": "Reno, NV",
+   "counties": [
+    "32019",
+    "32029",
+    "32031"
+   ],
+   "population": 578734,
+   "why": [
+    "city-list",
+    "metro-list"
+   ],
+   "oews": true,
+   "openings": 11106,
+   "degreeShare": 0.153,
+   "wcShare": 0.2099,
+   "degreeOpenings": 1699,
+   "wcOpenings": 2331,
+   "boardWcOpenings": 283
+  },
+  {
+   "cbsa": "38860",
+   "name": "Portland-South Portland, ME",
+   "counties": [
+    "23005",
+    "23023",
+    "23031"
+   ],
+   "population": 577635,
+   "why": [
+    "city-list",
+    "metro-list"
+   ],
+   "oews": true,
+   "openings": 14757,
+   "degreeShare": 0.1807,
+   "wcShare": 0.2445,
+   "degreeOpenings": 2667,
+   "wcOpenings": 3608,
+   "boardWcOpenings": 215
+  },
+  {
+   "cbsa": "29540",
+   "name": "Lancaster, PA",
+   "counties": [
+    "42071"
+   ],
+   "population": 563159,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 11962,
+   "degreeShare": 0.1512,
+   "wcShare": 0.1996,
+   "degreeOpenings": 1809,
+   "wcOpenings": 2388,
+   "boardWcOpenings": 157
+  },
+  {
+   "cbsa": "26620",
+   "name": "Huntsville, AL",
+   "counties": [
+    "01083",
+    "01089"
+   ],
+   "population": 556444,
+   "why": [
+    "city-list",
+    "metro-list"
+   ],
+   "oews": true,
+   "openings": 13696,
+   "degreeShare": 0.2636,
+   "wcShare": 0.3067,
+   "degreeOpenings": 3611,
+   "wcOpenings": 4200,
+   "boardWcOpenings": 906
+  },
+  {
+   "cbsa": "37860",
+   "name": "Pensacola-Ferry Pass-Brent, FL",
+   "counties": [
+    "12033",
+    "12113"
+   ],
+   "population": 544949,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 7904,
+   "degreeShare": 0.1815,
+   "wcShare": 0.2349,
+   "degreeOpenings": 1435,
+   "wcOpenings": 1857,
+   "boardWcOpenings": 100
+  },
+  {
+   "cbsa": "30460",
+   "name": "Lexington-Fayette, KY",
+   "counties": [
+    "21017",
+    "21049",
+    "21067",
+    "21113",
+    "21209",
+    "21239"
+   ],
+   "population": 535174,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 13927,
+   "degreeShare": 0.1886,
+   "wcShare": 0.2447,
+   "degreeOpenings": 2627,
+   "wcOpenings": 3407,
+   "boardWcOpenings": 188
+  },
+  {
+   "cbsa": "44180",
+   "name": "Springfield, MO",
+   "counties": [
+    "29043",
+    "29059",
+    "29077",
+    "29167",
+    "29225"
+   ],
+   "population": 500694,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 10738,
+   "degreeShare": 0.1738,
+   "wcShare": 0.2326,
+   "degreeOpenings": 1866,
+   "wcOpenings": 2497,
+   "boardWcOpenings": 95
+  },
+  {
+   "cbsa": "48900",
+   "name": "Wilmington, NC",
+   "counties": [
+    "37019",
+    "37129",
+    "37141"
+   ],
+   "population": 492772,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 10053,
+   "degreeShare": 0.1624,
+   "wcShare": 0.2143,
+   "degreeOpenings": 1632,
+   "wcOpenings": 2154,
+   "boardWcOpenings": 117
+  },
+  {
+   "cbsa": "42220",
+   "name": "Santa Rosa-Petaluma, CA",
+   "counties": [
+    "06097"
+   ],
+   "population": 486444,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 7661,
+   "degreeShare": 0.161,
+   "wcShare": 0.2149,
+   "degreeOpenings": 1233,
+   "wcOpenings": 1646,
+   "boardWcOpenings": 158
+  },
+  {
+   "cbsa": "29620",
+   "name": "Lansing-East Lansing, MI",
+   "counties": [
+    "26037",
+    "26045",
+    "26065"
+   ],
+   "population": 479722,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 9732,
+   "degreeShare": 0.2423,
+   "wcShare": 0.3015,
+   "degreeOpenings": 2358,
+   "wcOpenings": 2934,
+   "boardWcOpenings": 91
+  },
+  {
+   "cbsa": "49620",
+   "name": "York-Hanover, PA",
+   "counties": [
+    "42133"
+   ],
+   "population": 473197,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 8331,
+   "degreeShare": 0.1538,
+   "wcShare": 0.208,
+   "degreeOpenings": 1281,
+   "wcOpenings": 1733,
+   "boardWcOpenings": 101
+  },
+  {
+   "cbsa": "23060",
+   "name": "Fort Wayne, IN",
+   "counties": [
+    "18003",
+    "18179",
+    "18183"
+   ],
+   "population": 466258,
+   "why": [
+    "city-list",
+    "metro-list"
+   ],
+   "oews": true,
+   "openings": 10167,
+   "degreeShare": 0.1516,
+   "wcShare": 0.2052,
+   "degreeOpenings": 1542,
+   "wcOpenings": 2086,
+   "boardWcOpenings": 211
+  },
+  {
+   "cbsa": "44140",
+   "name": "Springfield, MA",
+   "counties": [
+    "25013"
+   ],
+   "population": 464338,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 8636,
+   "degreeShare": 0.1909,
+   "wcShare": 0.2508,
+   "degreeOpenings": 1648,
+   "wcOpenings": 2166,
+   "boardWcOpenings": 95
+  },
+  {
+   "cbsa": "18580",
+   "name": "Corpus Christi, TX",
+   "counties": [
+    "48007",
+    "48355",
+    "48409"
+   ],
+   "population": 451191,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 8046,
+   "degreeShare": 0.1601,
+   "wcShare": 0.2127,
+   "degreeOpenings": 1288,
+   "wcOpenings": 1712,
+   "boardWcOpenings": 103
+  },
+  {
+   "cbsa": "41420",
+   "name": "Salem, OR",
+   "counties": [
+    "41047",
+    "41053"
+   ],
+   "population": 445814,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 7425,
+   "degreeShare": 0.1802,
+   "wcShare": 0.2444,
+   "degreeOpenings": 1338,
+   "wcOpenings": 1814,
+   "boardWcOpenings": 86
+  },
+  {
+   "cbsa": "42200",
+   "name": "Santa Maria-Santa Barbara, CA",
+   "counties": [
+    "06083"
+   ],
+   "population": 442065,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 7706,
+   "degreeShare": 0.1797,
+   "wcShare": 0.2355,
+   "degreeOpenings": 1385,
+   "wcOpenings": 1815,
+   "boardWcOpenings": 184
+  },
+  {
+   "cbsa": "39740",
+   "name": "Reading, PA",
+   "counties": [
+    "42011"
+   ],
+   "population": 440072,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 7948,
+   "degreeShare": 0.1581,
+   "wcShare": 0.2121,
+   "degreeOpenings": 1257,
+   "wcOpenings": 1686,
+   "boardWcOpenings": 180
+  },
+  {
+   "cbsa": "42340",
+   "name": "Savannah, GA",
+   "counties": [
+    "13029",
+    "13051",
+    "13103"
+   ],
+   "population": 438314,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 12041,
+   "degreeShare": 0.154,
+   "wcShare": 0.2004,
+   "degreeOpenings": 1855,
+   "wcOpenings": 2414,
+   "boardWcOpenings": 146
+  },
+  {
+   "cbsa": "15180",
+   "name": "Brownsville-Harlingen, TX",
+   "counties": [
+    "48061"
+   ],
+   "population": 433946,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 6361,
+   "degreeShare": 0.1362,
+   "wcShare": 0.1851,
+   "degreeOpenings": 867,
+   "wcOpenings": 1178,
+   "boardWcOpenings": 100
+  },
+  {
+   "cbsa": "41500",
+   "name": "Salinas, CA",
+   "counties": [
+    "06053"
+   ],
+   "population": 433729,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 7000,
+   "degreeShare": 0.1274,
+   "wcShare": 0.1732,
+   "degreeOpenings": 892,
+   "wcOpenings": 1213,
+   "boardWcOpenings": 72
+  },
+  {
+   "cbsa": "31700",
+   "name": "Manchester-Nashua, NH",
+   "counties": [
+    "33011"
+   ],
+   "population": 433415,
+   "why": [
+    "city-list",
+    "metro-list"
+   ],
+   "oews": true,
+   "openings": 9581,
+   "degreeShare": 0.2192,
+   "wcShare": 0.2795,
+   "degreeOpenings": 2100,
+   "wcOpenings": 2678,
+   "boardWcOpenings": 426
+  },
+  {
+   "cbsa": "11700",
+   "name": "Asheville, NC",
+   "counties": [
+    "37021",
+    "37089",
+    "37115"
+   ],
+   "population": 422345,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 9635,
+   "degreeShare": 0.1719,
+   "wcShare": 0.2237,
+   "degreeOpenings": 1656,
+   "wcOpenings": 2155,
+   "boardWcOpenings": 83
+  },
+  {
+   "cbsa": "34940",
+   "name": "Naples-Marco Island, FL",
+   "counties": [
+    "12021"
+   ],
+   "population": 417131,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 7685,
+   "degreeShare": 0.1413,
+   "wcShare": 0.1819,
+   "degreeOpenings": 1086,
+   "wcOpenings": 1398,
+   "boardWcOpenings": 126
+  },
+  {
+   "cbsa": "33660",
+   "name": "Mobile, AL",
+   "counties": [
+    "01097"
+   ],
+   "population": 411658,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 9523,
+   "degreeShare": 0.1571,
+   "wcShare": 0.2077,
+   "degreeOpenings": 1497,
+   "wcOpenings": 1978,
+   "boardWcOpenings": 84
+  },
+  {
+   "cbsa": "11260",
+   "name": "Anchorage, AK",
+   "counties": [
+    "02020",
+    "02170"
+   ],
+   "population": 405821,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 10975,
+   "degreeShare": 0.1977,
+   "wcShare": 0.2487,
+   "degreeOpenings": 2169,
+   "wcOpenings": 2729,
+   "boardWcOpenings": 120
+  },
+  {
+   "cbsa": "45940",
+   "name": "Trenton-Princeton, NJ",
+   "counties": [
+    "34021"
+   ],
+   "population": 399289,
+   "why": [
+    "city-list",
+    "metro-list"
+   ],
+   "oews": true,
+   "openings": 10218,
+   "degreeShare": 0.3068,
+   "wcShare": 0.3679,
+   "degreeOpenings": 3135,
+   "wcOpenings": 3760,
+   "boardWcOpenings": 373
+  },
+  {
+   "cbsa": "45220",
+   "name": "Tallahassee, FL",
+   "counties": [
+    "12039",
+    "12065",
+    "12073",
+    "12129"
+   ],
+   "population": 397442,
+   "why": [
+    "city-list",
+    "metro-list"
+   ],
+   "oews": true,
+   "openings": 6511,
+   "degreeShare": 0.2684,
+   "wcShare": 0.3256,
+   "degreeOpenings": 1747,
+   "wcOpenings": 2120,
+   "boardWcOpenings": 330
+  },
+  {
+   "cbsa": "22180",
+   "name": "Fayetteville, NC",
+   "counties": [
+    "37051",
+    "37093"
+   ],
+   "population": 395412,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 5562,
+   "degreeShare": 0.1841,
+   "wcShare": 0.2439,
+   "degreeOpenings": 1024,
+   "wcOpenings": 1357,
+   "boardWcOpenings": 64
+  },
+  {
+   "cbsa": "33860",
+   "name": "Montgomery, AL",
+   "counties": [
+    "01001",
+    "01051",
+    "01085",
+    "01101"
+   ],
+   "population": 388747,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 8097,
+   "degreeShare": 0.1685,
+   "wcShare": 0.2192,
+   "degreeOpenings": 1364,
+   "wcOpenings": 1775,
+   "boardWcOpenings": 107
+  },
+  {
+   "cbsa": "21660",
+   "name": "Eugene-Springfield, OR",
+   "counties": [
+    "41039"
+   ],
+   "population": 381584,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 6363,
+   "degreeShare": 0.1684,
+   "wcShare": 0.2367,
+   "degreeOpenings": 1072,
+   "wcOpenings": 1506,
+   "boardWcOpenings": 70
+  },
+  {
+   "cbsa": "22660",
+   "name": "Fort Collins-Loveland, CO",
+   "counties": [
+    "08069"
+   ],
+   "population": 377292,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 7046,
+   "degreeShare": 0.1967,
+   "wcShare": 0.2418,
+   "degreeOpenings": 1386,
+   "wcOpenings": 1704,
+   "boardWcOpenings": 151
+  },
+  {
+   "cbsa": "25860",
+   "name": "Hickory-Lenoir-Morganton, NC",
+   "counties": [
+    "37003",
+    "37023",
+    "37027",
+    "37035"
+   ],
+   "population": 376890,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 7876,
+   "degreeShare": 0.1388,
+   "wcShare": 0.1806,
+   "degreeOpenings": 1093,
+   "wcOpenings": 1422,
+   "boardWcOpenings": 79
+  },
+  {
+   "cbsa": "12100",
+   "name": "Atlantic City-Hammonton, NJ",
+   "counties": [
+    "34001",
+    "34009"
+   ],
+   "population": 372047,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 7746,
+   "degreeShare": 0.1234,
+   "wcShare": 0.1758,
+   "degreeOpenings": 956,
+   "wcOpenings": 1362,
+   "boardWcOpenings": 54
+  },
+  {
+   "cbsa": "11460",
+   "name": "Ann Arbor, MI",
+   "counties": [
+    "26161"
+   ],
+   "population": 370214,
+   "why": [
+    "city-list",
+    "metro-list"
+   ],
+   "oews": true,
+   "openings": 7967,
+   "degreeShare": 0.3062,
+   "wcShare": 0.3834,
+   "degreeOpenings": 2439,
+   "wcOpenings": 3054,
+   "boardWcOpenings": 264
+  },
+  {
+   "cbsa": "31180",
+   "name": "Lubbock, TX",
+   "counties": [
+    "48079",
+    "48107",
+    "48169",
+    "48219",
+    "48303",
+    "48305"
+   ],
+   "population": 368431,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 6497,
+   "degreeShare": 0.1704,
+   "wcShare": 0.2218,
+   "degreeOpenings": 1107,
+   "wcOpenings": 1441,
+   "boardWcOpenings": 95
+  },
+  {
+   "cbsa": "37900",
+   "name": "Peoria, IL",
+   "counties": [
+    "17123",
+    "17143",
+    "17175",
+    "17179",
+    "17203"
+   ],
+   "population": 363505,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 7386,
+   "degreeShare": 0.2164,
+   "wcShare": 0.2764,
+   "degreeOpenings": 1599,
+   "wcOpenings": 2041,
+   "boardWcOpenings": 105
+  },
+  {
+   "cbsa": "23540",
+   "name": "Gainesville, FL",
+   "counties": [
+    "12001",
+    "12041",
+    "12075"
+   ],
+   "population": 359036,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 5571,
+   "degreeShare": 0.1983,
+   "wcShare": 0.2623,
+   "degreeOpenings": 1105,
+   "wcOpenings": 1461,
+   "boardWcOpenings": 108
+  },
+  {
+   "cbsa": "30700",
+   "name": "Lincoln, NE",
+   "counties": [
+    "31109",
+    "31159"
+   ],
+   "population": 352081,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 7325,
+   "degreeShare": 0.2096,
+   "wcShare": 0.2636,
+   "degreeOpenings": 1535,
+   "wcOpenings": 1931,
+   "boardWcOpenings": 127
+  },
+  {
+   "cbsa": "40420",
+   "name": "Rockford, IL",
+   "counties": [
+    "17007",
+    "17201"
+   ],
+   "population": 337242,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 6219,
+   "degreeShare": 0.1592,
+   "wcShare": 0.2076,
+   "degreeOpenings": 990,
+   "wcOpenings": 1291,
+   "boardWcOpenings": 98
+  },
+  {
+   "cbsa": "24580",
+   "name": "Green Bay, WI",
+   "counties": [
+    "55009",
+    "55061",
+    "55083"
+   ],
+   "population": 336756,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 7740,
+   "degreeShare": 0.164,
+   "wcShare": 0.2136,
+   "degreeOpenings": 1270,
+   "wcOpenings": 1653,
+   "boardWcOpenings": 75
+  },
+  {
+   "cbsa": "14500",
+   "name": "Boulder, CO",
+   "counties": [
+    "08013"
+   ],
+   "population": 328560,
+   "why": [
+    "city-list",
+    "metro-list"
+   ],
+   "oews": true,
+   "openings": 8295,
+   "degreeShare": 0.2956,
+   "wcShare": 0.3498,
+   "degreeOpenings": 2452,
+   "wcOpenings": 2901,
+   "boardWcOpenings": 476
+  },
+  {
+   "cbsa": "17980",
+   "name": "Columbus, GA-AL",
+   "counties": [
+    "01113",
+    "13053",
+    "13145",
+    "13197",
+    "13215",
+    "13259",
+    "13263"
+   ],
+   "population": 324830,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 6314,
+   "degreeShare": 0.1766,
+   "wcShare": 0.2302,
+   "degreeOpenings": 1115,
+   "wcOpenings": 1453,
+   "boardWcOpenings": 57
+  },
+  {
+   "cbsa": "28420",
+   "name": "Kennewick-Richland, WA",
+   "counties": [
+    "53005",
+    "53021"
+   ],
+   "population": 324334,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 5036,
+   "degreeShare": 0.1672,
+   "wcShare": 0.2236,
+   "degreeOpenings": 842,
+   "wcOpenings": 1126,
+   "boardWcOpenings": 91
+  },
+  {
+   "cbsa": "40220",
+   "name": "Roanoke, VA",
+   "counties": [
+    "51023",
+    "51045",
+    "51067",
+    "51161",
+    "51770",
+    "51775"
+   ],
+   "population": 316547,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 8349,
+   "degreeShare": 0.1736,
+   "wcShare": 0.226,
+   "degreeOpenings": 1449,
+   "wcOpenings": 1886,
+   "boardWcOpenings": 102
+  },
+  {
+   "cbsa": "18880",
+   "name": "Crestview-Fort Walton Beach-Destin, FL",
+   "counties": [
+    "12091",
+    "12131"
+   ],
+   "population": 315098,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 5020,
+   "degreeShare": 0.1879,
+   "wcShare": 0.2339,
+   "degreeOpenings": 943,
+   "wcOpenings": 1174,
+   "boardWcOpenings": 164
+  },
+  {
+   "cbsa": "43620",
+   "name": "Sioux Falls, SD-MN",
+   "counties": [
+    "27133",
+    "46083",
+    "46087",
+    "46099",
+    "46125"
+   ],
+   "population": 314638,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 9050,
+   "degreeShare": 0.1653,
+   "wcShare": 0.2177,
+   "degreeOpenings": 1496,
+   "wcOpenings": 1971,
+   "boardWcOpenings": 119
+  },
+  {
+   "cbsa": "47380",
+   "name": "Waco, TX",
+   "counties": [
+    "48035",
+    "48145",
+    "48309"
+   ],
+   "population": 308807,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 5466,
+   "degreeShare": 0.1725,
+   "wcShare": 0.2209,
+   "degreeOpenings": 943,
+   "wcOpenings": 1207,
+   "boardWcOpenings": 151
+  },
+  {
+   "cbsa": "42020",
+   "name": "San Luis Obispo-Paso Robles, CA",
+   "counties": [
+    "06079"
+   ],
+   "population": 282367,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 4291,
+   "degreeShare": 0.1609,
+   "wcShare": 0.2104,
+   "degreeOpenings": 690,
+   "wcOpenings": 903,
+   "boardWcOpenings": 64
+  },
+  {
+   "cbsa": "16300",
+   "name": "Cedar Rapids, IA",
+   "counties": [
+    "19011",
+    "19105",
+    "19113"
+   ],
+   "population": 279285,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 5964,
+   "degreeShare": 0.1843,
+   "wcShare": 0.2442,
+   "degreeOpenings": 1099,
+   "wcOpenings": 1457,
+   "boardWcOpenings": 158
+  },
+  {
+   "cbsa": "11100",
+   "name": "Amarillo, TX",
+   "counties": [
+    "48011",
+    "48065",
+    "48359",
+    "48375",
+    "48381"
+   ],
+   "population": 276235,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 5228,
+   "degreeShare": 0.1678,
+   "wcShare": 0.2209,
+   "degreeOpenings": 877,
+   "wcOpenings": 1155,
+   "boardWcOpenings": 82
+  },
+  {
+   "cbsa": "21780",
+   "name": "Evansville, IN",
+   "counties": [
+    "18129",
+    "18163",
+    "18173"
+   ],
+   "population": 273786,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 6057,
+   "degreeShare": 0.1469,
+   "wcShare": 0.204,
+   "degreeOpenings": 890,
+   "wcOpenings": 1236,
+   "boardWcOpenings": 92
+  },
+  {
+   "cbsa": "22020",
+   "name": "Fargo, ND-MN",
+   "counties": [
+    "27027",
+    "38017"
+   ],
+   "population": 269528,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 7904,
+   "degreeShare": 0.1826,
+   "wcShare": 0.2414,
+   "degreeOpenings": 1443,
+   "wcOpenings": 1908,
+   "boardWcOpenings": 125
+  },
+  {
+   "cbsa": "31340",
+   "name": "Lynchburg, VA",
+   "counties": [
+    "51009",
+    "51011",
+    "51019",
+    "51031",
+    "51680"
+   ],
+   "population": 269169,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 5356,
+   "degreeShare": 0.1613,
+   "wcShare": 0.2077,
+   "degreeOpenings": 864,
+   "wcOpenings": 1113,
+   "boardWcOpenings": 75
+  },
+  {
+   "cbsa": "42100",
+   "name": "Santa Cruz-Watsonville, CA",
+   "counties": [
+    "06087"
+   ],
+   "population": 258852,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 3692,
+   "degreeShare": 0.1796,
+   "wcShare": 0.2353,
+   "degreeOpenings": 663,
+   "wcOpenings": 869,
+   "boardWcOpenings": 84
+  },
+  {
+   "cbsa": "46340",
+   "name": "Tyler, TX",
+   "counties": [
+    "48423"
+   ],
+   "population": 252549,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 5017,
+   "degreeShare": 0.1653,
+   "wcShare": 0.216,
+   "degreeOpenings": 830,
+   "wcOpenings": 1083,
+   "boardWcOpenings": 100
+  },
+  {
+   "cbsa": "11540",
+   "name": "Appleton, WI",
+   "counties": [
+    "55015",
+    "55087"
+   ],
+   "population": 249876,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 5593,
+   "degreeShare": 0.1467,
+   "wcShare": 0.1923,
+   "degreeOpenings": 821,
+   "wcOpenings": 1076,
+   "boardWcOpenings": 110
+  },
+  {
+   "cbsa": "13780",
+   "name": "Binghamton, NY",
+   "counties": [
+    "36007",
+    "36107"
+   ],
+   "population": 243189,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 4311,
+   "degreeShare": 0.1776,
+   "wcShare": 0.2445,
+   "degreeOpenings": 766,
+   "wcOpenings": 1054,
+   "boardWcOpenings": 117
+  },
+  {
+   "cbsa": "31420",
+   "name": "Macon-Bibb County, GA",
+   "counties": [
+    "13021",
+    "13079",
+    "13169",
+    "13207",
+    "13289"
+   ],
+   "population": 238553,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 5549,
+   "degreeShare": 0.165,
+   "wcShare": 0.231,
+   "degreeOpenings": 916,
+   "wcOpenings": 1282,
+   "boardWcOpenings": 66
+  },
+  {
+   "cbsa": "45820",
+   "name": "Topeka, KS",
+   "counties": [
+    "20085",
+    "20087",
+    "20139",
+    "20177",
+    "20197"
+   ],
+   "population": 233052,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 4868,
+   "degreeShare": 0.2023,
+   "wcShare": 0.2609,
+   "degreeOpenings": 985,
+   "wcOpenings": 1270,
+   "boardWcOpenings": 63
+  },
+  {
+   "cbsa": "40340",
+   "name": "Rochester, MN",
+   "counties": [
+    "27039",
+    "27045",
+    "27109",
+    "27157"
+   ],
+   "population": 231184,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 6233,
+   "degreeShare": 0.2111,
+   "wcShare": 0.2757,
+   "degreeOpenings": 1316,
+   "wcOpenings": 1718,
+   "boardWcOpenings": 167
+  },
+  {
+   "cbsa": "16820",
+   "name": "Charlottesville, VA",
+   "counties": [
+    "51003",
+    "51065",
+    "51079",
+    "51125",
+    "51540"
+   ],
+   "population": 228597,
+   "why": [
+    "city-list",
+    "metro-list"
+   ],
+   "oews": true,
+   "openings": 4938,
+   "degreeShare": 0.2379,
+   "wcShare": 0.2859,
+   "degreeOpenings": 1175,
+   "wcOpenings": 1412,
+   "boardWcOpenings": 366
+  },
+  {
+   "cbsa": "17860",
+   "name": "Columbia, MO",
+   "counties": [
+    "29019",
+    "29053",
+    "29089"
+   ],
+   "population": 219062,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 4293,
+   "degreeShare": 0.2266,
+   "wcShare": 0.2808,
+   "degreeOpenings": 973,
+   "wcOpenings": 1205,
+   "boardWcOpenings": 85
+  },
+  {
+   "cbsa": "27340",
+   "name": "Jacksonville, NC",
+   "counties": [
+    "37133"
+   ],
+   "population": 217175,
+   "why": [
+    "metro-list"
+   ],
+   "oews": true,
+   "openings": 2343,
+   "degreeShare": 0.148,
+   "wcShare": 0.202,
+   "degreeOpenings": 347,
+   "wcOpenings": 473,
+   "boardWcOpenings": 10
+  },
+  {
+   "cbsa": "44100",
+   "name": "Springfield, IL",
+   "counties": [
+    "17129",
+    "17167"
+   ],
+   "population": 206033,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 3874,
+   "degreeShare": 0.2357,
+   "wcShare": 0.2998,
+   "degreeOpenings": 913,
+   "wcOpenings": 1161,
+   "boardWcOpenings": 136
+  },
+  {
+   "cbsa": "13740",
+   "name": "Billings, MT",
+   "counties": [
+    "30009",
+    "30095",
+    "30111"
+   ],
+   "population": 193603,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 5271,
+   "degreeShare": 0.1668,
+   "wcShare": 0.2198,
+   "degreeOpenings": 879,
+   "wcOpenings": 1159,
+   "boardWcOpenings": 58
+  },
+  {
+   "cbsa": "33260",
+   "name": "Midland, TX",
+   "counties": [
+    "48317",
+    "48329"
+   ],
+   "population": 193139,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 5595,
+   "degreeShare": 0.1742,
+   "wcShare": 0.2198,
+   "degreeOpenings": 975,
+   "wcOpenings": 1230,
+   "boardWcOpenings": 136
+  },
+  {
+   "cbsa": "10180",
+   "name": "Abilene, TX",
+   "counties": [
+    "48059",
+    "48253",
+    "48441"
+   ],
+   "population": 185429,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 3131,
+   "degreeShare": 0.1788,
+   "wcShare": 0.2291,
+   "degreeOpenings": 560,
+   "wcOpenings": 717,
+   "boardWcOpenings": 106
+  },
+  {
+   "cbsa": "24780",
+   "name": "Greenville, NC",
+   "counties": [
+    "37147"
+   ],
+   "population": 182936,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 3373,
+   "degreeShare": 0.1934,
+   "wcShare": 0.2527,
+   "degreeOpenings": 652,
+   "wcOpenings": 852,
+   "boardWcOpenings": 89
+  },
+  {
+   "cbsa": "14010",
+   "name": "Bloomington, IL",
+   "counties": [
+    "17113"
+   ],
+   "population": 171419,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 3797,
+   "degreeShare": 0.2244,
+   "wcShare": 0.2757,
+   "degreeOpenings": 852,
+   "wcOpenings": 1047,
+   "boardWcOpenings": 107
+  },
+  {
+   "cbsa": "29100",
+   "name": "La Crosse-Onalaska, WI-MN",
+   "counties": [
+    "27055",
+    "55063",
+    "55123"
+   ],
+   "population": 171182,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 3658,
+   "degreeShare": 0.1663,
+   "wcShare": 0.2171,
+   "degreeOpenings": 608,
+   "wcOpenings": 794,
+   "boardWcOpenings": 75
+  },
+  {
+   "cbsa": "39380",
+   "name": "Pueblo, CO",
+   "counties": [
+    "08101"
+   ],
+   "population": 169277,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 2573,
+   "degreeShare": 0.16,
+   "wcShare": 0.2082,
+   "degreeOpenings": 412,
+   "wcOpenings": 536,
+   "boardWcOpenings": 28
+  },
+  {
+   "cbsa": "43300",
+   "name": "Sherman-Denison, TX",
+   "counties": [
+    "48181"
+   ],
+   "population": 153613,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 2251,
+   "degreeShare": 0.1552,
+   "wcShare": 0.2062,
+   "degreeOpenings": 349,
+   "wcOpenings": 464,
+   "boardWcOpenings": 59
+  },
+  {
+   "cbsa": "27620",
+   "name": "Jefferson City, MO",
+   "counties": [
+    "29027",
+    "29051",
+    "29135",
+    "29151"
+   ],
+   "population": 152712,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 2887,
+   "degreeShare": 0.2197,
+   "wcShare": 0.2706,
+   "degreeOpenings": 634,
+   "wcOpenings": 781,
+   "boardWcOpenings": 59
+  },
+  {
+   "cbsa": "17420",
+   "name": "Cleveland, TN",
+   "counties": [
+    "47011",
+    "47139"
+   ],
+   "population": 134057,
+   "why": [
+    "metro-list"
+   ],
+   "oews": true,
+   "openings": 2002,
+   "degreeShare": 0.1295,
+   "wcShare": 0.1632,
+   "degreeOpenings": 259,
+   "wcOpenings": 327,
+   "boardWcOpenings": 14
+  },
+  {
+   "cbsa": "27060",
+   "name": "Ithaca, NY",
+   "counties": [
+    "36109"
+   ],
+   "population": 104047,
+   "why": [
+    "city-list"
+   ],
+   "oews": true,
+   "openings": 2364,
+   "degreeShare": 0.2618,
+   "wcShare": 0.3337,
+   "degreeOpenings": 619,
+   "wcOpenings": 789,
+   "boardWcOpenings": 52
+  }
+ ]
+}

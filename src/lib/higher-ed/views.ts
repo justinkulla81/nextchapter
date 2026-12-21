@@ -205,7 +205,8 @@ export type DossierRow = {
 // Approved employer seats only; the view already excludes everyone who
 // hasn't turned Dossier sharing on.
 export async function listEmployerDossiers(ctx: Ctx, db: Db = prisma): Promise<DossierRow[]> {
-  assertHolds(ctx, ['EMPLOYER'], 'shared Dossiers')
+  // A workforce member company's hiring role holds 'EMPLOYER:hiring', not 'EMPLOYER' (its Hiring tab threw, 2026-12-07).
+  assertHolds(ctx, ['EMPLOYER', 'EMPLOYER:hiring'], 'shared Dossiers')
   return db.$queryRaw<DossierRow[]>`
     select "memberId", "firstName", "lastName", "classYear", degree, major, "dossierSummary"
     from private.v_employer_dossiers

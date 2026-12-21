@@ -3,6 +3,7 @@ import { withCronRun } from '@/lib/cron/run'
 import { buildRankings, type BuildResult } from '@/lib/rankings/build'
 import { staleGroups } from '@/lib/rankings/method-version'
 import { readRankingMethods } from '@/lib/rankings/store'
+import { buildRelocatePlaces, relocateSnapshotStale } from '@/lib/relocate/build'
 
 export const maxDuration = 800
 
@@ -28,5 +29,16 @@ export const GET = withCronRun('rankings-refresh', async (_request: NextRequest)
       failed.push(g)
     }
   }
-  return NextResponse.json({ stale, results, failed }, { status: failed.length ? 500 : 200 })
+  // The cities-that-pay-you-to-move snapshot, when it is missing or built with an older method (src/lib/relocate/build.ts): about
+  // 3 MB of reads, once after a method change; most hours this is one read of a short text field.
+  let relocate: Awaited<ReturnType<typeof buildRelocatePlaces>> | null = null
+  if (Date.now() - started <= BUDGET_MS) {
+    try {
+      if (await relocateSnapshotStale()) relocate = await buildRelocatePlaces()
+    } catch (e) {
+      console.error('rankings-refresh: relocate snapshot failed', e)
+      failed.push('relocate')
+    }
+  }
+  return NextResponse.json({ stale, results, relocate, failed }, { status: failed.length ? 500 : 200 })
 })

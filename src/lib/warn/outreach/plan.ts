@@ -6,7 +6,7 @@
  */
 import { ALONGSIDE, SIGN_OFF, draftFor, draftKind, type DraftContext } from '@/lib/warn/layoff-alert-drafts'
 import type { ContactCard, ContactGroup } from '@/lib/warn/layoff-alert-rules'
-import { askArm, closeArm, noteSignature, outreachCopy, variantLabel, type CopyAudience, type CopyMode } from './copy'
+import { noteSignature, outreachCopy, taggedLink, type CopyAudience, type CopyMode } from './copy'
 
 export const CAMPAIGN = 'layoff_outreach'
 
@@ -32,6 +32,12 @@ const AUDIENCE_OF_GROUP: Record<string, OutreachAudience> = {
 /** The order a layoff's emails are claimed in when one address sits in two groups. */
 const GROUP_ORDER = ['head_hr', 'hr_team', 'rapid_response', 'workforce_board', 'job_centers', 'economic_development']
 
+/**
+ * A recruiter at the employer: hires, does not buy outplacement. Retargeted 2026-12-19 (owner): 122 of the first 214 employer-HR emails
+ * went to talent acquisition and none replied, so the outplacement email goes to HR leaders, HR business partners and HR managers only.
+ */
+export const isRecruitingTitle = (title: string | null | undefined) => /talent acquisition|recruit|sourc(ing|er)\b|staffing/i.test(title ?? '')
+
 /** Groups the workforce board convenes: not emailed when the board is. */
 const BOARD_BRINGS_IN = new Set(['job_centers', 'economic_development'])
 
@@ -47,7 +53,7 @@ const BLS = `${BLS_NOW.pct}% of unemployed Americans had been looking for work f
 /** The value paragraph that goes in front of "we sit alongside": the problem, what the person gets, what the reader gets. */
 export function valueParagraph(audience: OutreachAudience): string {
   if (audience === 'outplacement') {
-    return `Whatever you have arranged for the people leaving ends on a date, and ${BLS}. We cover the gap: everyone leaving can start today, free, with local jobs first and the AI skills their best-fit employers ask for. You add paid services, like coaching, for the people you choose, and you see counts, never names. We will set up a pilot of up to 10 seats at no charge: https://launchyournextchapter.com/outplacement`
+    return `Whatever you have arranged for the people leaving ends on a date, and ${BLS}. We cover the gap: everyone leaving can start today, free, with local jobs first and the AI skills their best-fit employers ask for. You add paid services, like coaching, for the people you choose. We will set up a pilot of up to 10 seats at no charge: https://launchyournextchapter.com/outplacement`
   }
   return `Programs end, and searches often do not: ${BLS}. Every person you send gets a free place to run theirs, with local jobs first, the AI skills their best-fit employers ask for, and a job search built around their skills. You get the page to use today and the counts, how many signed up and how many stayed in your region, never who.`
 }
@@ -134,15 +140,18 @@ export function planOutreach(groups: ContactGroup[], ctx: DraftContext, opts: Pl
       if (!email || c.guessed || seen.has(email)) continue
       const kind = draftKind(g.key, c.title)
       if (!kind || kind === 'other_employee' || kind === 'recruiters') continue
+      if (audience === 'outplacement' && (kind === 'ta' || isRecruitingTitle(c.title))) continue
       const copyAudience = COPY_AUDIENCE[audience]
       let draft: { subject: string; body: string; variant?: string }
       let body: string
       if (copyAudience) {
-        const arm = askArm(email, copyAudience)
-        const close = closeArm(email, copyAudience, !!opts.held)
-        // No link in the first email (v3, v4): the owner sends the tagged page link (taggedLink) in his reply.
-        const v = outreachCopy({ audience: copyAudience, mode: opts.mode ?? 'new', arm, close, sendAt: opts.sendAt, greet: c.greet ?? 'team', picture: ctx.picture, bls: BLS_LINE, signOff: SIGN_OFF, partners: ctx.partners })
-        draft = { subject: v.subject, body: v.body, variant: variantLabel(arm, close) }
+        // One version per audience, no test (owner, 2026-12-20: "Do not email to test").
+        const arm = 'A' as const
+        const close = 'week' as const
+        // No link in the first email (v3, v4), except the workforce board's: the page for the affected workers (owner, 2026-12-19).
+        const workersPage = copyAudience === 'workforce_board' && ctx.peoplePage ? taggedLink(ctx.peoplePage, { audience: copyAudience, arm, noticeId: opts.noticeId }) : null
+        const v = outreachCopy({ audience: copyAudience, mode: opts.mode ?? 'new', arm, close, sendAt: opts.sendAt, greet: c.greet ?? 'team', picture: ctx.picture, bls: BLS_LINE, signOff: SIGN_OFF, partners: ctx.partners, workersPage })
+        draft = { subject: v.subject, body: v.body, variant: 'v5' }
         body = withGreetingMerge(v.body, c.greet)
       } else {
         const d = draftFor(kind, c, ctx)

@@ -85,11 +85,14 @@ describe('scoring', () => {
 
 describe('relationships', () => {
   const base: ScoreInput = { sector: 2, carnegie: 21, size: 2, admitRate: 0.8, interestSignals: [], contacts: [], areaJobsLost: 0 }
-  it('put a college with a P0 or P1 contact in tier A, P2 in B at least', () => {
+  it('put a college with a P0 or P1 contact in tier A, and give P2 nothing (sync jobs set it in bulk)', () => {
     expect(scoreCollege(base).tier).toBe('C')
     expect(scoreCollege({ ...base, relationship: 'P0' })).toMatchObject({ tier: 'A', parts: { relationship: 40 } })
     expect(scoreCollege({ ...base, relationship: 'P1' }).tier).toBe('A')
-    expect(scoreCollege({ ...base, relationship: 'P2' }).tier).toBe('B')
+    expect(scoreCollege({ ...base, relationship: 'P2' })).toMatchObject({ tier: 'C', parts: { relationship: 0 } })
+  })
+  it('hold a college with a warm contact in B at least', () => {
+    expect(scoreCollege({ ...base, contactStrength: 'warm' }).tier).toBe('B')
   })
   it('count a live deal like a P1, a customer like a P0', () => {
     expect(scoreCollege({ ...base, dealStatus: 'IN_CONVERSATION' })).toMatchObject({ tier: 'A', parts: { relationship: 30 } })

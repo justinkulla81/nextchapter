@@ -41,7 +41,7 @@ export default function ToolsPage() {
       <ul className="mt-10 grid max-w-4xl gap-4 sm:grid-cols-2">
         {TOOLS.map((t) => (
           <li key={t.href} className="rounded-xl border border-border bg-white p-5">
-            <Link href={t.href} className={`${LINK} font-semibold`}>{t.name}</Link>
+            <Link prefetch={false} href={t.href} className={`${LINK} font-semibold`}>{t.name}</Link>
             <p className="mt-1 text-sm text-muted-foreground">{t.body}</p>
           </li>
         ))}

@@ -49,7 +49,7 @@ export function EmployerList({ id, title, intro, items }: { id: string; title: s
       <ol className="mt-4 grid gap-2 sm:grid-cols-2">
         {items.map((e) => (
           <li key={e.name} className="flex items-baseline justify-between gap-3 rounded-xl border border-border bg-white px-4 py-3 text-sm">
-            {e.href ? <Link href={e.href} className={LINK}>{e.name}</Link> : <span className="font-medium text-navy">{e.name}</span>}
+            {e.href ? <Link prefetch={false} href={e.href} className={LINK}>{e.name}</Link> : <span className="font-medium text-navy">{e.name}</span>}
             <span className="shrink-0 tabular-nums text-muted-foreground">{e.openRoles.toLocaleString()} open {e.openRoles === 1 ? 'role' : 'roles'}</span>
           </li>
         ))}
@@ -67,7 +67,7 @@ export function HeadquarteredList({ id, title, intro, items }: { id: string; tit
       <ul className="mt-4 grid gap-2 sm:grid-cols-2">
         {items.map((e) => (
           <li key={e.name} className="flex items-baseline justify-between gap-3 rounded-xl border border-border bg-white px-4 py-3 text-sm">
-            {e.href ? <Link href={e.href} className={LINK}>{e.name}</Link> : <span className="font-medium text-navy">{e.name}</span>}
+            {e.href ? <Link prefetch={false} href={e.href} className={LINK}>{e.name}</Link> : <span className="font-medium text-navy">{e.name}</span>}
             <span className="shrink-0 text-xs text-muted-foreground">{e.size}</span>
           </li>
         ))}
@@ -87,7 +87,7 @@ export function JobList({ id, title, jobs, searchHref, searchLabel, event, prope
       <ul className="mt-4 divide-y divide-border rounded-xl border border-border bg-white text-sm">
         {jobs.map((j) => (
           <li key={j.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3">
-            <Link href={`/jobs/${j.id}`} className={LINK}>{j.title}</Link>
+            <Link prefetch={false} href={`/jobs/${j.id}`} className={LINK}>{j.title}</Link>
             <span className="text-muted-foreground">{j.company}</span>
           </li>
         ))}
@@ -118,7 +118,7 @@ export function CollegeTable({ id, title, colleges, showCity = true, more }: { i
           <tbody>
             {colleges.map((c) => (
               <tr key={c.id} className="border-b border-border last:border-0">
-                <th scope="row" className="p-3 font-medium text-navy">{c.href ? <Link href={c.href} className={LINK}>{c.name}</Link> : c.name}</th>
+                <th scope="row" className="p-3 font-medium text-navy">{c.href ? <Link prefetch={false} href={c.href} className={LINK}>{c.name}</Link> : c.name}</th>
                 {showCity && <td className="p-3">{c.city ?? ''}</td>}
                 <td className="p-3">{c.sector ? COLLEGE_SECTORS[c.sector] : ''}</td>
                 <td className="p-3">{c.size ? COLLEGE_SIZES[c.size] : ''}</td>
@@ -152,7 +152,7 @@ export function WorkforceSection({ id, state, stateSlugValue, boards, centers, s
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
           {boards.map((b) => (
             <li key={b.id} className="rounded-xl border border-border bg-white p-4 text-sm">
-              <Link href={`/workforce-boards/${stateSlugValue}/${b.slug}`} className={`${LINK} font-medium`}>{b.name}</Link>
+              <Link prefetch={false} href={`/workforce-boards/${stateSlugValue}/${b.slug}`} className={`${LINK} font-medium`}>{b.name}</Link>
               <p className="mt-1 text-xs text-muted-foreground">{b.statewide ? `Serves all of ${state}` : b.serviceArea ?? 'Local workforce development board'}</p>
             </li>
           ))}
@@ -176,7 +176,7 @@ export function WorkforceSection({ id, state, stateSlugValue, boards, centers, s
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
             {community.map((c) => (
               <li key={c.id} className="rounded-xl border border-border bg-white p-4 text-sm">
-                {c.website ? <TrackedLink href={c.website} rel="nofollow" event="place_community_program_clicked" properties={{ programId: c.id, scope }} className={`${LINK} font-medium`}>{c.name}</TrackedLink> : <span className="font-medium text-navy">{c.name}</span>}
+                {c.website ? <TrackedLink prefetch={false} href={c.website} rel="nofollow" event="place_community_program_clicked" properties={{ programId: c.id, scope }} className={`${LINK} font-medium`}>{c.name}</TrackedLink> : <span className="font-medium text-navy">{c.name}</span>}
               </li>
             ))}
           </ul>
@@ -196,7 +196,7 @@ export function WorkforceSection({ id, state, stateSlugValue, boards, centers, s
             <ul className="mt-3 grid gap-3 sm:grid-cols-2">
               {links.map((l) => (
                 <li key={l.key} className="rounded-xl border border-border bg-white p-4 text-sm">
-                  <Link href={l.href} className={`${LINK} font-medium`}>{l.name}</Link>
+                  <Link prefetch={false} href={l.href} className={`${LINK} font-medium`}>{l.name}</Link>
                   <p className="mt-1 text-xs text-muted-foreground">{l.what}</p>
                 </li>
               ))}

@@ -3,6 +3,7 @@ import { sharedLoad } from '@/lib/db/heavy'
 import { normalizeOrgName, orgNamesMatch, fixAllCapsCompanyName } from '@/lib/text/org-name-match'
 import { strictOrgKey } from '@/lib/crm/normalize'
 import { resolveAmbiguous } from './ambiguous-resolve'
+import { isJunkCompanyName, stripFilerTail } from '@/lib/companies/junk-company-name'
 
 export interface WarnCompanyMatchResult {
   companyId: string | null
@@ -91,7 +92,8 @@ export async function matchOrCreateCompanyForEmployer(rawEmployer: string, index
 async function matchOrCreate(rawEmployer: string, index?: CompanyIndex): Promise<WarnCompanyMatchResult> {
   const employer = fixAllCapsCompanyName(rawEmployer.trim())
   const strictKey = strictOrgKey(employer, normalizeOrgName)
-  if (!strictKey) return { companyId: null, status: 'UNMATCHED', candidates: null }
+  // A department or a description ("Corporate", "a leading healthcare company") is never filed as a company.
+  if (!strictKey || isJunkCompanyName(employer)) return { companyId: null, status: 'UNMATCHED', candidates: null }
 
   const companies = index ?? (await sharedCompanyIndex())
 
@@ -114,7 +116,7 @@ async function matchOrCreate(rawEmployer: string, index?: CompanyIndex): Promise
   // Genuinely new employer. Strip the location parenthetical before storing —
   // strictOrgKey already ignores it for matching, but the Company's own
   // display name should be the employer, not one of its addresses.
-  const cleanName = employer.replace(/\s*\([^)]*\)\s*$/, '').trim() || employer
+  const cleanName = stripFilerTail(employer.replace(/\s*\([^)]*\)\s*$/, '').trim()) || employer
   const canonicalNameNormalized = normalizeOrgName(cleanName)
   const created = await prisma.company.upsert({
     where: { canonicalNameNormalized },

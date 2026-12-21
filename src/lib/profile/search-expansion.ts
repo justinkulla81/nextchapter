@@ -24,7 +24,11 @@ export type SearchExpansion = {
   // The member's career high point (career-high-point.ts) rides along in the same JSON
   // so every reader and writer of this column keeps it. Absent when never derived or set.
   careerHighPoint?: CareerHighPointStore
+  /** The month the member plans to move by ("2027-03"), for applying from out of town (relocation planner). Absent when not set. */
+  moveBy?: string
 }
+
+export const MOVE_BY_RE = /^\d{4}-(0[1-9]|1[0-2])$/
 
 export function readSearchExpansion(json: unknown): SearchExpansion {
   const o = (json ?? {}) as Partial<Record<keyof SearchExpansion, unknown>>
@@ -48,6 +52,7 @@ export function readSearchExpansion(json: unknown): SearchExpansion {
     industries: list(o.industries),
     at: typeof o.at === 'string' ? o.at : null,
     ...(careerHighPoint.derived || careerHighPoint.member ? { careerHighPoint } : {}),
+    ...(typeof o.moveBy === 'string' && MOVE_BY_RE.test(o.moveBy) ? { moveBy: o.moveBy } : {}),
   }
 }
 

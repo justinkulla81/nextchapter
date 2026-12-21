@@ -45,7 +45,7 @@ export default async function PayCheckPage() {
           ))}
         </dl>
         <p className="mt-6 text-sm text-muted-foreground">
-          More: <Link href="/salaries" className={LINK}>salary by job title</Link>, <Link href="/tools/severance-calculator" className={LINK}>severance calculator</Link> and <Link href="/tools" className={LINK}>all tools</Link>.
+          More: <Link prefetch={false} href="/salaries" className={LINK}>salary by job title</Link>, <Link href="/tools/severance-calculator" className={LINK}>severance calculator</Link> and <Link href="/tools" className={LINK}>all tools</Link>.
         </p>
       </section>
     </SeoPage>

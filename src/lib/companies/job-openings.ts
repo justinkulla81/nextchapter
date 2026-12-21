@@ -202,17 +202,16 @@ async function upsertOpeningChunk(rows: OpeningRow[]): Promise<number> {
 
 /** Openings whose board listing has been archived are closed on the archive date, with its reason (job-status.ts). */
 export async function closeArchivedOpenings(opts: { deadline?: number; since?: Date | null } = {}): Promise<number> {
+  if (opts.since) return (await closeArchivedSince({ from: new Date(opts.since.getTime() - 86_400_000), deadline: opts.deadline })).closed
   // BATCH rows per statement: a backlog of archived listings (a mass archive) closed in
   // one UPDATE outruns the 2-minute statement timeout. Rerun-safe; leftovers wait.
   //
   // Each batch continues after the last url of the one before (keyset), so it never walks past the openings it already closed:
   // the old form restarted at the top of the url index every batch and got slower with each one, until a single statement ran
-  // past the timeout (2026-11-09: "close failed after 120s"). With `since` (the nightly run) only postings archived since a day
-  // before it are looked at, through the archivedAt index; without it (a first run, with no good run before it) every archived posting is.
-  // `p.url > $1` is spelled out: Postgres does not carry o.url > $1 across the join, so without it every batch walked the posting url index
-  // from the top again. sweepOpenOpenings is the bounded catch-all for what this misses.
+  // past the timeout (2026-11-09: "close failed after 120s"). This form (no `since`: the import finalize and the liveness pass) looks at
+  // every archived posting; the nightly run uses closeArchivedSince. `p.url > $1` is spelled out: Postgres does not carry o.url > $1
+  // across the join, so without it every batch walked the posting url index from the top again.
   const BATCH = 5000
-  const since = opts.since ? new Date(opts.since.getTime() - 86_400_000) : null
   let total = 0
   let last = ''
   for (;;) {
@@ -223,7 +222,7 @@ export async function closeArchivedOpenings(opts: { deadline?: number; since?: D
         FROM "ExclusiveJobPosting" p
         JOIN "CompanyJobOpening" o ON o.url = p.url
         WHERE p."archivedAt" IS NOT NULL AND o."closedAt" IS NULL AND o."lastSeenAt" <= p."archivedAt"
-          AND o.url > $1 AND p.url > $1 ${since ? 'AND p."archivedAt" >= $2' : ''}
+          AND o.url > $1 AND p.url > $1
         ORDER BY o.url
         LIMIT ${BATCH}
       ), u AS (
@@ -234,12 +233,62 @@ export async function closeArchivedOpenings(opts: { deadline?: number; since?: D
       )
       SELECT count(*)::int AS n, max(url) AS last FROM u
       `,
-      ...(since ? [last, since] : [last])
+      last
     )
     const n = rows[0]?.n ?? 0
     total += n
     if (n < BATCH || !rows[0]?.last || (opts.deadline && Date.now() > opts.deadline)) return total
     last = rows[0].last
+  }
+}
+
+/** Archived postings looked at per statement by closeArchivedSince: about 2 s on a cold cache (measured 2026-12-20). */
+export const CLOSE_PAGE = 2_000
+
+/**
+ * The nightly close: walks the postings archived since `from` in archive order, CLOSE_PAGE of them per statement (the
+ * (archivedAt, createdAt) index, keyset on archivedAt, createdAt, id), and closes their open openings. Every statement costs the same
+ * however many were archived. The old form took the 5,000 matches with the lowest url, which sorted every posting archived in the
+ * window on each batch: once archiving rose from ~2k to ~50k a day (2026-12-18), one statement ran past the 2-minute timeout
+ * (2026-12-20, "close failed after 120s"). Stops at its deadline and returns the archive time it reached (`resumeAt`), so the next run
+ * carries on from there instead of skipping the rest; null once it reached the newest.
+ */
+export async function closeArchivedSince(opts: { from: Date; deadline?: number }): Promise<{ closed: number; pages: number; resumeAt: Date | null }> {
+  let closed = 0
+  let pages = 0
+  let after: { at: Date; created: Date; id: string } | null = null
+  for (;;) {
+    const rows: { seen: number; n: number; at: Date | null; created: Date | null; id: string | null }[] = await prisma.$queryRawUnsafe(
+      `
+      WITH page AS (
+        SELECT p.id, p.url, p."archivedAt" AS at, p."createdAt" AS created, p."closeReason" AS reason
+        FROM "ExclusiveJobPosting" p
+        WHERE p."archivedAt" >= $1 ${after ? 'AND (p."archivedAt", p."createdAt", p.id) > ($2::timestamp, $3::timestamp, $4::text)' : ''}
+        ORDER BY p."archivedAt", p."createdAt", p.id
+        LIMIT ${CLOSE_PAGE}
+      ), batch AS (
+        SELECT DISTINCT ON (o.id) o.id, pg.at, pg.reason
+        FROM page pg JOIN "CompanyJobOpening" o ON o.url = pg.url
+        WHERE o."closedAt" IS NULL AND o."lastSeenAt" <= pg.at
+      ), u AS (
+        UPDATE "CompanyJobOpening" o
+        SET "closedAt" = b.at, "closeReason" = b.reason, "updatedAt" = now()
+        FROM batch b WHERE o.id = b.id
+        RETURNING o.id
+      ), tail AS (
+        SELECT at, created, id FROM page ORDER BY at DESC, created DESC, id DESC LIMIT 1
+      )
+      SELECT (SELECT count(*)::int FROM page) AS seen, (SELECT count(*)::int FROM u) AS n,
+        (SELECT at FROM tail) AS at, (SELECT created FROM tail) AS created, (SELECT id FROM tail) AS id
+      `,
+      ...(after ? [opts.from, after.at, after.created, after.id] : [opts.from])
+    )
+    pages++
+    const { seen = 0, n = 0, at = null, created = null, id = null } = rows[0] ?? {}
+    closed += n
+    if (seen < CLOSE_PAGE || !at || !created || !id) return { closed, pages, resumeAt: null }
+    after = { at, created, id }
+    if (opts.deadline && Date.now() > opts.deadline) return { closed, pages, resumeAt: at }
   }
 }
 

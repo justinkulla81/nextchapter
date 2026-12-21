@@ -161,7 +161,7 @@ export default async function LayoffReleasePage({ params }: { params: Promise<{ 
                 <tbody>
                   {r.topEmployers.map((e) => (
                     <tr key={e.slug} className="border-t border-border">
-                      <td className="px-4 py-2"><Link href={`/layoffs/company/${e.slug}`} className="font-medium text-navy hover:underline">{e.name}</Link></td>
+                      <td className="px-4 py-2"><Link prefetch={false} href={`/layoffs/company/${e.slug}`} className="font-medium text-navy hover:underline">{e.name}</Link></td>
                       <td className="px-4 py-2 text-right tabular-nums">{n(e.notices)}</td>
                       <td className="px-4 py-2 text-right tabular-nums">{e.workers ? n(e.workers) : '—'}</td>
                     </tr>

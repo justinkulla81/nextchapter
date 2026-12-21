@@ -13,6 +13,8 @@ export interface OracleBoard {
   site: string // siteNumber, e.g. CX_1001
   employer: string
   place: string
+  /** A circle to search (miles around a point), so a national board is read only for one region's jobs. */
+  near?: { lat: number; lng: number; miles: number }
 }
 
 interface OracleReq {
@@ -50,7 +52,8 @@ export async function listOracle(b: OracleBoard, deadline: number): Promise<{ po
   let total: number | null = null
   for (let offset = 0; total === null || offset < total; offset += 25) {
     if (Date.now() > deadline) return { posts, complete: false }
-    const finder = `findReqs;siteNumber=${b.site},limit=25,offset=${offset},sortBy=POSTING_DATES_DESC`
+    const near = b.near ? `,latitude=${b.near.lat},longitude=${b.near.lng},radius=${b.near.miles},radiusUnit=MI` : ''
+    const finder = `findReqs;siteNumber=${b.site},limit=25,offset=${offset},sortBy=POSTING_DATES_DESC${near}`
     let page = null as { items?: { TotalJobsCount?: number; requisitionList?: OracleReq[] }[] } | null
     for (let attempt = 0; attempt < 2 && !page; attempt++) {
       page = (await getJson(`${api(b)}/recruitingCEJobRequisitions?onlyData=true&expand=requisitionList.secondaryLocations&finder=${q(finder)}`, 40_000)) as typeof page

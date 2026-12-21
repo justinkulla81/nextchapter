@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { addToLists } from '@/lib/mailing/lists'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { LEAD_LIST_KEY } from './config'
+import { findEmailOwner, isEmailTaken } from '@/lib/crm/email-owner'
 
 // Puts everyone who gives us an address on the public site into the CRM, the
 // same way the contact form does: the person with this exact email, or a new
@@ -64,30 +65,37 @@ export async function fileLeadInCrm(lead: FiledLead): Promise<string | null> {
     const email = lead.email.trim().toLowerCase()
     if (!email || isInternalAddress(email)) return null
 
-    let person = await prisma.crmPerson.findFirst({
-      where: { deletedAt: null, OR: [{ email }, { emails: { has: email } }] },
-      select: { id: true, roles: true, candidateId: true, email: true, emailVerifiedStatus: true },
-    })
+    const owner = await findEmailOwner(email)
+    const select = { id: true, roles: true, candidateId: true, email: true, emailVerifiedStatus: true } as const
+    let person = !owner ? null : await prisma.crmPerson.findUnique({ where: { id: owner.id }, select })
     let created = false
     if (!person) {
-      person = await prisma.crmPerson.create({
-        data: {
-          fullName: lead.name?.trim() || email,
-          email,
-          emails: [email],
-          roles: lead.b2b ? [] : ['JOB_SEEKER'],
-          emailSource: 'website_signup',
-          // A business lead has no organization yet: a human should look.
-          needsCompletion: !!lead.b2b,
-        },
-        select: { id: true, roles: true, candidateId: true, email: true, emailVerifiedStatus: true },
-      })
-      created = true
-    } else if (!lead.b2b && !person.roles.includes('JOB_SEEKER')) {
+      try {
+        person = await prisma.crmPerson.create({
+          data: {
+            fullName: lead.name?.trim() || email,
+            email,
+            emails: [email],
+            roles: lead.b2b ? [] : ['JOB_SEEKER'],
+            emailSource: 'website_signup',
+            // A business lead has no organization yet: a human should look.
+            needsCompletion: !!lead.b2b,
+          },
+          select,
+        })
+        created = true
+      } catch (error) {
+        // Another call for the same sign-up filed this address a moment ago: use that person.
+        const racer = isEmailTaken(error) ? await findEmailOwner(email) : null
+        if (!racer) throw error
+        person = await prisma.crmPerson.findUniqueOrThrow({ where: { id: racer.id }, select })
+      }
+    }
+    if (!created && !lead.b2b && !person.roles.includes('JOB_SEEKER')) {
       await prisma.crmPerson.update({ where: { id: person.id }, data: { roles: { push: 'JOB_SEEKER' } } })
     }
 
-    const body = [lead.detail && `From: ${lead.detail}`, lead.journey && `Journey: ${lead.journey}`, lead.b2b ? 'Type: business lead' : 'Type: candidate lead']
+    const body = [lead.detail && `Details: ${lead.detail}`, lead.journey && `Journey: ${lead.journey}`, lead.b2b ? 'Type: business lead' : 'Type: candidate lead']
       .filter(Boolean)
       .join('\n')
     await prisma.crmActivity

@@ -57,6 +57,7 @@ export async function saveDeadlineReminders(_prev: DeadlineSignupState | undefin
           what: 'a reminder as each deadline after your last day comes up',
           subject: 'Confirm your deadline reminders',
           enabled: deadlineEmailsOn(),
+          leadKind: 'deadline_reminders',
         })
       : false
     captureServerEvent(email, 'alert_subscribed', { kind: 'deadline_reminders', source, state, confirmEmailed, returning: !!existing })

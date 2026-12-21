@@ -90,7 +90,7 @@ export default async function HigherEdStatePage({ params }: { params: Promise<{ 
             <tbody>
               {d.colleges.map((c) => (
                 <tr key={c.unitid} className="border-b border-border last:border-0">
-                  <td className="p-3 font-medium text-navy"><Link href={collegePath(state, c.slug)} className={LINK}>{c.name}</Link></td>
+                  <td className="p-3 font-medium text-navy"><Link prefetch={false} href={collegePath(state, c.slug)} className={LINK}>{c.name}</Link></td>
                   <td className="p-3">{c.city ?? ''}</td>
                   <td className="p-3">{[c.control, c.level].filter(Boolean).join(' ')}</td>
                   <td className="p-3">{c.enrollment ? c.enrollment.toLocaleString('en-US') : ''}</td>
@@ -120,7 +120,7 @@ export default async function HigherEdStatePage({ params }: { params: Promise<{ 
       </p>
           {layoffLinks.length > 0 && (
         <p className="mt-10 flex max-w-3xl flex-wrap gap-x-4 gap-y-1 text-sm">
-          {layoffLinks.map((l) => <Link key={l.href} href={l.href} className={LINK}>{l.label}</Link>)}
+          {layoffLinks.map((l) => <Link prefetch={false} key={l.href} href={l.href} className={LINK}>{l.label}</Link>)}
         </p>
       )}
     </SeoPage>

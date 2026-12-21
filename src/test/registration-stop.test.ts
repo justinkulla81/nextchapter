@@ -55,3 +55,17 @@ describe('registrationStop (bundles flow)', () => {
     expect(registrationStop(p).path).toBe('/onboarding/finish')
   })
 })
+
+describe('registrationStop on the hireability flow', () => {
+  const base = {
+    journeyDetails: { hireabilityFirstAt: '2026-12-19T00:00:00.000Z', entry: 'market_reality' },
+    desireComplete: false, resumeStepComplete: false, firstName: null, lastName: null, email: null,
+    onboardingResumeConfirmedAt: null, onboardingLocationConfirmedAt: null, onboardingComfortConfirmedAt: null,
+    contractAcceptedAt: null, registrationCompletedAt: null, introCommittedAt: null, duplicateEmailBlockedAt: null,
+  }
+  it('goes résumé, account, Home, with no question stop', () => {
+    expect(registrationStop(base).path).toBe('/onboarding/resume')
+    expect(registrationStop({ ...base, resumeStepComplete: true }).path).toBe('/onboarding/create-account')
+    expect(registrationStop({ ...base, resumeStepComplete: true, registrationCompletedAt: new Date() }).path).toBeNull()
+  })
+})

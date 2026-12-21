@@ -196,14 +196,14 @@ export default function AboutPage() {
                 </ul>
                 <p className="mt-4 text-sm text-muted-foreground">
                   Joining is free, always.{' '}
-                  <Link href="/how-it-works" className="font-medium text-brand underline underline-offset-4">How it works</Link>
+                  <Link prefetch={false} href="/how-it-works" className="font-medium text-brand underline underline-offset-4">How it works</Link>
                 </p>
               </div>
               <div className="rounded-xl border border-brand/20 bg-brand/5 p-6">
                 <h3 className="text-lg font-semibold text-navy">For organizations</h3>
                 <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-foreground/85">
                   {ORGANIZATIONS.map((o) => (
-                    <li key={o.label}><Link href={o.href} className="hover:text-brand hover:underline">{o.label}</Link></li>
+                    <li key={o.label}><Link prefetch={false} href={o.href} className="hover:text-brand hover:underline">{o.label}</Link></li>
                   ))}
                 </ul>
               </div>

@@ -24,7 +24,7 @@ describe('planOutreach', () => {
     for (const p of plans) {
       expect(p.bodyHtml.startsWith('<p>Hi {{firstName}} -')).toBe(true)
       expect(p.bodyHtml).toContain('<div data-signature>')
-      expect(p.bodyHtml).toMatch(/Do you have 20 minutes|What day next week works for 20 minutes/)
+      expect(p.bodyHtml).toContain('Worth 20 minutes next week?')
       expect(p.bodyHtml).not.toContain('launchyournextchapter.com/network/company/acme')
     }
   })
@@ -67,6 +67,8 @@ describe('what the emails may claim', () => {
   })
   it('offers the employer the pilot the outplacement page offers, and nobody else', () => {
     expect(valueParagraph('outplacement')).toContain('up to 10 seats at no charge')
+    // Owner, 2026-12-20: an employer sees no counts without a contract; the pilot offer stays.
+    expect(valueParagraph('outplacement')).not.toContain('counts')
     for (const a of audiences.filter((x) => x !== 'outplacement')) expect(valueParagraph(a)).not.toContain('seats')
   })
 })
@@ -116,21 +118,33 @@ describe('the sweep for smaller layoffs', async () => {
   })
 })
 
-describe('outreach copy v4', async () => {
-  const { askArm, closeArm, outreachCopy, meetingDays, variantLabel, taggedLink, WEEK_ASK, URGENCY, FOUNDER_LINE } = await import('@/lib/warn/outreach/copy')
+describe('outreach copy v5 (owner, 2026-12-20)', async () => {
+  const { outreachCopy, meetingDays, taggedLink } = await import('@/lib/warn/outreach/copy')
+  const plan = await import('@/lib/warn/outreach/plan')
   const base = { greet: 'Chelsea', picture, signOff: SIGN_OFF }
   const all = ['hr', 'job_center', 'workforce_board', 'economic_development', 'rapid_response'] as const
   const monday = new Date('2026-11-23T14:00:00Z') // 9 a.m. Eastern
-  it('splits the opener and the close on two independent hashes of the address; Rapid Response is not split', () => {
-    expect(askArm('A@b.com', 'hr')).toBe(askArm(' a@b.com ', 'hr'))
-    const emails = Array.from({ length: 200 }, (_, i) => `p${i}@x.org`)
-    const cells = new Map<string, number>()
-    for (const e of emails) { const k = variantLabel(askArm(e, 'hr'), closeArm(e, 'hr')); cells.set(k, (cells.get(k) ?? 0) + 1) }
-    expect([...cells.keys()].sort()).toEqual(['A-days', 'A-week', 'B-days', 'B-week'])
-    for (const v of cells.values()) expect(v).toBeGreaterThan(30)
-    expect(askArm('a@b.com', 'rapid_response')).toBe('A')
-    expect(closeArm('a@b.com', 'rapid_response')).toBe('days')
-    expect(closeArm('p1@x.org', 'hr', true)).toBe('week')
+  it('sends one version: the opener and the close arms change nothing ("Do not email to test")', () => {
+    for (const audience of all) for (const mode of ['new', 'older'] as const) {
+      const a = outreachCopy({ ...base, audience, mode, arm: 'A', close: 'days' }).body
+      expect(outreachCopy({ ...base, audience, mode, arm: 'B', close: 'week' }).body).toBe(a)
+    }
+    expect(plan.planOutreach).toBeTypeOf('function')
+  })
+  it('is the layoff, the one thing we do and the ask, with free only for the people who join', () => {
+    for (const audience of all) for (const mode of ['new', 'older'] as const) {
+      const body = outreachCopy({ ...base, audience, mode, arm: 'A' }).body
+      const parts = body.split('\n\n')
+      expect(parts[0]).toMatch(/^Hi Chelsea - /)
+      expect(parts.at(-3)).toBe('Worth 20 minutes next week?')
+      expect(parts.at(-2)).toBe('Justin')
+      expect(body).toContain('can join NextChapter free')
+      expect(parts.slice(0, -1).join(' ').split(/\s+/).length).toBeLessThan(70)
+      expect(body).not.toMatch(/counts|set up with us|pay about|hope this|seats|Best,|https?:\/\//i)
+    }
+    expect(outreachCopy({ ...base, audience: 'hr', mode: 'new', arm: 'A' }).body).toContain('I saw Acme is letting 875 people go.')
+    expect(outreachCopy({ ...base, audience: 'hr', mode: 'new', arm: 'A' }).body).toContain('free before their last day')
+    expect(outreachCopy({ ...base, greet: 'team', audience: 'job_center', mode: 'new', arm: 'A' }).body).toMatch(/^Hi team - if someone from Acme walks in/)
   })
   it('offers two mid-week days counted from the send day, never Monday or Friday', () => {
     expect(meetingDays(monday)).toBe('Wednesday or Thursday')
@@ -140,37 +154,13 @@ describe('outreach copy v4', async () => {
     expect(meetingDays(new Date('2026-11-28T14:00:00Z'))).toBe('Tuesday or Wednesday')
     expect(meetingDays(new Date('2026-11-29T14:00:00Z'))).toBe('Tuesday or Wednesday')
   })
-  it('opens with Justin in arm A and puts the introduction second in arm B, the rest the same', () => {
-    for (const audience of all) for (const mode of ['new', 'older'] as const) {
-      const a = outreachCopy({ ...base, audience, mode, arm: 'A', close: 'week' }).body.split('\n\n')
-      const b = outreachCopy({ ...base, audience, mode, arm: 'B', close: 'week' }).body.split('\n\n')
-      expect(a[0]).toMatch(/^Hi Chelsea - I'm Justin, founder of NextChapter\. I started it because nearly 2 million Americans/)
-      expect(b[0]).toBe('Hi Chelsea -')
-      expect(b.join(' ')).toContain(FOUNDER_LINE)
-      expect(a.join(' ')).not.toContain(FOUNDER_LINE)
-      expect(a.at(-3)).toMatch(/^After 20 years in education and retraining, I'd like to show you how /)
-      for (const body of [a, b]) {
-        expect(body.at(-3)!.endsWith(`${URGENCY} ${WEEK_ASK}`)).toBe(true)
-        expect(body.at(-2)).toBe('Justin')
-        expect(body.join(' ')).toContain('pay about 20% more')
-      }
+  it('gives only the workforce board the workers page to hand out (owner, 2026-12-19)', () => {
+    const page = 'https://launchyournextchapter.com/layoffs/company/acme?utm_source=layoff_outreach'
+    expect(outreachCopy({ ...base, audience: 'workforce_board', mode: 'new', arm: 'A', workersPage: page }).body).toContain(`Hand it out as is: ${page}`)
+    for (const audience of ['hr', 'job_center', 'economic_development', 'rapid_response'] as const) {
+      expect(outreachCopy({ ...base, audience, mode: 'new', arm: 'A', workersPage: page }).body).not.toContain('http')
     }
-  })
-  it('names the days in the days close', () => {
-    expect(outreachCopy({ ...base, audience: 'hr', mode: 'new', arm: 'A', close: 'days', sendAt: monday }).body).toContain('Do you have 20 minutes Wednesday or Thursday?')
-  })
-  it('is short, has no link, signs off with the first name', () => {
-    const words = (s: string) => s.split('\n\n').slice(0, -1).join(' ').split(/\s+/).length
-    for (const audience of all) for (const mode of ['new', 'older'] as const) for (const arm of ['A', 'B'] as const) {
-      const m = outreachCopy({ ...base, audience, mode, arm, close: 'days', sendAt: monday })
-      expect(words(m.body)).toBeLessThan(150)
-      expect(m.body.split('\n\n').slice(0, -1).join(' ')).not.toMatch(/https?:\/\//)
-      expect(m.body).not.toMatch(/hope this|seats|Best,|'s's|Want the link/i)
-    }
-    expect(outreachCopy({ ...base, audience: 'hr', mode: 'older', arm: 'B' }).body).toContain('I know it was hard to let those people go.')
-    expect(outreachCopy({ ...base, audience: 'hr', mode: 'older', arm: 'A' }).body).toContain('the 875 who left Acme back to work faster')
-    expect(outreachCopy({ ...base, audience: 'workforce_board', mode: 'new', arm: 'A' }).body).not.toContain('let those people go')
-    expect(outreachCopy({ ...base, greet: 'team', audience: 'job_center', mode: 'new', arm: 'A' }).body).toMatch(/^Hi team - I'm Justin/)
+    expect(outreachCopy({ ...base, audience: 'workforce_board', mode: 'new', arm: 'A' }).body).not.toContain('Hand it out')
   })
   it('writes subjects in sentence case from the employer, the headcount and the place only', () => {
     const subj = (audience: (typeof all)[number], mode: 'new' | 'older') => outreachCopy({ ...base, audience, mode, arm: 'A' }).subject
@@ -190,16 +180,16 @@ describe('outreach copy v4', async () => {
     expect(u.pathname).toBe('/layoffs/company/acme')
     expect(Object.fromEntries(u.searchParams)).toEqual({ utm_source: 'layoff_outreach', utm_medium: 'email', utm_campaign: 'hr', utm_content: 'A', lo_n: 'n1' })
   })
-  it('planOutreach uses v3 for every audience, merges the first name and renders the signature block', () => {
+  it('planOutreach uses v5 for every audience, merges the first name and renders the signature block', () => {
     const plans = planOutreach([group('head_hr', [card()]), group('economic_development', [card({ name: 'Ed Dev', email: 'ed@chamber.org', greet: 'Ed', personId: undefined, title: null })])], ctx, { blocked: new Set(), noticeId: 'n9' })
     const hr = plans.find((p) => p.audience === 'outplacement')!
     expect(hr.bodyHtml).not.toContain('https://launchyournextchapter.com/network')
     expect(hr.bodyHtml).toContain('<div data-signature>Justin Kulla')
     const ed = plans.find((p) => p.audience === 'economic_development')!
-    expect(ed.bodyHtml).toContain('AI skills')
+    expect(ed.bodyHtml).toContain('can join NextChapter free')
     expect(ed.bodyHtml).not.toContain('We sit alongside them')
     expect(ed.bodyHtml).toContain('Hi {{firstName}} -')
-    expect(hr.variant).toMatch(/^[AB]-(days|week)$/)
+    expect(hr.variant).toBe('v5')
   })
   it('reads the tags back on the landing page, and ignores any other visit', async () => {
     const { readOutreachTags } = await import('@/lib/outreach/landing-tags')
@@ -426,5 +416,51 @@ describe('board directors and accept-all (owner, 2026-11-17)', async () => {
   it('keeps the hard stops for a director: a domain that bounced us recently, a role address', () => {
     expect(addressQuality({ ...dir, boardDirector: true, domainBounced: 1, domainLastBounceAt: new Date('2026-11-15T00:00:00Z') }, now).ok).toBe(false)
     expect(addressQuality({ ...dir, email: 'info@maricopa.gov', boardDirector: true }, now).ok).toBe(false)
+  })
+})
+
+describe('retargeted employer-HR email (2026-12-19)', async () => {
+  const { followUpCopy, followUpSkip, FOLLOW_UP_AFTER_DAYS } = await import('@/lib/warn/outreach/follow-up')
+  const { isRecruitingTitle } = await import('@/lib/warn/outreach/plan')
+
+  it('emails HR leaders and partners at the employer, never its recruiters', () => {
+    const plans = planOutreach([
+      group('head_hr', [card(), card({ name: 'TA Head', email: 'ta@acme.com', title: 'VP, Talent Acquisition', personId: 'p3' })]),
+      group('hr_team', [
+        card({ name: 'Rec', email: 'rec@acme.com', title: 'Senior Recruiter', personId: 'p4' }),
+        card({ name: 'Partner', email: 'hrbp@acme.com', title: 'HR Business Partner', greet: 'Pat', personId: 'p5' }),
+      ]),
+    ], ctx, none)
+    expect(plans.flatMap((p) => p.recipients.map((r) => r.email)).sort()).toEqual(['chelsea@acme.com', 'hrbp@acme.com'])
+    expect(isRecruitingTitle('Chief People Officer')).toBe(false)
+    expect(isRecruitingTitle('Director of Talent Acquisition')).toBe(true)
+  })
+
+  const now = new Date('2026-12-19T15:00:00Z')
+  const daysAgo = (d: number) => new Date(now.getTime() - d * 86_400_000)
+  const first = { sentAt: daysAgo(6), repliedAt: null, bouncedAt: null, complainedAt: null, unsubscribedAt: null, title: 'Director of Human Resources', suppressed: false, inboundSince: false }
+
+  it('follows up once, 5 to 12 days after the first email, only when nobody answered or opted out', () => {
+    expect(followUpSkip(first, now)).toBeNull()
+    expect(followUpSkip({ ...first, sentAt: daysAgo(FOLLOW_UP_AFTER_DAYS - 1) }, now)).toBe('not due')
+    expect(followUpSkip({ ...first, sentAt: daysAgo(13) }, now)).toBe('too old')
+    expect(followUpSkip({ ...first, repliedAt: daysAgo(2) }, now)).toBe('replied')
+    expect(followUpSkip({ ...first, inboundSince: true }, now)).toBe('replied')
+    expect(followUpSkip({ ...first, bouncedAt: daysAgo(6) }, now)).toBe('bounced')
+    expect(followUpSkip({ ...first, suppressed: true }, now)).toBe('opted out')
+    expect(followUpSkip({ ...first, unsubscribedAt: daysAgo(3) }, now)).toBe('opted out')
+    expect(followUpSkip({ ...first, title: 'Senior Recruiter' }, now)).toBe('recruiter')
+  })
+
+  it('writes a short note with no link that names the employer and asks for the call', () => {
+    const { body, bodyHtml } = followUpCopy('Acme Corp, 100 Main St')
+    expect(body.startsWith('Hi {{firstName}} - one more note about the people leaving Acme')).toBe(true)
+    expect(body).toContain('What day next week works for 20 minutes?')
+    expect(body).toContain('Each of them can join NextChapter free before their last day')
+    // Nothing an employer does not get without a contract.
+    expect(body).not.toMatch(/counts|set up with us|You add coaching/)
+    expect(body.split('\n\n').slice(0, 3).join(' ')).not.toMatch(/https?:\/\//)
+    expect(body.split('\n\n').slice(0, 3).join(' ').split(/\s+/).length).toBeLessThan(70)
+    expect(bodyHtml).toContain('<div data-signature>Justin Kulla')
   })
 })

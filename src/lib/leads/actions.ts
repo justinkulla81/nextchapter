@@ -18,6 +18,7 @@ import { emailCtaVariant } from '@/lib/ab/email-cta'
 import { sendJobAlertConfirmation } from '@/lib/leads/job-alerts'
 import { notifyNewLead } from '@/lib/leads/notify-new-lead'
 import { schoolPagePath } from '@/lib/layoffs/school-page'
+import { leadLinker } from '@/lib/email/lead-click-link'
 
 // Homepage lead capture, no account needed. Two forms:
 //  - the journey picker: where you are in your search, and a one-time first-week plan email
@@ -117,6 +118,10 @@ export async function submitJourneyLead(_prev: JourneyState, formData: FormData)
       try {
         const plan = planFor(persona.slug)
         const unsubscribeUrl = `${APP_URL()}/api/unsubscribe/lead/${lead.unsubscribeToken}`
+        // The button and the school link go through the signed click redirect (email_link_clicked); unsubscribe is never wrapped.
+        const link = leadLinker(APP_URL(), email, 'journey_plan', 'journey')
+        const ctaVariant = emailCtaVariant(email)
+        const schoolPath = answers.joinCommunity && answers.schoolName ? await schoolPagePath(answers.schoolUnitid) : null
         const { error } = await createResend(process.env.RESEND_API_KEY, 'candidate').emails.send({
           from: 'NextChapter <support@launchyournextchapter.com>',
           replyTo: 'support@launchyournextchapter.com',
@@ -126,10 +131,10 @@ export async function submitJourneyLead(_prev: JourneyState, formData: FormData)
             situationLabel: persona.label,
             intro: plan.intro,
             steps: plan.steps,
-            startUrl: `${APP_URL()}/start/${persona.slug}`,
+            startUrl: link(`${APP_URL()}/start/${persona.slug}`, 'cta', { utmContent: `cta_${ctaVariant}` }),
             unsubscribeUrl,
-            ctaVariant: emailCtaVariant(email),
-            school: answers.joinCommunity && answers.schoolName ? { name: answers.schoolName, url: (await schoolPagePath(answers.schoolUnitid).then((p) => (p ? `${APP_URL()}${p}` : null))) } : undefined,
+            ctaVariant,
+            school: answers.joinCommunity && answers.schoolName ? { name: answers.schoolName, url: schoolPath ? link(`${APP_URL()}${schoolPath}`, 'school') : null } : undefined,
           }),
           headers: { 'List-Unsubscribe': `<${unsubscribeUrl}>` },
         })
@@ -138,6 +143,7 @@ export async function submitJourneyLead(_prev: JourneyState, formData: FormData)
         } else {
           await prisma.homepageLead.update({ where: { id: lead.id }, data: { planSentAt: new Date() } })
           emailed = true
+          captureServerEvent(email, 'email_sent', { email_kind: 'journey_plan', situation: persona.slug, cta_variant: ctaVariant, school_shown: !!schoolPath })
         }
       } catch (e) {
         console.error('journey plan email failed:', e)

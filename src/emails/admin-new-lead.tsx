@@ -40,7 +40,7 @@ export default function AdminNewLeadEmail({ email, name, channel, detail, listUr
       <p>New email captured: {channel}</p>
       <p style={row}>Email: {email}</p>
       {name && <p style={row}>Name: {name}</p>}
-      {detail && <p style={row}>From: {detail}</p>}
+      {detail && <p style={row}>Details: {detail}</p>}
       {crmUrl && (
         <a href={crmUrl} style={button}>
           Open in CRM →

@@ -14,6 +14,7 @@ import {
   resolveDigestRecipientName,
 } from '@/lib/admin/digest-composer'
 import { NewsAdminPanel } from '@/components/admin/NewsAdminPanel'
+import { AdviceTipsPanel } from '@/components/admin/AdviceTipsPanel'
 import { AddLinkForm, CheckNewsInboxForm, FindArticlesForm } from '@/components/admin/NewsAdminForms'
 import { DISCOVERY_TOPIC_LABELS } from '@/lib/news/discovery-topics'
 import { markResearchItemStatus, removeFromDigestQueue, flagProductPositioning, disconnectGoogleInbox, addExistingItemToNews } from './actions'
@@ -344,6 +345,8 @@ export default async function AdminDigestPage({
 
       <FindArticlesForm topics={DISCOVERY_TOPIC_LABELS} />
       <CheckNewsInboxForm />
+
+      <AdviceTipsPanel />
 
       {contradicting.length > 0 && (
         <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-4">

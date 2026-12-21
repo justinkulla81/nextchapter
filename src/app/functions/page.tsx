@@ -23,7 +23,7 @@ export default async function FunctionsHub() {
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {JOB_FUNCTIONS.map((f) => (
             <li key={f.slug}>
-              <Link href={`/functions/${f.slug}`} className="block rounded-xl border border-border bg-white p-4 hover:border-brand">
+              <Link prefetch={false} href={`/functions/${f.slug}`} className="block rounded-xl border border-border bg-white p-4 hover:border-brand">
                 <span className="font-semibold text-navy">{f.name}</span>
                 <span className="mt-1 block text-sm text-muted-foreground">{f.blurb}</span>
                 {(counts.get(f.name) ?? 0) > 0 && <span className="mt-1 block text-xs text-muted-foreground">{counts.get(f.name)} conferences</span>}

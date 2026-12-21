@@ -115,6 +115,7 @@ const STATIC_PAGES: { path: string; updated: string; freq: Freq; priority: numbe
   { path: '/for-colleges/alumni-engagement', updated: '2026-11-02', freq: 'monthly', priority: 0.5 },
   { path: '/for-colleges/alumni-outcomes', updated: '2026-11-02', freq: 'monthly', priority: 0.5 },
   { path: '/for-colleges/alumni-giving', updated: '2026-11-02', freq: 'monthly', priority: 0.5 },
+  { path: '/for-colleges/integrations', updated: '2026-12-19', freq: 'monthly', priority: 0.5 },
   { path: '/for-colleges/alumni-career-services', updated: '2026-11-02', freq: 'monthly', priority: 0.5 },
   { path: '/employers', updated: '2026-10-24', freq: 'monthly', priority: 0.7 },
   { path: '/employees', updated: '2026-10-24', freq: 'monthly', priority: 0.6 },
