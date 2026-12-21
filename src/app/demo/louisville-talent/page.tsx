@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { LouisvilleTalentDemo } from '@/components/demo/louisville/LouisvilleTalentDemo'
 import { loadDemoSnapshot, metroOptions, readMarketTracks } from '@/lib/demo/louisville-talent-data'
 import { parseMarkets, resolveMarket } from '@/lib/demo/louisville-talent'
+import { campaignHeadline } from '@/lib/workforce/program-builder-data'
 
 // A prospect demo for One Louisville (owner, 2026-12): public, no login, not for search engines. It reads stored rows: Louisville's
 // snapshot (BoardFigure 'demo-louisville-talent') and one row per tracked market ('metro-track:<cbsa>'), built twice a day by
@@ -28,8 +29,14 @@ export default async function LouisvilleTalentDemoPage({ searchParams }: { searc
   const arrivedFrom = resolveMarket(one(q.market) ?? one(q.utm_source), isMetro)
   let snapshot
   let stored
+  let headline: string | null = null
   try {
-    ;[snapshot, stored] = await Promise.all([loadDemoSnapshot(), readMarketTracks(markets)])
+    // A program-builder campaign link (?pb=<org slug>&utm_campaign=pb-…) carries the headline its organization wrote.
+    ;[snapshot, stored, headline] = await Promise.all([
+      loadDemoSnapshot(),
+      readMarketTracks(markets),
+      campaignHeadline(one(q.pb), one(q.utm_campaign)).catch(() => null),
+    ])
   } catch (e) {
     console.error('louisville demo snapshot failed', e)
     return (
@@ -41,7 +48,7 @@ export default async function LouisvilleTalentDemoPage({ searchParams }: { searc
   }
   return (
     <main className="mx-auto max-w-6xl px-4 py-12">
-      <LouisvilleTalentDemo snapshot={snapshot} metros={metros} initialMarkets={markets} initialTracks={stored} arrivedFrom={arrivedFrom} />
+      <LouisvilleTalentDemo snapshot={snapshot} metros={metros} initialMarkets={markets} initialTracks={stored} arrivedFrom={arrivedFrom} headline={headline} />
     </main>
   )
 }

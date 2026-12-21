@@ -31,24 +31,36 @@ const PREVIEW_ROWS = 50
 
 interface PreviewRow { line: number; primary: string; secondary: string; access: string; status: RowStatus }
 
+/**
+ * mode 'send' (Admin › Staff and the partner pages) sends on the button. mode 'keep' (the program builder's steps) keeps the
+ * previewed list for later: `run` stores it with its ready-row count, and it is sent from the to-do list after "Start my program".
+ */
 export function BulkInviteForm({
   kind,
   slug,
   run,
   check,
   onChecked,
+  mode = 'send',
+  initialText = '',
+  initialOption,
+  onKept,
 }: {
   kind: BulkKind
   slug: string
-  run: (text: string, option: string) => Promise<Result>
+  run: (text: string, option: string, rows: number) => Promise<Result>
   /** The server's preview of a roster (kind 'roster'); Send waits for it. */
   check?: (text: string) => Promise<{ rows: RosterRow[]; error?: string }>
   onChecked?: (summary: { rows: number; ok: number; skipped: number }) => void
+  mode?: 'send' | 'keep'
+  initialText?: string
+  initialOption?: string
+  onKept?: (rows: number) => void
 }) {
-  const [text, setText] = useState('')
+  const [text, setText] = useState(initialText)
   const [checked, setChecked] = useState<{ text: string; rows: RosterRow[]; error?: string } | null>(null)
   const [checking, startCheck] = useTransition()
-  const [option, setOption] = useState<string>(kind === 'staff' ? DEFAULT_PERSON_PRESET : kind === 'partners' ? DEFAULT_ORG_PRESET : '')
+  const [option, setOption] = useState<string>(initialOption || (kind === 'staff' ? DEFAULT_PERSON_PRESET : kind === 'partners' ? DEFAULT_ORG_PRESET : ''))
   const [result, setResult] = useState<Result>(undefined)
   const [pending, start] = useTransition()
 
@@ -81,7 +93,8 @@ export function BulkInviteForm({
   const unchecked = kind === 'roster' && !!check && !!text.trim() && checked?.text !== text
 
   const noun = kind === 'companies' ? (ok === 1 ? 'company' : 'companies') : ok === 1 ? 'invite' : 'invites'
-  const sendLabel = kind === 'companies' ? `Import ${ok.toLocaleString()} ${noun}` : `Send ${ok.toLocaleString()} ${noun}`
+  const keep = mode === 'keep'
+  const sendLabel = keep ? `Keep ${ok.toLocaleString()} for later` : kind === 'companies' ? `Import ${ok.toLocaleString()} ${noun}` : `Send ${ok.toLocaleString()} ${noun}`
   const whyDisabled = !rows.length ? 'Paste a list or upload a CSV first.' : unchecked ? 'Checking the list for unsubscribes, people already invited and seats left…' : ok === 0 ? 'No row can be sent yet: the preview says why for each.' : over ? `Up to ${LIMIT[kind].toLocaleString()} at a time. Split the list.` : null
 
   async function onFile(file: File | undefined) {
@@ -94,8 +107,12 @@ export function BulkInviteForm({
 
   function send() {
     start(async () => {
-      const r = await run(text, option)
+      const r = await run(text, option, ok)
       setResult(r)
+      if (keep) {
+        if (r?.ok) onKept?.(ok)
+        return
+      }
       // A clean send clears the list; a refusal keeps it so nothing typed is lost.
       if (r?.ok && !r.failed?.length) {
         setText('')
@@ -210,8 +227,9 @@ export function BulkInviteForm({
 
       <div className="flex flex-wrap items-center gap-3">
         <Button type="button" onClick={send} disabled={pending || !!whyDisabled} aria-describedby={whyDisabled ? `bulk-${kind}-why` : undefined}>
-          {pending ? (kind === 'companies' ? 'Importing…' : 'Sending…') : rows.length ? sendLabel : kind === 'companies' ? 'Import companies' : 'Send invites'}
+          {pending ? (keep ? 'Keeping…' : kind === 'companies' ? 'Importing…' : 'Sending…') : rows.length ? sendLabel : keep ? 'Keep this list' : kind === 'companies' ? 'Import companies' : 'Send invites'}
         </Button>
+        {keep && !whyDisabled && <p className="text-xs text-muted-foreground">Nothing is sent now. You press Send on your to-do list.</p>}
         {whyDisabled && (
           <p id={`bulk-${kind}-why`} className="text-xs text-muted-foreground">
             {whyDisabled}
