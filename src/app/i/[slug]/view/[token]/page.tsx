@@ -6,18 +6,19 @@ import { accentTextOnWhite, readableTextOn } from '@/lib/higher-ed/branding'
 import { readLocal } from '@/lib/workforce/local'
 import { marketJobs } from '@/lib/workforce/market-jobs'
 import { loadSupply } from '@/lib/workforce/skills-supply'
-import { MIN_GROUP, anonymizeCandidates, countBy, gapRows, seniorityBand, weeksBand } from '@/lib/workforce/skills-intel'
+import { anonymizeCandidates, countBy, gapRows, hideWithheldGaps, seniorityBand, weeksBand } from '@/lib/workforce/skills-intel'
+import { REPORT_MIN_CELL as MIN, reportCountText } from '@/lib/privacy/reporting'
 import { isPlausibleToken, viewStatus } from '@/lib/workforce/partner-views'
 import { loadRegionJobs } from '@/components/higher-ed/screens-hub-jobs'
 import { InstitutionMark } from '@/components/higher-ed/InstitutionMark'
 
 // A partner view: a read-only page of an organization's regional data, opened by an unlisted link. Aggregates only; revocable; expires.
+// Shown outside the organization's staff, so every count follows REPORT_MIN_CELL (10): docs/privacy-reporting.md.
 export const metadata: Metadata = { robots: { index: false, follow: false }, title: { absolute: 'Regional talent and skills' } }
 export const dynamic = 'force-dynamic'
 
 const day = (d: Date) => new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(d))
 const pct = (x: number) => `${Math.round(x * 100)}%`
-const shown = (n: number | null) => (n === null ? `<${MIN_GROUP}` : n.toLocaleString('en-US'))
 const money = (n: number | null) => (n ? `$${Math.round(n / 1000)}k` : null)
 
 function Section({ title, intro, children }: { title: string; intro?: string; children: React.ReactNode }) {
@@ -73,12 +74,12 @@ export default async function PartnerViewPage({ params }: { params: Promise<{ sl
     has('PROGRAMS') ? prisma.program.findMany({ where: { institutionId: inst.id, isActive: true }, take: 20, orderBy: { createdAt: 'desc' }, select: { id: true, name: true, summary: true, credential: true, hours: true, skills: true, wioaEligible: true } }).catch(() => []) : Promise.resolve([]),
   ])
   const withSkills = people.filter((p) => p.keywords.length > 0)
-  const rows = market ? gapRows(market.skills, withSkills) : []
-  const enough = withSkills.length >= MIN_GROUP
-  const byFunction = countBy(people.filter((p) => p.function), (p) => p.function)
-  const bySeniority = countBy(people, (p) => seniorityBand(p.level, p.years))
-  const byWeeks = countBy(people, (p) => weeksBand(p.weeksOut))
-  const { profiles, hidden } = has('PROFILES') ? anonymizeCandidates(people, `${v.id}:${new Date().toISOString().slice(0, 10)}`) : { profiles: [], hidden: 0 }
+  const rows = market ? hideWithheldGaps(gapRows(market.skills, withSkills, 14, MIN)) : []
+  const enough = withSkills.length >= MIN
+  const byFunction = countBy(people.filter((p) => p.function), (p) => p.function, MIN)
+  const bySeniority = countBy(people, (p) => seniorityBand(p.level, p.years), MIN)
+  const byWeeks = countBy(people, (p) => weeksBand(p.weeksOut), MIN)
+  const { profiles, hidden } = has('PROFILES') ? anonymizeCandidates(people, `${v.id}:${new Date().toISOString().slice(0, 10)}`, 12, MIN) : { profiles: [], hidden: 0 }
 
   return (
     <div className="min-h-screen bg-background" style={style}>
@@ -115,7 +116,7 @@ export default async function PartnerViewPage({ params }: { params: Promise<{ sl
                         <td className="px-3 py-2 tabular-nums">
                           {pct(r.demandShare)} <span className="text-xs text-muted-foreground">({r.demandPostings} postings)</span>
                         </td>
-                        <td className="px-3 py-2 tabular-nums">{!enough || r.supplyShare === null ? '—' : r.supplyPeople === null ? `<${MIN_GROUP} people` : pct(r.supplyShare)}</td>
+                        <td className="px-3 py-2 tabular-nums">{!enough || r.supplyShare === null ? '—' : r.supplyShare === 0 ? '0%' : r.supplyPeople === null ? `Fewer than ${MIN} people` : pct(r.supplyShare)}</td>
                         <td className="px-3 py-2 tabular-nums">{r.gap === null ? '—' : r.gap > 0.005 ? `${Math.max(1, Math.round(r.gap * 100))} ${Math.round(r.gap * 100) <= 1 ? 'point' : 'points'} short` : 'Covered'}</td>
                       </tr>
                     ))}
@@ -127,7 +128,7 @@ export default async function PartnerViewPage({ params }: { params: Promise<{ sl
         )}
 
         {has('TALENT') && (
-          <Section title="Talent in the group" intro="Counts only, by function, seniority and time out of work. Any group under five is hidden.">
+          <Section title="Talent in the group" intro={`Counts only, by function, seniority and time out of work. Any group under ${MIN} shows as “Fewer than ${MIN}”.`}>
             <div className="grid gap-6 md:grid-cols-3">
               {(
                 [
@@ -145,7 +146,7 @@ export default async function PartnerViewPage({ params }: { params: Promise<{ sl
                       list.map((x) => (
                         <li key={x.label} className="flex justify-between px-3 py-2">
                           <span>{x.label}</span>
-                          <span className="tabular-nums text-muted-foreground">{shown(x.n)}</span>
+                          <span className="tabular-nums text-muted-foreground">{reportCountText(x.n)}</span>
                         </li>
                       ))
                     )}
@@ -157,7 +158,7 @@ export default async function PartnerViewPage({ params }: { params: Promise<{ sl
         )}
 
         {has('PROFILES') && (
-          <Section title="De-identified profiles" intro={`Candidate A, B, C: coarse fields only, for people who chose to share a profile. A profile appears only if at least ${MIN_GROUP} people share their function and seniority. To reach someone, ask ${orgName} to send an introduction request; the person decides.`}>
+          <Section title="De-identified profiles" intro={`Candidate A, B, C: coarse fields only, for people who chose to share a profile. A profile appears only if at least ${MIN} people share their function and seniority. To reach someone, ask ${orgName} to send an introduction request; the person decides.`}>
             {profiles.length === 0 ? (
               <p className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">No profiles to show yet.</p>
             ) : (
@@ -170,7 +171,7 @@ export default async function PartnerViewPage({ params }: { params: Promise<{ sl
                 ))}
               </ul>
             )}
-            {hidden > 0 && <p className="text-xs text-muted-foreground">{hidden} more are not shown because too few people share their combination.</p>}
+            {hidden > 0 && <p className="text-xs text-muted-foreground">{hidden >= MIN ? `${hidden.toLocaleString('en-US')} more are` : 'Some more are'} not shown because too few people share their combination.</p>}
           </Section>
         )}
 
@@ -229,7 +230,7 @@ export default async function PartnerViewPage({ params }: { params: Promise<{ sl
         )}
 
         <p className="max-w-3xl text-xs text-muted-foreground">
-          Prepared by {orgName} with NextChapter. Skills are matched against a fixed vocabulary in posting text and résumé keywords: a signal, not a ruling on a role. People are counted without names, and any group under {MIN_GROUP} is hidden.
+          Prepared by {orgName} with NextChapter. Skills are matched against a fixed vocabulary in posting text and résumé keywords: a signal, not a ruling on a role. People are counted without names, and any group under {MIN} is hidden.
         </p>
       </main>
     </div>
