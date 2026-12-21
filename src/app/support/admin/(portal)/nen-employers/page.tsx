@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { getAuthEmail, listAllAuthUsers } from '@/lib/admin/auth-users'
 import { parseListParams, paginatedResult } from '@/lib/admin/pagination'
 import { AdminDataTable, type AdminColumn } from '@/components/admin/AdminDataTable'
+import { BASE_CANDIDATE_WHERE, summarizeHiringOutcomes } from '@/lib/crucible/employers/candidate-filters'
 
 export const maxDuration = 30
 
@@ -59,6 +60,14 @@ export default async function AdminNenEmployersPage({
     listAllAuthUsers(),
   ])
 
+  // Hiring outcomes employers reported (a small table, bounded) and the
+  // average score of the pool they pick from, to compare against.
+  const [outcomeRows, pool] = await Promise.all([
+    prisma.crucibleHiringOutcome.findMany({ take: 5000, select: { status: true, session: { select: { score: true } } } }),
+    prisma.crucibleSession.aggregate({ where: BASE_CANDIDATE_WHERE, _avg: { score: true }, _count: true }),
+  ])
+  const outcomeSummary = summarizeHiringOutcomes(outcomeRows.map((o) => ({ status: o.status, score: o.session.score })))
+
   const rows: Row[] = employers.map((e) => ({
     id: e.id,
     companyName: e.companyName,
@@ -105,6 +114,23 @@ export default async function AdminNenEmployersPage({
         <h1 className="text-2xl font-semibold tracking-tight">NEN Employers</h1>
         <p className="mt-1 text-muted-foreground">{total} noexperienceneeded.ai employer accounts.</p>
       </div>
+      <section className="rounded-lg border border-border bg-white p-4">
+        <h2 className="text-sm font-semibold text-foreground">Hiring outcomes employers reported</h2>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Average challenge score of the {pool._count} candidates employers can see:{' '}
+          {pool._avg.score != null ? Math.round(pool._avg.score) : '—'}. Compare each outcome against it.
+        </p>
+        <ul className="mt-3 grid gap-3 sm:grid-cols-3">
+          {outcomeSummary.map((o) => (
+            <li key={o.status} className="rounded-md bg-muted p-3 text-sm">
+              <p className="font-medium text-foreground">{o.label}</p>
+              <p className="text-muted-foreground">
+                {o.count} candidate{o.count === 1 ? '' : 's'} · average score {o.averageScore ?? '—'}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </section>
       <AdminDataTable
         columns={columns}
         rows={result.rows}

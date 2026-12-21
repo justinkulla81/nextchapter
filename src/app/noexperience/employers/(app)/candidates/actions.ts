@@ -5,6 +5,8 @@ import { prisma } from '@/lib/prisma'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { getCrucibleEmployerDashboardData } from '@/lib/crucible/employers/get-employer-dashboard-data'
+import { revalidatePath } from 'next/cache'
+import { BASE_CANDIDATE_WHERE, isHiringOutcome, type HiringOutcomeValue } from '@/lib/crucible/employers/candidate-filters'
 
 const RESUME_VIEW_WINDOW_HOURS = 24
 const RESUME_VIEW_DAILY_CAP = 100
@@ -53,4 +55,47 @@ export async function getCrucibleCandidateResumeSignedUrl(
 
   captureServerEvent(employer.userId, 'crucible_employer_viewed_resume', { sessionId, contestId })
   return { url: data.signedUrl }
+}
+
+// Interviewed, hired, or hired and performing well. One row per employer
+// and candidate; picking the current status again clears it.
+export async function setCrucibleHiringOutcome(
+  sessionId: string,
+  status: string,
+  contestId?: string
+): Promise<{ status: HiringOutcomeValue | null } | { error: string }> {
+  const employer = await getCrucibleEmployerDashboardData()
+  if (!isHiringOutcome(status)) return { error: 'Pick one of the listed outcomes.' }
+
+  const session = await prisma.crucibleSession.findFirst({
+    where: { id: sessionId, ...BASE_CANDIDATE_WHERE },
+    select: { id: true, score: true },
+  })
+  if (!session) return { error: 'This candidate is no longer available.' }
+
+  const existing = await prisma.crucibleHiringOutcome.findUnique({
+    where: { employerId_sessionId: { employerId: employer.id, sessionId } },
+    select: { status: true },
+  })
+  if (existing?.status === status) {
+    await prisma.crucibleHiringOutcome.delete({ where: { employerId_sessionId: { employerId: employer.id, sessionId } } })
+    captureServerEvent(employer.userId, 'crucible_hiring_outcome_cleared', { sessionId, previous: status })
+    revalidatePath(`/noexperience/employers/candidates/${sessionId}`)
+    return { status: null }
+  }
+
+  await prisma.crucibleHiringOutcome.upsert({
+    where: { employerId_sessionId: { employerId: employer.id, sessionId } },
+    create: { employerId: employer.id, sessionId, status, contestId: contestId ?? null },
+    update: { status, ...(contestId ? { contestId } : {}) },
+  })
+  captureServerEvent(employer.userId, 'crucible_hiring_outcome_set', {
+    sessionId,
+    status,
+    previous: existing?.status ?? null,
+    contestId: contestId ?? null,
+    score: session.score,
+  })
+  revalidatePath(`/noexperience/employers/candidates/${sessionId}`)
+  return { status }
 }

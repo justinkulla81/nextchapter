@@ -20,12 +20,14 @@ export function ContestEntryForm({ token, existingSubmission }: { token: string;
         required
         rows={10}
         value={submission}
+        maxLength={8000}
         onChange={(e) => setSubmission(e.target.value)}
         placeholder="Write your idea or response here..."
       />
       {state?.error && <p className="text-sm text-destructive">{state.error}</p>}
       {state?.success && <p className="text-sm text-success">Submitted — you can come back and update it anytime while this contest is open.</p>}
-      <SubmitButton>{existingSubmission || state?.success ? 'Update submission' : 'Submit'}</SubmitButton>
+      <p className="text-xs text-muted-foreground">{submission.length.toLocaleString()} / 8,000 characters</p>
+      <SubmitButton pendingLabel="Submitting…">{existingSubmission || state?.success ? 'Update my entry' : 'Submit my entry'}</SubmitButton>
     </form>
   )
 }
