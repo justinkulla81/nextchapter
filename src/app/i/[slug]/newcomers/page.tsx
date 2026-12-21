@@ -10,6 +10,7 @@ import { readLocal } from '@/lib/workforce/local'
 import { orgKindOf } from '@/lib/higher-ed/workspaces'
 import { publishedView } from '@/lib/newcomers/core'
 import { listNewcomerItems } from '@/lib/newcomers/store'
+import { heldFeatureOn } from '@/lib/workforce/held-features'
 import { NewcomerWelcomeView } from '@/components/newcomers/NewcomerWelcomeView'
 import { NextStepBox } from '@/components/capture/NextStepBox'
 import { applyNewcomerIncentiveAction, requestNewcomerIntroAction } from './actions'
@@ -46,12 +47,14 @@ export default async function NewcomersPage({ params, searchParams }: { params: 
   const inst = await load(slug)
   if (!inst || orgKindOf(inst.orgType) !== 'workforce') notFound()
   const fromCbsa = fromParam && /^\d{5}$/.test(fromParam) ? fromParam : null
-  const [{ items }, markets, figures, user] = await Promise.all([
+  const [{ items: listed }, markets, figures, user] = await Promise.all([
     listNewcomerItems(inst.id, { activeOnly: true }),
     orgMarkets(inst).catch(() => ({ region: null, tracked: [] })),
     placeFiguresReader(),
     getCurrentUser().catch(() => null),
   ])
+  // "Apply through <org>" is on hold unless the organization turned it on (src/lib/workforce/held-features.ts); "Am I eligible?" stays.
+  const items = heldFeatureOn(inst.enabledFeatures, 'newcomerApplyThrough') ? listed : listed.map((i) => ({ ...i, acceptsApplications: false }))
   const region = markets.region
   const local = readLocal(inst.enabledFeatures)
   const regionName = local?.label ?? (region ? `the ${shortMetroName(region.name)} region` : inst.name)

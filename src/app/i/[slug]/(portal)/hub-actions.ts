@@ -9,6 +9,7 @@ import { revalidatePath } from 'next/cache'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { requireWorkspace } from '@/lib/higher-ed/access'
 import { prisma } from '@/lib/prisma'
+import type { Prisma } from '@prisma/client'
 import { placeAt } from '@/lib/workforce/local'
 import { STATE_NAMES } from '@/lib/workforce/places'
 import { mainOrigin } from '@/lib/org-hosts'
@@ -643,4 +644,17 @@ export async function removeEcosystemPartner(slug: string, _prev: HubResult, f: 
   captureServerEvent(ctx.userId, 'ecosystem_partner_removed', { institutionId: ctx.institution.id })
   revalidatePath(`/i/${slug}`, 'layout')
   return { ok: true }
+}
+
+// ── Job approval settings ───────────────────────────────────────────────────
+
+/** Talent Hub › Jobs › Employer jobs: let current member companies' jobs skip the organization's review (off by default). */
+export async function saveJobApprovalSetting(slug: string, autoApproveMembers: boolean): Promise<HubResult> {
+  const ctx = await hub(slug)
+  const inst = await prisma.institution.findUniqueOrThrow({ where: { id: ctx.institution.id }, select: { enabledFeatures: true } })
+  const features = { ...((inst.enabledFeatures as Record<string, unknown> | null) ?? {}), jobApproval: { autoApproveMembers } }
+  await prisma.institution.update({ where: { id: ctx.institution.id }, data: { enabledFeatures: features as Prisma.InputJsonValue } })
+  captureServerEvent(ctx.userId, 'job_approval_setting_saved', { institutionId: ctx.institution.id, autoApproveMembers })
+  revalidatePath(`/i/${slug}`, 'layout')
+  return { ok: true, message: autoApproveMembers ? 'Saved. Jobs from current member companies now skip your review.' : 'Saved. You review every employer’s job first.' }
 }

@@ -7,14 +7,14 @@ import { isMoverStaff } from '@/lib/workforce/move-staff'
 import { isRecruitedRule } from '@/lib/workforce/move-verification'
 import { requestEmployerConfirmation, saveMoveSettings } from '@/lib/workforce/move-verification-data'
 
-// Workforce Hub › Reports › Movers: staff ask a member employer to confirm a hire (never automatic), turn check-ins on or off,
-// and choose which level counts as a recruited household. Staff with write access only.
+// Workforce Hub › Reports › Movers: the employer confirmation goes out by itself when a person answers; staff can resend it once,
+// turn check-ins on or off, and choose which level counts as a recruited household. Staff with write access only.
 
 export type MoverActionResult = { ok?: boolean; message?: string; error?: string } | undefined
 
 export async function askEmployerToConfirm(slug: string, memberId: string): Promise<MoverActionResult> {
   const ctx = await requireWorkspace(slug, 'admin', { write: true })
-  if (!isMoverStaff(ctx)) return { error: 'Only your organization’s staff can ask an employer to confirm.' }
+  if (!isMoverStaff(ctx)) return { error: 'Only your organization’s staff can resend an employer confirmation.' }
   const r = await requestEmployerConfirmation({ institutionId: ctx.institution.id, memberId, requestedBy: ctx.email ?? ctx.userId, distinctId: ctx.userId })
   if (!r.ok) return { error: r.error }
   revalidatePath(`/i/${slug}`, 'layout')

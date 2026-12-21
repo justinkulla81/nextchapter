@@ -11,6 +11,7 @@ import type { WorkspaceContext } from '@/lib/higher-ed/access'
 import { employerProfileFor } from '@/lib/higher-ed/employers'
 import { memberCompanyFor } from '@/lib/workforce/company-portal'
 import { prisma } from '@/lib/prisma'
+import { heldFeatureOn } from '@/lib/workforce/held-features'
 import { mainOrigin } from '@/lib/org-hosts'
 import { orgBasePath } from '@/lib/higher-ed/workspaces'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -127,19 +128,21 @@ export async function CompanyCareers({ ctx }: Props) {
   const feed = toolAccess(plan.plan, 'ats_feed', ctx.institution.isDemo)
   if (page === 'locked' && feed === 'locked')
     return <Locked ctx={ctx} feature="branded_careers" what={`A careers page in your own colours on ${orgName(ctx)}’s site, with your jobs brought in each day from your own job system.`} />
-  const settings = await proSettings(c.id)
+  const [settings, inst] = await Promise.all([proSettings(c.id), prisma.institution.findUnique({ where: { id: ctx.institution.id }, select: { enabledFeatures: true } })])
   const status = await jobSystemState(settings)
+  // The careers page is on hold (src/lib/workforce/held-features.ts); the job system link stays.
+  const careersOn = heldFeatureOn(inst?.enabledFeatures, 'proCareersPage')
   return (
     <div className="space-y-8">
       {(page === 'preview' || feed === 'preview') && <PreviewNote feature="branded_careers" />}
-      <CareersPageForm
+      {careersOn && <CareersPageForm
         slug={ctx.institution.slug}
         pageUrl={`${mainOrigin()}/i/${ctx.institution.slug}/members/${c.id}`}
         color={settings.brandColor}
         intro={settings.careersIntro}
         published={settings.careersPublished}
         canEdit={!ctx.readOnly}
-      />
+      />}
       <JobSystemForm slug={ctx.institution.slug} current={{ url: settings.careersUrl, label: settings.jobSystem ? JOB_SYSTEM_LABEL[settings.jobSystem] : null, status }} canEdit={!ctx.readOnly} />
     </div>
   )

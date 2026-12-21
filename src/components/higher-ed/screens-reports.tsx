@@ -489,7 +489,10 @@ export function MoversTable({ people, slug, institutionId, readOnly }: { people:
               </td>
               <td className="px-3 py-2 text-xs">
                 {p.status.employerStatus === 'YES' ? 'Confirmed' : p.status.employerStatus === 'NO' ? 'Employer said no' : p.status.employerStatus === 'NOT_SURE' ? 'Employer not sure' : p.status.job === 'region' ? (
-                  <AskEmployerButton slug={slug} memberId={p.memberId} institutionId={institutionId} block={p.askBlock} readOnly={readOnly} />
+                  <>
+                    {p.status.employerStatus === 'REQUESTED' && <span className="mb-1 block text-muted-foreground">Asked by email, waiting for the employer</span>}
+                    <AskEmployerButton slug={slug} memberId={p.memberId} institutionId={institutionId} block={p.askBlock} readOnly={readOnly} sent={p.status.employerStatus === 'REQUESTED'} />
+                  </>
                 ) : '—'}
               </td>
             </tr>

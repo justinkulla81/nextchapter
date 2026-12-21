@@ -47,11 +47,15 @@ export function MoverSettingsForm({ slug, on, recruited, readOnly }: { slug: str
   )
 }
 
-/** "Ask the employer to confirm": staff only, never automatic. When it cannot be used, the reason shows next to it. */
-export function AskEmployerButton({ slug, memberId, institutionId, block, readOnly }: { slug: string; memberId: string; institutionId: string; block: string | null; readOnly: boolean }) {
+/**
+ * The employer confirmation goes out by itself when the person answers (move-verification-data.ts). Staff get "Resend", once, while
+ * the employer has not answered, or "Send to the employer" when the automatic email could not go out (no contact yet). When it
+ * cannot be used, the reason shows next to it.
+ */
+export function AskEmployerButton({ slug, memberId, institutionId, block, readOnly, sent }: { slug: string; memberId: string; institutionId: string; block: string | null; readOnly: boolean; sent: boolean }) {
   const [state, setState] = useState<MoverActionResult>(undefined)
   const [pending, start] = useTransition()
-  const why = readOnly ? 'Read-only seat: an admin can ask.' : block
+  const why = readOnly ? 'Read-only seat: an admin can resend.' : block
   if (state?.ok) return <Note r={state} />
   return (
     <div className="space-y-1">
@@ -63,11 +67,11 @@ export function AskEmployerButton({ slug, memberId, institutionId, block, readOn
         aria-busy={pending}
         className={cn(pending && 'cursor-wait')}
         onClick={() => {
-          posthog.capture('employer_confirmation_clicked', { institutionId, memberId })
+          posthog.capture('employer_confirmation_clicked', { institutionId, memberId, resend: sent })
           start(async () => setState(await askEmployerToConfirm(slug, memberId)))
         }}
       >
-        {pending ? 'Sending…' : 'Ask the employer to confirm'}
+        {pending ? 'Sending…' : sent ? 'Resend' : 'Send to the employer'}
       </Button>
       {why && <p className="text-xs text-muted-foreground">{why}</p>}
       <Note r={state} />

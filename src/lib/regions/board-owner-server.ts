@@ -18,10 +18,10 @@ import {
   REGION_ALERT_MAX_JOBS,
   alertDue,
   alertLabel,
-  alertMatches,
   applyCuration,
   boardEmployers,
   boardMonths,
+  employerKey,
   filledAskAddress,
   filledAskDue,
   isFilledAnswer,
@@ -32,7 +32,7 @@ import {
   type FilledAnswer,
 } from './board-owner'
 import { REGIONS, regionBoardPath, regionBySlug, type RegionConfig } from './regions'
-import type { RegionJob } from './region-board'
+import { alertFilter, filterRegionJobs, isSavedSearch, savedSearchLabel, type RegionJob } from './region-board'
 
 // Board owner tools, database side (the rules are board-owner.ts).
 //
@@ -62,6 +62,24 @@ export const loadOwnerCuration = memoTtl(60_000, (r: RegionConfig) => r.slug, as
     return readCuration({ boardCuration: rows[0]?.c ?? null })
   } catch {
     return { ...EMPTY_CURATION }
+  }
+})
+
+/**
+ * The region organization's member employers (MemberCompany names), as employer keys, for the board's "Member employers" filter.
+ * Held ten minutes; one bounded read of names. A demo organization never marks the live board.
+ */
+export const loadOwnerMemberKeys = memoTtl(10 * 60_000, (r: RegionConfig) => r.slug, async (region: RegionConfig): Promise<Set<string>> => {
+  if (!region.ownerSlug) return new Set()
+  try {
+    const rows = await prisma.memberCompany.findMany({
+      where: { institution: { slug: region.ownerSlug, isDemo: false } },
+      select: { name: true },
+      take: 2000,
+    })
+    return new Set(rows.map((r) => employerKey(r.name)).filter(Boolean))
+  } catch {
+    return new Set()
   }
 })
 
@@ -306,8 +324,9 @@ export interface RegionAlertRunSummary {
 }
 
 /**
- * The weekly region job alerts: each confirmed alert, at most once every seven days, with up to eight new region jobs (as the
- * board shows them, so the owner's curation holds) posted since its last email. Runs daily; each alert waits its week.
+ * The weekly region job alerts: each confirmed alert, at most once every seven days, with up to eight new region jobs posted since
+ * its last email that pass its saved search (region-board.ts alertFilter). `loadJobs` gives the region's jobs as the board shows them
+ * (loadRegionView: the owner's curation applied, relocator and member marks set). Runs daily; each alert waits its week.
  */
 export async function runRegionAlerts(
   loadJobs: (r: RegionConfig) => Promise<RegionJob[]>,
@@ -331,20 +350,20 @@ export async function runRegionAlerts(
   for (const l of due) {
     const region = regionBySlug(l.searchLoc)
     if (!region) continue
-    if (!jobsBy.has(region.slug)) {
-      const [all, curation] = await Promise.all([loadJobs(region), loadOwnerCuration(region)])
-      jobsBy.set(region.slug, applyCuration(all, curation))
-    }
+    if (!jobsBy.has(region.slug)) jobsBy.set(region.slug, await loadJobs(region))
     const since = +(l.lastAlertAt ?? new Date(+l.confirmedAt! - 7 * DAY_MS))
-    const matches = jobsBy.get(region.slug)!.filter((j) => +new Date(j.at) > since && alertMatches(j, { keyword: l.searchQ, industry: l.situation })).slice(0, REGION_ALERT_MAX_JOBS * 2)
+    const filter = alertFilter(region, { searchQ: l.searchQ, industry: l.situation })
+    const fresh = jobsBy.get(region.slug)!.filter((j) => +new Date(j.at) > since)
+    const matches = filterRegionJobs(fresh, filter, +now).slice(0, REGION_ALERT_MAX_JOBS * 2)
     if (!matches.length) continue
     summary.withJobs++
     const email = l.email.trim().toLowerCase()
     if (!enabled || budget <= 0 || suppressed.has(email) || isUndeliverableAddress(email)) continue
     const live = (await finish(matches)).slice(0, REGION_ALERT_MAX_JOBS)
     if (!live.length) continue
-    const industryLabel = region.industries.find((i) => i.slug === l.situation)?.label ?? null
-    const label = alertLabel({ keyword: l.searchQ, industryLabel })
+    const label = isSavedSearch(l.searchQ)
+      ? savedSearchLabel(filter, region)
+      : alertLabel({ keyword: l.searchQ, industryLabel: region.industries.find((i) => i.slug === l.situation)?.label ?? null })
     const unsubscribeUrl = `${APP_URL()}/api/unsubscribe/lead/${l.unsubscribeToken}`
     const tag = (href: string) => (href.startsWith('/') ? `${APP_URL()}${href}?utm_source=region_alert&utm_medium=email&utm_campaign=${region.slug}` : href)
     try {
@@ -365,7 +384,7 @@ export async function runRegionAlerts(
       })
       if (error) throw new Error(String(error.message ?? error))
       await prisma.homepageLead.update({ where: { id: l.id }, data: { lastAlertAt: now } })
-      captureServerEvent(email, 'alert_sent', { kind: REGION_ALERT_KIND, email_kind: 'region_job_alert', region: region.slug, jobs: live.length, industry: l.situation || null, hasKeyword: !!l.searchQ })
+      captureServerEvent(email, 'alert_sent', { kind: REGION_ALERT_KIND, email_kind: 'region_job_alert', region: region.slug, jobs: live.length, industry: l.situation || null, hasKeyword: !!filter.q, savedSearch: isSavedSearch(l.searchQ) })
       summary.sent++
       budget--
     } catch (e) {

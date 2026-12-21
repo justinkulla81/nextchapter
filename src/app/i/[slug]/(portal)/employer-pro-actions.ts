@@ -130,7 +130,7 @@ export async function connectJobSystemAction(slug: string, link: string): Promis
   if ('error' in r) return { error: r.error }
   const sys = careerSystemOf(link)
   if ('error' in sys) return { error: sys.error }
-  if (r.ctx.institution.isDemo) return { ok: true, message: `${DEMO_NOTE} A real link would be read as ${sys.system === 'other' ? 'a careers site NextChapter reads for you' : sys.system}.` }
+  if (r.ctx.institution.isDemo) return { ok: true, message: `${DEMO_NOTE} A real link would be read as ${sys.system}.` }
   if (!(await employerProfileFor(r.ctx))) return { error: 'Accept the organization’s invite first; your jobs come in under that login.' }
   const out = await connectJobSystem({
     institutionId: r.ctx.institution.id,

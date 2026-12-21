@@ -1,10 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ORG_FEED_POLL_MS, type OrgFeedItem } from '@/lib/notifications/org-feed-kinds'
+import type { OrgFeedItem } from '@/lib/notifications/org-feed-kinds'
 
-// The live half of the bell and the feed: asks /i/<slug>/notifications?after=<cursor> every ~50 seconds, only while the tab is
-// visible, and merges what is new on top. One indexed read a poll on the server; most polls return nothing.
+// The live half of the bell and the feed: asks /i/<slug>/notifications?after=<cursor> every 3 minutes while the tab is visible,
+// and right away when the tab becomes visible again, and merges what is new on top. One indexed read a poll on the server; most
+// polls return nothing. (Owner, 2026-12-21: every 3 minutes, not every 50 seconds, to keep the function and database cost down.)
+
+/** How often an open, visible tab asks for new items. */
+export const FEED_POLL_MS = 3 * 60_000
 
 export type FeedStatus = 'loading' | 'live' | 'error' | 'offline'
 
@@ -77,7 +81,7 @@ export function useOrgFeed(slug: string, initial?: { items: OrgFeedItem[]; unrea
     let timer: ReturnType<typeof setInterval> | null = null
     const start = () => {
       if (timer) return
-      timer = setInterval(() => void poll(), ORG_FEED_POLL_MS)
+      timer = setInterval(() => void poll(), FEED_POLL_MS)
     }
     const stop = () => {
       if (timer) clearInterval(timer)

@@ -305,7 +305,7 @@ export function JobSystemForm(props: { slug: string; current: { url: string | nu
         Bring in jobs from your job system
       </h2>
       <p className="max-w-2xl text-sm text-muted-foreground">
-        Paste your careers page or job board link. Greenhouse, Lever, Ashby, SmartRecruiters and Workday are read every day; for any other site, NextChapter reads it for you. New jobs come in for the
+        Paste your careers page or job board link. Greenhouse, Lever, Ashby, SmartRecruiters and Workday are read every day. For any other system, post your jobs directly here. New jobs come in for the
         organization’s review, then show on your careers page and the job board.
       </p>
       <p className="text-sm" role="status">
