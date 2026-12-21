@@ -5,7 +5,7 @@ import { BoardVisitBeacon } from './BoardVisitBeacon'
 import { partnerHosts } from '@/lib/regions/board-visits'
 import { readableAccent } from '@/lib/regions/board-domain'
 import { regionBoardPath, type RegionConfig } from '@/lib/regions/regions'
-import type { BoardFilter } from '@/lib/regions/region-board'
+import { industryNote, type BoardFilter } from '@/lib/regions/region-board'
 import type { loadRegionBoard } from '@/lib/regions/region-board-server'
 
 type Board = Awaited<ReturnType<typeof loadRegionBoard>>
@@ -56,7 +56,7 @@ export function OrgBoardFrame({ org, region, filter, board, credit, basePath = '
         </div>
         {board ? (
           <>
-            <RegionBoardFilters region={region.slug} basePath={basePath} filter={filter} facets={board.facets} counties={region.counties} industries={region.industries} embed />
+            <RegionBoardFilters region={region.slug} basePath={basePath} filter={filter} facets={board.facets} counties={region.counties} industries={board.choices.industries} internships={board.choices.internships} embed />
             <RegionBoardList region={region.slug} jobs={board.jobs} total={board.total} filter={filter} pages={board.pages} basePath={basePath} countyName={countyName} embed />
           </>
         ) : (
@@ -67,6 +67,7 @@ export function OrgBoardFrame({ org, region, filter, board, credit, basePath = '
         )}
         <p className="text-xs text-muted-foreground">
           {region.industriesNote}
+          {board && ` ${industryNote(board.choices.unclassified)}`}
           {credit && (
             <>
               {' '}Powered by{' '}

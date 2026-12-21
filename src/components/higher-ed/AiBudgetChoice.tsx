@@ -1,8 +1,7 @@
 'use client'
 
-// Admin › Budget and usage: Lock to budget, or Allow overage with a monthly limit in blocks. Server action
-// setAiBudgetMode (src/app/i/[slug]/(portal)/ai-budget-actions.ts) checks the person is the organization's admin and sends
-// ai_budget_mode_set.
+// Unused since 2026-12-21 (owner decision): nothing renders this. Organizations no longer choose their AI budget and overage
+// blocks are not offered. It, screens-ai-budget.tsx and src/app/i/[slug]/(portal)/ai-budget-actions.ts can be deleted.
 
 import { useState, useTransition } from 'react'
 import posthog from 'posthog-js'

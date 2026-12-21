@@ -13,9 +13,6 @@ import {
   usdToUnits,
 } from '@/lib/ai-spend/user-budget'
 import {
-  blockPriceUsdFromEnv,
-  blocksStarted,
-  budgetSettingFrom,
   fullModelLimitUsd,
   hardStopUsd,
   lighterModel,
@@ -139,21 +136,9 @@ describe('member AI budget', () => {
 
 describe('organization budget', () => {
   const base = { baseUsd: 300 }
-  it('defaults to locked; reads an approved overage of 1, 2 or 4 blocks', () => {
-    expect(budgetSettingFrom(null)).toEqual({ mode: 'lock', overageBlocks: 0 })
-    expect(budgetSettingFrom({ aiBudget: { mode: 'overage', overageBlocks: 2 } })).toEqual({ mode: 'overage', overageBlocks: 2 })
-    expect(budgetSettingFrom({ aiBudget: { mode: 'overage', overageBlocks: 3 } })).toEqual({ mode: 'lock', overageBlocks: 0 })
-    expect(budgetSettingFrom({ aiBudget: { mode: 'unlimited' } })).toEqual({ mode: 'lock', overageBlocks: 0 })
-  })
-  it('bills $250 a block by default, from config', () => {
-    expect(blockPriceUsdFromEnv({})).toBe(250)
-    expect(blockPriceUsdFromEnv({ AI_OVERAGE_BLOCK_PRICE_USD: '300' })).toBe(300)
-  })
-  it('bounds every mode: lock $450, overage with 4 blocks $1,050, for a $300 base', () => {
-    const lock = orgPolicyFrom({ ...base, enabledFeatures: {}, env: {} })
-    expect([fullModelLimitUsd(lock), hardStopUsd(lock)]).toEqual([300, 450])
-    const four = orgPolicyFrom({ ...base, enabledFeatures: { aiBudget: { mode: 'overage', overageBlocks: 4 } }, env: {} })
-    expect([fullModelLimitUsd(four), hardStopUsd(four)]).toEqual([900, 1050])
+  it('bounds the month: lighter model past $300, paused at $450, for a $300 base', () => {
+    const p = orgPolicyFrom(base)
+    expect([fullModelLimitUsd(p), hardStopUsd(p)]).toEqual([300, 450])
   })
   it('picks the full model, then the lighter one, then pauses', () => {
     const t = (full: number, light: number) => tierFor({ afterFullUsd: full, afterLighterUsd: light, fullLimitUsd: 300, hardStopUsd: 450 })
@@ -162,14 +147,11 @@ describe('organization budget', () => {
     expect(t(460, 449)).toBe('lighter')
     expect(t(460, 451)).toBe('paused')
   })
-  it('counts overage blocks as they start, never past the approved number', () => {
-    const two = orgPolicyFrom({ ...base, enabledFeatures: { aiBudget: { mode: 'overage', overageBlocks: 2 } }, env: {} })
-    expect(blocksStarted(two, 300)).toBe(0)
-    expect(blocksStarted(two, 300.01)).toBe(1)
-    expect(blocksStarted(two, 451)).toBe(2)
-    expect(blocksStarted(two, 900)).toBe(2)
-    expect(thresholdsPassed(two, 460).map((x) => `${x.kind}${x.block ?? ''}`)).toEqual(['ai_budget_80', 'ai_budget_100', 'ai_overage_block1', 'ai_overage_block2'])
-    expect(thresholdsPassed(two, 200)).toEqual([])
+  it('notices at 80% and 100% of the base, nothing else', () => {
+    const p = orgPolicyFrom(base)
+    expect(thresholdsPassed(p, 460).map((x) => x.kind)).toEqual(['ai_budget_80', 'ai_budget_100'])
+    expect(thresholdsPassed(p, 240).map((x) => x.kind)).toEqual(['ai_budget_80'])
+    expect(thresholdsPassed(p, 200)).toEqual([])
   })
   it('moves Opus to Sonnet, Sonnet to Haiku, and keeps Haiku', () => {
     expect(lighterModel('claude-opus-5-5')).toBe('claude-sonnet-5')

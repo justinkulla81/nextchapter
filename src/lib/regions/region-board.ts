@@ -22,9 +22,24 @@ export function regionCountyOf(region: RegionConfig, state: string | null, city:
   return null
 }
 
-/** The region industry slug for a job's industry (bucket name or crawler code), or null when it has none or none maps. */
-export function regionIndustryOf(region: RegionConfig, rawIndustry: string | null): string | null {
-  const bucket = bucketFromIndustryText(rawIndustry)
+/**
+ * The industry an occupation's major group places a job in, for a job whose posting and employer name none. Only the groups that
+ * belong to one industry: teachers (25) are education, clinicians (29) health care, lawyers (23) legal services, production (51)
+ * manufacturing, transportation (53) logistics and trades (47) construction. Managers, analysts, sales and office work (11, 13, 15,
+ * 41, 43) are in every industry, so they stay unclassified rather than guessed.
+ */
+const SOC_GROUP_BUCKET: Record<string, string> = {
+  '25': 'Education & EdTech', '29': 'Healthcare & Hospital Systems', '31': 'Healthcare & Hospital Systems', '23': 'Legal Services',
+  '51': 'Manufacturing & Industrial', '53': 'Transportation & Logistics', '47': 'Construction & Real Estate',
+}
+export const industryFromSoc = (soc: string | null | undefined): string | null => (soc && /^\d{2}/.test(soc) ? SOC_GROUP_BUCKET[soc.slice(0, 2)] ?? null : null)
+
+/**
+ * The region industry slug for a job's industry (bucket name or crawler code), else its employer's industry, else its occupation's
+ * (industryFromSoc); null when none maps.
+ */
+export function regionIndustryOf(region: RegionConfig, rawIndustry: string | null, fallback?: { company?: string | null; soc?: string | null }): string | null {
+  const bucket = bucketFromIndustryText(rawIndustry) ?? bucketFromIndustryText(fallback?.company) ?? industryFromSoc(fallback?.soc)
   if (!bucket) return null
   return region.industries.find((i) => i.buckets.includes(bucket))?.slug ?? null
 }
@@ -81,9 +96,12 @@ export const BOARD_LEVELS: { key: BoardLevel; label: string }[] = [
   { key: 'senior', label: 'Senior' },
   { key: 'exec', label: 'Executive' },
 ]
+// EARLY_IC is the crawler's rung for an unmarked professional title with two to five years' experience ("Data Engineer II",
+// "Electrical Engineer", "Business Analyst", "RN, Labor & Delivery", job-seniority.ts): mid level, not entry. Until 2026-12-21 it
+// counted as entry, which put about 2,500 of the region's jobs under Entry. Entry is the 0-2 year rung and internships.
 const RUNG_LEVEL: Record<string, BoardLevel> = {
-  ENTRY_IC: 'entry', EARLY_IC: 'entry', INTERN: 'entry',
-  MID_IC: 'mid',
+  ENTRY_IC: 'entry', INTERN: 'entry',
+  EARLY_IC: 'mid', MID_IC: 'mid',
   SENIOR_IC: 'senior', STAFF_IC: 'senior', PRINCIPAL: 'senior', MANAGER: 'senior', SR_MANAGER: 'senior', SENIOR_MANAGER: 'senior',
   DIRECTOR: 'exec', SR_DIRECTOR: 'exec', HEAD: 'exec', VP: 'exec', SVP: 'exec', EVP_SVP: 'exec', C_SUITE: 'exec', PARTNER: 'exec', SCHOOL_LEADER: 'exec',
 }
@@ -151,8 +169,16 @@ export const EMPTY_FILTER: BoardFilter = { q: '', county: null, industry: null, 
 
 export const BOARD_PAGE_SIZE = 25
 export const EMBED_PAGE_SIZE = 10
-/** Pages a visitor can walk; past this the board says to narrow the filters (keeps crawlers from walking thousands of pages). */
-export const BOARD_MAX_PAGES = 20
+/**
+ * The highest page number an address may ask for: every job in the snapshot is reachable (the snapshot holds at most 20,000 jobs, 800
+ * pages of 25). A page costs the same read whatever its number (its own 25 rows), paged addresses are noindex and their links nofollow.
+ */
+export const BOARD_MAX_PAGES = 800
+/** A choice (an industry, the Internships kind) with fewer jobs than this across the whole region is left out of the filters. */
+export const BOARD_MIN_CHOICE = 25
+/** Industry slugs a region has retired, and the one that took their jobs, so an old link or saved search still filters. */
+const INDUSTRY_ALIASES: Record<string, string> = { 'food-beverage': 'advanced-manufacturing' }
+const industrySlug = (region: RegionConfig, raw: string) => region.industries.find((i) => i.slug === (INDUSTRY_ALIASES[raw] ?? raw))?.slug ?? null
 export const KEYWORD_MAX = 60
 
 /** The filter a URL asks for, made safe: unknown values are dropped. */
@@ -162,7 +188,7 @@ export function parseBoardFilter(region: RegionConfig, sp: Record<string, string
     return (Array.isArray(v) ? v[0] : v)?.trim() ?? ''
   }
   const county = region.counties.find((c) => c.fips === one('county'))?.fips ?? null
-  const industry = region.industries.find((i) => i.slug === one('industry'))?.slug ?? null
+  const industry = industrySlug(region, one('industry'))
   const k = one('kind')
   const kind: BoardKind = k === 'internships' || k === 'ai' ? k : 'all'
   const n = Number.parseInt(one('page'), 10)
@@ -227,7 +253,7 @@ export const isSavedSearch = (searchQ: string) => /^[a-z]+=/.test(searchQ)
 /** A stored alert's filter: a saved search's choices, or a bare keyword with the alert's industry (alerts made before saved searches). */
 export function alertFilter(region: RegionConfig, a: { searchQ: string; industry: string }): BoardFilter {
   if (isSavedSearch(a.searchQ)) return { ...parseBoardFilter(region, Object.fromEntries(new URLSearchParams(a.searchQ))), posted: 'any', page: 1, sort: 'new', from: null }
-  return { ...EMPTY_FILTER, q: a.searchQ.replace(/\s+/g, ' ').trim().slice(0, KEYWORD_MAX), industry: region.industries.find((i) => i.slug === a.industry)?.slug ?? null }
+  return { ...EMPTY_FILTER, q: a.searchQ.replace(/\s+/g, ' ').trim().slice(0, KEYWORD_MAX), industry: industrySlug(region, a.industry) }
 }
 
 /** "Nurse · Jefferson · Pay stated", "All new jobs": a saved search in words, for its emails. */
@@ -281,6 +307,8 @@ export interface BoardFacets {
   posted: Record<BoardPosted, number>
   /** Jobs at or above each minimum pay. */
   minPay: Record<string, number>
+  /** Jobs that state pay, with every other filter kept but the pay ones: "of the N jobs that state pay". */
+  payStated: number
   toggles: Record<BoardToggle, number>
 }
 
@@ -289,7 +317,7 @@ export function boardFacets(jobs: RegionJob[], f: Partial<FilterInput>, now = Da
   const full = { ...EMPTY_FILTER, ...f }
   const out: BoardFacets = {
     counties: {}, industries: {}, kinds: { all: 0, internships: 0, ai: 0 }, levels: { entry: 0, mid: 0, senior: 0, exec: 0 },
-    work: { onsite: 0, hybrid: 0, remote: 0 }, posted: { any: 0, '30': 0, '7': 0 }, minPay: {}, toggles: { paid: 0, reloc: 0, member: 0, featured: 0 },
+    work: { onsite: 0, hybrid: 0, remote: 0 }, posted: { any: 0, '30': 0, '7': 0 }, minPay: {}, payStated: 0, toggles: { paid: 0, reloc: 0, member: 0, featured: 0 },
   }
   for (const j of jobs) {
     const age = now - +new Date(j.at)
@@ -303,11 +331,62 @@ export function boardFacets(jobs: RegionJob[], f: Partial<FilterInput>, now = Da
       if (age <= 30 * DAY_MS) out.posted['30']++
       if (age <= 7 * DAY_MS) out.posted['7']++
     }
-    if (j.payTop && passes(j, full, now, 'minPay')) for (const m of BOARD_MIN_PAY) if (j.payTop >= m) out.minPay[m] = (out.minPay[m] ?? 0) + 1
+    if (j.payTop && passes(j, full, now, 'minPay')) {
+      out.payStated++
+      for (const m of BOARD_MIN_PAY) if (j.payTop >= m) out.minPay[m] = (out.minPay[m] ?? 0) + 1
+    }
     if (j.payTop && passes(j, full, now, 'paid')) out.toggles.paid++
     if (j.reloc && passes(j, full, now, 'reloc')) out.toggles.reloc++
     if (j.member && passes(j, full, now, 'member')) out.toggles.member++
     if (j.pinned && passes(j, full, now, 'featured')) out.toggles.featured++
+  }
+  return out
+}
+
+/**
+ * The choices the filters offer for this region: industries with at least BOARD_MIN_CHOICE jobs across the region, and the
+ * Internships kind only when the region has that many internships (a choice that leads to a handful of jobs makes the board look
+ * empty). Counted over the whole region, not the visitor's other filters, so a choice does not come and go as they click. The one
+ * the visitor has chosen always stays. `unclassified`: jobs with no industry yet, for the methods note.
+ */
+export function boardChoices(
+  jobs: RegionJob[],
+  region: { industries: { slug: string; label: string }[] },
+  f: Pick<BoardFilter, 'industry' | 'kind'>,
+): { industries: { slug: string; label: string }[]; internships: boolean; unclassified: number } {
+  const byIndustry = new Map<string, number>()
+  let interns = 0
+  let unclassified = 0
+  for (const j of jobs) {
+    if (j.intern) {
+      interns++
+      continue
+    }
+    if (j.industry) byIndustry.set(j.industry, (byIndustry.get(j.industry) ?? 0) + 1)
+    else unclassified++
+  }
+  return {
+    industries: region.industries.filter((i) => i.slug === f.industry || (byIndustry.get(i.slug) ?? 0) >= BOARD_MIN_CHOICE),
+    internships: f.kind === 'internships' || interns >= BOARD_MIN_CHOICE,
+    unclassified,
+  }
+}
+
+/** The methods note's line on industries: the jobs not classified yet, and the small industries left out of the list. */
+export function industryNote(unclassified: number): string {
+  const n = unclassified.toLocaleString('en-US')
+  return `${unclassified > 0 ? `${n} ${unclassified === 1 ? 'job is' : 'jobs are'} not classified by industry yet; they show under All industries. ` : ''}Industries with fewer than ${BOARD_MIN_CHOICE} jobs are not listed.`
+}
+
+/** The page numbers a pager shows: the first, the last and two either side of the current one; null marks a gap ("…"). */
+export function pagerPages(page: number, pages: number): (number | null)[] {
+  const keep = new Set([1, pages, page - 2, page - 1, page, page + 1, page + 2].filter((p) => p >= 1 && p <= pages))
+  const out: (number | null)[] = []
+  let last = 0
+  for (const p of [...keep].sort((a, b) => a - b)) {
+    if (p - last > 1) out.push(null)
+    out.push(p)
+    last = p
   }
   return out
 }
