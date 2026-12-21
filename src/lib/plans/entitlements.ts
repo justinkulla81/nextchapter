@@ -196,6 +196,7 @@ export const GATED_EXPORTS: Record<string, EntitlementFeature> = {
   staff: 'exports',
   partners: 'exports',
   'edo-report': 'reporting',
+  'grant-outcomes': 'reporting',
 }
 
 export function featureOn(e: Entitlements, feature: EntitlementFeature): boolean {

@@ -7,7 +7,7 @@
 import { REPORT_MIN_CELL, reportCount, reportCountText, reportShare, suppressColumn } from '@/lib/privacy/reporting'
 import { skillsOf } from './skills-intel'
 import type { SkillCount } from './skills-dictionary'
-import { OTHER, REGION, UNKNOWN, whyItMoved, type Headline, type MarketName, type Period, type ReportCell } from './edo-reports'
+import { OTHER, REGION, UNKNOWN, whyItMoved, type Headline, type MarketName, type MoveSection, type Period, type ReportCell } from './edo-reports'
 
 export type MoveIntent = 'yes' | 'maybe' | 'no'
 export const TIMING_BUCKETS = ['Within 3 months', '3 to 6 months', '6 to 12 months', 'Later or not sure'] as const
@@ -67,6 +67,8 @@ export interface AttractionReport {
   timing: { bucket: TimingBucket; cell: ReportCell }[]
   skills: { skill: string; demandShare: number; incoming: ReportCell; incomingShare: number | null; gap: number | null }[]
   fields: { field: string; cell: ReportCell }[]
+  /** Moves and hires so far from the mover check-ins (set by the loader; absent on the sample). */
+  moves?: MoveSection | null
 }
 
 const within = (d: Date | null, p: Period) => !!d && d.getTime() >= p.from.getTime() && d.getTime() < p.to.getTime()

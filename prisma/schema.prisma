@@ -13666,6 +13666,7 @@ model InstitutionMember {
   classNotes           ClassNote[]
   circleMemberships    JobSearchCircleMember[]
   fairVisits           FairBoothVisit[]
+  moverCheckIns        MoverCheckIn[]
 
   @@unique([institutionId, externalId])
   @@unique([institutionId, email])
@@ -14326,6 +14327,57 @@ model CaseloadAssignment {
 
 // Scheduled from classYear (graduation assumed May unless known). Unique on
 // (member, kind, dueAt) so the scheduler can rerun.
+/// A talent-attraction organization's check-in with a person who lived outside its region at sign-up and planned to move
+/// (src/lib/workforce/move-verification.ts): one row per step (30, 90, 180 days after sign-up), with the answers, the consent
+/// flags and the employer's confirmation. SQL: prisma/manual/2026-12-21_mover_checkin.sql.
+model MoverCheckIn {
+  id                  String            @id @default(cuid())
+  institutionId       String
+  memberId            String
+  member              InstitutionMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  /// Days after sign-up: 30 | 90 | 180.
+  step                Int
+  dueAt               DateTime
+  /// SCHEDULED | SENT | ANSWERED | STOPPED | SKIPPED
+  status              String            @default("SCHEDULED")
+  /// The market they lived in at sign-up (a CBSA code, or OTHER).
+  fromMarket          String?
+  sentAt              DateTime?
+  answeredAt          DateTime?
+  /// yes | not_yet | not_moving
+  moved               String?
+  /// region | elsewhere | not_yet
+  job                 String?
+  employer            String?
+  memberCompanyId     String?
+  /// YYYY-MM
+  startMonth          String?
+  newZip              String?
+  newState            String?
+  /// countyKey form ("jefferson")
+  newCounty           String?
+  addressInRegion     Boolean?
+  /// When they answered under the statement that the organization counts answers, in total, in its report to the state.
+  countConsentAt      DateTime?
+  /// "<Org> may confirm this with my employer"
+  employerConsent     Boolean           @default(false)
+  /// REQUESTED | YES | NO | NOT_SURE
+  employerStatus      String?
+  employerEmail       String?
+  employerRequestedAt DateTime?
+  employerRequestedBy String?
+  employerAnsweredAt  DateTime?
+  /// Earlier answers, oldest first, when an answer is changed.
+  history             Json?
+  isSampleData        Boolean           @default(false)
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  @@unique([memberId, step])
+  @@index([status, dueAt])
+  @@index([institutionId, status])
+}
+
 model CheckIn {
   id           String            @id @default(cuid())
   memberId     String
