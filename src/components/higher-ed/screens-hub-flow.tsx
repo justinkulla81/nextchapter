@@ -11,6 +11,7 @@ import { FUNDING_STATUSES, cell, fundingOutcomes, fundingStatusLabel, matchPerce
 import { StatTile } from './StatTile'
 import { PrintButton } from './PrintButton'
 import { FundingForm, LinkFunding, StepToggle } from './HubFlowForms'
+import { RegionFundingCard } from './RegionFundingCard'
 
 type Props = { ctx: WorkspaceContext; searchParams: object; base: string }
 
@@ -86,6 +87,7 @@ export async function HubApplications({ ctx, base }: Props) {
   const pursuing = rows.filter((r) => ['CONSIDERING', 'DRAFTING', 'SUBMITTED'].includes(r.status)).reduce((n, r) => n + (r.amountRequested ?? 0), 0)
   return (
     <div className="space-y-8">
+      <RegionFundingCard ctx={ctx} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label="Being pursued" value={count('CONSIDERING') + count('DRAFTING') + count('SUBMITTED')} note={`${money(pursuing)} requested`} />
         <StatTile label="Submitted" value={count('SUBMITTED')} />
