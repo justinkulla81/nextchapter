@@ -12,6 +12,7 @@ import { homeMetro } from '@/lib/places/home-metro'
 import { cityJobs, payText } from '@/lib/places/city-jobs'
 import { COMPARE_PAIRS, COMPARE_PATH } from '@/lib/places/compare-cities'
 import { titleMeta } from '@/lib/seo/title'
+import { homeJobsPath } from '@/lib/regions/regions'
 
 // An organization's event page (/events/e/<slug>/<link>): a campaign link made for an event (Workforce Hub › Reports › Campaign report,
 // "Event page"). Its QR code opens /i/<slug>/c/<link>, which counts the visit and credits the sign-up, and lands here: "Thanks for
@@ -73,7 +74,7 @@ export default async function EventPage({ params }: Props) {
           </ul>
           {e.home && (
             <p className="mt-3 text-sm">
-              <TrackedLink href={`/jobs?loc=${encodeURIComponent(`${e.home.city}, ${e.home.state}`)}`} event="event_page_jobs_search_clicked" properties={{ institutionId: e.institutionId, campaignLink: e.link.key }} className={LINK}>
+              <TrackedLink href={homeJobsPath(e.home)} event="event_page_jobs_search_clicked" properties={{ institutionId: e.institutionId, campaignLink: e.link.key }} className={LINK}>
                 Search all jobs in {e.home.city}
               </TrackedLink>
             </p>
