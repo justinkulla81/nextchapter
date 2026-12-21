@@ -17,10 +17,10 @@ import { campaignUrl, landingTarget } from '@/lib/campaigns/campaign-links'
 import { comparePath, metroSlug } from '@/lib/places/compare-cities'
 import { homeMetro } from '@/lib/places/home-metro'
 import { loadMetros } from '@/lib/workforce/metro-compare-data'
-import { LOUISVILLE } from '@/lib/demo/louisville-talent'
+import { LOUISVILLE_CBSA } from '@/lib/demo/louisville-talent'
 import { isDraftKind, isTrackKey, readDismissed, readDrafts, readProgram, readRules, type ProgramState, type StepKey, type TrackKey } from '@/lib/workforce/program-builder'
 
-export type BuilderResult = { ok?: boolean; error?: string; message?: string; links?: { name: string; link: string; message: string }[] }
+export type BuilderResult = { ok?: boolean; error?: string; message?: string; links?: { org: string; url: string }[] }
 
 async function admin(slug: string) {
   const ctx = await requireWorkspace(slug, 'admin', { write: true })
@@ -159,7 +159,7 @@ export async function startCampaign(slug: string, cbsa: string, headline: string
     for (let i = 2; links.some((l) => l.key === key); i++) key = `${base.slice(0, 36)}-${i}`
     const id = `pb-${Math.random().toString(36).slice(2, 10)}`
     let target: string | null
-    if (home?.cbsa === LOUISVILLE.cbsa) {
+    if (home?.cbsa === LOUISVILLE_CBSA) {
       target = `/demo/louisville-talent?${new URLSearchParams({ market: cbsa, utm_source: cbsa, utm_medium: 'campaign', utm_campaign: id, pb: slug }).toString()}#landing`
     } else {
       const compare = landingTarget({ lands: 'compare', slug, key, home, market: cbsa, marketSlug: m ? metroSlug(m.name) : null, custom: null, comparePath })
@@ -170,7 +170,7 @@ export async function startCampaign(slug: string, cbsa: string, headline: string
     const program: ProgramState = { ...state, campaigns: [...state.campaigns, campaign] }
     await writeFeatures(ctx.institution.id, { programBuilder: program, campaignLinks: [...links, { key, label: `${city} campaign`, market: cbsa, target }] })
     captureServerEvent(ctx.userId, 'program_campaign_started', { orgId: ctx.institution.id, cbsa, campaignId: id, campaignLink: key })
-    captureServerEvent(ctx.userId, 'campaign_link_added', { institutionId: ctx.institution.id, campaignLink: key, market: cbsa, hasTarget: !!target, lands: home?.cbsa === LOUISVILLE.cbsa ? 'page' : 'compare', family: null, isEvent: false, from: 'program_builder' })
+    captureServerEvent(ctx.userId, 'campaign_link_added', { institutionId: ctx.institution.id, campaignLink: key, market: cbsa, hasTarget: !!target, lands: home?.cbsa === LOUISVILLE_CBSA ? 'page' : 'compare', family: null, isEvent: false, from: 'program_builder' })
     revalidatePath(`/i/${slug}`, 'layout')
     return { ok: true, campaign, url: campaignUrl(slug, key) }
   } catch (err) {
@@ -250,7 +250,7 @@ export async function saveSetupDraft(slug: string, kind: string, text: string, o
  * The to-do "Send": sends a kept list through the setup's own senders (the same parse, preview rules, plan limits and emails as
  * sending from the step), then clears it. What does not send stays listed in the reply.
  */
-export async function sendSetupDraft(slug: string, kind: string): Promise<BuilderResult & { failed?: { label: string; reason: string }[]; links?: { org: string; url: string }[] }> {
+export async function sendSetupDraft(slug: string, kind: string): Promise<BuilderResult & { failed?: { label: string; reason: string }[] }> {
   try {
     if (!isDraftKind(kind)) return { error: 'Unknown list.' }
     const ctx = await admin(slug)

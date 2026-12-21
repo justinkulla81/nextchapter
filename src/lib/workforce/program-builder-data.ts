@@ -21,12 +21,12 @@ import { placeKeys } from './places'
 import { readLocal } from './local'
 import { opportunitiesForKinds } from '@/lib/funding-opportunities/store'
 import { RELOCATE_PROGRAMS } from '@/lib/relocate/programs'
-import { loadDemoSnapshot } from '@/lib/demo/louisville-talent-data'
+import { loadDemoSnapshot, readMarketTracks } from '@/lib/demo/louisville-talent-data'
 import { campaignUrl } from '@/lib/campaigns/campaign-links'
 import { regionLayoffTodos } from './layoff-outreach'
 import { openRelocatorTodos } from './relocators'
 import type { EventTodo } from './program-builder'
-import { LOUISVILLE, MARKETS, SOC_MAJOR, recruitMatches, type DemoSnapshot } from '@/lib/demo/louisville-talent'
+import { DEFAULT_MARKETS, LOUISVILLE_CBSA, SOC_MAJOR, recruitMatches, type DemoSnapshot } from '@/lib/demo/louisville-talent'
 import { mainOrigin, orgAppPath, orgAppUrl } from '@/lib/org-hosts'
 import topEmployersFile from './data/louisville-top-employers.json'
 import {
@@ -108,7 +108,7 @@ const grantsFor = memoTtl(60 * 60_000, (state: string) => state, async (state: s
 
 /** The three demo markets' extra detail come from the Louisville demo snapshot; null anywhere else or when it is missing. */
 async function snapshotFor(homeCbsa: string | null): Promise<DemoSnapshot | null> {
-  if (homeCbsa !== LOUISVILLE.cbsa) return null
+  if (homeCbsa !== LOUISVILLE_CBSA) return null
   return loadDemoSnapshot().catch(() => null)
 }
 
@@ -119,7 +119,7 @@ async function snapshotFor(homeCbsa: string | null): Promise<DemoSnapshot | null
  * regions at their own page here.
  */
 export function campaignPages(homeCbsa: string | null): { page: string | null; markets: Record<string, string> | null } {
-  if (homeCbsa !== LOUISVILLE.cbsa) return { page: null, markets: {} }
+  if (homeCbsa !== LOUISVILLE_CBSA) return { page: null, markets: {} }
   return { page: `${mainOrigin()}/demo/louisville-talent`, markets: null }
 }
 
@@ -211,7 +211,7 @@ export async function loadProgramBuilder(args: { institutionId: string; slug: st
   // The largest employers and whether their jobs are in: the Louisville coverage list, else the anchor city's top hiring employers.
   let employers: EmployerRow[] = []
   let employersSource: string | null = null
-  if (home?.cbsa === LOUISVILLE.cbsa) {
+  if (home?.cbsa === LOUISVILLE_CBSA) {
     employers = EMPLOYERS.map((e) => ({ name: e.e, counties: e.c, member: e.m, jobs: e.n, status: e.s }))
     employersSource = 'NextChapter’s check of the region’s largest employers, December 2026'
   } else if (local) {
@@ -222,7 +222,7 @@ export async function loadProgramBuilder(args: { institutionId: string; slug: st
   }
 
   const snapshot = await snapshotFor(home?.cbsa ?? null)
-  const louT = snapshot?.tracking.find((t) => t.key === 'louisville')
+  const louT = snapshot?.louisville.tracking ?? null
   const byGroup = new Map<string, number>()
   for (const o of louT?.topOccupations ?? []) byGroup.set(o.soc.slice(0, 2), (byGroup.get(o.soc.slice(0, 2)) ?? 0) + o.n)
   const jobKinds = Object.entries(SOC_MAJOR).map(([code, label]) => ({ code, label, n: louT ? byGroup.get(code) ?? 0 : null }))
@@ -238,16 +238,19 @@ export async function loadProgramBuilder(args: { institutionId: string; slug: st
   const metroNames = new Map<string, string>([...metroOptions.map((m) => [m.cbsa, m.name] as const)])
 
   // Suggested markets: Louisville's three demo markets, else the three metros that laid off the most white-collar workers.
-  const suggestedMarkets = home?.cbsa === LOUISVILLE.cbsa
-    ? MARKETS.map((m) => m.cbsa)
+  const suggestedMarkets = home?.cbsa === LOUISVILLE_CBSA
+    ? [...DEFAULT_MARKETS]
     : [...metroOptions].filter((m) => m.laidOff12m != null).sort((a, b) => (b.laidOff12m ?? 0) - (a.laidOff12m ?? 0)).slice(0, 3).map((m) => m.cbsa)
 
   const marketDetail: Record<string, MarketDetail> = {}
   if (snapshot && louT) {
-    for (const m of MARKETS) {
-      const t = snapshot.tracking.find((x) => x.key === m.key)
-      if (!t) continue
-      marketDetail[m.cbsa] = {
+    // Each stored market's own row (BoardFigure 'metro-track:<cbsa>', read by key, never built here): the three defaults and
+    // the markets she tracks, at most 8 + 3 rows.
+    const wanted = [...new Set([...DEFAULT_MARKETS, ...readMarkets(inst.enabledFeatures).map((m) => m.cbsa)])]
+    const stored = await readMarketTracks(wanted).catch(() => [])
+    for (const track of stored) {
+      const t = track.tracking
+      marketDetail[track.cbsa] = {
         topEmployers: t.topEmployers.slice(0, 5),
         topTitles: t.topTitles.slice(0, 5),
         layoffs: { notices: t.layoffs.notices, workers: t.layoffs.workers, employers: t.layoffs.employers.slice(0, 3).map((e) => ({ employer: e.employer, workers: e.workers })) },
