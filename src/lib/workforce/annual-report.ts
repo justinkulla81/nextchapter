@@ -69,17 +69,18 @@ export function buildAnnualReport(i: AnnualReportInput): AnnualReport {
   const ours = (what: string) => `NextChapter: ${what}, ${span}. Read ${built}.`
   const sections: AnnualSection[] = []
 
-  sections.push({
-    key: 'moves',
-    title: 'Recruited households and moves',
-    figures: i.moves
-      ? [
-          ...i.moves.lines.map((l) => ({ label: l.label, value: l.text, source: ours(`relocator check-ins 30, 90 and 180 days after sign-up; ${l.note.replace(/\.$/, '').toLowerCase()}`) })),
-          { label: 'People sent a check-in', value: i.moves.asked, source: ours('people who lived outside the region at sign-up and planned to move, sent at least one check-in') },
-        ]
-      : [{ label: 'Recruited households', value: 'Not collected yet', source: `Relocator check-ins start 30 days after sign-up. Read ${built}.` }],
-    note: i.moves ? `Each level is counted on its own and never added together. Recruited households are counted as: ${i.moves.ruleLabel.toLowerCase()}.` : undefined,
-  })
+  // A funder sees a section only when it has data (owner, 2026-12-21): before CHECKINS_MIN check-ins the section is left out.
+  if (i.moves) {
+    sections.push({
+      key: 'moves',
+      title: 'Recruited households and moves',
+      figures: [
+        ...i.moves.lines.map((l) => ({ label: l.label, value: l.text, source: ours(`relocator check-ins 30, 90 and 180 days after sign-up; ${l.note.replace(/\.$/, '').toLowerCase()}`) })),
+        { label: 'People sent a check-in', value: i.moves.asked, source: ours('people who lived outside the region at sign-up and planned to move, sent at least one check-in') },
+      ],
+      note: `Each level is counted on its own and never added together. Recruited households are counted as: ${i.moves.ruleLabel.toLowerCase()}.`,
+    })
+  }
 
   sections.push({
     key: 'people',

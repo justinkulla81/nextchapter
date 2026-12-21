@@ -3,7 +3,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { FileBarChart } from 'lucide-react'
 import type { WorkspaceContext } from '@/lib/higher-ed/access'
 import { valueReportSummary, type ValueReportSummary } from '@/lib/workforce/member-value-report-server'
-import { nextReportDate } from '@/lib/workforce/member-value-report'
+import { VALUE_APPLICATIONS_MIN, VALUE_VIEWS_MIN, nextReportDate, valueCountsShown } from '@/lib/workforce/member-value-report'
 import { MemberValueSection } from '@/emails/member-value-section'
 import { MemberValueReportViewed } from '@/components/workforce/MemberValueReportViewed'
 
@@ -20,6 +20,9 @@ export async function MemberValueReport({ ctx }: { ctx: WorkspaceContext }) {
 
 /** The view alone (the dev preview draws it with a sample summary). */
 export function MemberValueReportView({ r, orgId, orgName, next }: { r: ValueReportSummary; orgId: string; orgName: string; next: string }) {
+  // Views and applications show at 25 views or 3 applications (portal-thresholds.ts), in the totals and in each member's row, the
+  // same rule as the report each member got; the sample always shows them.
+  const totalsShown = !!r.sample || valueCountsShown(r.totals)
   return (
     <div className="space-y-6">
       <MemberValueReportViewed orgId={orgId} quarter={r.quarter.key} members={r.rows.length} sample={!!r.sample} />
@@ -39,13 +42,19 @@ export function MemberValueReportView({ r, orgId, orgName, next }: { r: ValueRep
             <h3 id="value-totals" className="text-base font-semibold">
               Totals{r.sample ? ' (sample)' : ''}
             </h3>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <div className={totalsShown ? 'grid gap-3 sm:grid-cols-2 lg:grid-cols-5' : 'grid gap-3 sm:grid-cols-2'}>
               <StatTile label="Member employers reached" value={n(r.totals.members)} />
-              <StatTile label="Their jobs on the board" value={n(r.totals.jobs)} />
-              <StatTile label="Views of those jobs" value={n(r.totals.views)} />
-              <StatTile label="Applications and Apply clicks" value={n(r.totals.applications)} />
-              <StatTile label="Relocator interest" value={r.totals.relocatorsText} note="Summed across members; under 10 not shown" />
+              <StatTile label="Their jobs listed and kept live" value={n(r.totals.jobs)} />
+              {totalsShown && <StatTile label="Views of those jobs" value={n(r.totals.views)} />}
+              {totalsShown && <StatTile label="Applications and Apply clicks" value={n(r.totals.applications)} />}
+              {totalsShown && <StatTile label="Relocator interest" value={r.totals.relocatorsText} note="Summed across members; under 10 not shown" />}
             </div>
+            {!totalsShown && (
+              <p className="max-w-3xl text-xs text-muted-foreground">
+                Views and applications show once they reach {VALUE_VIEWS_MIN} views or {VALUE_APPLICATIONS_MIN} applications. Until then each member&apos;s report leads with its jobs,
+                the region&apos;s demand for its kind of work, the Dossier job seekers can share with it and its member badge.
+              </p>
+            )}
           </section>
 
           <section aria-labelledby="value-members" className="space-y-2">
@@ -75,14 +84,19 @@ export function MemberValueReportView({ r, orgId, orgName, next }: { r: ValueRep
                           {day(row.sentAt)} · {row.via === 'digest' ? 'weekly employer email' : 'monthly note'}
                         </td>
                         <td className="px-3 py-2 text-right tabular-nums">{n(row.jobs)}</td>
-                        <td className="px-3 py-2 text-right tabular-nums">{n(row.views)}</td>
-                        <td className="px-3 py-2 text-right tabular-nums">{n(row.applications)}</td>
+                        <td className="px-3 py-2 text-right tabular-nums">{valueCountsShown(row) ? n(row.views) : <span className="text-muted-foreground">—</span>}</td>
+                        <td className="px-3 py-2 text-right tabular-nums">{valueCountsShown(row) ? n(row.applications) : <span className="text-muted-foreground">—</span>}</td>
                         <td className="px-3 py-2 text-right tabular-nums">{row.relocators}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
+            )}
+            {!r.sample && r.rows.some((row) => !valueCountsShown(row)) && (
+              <p className="text-xs text-muted-foreground">
+                — : under {VALUE_VIEWS_MIN} views and {VALUE_APPLICATIONS_MIN} applications, so that member&apos;s report led with its jobs, the region&apos;s demand, the Dossier and its badge instead.
+              </p>
             )}
           </section>
 

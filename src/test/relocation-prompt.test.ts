@@ -159,7 +159,7 @@ describe('what the organization sees', () => {
   })
   it('its own line in the state grant report, its own section in the campaign report, never in the campaign headline', () => {
     const { current, prior } = { current: monthPeriod(NOW), prior: monthPeriod(NOW, 1) }
-    const g = buildGrantReport([], [], current, prior, undefined, null, null, null, { counts: SAMPLE_SUGGESTED, sample: true })
+    const g = buildGrantReport([], [], current, prior, null, null, null, { counts: SAMPLE_SUGGESTED, sample: true })
     const line = g.lines.find((l) => l.key === 'suggested_on_nextchapter')
     expect(line?.text).toBe('41')
     expect(line?.note).toMatch(/^Sample figures\./)

@@ -15,6 +15,8 @@ import { editionLabel, editionMonth } from '@/lib/regions/partner-report'
 import { regionForOrg } from '@/lib/regions/region-org'
 import { PartnerHiringBox } from './PartnerHiringBox'
 import { PartnerReportLink } from './PartnerReportLink'
+import { HIRING_BOX_IMPRESSIONS_MIN, gate, hiringBoxEnough, type Gate } from '@/lib/regions/portal-thresholds'
+import { EnoughDataNote } from '@/components/workforce/EnoughData'
 
 const SECTION = 'space-y-3 rounded-lg border border-border bg-card p-5'
 
@@ -51,9 +53,12 @@ export async function PartnerBenefitsPanel({ ctx }: { ctx: WorkspaceContext }) {
 
   const fig = on ? await loadPartnerBenefits() : null
   const stored = fig?.partners.find((p) => p.orgId === org.id) ?? null
+  // The box's clicks are reported from HIRING_BOX_IMPRESSIONS_MIN impressions a month (portal-thresholds.ts). Impressions are not
+  // counted yet (the box is on CDN-cached public pages), so a real organization's clicks stay unread and unshown; a demo shows them.
+  const clicksGate = gate(hiringBoxEnough(null), org.isDemo)
   const [months, clicks, shown] = await Promise.all([
     on ? partnerReportMonths(org.id) : Promise.resolve([]),
-    on ? partnerClicks(org.id) : Promise.resolve([]),
+    on && clicksGate !== 'hide' ? partnerClicks(org.id) : Promise.resolve([]),
     previewPartnerBox({ ...org, orgType: String(org.orgType) }, region, stored),
   ])
   const pairs = await Promise.all(
@@ -64,14 +69,14 @@ export async function PartnerBenefitsPanel({ ctx }: { ctx: WorkspaceContext }) {
   )
   return (
     <PartnerBenefitsView
-      org={{ id: org.id, slug, name: org.name }} regionName={region.name} preview={preview} on={on} months={months} clicks={clicks} shown={shown}
+      org={{ id: org.id, slug, name: org.name }} regionName={region.name} preview={preview} on={on} months={months} clicks={clicks} shown={shown} clicksGate={clicksGate}
       pairs={pairs.filter((p): p is NonNullable<typeof p> => !!p)} now={new Date()}
     />
   )
 }
 
 /** The panel itself, from loaded figures (the dev preview renders it with sample figures). */
-export function PartnerBenefitsView({ org, regionName, preview, on, months, clicks, shown, pairs, now }: {
+export function PartnerBenefitsView({ org, regionName, preview, on, months, clicks, shown, pairs, now, clicksGate = 'show' }: {
   org: { id: string; slug: string; name: string }
   regionName: string
   preview: boolean
@@ -81,6 +86,8 @@ export function PartnerBenefitsView({ org, regionName, preview, on, months, clic
   shown: { entry: PartnerEntry; box: PartnerBox | null; markets: Record<string, PartnerMarket> }
   pairs: { cbsa: string; label: string; path: string }[]
   now: Date
+  /** Whether the box's clicks are reported yet (portal-thresholds.ts). */
+  clicksGate?: Gate
 }) {
   const region = { name: regionName }
   const recent = lastMonths(now, 6)
@@ -133,7 +140,12 @@ export function PartnerBenefitsView({ org, regionName, preview, on, months, clic
         ) : (
           <p className="text-sm text-muted-foreground">Not enough coded jobs on your board yet to name two roles. The box appears once there are.</p>
         )}
+        {clicksGate === 'hide' ? (
+          <p className="pt-2 text-sm text-muted-foreground">How many people see the box and click through to your board shows here once it reaches {HIRING_BOX_IMPRESSIONS_MIN} impressions in a month.</p>
+        ) : (
+        <>
         <h4 className="pt-2 text-sm font-semibold">Clicks to your board, by market</h4>
+        {clicksGate === 'demo' && <EnoughDataNote />}
         {table.length ? (
           <div className="overflow-x-auto rounded-lg border border-border">
             <table className="w-full text-left text-sm">
@@ -158,6 +170,8 @@ export function PartnerBenefitsView({ org, regionName, preview, on, months, clic
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">{preview ? 'Clicks are counted once the box is live on public pages.' : 'No clicks yet. Counts show here the day after the first one.'}</p>
+        )}
+        </>
         )}
       </section>
 

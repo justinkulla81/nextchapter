@@ -160,7 +160,7 @@ describe('privacy threshold', () => {
   })
   it('puts the levels in the state grant report and its CSV, never one blended number', () => {
     const period = halfPeriod(NOW)
-    const r = buildGrantReport([], [], period, halfPeriod(NOW, 1), undefined, moveSection(counts, 'address_job'))
+    const r = buildGrantReport([], [], period, halfPeriod(NOW, 1), moveSection(counts, 'address_job'))
     expect(r.lines.find((l) => l.key === 'moves')!.text).toBe('Fewer than 10')
     const csv = csvRows(r, 'grant').filter((x) => x.section === 'Moves and hires')
     expect(csv.map((x) => x.item)).toEqual(expect.arrayContaining(['Moved to the region (self-reported)', 'Moved to the region (address confirmed)', 'Hire confirmed by the employer']))
@@ -168,9 +168,10 @@ describe('privacy threshold', () => {
     const movers: MoversReport = { period, headline: { label: 'x', value: 'x', why: 'x' }, moves: moveSection(counts, 'address_job') }
     expect(csvRows(movers, 'movers')).toHaveLength(6)
   })
-  it('says "Not collected yet" before check-ins can be read', () => {
+  it('leaves the moves line out before check-ins can be read (a funder sees a line only when it has data)', () => {
     const r = buildGrantReport([], [], halfPeriod(NOW), halfPeriod(NOW, 1))
-    expect(r.lines.find((l) => l.key === 'moves')!.text).toBe('Not collected yet')
+    expect(r.lines.some((l) => l.key === 'moves')).toBe(false)
+    expect(r.lines.some((l) => /not collected/i.test(l.text))).toBe(false)
   })
 })
 
