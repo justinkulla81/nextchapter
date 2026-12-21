@@ -29,29 +29,28 @@ export function RegionBoardResults(props: {
 }) {
   const { filter, fitUrl, region } = props
   const posthog = usePostHog()
-  const [state, setState] = useState<'idle' | 'loading' | 'signed_out' | 'failed' | 'done'>(filter.sort === 'fit' ? 'loading' : 'idle')
-  const [fit, setFit] = useState<Extract<FitAnswer, { signedIn: true }> | null>(null)
   const query = boardQuery(filter)
+  // The fit route's answer for one address; the state shown is worked out from it, so a new address reads as loading at once.
+  const [answer, setAnswer] = useState<{ query: string; kind: 'signed_out' | 'failed' | 'done'; fit?: Extract<FitAnswer, { signedIn: true }> } | null>(null)
+  const state: 'idle' | 'loading' | 'signed_out' | 'failed' | 'done' = filter.sort !== 'fit' ? 'idle' : answer?.query === query ? answer.kind : 'loading'
+  const fit = answer?.query === query ? answer.fit ?? null : null
   useEffect(() => {
-    if (filter.sort !== 'fit') {
-      setState('idle')
-      return
-    }
+    if (filter.sort !== 'fit') return
     let gone = false
-    setState('loading')
     fetch(`${fitUrl}${query}`, { credentials: 'include', cache: 'no-store' })
       .then((r) => (r.ok ? (r.json() as Promise<FitAnswer>) : Promise.reject(new Error(String(r.status)))))
       .then((a) => {
         if (gone) return
         if (!a.signedIn) {
-          setState('signed_out')
+          setAnswer({ query, kind: 'signed_out' })
           posthog?.capture('region_board_fit_signed_out', { region })
           return
         }
-        setFit(a)
-        setState('done')
+        setAnswer({ query, kind: 'done', fit: a })
       })
-      .catch(() => !gone && setState('failed'))
+      .catch(() => {
+        if (!gone) setAnswer({ query, kind: 'failed' })
+      })
     return () => {
       gone = true
     }

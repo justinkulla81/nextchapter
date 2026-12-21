@@ -56,7 +56,12 @@ export function RegionBoardFilters({ region, basePath, filter, facets, counties,
   const [q, setQ] = useState(filter.q)
   const drawerRef = useRef<HTMLDivElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
-  useEffect(() => setQ(filter.q), [filter.q])
+  // A new address (a chip removed, Clear all, the back button) brings its own keyword into the box.
+  const [shownQ, setShownQ] = useState(filter.q)
+  if (shownQ !== filter.q) {
+    setShownQ(filter.q)
+    setQ(filter.q)
+  }
   useEffect(() => {
     if (!drawer) return
     drawerRef.current?.querySelector<HTMLElement>('button, select, input')?.focus()
