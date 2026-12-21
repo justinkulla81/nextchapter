@@ -6,6 +6,7 @@ import { CrucibleWordmark } from '@/components/crucible/CrucibleWordmark'
 import type { CrucibleSource } from '@prisma/client'
 import { getCrucibleResumeState } from '@/app/noexperience/actions'
 import { findOpenCohort } from '@/lib/crucible/partners/cohort-data'
+import { isCrucibleIndustry } from '@/lib/crucible/scenarios/industries'
 
 export const metadata: Metadata = { ...NOINDEX, title: { absolute: 'noexperienceneeded.ai Challenge' } }
 
@@ -18,9 +19,9 @@ function resolveSource(src: string | undefined): CrucibleSource {
 export default async function CrucibleTestPage({
   searchParams,
 }: {
-  searchParams: Promise<{ src?: string; cohort?: string }>
+  searchParams: Promise<{ src?: string; cohort?: string; industry?: string }>
 }) {
-  const { src, cohort: cohortCode } = await searchParams
+  const { src, cohort: cohortCode, industry } = await searchParams
   const source = resolveSource(src)
   // An attempt already in progress in this browser (the session cookie)
   // picks up where it stopped instead of starting over.
@@ -48,6 +49,7 @@ export default async function CrucibleTestPage({
         skipResume={source !== 'LANDING'}
         resume={resume}
         cohortCode={cohort ? cohortCode?.trim().toUpperCase() ?? null : null}
+        initialIndustry={isCrucibleIndustry(industry) ? industry : null}
       />
     </div>
   )

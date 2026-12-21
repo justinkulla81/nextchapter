@@ -10254,6 +10254,10 @@ model CrucibleSession {
   // The candidate's own one-click "I got a job" (results page or the weekly
   // email). Employers' hiring outcomes are counted separately.
   employedReportedAt DateTime?
+  // Phase 4: the industry the participant picked (src/lib/crucible/scenarios/industries.ts), and which dataset the standard
+  // level served (null = the Stubs dataset; 'nc-layoffs-2026' = the real layoff data).
+  industry      String?
+  datasetTaskId String?
 
   // Auto-entry leaderboard (per direct instruction — no opt-in, unlike the
   // main app's CandidateProfile.leaderboardOptIn). If a resume was
@@ -10300,6 +10304,33 @@ model CrucibleSession {
 
 // A partner's invite group: one link per program or class. The
 // organization's staff see the group's results in their portal.
+// One judged answer to one scenario (the test or the weekly challenge): the library's difficulty and leak measures read these.
+model CrucibleScenarioAnswer {
+  id           String   @id @default(cuid())
+  scenarioId   String
+  sessionId    String?
+  source       String // 'test' | 'weekly'
+  tier         CrucibleTier
+  caughtDefect Boolean
+  passed       Boolean
+  createdAt    DateTime @default(now())
+
+  @@index([scenarioId, createdAt])
+  @@index([createdAt])
+}
+
+// The library's measured state per scenario, refreshed by the Monday nen-weekly cron. A retired scenario is no longer served.
+model CrucibleScenarioStatus {
+  scenarioId       String    @id
+  answers          Int       @default(0)
+  solveRate        Int?
+  recentAnswers    Int       @default(0)
+  recentSolveRate  Int?
+  retiredAt        DateTime?
+  retiredReason    String?
+  measuredAt       DateTime  @default(now())
+}
+
 model CrucibleCohort {
   id            String      @id @default(cuid())
   institutionId String

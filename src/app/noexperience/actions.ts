@@ -1,6 +1,8 @@
 'use server'
 
 import { findOpenCohort } from '@/lib/crucible/partners/cohort-data'
+import { recordScenarioAnswer, safeRetiredScenarioIds } from '@/lib/crucible/library'
+import { isCrucibleIndustry } from '@/lib/crucible/scenarios/industries'
 import { isValidAvailability, isValidGradYear, isValidStateCode } from '@/lib/crucible/employers/candidate-filters'
 import { cookies } from 'next/headers'
 import { after } from 'next/server'
@@ -30,7 +32,7 @@ import { buildSkillProfile, type CrucibleSkill } from '@/lib/crucible/skill-prof
 import { weeklyChallenge } from '@/lib/crucible/weekly'
 import { proofUrl } from '@/lib/crucible/proof'
 import { randomBytes } from 'node:crypto'
-import { JOB_INTENT_TO_VARIANT, getQaContent, pickQaScenarioId, type CrucibleJobIntentKey, type CrucibleVariantKey } from '@/lib/crucible/variants'
+import { JOB_INTENT_TO_VARIANT, getQaContent, pickDatasetTaskId, pickQaScenarioId, type CrucibleJobIntentKey, type CrucibleVariantKey } from '@/lib/crucible/variants'
 import { CRUCIBLE_TIER_ORDER, type CrucibleTierKey, type CrucibleVerdictValue } from '@/lib/crucible/scoring-types'
 import type { CrucibleAiGradeResult } from '@/lib/crucible/scoring-types'
 import { extractResumeText } from '@/lib/resume/extract-text'
@@ -92,6 +94,11 @@ function liveWeeklyScenarioIds(): string[] {
   return [weeklyChallenge().scenario.id]
 }
 
+// Scenarios the test must not serve now: this week's weekly challenge and any the library retired as leaked.
+async function unservableScenarioIds(): Promise<string[]> {
+  return [...liveWeeklyScenarioIds(), ...(await safeRetiredScenarioIds())]
+}
+
 function withClarity(current: unknown, key: 'prompt' | 'dataset' | 'results', grade: CrucibleAiGradeResult): object | undefined {
   if (grade.clarity == null) return undefined
   const base = current && typeof current === 'object' ? (current as Record<string, unknown>) : {}
@@ -124,15 +131,24 @@ export type CrucibleStartResult = {
   // submit and silently no-op forever (submitInterest requires one).
   email: string | null
   qaScenarioId: string
+  datasetTaskId: string | null
 }
 
-export async function startCrucibleSession(source: CrucibleSource, jobIntent: CrucibleJobIntentKey, cohortCode?: string | null): Promise<CrucibleStartResult> {
+export async function startCrucibleSession(
+  source: CrucibleSource,
+  jobIntent: CrucibleJobIntentKey,
+  cohortCode?: string | null,
+  industryPick?: string | null
+): Promise<CrucibleStartResult> {
+  // An industry track (Phase 4): its scenarios are served on the warm-up and standard levels.
+  const industry = isCrucibleIndustry(industryPick) ? industryPick : null
   const variant = JOB_INTENT_TO_VARIANT[jobIntent]
   // A partner's invite link (?cohort=CODE): the attempt joins that group when the group is open.
   const cohort = cohortCode ? await findOpenCohort(cohortCode) : null
   const authed = source === 'NC_NEWGRAD' || source === 'NC_ASSESSMENT' ? await getAuthedCandidate() : null
   const ip = await getClientIp()
-  const qaScenarioId = pickQaScenarioId(variant, 'EASY', liveWeeklyScenarioIds())
+  const qaScenarioId = pickQaScenarioId(variant, 'EASY', await unservableScenarioIds(), industry)
+  const datasetTaskId = pickDatasetTaskId()
 
   const session = await prisma.crucibleSession.create({
     data: {
@@ -145,15 +161,17 @@ export async function startCrucibleSession(source: CrucibleSource, jobIntent: Cr
       state: 'CHALLENGE',
       qaScenarioId,
       cohortId: cohort?.id ?? null,
+      industry,
+      datasetTaskId,
     },
   })
 
   const cookieStore = await cookies()
   cookieStore.set(SESSION_COOKIE, session.id, { httpOnly: true, sameSite: 'lax', maxAge: 60 * 60 * 24 * 7, path: '/', secure: process.env.NODE_ENV === 'production' })
 
-  captureServerEvent(authed?.candidateId ?? session.id, 'crucible_test_start', { src: source, variant, jobIntent, qaScenarioId, cohortId: cohort?.id ?? null })
+  captureServerEvent(authed?.candidateId ?? session.id, 'crucible_test_start', { src: source, variant, jobIntent, qaScenarioId, cohortId: cohort?.id ?? null, industry, datasetTaskId })
 
-  return { sessionId: session.id, variant, skipEmail: !!authed, skipResume: !!authed, email: authed?.email ?? null, qaScenarioId }
+  return { sessionId: session.id, variant, skipEmail: !!authed, skipResume: !!authed, email: authed?.email ?? null, qaScenarioId, datasetTaskId }
 }
 
 async function requireSession(sessionId: string) {
@@ -209,7 +227,8 @@ export async function submitCrucibleChallenge(input: SubmitChallengeInput): Prom
   )
   const passed = qaTierPassed(qa)
   const next = passed ? nextTier(session.qaTier) : null
-  const nextScenarioId = next ? pickQaScenarioId(session.variant, next, liveWeeklyScenarioIds()) : session.qaScenarioId
+  const nextScenarioId = next ? pickQaScenarioId(session.variant, next, await unservableScenarioIds(), session.industry) : session.qaScenarioId
+  await recordScenarioAnswer({ scenarioId: session.qaScenarioId, sessionId: session.id, source: 'test', tier: session.qaTier, caughtDefect: qa.defectDetection === 'exact', passed })
   const reason = input.reason?.trim().slice(0, 500) || null
 
   await prisma.crucibleSession.update({
@@ -228,6 +247,7 @@ export async function submitCrucibleChallenge(input: SubmitChallengeInput): Prom
     flagCount: input.selectedOptionIds.length,
     tier: session.qaTier,
     qaScenarioId: session.qaScenarioId,
+    industry: session.industry,
     gaveReason: !!reason,
     passed,
   })
@@ -268,7 +288,7 @@ export async function submitCruciblePromptTask(sessionId: string, promptText: st
 export async function submitCrucibleDatasetTask(sessionId: string, analysisText: string): Promise<TierStepResult> {
   const session = await requireSession(sessionId)
   const allowed = await checkCrucibleAiRateLimit(session.ip)
-  const grade = allowed ? await gradeCrucibleDatasetTask(session.datasetTier, analysisText) : AI_GRADE_UNAVAILABLE
+  const grade = allowed ? await gradeCrucibleDatasetTask(session.datasetTier, analysisText, session.datasetTaskId) : AI_GRADE_UNAVAILABLE
   const passed = aiGradeTierPassed(grade.score)
   const next = passed ? nextTier(session.datasetTier) : null
 
@@ -288,6 +308,7 @@ export async function submitCrucibleDatasetTask(sessionId: string, analysisText:
     score: grade.score,
     rateLimited: !allowed,
     tier: session.datasetTier,
+    datasetTaskId: session.datasetTaskId,
     passed,
   })
 
@@ -548,6 +569,7 @@ export type CrucibleResumeState = {
   qaScenarioId: string | null
   promptTier: CrucibleTierKey
   datasetTier: CrucibleTierKey
+  datasetTaskId: string | null
   hasEmail: boolean
   email: string | null
   // A new attempt nothing has been answered on yet (e.g. a retry from the
@@ -581,6 +603,7 @@ export async function getCrucibleResumeState(): Promise<CrucibleResumeState | nu
     qaScenarioId: session.qaScenarioId,
     promptTier: session.promptTier,
     datasetTier: session.datasetTier,
+    datasetTaskId: session.datasetTaskId,
     hasEmail: !!session.email,
     email: session.email,
     fresh: session.state === 'CHALLENGE' && session.selectedOptionIds == null && session.qaTier === 'EASY',
@@ -768,7 +791,7 @@ export async function retryCrucibleChallenge(previousSessionId: string): Promise
   // tier). Before the pool, a retry had to switch discipline to show new
   // content.
   const nextVariant: CrucibleVariantKey = previous.variant ?? 'BUSINESS'
-  const qaScenarioId = pickQaScenarioId(nextVariant, 'EASY', [...(previous.qaScenarioId ? [previous.qaScenarioId] : []), ...liveWeeklyScenarioIds()])
+  const qaScenarioId = pickQaScenarioId(nextVariant, 'EASY', [...(previous.qaScenarioId ? [previous.qaScenarioId] : []), ...(await unservableScenarioIds())], previous.industry)
   const ip = await getClientIp()
 
   const session = await prisma.crucibleSession.create({
@@ -783,6 +806,8 @@ export async function retryCrucibleChallenge(previousSessionId: string): Promise
       qaScenarioId,
       retryOfId: previous.id,
       cohortId: previous.cohortId,
+      industry: previous.industry,
+      datasetTaskId: pickDatasetTaskId(),
     },
   })
 
@@ -842,7 +867,7 @@ export async function sendCrucibleAiMessage(sessionId: string, task: CrucibleWor
     }
   }
   const tier = task === 'prompt' ? session.promptTier : task === 'dataset' ? session.datasetTier : 'EASY'
-  const reply = await generateCrucibleWorkspaceReply(task, tier, [...history, { role: 'user', content }])
+  const reply = await generateCrucibleWorkspaceReply(task, tier, [...history, { role: 'user', content }], session.datasetTaskId)
   if (!reply) return { ok: false, reason: 'failed', message: "The AI didn't answer. Try again in a moment.", remaining: WORKSPACE_MAX_USER_MESSAGES_PER_TASK - used }
 
   await prisma.$transaction([
@@ -920,6 +945,8 @@ export async function submitCrucibleWeekly(input: { selectedOptionIds: string[];
   const caughtDefect = qa.defectDetection === 'exact'
   const passed = qaTierPassed(qa)
   const reason = input.reason?.trim().slice(0, 500) || null
+  const already = await prisma.crucibleWeeklyAttempt.findUnique({ where: { sessionId_weekKey: { sessionId: session.id, weekKey: week.weekKey } }, select: { id: true } })
+  if (!already) await recordScenarioAnswer({ scenarioId: week.scenario.id, sessionId: session.id, source: 'weekly', tier: week.scenario.tier, caughtDefect, passed })
   await prisma.crucibleWeeklyAttempt.upsert({
     where: { sessionId_weekKey: { sessionId: session.id, weekKey: week.weekKey } },
     create: { sessionId: session.id, weekKey: week.weekKey, scenarioId: week.scenario.id, selectedOptionIds: input.selectedOptionIds, verdict: input.verdict, reason, caughtDefect, passed },

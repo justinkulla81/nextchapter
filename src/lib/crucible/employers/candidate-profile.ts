@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { scoreQaSubmission } from '@/lib/crucible/scoring'
 import { buildSkillProfile, type CrucibleSkill } from '@/lib/crucible/skill-profile'
 import {
-  CRUCIBLE_DATASET_TASK,
+  getDatasetTask,
   CRUCIBLE_FLUENCY_TASK,
   CRUCIBLE_JOB_INTENT_LABEL,
   CRUCIBLE_PROMPT_TASK,
@@ -93,6 +93,7 @@ export async function loadEmployerCandidateProfile(sessionId: string, employerId
       datasetScore: true,
       datasetFeedback: true,
       datasetTier: true,
+      datasetTaskId: true,
       resultsSubmission: true,
       resultsScore: true,
       resultsFeedback: true,
@@ -171,7 +172,7 @@ export async function loadEmployerCandidateProfile(sessionId: string, employerId
       key: 'dataset',
       title: 'Find the insight in the data',
       tier: s.datasetTier,
-      instructions: CRUCIBLE_DATASET_TASK[s.datasetTier].instructions,
+      instructions: getDatasetTask(s.datasetTier, s.datasetTaskId).instructions,
       score: s.datasetScore,
       feedback: s.datasetFeedback,
       submission: workShared ? s.datasetSubmission : null,

@@ -1,6 +1,6 @@
 import 'server-only'
 import { getAnthropicClient } from '@/lib/anthropic'
-import { CRUCIBLE_DATASET_TASK, CRUCIBLE_PROMPT_TASK, CRUCIBLE_RESULTS_TASK } from './variants'
+import { CRUCIBLE_PROMPT_TASK, CRUCIBLE_RESULTS_TASK, getDatasetTask } from './variants'
 import type { CrucibleTierKey } from './scoring-types'
 
 // The built-in AI workspace: a plain AI assistant inside the test, so the
@@ -14,12 +14,12 @@ export type CrucibleWorkspaceTask = 'prompt' | 'dataset' | 'results'
 export const WORKSPACE_MAX_USER_MESSAGES_PER_TASK = 12
 export const WORKSPACE_MAX_MESSAGE_CHARS = 2000
 
-function taskContext(task: CrucibleWorkspaceTask, tier: CrucibleTierKey): string {
+function taskContext(task: CrucibleWorkspaceTask, tier: CrucibleTierKey, datasetTaskId?: string | null): string {
   if (task === 'prompt') {
     const c = CRUCIBLE_PROMPT_TASK[tier]
     return `The user is looking at this web page:\n${c.pageTitle}\n${c.pageSections.map((s) => `- ${s.text}`).join('\n')}\n\nTheir task: ${c.instructions}`
   }
-  const c = task === 'dataset' ? CRUCIBLE_DATASET_TASK[tier] : CRUCIBLE_RESULTS_TASK
+  const c = task === 'dataset' ? getDatasetTask(tier, datasetTaskId) : CRUCIBLE_RESULTS_TASK
   const table = [c.columns.join(' | '), ...c.rows.map((r) => r.join(' | '))].join('\n')
   return `Context: ${c.businessContext}\n\n${c.datasetDescription}\n${table}\n\nTheir task: ${c.instructions}`
 }
@@ -27,14 +27,15 @@ function taskContext(task: CrucibleWorkspaceTask, tier: CrucibleTierKey): string
 export async function generateCrucibleWorkspaceReply(
   task: CrucibleWorkspaceTask,
   tier: CrucibleTierKey,
-  history: { role: 'user' | 'assistant'; content: string }[]
+  history: { role: 'user' | 'assistant'; content: string }[],
+  datasetTaskId?: string | null
 ): Promise<string | null> {
   try {
     const client = getAnthropicClient()
     const message = await client.messages.create({
       model: 'claude-haiku-4-5-20251001',
       max_tokens: 700,
-      system: `You are a general-purpose AI assistant the user can use while working on a short work exercise. Help them the way a good assistant would: answer what they ask, be concrete and brief. You may help them think, but do the work they ask for only as well as they direct you; do not volunteer a finished answer to the exercise unless they ask for one.\n\n${taskContext(task, tier)}`,
+      system: `You are a general-purpose AI assistant the user can use while working on a short work exercise. Help them the way a good assistant would: answer what they ask, be concrete and brief. You may help them think, but do the work they ask for only as well as they direct you; do not volunteer a finished answer to the exercise unless they ask for one.\n\n${taskContext(task, tier, datasetTaskId)}`,
       messages: history,
     })
     const text = message.content
