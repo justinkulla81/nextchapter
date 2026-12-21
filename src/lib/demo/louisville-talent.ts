@@ -7,20 +7,65 @@ import { COUNTY_SECTORS, type CountyContextData } from '@/lib/workforce/county-c
 import { KNOWLEDGE_SECTORS } from '@/lib/workforce/sector'
 import edu from '@/lib/rankings/data/occupation-education.json'
 
-export type MarketKey = 'dallas' | 'nashville' | 'chicago'
-export type MetroKey = 'louisville' | MarketKey
+import { STATE_FIPS } from '@/lib/rankings/regions'
 
-export interface MetroDef { key: MetroKey; cbsa: string; name: string; city: string }
+/** The metro the demo recruits to, and the three markets it opens with. Any of the 387 metros can be tracked beside it. */
+export const LOUISVILLE_CBSA = '31140'
+export const LOUISVILLE_NAME = 'Louisville/Jefferson County, KY-IN'
+export const DEFAULT_MARKETS = ['19100', '34980', '16980'] // Dallas, Nashville, Chicago
+/** The demo's first links named the three markets by word (?market=dallas); they still open the same market. */
+export const LEGACY_MARKETS: Record<string, string> = { dallas: '19100', nashville: '34980', chicago: '16980' }
+export const MAX_MARKETS = 6
 
-export const LOUISVILLE: MetroDef = { key: 'louisville', cbsa: '31140', name: 'Louisville/Jefferson County, KY-IN', city: 'Louisville' }
-export const MARKETS: (MetroDef & { key: MarketKey })[] = [
-  { key: 'dallas', cbsa: '19100', name: 'Dallas-Fort Worth-Arlington, TX', city: 'Dallas' },
-  { key: 'nashville', cbsa: '34980', name: 'Nashville-Davidson--Murfreesboro--Franklin, TN', city: 'Nashville' },
-  { key: 'chicago', cbsa: '16980', name: 'Chicago-Naperville-Elgin, IL-IN', city: 'Chicago' },
-]
-export const ALL_METROS: MetroDef[] = [LOUISVILLE, ...MARKETS]
+export interface MetroOption { cbsa: string; name: string }
 
-export const isMarketKey = (v: unknown): v is MarketKey => typeof v === 'string' && MARKETS.some((m) => m.key === v)
+/**
+ * "Dallas-Fort Worth-Arlington, TX" → "Dallas"; "Louisville/Jefferson County, KY-IN" → "Louisville". Census names join principal
+ * cities with "-", or with "--" where a city's own name has a hyphen ("Scranton--Wilkes-Barre"); a lone "Winston-Salem" stays whole.
+ */
+const HYPHENATED = /^(Winston-Salem|Wilkes-Barre|Sedro-Woolley)$/
+export function metroCity(name: string): string {
+  const cities = name.split(', ')[0]
+  let first = cities.includes('--') ? cities.split('--')[0] : HYPHENATED.test(cities.split('-').slice(0, 2).join('-')) ? cities.split('-').slice(0, 2).join('-') : cities.split(/[-–]/)[0]
+  if (first === 'Nashville-Davidson') first = 'Nashville'
+  return first.replace(/\/.*$/, '').trim()
+}
+/** "Dallas-Fort Worth-Arlington, TX" → "dallas": the ad link's utm_source. */
+export const marketSlug = (name: string) => metroCity(name).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+
+const FIPS_STATE: Record<string, string> = Object.fromEntries(Object.entries(STATE_FIPS).map(([st, f]) => [f, st]))
+/** The states a metro's counties sit in, the ones its build scans. */
+export function statesForCounties(fips: string[]): string[] {
+  return [...new Set(fips.map((f) => FIPS_STATE[f.slice(0, 2)]).filter((s): s is string => !!s))].sort()
+}
+
+/** A market named in a link: a CBSA code, or one of the first links' words. Null when it is neither, or is Louisville. */
+export function resolveMarket(v: string | null | undefined, isMetro: (cbsa: string) => boolean): string | null {
+  if (!v) return null
+  const code = LEGACY_MARKETS[v.trim().toLowerCase()] ?? v.trim()
+  return /^\d{5}$/.test(code) && code !== LOUISVILLE_CBSA && isMetro(code) ? code : null
+}
+
+/** The markets a link asks for (?markets=19100,34980), then the legacy ?market=dallas, else the three defaults. At most six. */
+export function parseMarkets(q: { markets?: string | null; market?: string | null }, isMetro: (cbsa: string) => boolean): string[] {
+  const out: string[] = []
+  for (const v of [...(q.markets ?? '').split(','), q.market ?? '']) {
+    const c = resolveMarket(v, isMetro)
+    if (c && !out.includes(c)) out.push(c)
+  }
+  if (!q.markets && out.length === 1) {
+    // A legacy single-market link opens that market among the defaults.
+    for (const d of DEFAULT_MARKETS) if (!out.includes(d)) out.push(d)
+  }
+  return (out.length ? out : DEFAULT_MARKETS).slice(0, MAX_MARKETS)
+}
+
+/** The page address for a set of tracked markets, with the one on view first in ?market. */
+export function marketsHref(markets: string[], current: string | null): string {
+  const q = new URLSearchParams({ markets: markets.join(',') })
+  if (current && markets[0] !== current) q.set('market', current)
+  return `/demo/louisville-talent?${q.toString()}`
+}
 
 // ── Degree jobs ──────────────────────────────────────────────────────────
 
@@ -59,7 +104,6 @@ export interface Count { label: string; n: number }
 export interface Occupation { soc: string; title: string; n: number }
 
 export interface MetroFacts {
-  key: MetroKey
   cbsa: string
   name: string
   /** BEA regional price parities, U.S. = 100. */
@@ -95,7 +139,7 @@ export interface LayoffEmployer {
 }
 
 export interface MetroTracking {
-  key: MetroKey
+  cbsa: string
   /** Live public openings on our board placed in the metro, those in degree occupations, and degree ones first seen in 30 days. */
   live: number
   degree: number
@@ -109,13 +153,52 @@ export interface MetroTracking {
 
 export interface DemoJob { id: string; title: string; company: string; city: string | null; soc: string; pay: string | null }
 
-export interface DemoSnapshot {
+/** A relocation incentive program in the metro (src/lib/relocate/programs.ts). */
+export interface MetroIncentive { program: string; place: string; pays: string; status: string; url: string }
+
+/** The figures a tracked market shows behind "More about this market". */
+export interface MetroMore {
+  /** Live openings whose text asks for an AI skill (the crawler's AI-skills taxonomy), and their share of all live openings. */
+  aiPostings: number
+  aiShare: number | null
+  topAiSkills: Count[]
+  /** Sectors that added the most private-sector jobs 2022 → 2025 (BLS QCEW, 3%+ and 300+ jobs). */
+  growing: { label: string; change: number; changePct: number }[]
+  incentives: MetroIncentive[]
+}
+
+/** One tracked metro, stored on its own (BoardFigure 'metro-track:<cbsa>', or inside the Louisville snapshot for Louisville). */
+export interface MarketTrack {
   builtAt: string
-  facts: MetroFacts[]
-  tracking: MetroTracking[]
+  cbsa: string
+  name: string
+  facts: MetroFacts
+  tracking: MetroTracking
+  more: MetroMore
+}
+
+/** A live regional job that asks for AI skills, with the skills it names. */
+export interface AiJob { id: string; title: string; company: string; city: string | null; skills: string[] }
+/** A live regional internship, from the job board or the internship list. Links go to the employer's own posting. */
+export interface InternshipItem { id: string; title: string; company: string; city: string | null; url: string; source: 'board' | 'internships' }
+
+export const SNAPSHOT_VERSION = 2
+export interface DemoSnapshot {
+  v: typeof SNAPSHOT_VERSION
+  builtAt: string
+  louisville: MarketTrack
   /** Recent Louisville degree openings, newest first, for the landing preview and the match. */
   louisvilleJobs: DemoJob[]
+  aiJobs: AiJob[]
+  internships: InternshipItem[]
 }
+
+/** How long a stored market is served before it is rebuilt (on the next request; the three defaults are rebuilt by the cron). */
+export const MARKET_TTL_MS = 12 * 3600_000
+export const isStale = (builtAt: string, now = Date.now()) => !(Date.parse(builtAt) > now - MARKET_TTL_MS)
+
+/** Internship counts below this are not shown (the list still is): a count of one or two says little and reads as a gap. */
+export const MIN_INTERNSHIP_COUNT = 3
 
 /** A metro's private-sector jobs by sector (QCEW, newest year), the five largest with their shares, and the professional share. */
 export function sectorMix(context: CountyContextData, counties: string[]) {
@@ -175,9 +258,8 @@ export const SOURCES = {
 }
 
 /** One row per measure both places have, with which one it favors and why. */
-export function compareRows(lou: MetroFacts, mkt: MetroFacts): CompareRow[] {
+export function compareRows(lou: MetroFacts, mkt: MetroFacts, city = metroCity(mkt.name)): CompareRow[] {
   const rows: CompareRow[] = []
-  const city = MARKETS.find((m) => m.key === mkt.key)?.city ?? mkt.name
   if (lou.rpp != null && mkt.rpp != null) {
     rows.push({ key: 'cost', label: 'Cost of living (U.S. = 100)', louisville: lou.rpp.toFixed(0), market: mkt.rpp.toFixed(0), verdict: judge(lou.rpp, mkt.rpp, true, 2),
       why: `Everyday prices, all items, are ${cheaper(lou.rpp, mkt.rpp)} than in ${city}.`, source: SOURCES.rpp })
@@ -280,11 +362,11 @@ export function recruitMatches(market: MetroTracking, lou: MetroTracking, limit 
 }
 
 /** The Louisville degree jobs to show someone from this market: those in the occupations its laid-off employers post, then the newest. */
-export function landingJobs(snapshot: DemoSnapshot, market: MarketKey, limit = 6): DemoJob[] {
-  const mt = snapshot.tracking.find((t) => t.key === market)
-  const lou = snapshot.tracking.find((t) => t.key === 'louisville')
+export function landingJobs(snapshot: Pick<DemoSnapshot, 'louisville' | 'louisvilleJobs'>, market: MetroTracking | null, limit = 6): DemoJob[] {
+  const mt = market
+  const lou = snapshot.louisville.tracking
   const wanted = new Set<string>()
-  if (mt && lou) {
+  if (mt) {
     for (const m of recruitMatches(mt, lou, 10)) for (const x of m.matches) wanted.add(x.soc)
     for (const o of mt.topOccupations.slice(0, 5)) wanted.add(o.soc)
   }
@@ -302,13 +384,23 @@ export function landingJobs(snapshot: DemoSnapshot, market: MarketKey, limit = 6
 }
 
 /** The tracking link an ad for this market points to. */
-export function landingHref(market: MarketKey, campaign = 'one-louisville-demo'): string {
-  const q = new URLSearchParams({ utm_source: market, utm_medium: 'paid_social', utm_campaign: campaign, market })
+export function landingHref(market: MetroOption, campaign = 'one-louisville-demo'): string {
+  const q = new URLSearchParams({ utm_source: marketSlug(market.name), utm_medium: 'paid_social', utm_campaign: campaign, market: market.cbsa })
   return `/demo/louisville-talent?${q.toString()}#landing`
 }
 
 /** A job link that carries the market, so a click is counted for the market that sent it. */
-export function jobHref(jobId: string, market: MarketKey): string {
-  const q = new URLSearchParams({ from: 'louisville-demo', utm_source: market, utm_campaign: 'one-louisville-demo' })
+export function jobHref(jobId: string, market: MetroOption): string {
+  const q = new URLSearchParams({ from: 'louisville-demo', utm_source: marketSlug(market.name), utm_campaign: 'one-louisville-demo' })
   return `/jobs/${jobId}?${q.toString()}`
+}
+
+/**
+ * True when an internship's free-text location ("Louisville, KY", "CAI23: Carrier, 7310 West Morris Street, Jeffersonville, IN")
+ * names one of the region's cities as whole words, in the region's states.
+ */
+export function locationNamesCity(location: string | null, cities: { st: string; city: string }[]): boolean {
+  if (!location) return false
+  const text = ` ${location.toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `
+  return cities.some((c) => c.city.length >= 3 && text.includes(` ${c.city.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `) && text.includes(` ${c.st.toLowerCase()} `))
 }
