@@ -62,6 +62,6 @@ describe('who sees names', () => {
     expect(planAllows('FREE', 'shared_people')).toBe(false)
     expect(planAllows('FREE', 'shared_movers')).toBe(true)
     expect(planAllows('HIRING', 'shared_people')).toBe(true)
-    expect(planAllows('HIRING_PRO', 'shared_people')).toBe(true)
+    expect(planAllows('ENTERPRISE', 'shared_people')).toBe(true)
   })
 })

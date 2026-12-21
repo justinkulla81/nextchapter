@@ -10,10 +10,11 @@ const ago = (d: number) => new Date(now.getTime() - d * DAY)
 const flag = (f: Partial<FlagState> = {}): FlagState => ({ consentAt: ago(8), declinedAt: null, withdrawnAt: null, seenAt: null, seenToldAt: null, nudgeSentAt: null, ...f })
 
 describe('Tell me when someone from the board applies', () => {
-  it('is on by default for Hiring and Hiring Pro and off for Free; a stored choice wins', () => {
+  it('is on by default for Hiring and Enterprise, off for the rest; a stored choice wins', () => {
     expect(flagDigestOn('FREE', null)).toBe(false)
     expect(flagDigestOn('HIRING', null)).toBe(true)
-    expect(flagDigestOn('HIRING_PRO', undefined)).toBe(true)
+    expect(flagDigestOn('ENTERPRISE', undefined)).toBe(true)
+    expect(flagDigestOn('OUTPLACEMENT', undefined)).toBe(false)
     expect(flagDigestOn('FREE', true)).toBe(true)
     expect(flagDigestOn('HIRING', false)).toBe(false)
   })

@@ -15,7 +15,7 @@ import { cleanBrandColor, pickBenchmark, readContactLocations, type Benchmark } 
 import { jobSystemStatus, type CareerSystem, type JobSystem } from './career-system'
 import type { CareersJob, Competitor, RoleGroupMarket, RolePay } from './pro-tools-types'
 
-// Hiring Pro tools for a member company (owner, 2026-12-21; plan gates in hiring-plans.ts, pure parts in pro-tools-rules.ts):
+// Hiring tools for a member company (owner, 2026-12-21, Hiring Pro folded into Hiring; plan gates in hiring-plans.ts, pure parts in pro-tools-rules.ts):
 //   careers page    its logo, colour and intro on the organization's site (/i/<slug>/members/<memberCompanyId>) with its open jobs
 //   job system      its own careers link: Greenhouse, Lever and Ashby come in through the organization's connected-board feed (the
 //                   jobs wait for review like every feed job); every board system is also added to DiscoveredBoard (ON CONFLICT DO
@@ -74,7 +74,7 @@ export async function proSettings(memberCompanyId: string): Promise<ProSettings>
   }
 }
 
-export const PRO_NOT_ON = 'Hiring Pro tools are being switched on for your organization. Nothing was saved; try again in a few minutes.'
+export const PRO_NOT_ON = 'Hiring tools are being switched on for your organization. Nothing was saved; try again in a few minutes.'
 
 async function save(institutionId: string, memberCompanyId: string, set: Prisma.Sql, by: string): Promise<{ ok: true } | { error: string }> {
   try {

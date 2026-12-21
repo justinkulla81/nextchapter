@@ -1,4 +1,4 @@
-// Shapes the Hiring Pro pay screen shares between pro-tools-server.ts and its view (MarketView). Types only.
+// Shapes the Hiring pay screen shares between pro-tools-server.ts and its view (MarketView). Types only.
 
 import type { PayVsMarket } from '@/lib/pay/market-pay'
 

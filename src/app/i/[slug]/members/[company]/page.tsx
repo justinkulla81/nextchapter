@@ -7,7 +7,7 @@ import { careersPage } from '@/lib/employer/pro-tools-server'
 import { CareersPublicView } from '@/components/employer-plans/CareersPublicView'
 import { heldFeatureOn } from '@/lib/workforce/held-features'
 
-// A member company's careers page on its organization's site (Hiring Pro, owner 2026-12-21): its logo, colour and intro, and its open
+// A member company's careers page on its organization's site (Hiring, owner 2026-12-21; Hiring Pro was folded into Hiring): its logo, colour and intro, and its open
 // jobs (public jobs link to their job page; jobs its own job system brought in link to its listing). Shown once the company publishes
 // it; a demo shows it for every company and is never indexed. One registration ask: the NextStepBox.
 // Data use: one Institution row, one plan row, then the page held ten minutes per instance (careersPage, at most 50 narrow job rows).

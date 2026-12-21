@@ -10,20 +10,22 @@ import {
   FEATURE_LABELS,
   HIRING_PLANS,
   OUTPLACEMENT_SEATS,
-  PRO_OUTPLACEMENT_DISCOUNT_PCT,
+  OUTPLACEMENT_VOLUME_DISCOUNTS,
   billingLabel,
+  hiringPlan,
   priceFor,
-  seatPrice,
   upgradesFrom,
   usd,
   yearlySaving,
   type Billing,
+  type HiringPlan,
   type HiringPlanKey,
 } from '@/lib/employer/hiring-plans'
 
-// "Your plan" in a member company's portal: the three plans with this company's prices (the member rate applied automatically)
-// and one primary action, asking for the next plan up. Asking sends a request, never a checkout. Portal only: prices never go on
-// the public website.
+// "Your plan" in a member company's portal: Free, Hiring, Outplacement, Learning and development and Enterprise, with this
+// company's prices (the member rate applied automatically to Hiring), and one primary action, asking for the next plan up.
+// Outplacement is priced per person; Learning and development and Enterprise show "Ask for pricing". Asking sends a request,
+// never a checkout. Portal only: prices never go on the public website.
 
 export interface PlanChooserProps {
   slug: string
@@ -53,28 +55,30 @@ export function PlanChooser(p: PlanChooserProps) {
     setBilling(b)
     posthog.capture('employer_plan_billing_viewed', { slug: p.slug, billing: b, plan: p.plan })
   }
+  const hasFixed = HIRING_PLANS.some((pl) => pl.pricing === 'fixed' && pl.key !== p.plan)
   return (
     <div className={cn('space-y-6', pending && 'cursor-wait')}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
           {p.member && p.discountPct > 0
-            ? `As a member of ${p.orgName} you get ${p.discountPct}% off Hiring and Hiring Pro. The prices below include it.`
+            ? `As a member of ${p.orgName} you get ${p.discountPct}% off Hiring. The price below includes it.`
             : p.member
               ? `Prices for ${p.orgName} members.`
               : `You are not listed as a member of ${p.orgName}, so these are list prices.`}
         </p>
-        <div role="group" aria-label="Billing" className="flex gap-1">
-          {(['MONTH', 'YEAR'] as const).map((b) => (
-            <Button key={b} type="button" size="sm" variant={billing === b ? 'secondary' : 'outline'} aria-pressed={billing === b} onClick={() => pickBilling(b)}>
-              {b === 'MONTH' ? 'Monthly' : 'Yearly'}
-            </Button>
-          ))}
-        </div>
+        {hasFixed && (
+          <div role="group" aria-label="Billing for Hiring" className="flex gap-1">
+            {(['MONTH', 'YEAR'] as const).map((b) => (
+              <Button key={b} type="button" size="sm" variant={billing === b ? 'secondary' : 'outline'} aria-pressed={billing === b} onClick={() => pickBilling(b)}>
+                {b === 'MONTH' ? 'Monthly' : 'Yearly'}
+              </Button>
+            ))}
+          </div>
+        )}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        {HIRING_PLANS.map((plan, i) => {
-          const price = priceFor(plan.key, billing, { member: p.member, memberDiscountPct: p.discountPct })
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {HIRING_PLANS.map((plan) => {
           const current = plan.key === p.plan
           const isNext = plan.key === next
           const upgrade = upgradesFrom(p.plan).some((u) => u.key === plan.key)
@@ -89,28 +93,14 @@ export function PlanChooser(p: PlanChooserProps) {
                 </div>
                 <p className="text-sm text-muted-foreground">{plan.blurb}</p>
               </div>
-              <div>
-                {price ? (
-                  <>
-                    <p className="text-2xl font-semibold tabular-nums">
-                      {usd(price.pays)} <span className="text-sm font-normal text-muted-foreground">{billingLabel(billing)}</span>
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {price.discountPct ? `${usd(price.list)} list, ${price.discountPct}% member rate. ` : ''}
-                      {billing === 'YEAR' ? `Two months free against paying monthly (${usd(yearlySaving(plan.key))} at list).` : 'Or pay yearly and get two months free.'}
-                    </p>
-                  </>
-                ) : (
-                  <p className="text-2xl font-semibold">No charge</p>
-                )}
-              </div>
+              <PlanPriceBlock plan={plan} billing={billing} member={p.member} discountPct={p.discountPct} />
               <div className="flex-1 space-y-2">
-                {i > 0 && <p className="text-xs font-medium text-muted-foreground">Everything in {HIRING_PLANS[i - 1].label}, plus:</p>}
+                {plan.key !== 'FREE' && <p className="text-xs font-medium text-muted-foreground">{plan.includes.length ? 'Everything in:' : 'Everything in Free, plus:'}</p>}
                 <ul className="space-y-1.5 text-sm">
-                  {plan.adds.map((f) => (
-                    <li key={f} className="flex gap-2">
+                  {(plan.includes.length ? plan.includes.map((k) => hiringPlan(k).label) : plan.adds.map((f) => FEATURE_LABELS[f])).map((line) => (
+                    <li key={line} className="flex gap-2">
                       <Check className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                      <span>{FEATURE_LABELS[f]}</span>
+                      <span>{line}</span>
                     </li>
                   ))}
                 </ul>
@@ -140,29 +130,56 @@ export function PlanChooser(p: PlanChooserProps) {
           {msg.message}
         </p>
       )}
-      <p className="text-xs text-muted-foreground">Asking sends a request to NextChapter and {p.orgName}. Nothing is charged until you agree the terms with them.</p>
+      <p className="text-xs text-muted-foreground">
+        Asking sends a request to NextChapter and {p.orgName}. Nothing is charged until you agree the terms with them. To have Hiring with Outplacement or Learning and
+        development, ask for Enterprise.
+      </p>
+    </div>
+  )
+}
 
-      <section aria-labelledby="outplacement-seats" className="space-y-2 rounded-lg bg-muted/40 p-4">
-        <h2 id="outplacement-seats" className="text-sm font-semibold">
-          Outplacement, when you have a layoff
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Sold per person, on its own, never inside a hiring plan. Hiring Pro takes {PRO_OUTPLACEMENT_DISCOUNT_PCT}% off each seat.
-        </p>
-        <ul className="grid gap-2 text-sm sm:grid-cols-3">
-          {OUTPLACEMENT_SEATS.map((s) => {
-            const yours = seatPrice(s.price, p.plan)
-            return (
-              <li key={s.key} className="rounded-md bg-card px-3 py-2">
-                <span className="font-medium">{s.label}</span>{' '}
-                <span className="tabular-nums">{usd(yours)}</span>
-                {yours !== s.price && <span className="text-xs text-muted-foreground"> (was {usd(s.price)})</span>}
-                <span className="block text-xs text-muted-foreground">a person</span>
-              </li>
-            )
-          })}
+function PlanPriceBlock({ plan, billing, member, discountPct }: { plan: HiringPlan; billing: Billing; member: boolean; discountPct: number }) {
+  if (plan.pricing === 'free') return <p className="text-2xl font-semibold">No charge</p>
+  if (plan.pricing === 'ask')
+    return (
+      <div>
+        <p className="text-2xl font-semibold">Ask for pricing</p>
+        <p className="text-xs text-muted-foreground">NextChapter sets the price with you.</p>
+      </div>
+    )
+  if (plan.pricing === 'per_seat')
+    return (
+      <div className="space-y-1">
+        <ul className="space-y-0.5 text-sm">
+          {OUTPLACEMENT_SEATS.map((s) => (
+            <li key={s.key} className="flex justify-between gap-2">
+              <span className="font-medium">{s.label}</span>
+              <span className="tabular-nums">
+                {usd(s.price)} <span className="text-xs text-muted-foreground">a person</span>
+              </span>
+            </li>
+          ))}
         </ul>
-      </section>
+        <p className="text-xs text-muted-foreground">
+          Volume discounts: {OUTPLACEMENT_VOLUME_DISCOUNTS.slice()
+            .reverse()
+            .map((d) => `${d.pct}% at ${d.seats} seats`)
+            .join(', ')}
+          .
+        </p>
+      </div>
+    )
+  const price = priceFor(plan.key, billing, { member, memberDiscountPct: discountPct })
+  if (!price) return null
+  return (
+    <div>
+      <p className="text-2xl font-semibold tabular-nums">
+        {usd(price.pays)} <span className="text-sm font-normal text-muted-foreground">{billingLabel(billing)}</span>
+      </p>
+      <p className="text-xs text-muted-foreground">
+        {price.discountPct ? `${usd(price.list)} list, ${price.discountPct}% member rate. ` : ''}
+        {billing === 'YEAR' ? `Two months free against paying monthly (${usd(yearlySaving(plan.key))} at list).` : 'Or pay yearly and get two months free.'}
+      </p>
     </div>
   )
 }

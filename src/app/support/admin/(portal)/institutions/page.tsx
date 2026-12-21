@@ -180,7 +180,7 @@ export default async function InstitutionsAdminPage() {
                   <a href={`${PORTAL_ORIGIN}/i/${c.slug}/hub/plans`} className="font-medium text-primary hover:underline">
                     Employer plans for its member companies
                   </a>{' '}
-                  <span className="text-muted-foreground">(Free, Hiring, Hiring Pro; set there, with View as on a real organization)</span>
+                  <span className="text-muted-foreground">(Free, Hiring, Outplacement, Learning and development, Enterprise; set there, with View as on a real organization)</span>
                 </p>
               )}
 

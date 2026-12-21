@@ -331,7 +331,7 @@ export const WORKSPACES: WorkspaceConfig[] = [
       { key: 'page', label: 'Employer page and roles', workforceLabel: 'Jobs you post', comingIn: null, requiredRoles: ['EMPLOYER', 'EMPLOYER:hiring'] },
       // The light applicant tracker (Hiring plan and up) and the company's plan (src/lib/employer/hiring-plans.ts, owner 2026-12-21).
       { key: 'applicants', label: 'Applicants', comingIn: null, orgKind: 'workforce', requiredRoles: ['EMPLOYER', 'EMPLOYER:hiring'] },
-      // Hiring and Hiring Pro tools (src/lib/employer/pro-tools-server.ts); each tab shows what it is and the plan that has it when locked.
+      // Hiring tools (src/lib/employer/pro-tools-server.ts); each tab shows what it is and the plan that has it when locked.
       { key: 'talent', label: 'Talent search', comingIn: null, orgKind: 'workforce', requiredRoles: ['EMPLOYER', 'EMPLOYER:hiring'] },
       { key: 'careers', label: 'Careers page', comingIn: null, orgKind: 'workforce', requiredRoles: ['EMPLOYER', 'EMPLOYER:hiring'] },
       { key: 'market', label: 'Pay and new hires', comingIn: null, orgKind: 'workforce', requiredRoles: ['EMPLOYER', 'EMPLOYER:hiring'] },

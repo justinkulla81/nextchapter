@@ -7,7 +7,7 @@ import { orgAppUrl } from '@/lib/org-hosts'
 import { ADMIN_NOTIFICATION_EMAIL } from '@/lib/admin/auth'
 import { createResend } from '@/lib/email/resend-client'
 import { emailDocument, escapeHtml } from '@/lib/help/email-layout'
-import { billingLabel, hiringPlan, isBilling, isHiringPlan, priceFor, usd, type Billing, type HiringPlanKey } from './hiring-plans'
+import { OUTPLACEMENT_SEATS, OUTPLACEMENT_VOLUME_DISCOUNTS, PLANS_WITH_HIRING_SQL, billingLabel, hiringPlan, isBilling, priceFor, readPlan, usd, type Billing, type HiringPlanKey } from './hiring-plans'
 import { directoryOrder, readEmployerPlanSettings, sponsorActive, type DirectoryEntry, type EmployerPlanSettings } from '@/lib/workforce/chamber-rules'
 
 // Employer plans, stored (EmployerPlanSetting, prisma/manual/2026-12-21-employer-plans.sql), read and written with raw SQL so a
@@ -32,10 +32,11 @@ export interface PlanRow {
 type RawRow = { memberCompanyId: string; plan: string; billing: string; chamberMember: boolean; requestedPlan: string | null; requestedBilling: string | null; requestedAt: Date | null; updatedAt: Date | null }
 const toRow = (r: RawRow): PlanRow => ({
   memberCompanyId: r.memberCompanyId,
-  plan: isHiringPlan(r.plan) ? r.plan : 'FREE',
+  // HIRING_PRO (folded into Hiring, 2026-12-21) reads as Hiring; the row is not rewritten.
+  plan: readPlan(r.plan) ?? 'FREE',
   billing: isBilling(r.billing) ? r.billing : 'MONTH',
   chamberMember: r.chamberMember !== false,
-  requestedPlan: isHiringPlan(r.requestedPlan) ? r.requestedPlan : null,
+  requestedPlan: readPlan(r.requestedPlan),
   requestedBilling: isBilling(r.requestedBilling) ? r.requestedBilling : null,
   requestedAt: r.requestedAt,
   updatedAt: r.updatedAt,
@@ -167,11 +168,17 @@ export async function requestUpgrade(args: {
     // No table yet: the email and the to-do below still carry the request.
     console.error('[employer-plans] request save failed', args.company.id, e)
   }
+  const plan = hiringPlan(args.plan)
   const price = priceFor(args.plan, args.billing, { member: args.member, memberDiscountPct: args.memberDiscountPct })
-  const priceText = price ? `${usd(price.pays)} ${billingLabel(args.billing)}${price.discountPct ? ` (member rate, ${price.discountPct}% off ${usd(price.list)})` : ''}` : ''
+  const asked =
+    plan.pricing === 'fixed' && price
+      ? `billed ${args.billing === 'YEAR' ? 'yearly' : 'monthly'}: ${usd(price.pays)} ${billingLabel(args.billing)}${price.discountPct ? ` (member rate, ${price.discountPct}% off ${usd(price.list)})` : ''}`
+      : plan.pricing === 'per_seat'
+        ? `priced per person: ${OUTPLACEMENT_SEATS.map((s) => `${s.label} ${usd(s.price)}`).join(', ')}; ${OUTPLACEMENT_VOLUME_DISCOUNTS.map((d) => `${d.pct}% off at ${d.seats} seats`).join(', ')}. Seats go on an outplacement contract (https://launchyournextchapter.com/support/admin/outplacement-contracts)`
+        : 'no set price: agree the price with them'
   const title = `Employer plan request: ${args.company.name} (${args.orgName}) asks for ${label}`
   const notes = [
-    `${args.company.name}, a member company of ${args.orgName}, asked for ${label}, billed ${args.billing === 'YEAR' ? 'yearly' : 'monthly'}: ${priceText}.`,
+    `${args.company.name}, a member company of ${args.orgName}, asked for ${label}, ${asked}.`,
     `Asked by ${args.by}.`,
     `Set the plan in the organization's portal: Talent Hub, Employer plans (${orgAppUrl(args.orgSlug, 'workforce', '/hub/plans')}).`,
   ].join('\n')
@@ -241,11 +248,11 @@ export const memberDirectory = memoTtl(10 * 60_000, (institutionId: string) => i
   } catch {
     /* no profiles table yet: names only */
   }
-  // Hiring Pro companies that published a careers page (prisma/manual/2026-12-22-employer-pro-tools.sql; none before it runs).
+  // Companies on Hiring (or Enterprise) that published a careers page (prisma/manual/2026-12-22-employer-pro-tools.sql; none before it runs).
   const careers = new Set<string>()
   try {
     const rows = await prisma.$queryRaw<{ memberCompanyId: string }[]>`
-      SELECT "memberCompanyId" FROM "EmployerPlanSetting" WHERE "institutionId" = ${institutionId} AND "plan" = 'HIRING_PRO' AND "careersPublished" LIMIT 1000`
+      SELECT "memberCompanyId" FROM "EmployerPlanSetting" WHERE "institutionId" = ${institutionId} AND "plan" IN (${Prisma.join([...PLANS_WITH_HIRING_SQL])}) AND "careersPublished" LIMIT 1000`
     for (const r of rows) careers.add(r.memberCompanyId)
   } catch {
     /* no column yet */

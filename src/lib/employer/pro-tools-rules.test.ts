@@ -20,9 +20,11 @@ describe('toolAccess', () => {
   it('follows the plan, and a demo previews what its plan lacks', () => {
     expect(toolAccess('HIRING', 'talent_search', false)).toBe('on')
     expect(toolAccess('FREE', 'talent_search', false)).toBe('locked')
-    expect(toolAccess('HIRING', 'pay_data', false)).toBe('locked')
-    expect(toolAccess('HIRING', 'pay_data', true)).toBe('preview')
-    expect(toolAccess('HIRING_PRO', 'branded_careers', false)).toBe('on')
+    // Hiring Pro was folded into Hiring (owner, 2026-12-21).
+    expect(toolAccess('HIRING', 'pay_data', false)).toBe('on')
+    expect(toolAccess('OUTPLACEMENT', 'pay_data', false)).toBe('locked')
+    expect(toolAccess('OUTPLACEMENT', 'pay_data', true)).toBe('preview')
+    expect(toolAccess('ENTERPRISE', 'branded_careers', false)).toBe('on')
   })
 })
 

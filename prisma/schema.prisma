@@ -17226,7 +17226,7 @@ model MemberCompanyProfile {
   @@index([institutionId])
 }
 
-// A member company's hiring plan (owner, 2026-12-21): FREE | HIRING | HIRING_PRO (src/lib/employer/hiring-plans.ts), set by
+// A member company's hiring plan (owner, 2026-12-21): FREE | HIRING | OUTPLACEMENT | LEARNING | ENTERPRISE; HIRING_PRO reads as HIRING (src/lib/employer/hiring-plans.ts), set by
 // NextChapter staff or the organization's admin; no row = Free. chamberMember false = on the list but not a member (no member
 // rate). requested* records an "Upgrade" request. Plain ids, no relations: read and written with raw SQL, fail-soft.
 // Applied by hand: prisma/manual/2026-12-21-employer-plans.sql.
@@ -17242,7 +17242,7 @@ model EmployerPlanSetting {
   /// "Tell me when someone from the board applies". Null: the plan default (on for Hiring and up). prisma/manual/2026-12-21-get-noticed.sql.
   flagDigest       Boolean?
   setBy            String?
-  // Hiring Pro tools (prisma/manual/2026-12-22-employer-pro-tools.sql; read with raw SQL, fail-soft).
+  // Hiring tools, formerly Hiring Pro (prisma/manual/2026-12-22-employer-pro-tools.sql; read with raw SQL, fail-soft).
   brandColor       String?
   careersIntro     String?
   careersPublished Boolean   @default(false)

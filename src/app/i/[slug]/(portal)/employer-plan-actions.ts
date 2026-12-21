@@ -9,7 +9,7 @@ import { employerRoleError, requireEmployerRole, requireWorkspace } from '@/lib/
 import { employerProfileFor } from '@/lib/higher-ed/employers'
 import { memberCompanyFor } from '@/lib/workforce/company-portal'
 import { prisma } from '@/lib/prisma'
-import { isBilling, isHiringPlan, planAllows, cleanDiscount } from '@/lib/employer/hiring-plans'
+import { featuresOf, hiringPlan, upgradesFrom, isBilling, isHiringPlan, planAllows, cleanDiscount } from '@/lib/employer/hiring-plans'
 import { cleanNote, isApplicantStage, parseAddedApplicant } from '@/lib/employer/applicant-tracker-rules'
 import { orgPlanSettings, planOf, requestUpgrade, saveOrgPlanSettings, setChamberMember, setPlan, setSponsorship } from '@/lib/employer/hiring-plan-server'
 import { addApplicant, saveApplicant } from '@/lib/employer/applicant-tracker-server'
@@ -33,8 +33,12 @@ async function company(slug: string): Promise<{ error: string } | { ctx: Awaited
 export async function requestPlanUpgrade(slug: string, plan: string, billing: string): Promise<PlanResult> {
   const r = await company(slug)
   if ('error' in r) return { error: r.error }
-  if (!isHiringPlan(plan) || plan === 'FREE' || !isBilling(billing)) return { error: 'Pick Hiring or Hiring Pro, monthly or yearly.' }
+  if (!isHiringPlan(plan) || plan === 'FREE' || !isBilling(billing)) return { error: 'Pick a paid plan: Hiring, Outplacement, Learning and development or Enterprise.' }
   if (r.plan.plan === plan) return { error: 'You are already on that plan.' }
+  if (!upgradesFrom(r.plan.plan).some((u) => u.key === plan)) {
+    const covered = featuresOf(plan).every((f) => planAllows(r.plan.plan, f))
+    return { error: covered ? `Your plan already includes ${hiringPlan(plan).label}.` : `Moving to ${hiringPlan(plan).label} would end ${hiringPlan(r.plan.plan).label}. To have both, ask for Enterprise.` }
+  }
   const settings = await orgPlanSettings(r.ctx.institution.id)
   const out = await requestUpgrade({
     institutionId: r.ctx.institution.id,
@@ -49,7 +53,7 @@ export async function requestPlanUpgrade(slug: string, plan: string, billing: st
     by: r.ctx.email ?? r.ctx.userId,
   })
   if ('error' in out) return { error: out.error }
-  captureServerEvent(r.ctx.userId, 'employer_plan_upgrade_requested', { institutionId: r.ctx.institution.id, companyId: r.c.id, from: r.plan.plan, plan, billing, member: r.plan.chamberMember, demo: r.ctx.institution.isDemo })
+  captureServerEvent(r.ctx.userId, 'employer_plan_upgrade_requested', { institutionId: r.ctx.institution.id, companyId: r.c.id, from: r.plan.plan, plan, pricing: hiringPlan(plan).pricing, billing, member: r.plan.chamberMember, demo: r.ctx.institution.isDemo })
   revalidatePath(`/i/${slug}`, 'layout')
   return { ok: true, message: out.message }
 }
@@ -114,7 +118,7 @@ export async function setEmployerPlanAction(slug: string, memberCompanyId: strin
   if ('error' in out) return { error: out.error }
   captureServerEvent(r.ctx.userId, 'employer_plan_set', { institutionId: r.ctx.institution.id, companyId: memberCompanyId, plan, billing, by: r.ctx.isNcAdmin ? 'nextchapter' : 'org' })
   revalidatePath(`/i/${slug}`, 'layout')
-  return { ok: true, message: `${c.name} is on ${plan === 'FREE' ? 'Free' : plan === 'HIRING' ? 'Hiring' : 'Hiring Pro'}.` }
+  return { ok: true, message: `${c.name} is on ${hiringPlan(plan).label}.` }
 }
 
 export async function setChamberMemberAction(slug: string, memberCompanyId: string, member: boolean): Promise<PlanResult> {

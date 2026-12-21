@@ -72,7 +72,7 @@ export const CHAMBERS_PAGE: BuyerPageContent = {
         { title: 'The Dossier of each candidate who shares it', body: 'A Dossier is a job seeker’s full candidate profile. When someone applies to a member employer and chooses to share it, the employer gets it.' },
         { title: 'A member badge and a member filter', body: 'Members’ jobs carry a member badge, and job seekers can filter the board to member employers only.' },
         { title: 'A quarterly report from your chamber', body: 'Once a quarter each member employer gets a short report under your chamber’s name and colors: their jobs on the board, the views and applications they got, and the Dossiers shared with them.' },
-        { title: 'Upgrades on their own', body: 'A member who wants more can move to a paid hiring plan on their own, at a member rate you set. Your staff do nothing.' },
+        { title: 'Upgrades on their own', body: 'A member who wants more asks for a paid plan on its own: Hiring, at a member rate you set; Outplacement, for the people it lays off; Learning and development, with AI skills training for its people; or Enterprise, all three together. Your staff do nothing.' },
       ],
     },
     {

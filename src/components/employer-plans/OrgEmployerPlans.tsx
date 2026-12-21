@@ -6,11 +6,14 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { saveOrgPlanSettingsAction, setChamberMemberAction, setEmployerPlanAction, setSponsorshipAction, type PlanResult } from '@/app/i/[slug]/(portal)/employer-plan-actions'
-import { HIRING_PLANS, MAX_MEMBER_DISCOUNT_PCT, billingLabel, hiringPlan, priceFor, usd, type Billing, type HiringPlanKey } from '@/lib/employer/hiring-plans'
+import { HIRING_PLANS, MAX_MEMBER_DISCOUNT_PCT, billingLabel, hiringPlan, priceFor, usd, type Billing, type HiringPlanKey, type PlanPricing } from '@/lib/employer/hiring-plans'
+
+const PRICE_NOTE: Record<PlanPricing, string> = { free: 'Free', fixed: '', per_seat: 'Priced per person', ask: 'Price agreed with NextChapter' }
 
 // Talent Hub › Employer plans: the organization's admin sets each member company's plan, whether it is a member (the member
 // rate), a sponsorship (a featured-employer placement), the member discount and the public member directory. Requests from
-// "Upgrade" come first. Three plans and two billing choices, so adjacent buttons (design-principles.md).
+// "Upgrade" come first. Five plans, so a dropdown; two billing choices, so adjacent buttons (design-principles.md). Billing
+// applies to Hiring alone: Outplacement is per person and Learning and development and Enterprise are agreed with NextChapter.
 
 export interface OrgPlanCompany {
   id: string
@@ -66,7 +69,8 @@ export function OrgEmployerPlans(p: OrgEmployerPlansProps) {
           <ul className="space-y-1 text-sm">
             {requests.map((c) => (
               <li key={c.id}>
-                <span className="font-medium">{c.name}</span> asked for {hiringPlan(c.requested!.plan).label}, {c.requested!.billing === 'YEAR' ? 'yearly' : 'monthly'}, on{' '}
+                <span className="font-medium">{c.name}</span> asked for {hiringPlan(c.requested!.plan).label}
+                {hiringPlan(c.requested!.plan).pricing === 'fixed' ? `, ${c.requested!.billing === 'YEAR' ? 'yearly' : 'monthly'}` : ''}, on{' '}
                 {new Date(c.requested!.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}. Set it below once the terms are agreed.
               </li>
             ))}
@@ -107,7 +111,7 @@ function OrgSettings(p: OrgEmployerPlansProps) {
         Member rate and directory
       </h2>
       <div className="space-y-1.5">
-        <Label htmlFor="member-discount">Member discount on Hiring and Hiring Pro (%)</Label>
+        <Label htmlFor="member-discount">Member discount on Hiring (%)</Label>
         <div className="flex gap-2">
           <Input id="member-discount" type="number" min={0} max={MAX_MEMBER_DISCOUNT_PCT} value={discount} onChange={(e) => setDiscount(e.target.value)} disabled={!p.canEdit || pending} className="w-24" />
           <Button type="button" size="sm" className="h-10" disabled={!p.canEdit || pending} onClick={() => save(directory)}>
@@ -183,29 +187,41 @@ function CompanyRow({ slug, c, canEdit, discountPct }: { slug: string; c: OrgPla
           {c.industry && <span className="ml-2 text-xs font-normal text-muted-foreground">{c.industry}</span>}
         </p>
         <p className="text-xs text-muted-foreground">
-          {price ? `${usd(price.pays)} ${billingLabel(billing)}${price.discountPct ? ` (member rate)` : ''}` : 'Free'} · {c.filled} filled through the board
+          {price ? `${usd(price.pays)} ${billingLabel(billing)}${price.discountPct ? ` (member rate)` : ''}` : PRICE_NOTE[hiringPlan(plan).pricing]} · {c.filled} filled through the board
         </p>
       </div>
       <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
         <div className="space-y-1">
-          <p className="text-xs font-medium text-muted-foreground">Plan</p>
-          <div role="group" aria-label={`${c.name} plan`} className="flex gap-1">
+          <Label htmlFor={`plan-${c.id}`} className="text-xs font-medium text-muted-foreground">
+            Plan
+          </Label>
+          <select
+            id={`plan-${c.id}`}
+            value={plan}
+            disabled={off}
+            onChange={(e) => {
+              const next = e.target.value as HiringPlanKey
+              run(() => setEmployerPlanAction(slug, c.id, next, billing), () => setPlanState(next))
+            }}
+            className="h-7 w-56 rounded-md border border-input bg-background px-2 text-sm"
+          >
             {HIRING_PLANS.map((pl) => (
-              <Button key={pl.key} type="button" size="sm" variant={plan === pl.key ? 'secondary' : 'outline'} aria-pressed={plan === pl.key} disabled={off} onClick={() => run(() => setEmployerPlanAction(slug, c.id, pl.key, billing), () => setPlanState(pl.key))}>
+              <option key={pl.key} value={pl.key}>
                 {pl.label}
-              </Button>
+              </option>
             ))}
-          </div>
+          </select>
         </div>
         <div className="space-y-1">
           <p className="text-xs font-medium text-muted-foreground">Billed</p>
           <div role="group" aria-label={`${c.name} billing`} className="flex gap-1">
             {(['MONTH', 'YEAR'] as const).map((b) => (
-              <Button key={b} type="button" size="sm" variant={billing === b ? 'secondary' : 'outline'} aria-pressed={billing === b} disabled={off || plan === 'FREE'} onClick={() => run(() => setEmployerPlanAction(slug, c.id, plan, b), () => setBilling(b))}>
+              <Button key={b} type="button" size="sm" variant={billing === b ? 'secondary' : 'outline'} aria-pressed={billing === b} disabled={off || hiringPlan(plan).pricing !== 'fixed'} onClick={() => run(() => setEmployerPlanAction(slug, c.id, plan, b), () => setBilling(b))}>
                 {b === 'MONTH' ? 'Monthly' : 'Yearly'}
               </Button>
             ))}
           </div>
+          {hiringPlan(plan).pricing !== 'fixed' && <p className="text-xs text-muted-foreground">Monthly or yearly applies to Hiring only.</p>}
         </div>
         <div className="space-y-1">
           <p className="text-xs font-medium text-muted-foreground">Member</p>
