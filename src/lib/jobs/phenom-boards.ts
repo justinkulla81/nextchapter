@@ -123,4 +123,6 @@ export const PHENOM_FEED_BOARDS: readonly PhenomFeedBoard[] = [
   { employer: 'Yale University', host: 'careers.yale.edu' }, // 368
   { employer: "Seattle Children's", host: 'careers.seattlechildrens.org' }, // 263
   { employer: 'Thornton Tomasetti', host: 'careers.thorntontomasetti.com' }, // 223
+  // RTX's Workday job list sits behind a Cloudflare challenge (0 of ~3,500 jobs read); its Phenom career site answers, 2026-12-21.
+  { employer: 'RTX', host: 'careers.rtx.com' }, // 3469 (Raytheon, Pratt & Whitney, Collins Aerospace; all countries)
 ]
