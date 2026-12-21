@@ -159,6 +159,7 @@ import { LockedFeature } from '@/components/plans/LockedFeature'
 import { EducationAssign, EducationCatalog, EducationGaps } from './screens-education'
 import { HubCohorts } from './screens-cohorts'
 import { PartnerReferrals, WfReferrals } from './screens-referrals'
+import { HubRelocators } from './screens-relocators'
 import { PartnerFeed, PartnerGroups, WfFeed, WfGroups, WfPartners } from './screens-wfhub'
 import { WfHome } from './screens-wfhome'
 import { institutionEntitlements, trialForLock } from '@/lib/plans/entitlements'
@@ -221,7 +222,7 @@ import { removeStaff, resendStaffInvite } from '@/app/i/[slug]/(portal)/staff-ac
 import { ActionButton } from './CommunityForms'
 import { addEarlyCareerRoleAction, addRecruitingDateAction, archiveEarlyCareerRoleAction, removeRecruitingDateAction, saveCoreRecruiter, archiveAlumniJob, addTargetCompany, inviteStaff, postAlumniJob, removeTargetCompany, saveBranding, saveCollegeSettings, saveOfficeNames, uploadCrmFile } from '@/app/i/[slug]/(portal)/staff-actions'
 
-export type ScreenSearchParams = { bb?: string; canvas?: string; cc?: string; brightspace?: string; field?: string; purpose?: string; q?: string; page?: string; status?: string; transition?: string; member?: string; industry?: string; fn?: string; edit?: string; group?: string; company?: string; track?: string; need?: string; r?: string; period?: string } & CommunityParams
+export type ScreenSearchParams = { bb?: string; canvas?: string; cc?: string; brightspace?: string; field?: string; purpose?: string; q?: string; page?: string; status?: string; transition?: string; member?: string; industry?: string; fn?: string; edit?: string; group?: string; company?: string; track?: string; need?: string; r?: string; period?: string; notice?: string } & CommunityParams
 type ScreenProps = { ctx: WorkspaceContext; searchParams: ScreenSearchParams; base: string }
 
 const dateFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
@@ -2176,6 +2177,7 @@ export const WORKSPACE_SCREENS: Record<string, ComponentType<ScreenProps>> = {
   'hub:layoffs': HubLayoffs,
   'hub:participants': HubPeople,
   'hub:cohorts': HubCohorts,
+  'hub:relocators': HubRelocators,
   'hub:local': HubLocal,
   'hub:pipeline': HubPipeline,
   'hub:jobs': HubJobs,

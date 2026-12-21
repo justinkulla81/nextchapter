@@ -6,7 +6,7 @@
 import 'server-only'
 import { prisma } from '@/lib/prisma'
 import { reportCount, reportShare } from '@/lib/privacy/reporting'
-import { OUTCOMES_MIN_CELL, majorShown, outcomeFigures } from './outcomes-figures'
+import { OUTCOMES_MIN_CELL, majorShown, outcomeFigures, sharedByMajor } from './outcomes-figures'
 import { roiReport } from './roi'
 import { peerBenchmark } from './peers'
 import { donorReport } from './fund'
@@ -79,7 +79,7 @@ export async function outcomesReport(institutionId: string, now = new Date()): P
 export type MajorOutcome = { major: string; alumni: number; employers: { employer: string; n: number }[]; titles: { title: string; n: number }[] }
 
 // "What W&J economics grads do": per major with enough alumni, the employers
-// and titles at least two of them share (roster employer, or the NextChapter
+// and titles at least OUTCOMES_MIN_CELL (10) of them share (roster employer, or the NextChapter
 // one for alumni who share it). A major with fewer than OUTCOMES_MIN_CELL alumni
 // on the roster isn't shown at all.
 export async function outcomesByMajor(institutionId: string, onlyMajor?: string): Promise<MajorOutcome[]> {
@@ -89,18 +89,13 @@ export async function outcomesByMajor(institutionId: string, onlyMajor?: string)
     where m."institutionId" = ${institutionId} and m.major is not null and m.affiliation in ('ALUM', 'STAFF_ALUM')`
   const by = new Map<string, typeof rows>()
   for (const r of rows) if (!onlyMajor || r.major === onlyMajor) by.set(r.major, [...(by.get(r.major) ?? []), r])
-  const count = (xs: (string | null)[]) => {
-    const m = new Map<string, number>()
-    for (const x of xs) if (x) m.set(x, (m.get(x) ?? 0) + 1)
-    return [...m.entries()].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 6)
-  }
   return [...by.entries()]
     .filter(([, xs]) => majorShown(xs.length))
     .map(([major, xs]) => ({
       major,
       alumni: xs.length,
-      employers: count(xs.map((x) => x.employer)).map(([employer, n]) => ({ employer, n })),
-      titles: count(xs.map((x) => x.title)).map(([title, n]) => ({ title, n })),
+      employers: sharedByMajor(xs.map((x) => x.employer)).map(([employer, n]) => ({ employer, n })),
+      titles: sharedByMajor(xs.map((x) => x.title)).map(([title, n]) => ({ title, n })),
     }))
     .sort((a, b) => b.alumni - a.alumni)
 }
