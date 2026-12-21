@@ -241,3 +241,31 @@ export async function setHeldFeature(institutionId: string, key: string, on: boo
   revalidatePath('/support/admin/institutions')
   return { ok: true, message: on ? 'Turned on.' : 'Turned off.' }
 }
+
+/**
+ * The Complete package and the growth path for a chamber or economic development organization (src/lib/regions/growth-path.ts):
+ * Complete on or off (enabledFeatures.partnerPackage) and the growth path threshold (enabledFeatures.growthPath.threshold; empty:
+ * the default, 5% of member companies and never fewer than 25). Written with jsonb_set so nothing else in enabledFeatures moves.
+ */
+export async function saveCompletePackage(institutionId: string, _prev: InstitutionFormState, formData: FormData): Promise<InstitutionFormState> {
+  const admin = await requireAdmin()
+  const pkg = String(formData.get('package') ?? '')
+  if (!['complete', 'essentials'].includes(pkg)) return { error: 'Pick Essentials or Complete.' }
+  const raw = String(formData.get('threshold') ?? '').trim()
+  const threshold = raw === '' ? null : Number(raw)
+  if (threshold !== null && (!Number.isInteger(threshold) || threshold < 1 || threshold > 100000)) return { error: 'The threshold is a whole number of member employers, or empty for the default.' }
+  const before = await prisma.institution.findUnique({ where: { id: institutionId }, select: { enabledFeatures: true } })
+  if (!before) return { error: 'That organization is gone.' }
+  const prevPkg = (before.enabledFeatures as { partnerPackage?: unknown } | null)?.partnerPackage ?? null
+  await prisma.$executeRaw`
+    UPDATE "Institution" SET "enabledFeatures" = jsonb_set(
+      jsonb_set(COALESCE("enabledFeatures", '{}'::jsonb), '{partnerPackage}', to_jsonb(${pkg}::text), true),
+      '{growthPath}',
+      CASE WHEN ${threshold}::int IS NULL THEN COALESCE("enabledFeatures"->'growthPath', '{}'::jsonb) - 'threshold'
+           ELSE COALESCE("enabledFeatures"->'growthPath', '{}'::jsonb) || jsonb_build_object('threshold', ${threshold}::int) END,
+      true)
+    WHERE "id" = ${institutionId}`
+  captureServerEvent(admin?.email ?? 'admin', 'complete_package_saved', { institutionId, package: pkg, previousPackage: prevPkg, threshold })
+  revalidatePath('/support/admin/institutions')
+  return { ok: pkg === 'complete' ? 'Saved. Complete is on; the organization sees it on its next page load.' : 'Saved.' }
+}

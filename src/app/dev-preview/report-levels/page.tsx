@@ -2,10 +2,11 @@ import { PlanView } from '@/components/higher-ed/screens-plan'
 import { Activity, GapLineView } from '@/components/higher-ed/screens-reports'
 import { CompletePreview, CompleteTag } from '@/components/plans/CompleteParts'
 import { PLAN_ITEMS } from '@/lib/regions/plan-items'
+import { DEMO_GROWTH_PATH } from '@/lib/regions/growth-path'
 import { buildActivityReport, monthPeriod, moveSection, OTHER, REGION, type PersonRow } from '@/lib/workforce/edo-reports'
 
 // Essentials reporting, Advanced reporting and Your plan, with SAMPLE figures (made up, for layout only).
-// ?v=plan (demo) | plan-off (real, no Complete) | activity | preview
+// ?v=plan (demo, growth path sample 37 of 50) | plan-off (real, no Complete, 37 of 50) | plan-unlocking (real, threshold reached) | activity | preview
 export default async function Page({ searchParams }: { searchParams: Promise<{ v?: string }> }) {
   const { v = 'plan' } = await searchParams
   const NOW = new Date('2026-12-21T12:00:00Z')
@@ -20,8 +21,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   return (
     <main className="mx-auto max-w-6xl space-y-6 bg-white p-6">
       <p className="rounded bg-amber-50 px-3 py-2 text-xs text-amber-900">Dev preview: sample figures, made up for layout.</p>
-      {(v === 'plan' || v === 'plan-off') && (
-        <PlanView orgId="preview" orgName="One Louisville" base="/workforce/demo-one-louisville-e8d04" isDemo={v === 'plan'} on={{ asked: true, included: true, complete: false }} email="support@launchyournextchapter.com" />
+      {(v === 'plan' || v === 'plan-off' || v === 'plan-unlocking') && (
+        <PlanView
+          orgId="preview" orgName="One Louisville" base="/workforce/demo-one-louisville-e8d04" isDemo={v === 'plan'} on={{ asked: true, included: true, complete: false }} email="support@launchyournextchapter.com"
+          growth={v === 'plan' ? DEMO_GROWTH_PATH : v === 'plan-unlocking' ? { active: 52, threshold: 50, unlocking: true, sample: false } : { active: 37, threshold: 50, unlocking: false, sample: false }}
+        />
       )}
       {v === 'activity' && (
         <div className="grid gap-8 lg:grid-cols-[14rem_1fr]">

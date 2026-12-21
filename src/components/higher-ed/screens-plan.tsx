@@ -1,6 +1,7 @@
 // Workforce Hub › Your plan (owner, 2026-12-21): what an economic development organization asked for, what is included, and what
 // Complete adds, in three columns drawn from one list (src/lib/regions/plan-items.ts). Marks what is switched on for this
-// organization; every Complete item opens its page, which shows a preview when Complete is off. No prices. One small read.
+// organization; every Complete item opens its page, which shows a preview when Complete is off. No prices. One small read, plus the
+// growth path's one aggregate (cached 10 minutes) for a real chamber or economic development org without Complete.
 
 import { Check } from 'lucide-react'
 import Link from 'next/link'
@@ -10,23 +11,29 @@ import { planOf, PLAN_CONTACT_EMAIL } from '@/lib/plans/entitlements'
 import { prisma } from '@/lib/prisma'
 import { PLAN_COLUMNS, completeMode, planHref, planItemsIn, type PlanColumn, type PlanItem } from '@/lib/regions/plan-items'
 import { CompleteTag, PlanAskLink, PlanCompleteLink } from '@/components/plans/CompleteParts'
+import { GrowthPathBar } from '@/components/plans/GrowthPathBar'
+import { DEMO_GROWTH_PATH, growthPathApplies, type GrowthPathView } from '@/lib/regions/growth-path'
+import { growthPathFor } from '@/lib/regions/growth-path-server'
 
 type Props = { ctx: WorkspaceContext; base: string }
 
 export async function WfPlan({ ctx }: Props) {
-  const org = await prisma.institution.findUniqueOrThrow({ where: { id: ctx.institution.id }, select: { id: true, name: true, plan: true, isDemo: true, orgType: true, enabledFeatures: true } })
-  const mode = completeMode({ ...org, orgType: String(org.orgType) })
+  const org = await prisma.institution.findUniqueOrThrow({ where: { id: ctx.institution.id }, select: { id: true, name: true, plan: true, isDemo: true, orgType: true, enabledFeatures: true, crmOrganizationId: true } })
+  const orgType = String(org.orgType)
+  const mode = completeMode({ ...org, orgType })
   const paid = org.isDemo || planOf(org.plan) === 'PAID'
+  // The growth path: a sample in a demo, the real count otherwise (null when it does not apply or Complete is already on).
+  const growth = org.isDemo ? (growthPathApplies(orgType) ? DEMO_GROWTH_PATH : null) : await growthPathFor({ ...org, orgType })
   return (
     <PlanView
       orgId={org.id} orgName={org.name} base={orgBasePath(ctx.institution.slug, ctx.institution.orgType)} isDemo={org.isDemo}
-      on={{ asked: paid, included: paid, complete: mode === 'on' }} email={PLAN_CONTACT_EMAIL}
+      on={{ asked: paid, included: paid, complete: mode === 'on' }} email={PLAN_CONTACT_EMAIL} growth={growth}
     />
   )
 }
 
 /** The page from plain values (the dev preview renders it too). */
-export function PlanView({ orgId, orgName, base, isDemo, on, email }: { orgId: string; orgName: string; base: string; isDemo: boolean; on: Record<PlanColumn, boolean>; email: string }) {
+export function PlanView({ orgId, orgName, base, isDemo, on, email, growth = null }: { orgId: string; orgName: string; base: string; isDemo: boolean; on: Record<PlanColumn, boolean>; email: string; growth?: GrowthPathView | null }) {
   const status = (c: PlanColumn) => (isDemo ? 'Shown in this demo' : on[c] ? 'Switched on' : 'Not switched on')
   return (
     <div className="space-y-6">
@@ -39,6 +46,7 @@ export function PlanView({ orgId, orgName, base, isDemo, on, email }: { orgId: s
         </div>
         {!on.complete && <PlanAskLink email={email} orgId={orgId} orgName={orgName} />}
       </header>
+      {growth && !on.complete && <GrowthPathBar orgId={orgId} view={growth} membersHref={`${base}/hub/companies`} />}
       <div className="grid gap-4 lg:grid-cols-3">
         {PLAN_COLUMNS.map((col) => (
           <section key={col.key} aria-labelledby={`plan-${col.key}`} className="space-y-3 rounded-lg border border-border bg-card p-5">
