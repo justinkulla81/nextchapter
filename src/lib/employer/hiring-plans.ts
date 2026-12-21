@@ -20,6 +20,7 @@ export type HiringFeature =
   | 'introductions'
   | 'job_stats'
   // Hiring
+  | 'shared_people'
   | 'featured_jobs'
   | 'applicant_tracker'
   | 'talent_search'
@@ -36,10 +37,12 @@ export const FEATURE_LABELS: Record<HiringFeature, string> = {
   post_jobs: 'Post jobs on the region’s board, with the organization’s approval',
   company_profile: 'A company profile',
   relocation_pledge: 'The relocation pledge and badge',
-  shared_movers: 'See people moving here who chose to share',
+  shared_movers: 'How many people who chose to share match your jobs, and how many are moving here (a count)',
   mover_note: 'A monthly note on interested movers',
-  introductions: 'Introductions',
+  introductions: 'Introductions from the organization’s staff',
   job_stats: 'Views and applications for each job',
+  // Owner decision 2026-12-21: on Free a member employer sees counts only; who the people are unlocks on Hiring.
+  shared_people: 'See who the people who chose to share are, and ask each for an introduction',
   featured_jobs: 'Featured and pinned jobs',
   applicant_tracker: 'An applicant tracker for each job',
   talent_search: 'Search job seekers who opted in, including people moving to the region',
@@ -75,7 +78,7 @@ export const HIRING_PLANS: HiringPlan[] = [
     key: 'HIRING',
     label: 'Hiring',
     blurb: 'For an employer hiring through the board every month.',
-    adds: ['featured_jobs', 'applicant_tracker', 'talent_search', 'hiring_report'],
+    adds: ['shared_people', 'featured_jobs', 'applicant_tracker', 'talent_search', 'hiring_report'],
     price: { MONTH: 150, YEAR: 1500 },
   },
   {
