@@ -70,6 +70,7 @@ import { getResumeFixes } from '@/lib/reports/market-reality-sections'
 import { earlyCareerAudience } from '@/lib/early-career/audience'
 import { EarlyCareerHomeModule } from '@/components/dashboard/early-career/EarlyCareerHomeModule'
 import { pickHomeNote, simpleNote, withinDaysOf } from '@/lib/redesign/home-note'
+import { loadMemberNextStep, nextStepEntry } from '@/lib/workforce/ai-retraining-data'
 import { getUnviewedCoachUpdate } from '@/lib/coach/session-notes-service'
 import { withBlockerStep } from '@/lib/personalization/blocker-step'
 import { HomeNote } from '@/components/candidate/HomeNote'
@@ -448,6 +449,12 @@ export default async function DashboardPage() {
   const findStrengths = inFirstTwoWeeks
     ? (await prisma.strengthReflection.count({ where: { candidateId: profile.id, completedAt: { not: null } } }).catch(() => 1)) === 0
     : false
+  // "Your next step" for members who came in through rapid response or a layoff sign-up in a region (src/lib/workforce/ai-retraining.ts):
+  // the closest local role with open jobs, and a retraining seat when their role is highly AI-exposed. Read only for those members,
+  // from stored figures, within the badge deadline; nothing for everyone else.
+  const memberNext = nextStepEntry(profile.journeyDetails)
+    ? await timedWithin('home', 'nextStep', profile.id, loadMemberNextStep(profile.id, profile.journeyDetails).catch(() => null), null)
+    : null
   const note = pickHomeNote({
     needsCoachingForm,
     hireabilityScore: hireabilityFirst(profile.journeyDetails) && !isSearchStrategyGateComplete(profile),
@@ -461,6 +468,7 @@ export default async function DashboardPage() {
     stalledReask: !!stalledReask,
     stalledSearch: !!stalledSearchPrompt,
     passiveToActive: !!passiveToActivePrompt,
+    nextStep: !!memberNext,
     firstWeek,
     gotHired: showGotHiredCTA,
     searchPlaybook: !!searchPlaybook,
@@ -470,7 +478,16 @@ export default async function DashboardPage() {
     after(() => captureServerEvent(profile.id, 'coach_offer_shown', { reason: offer.reason, senior: offer.facts.senior, daysSearching: offer.facts.daysSearching, journey: journeyNow, stage: stageNow }))
   }
   after(() => captureServerEvent(profile.id, 'home_note_shown', { kind: note, journey: journeyNow, stage: stageNow, weekNumber, audience, redesign: true }))
-  const plain = simpleNote(note, { firstName, firstWeek, motivations: profile.motivations, coachFirstName: coachUpdate?.coachFirstName })
+  if (note === 'next_step' && memberNext) {
+    const m = memberNext
+    after(() => {
+      const props = { institutionId: m.institutionId, rapidResponseId: m.rapidResponseId, targetSoc: m.note.targetSoc, retrainingId: m.note.retrainingId, aiExposed: m.aiExposed }
+      captureServerEvent(profile.id, 'next_step_shown', props)
+      if (m.note.retrainingId) captureServerEvent(profile.id, 'retraining_seat_offered', props)
+    })
+  }
+  const nextStepNote = note === 'next_step' && memberNext ? { title: memberNext.note.title, why: memberNext.note.why, startLabel: memberNext.note.startLabel, startHref: memberNext.note.startHref, whyDetail: memberNext.note.whyDetail } : null
+  const plain = nextStepNote ?? simpleNote(note, { firstName, firstWeek, motivations: profile.motivations, coachFirstName: coachUpdate?.coachFirstName })
   const toneSet = profile.coachingStylePreference !== null
   // The week's minutes box sits under the headline for members who search and see points (the senior overlay hides them). It carries
   // the week of the search, so the eyebrow drops " · Week N of your search" when the box is there.

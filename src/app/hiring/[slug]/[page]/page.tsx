@@ -12,13 +12,19 @@ import { placeKeys } from '@/lib/workforce/places'
 import { cityFacts, metroByCbsa } from '@/lib/places/compare-cities-data'
 import { compareCities, comparePath, metroSlug, type CompareRow } from '@/lib/places/compare-cities'
 import { loadIndustryLayoffs, orgRegion, regionRecruitStored, type RecruitJob } from '@/lib/workforce/industries-data'
+import { NextStepCard } from '@/components/workforce/NextStepCard'
+import { LayoffLandingAsk } from '@/components/workforce/LayoffLandingAsk'
+import { layoffNextStep } from '@/lib/workforce/ai-retraining-data'
+import { orgBoardHref } from '@/lib/workforce/ai-retraining'
+import { REGIONS } from '@/lib/regions/regions'
 import { cityMatchesSlug, industryWords, matchOccupations, parseLandingSlug, rolesText, type OccupationMatch } from '@/lib/workforce/industries'
 
 // "Laid off in finance and insurance in Columbus? Louisville is hiring" (/hiring/<org>/<industry>-in-<city>-<st>): the public
 // landing page of an organization's industry kit (Talent Hub › Market › Industry layoffs). The region's live jobs in the occupations
 // the industry employs most, pay after housing next to the visitor's city, and the page's one registration ask (SeoPage's box).
 // It never names an employer. Rendered per request and kept by the CDN ten minutes (next.config.ts): one Institution row by its
-// unique slug and three stored figures (industry-layoffs, industry-recruit:<cbsa>, metro-stats), plus two metros' county labor rows.
+// unique slug and three stored figures (industry-layoffs, industry-recruit:<cbsa>, metro-stats), plus two metros' county labor rows
+// and the organization's Education Hub catalog (at most 60 narrow rows, held 10 minutes) for the next step's short course.
 
 export const dynamic = 'force-dynamic'
 
@@ -52,7 +58,9 @@ const loadLanding = cache(async (slug: string, page: string) => {
     prisma.newcomerResource.count({ where: { institutionId: inst.id, active: true } }).catch(() => 0),
   ])
   const match = matchOccupations(parsed.sector, recruit?.openBySoc ?? {})
-  return { inst: { id: inst.id, orgName: inst.programBrandName ?? inst.name }, newcomersPath: newcomers > 0 ? `/i/${slug}/newcomers` : null, region, sector: parsed.sector, city, state: parsed.state, cbsa, match, jobs: pickJobs(recruit?.jobs ?? [], match) }
+  // The next step (similar local roles and a short course): stored figures plus the organization's catalog (one narrow read, held 10 minutes).
+  const next = await layoffNextStep({ sector: parsed.sector, institutionId: inst.id, recruit }).catch(() => null)
+  return { inst: { id: inst.id, orgName: inst.programBrandName ?? inst.name }, newcomersPath: newcomers > 0 ? `/i/${slug}/newcomers` : null, region, sector: parsed.sector, city, state: parsed.state, cbsa, match, jobs: pickJobs(recruit?.jobs ?? [], match), next }
 })
 
 /** The region's newest jobs in the matched occupations, the occupations with the most openings first, each title and company once. */
@@ -100,6 +108,7 @@ export default async function IndustryLandingPage({ params }: Props) {
   return (
     <SeoPage
       trail={trail}
+      box={<LayoffLandingAsk region={REGIONS.find((r) => r.ownerSlug === slug)?.slug ?? null} regionName={l.region.short} state={l.state} city={l.city} slug={slug} industry={l.sector} institutionId={l.inst.id} course={!!l.next?.retraining} />}
       h1={`Laid off in ${words} in ${l.city}? ${l.region.short} is hiring`}
       lede={
         l.match.open > 0
@@ -108,6 +117,14 @@ export default async function IndustryLandingPage({ params }: Props) {
       }
     >
       <IndustryLandingViewed institutionId={l.inst.id} orgSlug={slug} industry={l.sector} city={l.city} state={l.state} />
+      {l.next && l.next.targets.length > 0 && (
+        <section aria-labelledby="next-step">
+          <h2 id="next-step" className={H2}>A next step from {words}</h2>
+          <div className="mt-4 rounded-xl border border-border bg-white p-4">
+            <NextStepCard step={l.next} region={l.region.short} home={l.region.home} boardHref={orgBoardHref(slug)} audience="public" linkClass={LINK} />
+          </div>
+        </section>
+      )}
       {l.jobs.length > 0 ? (
         <section aria-labelledby="jobs">
           <h2 id="jobs" className={H2}>Open now in {l.region.short}</h2>

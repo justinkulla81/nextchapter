@@ -6,9 +6,14 @@ import Link from 'next/link'
 import type { WorkspaceContext } from '@/lib/higher-ed/access'
 import { contactsForNotices, outreachForNotices } from '@/lib/workforce/layoff-outreach'
 import type { CompanyContact } from '@/lib/workforce/layoff-outreach-core'
+import { NextStepCard } from '@/components/workforce/NextStepCard'
+import { layoffNextSteps } from '@/lib/workforce/ai-retraining-data'
+import { orgBoardHref, type NextStep } from '@/lib/workforce/ai-retraining'
+import { orgRegion, regionRecruit } from '@/lib/workforce/industries-data'
+import { prisma } from '@/lib/prisma'
 import { AddLayoffContactForm, FollowUpDoneButton, NoticeOutreachDetails, OfferRapidResponseForm } from './LayoffOutreachForms'
 
-type Notice = { id: string; employer: string; state: string | null; county: string | null; noticeDate: Date | null; employees: number | null; sourceUrl: string | null; companyId: string | null; promotedOrgId: string | null; responseId: string | null }
+type Notice = { id: string; employer: string; state: string | null; county: string | null; noticeDate: Date | null; employees: number | null; sourceUrl: string | null; companyId: string | null; promotedOrgId: string | null; responseId: string | null; naicsSector?: string | null }
 
 const day = (d: Date | null) => (d ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(d)) : null)
 
@@ -33,11 +38,23 @@ function ContactLine({ c }: { c: CompanyContact }) {
   )
 }
 
+/** Each notice's next step, by the industry the filing gives (notices name no job titles, so the industry's staffing pattern stands in). */
+async function nextStepsFor(institutionId: string, notices: Notice[]) {
+  const sectors = [...new Set(notices.map((n) => n.naicsSector).filter((s): s is string => !!s))]
+  if (!sectors.length) return null
+  const inst = await prisma.institution.findUnique({ where: { id: institutionId }, select: { profile: true, enabledFeatures: true, orgType: true } }).catch(() => null)
+  const region = inst ? await orgRegion(inst).catch(() => null) : null
+  if (!region) return null
+  const recruit = await regionRecruit(region.cbsa).catch(() => null)
+  const steps: Record<string, NextStep> = await layoffNextSteps(sectors, institutionId, recruit).catch(() => ({}))
+  return { steps, region: region.short, home: region.home ? { city: region.home.city, state: region.home.state } : null }
+}
+
 export async function LayoffOutreachSection({ ctx, notices, focus, base }: { ctx: WorkspaceContext; notices: Notice[]; focus?: string; base: string }) {
   const shown = notices.slice(0, 12)
   if (!shown.length) return null
   const slug = ctx.institution.slug
-  const [ncContacts, outreach] = await Promise.all([contactsForNotices(shown), outreachForNotices(ctx.institution.id, shown.map((n) => n.id))])
+  const [ncContacts, outreach, next] = await Promise.all([contactsForNotices(shown), outreachForNotices(ctx.institution.id, shown.map((n) => n.id)), nextStepsFor(ctx.institution.id, shown)])
   return (
     <section className="space-y-3" aria-labelledby="warn">
       <h2 id="warn" className="text-base font-semibold">Layoffs in your region</h2>
@@ -94,6 +111,9 @@ export async function LayoffOutreachSection({ ctx, notices, focus, base }: { ctx
                       </li>
                     ))}
                   </ul>
+                )}
+                {n.naicsSector && next?.steps[n.naicsSector] && (
+                  <NextStepCard step={next.steps[n.naicsSector]} region={next.region} home={next.home} boardHref={orgBoardHref(slug)} audience="staff" />
                 )}
                 <p className="text-sm">
                   {n.responseId ? (

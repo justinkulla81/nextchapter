@@ -8,6 +8,7 @@
 import type { MoverInterestRow } from './relocation-network'
 import type { AttractionReport } from './edo-attraction'
 import type { AreaWageHistory } from './county-wage-history'
+import type { AiWorkforce } from './ai-retraining'
 import { RECRUITED_RULES, moveLines, type MoveCounts, type MoveLine, type RecruitedRule } from './move-verification'
 import { REPORT_MIN_CELL, reportCount, reportCountText, reportShare, suppressColumn } from '@/lib/privacy/reporting'
 
@@ -374,6 +375,8 @@ export interface MarketTracker {
   edition: string | null
   /** Private-sector jobs and pay by industry, 2015 to 2025, summed over the organization's own counties (QCEW); null when none is built. */
   history?: AreaWageHistory | null
+  /** AI and your workforce: white-collar jobs by AI exposure, AI-skill openings and pay (./ai-retraining.ts); null when no region is set. */
+  ai?: AiWorkforce | null
 }
 
 const avg = (xs: (number | null)[]) => {

@@ -21,6 +21,7 @@ export type HomeNoteKind =
   | 'stalled_reask'
   | 'stalled_search'
   | 'passive_to_active'
+  | 'next_step'
   | 'first_week'
   | 'got_hired'
   | 'search_playbook'
@@ -45,6 +46,12 @@ export interface HomeNoteInputs {
   stalledReask?: boolean
   stalledSearch: boolean
   passiveToActive: boolean
+  /**
+   * Came in through rapid response or a layoff sign-up in a region, and a local role close to theirs has open jobs (with a retraining
+   * seat when their role is highly AI-exposed): src/lib/workforce/ai-retraining.ts. On the days it wins it takes the place of the
+   * first-week step, the got-hired prompt, the search playbook and the culture survey.
+   */
+  nextStep?: boolean
   firstWeek: FirstWeekStep | null
   gotHired: boolean
   searchPlaybook: boolean
@@ -72,6 +79,7 @@ export function pickHomeNote(i: HomeNoteInputs): HomeNoteKind {
   if (i.stalledReask) return 'stalled_reask'
   if (i.stalledSearch) return 'stalled_search'
   if (i.passiveToActive) return 'passive_to_active'
+  if (i.nextStep) return 'next_step'
   if (i.firstWeek) return 'first_week'
   if (i.gotHired) return 'got_hired'
   if (i.searchPlaybook) return 'search_playbook'

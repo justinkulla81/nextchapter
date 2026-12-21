@@ -178,12 +178,26 @@ export function notStarted(people: ProgressPerson[]): ProgressPerson[] {
  * The summary staff may send outside the organization (the employer, the board, a funder): counts only, each held back under
  * the reporting minimum (src/lib/privacy/reporting.ts), never a name.
  */
-export function shareableSummary(employer: string, counts: Record<ProgressKey, number>, countText: (n: number) => string): string {
+export function shareableSummary(employer: string, counts: Record<ProgressKey, number>, countText: (n: number) => string, retraining?: RetrainingSeats | null): string {
   return [
     `${employer} layoff, NextChapter onboarding:`,
     `Invited: ${countText(counts.invited)}`,
     `Signed up: ${countText(counts.signedUp)}`,
     `Made a plan: ${countText(counts.plan)}`,
+    ...(retraining ? [`Retraining seats offered: ${countText(retraining.offered)}`, `Retraining seats started: ${countText(retraining.started)}`] : []),
     `Hired: ${countText(counts.hired)}`,
   ].join('\n')
 }
+
+/**
+ * Retraining seats for one layoff (src/lib/workforce/ai-retraining.ts): offered = people whose plan showed them a seat (their role is
+ * highly AI-exposed and the organization's catalog has a short course), started = people who opened it. Distinct people. Staff see the
+ * exact counts; anything shared outside the staff holds back counts under the reporting minimum (10).
+ */
+export interface RetrainingSeats { offered: number; started: number }
+
+/** The use-based price of a retraining seat: charged for each person who starts. Staff views only, never a public page. */
+export const RETRAINING_SEAT_USD = 250
+
+/** What the started seats cost the organization at the use-based seat price. */
+export const seatsCost = (started: number, priceUsd: number) => started * priceUsd

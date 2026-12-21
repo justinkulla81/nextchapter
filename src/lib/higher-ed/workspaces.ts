@@ -429,6 +429,8 @@ export const WORKSPACES: WorkspaceConfig[] = [
       { key: 'compare', label: 'Compare with peers', comingIn: null, group: 'Market' },
       // Layoffs nationwide in the industries the organization tracks, the region's jobs they fit, and a kit per layoff (owner, 2026-12-21).
       { key: 'industries', label: 'Industry layoffs', comingIn: null, group: 'Market' },
+      // How much of the region's white-collar work AI already touches, AI-skill openings and pay (owner, 2026-12-21).
+      { key: 'aiwork', label: 'AI and your workforce', comingIn: null, group: 'Market' },
       { key: 'report', label: 'Outcomes report', comingIn: null, group: 'Reports' },
       { key: 'local', label: 'Kept in region', comingIn: null, group: 'Reports' },
     ],

@@ -4,6 +4,8 @@
 import { IndustryTrackerView, type IndustryTrackerData } from '@/components/higher-ed/screens-hub-industries'
 import { suggestIndustries, type IndustryEvent, type RegionIndustries, type SectorLayoffs } from '@/lib/workforce/industries'
 import { previewCreateLink, previewMarkDone, previewSave } from './actions'
+import { nextStepFor, affectedFromPattern } from '@/lib/workforce/ai-retraining'
+import { industryOccupations } from '@/lib/workforce/industries'
 
 const NOW = new Date('2026-12-21T15:00:00Z')
 const ago = (d: number) => new Date(NOW.getTime() - d * 86_400_000).toISOString().slice(0, 10)
@@ -65,6 +67,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
     todos: empty ? [] : [E1, E2, E4],
     focus: 'ev1',
     links: {},
+    nextSteps: Object.fromEntries((['52', '48-49'] as const).map((c) => [c, nextStepFor({
+      affected: affectedFromPattern(industryOccupations(c, 15)), openBySoc: OPEN, exposure: new Map([['13-1031', { title: 'Claims adjusters', score: 0.08 }], ['43-4051', { title: 'Customer service representatives', score: 0.7 }], ['13-2053', { title: 'Insurance underwriters', score: 0.06 }]]),
+      similar: { '43-4051': [{ soc: '13-1031', score: 0.66, shared: ['Customer and personal service'] }], '13-1031': [{ soc: '13-2053', score: 0.73, shared: ['Mathematics'] }] },
+      catalog: [{ id: 'c1', title: 'AI tools for your job', provider: 'Built by NextChapter for this region (sample)', hours: 6, skills: ['AI tools', 'Prompt writing'], functions: [], url: null }], basis: 'industry',
+    })])),
+    home: { city: 'Louisville', state: 'KY' },
+    boardHref: '/jobs/region/louisville-ky',
     boards: { board1: { name: 'Central Ohio Workforce Board', website: 'https://example.com', pageUrl: 'https://launchyournextchapter.com/workforce-boards/ohio/central-ohio-workforce-board' } },
     now: NOW,
   }

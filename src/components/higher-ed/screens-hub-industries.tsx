@@ -21,6 +21,9 @@ import {
 } from '@/lib/workforce/industries'
 import type { SectorCode } from '@/lib/warn/industry-sector'
 import { CopyBlock, CreateKitLinkButton, IndustryPicker, LayoffKit, MarkDoneButton } from './IndustryControls'
+import { NextStepCard } from '@/components/workforce/NextStepCard'
+import { layoffNextSteps } from '@/lib/workforce/ai-retraining-data'
+import { orgBoardHref, type NextStep } from '@/lib/workforce/ai-retraining'
 
 type Props = { ctx: WorkspaceContext; searchParams: { event?: string }; base: string }
 type Result = { ok?: boolean; error?: string; message?: string; url?: string } | undefined
@@ -49,6 +52,10 @@ export interface IndustryTrackerData {
   /** Campaign links already made, by target path. */
   links: Record<string, string>
   boards: Record<string, BoardRef>
+  /** Each tracked industry's next step for its laid-off workers: similar local roles with open jobs and a short retraining seat. */
+  nextSteps: Record<string, NextStep>
+  home: { city: string; state: string } | null
+  boardHref: string | null
   now: Date
 }
 
@@ -87,6 +94,9 @@ export async function HubIndustries({ ctx, searchParams }: Props) {
     focus: typeof searchParams.event === 'string' ? searchParams.event : null,
     links,
     boards: await boardsFor(shown),
+    nextSteps: await layoffNextSteps([...tracked, ...todos.map((t) => t.sector)], ctx.institution.id, recruit).catch((): Record<string, NextStep> => ({})),
+    home: region.home ? { city: region.home.city, state: region.home.state } : null,
+    boardHref: orgBoardHref(ctx.institution.slug),
     now,
   }
   const slug = ctx.institution.slug
@@ -256,6 +266,7 @@ function EventKit({ e, data, actions, todo }: { e: IndustryEvent; data: Industry
       summary={<><span className="font-medium">{e.employer}</span> · {n0(e.workers)} workers · {placeText(e)} · {day(e.date)}{m.open ? <> · <span className="font-medium">{n0(m.open)} {data.region.short} jobs fit</span></> : null}</>}
     >
       <p className="text-sm">{eventLine(e, m, data.region.short)}</p>
+      {data.nextSteps[e.sector] && <NextStepCard step={data.nextSteps[e.sector]} region={data.region.short} home={data.home} boardHref={data.boardHref} audience="staff" />}
       {path ? (
         <div className="space-y-2">
           <p className="text-sm">
