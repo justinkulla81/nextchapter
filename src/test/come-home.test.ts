@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   applyAlumniFacts, comeHomeLabel, comeHomeLines, comeHomeLinkFor, comeHomeLinkKey, comeHomePath, inviteAudience, inviteEmail, newsletterBlock, parseAlumniList,
-  partnerOfAudience, reminderAudience, reminderDue, splitPlace, COLLEGE_PLAN,
+  comeHomeRelocation, partnerOfAudience, reminderAudience, reminderDue, splitPlace, COLLEGE_PLAN,
 } from '@/lib/alumni/come-home'
-import { buildCampaignReport, buildGrantReport, periodsFor, readCampaignLinks } from '@/lib/workforce/edo-reports'
+import { buildCampaignReport, buildGrantReport, originFrom, periodsFor, readCampaignLinks, OTHER } from '@/lib/workforce/edo-reports'
+import { relocationIntentOf } from '@/lib/regions/relocation-intent'
 import { ORG_NOTIFICATION_KINDS, KIND_LABELS, matchesFilter } from '@/lib/notifications/org-feed-kinds'
 
 const NOW = new Date('2026-12-21T12:00:00Z')
@@ -120,5 +121,18 @@ describe('the feed', () => {
       expect(KIND_LABELS[k]).toBe('Alumni')
       expect(matchesFilter({ kind: k, priority: 'normal' }, 'people')).toBe(true)
     }
+  })
+})
+
+describe('a Come home arrival moving back', () => {
+  it('counts as a returner in the region’s split on a yes, whether or not the college may count them', () => {
+    const yes = relocationIntentOf({ relocationIntent: comeHomeRelocation('louisville-ky', 'yes', NOW.toISOString()) })
+    expect(yes?.livedBefore).toBe('yes')
+    // Not counted by the college (no comeHome tag): still a returner in the region's anonymous split.
+    expect(originFrom({ market: OTHER, comeHome: false, intent: yes?.intent, livedBefore: yes?.livedBefore })).toBe('returner')
+    const maybe = comeHomeRelocation('louisville-ky', 'maybe', NOW.toISOString())
+    expect(maybe.livedBefore).toBeNull()
+    expect(originFrom({ market: OTHER, comeHome: false, intent: maybe.intent, livedBefore: maybe.livedBefore })).toBe('mover')
+    expect(comeHomeRelocation('louisville-ky', 'no', NOW.toISOString()).livedBefore).toBeNull()
   })
 })
