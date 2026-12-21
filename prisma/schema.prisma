@@ -16057,6 +16057,20 @@ model WorkforceBoardConnection {
 // never a raw address. Counted over a sliding window by
 // src/lib/security/rate-limit.ts, which fails OPEN if this table is missing so
 // a deploy can precede the DDL. Rows older than two days are swept at random.
+/// A 404 alert held until the next batch deploy: main has an undeployed change that may add the page
+/// (src/lib/not-found/pending-deploy.ts). Released, and emailed only if still missing, by the not-found-held job.
+model NotFoundAlertHold {
+  key       String   @id
+  host      String
+  path      String
+  referrer  String?
+  deploySha String
+  reason    String
+  heldAt    DateTime @default(now())
+
+  @@index([heldAt])
+}
+
 model RateLimitHit {
   id        String   @id @default(cuid())
   bucket    String
