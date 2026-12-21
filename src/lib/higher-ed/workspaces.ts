@@ -63,6 +63,8 @@ export type WorkspaceTab = {
   modules?: import('./modules').ModuleKey[]
   // Only for this kind of customer (omitted = both).
   orgKind?: OrgKind
+  // Only for these organization types (omitted = every type): the regional program's plan page is an economic development page.
+  orgTypes?: InstitutionOrgType[]
   // Its name on a workforce customer's portal, when different.
   workforceLabel?: string
   // Only on demo workspaces (isDemo): screens built on sample data that a real
@@ -103,6 +105,9 @@ export type WorkspaceConfig = {
   workforceLabel?: string
   tabs: WorkspaceTab[]
 }
+
+/** A tab is for this organization's type. */
+export const tabForOrgType = (t: Pick<WorkspaceTab, 'orgTypes'>, orgType: InstitutionOrgType | null | undefined) => !t.orgTypes || (!!orgType && t.orgTypes.includes(orgType))
 
 export const labelFor = (x: { label: string; workforceLabel?: string }, kind: OrgKind) => (kind === 'workforce' && x.workforceLabel ? x.workforceLabel : x.label)
 
@@ -372,6 +377,9 @@ export const WORKSPACES: WorkspaceConfig[] = [
 
       // Admins only (through `from`): WARN notices for the region as a download and as webhooks.
       { key: 'layoffdata', label: 'Layoff data feed', comingIn: null, group: 'Layoff data', from: { workspace: 'admin', tab: 'layoffdata' } },
+      // The regional program's packages (owner, 2026-12-21): what was asked for, what is included, what Complete adds (src/lib/regions/plan-items.ts).
+      // Listed last so Grants and funding stays second; it sits under Home in the rail.
+      { key: 'plan', label: 'Your plan', comingIn: null, group: 'Home', orgTypes: ['ECONOMIC_DEVELOPMENT'] },
     ],
   },
   {

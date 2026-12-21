@@ -1,5 +1,6 @@
 import 'server-only'
 import { prisma } from '@/lib/prisma'
+import { noteAnswer } from '@/lib/jobs/reader-health-rules'
 import { runBoardFeed, type BoardFeedResult } from '@/lib/jobs/gov-board-feed'
 import type { BoardAdapter } from '@/lib/jobs/gov-board-core'
 import { decodeEntities, htmlToText, USER_AGENT, type FeedPosting } from '@/lib/jobs/gov-feed-core'
@@ -44,8 +45,10 @@ export const inStates = (location: string | null | undefined, states: string[]) 
 async function getJson(url: string, timeoutMs = 20_000): Promise<unknown | null> {
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' } })
+    noteAnswer(url, res.status, res.headers.get('cf-mitigated'))
     return res.ok ? await res.json() : null
   } catch {
+    noteAnswer(url, 0)
     return null
   }
 }

@@ -607,7 +607,7 @@ export async function HubGrants({ ctx }: Props) {
               {[
                 ['Employer confirms a start date', 'Employer portal attestation'],
                 ['Lease or utility agreement', 'Uploaded by the household, kept private'],
-                ['Survey: intent to stay', 'Sent to students and new residents'],
+                ['Survey: intent to stay', 'Sent to students and newcomers'],
                 ['Verified in-state placement', 'Graduate or employer confirms'],
               ].map(([t, how], i) => (
                 <tr key={t} className="border-t border-border">

@@ -17,6 +17,7 @@ import { MemberValueReport } from './screens-member-value'
 import { HubAttract, HubBenefits, HubGrants, HubJobs, HubLearning, HubPipeline, HubRapid, HubSkills, HubFunding, HubPublic, HubSystem, HubUpskill } from './screens-hub-program'
 import { HubApplications, HubReport } from './screens-hub-flow'
 import { WfReports } from './screens-reports'
+import { WfPlan } from './screens-plan'
 import { HubSkillsGaps, HubTalent } from './screens-hub-skills'
 import { HubNetwork } from './screens-hub-network'
 import { HubCompare } from './screens-hub-compare'
@@ -2206,6 +2207,7 @@ export const WORKSPACE_SCREENS: Record<string, ComponentType<ScreenProps>> = {
   'wfhub:publicpage': AdminPublicPage,
   'wfhub:branding': AdminBranding,
   'wfhub:board': WfReports,
+  'wfhub:plan': WfPlan,
   'wfhub:layoffdata': AdminLayoffData,
   'partnerhub:related': AdminRelatedOrgs,
   'execed:bridge': StaffSkillsBridge,

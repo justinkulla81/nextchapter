@@ -1,5 +1,7 @@
 import 'server-only'
 import { prisma } from '@/lib/prisma'
+import { recordReaderRead } from '@/lib/jobs/reader-health'
+import { lastFailureFor, noteAnswer } from '@/lib/jobs/reader-health-rules'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { linkPostingsToCompanies } from '@/lib/companies/posting-company'
 import { boardRow, judge, parseJobPostingLd, THIRTY_DAYS_MS, USER_AGENT, type KeptJob } from '@/lib/jobs/gov-feed-core'
@@ -45,8 +47,11 @@ async function request(url: string, init: RequestInit = {}, deadline = Infinity)
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
-    return await fetch(url, { ...init, signal: controller.signal, headers: { 'User-Agent': USER_AGENT, 'Accept-Language': 'en-US', ...(init.headers ?? {}) } })
+    const res = await fetch(url, { ...init, signal: controller.signal, headers: { 'User-Agent': USER_AGENT, 'Accept-Language': 'en-US', ...(init.headers ?? {}) } })
+    noteAnswer(url, res.status, res.headers.get('cf-mitigated'))
+    return res
   } catch {
+    noteAnswer(url, 0)
     return null
   } finally {
     clearTimeout(timer)
@@ -127,7 +132,13 @@ export async function runPhenomFeed(now = new Date(), opts: { boards?: readonly 
       const board = boards[nextBoard++]
       const path = await sitePath(board.host)
       const listed = await listBoard(board.host, started + PHENOM_LIST_BUDGET_MS)
-      if (!listed) { res.failedHosts.push(board.host); continue }
+      const siteUrl = `https://${board.host}/`
+      if (!listed) {
+        res.failedHosts.push(board.host)
+        await recordReaderRead({ url: siteUrl, employer: board.employer, ok: false, failure: lastFailureFor(siteUrl) })
+        continue
+      }
+      await recordReaderRead({ url: siteUrl, employer: board.employer, ok: true })
       res.usJobs += listed.jobs.length
       const prefix = `https://${board.host}/`
       const onSite = await prisma.exclusiveJobPosting.findMany({

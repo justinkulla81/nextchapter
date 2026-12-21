@@ -57,6 +57,7 @@ import { PortalLookEmployer, PortalLookHigherEd, PortalLookWorkforce, PortalLook
 import { PublicNavPreview } from './public-nav'
 import { BoardBidsLive, CompetitorWinsLive } from './bids-live'
 import { WorkforcePeerCompare } from './workforce-peer-compare'
+import { TalentDemandPreview } from './talent-demand'
 import { ApplicantTrackerPreview, CareersPublicPreview, CareersSetupPreview, EmployerPlanPreview, MarketPreview, MemberDirectoryPreview, OrgEmployerPlansPreview, TalentSearchPreview, TeamPreview } from './employer-plans'
 import { MemberValueEmailPreview, MemberValuePortalPreview } from './member-value-report'
 import { ApplyCheckOfferPreview, ApplyCheckPreview, CandidateWeeklyNoticedPreview, EmployerApplicantsNoticedPreview, EmployerWeeklyNoticedPreview, FlaggedDossierPreview, HomeNoticedPreview, OrgWebhooksPreview } from './get-noticed'
@@ -371,6 +372,7 @@ export const MOCKUPS: Mockup[] = [
   { path: 'jobs/simple', place: 'Jobs', title: 'Find a job, simplified: one next move, then the jobs', replaces: '/dashboard/find-my-job (Jobs view)', Component: FindSimple },
   { path: 'jobs/looking-for', place: 'Jobs', title: 'Find a job: full-time or fractional choice', replaces: '/dashboard/find-my-job (Jobs view)', Component: FindLookingFor },
   { path: 'workforce/employer-plan', place: 'Workforce portal', title: 'Employer view › Your plan (Free, member rate 20%)', replaces: 'new tab; adds Your plan, removes nothing', Component: EmployerPlanPreview },
+  { path: 'workforce/talent-demand', place: 'Workforce portal', title: 'Employer view › Shared profiles on Free: the region\'s demand instead of “Fewer than 10”', replaces: 'the “Fewer than 10 people match your open jobs” line; adds nothing', Component: TalentDemandPreview },
   { path: 'workforce/applicants', place: 'Workforce portal', title: 'Employer view › Applicants (sample people)', replaces: 'new tab; adds Applicants, removes nothing', Component: ApplicantTrackerPreview },
   { path: 'workforce/org-employer-plans', place: 'Workforce portal', title: 'Talent Hub › Employer plans (sample companies)', replaces: 'new tab; adds Employer plans, removes nothing', Component: OrgEmployerPlansPreview },
   { path: 'workforce/talent-search', place: 'Workforce portal', title: 'Employer view › Talent search (Hiring, sample people)', replaces: 'new tab; adds Talent search, removes nothing', Component: TalentSearchPreview },
@@ -378,10 +380,10 @@ export const MOCKUPS: Mockup[] = [
   { path: 'workforce/careers-page', place: 'Public pages', title: 'A member company careers page on the organization site (sample)', replaces: 'new page', Component: CareersPublicPreview },
   { path: 'workforce/pay-and-new-hires', place: 'Workforce portal', title: 'Employer view › Pay and new hires (Hiring Pro, sample)', replaces: 'new tab; adds Pay and new hires, removes nothing', Component: MarketPreview },
   { path: 'workforce/colleagues', place: 'Workforce portal', title: 'Employer view › Colleagues and sites (Hiring Pro, sample)', replaces: 'new tab; adds Colleagues and sites, removes nothing', Component: TeamPreview },
-  { path: 'get-noticed/home', place: 'Home', title: 'Get noticed: "Did you apply?" box with Let them know, Dossier viewed, follow-up note', replaces: 'adds lines inside the existing Did you apply? box; no new card. The "Logged in My jobs" confirmation shrinks to one line when an offer shows', Component: HomeNoticedPreview },
+  { path: 'get-noticed/home', place: 'Home', title: 'Get noticed: "Did you apply?" box with Share profile, profile opened, follow-up note', replaces: 'adds lines inside the existing Did you apply? box; no new card. The "Logged in My jobs" confirmation shrinks to one line when an offer shows', Component: HomeNoticedPreview },
   { path: 'get-noticed/apply-check', place: 'Jobs', title: 'Get noticed: "Did you apply?" opened from the weekly email', replaces: 'new page (one headline, one primary action); removes nothing', Component: ApplyCheckPreview },
-  { path: 'get-noticed/apply-check-offer', place: 'Jobs', title: 'Get noticed: after Yes, Let the employer know', replaces: 'new page state', Component: ApplyCheckOfferPreview },
-  { path: 'get-noticed/dossier', place: 'Workforce portal', title: 'Get noticed: the employer opens a flagged Dossier (signed link)', replaces: 'new page', Component: FlaggedDossierPreview },
+  { path: 'get-noticed/apply-check-offer', place: 'Jobs', title: 'Get noticed: after Yes, Share profile with the employer', replaces: 'new page state', Component: ApplyCheckOfferPreview },
+  { path: 'get-noticed/dossier', place: 'Workforce portal', title: 'Get noticed: the employer opens a shared candidate profile (signed link)', replaces: 'new page', Component: FlaggedDossierPreview },
   { path: 'get-noticed/applicants', place: 'Workforce portal', title: 'Get noticed: Employer view › Applicants with flagged people and the setting', replaces: 'adds a collapsed-webhook section under the tracker; removes nothing', Component: EmployerApplicantsNoticedPreview },
   { path: 'get-noticed/org-webhooks', place: 'Workforce portal', title: 'Get noticed: Admin › Layoff data feed › Webhooks with event types', replaces: 'the layoff-only webhook form', Component: OrgWebhooksPreview },
   { path: 'get-noticed/email-candidate', place: 'Email', title: 'Get noticed: Tuesday Market Update lines', replaces: 'adds up to three lines to the existing email', Component: CandidateWeeklyNoticedPreview },

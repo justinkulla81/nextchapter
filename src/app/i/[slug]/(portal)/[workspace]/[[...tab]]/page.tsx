@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 import { Eye } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { requireWorkspace } from '@/lib/higher-ed/access'
-import { getWorkspace, getWorkspaceByPath, MOVED_TABS, SAME_SCREEN_HOME, labelFor, officeLabel, officeNamesOf, orgBasePath, orgKindOf, tabsFor, type WorkspaceKey } from '@/lib/higher-ed/workspaces'
+import { getWorkspace, getWorkspaceByPath, MOVED_TABS, SAME_SCREEN_HOME, labelFor, tabForOrgType, officeLabel, officeNamesOf, orgBasePath, orgKindOf, tabsFor, type WorkspaceKey } from '@/lib/higher-ed/workspaces'
 import { loadModules } from '@/components/higher-ed/screens-community'
 import { LockedFeature } from '@/components/plans/LockedFeature'
 import { PLAN_CONTACT_EMAIL, blockedScreen, trialForLock, trialState } from '@/lib/plans/entitlements'
@@ -17,6 +17,8 @@ import { readProfile } from '@/lib/higher-ed/profile'
 import { heldFeatureOn } from '@/lib/workforce/held-features'
 import { planAllows } from '@/lib/employer/hiring-plans'
 import { planOf } from '@/lib/employer/hiring-plan-server'
+import { completeItemForTab, completeMode, completeOpen } from '@/lib/regions/plan-items'
+import { CompletePreview, CompleteTag } from '@/components/plans/CompleteParts'
 
 // A rapid response roster sends up to 500 invitations from a server action on this page, one email at a time (about a minute).
 export const maxDuration = 300
@@ -59,7 +61,7 @@ export default async function WorkspacePage({
       return c ? planAllows((await planOf(c.id, ctx.institution.isDemo).catch(() => null))?.plan ?? 'FREE', 'applicant_tracker') : false
     })())
   const tabs = tabsFor(ctx.tokens, config.key, await loadModules(ctx.institution.id), kind).filter(
-    (t) => (!t.demoOnly || ctx.institution.isDemo) && (!t.pitchHidden || !ctx.institution.isDemo || kind !== 'college') && (!t.from || ctx.workspaces.includes(t.from.workspace)) && (t.key !== 'groups' || framed) && (!t.hideWhenWorkspace || !ctx.workspaces.includes(t.hideWhenWorkspace)) && (!t.institutionOnly || !ctx.units?.length) && (t.key !== 'applicants' || showApplicants),
+    (t) => (!t.demoOnly || ctx.institution.isDemo) && tabForOrgType(t, ctx.institution.orgType) && (!t.pitchHidden || !ctx.institution.isDemo || kind !== 'college') && (!t.from || ctx.workspaces.includes(t.from.workspace)) && (t.key !== 'groups' || framed) && (!t.hideWhenWorkspace || !ctx.workspaces.includes(t.hideWhenWorkspace)) && (!t.institutionOnly || !ctx.units?.length) && (t.key !== 'applicants' || showApplicants),
   )
   const activeKey = tab?.[0] ?? tabs[0]?.key
   // A tab hidden here (a duplicate whose screen another open workspace holds, or an edge case hidden on a sales demo)
@@ -76,7 +78,15 @@ export default async function WorkspacePage({
   const locked = blockedScreen(active.from ? `${active.from.workspace}:${active.from.tab}` : `${config.key}:${active.key}`, ctx.institution.plan)
   const base = `${orgBasePath(slug, ctx.institution.orgType)}/${config.homePath}`
 
-  const screen = locked ? (
+  // The regional program's Complete parts (src/lib/regions/plan-items.ts): a demo shows them with a quiet "Complete" label; a real
+  // economic development organization without Complete sees a short preview of what the page does instead of the page.
+  const mode = completeMode({ plan: ctx.institution.plan, isDemo: ctx.institution.isDemo, orgType: ctx.institution.orgType, enabledFeatures: instRow?.enabledFeatures })
+  const completeItem = mode === 'na' ? null : completeItemForTab(config.key, active.key)
+  const planLink = `${orgBasePath(slug, ctx.institution.orgType)}/workforce-hub/plan`
+
+  const screen = completeItem && !completeOpen(mode) ? (
+    <CompletePreview orgId={ctx.institution.id} orgName={ctx.institution.name} item={completeItem.key} label={completeItem.label} line={completeItem.line} email={PLAN_CONTACT_EMAIL} planHref={planLink} />
+  ) : locked ? (
     <LockedFeature feature={locked} slug={slug} plan={ctx.institution.plan} trial={trialForLock(ctx.institution)} />
   ) : Screen ? (
     <Screen ctx={ctx} searchParams={await searchParams} base={base} />
@@ -88,6 +98,7 @@ export default async function WorkspacePage({
   const header = (
     <div className="flex flex-wrap items-center gap-3">
       <h1 className="text-2xl font-semibold tracking-tight">{officeLabel(config, kind, officeNames)}</h1>
+      {completeItem && mode === 'demo' && <CompleteTag />}
       {trial.state === 'active' && (
         <a
           href={`mailto:${PLAN_CONTACT_EMAIL}?subject=${encodeURIComponent(`Keep the paid plan for ${slug}`)}`}

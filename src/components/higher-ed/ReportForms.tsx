@@ -34,7 +34,7 @@ export function ReportLink({ href, active, report, institutionId, children }: { 
 }
 
 /** The CSV download, counted on the client too so a click that the browser blocks still shows. */
-export function ReportCsvLink({ href, report, institutionId }: { href: string; report: string; institutionId: string }) {
+export function ReportCsvLink({ href, report, institutionId, label = 'Download CSV' }: { href: string; report: string; institutionId: string; label?: string }) {
   return (
     <a
       href={href}
@@ -42,7 +42,7 @@ export function ReportCsvLink({ href, report, institutionId }: { href: string; r
       onClick={() => posthog.capture('report_csv_clicked', { institutionId, report })}
       className="inline-flex h-8 items-center rounded-md border border-border px-3 text-sm font-medium hover:bg-muted print:hidden"
     >
-      Download CSV
+      {label}
     </a>
   )
 }

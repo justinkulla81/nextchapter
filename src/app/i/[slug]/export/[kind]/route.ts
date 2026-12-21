@@ -15,7 +15,8 @@ import { isOrgExportKind, ORG_EXPORT_COLUMNS, orgExportRows } from '@/lib/higher
 import { csvRows, halfPeriod, isReportKey, moveCsvRows, moveSection } from '@/lib/workforce/edo-reports'
 import { loadMoveCounts } from '@/lib/workforce/move-verification-data'
 import { moveSettingsFrom } from '@/lib/workforce/move-verification'
-import { loadAnnualReportInput, loadEdoReport } from '@/lib/workforce/edo-reports-data'
+import { loadActivityQuarter, loadAnnualReportInput, loadEdoReport } from '@/lib/workforce/edo-reports-data'
+import { completeItemForReport, completeMode } from '@/lib/regions/plan-items'
 import { buildAnnualReport } from '@/lib/workforce/annual-report'
 import { renderAnnualReportPdf } from '@/lib/workforce/annual-report-pdf'
 import { orgKindOf } from '@/lib/higher-ed/workspaces'
@@ -215,15 +216,22 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     const blocked = exportBlock(ctx, 'edo-report')
     if (blocked) return blocked
     const r = _request.nextUrl.searchParams.get('r')
-    if (!isReportKey(r)) return NextResponse.json({ error: 'Pick a report: board, attraction, grant, campaign, market, employer or movers.' }, { status: 400 })
-    const previous = _request.nextUrl.searchParams.get('period') === 'previous'
-    const loaded = await loadEdoReport(ctx.institution.id, r, previous)
+    if (!isReportKey(r)) return NextResponse.json({ error: 'Pick a report: activity, board, attraction, grant, campaign, market, employer or movers.' }, { status: 400 })
+    const periodParam = _request.nextUrl.searchParams.get('period')
+    const previous = periodParam === 'previous' || periodParam === 'quarter-previous'
+    // The quarterly CSV for the state report (Monthly activity, Essentials reporting): this quarter so far, or the last one.
+    const quarter = r === 'activity' && (periodParam === 'quarter' || periodParam === 'quarter-previous')
+    // A Complete report is not exported for an economic development organization without Complete (src/lib/regions/plan-items.ts).
+    const instRow = await prisma.institution.findUnique({ where: { id: ctx.institution.id }, select: { enabledFeatures: true } })
+    const mode = completeMode({ plan: ctx.institution.plan, isDemo: ctx.institution.isDemo, orgType: ctx.institution.orgType, enabledFeatures: instRow?.enabledFeatures })
+    if (mode === 'off' && completeItemForReport(r)) return NextResponse.json({ error: 'This report is part of Complete. Ask us at support@launchyournextchapter.com.' }, { status: 403 })
+    const loaded = quarter ? await loadActivityQuarter(ctx.institution.id, previous) : await loadEdoReport(ctx.institution.id, r, previous)
     const rows = csvRows(loaded.report, r)
-    captureServerEvent(ctx.userId, 'report_exported', { institutionId: ctx.institution.id, report: r, previous, rows: rows.length })
+    captureServerEvent(ctx.userId, 'report_exported', { institutionId: ctx.institution.id, report: r, previous, quarter, rows: rows.length })
     if (r === 'grant' || r === 'movers') captureServerEvent(ctx.userId, 'grant_outcomes_exported', { institutionId: ctx.institution.id, report: r, previous, rows: rows.length })
     await recordInstitutionAudit(ctx, 'export.report', { type: 'export', detail: { report: r, rows: rows.length } })
     const body = rows.length ? rowsToCsv(rows.map((x) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, safe(v)])))) : 'period'
-    return new NextResponse(body, { headers: csvContentHeaders(`${slug}-${r}-report-${stamp}.csv`) })
+    return new NextResponse(body, { headers: csvContentHeaders(`${slug}-${quarter ? 'quarterly-state' : r}-report-${stamp}.csv`) })
   }
 
   // Grant outcomes: the move and hire levels (counts only, each under the privacy rule, never a name), this half year and since
@@ -234,6 +242,9 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     const blocked = exportBlock(ctx, 'grant-outcomes')
     if (blocked) return blocked
     const inst = await prisma.institution.findUniqueOrThrow({ where: { id: ctx.institution.id }, select: { enabledFeatures: true } })
+    if (completeMode({ plan: ctx.institution.plan, isDemo: ctx.institution.isDemo, orgType: ctx.institution.orgType, enabledFeatures: inst.enabledFeatures }) === 'off' && completeItemForReport('movers')) {
+      return NextResponse.json({ error: 'Confirmed moves are part of Complete. Ask us at support@launchyournextchapter.com.' }, { status: 403 })
+    }
     const settings = moveSettingsFrom(inst.enabledFeatures, ctx.institution.orgType)
     const half = halfPeriod(new Date())
     const [cur, all] = await Promise.all([loadMoveCounts(ctx.institution.id, settings, half), loadMoveCounts(ctx.institution.id, settings)])

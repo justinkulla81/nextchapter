@@ -1,4 +1,5 @@
 import { LouisvilleTalentDemo } from '@/components/demo/louisville/LouisvilleTalentDemo'
+import { coverageHowWeCount, coverageLine } from '@/lib/regions/region-coverage'
 import { SNAPSHOT_VERSION, sectorMix, type DemoSnapshot, type MarketTrack, type MetroFacts, type MetroOption, type MetroTracking } from '@/lib/demo/louisville-talent'
 import context from '@/lib/workforce/data/county-context.json'
 import metros from '@/lib/workforce/data/metro-compare.json'
@@ -61,7 +62,7 @@ const options: MetroOption[] = metros.metros.map((m) => ({ cbsa: m.c, name: m.n 
 export default function Page() {
   return (
     <main className="mx-auto max-w-6xl px-4 py-12">
-      <LouisvilleTalentDemo snapshot={snapshot} metros={options} initialMarkets={['19100', '34980', '16980']} initialTracks={tracks} arrivedFrom={null} />
+      <LouisvilleTalentDemo snapshot={snapshot} metros={options} initialMarkets={['19100', '34980', '16980']} initialTracks={tracks} arrivedFrom={null} coverage={{ line: coverageLine({ jobs: 2812, employers: 1403, named: ['Norton Healthcare', 'Humana', 'Jefferson County Public Schools'], more: 1400 })!, how: coverageHowWeCount('Greater Louisville') }} />
     </main>
   )
 }

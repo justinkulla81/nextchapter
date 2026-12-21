@@ -7,7 +7,7 @@ import { flaggedDossier } from '@/lib/get-noticed/server'
 import { FlaggedDossierView } from '@/components/employer-plans/FlaggedDossierView'
 import { SeenBeacon } from './SeenBeacon'
 
-export const metadata: Metadata = { robots: { index: false, follow: false }, title: { absolute: 'Applicant Dossier' } }
+export const metadata: Metadata = { robots: { index: false, follow: false }, title: { absolute: 'Candidate profile' } }
 export const dynamic = 'force-dynamic'
 
 // A member employer's signed link to the Dossier of someone from the board who applied in the employer's own system and chose to
@@ -35,8 +35,8 @@ export default async function FlaggedDossierPage({ params, searchParams }: { par
           </>
         ) : (
           <div className="space-y-2">
-            <h1 className="text-xl font-semibold">This Dossier isn&apos;t shared any more</h1>
-            <p className="text-sm text-muted-foreground">The person stopped sharing it, or the link is older than 90 days. Applicants who flag an application with you appear in your applicant tracker on {org}&apos;s portal.</p>
+            <h1 className="text-xl font-semibold">This candidate profile isn&apos;t shared any more</h1>
+            <p className="text-sm text-muted-foreground">The person stopped sharing it, or the link is older than 90 days. Applicants who share their profile with you appear in your applicant tracker on {org}&apos;s portal.</p>
           </div>
         )}
         <p className="text-xs text-muted-foreground">powered by NextChapter</p>

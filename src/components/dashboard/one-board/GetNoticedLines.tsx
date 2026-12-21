@@ -83,7 +83,7 @@ export function GetNoticedLines({ noticed, placement = 'home' }: { noticed: Noti
                 </p>
                 <div className="flex flex-wrap gap-1">
                   <button type="button" disabled={!!busy} aria-busy={busy === key} className={cn(buttonClass, busy && 'cursor-wait')} onClick={() => run(key, () => shareWithEmployerAction(o.trackedJobId, placement))}>
-                    {busy === key ? 'Letting them know…' : `Let ${o.companyName} know, and share my Dossier with them`}
+                    {busy === key ? 'Sharing your profile…' : `Share profile with ${o.companyName}`}
                   </button>
                   <button type="button" disabled={!!busy} className={cn(buttonClass, busy && 'cursor-wait')} onClick={() => run(key, () => declineFlagOfferAction(o.trackedJobId, placement))}>
                     No thanks
@@ -100,7 +100,7 @@ export function GetNoticedLines({ noticed, placement = 'home' }: { noticed: Noti
       {noticed.seen.map((s) => (
         <div key={`seen:${s.id}`} className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-foreground">
-            Your Dossier was viewed by <span className="font-medium">{s.companyName}</span> <span className="text-xs text-muted-foreground">· {s.jobTitle} · {s.seenOn}</span>
+            <span className="font-medium">{s.companyName}</span> opened the profile you shared <span className="text-xs text-muted-foreground">· {s.jobTitle} · {s.seenOn}</span>
           </p>
           <StopSharing id={s.id} busy={busy} run={run} done={done} />
         </div>

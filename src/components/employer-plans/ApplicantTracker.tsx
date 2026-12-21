@@ -152,7 +152,7 @@ function ApplicantRow({ slug, a, jobTitle, companyName, readOnly, onSaved }: { s
           {[
             a.location,
             a.source === 'APPLIED' ? `Applied on NextChapter ${day(a.appliedAt)}` : a.source === 'FLAGGED' ? `From the board, applied in your system ${day(a.appliedAt)}` : `Added by you ${day(a.appliedAt)}`,
-            a.source === 'FLAGGED' ? (a.seen ? 'Dossier opened' : 'Dossier not opened yet') : null,
+            a.source === 'FLAGGED' ? (a.seen ? 'Candidate profile opened' : 'Candidate profile not opened yet') : null,
             a.phone,
           ]
             .filter(Boolean)
@@ -167,7 +167,7 @@ function ApplicantRow({ slug, a, jobTitle, companyName, readOnly, onSaved }: { s
               onClick={() => posthog.capture('flagged_dossier_clicked', { slug, applicant: a.id.split(':')[0], seen: !!a.seen, placement: 'tracker' })}
               className="font-medium text-primary hover:underline"
             >
-              Open {a.name.split(' ')[0]}&apos;s Dossier
+              Open {a.name.split(' ')[0]}&apos;s candidate profile
             </a>
           )}
           {a.source === 'FLAGGED' ? null : mailto ? (

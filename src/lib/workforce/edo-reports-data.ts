@@ -21,7 +21,7 @@ import { suggestedFor } from '@/lib/regions/relocation-prompt-server'
 import { moveSettingsFrom } from './move-verification'
 import { seenCounts } from '@/lib/get-noticed/server'
 import {
-  OTHER, REGION, UNKNOWN, buildBoardSummary, suggestedSection, moveSection, type MoversReport, buildCampaignReport, buildEmployerReport, buildGrantReport, buildMarketTracker, monthKey, periodsFor,
+  OTHER, REGION, UNKNOWN, buildActivityReport, buildBoardSummary, gapLine, originFrom, quarterPeriod, suggestedSection, moveSection, type MoversReport, buildCampaignReport, buildEmployerReport, buildGrantReport, buildMarketTracker, monthKey, periodsFor,
   readCampaignLinks, readCampaignSpend, readTrackedMarkets, noticedCells,
   type CampaignCounts, type MarketName, type MetroFigures, type Period, type PersonRow, type ReportKey,
 } from './edo-reports'
@@ -32,6 +32,9 @@ import {
 //   - campaign events: two grouped AnalyticsEvent counts (a few dozen rows) by the (event, createdAt) index
 //   - Get noticed: two ApplicationFlag counts by the (institutionId, seenAt) index (src/lib/get-noticed/)
 //   - WARN notices in the region's states for two months (≤2,000 × ~100 B) and the cached metro-stats figure (shared, held an hour)
+//   - movers, returners and locals: two JSON paths of each person's profile (~60 B a row; One Louisville: 210 rows, ~13 KB)
+//   - Monthly activity: the rows above, the grouped campaign counts and one summed BoardJobStat row
+//   - the gap line on each Essentials report: the people rows (held 10 minutes) and, with Complete or on a demo, the mover check-ins
 // Held 10 minutes per organization, so a few dozen report views a day stay well under 0.05 GB a day.
 
 const DAY = 86_400_000
@@ -90,6 +93,15 @@ async function loadPeople(institutionId: string, own: MetroStat | null, tracked:
     for (const r of resumes) if (r._min.uploadedAt) firstResume.set(r.candidateId, r._min.uploadedAt)
     for (const a of applied) apps.set(a.candidateId, [...(apps.get(a.candidateId) ?? []), a.createdAt])
   }
+  // What each person said at sign-up (movers, returners and locals): two JSON paths on their profile, ~60 B a row.
+  const said = new Map<string, { intent: string | null; home: string | null }>()
+  for (let i = 0; i < ids.length; i += 5000) {
+    const chunk = ids.slice(i, i + 5000)
+    const rows = await prisma.$queryRaw<{ id: string; intent: string | null; home: string | null }[]>`
+      select id, "journeyDetails"->'relocationIntent'->>'intent' as intent, "journeyDetails"->'comeHome'->>'institutionId' as home
+      from "CandidateProfile" where id = any(${chunk}::text[])`.catch(() => [])
+    for (const r of rows) said.set(r.id, { intent: r.intent, home: r.home })
+  }
   const metroOf = await placeToMetro(metros)
   const trackedSet = new Set(tracked.map((m) => m.cbsa))
   const marketOf = (city: string | null | undefined, state: string | null | undefined): string => {
@@ -103,10 +115,14 @@ async function loadPeople(institutionId: string, own: MetroStat | null, tracked:
     const c = m.candidate
     // SHARE_OUTCOME is on unless the person turned it off (InstitutionConsent: no row = the default).
     const shares = m.consents[0]?.granted !== false
+    const market = c ? marketOf(c.currentCity, c.currentState) : UNKNOWN
+    const s = m.candidateId ? said.get(m.candidateId) : undefined
     return {
       listedAt: m.createdAt,
       joinedAt: m.candidateId ? m.claimedAt ?? m.createdAt : null,
-      market: c ? marketOf(c.currentCity, c.currentState) : UNKNOWN,
+      market,
+      origin: originFrom({ market, comeHome: s?.home === institutionId, intent: s?.intent }),
+      movingHere: s?.intent === 'yes' || s?.intent === 'maybe',
       openToMove: !!c?.openToRelocation,
       firstResumeAt: m.candidateId ? firstResume.get(m.candidateId) ?? null : null,
       applications: m.candidateId ? apps.get(m.candidateId) ?? [] : [],
@@ -200,9 +216,51 @@ async function loadIncoming(institutionId: string, own: MetroStat | null, tracke
   })
 }
 
+/** Views of the jobs posted through the organization's board in a period (BoardJobStat, by the month a job was posted); null before views were counted. */
+async function boardViews(institutionId: string, period: Period): Promise<number | null> {
+  const rows = await prisma.$queryRaw<{ n: bigint | null }[]>`
+    select sum(s.views) as n from "BoardJobStat" s join "ExclusiveJobPosting" p on p.id = s."postingId"
+    where s."institutionId" = ${institutionId} and p."createdAt" >= ${period.from} and p."createdAt" < ${period.to}`.catch(() => null)
+  return rows ? Number(rows[0]?.n ?? 0) : null
+}
+
+/** The month's (or quarter's) activity: people, where they came from, and views of the board's jobs. */
+async function activityFor(institutionId: string, current: Period, prior: Period) {
+  const { inst, metros, own, tracked } = await orgBasics(institutionId)
+  const [people, counts, suggested, views] = await Promise.all([
+    loadPeople(institutionId, own, tracked, metros),
+    campaignCounts(institutionId, current.from, current.to),
+    suggestedFor(inst, current.from, current.to).catch(() => null),
+    boardViews(institutionId, current),
+  ])
+  return { key: 'activity' as const, report: buildActivityReport({ people, period: current, prior, links: readCampaignLinks(inst.enabledFeatures), counts, suggested, boardViews: views, trackingFrom: CAMPAIGN_TRACKING_FROM }), regionName: own?.name ?? null }
+}
+
+/** The quarterly CSV for the state report: this quarter so far, or the one before. */
+export async function loadActivityQuarter(institutionId: string, previous: boolean) {
+  const now = new Date()
+  const b = previous ? 1 : 0
+  return activityFor(institutionId, quarterPeriod(now, b), quarterPeriod(now, b + 1))
+}
+
+/**
+ * The gap line on each Essentials report: people who say they are moving here in the period, and the confirmed moves (a Complete
+ * report) when `withConfirmed`. Held 10 minutes per organization and period.
+ */
+export const loadGapLine = memoTtl(
+  10 * 60_000,
+  (institutionId: string, period: Period, withConfirmed: boolean) => `${institutionId}|${period.from.toISOString()}|${period.to.toISOString()}|${withConfirmed ? 1 : 0}`,
+  async (institutionId: string, period: Period, withConfirmed: boolean) => {
+    const { inst, metros, own, tracked } = await orgBasics(institutionId)
+    const [people, confirmed] = await Promise.all([loadPeople(institutionId, own, tracked, metros), withConfirmed ? movesFor(inst, period) : Promise.resolve(null)])
+    return gapLine(people, period, confirmed)
+  },
+)
+
 async function build(institutionId: string, key: ReportKey, previous: boolean) {
   const now = new Date()
   const { current, prior } = periodsFor(key, now, previous)
+  if (key === 'activity') return activityFor(institutionId, current, prior)
   const { inst, metros, own, tracked, edition } = await orgBasics(institutionId)
   const names = marketNames(tracked)
   switch (key) {

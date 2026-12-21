@@ -46,7 +46,7 @@ export async function listAlumniJobs(candidateId: string) {
   return relocatorsFirst(
     listed.map((j) => {
       const t = primaryTag(tags.get(j.id) ?? [])
-      return { ...j, relocation: t ? tagLabel(t) : openIds.has(j.id) ? 'Employer considers relocating candidates' : null }
+      return { ...j, relocation: t ? tagLabel(t) : openIds.has(j.id) ? 'Employer considers relocators' : null }
     }),
     openIds,
     mover,

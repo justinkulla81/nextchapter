@@ -273,7 +273,7 @@ async function addRelocationLines(jobs: PublicBoardJob[]) {
   for (const j of jobs) {
     const t = primaryTag(tags.get(j.id) ?? [])
     if (t) j.relocation = { label: tagLabel(t), why: tagWhy(t) }
-    else if (openSet.has(j.id)) j.relocation = { label: 'Employer considers relocating candidates', why: 'The employer told its workforce organization it considers candidates relocating to the area.' }
+    else if (openSet.has(j.id)) j.relocation = { label: 'Employer considers relocators', why: 'The employer told its workforce organization it considers relocators: people moving to the area.' }
   }
 }
 

@@ -1,4 +1,5 @@
 import { screenImportedJob } from '@/lib/jobs/import-screen'
+import { noteAnswer } from '@/lib/jobs/reader-health-rules'
 import { fullDescriptionOf, skillsFrom } from '@/lib/jobs/posting-text'
 import { feedPlace } from '@/lib/jobs/feed-place'
 import { US_STATES } from '@/lib/constants/us-states'
@@ -25,8 +26,10 @@ export async function fetchText(url: string, timeoutMs: number): Promise<string 
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
     const res = await fetch(url, { signal: controller.signal, headers: { 'User-Agent': USER_AGENT, Accept: 'text/html,application/xml,text/xml,application/json;q=0.9,*/*;q=0.8' } })
+    noteAnswer(url, res.status, res.headers.get('cf-mitigated'))
     return res.ok ? await res.text() : null
   } catch {
+    noteAnswer(url, 0)
     return null
   } finally {
     clearTimeout(timer)

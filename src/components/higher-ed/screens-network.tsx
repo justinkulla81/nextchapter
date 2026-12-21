@@ -33,7 +33,7 @@ import { TalentExchangeSection } from './screens-member-loops'
 import { TalentCountPanel } from '@/components/employer-plans/TalentCountPanel'
 import { hiringPlan, planAllows, planFor } from '@/lib/employer/hiring-plans'
 import { planOf } from '@/lib/employer/hiring-plan-server'
-import { talentCountLine } from '@/lib/employer/talent-count'
+import { showsDemand, talentCountLine } from '@/lib/employer/talent-count'
 import { employerTalentCounts } from '@/lib/employer/talent-count-server'
 import { areaLabelFor } from '@/lib/workforce/relocation-network-server'
 
@@ -257,6 +257,7 @@ export async function EmployerDossiersWithIntros({ ctx }: Props) {
           orgId={ctx.institution.id}
           count={counts.matching}
           planLabel={need.label}
+          demand={showsDemand(counts)}
           previewNote={ctx.institution.isDemo ? (names ? `Demo preview: an employer on Free sees only this count. On ${hiringPlan(plan.plan).label}, the people are listed below.` : 'Demo preview: this is what an employer on Free sees.') : null}
         />
       )
@@ -287,7 +288,7 @@ async function DossierList({ ctx, company, lead }: { ctx: WorkspaceContext; comp
       <div className="space-y-6">
         {lead}
         {exchange}
-        <EmptyState icon={Users} title="No shared Dossiers yet" description="Members appear here only after they choose to share their Dossier with employers." />
+        <EmptyState icon={Users} title={workforce ? 'No shared candidate profiles yet' : 'No shared Dossiers yet'} description={workforce ? 'People appear here only after they choose to share their candidate profile with employers.' : 'Members appear here only after they choose to share their Dossier with employers.'} />
       </div>
     )
   }
@@ -300,7 +301,7 @@ async function DossierList({ ctx, company, lead }: { ctx: WorkspaceContext; comp
       {lead}
       {exchange}
       <p className="max-w-2xl text-sm text-muted-foreground">
-        {rows.length.toLocaleString()} {workforce ? `people in ${ctx.institution.programBrandName ?? ctx.institution.name}` : 'members'} chose to share their profile
+        {rows.length.toLocaleString()} {workforce ? `people in ${ctx.institution.programBrandName ?? ctx.institution.name}` : 'members'} chose to share their {workforce ? 'candidate profile' : 'profile'}
         with hiring employers. Ask for an introduction; each person says yes or no, and you see their email only if they say yes.
         {ctx.readOnly && employerProfileId && ' This is a read-only preview, so the button to ask is hidden.'}
       </p>
