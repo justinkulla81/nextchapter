@@ -24,6 +24,8 @@ import { PullTop } from '@/components/capture/PullCta'
 import { Squiggle } from '@/components/ui/squiggle'
 import { ShortVersion } from '@/components/ui/short-version'
 import { Highlight } from '@/components/ui/highlight'
+import { PartnerHiringBox } from '@/components/partners/PartnerHiringBox'
+import { partnerBoxForPage } from '@/lib/regions/partner-benefits-server'
 
 export const revalidate = 86400
 
@@ -67,7 +69,11 @@ export default async function StateLayoffsPage({ params }: { params: Promise<{ s
   // employer page resolves the spelling or falls back to /layoffs.
   if (!d) emptyStateOrNotFound(state, '/layoffs', `/layoffs/company/${encodeURIComponent(state)}`)
 
-  const [linkPlace, counties, helpLinks] = await Promise.all([getPlaceLinker(d.code), getStateCounties(d.code), stateHelpLinks(d.code)])
+  const [linkPlace, counties, helpLinks, partnerBox] = await Promise.all([
+    getPlaceLinker(d.code), getStateCounties(d.code), stateHelpLinks(d.code),
+    // A region partner recruiting from a market in this state (stored figure, no read of its own; null for most states).
+    partnerBoxForPage({ kind: 'state', state: d.code, path: `/layoffs/${state}` }).catch(() => null),
+  ])
   const placesWithPages = [...new Set(d.recent.map((n) => n.place))]
     .map((place) => ({ place, href: linkPlace(place) }))
     .filter((x): x is { place: string; href: string } => !!x.place && !!x.href)
@@ -145,6 +151,8 @@ export default async function StateLayoffsPage({ params }: { params: Promise<{ s
           </section>
 
           <IndustryLayoffLinks notices={d.recent} heading={`${d.name} layoffs by industry`} />
+
+          {partnerBox && <PartnerHiringBox box={partnerBox} page={`/layoffs/${state}`} />}
 
           <section aria-labelledby="local" className="mt-12">
             <h2 id="local" className={H2}>{d.name} layoffs by county and city</h2>

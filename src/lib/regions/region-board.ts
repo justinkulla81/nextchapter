@@ -61,6 +61,8 @@ export interface RegionJob {
   member?: boolean
   /** Pinned by the region's organization (board-owner.ts), set when the board view is built. */
   pinned?: boolean
+  /** The posting's six-digit occupation code ("15-1252"), when the posting has one: partner benefits count the board by occupation. */
+  soc?: string
   /** The fit score's posting side (job-fit-bucket.ts), for "Best fit for me". Short, mostly null. */
   fit?: { loc?: string | null; tf?: string | null; tl?: string | null; trp?: string | null; tloc?: string | null; lv?: string | null }
 }

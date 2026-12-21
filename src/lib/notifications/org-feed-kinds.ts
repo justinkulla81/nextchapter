@@ -40,6 +40,8 @@ export const ORG_NOTIFICATION_KINDS = [
   // A college's "Come home" alumni campaign: its first alum who signed up, and its first alum who moved home (src/lib/alumni).
   'alumni_signup',
   'alumni_moved',
+  // A region partner's monthly jobs report under its name is ready to download (partner benefits, src/lib/regions/partner-benefits.ts).
+  'partner_report',
   ...AI_BUDGET_KINDS,
 ] as const
 export type OrgNotificationKind = (typeof ORG_NOTIFICATION_KINDS)[number]
@@ -72,7 +74,7 @@ export const isOrgFeedFilter = (k: string | null | undefined): k is OrgFeedFilte
 
 const FILTER_KINDS: Record<Exclude<OrgFeedFilter, 'all' | 'action'>, readonly string[]> = {
   layoffs: ['layoff', 'rapid_response', 'industry_layoff'],
-  jobs: ['job_waiting', 'job_live', 'jobs_count'],
+  jobs: ['job_waiting', 'job_live', 'jobs_count', 'partner_report'],
   people: ['member_joined', 'partner_joined', 'relocator_intro', 'newcomer_intro', 'invite_setup_finished', 'move_first_confirmed', 'move_employer_answered', 'relocation_network', 'alumni_signup', 'alumni_moved'],
   campaigns: ['campaign_visit', 'campaign_signup'],
   funding: ['funding'],
@@ -108,6 +110,7 @@ export const KIND_LABELS: Record<OrgNotificationKind, string> = {
   relocation_network: 'Relocation',
   alumni_signup: 'Alumni',
   alumni_moved: 'Alumni',
+  partner_report: 'Jobs report',
   ai_budget_80: 'Usage',
   ai_budget_100: 'Usage',
   ai_downshifted: 'Usage',

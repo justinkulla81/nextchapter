@@ -27,6 +27,7 @@ import { AdminBoard } from './screens-lifecycle'
 import { PrintButton } from './PrintButton'
 import { homeMetro } from '@/lib/places/home-metro'
 import { eventPath } from '@/lib/campaigns/campaign-links'
+import { PartnerBenefitsPanel } from '@/components/partners/PartnerBenefitsPanel'
 import { AddCampaignLinkForm, AnnualReportLink, CampaignLinkActions, CampaignSpendForm, ReportCsvLink, ReportLink } from './ReportForms'
 
 type Props = { ctx: WorkspaceContext; searchParams: { r?: string; period?: string }; base: string }
@@ -38,12 +39,14 @@ const num = (x: number | null, d = 1) => (x === null ? '—' : x.toFixed(d))
 export async function WfReports(props: Props) {
   const { ctx, searchParams, base } = props
   if (orgKindOf(ctx.institution.orgType) !== 'workforce') return <AdminBoard ctx={ctx} base={base} />
+  // Partner benefits (economic development organizations): its own panel, not one of the CSV reports.
+  const partnerView = searchParams.r === 'partner' && ctx.institution.orgType === 'ECONOMIC_DEVELOPMENT'
   const key: ReportKey = isReportKey(searchParams.r) ? searchParams.r : 'board'
   const previous = searchParams.period === 'previous'
   const slug = ctx.institution.slug
   const here = `${base}/board`
   const meta = REPORTS.find((r) => r.key === key)!
-  const loaded = await loadEdoReport(ctx.institution.id, key, previous).catch((e) => {
+  const loaded = partnerView ? null : await loadEdoReport(ctx.institution.id, key, previous).catch((e) => {
     console.error('[reports]', key, e)
     return null
   })
@@ -56,12 +59,20 @@ export async function WfReports(props: Props) {
         <ul className="space-y-1">
           {REPORTS.map((r) => (
             <li key={r.key}>
-              <ReportLink href={qs(r.key)} active={r.key === key} report={r.key} institutionId={ctx.institution.id}>
+              <ReportLink href={qs(r.key)} active={!partnerView && r.key === key} report={r.key} institutionId={ctx.institution.id}>
                 {r.label}
                 <span className="block text-xs font-normal text-muted-foreground">{r.cadence}</span>
               </ReportLink>
             </li>
           ))}
+          {ctx.institution.orgType === 'ECONOMIC_DEVELOPMENT' && (
+            <li>
+              <ReportLink href={`${here}?r=partner`} active={partnerView} report="partner" institutionId={ctx.institution.id}>
+                Partner benefits
+                <span className="block text-xs font-normal text-muted-foreground">Monthly report · hiring box · comparisons</span>
+              </ReportLink>
+            </li>
+          )}
         </ul>
         <div className="space-y-1 px-3 text-xs text-muted-foreground">
           <p>Also in Talent Hub:</p>
@@ -69,6 +80,9 @@ export async function WfReports(props: Props) {
         </div>
       </nav>
 
+      {partnerView ? (
+        <article className="min-w-0"><PartnerBenefitsPanel ctx={ctx} /></article>
+      ) : (
       <article className="min-w-0 space-y-6">
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -118,6 +132,7 @@ export async function WfReports(props: Props) {
           </>
         )}
       </article>
+      )}
     </div>
   )
 }

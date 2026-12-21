@@ -4,6 +4,7 @@ import { GET as market_size } from '../market-size/route'
 import { GET as company_hiring_index } from '../company-hiring-index/route'
 import { GET as pay_data } from '../pay-data/route'
 import { GET as industry_layoffs } from '../industry-layoffs/route'
+import { GET as partner_benefits } from '../partner-benefits/route'
 
 // Jobs run in this order, lightest first, so one slow job at the end cannot hold up the rest. pivot-market is last: since
 // metro areas were added it is the longest (about four minutes), and on 2026-12-20 it ran past the limit first in line,
@@ -16,5 +17,7 @@ export const GET = cronBundle({
   'company-hiring-index': company_hiring_index,
   // Under a minute: the WARN sector pass, layoffs by industry, and the tracking regions' job counts.
   'industry-layoffs': industry_layoffs,
+  // After industry-layoffs (it reads 'industry-layoffs' and the recruit figure): the partner benefits figure and, monthly, the reports.
+  'partner-benefits': partner_benefits,
   'pivot-market': pivot_market,
 })

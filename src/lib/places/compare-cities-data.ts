@@ -5,6 +5,7 @@ import { costsFor } from '@/lib/market/area-costs'
 import { loadMetros } from '@/lib/workforce/metro-compare-data'
 import { metroUnemployment, type LaborRow, type Metro } from '@/lib/workforce/metro-compare'
 import { loadMetroStats } from '@/lib/rankings/place-lists-data'
+import { readBoardFigure } from '@/lib/jobs/stored-board-figures'
 import { COMPARE_PAIRS, metroCity, metroSlug, parsePair, type CityFacts } from './compare-cities'
 
 // The figures behind the "<A> vs <B>" pages. Bundled files (the metro list with BEA price parities, Census rent and home value),
@@ -70,10 +71,21 @@ export async function resolvePair(pair: string): Promise<{ a: Metro; b: Metro } 
   return a && b && a.cbsa !== b.cbsa ? { a, b } : null
 }
 
-/** The published pairs as page addresses and names, for the index, the sitemap and the campaign builder. */
+/**
+ * The published pairs as page addresses and names, for the index, the sitemap and the campaign builder: COMPARE_PAIRS, then each
+ * region partner's region against every market it recruits from ('partner-benefits' figure, src/lib/regions/partner-benefits.ts;
+ * a pair once published stays published). The figure is a primary-key read held five minutes; a failed read leaves the fixed pairs.
+ */
 export async function publishedPairs(): Promise<{ slug: string; a: Metro; b: Metro }[]> {
-  const metros = await loadMetros()
-  return COMPARE_PAIRS.flatMap(([ac, bc]) => {
+  const [metros, fig] = await Promise.all([loadMetros(), readBoardFigure<{ pairs?: [string, string][] }>('partner-benefits').catch(() => null)])
+  const seen = new Set<string>()
+  const all = [...COMPARE_PAIRS, ...(fig?.pairs ?? [])].filter(([a, b]) => {
+    const k = `${a}|${b}`
+    if (seen.has(k)) return false
+    seen.add(k)
+    return true
+  })
+  return all.flatMap(([ac, bc]) => {
     const a = metros.find((m) => m.cbsa === ac)
     const b = metros.find((m) => m.cbsa === bc)
     return a && b ? [{ slug: `${metroSlug(a.name)}-vs-${metroSlug(b.name)}`, a, b }] : []
