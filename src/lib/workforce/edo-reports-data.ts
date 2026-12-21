@@ -326,10 +326,10 @@ async function moverRows(institutionId: string, own: MetroStat | null, tracked: 
   return moverInterest(institutionId, movers, period, name)
 }
 
-/** One month of the mover-interest report for every member employer, held 10 minutes (staff view it; the monthly digest sends it, mover-report-auto.ts). */
+/** One month (or quarter, member-value-report-server.ts) of the mover-interest report for every member employer, held 10 minutes (staff view it; the monthly digest sends it, mover-report-auto.ts). */
 export const loadMoverMonth = memoTtl(
   10 * 60_000,
-  (institutionId: string, period: Period) => `${institutionId}|${period.from.toISOString()}`,
+  (institutionId: string, period: Period) => `${institutionId}|${period.from.toISOString()}|${period.to.toISOString()}`,
   async (institutionId: string, period: Period) => {
     const { own, tracked, metros } = await orgBasics(institutionId)
     return moverRows(institutionId, own, tracked, metros, period)

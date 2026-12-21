@@ -17058,6 +17058,28 @@ model EmployerMoverReportSend {
   @@index([institutionId, month])
 }
 
+// The quarterly member value report (src/lib/workforce/member-value-report-server.ts): one row per member company and quarter sent,
+// so a rerun never sends twice and the organization's portal lists who got it. boardViewsTotal and applyClicksTotal are the board's
+// running counters at send time; next quarter's figures start from them. Applied by hand: prisma/manual/2026-12-22-member-value-report.sql.
+model MemberValueReportSend {
+  id               String   @id @default(cuid())
+  institutionId    String
+  memberCompanyId  String
+  quarter          String // 2026-Q4
+  sentTo           String
+  via              String // digest | monthly_email
+  jobs             Int      @default(0)
+  views            Int      @default(0)
+  applications     Int      @default(0)
+  relocatorPeople  Int      @default(0)
+  boardViewsTotal  Int      @default(0)
+  applyClicksTotal Int      @default(0)
+  sentAt           DateTime @default(now())
+
+  @@unique([memberCompanyId, quarter])
+  @@index([institutionId, quarter])
+}
+
 // A workforce org's household (owner, 2026-12-21): a participant moving with a partner who also needs a job shares this
 // link themselves (copy or their own email; NextChapter never sends it). The partner's sign-up through it joins the
 // household, and the organization counts households, not people, as relocation grants do. One link per inviter.

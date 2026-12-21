@@ -1,0 +1,149 @@
+// The quarterly member value report (owner, 2026-12-22): what a paid regional organization's membership brought each member
+// employer last quarter. Its jobs on the regional board, views and applications for them, how many relocators showed interest
+// (counts only, under REPORT_MIN_CELL replaced by the region's demand line, the rule the count-only Free plan uses), and "Brought to
+// you by <org>" with one line to post a job or upgrade. No email of its own: a section in the first employer email of the quarter's
+// first month (the Tuesday digest, or the plain monthly note for a member with no linked login). Templates only, no AI.
+//
+// Pure: no database, so the cron, the email, the portal and the tests share it. The reads are in member-value-report-server.ts.
+
+import { REPORT_MIN_CELL } from '@/lib/privacy/reporting'
+import { isFirstDigestOfMonth } from './relocation-network'
+
+/** Organizations whose member employers get the report: chambers and economic development organizations. */
+export const VALUE_REPORT_ORG_TYPES = ['ECONOMIC_DEVELOPMENT', 'CHAMBER'] as const
+
+/**
+ * Whether an organization's member employers get the report: a paid regional organization (every paid level, Essentials and Complete
+ * both; Institution.plan is anything but FREE), never a demo (the demo shows a sample in its portal instead).
+ */
+export function valueReportOrg(o: { plan: string | null | undefined; orgType: string | null | undefined; isDemo: boolean }): boolean {
+  return !o.isDemo && o.plan !== 'FREE' && (VALUE_REPORT_ORG_TYPES as readonly string[]).includes(o.orgType ?? '')
+}
+
+export interface Quarter {
+  /** 2026-Q4 */
+  key: string
+  /** October to December 2026 */
+  label: string
+  from: Date
+  to: Date
+}
+
+const MONTH = (d: Date) => new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'UTC' }).format(d)
+
+/** The quarter that `from` starts (UTC). */
+export function quarterOf(from: Date): Quarter {
+  const y = from.getUTCFullYear()
+  const q = Math.floor(from.getUTCMonth() / 3)
+  const start = new Date(Date.UTC(y, q * 3, 1))
+  const to = new Date(Date.UTC(y, q * 3 + 3, 1))
+  const last = new Date(Date.UTC(y, q * 3 + 2, 1))
+  return { key: `${y}-Q${q + 1}`, label: `${MONTH(start)} to ${MONTH(last)} ${y}`, from: start, to }
+}
+
+/** The quarter a report sent today covers: the last full calendar quarter (UTC). */
+export function reportQuarter(now = new Date()): Quarter {
+  const startOfThis = new Date(Date.UTC(now.getUTCFullYear(), Math.floor(now.getUTCMonth() / 3) * 3, 1))
+  return quarterOf(new Date(Date.UTC(startOfThis.getUTCFullYear(), startOfThis.getUTCMonth() - 3, 1)))
+}
+
+/** The quarter before `q`. */
+export const previousQuarter = (q: Quarter): Quarter => quarterOf(new Date(Date.UTC(q.from.getUTCFullYear(), q.from.getUTCMonth() - 3, 1)))
+
+/** Whether today's employer email carries the report: the first digest (day 1 to 7) of January, April, July and October. */
+export const isValueReportDay = (now = new Date()) => isFirstDigestOfMonth(now) && now.getUTCMonth() % 3 === 0
+
+/** The next day the report goes out (the first Tuesday of the next quarter's first month), for the portal. */
+export function nextReportDate(now = new Date()): Date {
+  const firstMonth = Math.floor(now.getUTCMonth() / 3) * 3
+  const candidates = [0, 3].map((add) => new Date(Date.UTC(now.getUTCFullYear(), firstMonth + add, 1)))
+  for (const start of candidates) {
+    const d = new Date(start)
+    while (d.getUTCDay() !== 2) d.setUTCDate(d.getUTCDate() + 1)
+    if (d.getTime() >= Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())) return d
+  }
+  return candidates[1]
+}
+
+/**
+ * The relocator line. At REPORT_MIN_CELL or more people, the count. Below it (zero included, so a small count and none read the same),
+ * the region's demand line: no number, nothing that tells a few people apart.
+ */
+export function relocatorLine(people: number, areaLabel: string, orgName: string): { counted: boolean; text: string } {
+  if (people >= REPORT_MIN_CELL) {
+    return { counted: true, text: `${people.toLocaleString('en-US')} relocators planning a move to ${areaLabel} looked at your jobs: opened, saved or applied.` }
+  }
+  return { counted: false, text: `Relocators planning a move to ${areaLabel} use the ${orgName} board to find jobs like yours.` }
+}
+
+export type ValueCtaKind = 'post' | 'upgrade' | 'post_more'
+
+/**
+ * The one line to act on: post a job when there were none on the board; on the Free hiring plan, the upgrade that shows who is
+ * interested; otherwise post another job.
+ */
+export function valueCta(a: { jobs: number; freePlan: boolean; upgradeLabel: string }): { kind: ValueCtaKind; line: string; button: string } {
+  if (a.jobs === 0) return { kind: 'post', line: 'You had no jobs on the board last quarter. Post one and it reaches everyone looking here, relocators included.', button: 'Post a job' }
+  if (a.freePlan) return { kind: 'upgrade', line: `On ${a.upgradeLabel} you see who is interested and can ask each person for an introduction.`, button: `See ${a.upgradeLabel}` }
+  return { kind: 'post_more', line: 'Hiring for something else? Post it and it goes on the board the same way.', button: 'Post another job' }
+}
+
+/** One member employer's quarter, ready for the email and the portal. */
+export interface ValueSection {
+  memberCompanyId: string
+  institutionId: string
+  orgName: string
+  orgLogoUrl: string | null
+  orgAccent: string | null
+  areaLabel: string
+  quarterKey: string
+  quarterLabel: string
+  companyName: string
+  jobs: number
+  views: number
+  applications: number
+  relocators: { counted: boolean; text: string }
+  /** Raw relocator count, kept for the log (never printed under REPORT_MIN_CELL). */
+  relocatorPeople: number
+  /** First report for this member: board views and Apply clicks count from when each job was posted. */
+  sincePosted: boolean
+  /** Running totals of the board's view and Apply-click counters at send time; next quarter's figures start from these. */
+  boardViewsTotal: number
+  applyClicksTotal: number
+  cta: { kind: ValueCtaKind; line: string; button: string; href: string }
+}
+
+const n = (v: number) => v.toLocaleString('en-US')
+
+/** The figures in the order the email and portal print them. */
+export function valueRows(s: Pick<ValueSection, 'jobs' | 'views' | 'applications'>): { label: string; value: string }[] {
+  return [
+    { label: 'Your jobs on the board', value: n(s.jobs) },
+    { label: 'Views of those jobs', value: n(s.views) },
+    { label: 'Applications and Apply clicks', value: n(s.applications) },
+  ]
+}
+
+/** The same section as plain text, for the plain monthly note a member with no linked login gets. */
+export function valueSectionText(s: ValueSection): string[] {
+  return [
+    `Your ${s.quarterLabel} member report, brought to you by ${s.orgName}`,
+    ...valueRows(s).map((r) => `${r.label}: ${r.value}`),
+    s.relocators.text,
+    ...(s.sincePosted ? ['This is your first report: views and Apply clicks count from when each job was posted.'] : []),
+    `${s.cta.line} ${s.cta.href}`,
+  ]
+}
+
+/** Totals for the organization's portal: members reached and the sums of their figures (relocators only when the sum can show). */
+export function valueTotals(rows: { jobs: number; views: number; applications: number; relocatorPeople: number }[]) {
+  const relocators = rows.reduce((a, r) => a + r.relocatorPeople, 0)
+  return {
+    members: rows.length,
+    jobs: rows.reduce((a, r) => a + r.jobs, 0),
+    views: rows.reduce((a, r) => a + r.views, 0),
+    applications: rows.reduce((a, r) => a + r.applications, 0),
+    // A sum across members counts a person once per member whose jobs they looked at; shown only at REPORT_MIN_CELL or more.
+    relocatorsText: relocators >= REPORT_MIN_CELL ? n(relocators) : `Fewer than ${REPORT_MIN_CELL}`,
+  }
+}

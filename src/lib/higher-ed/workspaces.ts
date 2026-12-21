@@ -409,6 +409,8 @@ export const WORKSPACES: WorkspaceConfig[] = [
       { key: 'companies', label: 'Member companies', comingIn: null, group: 'Employers' },
       // Each member company's hiring plan, the member rate, sponsorships and the public member directory (owner, 2026-12-21).
       { key: 'plans', label: 'Employer plans', comingIn: null, group: 'Employers' },
+      // The quarterly member value report each member employer gets in its employer email: who got it and the totals (owner, 2026-12-22).
+      { key: 'membervalue', label: 'Member value report', comingIn: null, group: 'Employers' },
       { key: 'clients', label: 'Corporate clients', comingIn: null, group: 'Employers', from: { workspace: 'execed', tab: 'clients' } },
       { key: 'upskill', label: 'Upskilling', comingIn: null, demoOnly: true, group: 'Employers' },
       { key: 'skills', label: 'Future skills', comingIn: null, demoOnly: true, group: 'Employers' },

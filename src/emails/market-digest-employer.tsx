@@ -1,5 +1,7 @@
 import { Body, Card, CardEmail, Headline, MUTED, Small, Wordmark } from '@/lib/email/card-layout'
 import { Button } from '@/lib/email/card-layout'
+import { MemberValueSection } from './member-value-section'
+import type { ValueSection } from '@/lib/workforce/member-value-report'
 
 interface CandidateMatchLine {
   displayName: string
@@ -21,6 +23,8 @@ interface MarketDigestEmployerEmailProps {
   flagged?: { items: { name: string; jobTitle: string; appliedOn: string; dossierUrl: string }[]; more: number; trackerUrl: string | null } | null
   /** First digest of the month: last month's mover-interest counts, one per member company (counts only, under 10 withheld). */
   movers?: MoverLine[]
+  /** First digest of the quarter: the member value report, one per paid regional organization the company is a member of. */
+  value?: ValueSection[]
 }
 
 export interface MoverLine {
@@ -46,6 +50,7 @@ export default function MarketDigestEmployerEmail({
   unsubscribeUrl,
   flagged = null,
   movers = [],
+  value = [],
 }: MarketDigestEmployerEmailProps) {
   return (
     <CardEmail
@@ -57,6 +62,9 @@ export default function MarketDigestEmployerEmail({
         <Wordmark label="Market digest employer" />
         <Headline>Your Weekly Market Digest</Headline>
         <Body>Hi {contactName || `the ${companyName} team`},</Body>
+        {value.map((v) => (
+          <MemberValueSection key={`${v.institutionId}-${v.memberCompanyId}`} s={v} />
+        ))}
         {flagged && flagged.items.length > 0 && (
           <>
             <Body>

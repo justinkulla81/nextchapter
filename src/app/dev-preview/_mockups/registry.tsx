@@ -58,6 +58,7 @@ import { PublicNavPreview } from './public-nav'
 import { BoardBidsLive, CompetitorWinsLive } from './bids-live'
 import { WorkforcePeerCompare } from './workforce-peer-compare'
 import { ApplicantTrackerPreview, CareersPublicPreview, CareersSetupPreview, EmployerPlanPreview, MarketPreview, MemberDirectoryPreview, OrgEmployerPlansPreview, TalentSearchPreview, TeamPreview } from './employer-plans'
+import { MemberValueEmailPreview, MemberValuePortalPreview } from './member-value-report'
 import { ApplyCheckOfferPreview, ApplyCheckPreview, CandidateWeeklyNoticedPreview, EmployerApplicantsNoticedPreview, EmployerWeeklyNoticedPreview, FlaggedDossierPreview, HomeNoticedPreview, OrgWebhooksPreview } from './get-noticed'
 import { PartnerInvite, PartnerYourPeople, PartnerMoving, PartnerMovingAsk, PartnerMovingWorth } from './partner'
 import { CoachSessionPrep, CoachSessionNotes } from './coach-session'
@@ -384,6 +385,8 @@ export const MOCKUPS: Mockup[] = [
   { path: 'get-noticed/applicants', place: 'Workforce portal', title: 'Get noticed: Employer view › Applicants with flagged people and the setting', replaces: 'adds a collapsed-webhook section under the tracker; removes nothing', Component: EmployerApplicantsNoticedPreview },
   { path: 'get-noticed/org-webhooks', place: 'Workforce portal', title: 'Get noticed: Admin › Layoff data feed › Webhooks with event types', replaces: 'the layoff-only webhook form', Component: OrgWebhooksPreview },
   { path: 'get-noticed/email-candidate', place: 'Email', title: 'Get noticed: Tuesday Market Update lines', replaces: 'adds up to three lines to the existing email', Component: CandidateWeeklyNoticedPreview },
+  { path: 'workforce/member-value-email', place: 'Email', title: 'Member value report: the January employer email section (sample member)', replaces: 'adds a section to the existing employer email once a quarter; no new email', Component: MemberValueEmailPreview },
+  { path: 'workforce/member-value-portal', place: 'Workforce portal', title: 'Talent Hub › Member value report (sample)', replaces: 'new tab under Employers; removes nothing', Component: MemberValuePortalPreview },
   { path: 'get-noticed/email-employer', place: 'Email', title: 'Get noticed: Tuesday employer email with flagged applicants', replaces: 'adds a section to the existing email', Component: EmployerWeeklyNoticedPreview },
   { path: 'workforce/member-directory', place: 'Public pages', title: 'Organization member directory (sample members)', replaces: 'new page', Component: MemberDirectoryPreview },
   { path: 'workforce/peer-compare', place: 'Workforce portal', title: 'Talent Hub › Compare with peers (sample metro figures)', replaces: 'new tab; adds a Market tab, removes nothing', Component: WorkforcePeerCompare },

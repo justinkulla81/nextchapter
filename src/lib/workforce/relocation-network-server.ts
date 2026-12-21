@@ -313,16 +313,19 @@ export async function isMover(candidateId: string): Promise<boolean> {
 
 // ── The monthly mover-interest report ────────────────────────────────────
 
-/** A member employer's live and recent job ids: jobs it posted itself, jobs staff posted under its name, and crawled jobs of its company. */
-async function companyPostingIds(institutionId: string, c: { name: string; employerProfileId: string | null }): Promise<string[]> {
+/**
+ * A member employer's live and recent job ids: jobs it posted itself, jobs staff posted under its name, and crawled jobs of its company.
+ * `window`: posted in [from, to) instead of the last 120 days (the quarterly member value report).
+ */
+export async function companyPostingIds(institutionId: string, c: { name: string; employerProfileId: string | null }, window?: { from: Date; to: Date }): Promise<string[]> {
   const dir = await prisma.company.findUnique({ where: { canonicalNameNormalized: normalizeOrgName(c.name) }, select: { id: true } }).catch(() => null)
-  const recent = new Date(Date.now() - 120 * DAY)
+  const recent = window?.from ?? new Date(Date.now() - 120 * DAY)
   const OR = [
     ...(c.employerProfileId ? [{ addedBy: `${EMPLOYER_TAG}${c.employerProfileId}` }] : []),
     { postedThroughInstitutionId: institutionId, companyName: { equals: c.name, mode: 'insensitive' as const } },
     ...(dir ? [{ companyId: dir.id }] : []),
   ]
-  const rows = await prisma.exclusiveJobPosting.findMany({ where: { OR, createdAt: { gte: recent } }, orderBy: { createdAt: 'desc' }, take: 500, select: { id: true } })
+  const rows = await prisma.exclusiveJobPosting.findMany({ where: { OR, createdAt: { gte: recent, ...(window ? { lt: window.to } : {}) } }, orderBy: { createdAt: 'desc' }, take: 500, select: { id: true } })
   return rows.map((r) => r.id)
 }
 
