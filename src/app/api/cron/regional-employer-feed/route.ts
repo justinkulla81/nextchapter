@@ -10,4 +10,4 @@ export const GET = withCronRun('regional-employer-feed', async () => {
   const result = await runRegionalEmployerFeed()
   console.log(`regional-employer-feed: ${JSON.stringify(result)}`)
   return NextResponse.json(result)
-})
+}, { recordResult: true })
