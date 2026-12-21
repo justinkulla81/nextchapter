@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isValueReportDay, nextReportDate, previousQuarter, quarterOf, relocatorLine, reportQuarter, valueCta, valueReportOrg, valueSectionText, valueTotals, type ValueSection } from '@/lib/workforce/member-value-report'
+import { dossierLine, isValueReportDay, nextReportDate, previousQuarter, quarterOf, relocatorLine, reportQuarter, valueCta, valueReportOrg, valueSectionText, valueTotals, type ValueSection } from '@/lib/workforce/member-value-report'
 
 describe('member value report: who gets it', () => {
   it('paid chambers and economic development organizations only, never a demo', () => {
@@ -51,6 +51,15 @@ describe('member value report: privacy and wording', () => {
     // With the region's demand (the Free plan's wording), that line instead.
     expect(relocatorLine(4, 'Greater Louisville', 'One Louisville', '48 people are searching for finance and accounting roles in Greater Louisville.').text).toBe('48 people are searching for finance and accounting roles in Greater Louisville.')
   })
+  it('prints the Dossier count only at 10 or more; below it, zero or unknown, what members get with no number', () => {
+    expect(dossierLine(12)).toEqual({ counted: true, text: '12 job seekers shared their Dossier (their candidate profile) with you when they applied.' })
+    for (const n of [null, 0, 1, 9]) {
+      const l = dossierLine(n)
+      expect(l.counted).toBe(false)
+      expect(l.text).not.toMatch(/\d/)
+      expect(l.text).toBe('Job seekers can share their Dossier (their candidate profile) with you when they apply.')
+    }
+  })
   it('asks for one thing: post a job, upgrade, or post another', () => {
     expect(valueCta({ jobs: 0, freePlan: true, upgradeLabel: 'Hiring' }).kind).toBe('post')
     expect(valueCta({ jobs: 3, freePlan: true, upgradeLabel: 'Hiring' })).toMatchObject({ kind: 'upgrade', button: 'See Hiring' })
@@ -63,12 +72,13 @@ describe('member value report: privacy and wording', () => {
   it('plain text says who brought it and carries the link', () => {
     const s = {
       orgName: 'One Louisville', quarterLabel: 'October to December 2026', jobs: 4, views: 120, applications: 9, sincePosted: true,
-      relocators: relocatorLine(3, 'the Louisville area', 'One Louisville'), cta: { kind: 'post_more', line: 'Hiring for something else?', button: 'Post another job', href: 'https://example.com/i/x/employer/page' },
+      relocators: relocatorLine(3, 'the Louisville area', 'One Louisville'), dossiers: dossierLine(0), cta: { kind: 'post_more', line: 'Hiring for something else?', button: 'Post another job', href: 'https://example.com/i/x/employer/page' },
     } as unknown as ValueSection
     const t = valueSectionText(s).join('\n')
     expect(t).toContain('brought to you by One Louisville')
     expect(t).toContain('Your jobs on the board: 4')
     expect(t).toContain('https://example.com/i/x/employer/page')
     expect(t).toContain('first report')
+    expect(t).toContain('Job seekers can share their Dossier')
   })
 })

@@ -11,7 +11,7 @@ import { REPORT_MIN_CELL } from '@/lib/privacy/reporting'
 import { demandLine, regionDemand } from '@/lib/employer/talent-count'
 import { inferFunctionFromTitle } from '@/lib/jobs/infer-job-function'
 import { areaLabelFor, companyPostingIds, mayEmail } from './relocation-network-server'
-import { previousQuarter, relocatorLine, reportQuarter, valueCta, valueReportOrg, valueTotals, type Quarter, type ValueSection } from './member-value-report'
+import { dossierLine, previousQuarter, relocatorLine, reportQuarter, valueCta, valueReportOrg, valueTotals, type Quarter, type ValueSection } from './member-value-report'
 
 // The quarterly member value report, database side (rules: member-value-report.ts). It rides in the first employer email of January,
 // April, July and October: the Tuesday digest for a member linked to an employer login (market-digest-employers cron), else the plain
@@ -21,7 +21,7 @@ import { previousQuarter, relocatorLine, reportQuarter, valueCta, valueReportOrg
 // Data use, once a quarter per paid chamber or economic development organization (none live today; the two with member companies are
 // demos, which never send): its member companies (≤200 × ~150 B), each one's job ids for the quarter (≤500 × ~30 B), the board
 // counters of those jobs (BoardJobStat, primary key, ~50 B a row), member opens and applications on them in the quarter (≤20,000 × ~30 B
-// each), its plan rows, last quarter's log rows, the mover-interest rows the monthly report already reads, and for the demand line
+// each), one count of the Dossiers shared with each member (ApplicationFlag grouped by member, ≤200 × ~40 B), its plan rows, last quarter's log rows, the mover-interest rows the monthly report already reads, and for the demand line
 // (members under the relocator threshold) the jobs' titles (≤500 × ~60 B) and loadSupply's group (~2.3 MB, held 30 minutes and shared
 // with the Talent Hub skills screens). Under 5 MB an organization a quarter: at 50 such organizations, about 0.25 GB a quarter. The portal view reads one quarter's log rows (≤200).
 
@@ -31,7 +31,7 @@ export const VIA_MONTHLY = 'monthly_email'
 type OrgRow = { id: string; name: string; programBrandName: string | null; logoUrl: string | null; accentColor: string | null; slug: string; orgType: string; plan: string; isDemo: boolean }
 const orgSelect = { id: true, name: true, programBrandName: true, logoUrl: true, accentColor: true, slug: true, orgType: true, plan: true, isDemo: true } as const
 
-type Figures = { jobs: number; views: number; applications: number; boardViewsTotal: number; applyClicksTotal: number; sincePosted: boolean; relocatorPeople: number; demand: string | null }
+type Figures = { jobs: number; views: number; applications: number; boardViewsTotal: number; applyClicksTotal: number; sincePosted: boolean; relocatorPeople: number; demand: string | null; dossiers: number | null }
 
 const quietly = <T,>(fallback: T) => (e: unknown) => {
   console.warn('member value report read failed:', e instanceof Error ? e.message.slice(0, 120) : e)
@@ -52,7 +52,7 @@ async function orgQuarter(org: OrgRow, q: Quarter): Promise<Map<string, Figures>
   const all = [...new Set([...idsBy.values()].flat())]
   const between = { gte: q.from, lt: q.to }
   const prev = previousQuarter(q)
-  const [stats, opens, apps, before, movers] = await Promise.all([
+  const [stats, opens, apps, before, movers, shared] = await Promise.all([
     all.length ? prisma.boardJobStat.findMany({ where: { postingId: { in: all } }, take: all.length, select: { postingId: true, views: true, applyClicks: true } }).catch(quietly([] as { postingId: string; views: number; applyClicks: number }[])) : [],
     all.length ? prisma.jobClickEvent.findMany({ where: { source: 'job_board', sourceId: { in: all }, createdAt: between }, take: 20_000, select: { sourceId: true } }).catch(quietly([] as { sourceId: string }[])) : [],
     all.length ? prisma.nativeJobApplication.findMany({ where: { postingId: { in: all }, createdAt: between }, take: 20_000, select: { postingId: true } }).catch(quietly([] as { postingId: string }[])) : [],
@@ -60,6 +60,11 @@ async function orgQuarter(org: OrgRow, q: Quarter): Promise<Map<string, Figures>
       .findMany({ where: { institutionId: org.id, quarter: prev.key }, take: 200, select: { memberCompanyId: true, boardViewsTotal: true, applyClicksTotal: true } })
       .catch(quietly([] as { memberCompanyId: string; boardViewsTotal: number; applyClicksTotal: number }[])),
     loadMoverMonth(org.id, q).catch(() => []),
+    // Dossiers shared with each member in the quarter: Get noticed flags the person said yes to (one count row per member).
+    prisma.applicationFlag
+      .groupBy({ by: ['memberCompanyId'], where: { institutionId: org.id, consentAt: between }, _count: { _all: true } })
+      .then((rows) => new Map(rows.map((r) => [r.memberCompanyId, r._count._all])))
+      .catch(quietly(null as Map<string, number> | null)),
   ])
   const statOf = new Map(stats.map((s) => [s.postingId, s]))
   // The region's demand for each member under the relocator threshold (the Free plan's wording): its jobs' fields against the
@@ -103,6 +108,7 @@ async function orgQuarter(org: OrgRow, q: Quarter): Promise<Map<string, Figures>
             return demandLine(regionDemand(people, fields), areaLabel, fields.length > 0)
           })()
         : null,
+      dossiers: shared ? (shared.get(c.id) ?? 0) : null,
     })
   }
   return out
@@ -158,6 +164,7 @@ function buildSection(org: OrgRow, memberCompanyId: string, companyName: string,
     views: f.views,
     applications: f.applications,
     relocators: relocatorLine(f.relocatorPeople, areaLabel, orgName, f.demand),
+    dossiers: dossierLine(f.dossiers),
     relocatorPeople: f.relocatorPeople,
     sincePosted: f.sincePosted,
     boardViewsTotal: f.boardViewsTotal,
@@ -287,7 +294,7 @@ export function sampleSection(org: Pick<OrgRow, 'id' | 'name' | 'programBrandNam
     { ...org, orgType: 'ECONOMIC_DEVELOPMENT', plan: 'PAID', isDemo: true },
     'sample-riverbend-health',
     'Riverbend Health (sample)',
-    { jobs: 14, views: 1_286, applications: 97, boardViewsTotal: 0, applyClicksTotal: 0, sincePosted: false, relocatorPeople: 23, demand: null },
+    { jobs: 14, views: 1_286, applications: 97, boardViewsTotal: 0, applyClicksTotal: 0, sincePosted: false, relocatorPeople: 23, demand: null, dossiers: 12 },
     { plan: 'FREE' },
     areaLabel,
     q,
