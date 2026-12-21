@@ -134,10 +134,11 @@ export interface PersonRow {
 
 // ── Movers, returners and locals ────────────────────────────────────────
 // Every count of people is split three ways (owner, 2026-12-21): the state grant counts only people from outside the region.
-// From what the person says at sign-up, never a new question: a returner came in through a college's "Come home" campaign and said
-// yes to being counted (journeyDetails.comeHome for this organization); a mover answered yes or maybe to "Moving to <region>?"
-// (journeyDetails.relocationIntent) or lives outside the region; a local lives in it. No "lived here before" question exists yet,
-// so a former resident who did not come through a Come home campaign counts as a mover.
+// From what the person says at sign-up: a returner answered yes to "Have you lived in the <region> area before?" (asked after a yes or
+// maybe to "Moving to <region>?", journeyDetails.relocationIntent.livedBefore, owner 2026-12-21), or came in through a college's
+// "Come home" campaign and said yes to being counted (journeyDetails.comeHome for this organization); a mover answered yes or maybe
+// to "Moving to <region>?" or lives outside the region; a local lives in it. Someone who skipped the lived-before question and did
+// not come through a Come home campaign is counted by the rule before it: a mover when moving here or living outside the region.
 
 export type Origin = 'mover' | 'returner' | 'local' | 'unknown'
 
@@ -149,8 +150,9 @@ export const ORIGINS: { key: Origin; label: string; note: string }[] = [
 ]
 
 /** A person's origin from their sign-up answers and where they live (`market`, as loadPeople buckets it). */
-export function originFrom(a: { market: string; comeHome: boolean; intent: string | null | undefined }): Origin {
+export function originFrom(a: { market: string; comeHome: boolean; intent: string | null | undefined; livedBefore?: string | null }): Origin {
   if (a.comeHome) return 'returner'
+  if (a.livedBefore === 'yes' && (a.intent === 'yes' || a.intent === 'maybe')) return 'returner'
   if (a.intent === 'yes' || a.intent === 'maybe') return 'mover'
   if (a.market === REGION) return 'local'
   if (a.market === UNKNOWN) return 'unknown'
