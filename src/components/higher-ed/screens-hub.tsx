@@ -105,7 +105,7 @@ export async function HubHome({ ctx, base }: Props) {
     // Funding still being considered or drafted with a deadline in the next three weeks.
     prisma.fundingApplication.findMany({ where: { institutionId: id, status: { in: ['CONSIDERING', 'DRAFTING'] }, dueDate: { lte: new Date(now.getTime() + 21 * 86_400_000) } }, orderBy: { dueDate: 'asc' }, take: 3, select: { name: true, funder: true, status: true, dueDate: true } }).catch(() => []),
     prisma.ecosystemPartner.count({ where: { institutionId: id, status: 'CLAIMED' } }).catch(() => 0),
-    prisma.exclusiveJobPosting.count({ where: { institutionScopeId: id, status: 'org_pending', archivedAt: null } }).catch(() => 0),
+    prisma.exclusiveJobPosting.count({ where: { status: 'org_pending', archivedAt: null, OR: [{ institutionScopeId: id }, { postedThroughInstitutionId: id }] } }).catch(() => 0),
     // Organizations this one has linked (each link is an invitation to claim a free page).
     prisma.ecosystemPartner.count({ where: { institutionId: id, crmOrganizationId: { not: null } } }).catch(() => 0),
   ])
