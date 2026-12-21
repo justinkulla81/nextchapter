@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const proof = await loadCrucibleProof(slug).catch(() => null)
   if (!proof) return { ...NOINDEX, title: { absolute: 'noexperienceneeded.ai' } }
   const title = `${proof.displayName} scored ${proof.score} on the noexperienceneeded.ai challenge`
-  const description = `${proof.trackLabel}. ${proof.band}. Judgment, AI fluency, communication and work ethic, each with the evidence behind it.`
+  const description = `${proof.trackLabel}. ${proof.band}. Judgment, AI fluency and communication, each with the evidence behind it, and what they followed through on.`
   return {
     ...NOINDEX,
     title: { absolute: title },

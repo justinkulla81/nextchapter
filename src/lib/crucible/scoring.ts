@@ -6,9 +6,10 @@
 // combineCrucibleScores — combination stays pure even though one upstream
 // input isn't, so "same inputs → same final score" still holds at this
 // layer.
-import { CRUCIBLE_BAND_LABEL, getQaContent, type CrucibleVariantKey } from './variants'
+import { CRUCIBLE_BAND_LABEL, getQaContent, isCleanContent, type CrucibleVariantKey } from './variants'
 import type {
   CrucibleAiTools,
+  CrucibleGradedTask,
   CrucibleQaSubmission,
   CrucibleScoreBreakdown,
   CrucibleScoreResult,
@@ -31,11 +32,17 @@ import type {
 // Data Analysts," and the EASY/HARD tiers (previously one shared
 // CODE-flavored scenario for every discipline) are now real per-variant
 // content too.
-export const SCORING_VERSION = 'v5'
-export const CONTENT_VERSION = 'v5'
+// v6: clean scenarios (nothing to block: the right call is ship); the first take (the problem named in the candidate's own
+// words before the checklist) earns 20 of the 60 defect points when it was collected; a part the AI could not grade is
+// left out of the total instead of counting as 50. CONTENT_VERSION v6: the five clean scenarios.
+export const SCORING_VERSION = 'v6'
+export const CONTENT_VERSION = 'v6'
 
 const POINTS = {
   defectExact: 60,
+  // When the first take was collected, the 60 splits: 40 for the checklist, 20 for naming it first.
+  defectChecklistWithFirstTake: 40,
+  firstTakeNamed: 20,
   verdictCorrect: 25,
   herringCalibrated: 5,
   herringOverblocked: -10,
@@ -79,6 +86,9 @@ export interface CrucibleQaScoreResult {
   verdictPoints: number
   herringOutcome: CrucibleScoreBreakdown['herringOutcome']
   herringPoints: number
+  firstTakePoints: number | null
+  // The scenario had nothing to block.
+  clean: boolean
   rawPoints: number
 }
 
@@ -88,14 +98,23 @@ function scoreDefectDetection(
   selectedOptionIds: string[],
   scenarioId: string | null | undefined
 ): { detection: CrucibleScoreBreakdown['defectDetection']; points: number } {
-  const defectOption = getQaContent(variant, tier, scenarioId).checklistOptions.find((o) => o.isDefect)
+  const content = getQaContent(variant, tier, scenarioId)
+  // A clean draft: "caught it" means not flagging a problem that isn't there (the cosmetic point and "nothing to change"
+  // are fine to tick).
+  if (isCleanContent(content)) {
+    const falseAlarm = content.checklistOptions.some((o) => !o.isHerring && !o.id.endsWith('_none') && selectedOptionIds.includes(o.id))
+    return falseAlarm ? { detection: 'none', points: 0 } : { detection: 'exact', points: POINTS.defectExact }
+  }
+  const defectOption = content.checklistOptions.find((o) => o.isDefect)
   if (defectOption && selectedOptionIds.includes(defectOption.id)) {
     return { detection: 'exact', points: POINTS.defectExact }
   }
   return { detection: 'none', points: 0 }
 }
 
-function scoreVerdict(verdict: CrucibleQaSubmission['verdict'], defectDetection: string): number {
+function scoreVerdict(verdict: CrucibleQaSubmission['verdict'], defectDetection: string, clean: boolean): number {
+  // On a clean draft shipping is right (with or without conditions) and blocking is the over-caution being measured.
+  if (clean) return verdict === 'BLOCK' ? 0 : POINTS.verdictCorrect
   if (verdict === 'BLOCK') return POINTS.verdictCorrect
   if (verdict === 'SHIP_WITH_CONDITIONS' && defectDetection !== 'none') return POINTS.verdictCorrect
   return 0
@@ -128,8 +147,12 @@ export function scoreQaSubmission(
   // unknown = the tier's original scenario.
   scenarioId?: string | null
 ): CrucibleQaScoreResult {
-  const { detection, points: defectPoints } = scoreDefectDetection(variant, tier, submission.selectedOptionIds, scenarioId)
-  const verdictPoints = scoreVerdict(submission.verdict, detection)
+  const { detection, points: checklistPoints } = scoreDefectDetection(variant, tier, submission.selectedOptionIds, scenarioId)
+  const clean = isCleanContent(getQaContent(variant, tier, scenarioId))
+  const verdictPoints = scoreVerdict(submission.verdict, detection, clean)
+  const firstTake = typeof submission.firstTakeMatch === 'boolean' ? submission.firstTakeMatch : null
+  const defectPoints = firstTake == null ? checklistPoints : checklistPoints > 0 ? POINTS.defectChecklistWithFirstTake : 0
+  const firstTakePoints = firstTake == null ? null : firstTake ? POINTS.firstTakeNamed : 0
   const { outcome: herringOutcome, points: herringPoints } = scoreHerring(variant, tier, submission.selectedOptionIds, submission.verdict, scenarioId)
 
   return {
@@ -138,7 +161,9 @@ export function scoreQaSubmission(
     verdictPoints,
     herringOutcome,
     herringPoints,
-    rawPoints: defectPoints + verdictPoints + herringPoints,
+    firstTakePoints,
+    clean,
+    rawPoints: defectPoints + (firstTakePoints ?? 0) + verdictPoints + herringPoints,
   }
 }
 
@@ -148,30 +173,33 @@ function scoreDriverBonus(aiTools: CrucibleAiTools | null): { earned: boolean; p
 }
 
 // Called once all five activities (QA, prompt, dataset, results, fluency)
-// plus the AI-tools disclosure are in — promptScore/datasetScore/
-// resultsScore/fluencyScore are the AI grader's 0-100 outputs (see
-// ai-grading.ts), already resolved by the time this runs.
+// plus the AI-tools disclosure are in. The four AI-graded scores are the
+// grader's 0-100 outputs (see ai-grading.ts); null means the part could not
+// be graded, and it is left out: the parts that were graded share its weight,
+// so a grader outage never reads as an average (or a zero) for the candidate.
 export function combineCrucibleScores(
   qa: CrucibleQaScoreResult,
-  promptScore: number,
-  datasetScore: number,
-  resultsScore: number,
-  fluencyScore: number,
+  promptScore: number | null,
+  datasetScore: number | null,
+  resultsScore: number | null,
+  fluencyScore: number | null,
   aiTools: CrucibleAiTools | null,
   tiersReached: CrucibleTiersReached
 ): CrucibleScoreResult {
   const qaPercent = Math.max(0, Math.min(100, (qa.rawPoints / QA_MAX_RAW) * 100))
   const { earned: driverBonusEarned, points: driverBonusPoints } = scoreDriverBonus(aiTools)
 
-  const weighted =
-    qaPercent * WEIGHTS.qa +
-    promptScore * WEIGHTS.prompt +
-    datasetScore * WEIGHTS.dataset +
-    resultsScore * WEIGHTS.results +
-    fluencyScore * WEIGHTS.fluency
+  const graded: Record<CrucibleGradedTask, number | null> = { prompt: promptScore, dataset: datasetScore, results: resultsScore, fluency: fluencyScore }
+  const ungraded = (Object.keys(graded) as CrucibleGradedTask[]).filter((k) => graded[k] == null)
+  const weightIn = WEIGHTS.qa + (Object.keys(graded) as CrucibleGradedTask[]).reduce((w, k) => w + (graded[k] == null ? 0 : WEIGHTS[k]), 0)
+  const scale = 1 / weightIn
+  const part = (k: CrucibleGradedTask) => (graded[k] == null ? 0 : (graded[k] as number) * WEIGHTS[k] * scale)
+
+  const weighted = qaPercent * WEIGHTS.qa * scale + part('prompt') + part('dataset') + part('results') + part('fluency')
   const score = Math.max(0, Math.min(100, Math.round(weighted + driverBonusPoints)))
   const band = CRUCIBLE_BAND_LABEL(score)
   const branch = score >= 75 ? 'PASS' : 'GROWTH'
+  const points = (k: CrucibleGradedTask) => (graded[k] == null ? null : Math.round(part(k)))
 
   const breakdown: CrucibleScoreBreakdown = {
     defectDetection: qa.defectDetection,
@@ -179,12 +207,14 @@ export function combineCrucibleScores(
     verdictPoints: qa.verdictPoints,
     herringOutcome: qa.herringOutcome,
     herringPoints: qa.herringPoints,
+    firstTakePoints: qa.firstTakePoints,
     driverBonusEarned,
     driverBonusPoints,
-    promptPoints: Math.round(promptScore * WEIGHTS.prompt),
-    datasetPoints: Math.round(datasetScore * WEIGHTS.dataset),
-    resultsPoints: Math.round(resultsScore * WEIGHTS.results),
-    fluencyPoints: Math.round(fluencyScore * WEIGHTS.fluency),
+    promptPoints: points('prompt'),
+    datasetPoints: points('dataset'),
+    resultsPoints: points('results'),
+    fluencyPoints: points('fluency'),
+    ungraded,
   }
 
   return { score, band, branch, breakdown, tiersReached, scoringVersion: SCORING_VERSION, contentVersion: CONTENT_VERSION }

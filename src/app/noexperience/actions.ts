@@ -19,7 +19,11 @@ import {
   gradeCrucibleResultsTask,
   gradeCrucibleFluencyTask,
   generateCrucibleFluencyResponse,
+  judgeCrucibleFirstTake,
+  UNGRADED_FEEDBACK,
 } from '@/lib/crucible/ai-grading'
+import { buildTaskView, qaReveal, strongAnswer, type CrucibleQaReveal, type CrucibleTaskView } from '@/lib/crucible/task-view'
+import { sendCrucibleScoreUpdatedEmail } from '@/lib/email/send-crucible-score-updated'
 import { checkCrucibleAiRateLimit } from '@/lib/crucible/rate-limit'
 import { GRADE_DISAGREEMENT_POINTS } from '@/lib/crucible/ai-grading'
 import {
@@ -33,7 +37,7 @@ import { weeklyChallenge } from '@/lib/crucible/weekly'
 import { proofUrl } from '@/lib/crucible/proof'
 import { randomBytes } from 'node:crypto'
 import { JOB_INTENT_TO_VARIANT, getQaContent, pickDatasetTaskId, pickQaScenarioId, type CrucibleJobIntentKey, type CrucibleVariantKey } from '@/lib/crucible/variants'
-import { CRUCIBLE_TIER_ORDER, type CrucibleTierKey, type CrucibleVerdictValue } from '@/lib/crucible/scoring-types'
+import { CRUCIBLE_TIER_ORDER, type CrucibleGradedTask, type CrucibleTierKey, type CrucibleVerdictValue } from '@/lib/crucible/scoring-types'
 import type { CrucibleAiGradeResult } from '@/lib/crucible/scoring-types'
 import { extractResumeText } from '@/lib/resume/extract-text'
 import { deriveNameFromResumeText } from '@/lib/crucible/leaderboard-name'
@@ -52,24 +56,22 @@ import { validateUpload } from '@/lib/uploads/validate-upload'
 // converts via /noexperience/full or the main site.
 const SESSION_COOKIE = 'crucible_session'
 
-// A neutral, non-punitive fallback for the two AI-graded activities — used
-// both when the AI call itself fails (see ai-grading.ts) and when a
-// candidate is rate-limited (checkCrucibleAiRateLimit). Either way, a
-// system-side limit shouldn't cost a real candidate a low score. Scored
-// just below the pass threshold on purpose — a system failure shouldn't
-// silently unlock harder content the candidate never actually earned.
+// Used when a candidate is rate-limited (checkCrucibleAiRateLimit): like a grader failure (see ai-grading.ts), the part
+// is marked ungraded, left out of the score and graded again after the test. Its score is a placeholder that is never
+// stored, and an ungraded part never unlocks a harder version.
 const AI_GRADE_UNAVAILABLE: CrucibleAiGradeResult = {
-  score: 50,
-  feedback: "We're at capacity for automatic scoring right now — this didn't count against you.",
+  score: 0,
+  feedback: UNGRADED_FEEDBACK,
   fallback: true,
   calls: 0,
   disagreement: null,
 }
 
 // What every AI-graded write adds to the row: the real calls made (the rate
-// limiter sums these) and a count of parts that fell back to the neutral 50.
-// Also logs a fallback or a grader disagreement, so how often a score is
-// partly estimated, and how much the grader wobbles, can be watched.
+// limiter sums these), a count of parts that could not be graded, and the
+// part's name on ungradedTasks so it is graded again after the test. Also
+// logs a fallback or a grader disagreement, so how often a part goes
+// ungraded, and how much the grader wobbles, can be watched.
 function gradeBookkeeping(
   session: { id: string; candidateId: string | null },
   activity: 'prompt' | 'dataset' | 'results' | 'fluency',
@@ -85,8 +87,12 @@ function gradeBookkeeping(
   return {
     aiGradeCallCount: calls > 0 ? { increment: calls } : undefined,
     aiGradeFallbackCount: grade.fallback ? { increment: 1 } : undefined,
+    ungradedTasks: grade.fallback ? { push: activity } : undefined,
   }
 }
+
+// The score to store for a grade: none when the part could not be graded.
+const storedScore = (grade: CrucibleAiGradeResult): number | null => (grade.fallback ? null : grade.score)
 
 // The weekly challenge's scenario is public (and answered) all week, so the
 // main test never serves it while it is live.
@@ -132,6 +138,8 @@ export type CrucibleStartResult = {
   email: string | null
   qaScenarioId: string
   datasetTaskId: string | null
+  // The tasks as the browser may see them (no answer keys or rubrics).
+  view: CrucibleTaskView
 }
 
 export async function startCrucibleSession(
@@ -171,7 +179,8 @@ export async function startCrucibleSession(
 
   captureServerEvent(authed?.candidateId ?? session.id, 'crucible_test_start', { src: source, variant, jobIntent, qaScenarioId, cohortId: cohort?.id ?? null, industry, datasetTaskId })
 
-  return { sessionId: session.id, variant, skipEmail: !!authed, skipResume: !!authed, email: authed?.email ?? null, qaScenarioId, datasetTaskId }
+  const view = buildTaskView({ variant, qaTier: 'EASY', qaScenarioId, promptTier: 'EASY', datasetTier: 'EASY', datasetTaskId })
+  return { sessionId: session.id, variant, skipEmail: !!authed, skipResume: !!authed, email: authed?.email ?? null, qaScenarioId, datasetTaskId, view }
 }
 
 async function requireSession(sessionId: string) {
@@ -194,6 +203,8 @@ export type SubmitChallengeInput = {
   verdict: CrucibleVerdictValue
   // Optional one-line "why" — stored, never scored.
   reason?: string
+  // What, if anything, would stop this shipping, in their own words, written before the checklist appeared. Scored.
+  firstTake?: string
 }
 
 // Every "cleared a tier" outcome shares this shape — advanced:true means
@@ -207,10 +218,15 @@ export type TierStepResult = {
   // its own reveal and leaves these out).
   score?: number
   feedback?: string
-  estimated?: boolean
+  // The part could not be graded yet (left out of the score for now).
+  ungraded?: boolean
+  // What a strong answer does, sent only once this task is answered.
+  strong?: string[]
+  // The tasks as they stand now (the next tier's version when advanced).
+  view?: CrucibleTaskView
 }
-// QA also says which scenario of the next tier to show.
-export type QaStepResult = TierStepResult & { qaScenarioId: string | null }
+// QA also says which scenario of the next tier to show, and the reveal of the one just answered.
+export type QaStepResult = TierStepResult & { qaScenarioId: string | null; reveal: CrucibleQaReveal }
 
 // QA judgment — the deterministic activity. Re-scored (cheaply) from these
 // same stored inputs at submitCrucibleAiTools time using whichever tier
@@ -219,10 +235,23 @@ export async function submitCrucibleChallenge(input: SubmitChallengeInput): Prom
   const session = await requireSession(input.sessionId)
   if (!session.variant) throw new Error('Session has no variant.')
 
+  const content = getQaContent(session.variant, session.qaTier, session.qaScenarioId)
+  // The first take, written before the checklist appeared: a cheap check of whether it named the real problem. It counts
+  // toward the score, not toward unlocking the next tier (the checklist and verdict decide that, as before).
+  const firstTake = input.firstTake?.trim().slice(0, 600) || null
+  let firstTakeMatch: boolean | null = null
+  let firstTakeCalls = 0
+  if (firstTake != null) {
+    const allowed = await checkCrucibleAiRateLimit(session.ip)
+    if (allowed) {
+      firstTakeMatch = await judgeCrucibleFirstTake(content, firstTake)
+      firstTakeCalls = 1
+    }
+  }
   const qa = scoreQaSubmission(
     session.variant,
     session.qaTier,
-    { selectedOptionIds: input.selectedOptionIds, verdict: input.verdict },
+    { selectedOptionIds: input.selectedOptionIds, verdict: input.verdict, firstTakeMatch },
     session.qaScenarioId
   )
   const passed = qaTierPassed(qa)
@@ -237,6 +266,9 @@ export async function submitCrucibleChallenge(input: SubmitChallengeInput): Prom
       selectedOptionIds: input.selectedOptionIds,
       verdict: input.verdict,
       qaReason: reason,
+      qaFirstTake: firstTake,
+      qaFirstTakeMatch: firstTakeMatch,
+      aiGradeCallCount: firstTakeCalls ? { increment: firstTakeCalls } : undefined,
       qaTier: next ?? session.qaTier,
       qaScenarioId: nextScenarioId,
       state: next ? 'CHALLENGE' : 'PROMPT_TASK',
@@ -250,23 +282,30 @@ export async function submitCrucibleChallenge(input: SubmitChallengeInput): Prom
     industry: session.industry,
     gaveReason: !!reason,
     passed,
+    clean: qa.clean,
+    gaveFirstTake: firstTake != null,
+    firstTakeMatch,
   })
 
-  return next ? { advanced: true, tier: next, qaScenarioId: nextScenarioId } : { advanced: false, tier: session.qaTier, qaScenarioId: session.qaScenarioId }
+  const reveal = qaReveal(content)
+  const view = buildTaskView({ ...session, variant: session.variant, qaTier: next ?? session.qaTier, qaScenarioId: nextScenarioId })
+  return next
+    ? { advanced: true, tier: next, qaScenarioId: nextScenarioId, reveal, view }
+    : { advanced: false, tier: session.qaTier, qaScenarioId: session.qaScenarioId, reveal, view }
 }
 
 export async function submitCruciblePromptTask(sessionId: string, promptText: string): Promise<TierStepResult> {
   const session = await requireSession(sessionId)
   const allowed = await checkCrucibleAiRateLimit(session.ip)
   const grade = allowed ? await gradeCruciblePromptTask(session.promptTier, promptText) : AI_GRADE_UNAVAILABLE
-  const passed = aiGradeTierPassed(grade.score)
+  const passed = !grade.fallback && aiGradeTierPassed(grade.score)
   const next = passed ? nextTier(session.promptTier) : null
 
   await prisma.crucibleSession.update({
     where: { id: session.id },
     data: {
       promptSubmission: promptText,
-      promptScore: grade.score,
+      promptScore: storedScore(grade),
       promptFeedback: grade.feedback,
       promptTier: next ?? session.promptTier,
       state: next ? 'PROMPT_TASK' : 'DATASET_TASK',
@@ -275,13 +314,20 @@ export async function submitCruciblePromptTask(sessionId: string, promptText: st
     },
   })
   captureServerEvent(session.candidateId ?? session.id, 'crucible_prompt_task', {
-    score: grade.score,
+    score: storedScore(grade),
+    ungraded: !!grade.fallback,
     rateLimited: !allowed,
     tier: session.promptTier,
     passed,
   })
 
-  const shown = { score: grade.score, feedback: grade.feedback, estimated: !!grade.fallback }
+  const shown = {
+    score: storedScore(grade) ?? undefined,
+    feedback: grade.feedback,
+    ungraded: !!grade.fallback,
+    strong: strongAnswer.prompt(session.promptTier),
+    view: next && session.variant ? buildTaskView({ ...session, variant: session.variant, promptTier: next }) : undefined,
+  }
   return next ? { advanced: true, tier: next, ...shown } : { advanced: false, tier: session.promptTier, ...shown }
 }
 
@@ -289,14 +335,14 @@ export async function submitCrucibleDatasetTask(sessionId: string, analysisText:
   const session = await requireSession(sessionId)
   const allowed = await checkCrucibleAiRateLimit(session.ip)
   const grade = allowed ? await gradeCrucibleDatasetTask(session.datasetTier, analysisText, session.datasetTaskId) : AI_GRADE_UNAVAILABLE
-  const passed = aiGradeTierPassed(grade.score)
+  const passed = !grade.fallback && aiGradeTierPassed(grade.score)
   const next = passed ? nextTier(session.datasetTier) : null
 
   await prisma.crucibleSession.update({
     where: { id: session.id },
     data: {
       datasetSubmission: analysisText,
-      datasetScore: grade.score,
+      datasetScore: storedScore(grade),
       datasetFeedback: grade.feedback,
       datasetTier: next ?? session.datasetTier,
       state: next ? 'DATASET_TASK' : 'RESULTS_TASK',
@@ -305,14 +351,21 @@ export async function submitCrucibleDatasetTask(sessionId: string, analysisText:
     },
   })
   captureServerEvent(session.candidateId ?? session.id, 'crucible_dataset_task', {
-    score: grade.score,
+    score: storedScore(grade),
+    ungraded: !!grade.fallback,
     rateLimited: !allowed,
     tier: session.datasetTier,
     datasetTaskId: session.datasetTaskId,
     passed,
   })
 
-  const shown = { score: grade.score, feedback: grade.feedback, estimated: !!grade.fallback }
+  const shown = {
+    score: storedScore(grade) ?? undefined,
+    feedback: grade.feedback,
+    ungraded: !!grade.fallback,
+    strong: strongAnswer.dataset(session.datasetTier, session.datasetTaskId),
+    view: next && session.variant ? buildTaskView({ ...session, variant: session.variant, datasetTier: next }) : undefined,
+  }
   return next ? { advanced: true, tier: next, ...shown } : { advanced: false, tier: session.datasetTier, ...shown }
 }
 
@@ -326,7 +379,7 @@ async function gradeResultsSubmission(session: { id: string; ip: string | null; 
   const written = await prisma.crucibleSession.updateMany({
     where: { id: session.id, resultsScore: null, resultsSubmission: analysisText },
     data: {
-      resultsScore: grade.score,
+      resultsScore: storedScore(grade),
       resultsFeedback: grade.feedback,
       clarityScores: withClarity(current?.clarityScores, 'results', grade),
       ...gradeBookkeeping(session, 'results', grade),
@@ -334,7 +387,8 @@ async function gradeResultsSubmission(session: { id: string; ip: string | null; 
   })
   if (written.count > 0) {
     captureServerEvent(session.candidateId ?? session.id, 'crucible_results_task', {
-      score: grade.score,
+      score: storedScore(grade),
+      ungraded: !!grade.fallback,
       rateLimited: !allowed,
       durationMs: Date.now() - started,
     })
@@ -348,7 +402,7 @@ async function gradeResultsSubmission(session: { id: string; ip: string | null; 
 // the candidate sees next depends on the grade, it is graded after the
 // response; the feedback only appears on the final result screen, and
 // submitCrucibleAiTools waits for the grade before it scores (see there).
-export async function submitCrucibleResultsTask(sessionId: string, analysisText: string): Promise<void> {
+export async function submitCrucibleResultsTask(sessionId: string, analysisText: string): Promise<{ strong: string[] }> {
   const session = await requireSession(sessionId)
 
   await prisma.crucibleSession.update({
@@ -361,6 +415,7 @@ export async function submitCrucibleResultsTask(sessionId: string, analysisText:
     },
   })
   after(() => gradeResultsSubmission(session, analysisText).catch((error) => console.error('crucible results grading failed:', session.id, error)))
+  return { strong: strongAnswer.results() }
 }
 
 // The final score reads the Results grade, so it must exist before scoring. It was started when the answer was submitted
@@ -368,12 +423,14 @@ export async function submitCrucibleResultsTask(sessionId: string, analysisText:
 // otherwise grades it here, so a missing grade can never turn into a silent zero.
 async function ensureResultsGraded(sessionId: string) {
   let session = await requireSession(sessionId)
-  if (!session.resultsSubmission || session.resultsScore !== null) return session
-  for (let i = 0; i < 10 && session.resultsScore === null; i++) {
+  // Already graded, or tried and could not be graded (it is retried after scoring).
+  const settled = (s: typeof session) => s.resultsScore !== null || s.ungradedTasks.includes('results')
+  if (!session.resultsSubmission || settled(session)) return session
+  for (let i = 0; i < 10 && !settled(session); i++) {
     await new Promise((resolve) => setTimeout(resolve, 2000))
     session = await requireSession(sessionId)
   }
-  if (session.resultsScore === null && session.resultsSubmission) {
+  if (!settled(session) && session.resultsSubmission) {
     await gradeResultsSubmission(session, session.resultsSubmission).catch((error) => console.error('crucible results grading failed:', session.id, error))
     session = await requireSession(sessionId)
   }
@@ -387,7 +444,10 @@ async function ensureResultsGraded(sessionId: string) {
 // calls per attempt (generate, then grade), so this checks the rate limit
 // and increments aiGradeCallCount twice — a candidate rate-limited out gets
 // a neutral fallback for both rather than a half-completed attempt.
-export async function submitCrucibleFluencyTask(sessionId: string, followUpPrompt: string): Promise<CrucibleAiGradeResult & { generatedResponse: string | null }> {
+export async function submitCrucibleFluencyTask(
+  sessionId: string,
+  followUpPrompt: string
+): Promise<CrucibleAiGradeResult & { generatedResponse: string | null; strong: string[] }> {
   const session = await requireSession(sessionId)
   const allowed = await checkCrucibleAiRateLimit(session.ip)
   const generatedResponse = allowed ? await generateCrucibleFluencyResponse(followUpPrompt) : null
@@ -401,19 +461,20 @@ export async function submitCrucibleFluencyTask(sessionId: string, followUpPromp
     data: {
       fluencySubmission: followUpPrompt,
       fluencyResponse: generatedResponse,
-      fluencyScore: grade.score,
+      fluencyScore: storedScore(grade),
       fluencyFeedback: grade.feedback,
       state: 'TOOLS',
       ...gradeBookkeeping(session, 'fluency', grade, generatedResponse ? 1 : 0),
     },
   })
   captureServerEvent(session.candidateId ?? session.id, 'crucible_fluency_task', {
-    score: grade.score,
+    score: storedScore(grade),
+    ungraded: !!grade.fallback,
     rateLimited: !allowed,
     generationFailed: allowed && !generatedResponse,
   })
 
-  return { ...grade, generatedResponse }
+  return { ...grade, generatedResponse, strong: strongAnswer.fluency() }
 }
 
 export type CrucibleResultSummary = {
@@ -428,8 +489,10 @@ export type CrucibleResultSummary = {
   fluencyFeedback: string
   fluencyResponse: string | null
   tiersReached: { qa: CrucibleTierKey; prompt: CrucibleTierKey; dataset: CrucibleTierKey }
-  // AI-graded parts that fell back to the neutral score.
-  estimatedParts: number
+  // AI-graded parts not graded yet: left out of this score, graded again in the background.
+  ungradedParts: number
+  // The judging scenario had nothing to block (the right call was to ship).
+  qaClean: boolean
   skills: CrucibleSkill[]
   // Proof page and follow-ups.
   variant: CrucibleVariantKey
@@ -457,16 +520,19 @@ function buildResultSummary(session: ScorableSession, aiTools: { tools: string[]
   const qa = scoreQaSubmission(
     session.variant,
     session.qaTier,
-    { selectedOptionIds: (session.selectedOptionIds as string[] | null) ?? [], verdict: session.verdict ?? 'SHIP' },
+    { selectedOptionIds: (session.selectedOptionIds as string[] | null) ?? [], verdict: session.verdict ?? 'SHIP', firstTakeMatch: session.qaFirstTakeMatch },
     session.qaScenarioId
   )
   const tiersReached = { qa: session.qaTier, prompt: session.promptTier, dataset: session.datasetTier }
+  // A part left ungraded is null here (out of the total). Before v6 a missing score counted as 0, which only happened on
+  // an unfinished attempt; that stays 0 so an older stored score is still reproduced.
+  const part = (task: CrucibleGradedTask, value: number | null) => (value == null && session.ungradedTasks.includes(task) ? null : (value ?? 0))
   const result = combineCrucibleScores(
     qa,
-    session.promptScore ?? 0,
-    session.datasetScore ?? 0,
-    session.resultsScore ?? 0,
-    session.fluencyScore ?? 0,
+    part('prompt', session.promptScore),
+    part('dataset', session.datasetScore),
+    part('results', session.resultsScore),
+    part('fluency', session.fluencyScore),
     aiTools,
     tiersReached
   )
@@ -483,11 +549,14 @@ function buildResultSummary(session: ScorableSession, aiTools: { tools: string[]
     fluencyFeedback: session.fluencyFeedback ?? '',
     fluencyResponse: session.fluencyResponse,
     tiersReached,
-    estimatedParts: session.aiGradeFallbackCount,
+    ungradedParts: new Set(session.ungradedTasks).size,
+    qaClean: qa.clean,
     skills: buildSkillProfile({
       qaTier: session.qaTier,
       qaCaughtDefect: qa.defectDetection === 'exact',
       qaOverblocked: qa.herringOutcome === 'overblocked',
+      qaClean: qa.clean,
+      qaFirstTakeMatch: session.qaFirstTakeMatch,
       qaReason: session.qaReason,
       resultsScore: session.resultsScore,
       promptScore: session.promptScore,
@@ -550,10 +619,78 @@ export async function submitCrucibleAiTools(sessionId: string, tools: string[], 
     prompt_tier: summary.tiersReached.prompt,
     dataset_tier: summary.tiersReached.dataset,
     qa_scenario_id: session.qaScenarioId,
-    estimated_parts: session.aiGradeFallbackCount,
+    qa_clean: result.breakdown.defectDetection === 'exact' && summary.qaClean,
+    first_take_points: result.breakdown.firstTakePoints,
+    ungraded_parts: result.breakdown.ungraded,
   })
 
+  // A part that could not be graded is graded again now, in the background; the candidate is emailed if the score changes.
+  if (session.ungradedTasks.length > 0) after(() => regradeUngradedTasks(session.id).catch((error) => console.error('crucible regrade failed:', session.id, error)))
+
   return summary
+}
+
+// Grades the parts that could not be graded during the test, from the answers already stored, then re-scores the attempt.
+// Runs once per finished attempt that had an ungraded part (rare), so at most four parts and eight grading calls. A part
+// that fails again stays ungraded and out of the score.
+async function regradeUngradedTasks(sessionId: string): Promise<void> {
+  const session = await prisma.crucibleSession.findUnique({ where: { id: sessionId } })
+  if (!session || !session.variant || session.score == null || session.ungradedTasks.length === 0) return
+  const before = session.score
+  const data: Record<string, unknown> = {}
+  const stillUngraded: string[] = []
+  const graded: CrucibleGradedTask[] = []
+  let calls = 0
+  for (const task of new Set(session.ungradedTasks) as Set<CrucibleGradedTask>) {
+    let grade: CrucibleAiGradeResult | null = null
+    let fluencyResponse: string | null = null
+    if (task === 'prompt' && session.promptSubmission) grade = await gradeCruciblePromptTask(session.promptTier, session.promptSubmission)
+    if (task === 'dataset' && session.datasetSubmission) grade = await gradeCrucibleDatasetTask(session.datasetTier, session.datasetSubmission, session.datasetTaskId)
+    if (task === 'results' && session.resultsSubmission) grade = await gradeCrucibleResultsTask(session.resultsSubmission)
+    if (task === 'fluency' && session.fluencySubmission) {
+      fluencyResponse = session.fluencyResponse ?? (await generateCrucibleFluencyResponse(session.fluencySubmission))
+      if (!session.fluencyResponse) calls += 1
+      if (fluencyResponse) grade = await gradeCrucibleFluencyTask(fluencyResponse)
+    }
+    calls += grade?.calls ?? 0
+    if (!grade || grade.fallback) {
+      stillUngraded.push(task)
+      continue
+    }
+    graded.push(task)
+    data[`${task}Score`] = grade.score
+    data[`${task}Feedback`] = grade.feedback
+    if (task === 'fluency') data.fluencyResponse = fluencyResponse
+  }
+  if (graded.length === 0) {
+    if (calls) await prisma.crucibleSession.update({ where: { id: session.id }, data: { aiGradeCallCount: { increment: calls } } })
+    captureServerEvent(session.candidateId ?? session.id, 'crucible_ungraded_regraded', { sessionId: session.id, graded: [], stillUngraded })
+    return
+  }
+  const updated = await prisma.crucibleSession.update({
+    where: { id: session.id },
+    data: { ...data, ungradedTasks: stillUngraded, aiGradeCallCount: calls ? { increment: calls } : undefined },
+  })
+  const aiTools = (updated.aiTools as { tools: string[]; bestMove: string } | null) ?? { tools: [], bestMove: '' }
+  const { result } = buildResultSummary(updated, aiTools)
+  await prisma.crucibleSession.update({ where: { id: session.id }, data: { score: result.score, band: result.band, branch: result.branch } })
+  captureServerEvent(session.candidateId ?? session.id, 'crucible_ungraded_regraded', {
+    sessionId: session.id,
+    graded,
+    stillUngraded,
+    scoreBefore: before,
+    scoreAfter: result.score,
+  })
+  if (result.score !== before && updated.email) {
+    const words: Record<CrucibleGradedTask, string> = { prompt: 'your prompt', dataset: 'your data analysis', results: 'your read of the results', fluency: 'your follow-up' }
+    const sent = await sendCrucibleScoreUpdatedEmail(updated.email, {
+      score: result.score,
+      previousScore: before,
+      partsGraded: graded.map((t) => words[t]),
+      resultsUrl: updated.proofPublishedAt && updated.proofSlug ? proofUrl(updated.proofSlug) : 'https://launchyournextchapter.com/noexperience/test',
+    })
+    if (sent.sent) captureServerEvent(session.candidateId ?? session.id, 'crucible_score_update_emailed', { sessionId: session.id, scoreBefore: before, scoreAfter: result.score })
+  }
 }
 
 // ── Pick up where you left off ──
@@ -577,6 +714,7 @@ export type CrucibleResumeState = {
   fresh: boolean
   // Set once scored (state RESUME): what the results screen needs.
   result: CrucibleResultSummary | null
+  view: CrucibleTaskView
 }
 
 export async function getCrucibleResumeState(): Promise<CrucibleResumeState | null> {
@@ -608,6 +746,7 @@ export async function getCrucibleResumeState(): Promise<CrucibleResumeState | nu
     email: session.email,
     fresh: session.state === 'CHALLENGE' && session.selectedOptionIds == null && session.qaTier === 'EASY',
     result,
+    view: buildTaskView({ ...session, variant: session.variant }),
   }
 }
 

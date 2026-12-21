@@ -6,7 +6,9 @@ import type { Prisma, CrucibleFunctionInterest, CrucibleVariant } from '@prisma/
 import { US_STATES } from '@/lib/constants/us-states'
 import { mapFunctionInterestToJobIntent } from './function-interest'
 
-export const CANDIDATE_FILTER_KEYS = ['function', 'track', 'level', 'state', 'gradYear', 'availability'] as const
+// No filter on score or level reached: until the assessment has bias-audit data, employers browse people, not a ranking
+// (owner decision after the December 2026 reviews). Filters are on what the candidate said about themselves.
+export const CANDIDATE_FILTER_KEYS = ['function', 'track', 'state', 'gradYear', 'availability'] as const
 export type CandidateFilterKey = (typeof CANDIDATE_FILTER_KEYS)[number]
 export type CandidateFilters = Partial<Record<CandidateFilterKey, string>>
 
@@ -17,11 +19,6 @@ export const AVAILABILITY_OPTIONS = [
 ] as const
 export type CrucibleAvailability = (typeof AVAILABILITY_OPTIONS)[number]['value']
 export const AVAILABILITY_LABEL: Record<string, string> = Object.fromEntries(AVAILABILITY_OPTIONS.map((o) => [o.value, o.label]))
-
-export const LEVEL_OPTIONS = [
-  { value: 'HARD', label: 'Reached hard' },
-  { value: 'MEDIUM', label: 'Reached standard or hard' },
-] as const
 
 const FUNCTIONS = new Set(['TECH', 'MARKETING', 'DATA', 'DESIGN', 'BUSINESS', 'GENERALIST'])
 const TRACKS = new Set(['BUSINESS', 'MARKETING', 'DATA', 'DESIGN', 'CODE'])
@@ -46,8 +43,10 @@ export function isValidAvailability(v: string): v is CrucibleAvailability {
   return AVAILABILITY_OPTIONS.some((o) => o.value === v)
 }
 
+// Everyone who finished the challenge and chose to share their resume, whatever they scored. The score is shown as one
+// piece of evidence, never used to decide who an employer sees.
 export const BASE_CANDIDATE_WHERE = {
-  branch: 'PASS',
+  score: { not: null },
   resumeFilePath: { not: null },
   resumeShareConsent: true,
 } satisfies Prisma.CrucibleSessionWhereInput
@@ -57,7 +56,6 @@ export function cleanCandidateFilters(raw: Record<string, string | undefined>): 
   const out: CandidateFilters = {}
   if (raw.function && FUNCTIONS.has(raw.function)) out.function = raw.function
   if (raw.track && TRACKS.has(raw.track)) out.track = raw.track
-  if (raw.level === 'HARD' || raw.level === 'MEDIUM') out.level = raw.level
   if (raw.state && STATES.has(raw.state)) out.state = raw.state
   if (raw.gradYear && /^\d{4}$/.test(raw.gradYear)) out.gradYear = raw.gradYear
   if (raw.availability && isValidAvailability(raw.availability)) out.availability = raw.availability
@@ -68,9 +66,6 @@ export function candidateWhere(f: CandidateFilters): Prisma.CrucibleSessionWhere
   const and: Prisma.CrucibleSessionWhereInput[] = []
   if (f.function) and.push({ jobIntent: mapFunctionInterestToJobIntent(f.function as CrucibleFunctionInterest) })
   if (f.track) and.push({ variant: f.track as CrucibleVariant })
-  if (f.level === 'HARD') and.push({ OR: [{ qaTier: 'HARD' }, { promptTier: 'HARD' }, { datasetTier: 'HARD' }] })
-  if (f.level === 'MEDIUM')
-    and.push({ OR: [{ qaTier: { in: ['MEDIUM', 'HARD'] } }, { promptTier: { in: ['MEDIUM', 'HARD'] } }, { datasetTier: { in: ['MEDIUM', 'HARD'] } }] })
   if (f.state) and.push({ locationState: f.state })
   if (f.gradYear) and.push({ gradYear: Number(f.gradYear) })
   if (f.availability) and.push({ availability: f.availability })

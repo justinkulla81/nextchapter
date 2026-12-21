@@ -23,16 +23,16 @@ describe('candidate filters', () => {
     ).toEqual({ function: 'DATA' })
   })
 
-  it('always keeps the PASS + resume + consent gate', () => {
+  it('always keeps the finished + resume + consent gate', () => {
     const w = candidateWhere(cleanCandidateFilters({ state: 'KY', gradYear: '2026', availability: 'NOW', track: 'DATA' }))
     expect(w).toMatchObject(BASE_CANDIDATE_WHERE)
     expect(w.AND).toEqual([{ variant: 'DATA' }, { locationState: 'KY' }, { gradYear: 2026 }, { availability: 'NOW' }])
     expect(candidateWhere({})).toEqual(BASE_CANDIDATE_WHERE)
   })
 
-  it('level filters match any task reaching that tier', () => {
-    const w = candidateWhere({ level: 'HARD' })
-    expect(w.AND).toEqual([{ OR: [{ qaTier: 'HARD' }, { promptTier: 'HARD' }, { datasetTier: 'HARD' }] }])
+  it('never filters on score or level reached, and lists everyone who finished and chose to share', () => {
+    expect(BASE_CANDIDATE_WHERE).toEqual({ score: { not: null }, resumeFilePath: { not: null }, resumeShareConsent: true })
+    expect(cleanCandidateFilters({ level: 'HARD' })).toEqual({})
   })
 
   it('maps the generalist function to the candidate-side "not sure yet"', () => {

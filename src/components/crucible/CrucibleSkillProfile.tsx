@@ -1,6 +1,7 @@
 import type { CrucibleSkill } from '@/lib/crucible/skill-profile'
 
-// Four skills, each with its level, how it's worked out, and the evidence.
+// Three scored skills, each with its level, how it's worked out and the evidence, and follow-through, a record of what the
+// person did with no number.
 // Shared by the results screen and the public proof page so both say the
 // same thing.
 export function CrucibleSkillProfile({ skills }: { skills: CrucibleSkill[] }) {
@@ -11,7 +12,13 @@ export function CrucibleSkillProfile({ skills }: { skills: CrucibleSkill[] }) {
           <div className="flex items-baseline justify-between gap-2">
             <p className="text-sm font-semibold text-foreground">{skill.label}</p>
             <p className="text-lg font-bold text-foreground">
-              {skill.level == null ? <span className="text-xs font-medium text-muted-foreground">Not measured</span> : skill.level}
+              {skill.record ? (
+                <span className="text-xs font-medium text-muted-foreground">What they did</span>
+              ) : skill.level == null ? (
+                <span className="text-xs font-medium text-muted-foreground">Not measured</span>
+              ) : (
+                skill.level
+              )}
             </p>
           </div>
           {skill.level != null && (

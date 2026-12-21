@@ -55,8 +55,8 @@ const JOB_INTENT_LABEL: Record<string, string> = {
 }
 
 // The whole free-tier pitch is full visibility, no teaser/locked tier — the
-// gate is exactly branch=PASS AND resumeFilePath present AND
-// resumeShareConsent=true, nothing else. Never selects or renders the
+// gate is exactly finished (score set) AND resumeFilePath present AND
+// resumeShareConsent=true, nothing else: no score cutoff and no ranking. Never selects or renders the
 // candidate's raw email anywhere on this page.
 export default async function CrucibleEmployerCandidatesPage({
   searchParams,
@@ -74,7 +74,8 @@ export default async function CrucibleEmployerCandidatesPage({
   const [rows, total] = await Promise.all([
     prisma.crucibleSession.findMany({
       where,
-      orderBy: { score: 'desc' },
+      // Newest first, never by score (see BASE_CANDIDATE_WHERE).
+      orderBy: [{ completedAt: 'desc' }, { startedAt: 'desc' }],
       skip: params.skip,
       take: params.take,
       select: {
@@ -143,7 +144,7 @@ export default async function CrucibleEmployerCandidatesPage({
           <h1 className="text-2xl font-semibold tracking-tight">Candidates</h1>
           <Squiggle className="mt-2" />
           <p className="mt-1 text-muted-foreground">
-            {total} candidate{total === 1 ? '' : 's'} passed the assessment and chose to share their resume.
+            {total} candidate{total === 1 ? '' : 's'} finished the challenge and chose to share their resume, newest first.
           </p>
         </div>
       </div>

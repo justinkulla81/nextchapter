@@ -147,9 +147,16 @@ export function CrucibleLesson({ data }: { data: CrucibleLessonData }) {
     if (step !== 'done') markCrucibleLessonStep(data.sessionId, step).catch(() => {})
   }, [posthog, step, data.sessionId, data.branch])
 
-  const defect = data.scenario.checklistOptions.find((o) => o.isDefect)!
+  // A clean draft has no defect: the lesson is then about confirming that a draft is sound.
+  const defect = data.scenario.checklistOptions.find((o) => o.isDefect) ?? null
   const herring = data.scenario.checklistOptions.find((o) => o.isHerring)!
-  const mech = MECHANISM_LESSON[defect.mechanism]
+  const mech = defect
+    ? MECHANISM_LESSON[defect.mechanism]
+    : {
+        name: 'Nothing was wrong',
+        how: 'Some AI drafts are right. Checking each claim against the draft itself, and then shipping, is as much a part of reviewing as catching a mistake: blocking sound work costs a day and teaches people to stop asking you.',
+        questions: ['Does the draft itself answer this concern (a line, a number, a filter)?', 'If I block, what exactly would I ask them to change?'],
+      }
 
   function next() {
     const n = STEPS[index + 1]
@@ -184,7 +191,10 @@ export function CrucibleLesson({ data }: { data: CrucibleLessonData }) {
     })
   }
 
-  const interviewScript = `I took a work-sample challenge where an AI had already done the work and my job was to judge it. In "${data.scenario.scenarioTitle}", the problem that mattered was this: ${defect.label.charAt(0).toLowerCase() + defect.label.slice(1)}. I ${data.caught ? 'caught it and' : 'learned to catch it, and now I'} ask first who gets hurt if something ships as it is. There was also a smaller issue (${herring.label.charAt(0).toLowerCase() + herring.label.slice(1)}) that I'd note but not block on. That's how I'd use AI here: let it do the first draft fast, and spend my time on the one thing that could go wrong.`
+  const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1)
+  const interviewScript = defect
+    ? `I took a work-sample challenge where an AI had already done the work and my job was to judge it. In "${data.scenario.scenarioTitle}", the problem that mattered was this: ${lower(defect.label)}. I ${data.caught ? 'caught it and' : 'learned to catch it, and now I'} ask first who gets hurt if something ships as it is. There was also a smaller issue (${lower(herring.label)}) that I'd note but not block on. That's how I'd use AI here: let it do the first draft fast, and spend my time on the one thing that could go wrong.`
+    : `I took a work-sample challenge where an AI had already done the work and my job was to judge it. In "${data.scenario.scenarioTitle}", the draft was actually sound: every concern on the list was answered by the draft itself. I ${data.caught ? 'checked each one and shipped it' : 'learned to check each concern against the draft before blocking'}, and noted a small issue (${lower(herring.label)}) without holding it up. That's how I'd use AI here: check the work properly, and when it's right, say so and move.`
 
   const canContinue =
     step === 'drill-1' ? drillDone['1'] !== undefined : step === 'drill-2' ? drillDone['2'] !== undefined : step === 'numbers' ? Object.keys(trapAnswers).length === NUMBER_TRAPS.length : true
@@ -212,11 +222,19 @@ export function CrucibleLesson({ data }: { data: CrucibleLessonData }) {
               <span className="text-muted-foreground">{data.verdict ? VERDICT_WORD[data.verdict] : 'No verdict'}</span>
               {data.reason && <span className="text-muted-foreground"> · “{data.reason}”</span>}
             </p>
-            <p>
-              <span className="font-semibold text-foreground">The real problem: </span>
-              <span className="text-muted-foreground">{defect.label}</span>{' '}
-              <span className="text-xs font-semibold">{data.picked.includes(defect.id) ? '(you flagged it)' : '(you didn’t flag it)'}</span>
-            </p>
+            {defect ? (
+              <p>
+                <span className="font-semibold text-foreground">The real problem: </span>
+                <span className="text-muted-foreground">{defect.label}</span>{' '}
+                <span className="text-xs font-semibold">{data.picked.includes(defect.id) ? '(you flagged it)' : '(you didn’t flag it)'}</span>
+              </p>
+            ) : (
+              <p>
+                <span className="font-semibold text-foreground">The right call: </span>
+                <span className="text-muted-foreground">ship it. Nothing in this draft should have stopped it.</span>{' '}
+                <span className="text-xs font-semibold">{data.caught ? '(you got this right)' : '(you raised a problem that wasn’t there)'}</span>
+              </p>
+            )}
             <p className="text-muted-foreground">{data.scenario.fixExplanation}</p>
             <p>
               <span className="font-semibold text-foreground">The distraction: </span>
@@ -226,7 +244,7 @@ export function CrucibleLesson({ data }: { data: CrucibleLessonData }) {
             <p className="text-muted-foreground">{data.scenario.herringExplanation}</p>
           </div>
           <div className="rounded-lg border-2 border-brand/30 bg-brand/5 p-4 text-sm">
-            <p className="font-semibold text-foreground">This kind of mistake: {mech.name.toLowerCase()}</p>
+            <p className="font-semibold text-foreground">{defect ? `This kind of mistake: ${mech.name.toLowerCase()}` : 'Knowing when a draft is right'}</p>
             <p className="mt-1 text-muted-foreground">{mech.how}</p>
             <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Ask next time</p>
             <ul className="mt-1 list-disc space-y-1 pl-5 text-muted-foreground">

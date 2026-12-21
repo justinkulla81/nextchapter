@@ -44,7 +44,7 @@ export default async function CrucibleEmployerOnboardingPage() {
         <p className="text-sm font-medium text-muted-foreground">noexperienceneeded.ai for Employers</p>
         <h1 className="text-2xl font-semibold tracking-tight">Tell us about your company</h1>
         <p className="text-muted-foreground">
-          One quick step, then you&apos;ll see every candidate who passed and chose to share their resume.
+          One quick step, then you&apos;ll see every candidate who finished the challenge and chose to share their resume.
         </p>
       </div>
 

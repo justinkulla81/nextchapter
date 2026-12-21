@@ -75,6 +75,7 @@ export async function loadEmployerCandidateProfile(sessionId: string, employerId
     where: { id: sessionId, ...BASE_CANDIDATE_WHERE },
     select: {
       id: true,
+      qaFirstTakeMatch: true,
       email: true,
       variant: true,
       jobIntent: true,
@@ -217,6 +218,8 @@ export async function loadEmployerCandidateProfile(sessionId: string, employerId
       qaTier: s.qaTier,
       qaCaughtDefect: caught,
       qaOverblocked: qa.herringOutcome === 'overblocked',
+      qaClean: qa.clean,
+      qaFirstTakeMatch: s.qaFirstTakeMatch,
       qaReason: workShared ? s.qaReason : null,
       resultsScore: s.resultsScore,
       promptScore: s.promptScore,
