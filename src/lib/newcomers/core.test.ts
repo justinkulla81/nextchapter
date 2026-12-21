@@ -110,7 +110,7 @@ describe('buildSuggestions (One Louisville region)', () => {
   })
   it('carries amounts only as the source says them, and never one the source does not state', () => {
     const dpa = s.find((x) => /down payment/i.test(x.title))
-    expect(dpa).toMatchObject({ level: 'city', amount: expect.stringMatching(/\$25,000/) })
+    expect(dpa).toMatchObject({ level: 'city', amount: expect.stringMatching(/up to 20% of the purchase price/) })
     for (const x of s) if (x.amount) expect(x.amount).not.toMatch(/^(not stated|as shown)/i)
   })
   it('a region with no state gets nothing', () => {

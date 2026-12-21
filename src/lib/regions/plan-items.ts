@@ -2,12 +2,13 @@
 // columns from it, and every Complete-only report and page is gated by it: move an item to another column here and the page, the
 // "Complete" labels and the previews all follow. Pure and client-safe.
 //
-// Who is gated: an economic development organization (the regional program). A demo shows everything, with a quiet "Complete" label
+// Who is gated: a chamber or economic development organization (the regional program, ./program-org-types.ts). A demo shows everything, with a quiet "Complete" label
 // on the Complete parts; a real organization without Complete sees a short preview of a Complete part ("Part of Complete — ask us");
 // on Complete (enabledFeatures.partnerPackage = 'complete', set by NextChapter support) everything opens. Other organizations
-// (workforce boards, chambers) are not gated by this list.
+// (workforce boards, colleges, community organizations) are not gated by this list.
 
 import { partnerBenefitsOn, type PartnerOrgInput } from './partner-benefits'
+import { isRegionalProgramOrg } from './program-org-types'
 
 export type PlanColumn = 'asked' | 'included' | 'complete'
 
@@ -71,12 +72,12 @@ export const completeItemForReport = (report: string): PlanItem | null => PLAN_I
 export const completeItemForTab = (workspace: string, tab: string): PlanItem | null => PLAN_ITEMS.find((i) => i.column === 'complete' && i.tabs?.includes(`${workspace}:${tab}`)) ?? null
 
 /**
- * How Complete parts behave for this organization: 'na' (not an economic development organization: not gated), 'on' (Complete is
+ * How Complete parts behave for this organization: 'na' (not a chamber or economic development organization: not gated), 'on' (Complete is
  * switched on), 'demo' (a demo: shown, with a quiet "Complete" label), 'off' (a preview with "Part of Complete — ask us").
  */
 export type CompleteMode = 'na' | 'on' | 'demo' | 'off'
 export function completeMode(o: PartnerOrgInput): CompleteMode {
-  if (o.orgType !== 'ECONOMIC_DEVELOPMENT') return 'na'
+  if (!isRegionalProgramOrg(o.orgType)) return 'na'
   if (o.isDemo) return 'demo'
   return partnerBenefitsOn(o) ? 'on' : 'off'
 }

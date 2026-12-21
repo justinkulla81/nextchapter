@@ -9,12 +9,14 @@
 // Reaching the threshold never switches Complete on by itself: it opens an admin to-do for NextChapter support (the contract sets the
 // term) and the plan page says "Complete is unlocking". Essentials reporting is never gated by any of this.
 
+import { isRegionalProgramOrg } from './program-org-types'
+
 export const GROWTH_ACTIVE_DAYS = 90
 export const GROWTH_SHARE = 0.05
 export const GROWTH_MIN = 25
 
 /** The org types the growth path applies to. */
-export const growthPathApplies = (orgType: string | null | undefined) => orgType === 'ECONOMIC_DEVELOPMENT' || orgType === 'CHAMBER'
+export const growthPathApplies = (orgType: string | null | undefined) => isRegionalProgramOrg(orgType)
 
 /** The default threshold for a member count: 5%, rounded up, never fewer than 25. */
 export const defaultGrowthThreshold = (members: number) => Math.max(GROWTH_MIN, Math.ceil(Math.max(0, members) * GROWTH_SHARE))

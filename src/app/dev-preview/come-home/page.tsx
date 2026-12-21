@@ -15,7 +15,7 @@ import type { NewcomerItem } from '@/lib/newcomers/core'
 const item = (id: string, o: Partial<NewcomerItem>): NewcomerItem => ({ id, kind: 'incentive', level: 'city', title: id, whoQualifies: null, amount: null, url: 'https://example.org/', verifiedOn: null, active: true, position: 0, source: null, suggested: false, acceptsApplications: false, workTrack: null, housing: null, fields: [], ...o })
 // Sample rows only.
 const HELP = [
-  item('dpa', { title: 'Down Payment Assistance Program', amount: 'Partially forgivable 0% loan, up to $25,000', whoQualifies: 'Household income at or below 80% AMI' }),
+  item('dpa', { title: 'Down Payment Assistance Program', amount: "Partially forgivable 0% loan, up to 20% of the purchase price (see the city's page for the current limit)", whoQualifies: 'Household income at or below 80% AMI' }),
   item('jcps', { level: 'employer', title: 'Sample teacher relocation grant', amount: '$2,000–$4,000', whoQualifies: 'Teachers placed in the district' }),
   item('state', { level: 'state', title: 'Sample remote-worker program', amount: 'Sample amount', whoQualifies: 'Sample eligibility' }),
 ]

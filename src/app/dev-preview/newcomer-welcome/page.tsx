@@ -10,7 +10,7 @@ const item = (id: string, o: Partial<NewcomerItem>): NewcomerItem => ({ id, kind
 
 // Sample rows only; the real list is what an organization's staff publish.
 const ITEMS: NewcomerItem[] = [
-  item('dpa', { level: 'city', title: 'Down Payment Assistance Program', amount: 'Partially forgivable 0% loan, up to 15% of price, max $25,000', whoQualifies: 'Household income at or below 80% AMI, not currently owning a home', verifiedOn: '2026-12-18', position: 0, housing: 'buy' }),
+  item('dpa', { level: 'city', title: 'Down Payment Assistance Program', amount: "Partially forgivable 0% loan, up to 20% of the purchase price (see the city's page for the current limit)", whoQualifies: 'Household income at or below 80% AMI, not currently owning a home', verifiedOn: '2026-12-18', position: 0, housing: 'buy' }),
   item('jcps', { level: 'employer', title: 'Teach Kentucky - JCPS Relocation Grant', amount: 'JCPS relocation $2,000-$4,000 plus a transition grant', whoQualifies: 'Teachers entering the Teach Kentucky cohort placed in JCPS', position: 1, workTrack: 'local_job', fields: ['education'], acceptsApplications: true }),
   item('state', { level: 'state', title: 'Sample remote-worker program', amount: 'Sample amount', whoQualifies: 'Sample eligibility', position: 2, workTrack: 'remote', acceptsApplications: true }),
   item('lou', { kind: 'link', level: 'other', title: 'Live in Lou', whoQualifies: 'Newcomer guides, City Champs and an events calendar', url: 'https://www.liveinlou.com/', position: 3 }),
