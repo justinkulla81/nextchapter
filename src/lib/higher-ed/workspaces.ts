@@ -403,6 +403,8 @@ export const WORKSPACES: WorkspaceConfig[] = [
       { key: 'groupjobs', label: 'Jobs for your group', comingIn: null, group: 'Jobs' },
       { key: 'employerjobs', label: 'Employer jobs', comingIn: null, group: 'Jobs' },
       { key: 'region', label: 'Local market', comingIn: null, group: 'Market' },
+      // Open and new white-collar jobs by month for the organization's region board, with top employers, role families and a county map.
+      { key: 'hiring', label: 'Hiring trends', comingIn: null, group: 'Market' },
       { key: 'jobs', label: 'Jobs and skills', comingIn: null, demoOnly: true, group: 'Market' },
       { key: 'skillsgap', label: 'Skills gaps', comingIn: null, group: 'Market' },
       { key: 'talent', label: 'Talent snapshot', comingIn: null, group: 'Market' },
