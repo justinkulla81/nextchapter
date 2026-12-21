@@ -154,6 +154,10 @@ describe('privacy threshold', () => {
   it('shows exact counts in the staff view', () => {
     expect(moveLines(counts, 'address_job', true).find((l) => l.key === 'recruited')!.text).toBe('7')
   })
+  it('says when remote workers who moved are in the recruited line', () => {
+    expect(moveLines(counts, 'address_job').find((l) => l.key === 'recruited')!.note).not.toMatch(/remote/)
+    expect(moveLines({ ...counts, recruitedRemote: 2 }, 'address_job').find((l) => l.key === 'recruited')!.note).toMatch(/Includes remote workers who moved and kept their job/)
+  })
   it('puts the levels in the state grant report and its CSV, never one blended number', () => {
     const period = halfPeriod(NOW)
     const r = buildGrantReport([], [], period, halfPeriod(NOW, 1), undefined, moveSection(counts, 'address_job'))

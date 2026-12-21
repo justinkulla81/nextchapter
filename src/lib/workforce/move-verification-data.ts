@@ -14,9 +14,11 @@ import { REGIONS } from '@/lib/regions/regions'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
 import { countyKey } from '@/lib/warn/region-export-rules'
 import { notifyMoveEvent } from './move-notify'
+import { remoteWorkerMemberIds } from '@/lib/newcomers/store'
+import { remoteCountsAsRecruited } from '@/lib/newcomers/core'
 import {
   EMPLOYER_LINK_PURPOSE, MOVER_FRESH_DAYS, MOVER_LINK_PURPOSE, MOVER_STEPS,
-  addressInRegion, cleanStartMonth, cleanZip, countMoves, employerAskBlock, employerConfirmUrl, employerEmail, employerStatusOf,
+  addressInRegion, cleanStartMonth, cleanZip, countMoves, isRecruited, employerAskBlock, employerConfirmUrl, employerEmail, employerStatusOf,
   isJobAnswer, isMovedAnswer, livesInRegion, monthLabel, moveSettingsFrom, moverAnswerUrl, moverEmail, moverStatus, stepsToSchedule, stopReason,
   type EmployerAnswer, type MoveCounts, type MoveRegion, type MoveSettings, type MoverRow, type MoverStatus,
 } from './move-verification'
@@ -321,11 +323,16 @@ export async function loadMovers(institutionId: string): Promise<{ available: bo
 /** The counting levels for the reports: everyone with check-ins, or those whose latest answer falls in the period. */
 export async function loadMoveCounts(institutionId: string, settings: MoveSettings, period?: { from: Date; to: Date }): Promise<{ available: boolean; counts: MoveCounts }> {
   const rows = await orgRows(institutionId).catch(() => null)
-  const statuses = rows ? [...byMember(rows).values()].map(moverStatus) : []
-  const inPeriod = period ? statuses.filter((s) => !s.answeredAt || (s.answeredAt >= period.from && s.answeredAt < period.to)) : statuses
+  const people = rows ? [...byMember(rows).entries()].map(([memberId, r]) => ({ memberId, status: moverStatus(r) })) : []
+  const statuses = people.map((p) => p.status)
+  const inPeriodPeople = period ? people.filter(({ status: s }) => !s.answeredAt || (s.answeredAt >= period.from && s.answeredAt < period.to)) : people
+  const inPeriod = inPeriodPeople.map((p) => p.status)
   // Asked counts everyone sent a check-in; the outcome levels count only answers in the period.
   const counts = countMoves(inPeriod, settings.recruited)
-  return { available: !!rows, counts: { ...counts, asked: statuses.filter((s) => s.lastSentAt).length } }
+  // Remote workers (newcomer welcome, "keeps their job") who moved count as recruited households without a job in the region.
+  const remote = people.length ? await remoteWorkerMemberIds(institutionId).catch(() => new Set<string>()) : new Set<string>()
+  const recruitedRemote = inPeriodPeople.filter((p) => remote.has(p.memberId) && !isRecruited(p.status, settings.recruited) && remoteCountsAsRecruited(p.status, settings.recruited)).length
+  return { available: !!rows, counts: { ...counts, recruited: counts.recruited + recruitedRemote, recruitedRemote, asked: statuses.filter((s) => s.lastSentAt).length } }
 }
 
 export type EmployerAskResult = { ok: true; demo: boolean } | { ok: false; error: string }
