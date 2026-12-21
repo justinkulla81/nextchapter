@@ -19,7 +19,8 @@ The builders and pages that follow it:
   `src/test/edo-reports.test.ts`.
 - A college's public Career Outcomes page (`/i/<slug>/outcomes`), outcomes by major and the trustee dashboard (Admin › Board
   report, `AdminBoard` in `src/components/higher-ed/screens-lifecycle.tsx`): `src/lib/higher-ed/outcomes-figures.ts`, used by
-  `src/lib/higher-ed/outcomes-report.ts`. Every count on the trustee dashboard (in transition, event check-ins, Fund awards
+  `src/lib/higher-ed/outcomes-report.ts`. A major's employers and titles (public page and the alumni screen) are named only
+  when 10 of its alumni share one (`sharedByMajor`). Every count on the trustee dashboard (in transition, event check-ins, Fund awards
   and placements, alumni joined) and the participation share go through the same rule. Tests:
   `src/test/outcomes-figures.test.ts`.
 - Shared views (`/i/<slug>/view/<token>`): the `skills-intel.ts` helpers called with `min = REPORT_MIN_CELL`, and

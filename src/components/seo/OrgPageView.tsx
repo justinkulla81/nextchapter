@@ -116,13 +116,13 @@ export function OrgPageView({ page, path, hiring, claimSlug, h1, notices, events
 
       {row.kind === 'WORKFORCE_BOARD' && <BoardWageHistory history={wageHistory} areaName={area.statewide ? st : where} />}
       {placeStandings && <PlaceStandings standings={placeStandings.standings} areaName={placeStandings.metro ? `the ${placeStandings.metro} area` : st} />}
-      {row.kind === 'WORKFORCE_BOARD' && (area.statewide || area.counties.length > 0) && (
+      {(row.kind === 'WORKFORCE_BOARD' || row.kind === 'JOB_CENTER') && (area.statewide || area.counties.length > 0) && (
         <RemoteWorkerPrograms
           state={row.state}
           stateLabel={st}
           fips={area.statewide ? null : area.counties.map((c) => c.fips).filter((f): f is string => !!f)}
           scope={placeStandings?.metro ?? (area.counties.length === 1 ? area.counties[0].name : row.name)}
-          surface="workforce_board_page"
+          surface={row.kind === 'JOB_CENTER' ? 'job_center_page' : 'workforce_board_page'}
           statewide={area.statewide}
         />
       )}
