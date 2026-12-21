@@ -33,7 +33,7 @@ import {
 //   - campaign events: two grouped AnalyticsEvent counts (a few dozen rows) by the (event, createdAt) index
 //   - Get noticed: two ApplicationFlag counts by the (institutionId, seenAt) index (src/lib/get-noticed/)
 //   - WARN notices in the region's states for two months (≤2,000 × ~100 B) and the cached metro-stats figure (shared, held an hour)
-//   - movers, returners and locals: two JSON paths of each person's profile (~60 B a row; One Louisville: 210 rows, ~13 KB)
+//   - movers, returners and locals: three JSON paths of each person's profile (~70 B a row; One Louisville: 210 rows, ~15 KB)
 //   - Monthly activity: the rows above, the grouped campaign counts, one summed BoardJobStat row and the region board's visitors
 //     (BoardVisitDay grouped by source: ~15 rows × ~40 B)
 //   - the gap line on each Essentials report: the people rows (held 10 minutes) and, with Complete or on a demo, the mover check-ins
@@ -95,14 +95,15 @@ async function loadPeople(institutionId: string, own: MetroStat | null, tracked:
     for (const r of resumes) if (r._min.uploadedAt) firstResume.set(r.candidateId, r._min.uploadedAt)
     for (const a of applied) apps.set(a.candidateId, [...(apps.get(a.candidateId) ?? []), a.createdAt])
   }
-  // What each person said at sign-up (movers, returners and locals): two JSON paths on their profile, ~60 B a row.
-  const said = new Map<string, { intent: string | null; home: string | null }>()
+  // What each person said at sign-up (movers, returners and locals): three JSON paths on their profile, ~70 B a row.
+  const said = new Map<string, { intent: string | null; home: string | null; lived: string | null }>()
   for (let i = 0; i < ids.length; i += 5000) {
     const chunk = ids.slice(i, i + 5000)
-    const rows = await prisma.$queryRaw<{ id: string; intent: string | null; home: string | null }[]>`
-      select id, "journeyDetails"->'relocationIntent'->>'intent' as intent, "journeyDetails"->'comeHome'->>'institutionId' as home
+    const rows = await prisma.$queryRaw<{ id: string; intent: string | null; home: string | null; lived: string | null }[]>`
+      select id, "journeyDetails"->'relocationIntent'->>'intent' as intent, "journeyDetails"->'comeHome'->>'institutionId' as home,
+        "journeyDetails"->'relocationIntent'->>'livedBefore' as lived
       from "CandidateProfile" where id = any(${chunk}::text[])`.catch(() => [])
-    for (const r of rows) said.set(r.id, { intent: r.intent, home: r.home })
+    for (const r of rows) said.set(r.id, { intent: r.intent, home: r.home, lived: r.lived })
   }
   const metroOf = await placeToMetro(metros)
   const trackedSet = new Set(tracked.map((m) => m.cbsa))
@@ -123,7 +124,7 @@ async function loadPeople(institutionId: string, own: MetroStat | null, tracked:
       listedAt: m.createdAt,
       joinedAt: m.candidateId ? m.claimedAt ?? m.createdAt : null,
       market,
-      origin: originFrom({ market, comeHome: s?.home === institutionId, intent: s?.intent }),
+      origin: originFrom({ market, comeHome: s?.home === institutionId, intent: s?.intent, livedBefore: s?.lived }),
       movingHere: s?.intent === 'yes' || s?.intent === 'maybe',
       openToMove: !!c?.openToRelocation,
       firstResumeAt: m.candidateId ? firstResume.get(m.candidateId) ?? null : null,
