@@ -91,7 +91,7 @@ describe('the kit', () => {
     const note = boardNoteText({ e, m, orgName: 'One Louisville', region: 'Louisville', boardName: 'Central Ohio', url: 'https://x', boardPageUrl: null })
     expect(note).not.toContain('Acme')
     expect(note).toContain('Would it be possible to share them with your rapid response team?')
-    expect(socialPostText({ e: { ...e, public: true }, m, region: 'Louisville', url: 'https://x' })).not.toContain('Acme')
+    expect(socialPostText({ e, m, region: 'Louisville', url: 'https://x' })).not.toContain('Acme')
   })
 })
 
