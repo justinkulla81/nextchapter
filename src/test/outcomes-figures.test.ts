@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { OUTCOMES_MIN_CELL, majorShown, outcomeFigures, type OutcomeRaw } from '@/lib/higher-ed/outcomes-figures'
+import { OUTCOMES_MIN_CELL, majorShown, outcomeFigures, sharedByMajor, type OutcomeRaw } from '@/lib/higher-ed/outcomes-figures'
 import { REPORT_MIN_CELL, reportCountText } from '@/lib/privacy/reporting'
 
 const raw = (o: Partial<OutcomeRaw> = {}): OutcomeRaw => ({ joined: 40, landed: 12, daysToLand: Array.from({ length: 11 }, (_, i) => 30 + i), answered: 20, helped: 15, promotions: 10, programsCompleted: 25, mentorCalls: 14, ...o })
@@ -35,5 +35,10 @@ describe('college outcomes figures (public Career Outcomes page, trustee dashboa
   })
   it('prints a withheld count as "Fewer than 10"', () => {
     expect(reportCountText(outcomeFigures(raw({ landed: 6 })).landed)).toBe('Fewer than 10')
+  })
+  it('names a by-major employer or title only when 10 alumni share it', () => {
+    const values = [...Array(12).fill('Acme'), ...Array(9).fill('Globex'), ...Array(2).fill('Initech'), null]
+    expect(sharedByMajor(values)).toEqual([['Acme', 12]])
+    expect(sharedByMajor([...Array(10).fill('Globex'), ...Array(11).fill('Acme')])).toEqual([['Acme', 11], ['Globex', 10]])
   })
 })
