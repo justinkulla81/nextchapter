@@ -9,6 +9,8 @@ import { posthog } from '@/lib/posthog/client'
 
 /** `demand`: the line is the region's demand (the match count is under the privacy threshold), not the people who share. */
 export function TalentCountPanel(props: { line: string; planHref: string; companyId: string; orgId: string; count: number; planLabel: string; demand?: boolean; previewNote?: string | null }) {
+  // Explain the name once: the headline already does when it is the shared count.
+  const dossier = props.line.includes('Dossier') ? 'Dossier' : 'Dossier (their candidate profile)'
   return (
     <section aria-labelledby="talent-count" className="max-w-2xl space-y-3 rounded-lg border border-primary/40 bg-card p-6">
       {props.previewNote && (
@@ -22,8 +24,8 @@ export function TalentCountPanel(props: { line: string; planHref: string; compan
       </h2>
       <p className="text-sm text-muted-foreground">
         {props.demand
-          ? `Counted from the job seekers in the program, never by name. On ${props.planLabel} you see each one who chooses to share their candidate profile with hiring companies and can ask for an introduction; they say yes or no, and you see their email only if they say yes.`
-          : `These are people who chose to share their candidate profile with hiring companies. On ${props.planLabel} you see who they are and can ask each one for an introduction; they say yes or no, and you see their email only if they say yes.`}
+          ? `Counted from the job seekers in the program, never by name. On ${props.planLabel} you see each one who chooses to share their ${dossier} with hiring companies and can ask for an introduction; they say yes or no, and you see their email only if they say yes.`
+          : `These are people who chose to share their ${dossier} with hiring companies. On ${props.planLabel} you see who they are and can ask each one for an introduction; they say yes or no, and you see their email only if they say yes.`}
       </p>
       <Link
         href={props.planHref}

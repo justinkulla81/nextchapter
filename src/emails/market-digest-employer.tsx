@@ -68,7 +68,7 @@ export default function MarketDigestEmployerEmail({
         {flagged && flagged.items.length > 0 && (
           <>
             <Body>
-              <strong>These people from the board applied in your own system this week and asked us to let you know.</strong> Each shared their Dossier (their candidate profile) with you. Find them in your applicant system by name and job.
+              <strong>These people from the board applied in your own system this week and asked us to let you know.</strong> Each shared their Dossier{value.length ? '' : ' (their candidate profile)'} with you. Find them in your applicant system by name and job.
             </Body>
             <ul style={{ margin: '0 0 16px', paddingLeft: 20, fontSize: '16px', lineHeight: '1.6' }}>
               {flagged.items.map((f, i) => (
