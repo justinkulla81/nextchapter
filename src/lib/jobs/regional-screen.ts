@@ -36,7 +36,7 @@ const COOP_BUSINESS = /\bco-?op\s+(marketing|advertising|fund|funds|program mana
 const INTERN_FIELD = new RegExp(String.raw`\b(` + [
   'business', 'finance', 'financial', 'accounting', 'accountant', 'audit\w*', 'tax', 'treasury', 'actuar\w*', 'econom\w*', 'banking', 'investment\w*',
   'credit', 'risk', 'underwriting', 'insurance', 'wealth', 'fp&a', 'strategy', 'strategic', 'consulting', 'analyst', 'analytics', 'analysis',
-  'data', 'statistic\w*', 'research', 'engineer\w*', 'software', 'developer', 'development', 'programming', 'it', 'information technology',
+  'data', 'statistic\w*', 'research', 'engineer\w*', 'software', 'developer', 'development', 'programming', 'it', 'technology', 'information technology',
   'information systems', 'computer', 'cyber\s?security', 'cyber', 'information security', 'network', 'cloud', 'devops', 'web', 'digital', 'ux', 'ui',
   'product', 'design', 'designer', 'graphic', 'marketing', 'brand', 'communications?', 'public relations', 'pr', 'media', 'content', 'social media',
   'journalism', 'hr', 'human resources', 'people', 'talent', 'recruit\w*', 'compensation', 'benefits', 'legal', 'law', 'paralegal', 'policy',
@@ -44,7 +44,7 @@ const INTERN_FIELD = new RegExp(String.raw`\b(` + [
   'operations', 'project', 'program management', 'quality', 'manufacturing', 'process', 'industrial', 'mechanical', 'electrical', 'civil',
   'chemical', 'environmental', 'sustainability', 'energy', 'safety', 'ehs', 'architecture', 'architectural', 'planning', 'urban', 'gis',
   'science', 'scientist', 'chemistry', 'biology', 'laboratory research', 'r&d', 'pharmacy', 'pharmacist', 'pharmd', 'nursing', 'nurse', 'clinical',
-  'physical therapy', 'occupational therapy', 'dietetic\w*', 'public health', 'health administration', 'healthcare administration',
+  'physical therapy', 'occupational therapy', 'respiratory therapy', 'casualty', 'dietetic\w*', 'public health', 'health administration', 'healthcare administration',
   'health informatics', 'informatics', 'epidemiolog\w*', 'social work', 'counseling', 'psychology', 'sales operations', 'business development',
   'corporate', 'commercial', 'real estate', 'construction management', 'estimating', 'facilities management', 'grants?', 'nonprofit',
 ].join('|') + String.raw`)\b`, 'i')

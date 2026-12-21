@@ -114,6 +114,9 @@ describe('regional screen: professional internships and co-ops come in, typed as
     'Pharmacy Intern',
     'Cybersecurity Intern',
     'Intern, Corporate Communications',
+    'Technology Internship – Summer 2027',
+    'Property & Casualty Intern',
+    'Respiratory Therapy Intern, Jewish Hospital, PRN',
   ])('%s', (title) => {
     expect(screenImportedJob(title, 'Louisville, KY').keep).toBe(false) // the national import screen still drops it
     expect(regionalInternship(title)).toBe(true)
@@ -159,6 +162,7 @@ describe('regional screen: hourly, frontline, clerical and student-worker intern
     'Patient Care Technician Intern',
     'Seasonal Grounds Intern',
     'Part-Time Marketing Intern',
+    'STR MGMT/LEADERSHIP ESSENTALS INTERN',
     'Internship Program Manager',
     'Co-op Marketing Manager',
   ])('%s', (title) => {
