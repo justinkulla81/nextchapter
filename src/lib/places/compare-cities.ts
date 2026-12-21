@@ -15,7 +15,7 @@ export interface CityFacts {
   /** Census ACS median home value and median gross rent (dollars a month). */
   home: number | null
   rent: number | null
-  /** Median posted pay of white-collar openings on our board, and that pay after a year of owning the median home (payAfterLiving). */
+  /** Median wage of the metro's white-collar occupations (BLS OEWS, metro-places.ts), and that pay after a year of owning the median home (payAfterLiving). */
   payMed: number | null
   payAfter: number | null
   /** White-collar openings and white-collar layoffs (WARN and announced, last 12 months) per 1,000 white-collar workers. */
@@ -45,7 +45,8 @@ export const SOURCES = {
   rpp: 'Bureau of Economic Analysis, regional price parities 2024',
   housing: 'Census Bureau, American Community Survey 2020-2024',
   board: 'NextChapter job board, monthly scan of white-collar openings',
-  payAfter: 'NextChapter job board pay; Census home values; BEA price parities (method below)',
+  pay: 'Bureau of Labor Statistics, Occupational Employment and Wage Statistics: the median wage of the metro’s white-collar occupations',
+  payAfter: 'BLS white-collar pay (OEWS); Census home values; BEA price parities (method below)',
   layoffs: 'State WARN notices and announced layoffs, last 12 months; Census white-collar workers',
   commute: 'County Health Rankings (Census American Community Survey commuting)',
   unemployment: 'Bureau of Labor Statistics, Local Area Unemployment Statistics',
@@ -82,7 +83,7 @@ export function compareCities(a: CityFacts, b: CityFacts): CompareRow[] {
       a: show(a.home, usd), b: show(b.home, usd), va: a.home, vb: b.home, higherIsBetter: false, tol: 0.03, relative: true }),
     row({ key: 'rent', label: 'Median rent, a month', better: 'Lower is better', source: SOURCES.housing,
       a: show(a.rent, usd), b: show(b.rent, usd), va: a.rent, vb: b.rent, higherIsBetter: false, tol: 0.03, relative: true }),
-    row({ key: 'pay', label: 'Median posted pay, white-collar jobs', better: 'Higher is better', source: SOURCES.board,
+    row({ key: 'pay', label: 'Median white-collar pay', better: 'Higher is better', source: SOURCES.pay,
       a: show(a.payMed, usdK), b: show(b.payMed, usdK), va: a.payMed, vb: b.payMed, higherIsBetter: true, tol: 0.03, relative: true }),
     row({ key: 'openings', label: 'Open white-collar jobs per 1,000 white-collar workers', better: 'Higher is better', source: SOURCES.board,
       a: show(a.openingsPer1k, (v) => v.toFixed(1)), b: show(b.openingsPer1k, (v) => v.toFixed(1)), va: a.openingsPer1k, vb: b.openingsPer1k, higherIsBetter: true, tol: 0.1, relative: true }),
@@ -112,7 +113,10 @@ export function verdictLine(a: CityFacts, b: CityFacts, rows: CompareRow[]): str
   const lead = t.a > t.b ? `${a.city} comes out ahead on ${t.a} of ${t.judged} measures` : t.b > t.a ? `${b.city} comes out ahead on ${t.b} of ${t.judged} measures` : `${a.city} and ${b.city} split the ${t.judged} measures`
   const otherWins = rows.filter((r) => r.winner === (t.a >= t.b ? 'b' : 'a')).map((r) => r.label.charAt(0).toLowerCase() + r.label.slice(1))
   const other = t.a >= t.b ? b.city : a.city
-  return otherWins.length && t.a !== t.b ? `${lead}. ${other} wins on ${otherWins.slice(0, 2).join(' and ')}.` : `${lead}.`
+  if (!otherWins.length || t.a === t.b) return `${lead}.`
+  // Every win is named, so the hero never leaves one out. Labels can hold commas, so three or more are split with semicolons.
+  const wins = otherWins.length <= 2 ? otherWins.join(' and ') : `${otherWins.slice(0, -1).join('; ')}; and ${otherWins[otherWins.length - 1]}`
+  return `${lead}. ${other} wins on ${wins}.`
 }
 
 // ── Addresses ────────────────────────────────────────────────────────────

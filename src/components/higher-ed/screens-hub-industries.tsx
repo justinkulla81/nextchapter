@@ -325,7 +325,7 @@ function RegionTable({ fig }: { fig: RegionIndustries | null }) {
           </tbody>
         </table>
       </div>
-      <p className="text-xs text-muted-foreground">{fig.source}, {fig.period}, the {fig.counties} counties of {fig.name}. “Against the US share” is the location quotient: 2.0× means the region holds twice the country’s share of jobs in that industry. County figures BLS withholds are left out.</p>
+      <p className="text-xs text-muted-foreground">{fig.source}, {fig.period}, the {fig.counties} counties of {fig.name}. “Against the US share” is the location quotient: 2.0× means the region holds twice the country’s share of jobs in that industry. County figures BLS withholds are left out. One quarter&apos;s jobs over the metro&apos;s counties, so it differs from the annual averages over your own counties in the market tracker&apos;s jobs-and-pay history.</p>
     </div>
   )
 }

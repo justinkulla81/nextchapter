@@ -84,6 +84,15 @@ export async function newcomerSuggestions(inst: { id: string; profile: unknown; 
   return buildSuggestions(region, { programs: RELOCATE_PROGRAMS, catalog, boards }).filter((s) => !taken.has(s.source))
 }
 
+/**
+ * A demo organization with nothing stored shows its region's suggestions as if published, so the welcome page matches what
+ * setup lists (never saved; read-only like the rest of the demo). Ids start with "demo-", so "Apply through" never finds them.
+ */
+export async function demoNewcomerItems(inst: { id: string; profile: unknown; enabledFeatures: unknown }): Promise<NewcomerItem[]> {
+  const suggestions = await newcomerSuggestions(inst, []).catch(() => [] as Suggestion[])
+  return suggestions.slice(0, 24).map((s, i) => ({ ...s, id: `demo-${i}`, active: true, position: i, suggested: false, acceptsApplications: false }))
+}
+
 /** Open introduction requests, newest first (at most 50). Empty when the table is not there yet. */
 export async function openIntroRequests(institutionId: string) {
   const base = { id: true, name: true, email: true, fromCbsa: true, fromName: true, note: true, createdAt: true } as const

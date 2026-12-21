@@ -190,6 +190,7 @@ export async function generateWorkforceDemo(input: WorkforceDemoInput, now = new
         engagementWeights: {},
         wioa: input.orgType === 'WORKFORCE_BOARD',
         local,
+        trackedIndustries: demoIndustries(local),
         // The real workforce board's site behind "Your local career center".
         ...(board?.website ? { services: { career_center: { on: true, provider: 'college', linkUrl: board.website } } } : {}),
         demo: { source: input.source, requestedBy: input.requestedBy, preparedFor: input.preparedFor?.trim().slice(0, 80) || null, createdAt: now.toISOString(), expiresAt: expiresAt?.toISOString() ?? null, sourceOrg: input.sourceOrg ?? null },
@@ -265,6 +266,46 @@ async function seedWorkforceDemo(args: { institutionId: string; slug: string; se
       })),
       skipDuplicates: true,
     })
+  }
+
+  // A pledged member employer (the first connected, hiring one, fictional): it pledged to consider people moving to the region,
+  // and two of its jobs, for the organization's group only (never on the public board), are tagged open to relocators, so the
+  // relocation network has something to show. companyId stays null: the pledge never marks a real employer's public jobs.
+  const pledged = employerEps[0]
+  const pledgedCompany = pledged ? companies.find((c) => c.name === pledged.name) : undefined
+  if (pledged && pledgedCompany) {
+    const local = await prisma.institution.findUnique({ where: { id: institutionId }, select: { enabledFeatures: true } })
+    const areaLabel = (local?.enabledFeatures as { local?: { label?: string } } | null)?.local?.label ?? 'the area'
+    await prisma.employerRelocationPledge
+      .create({ data: { institutionId, memberCompanyId: pledgedCompany.id, companyId: null, areaLabel, pledgedAt: new Date(now.getTime() - 10 * DAY), recordedBy: 'demo', recordedByRole: 'employer' } })
+      .catch((e) => console.error('demo pledge failed (table not applied yet?)', e instanceof Error ? e.message : e))
+    const relocJobs = await Promise.all(
+      ['Senior Financial Analyst', 'Operations Manager'].map((title, i) =>
+        prisma.exclusiveJobPosting.create({
+          data: {
+            title,
+            companyName: pledged.name,
+            location: localTowns[0] ? `${localTowns[0].city}, ${localTowns[0].state}` : null,
+            url: `https://example.com/careers/${slug}/reloc-${i + 1}`,
+            postingType: 'direct',
+            salaryCurrency: 'USD',
+            audienceTier: 'ALL_CANDIDATES',
+            distribution: 'OPEN',
+            disclosure: 'OPEN',
+            status: 'approved',
+            source: 'institution_employer',
+            addedBy: `employer:${pledged.id}`,
+            institutionScopeId: institutionId,
+            createdAt: new Date(now.getTime() - (3 + i * 4) * DAY),
+            expiresAt: new Date(now.getTime() + 60 * DAY),
+          },
+          select: { id: true },
+        }),
+      ),
+    )
+    await prisma.jobRelocationTag
+      .createMany({ data: relocJobs.map((j) => ({ postingId: j.id, tag: 'open_to_relocators', source: 'employer', institutionId, setBy: 'demo' })), skipDuplicates: true })
+      .catch((e) => console.error('demo relocation tags failed (table not applied yet?)', e instanceof Error ? e.message : e))
   }
 
   // A seat request waiting for the org's answer.
@@ -682,7 +723,14 @@ export async function cleanupExpiredDemos(now = new Date()) {
 // (a demo already sent to a prospect keeps working). Region data is kept.
 /** Bumped when the workforce demo generator changes what a staff-built demo should show: a demo seeded by an older version is
  *  reseeded on its next public link visit (../higher-ed/demo-fill.ts). 2: the Louisville story for the Dec 7, 2026 meeting. 3: Chris shares his Dossier (the employer Hiring view). */
+// The pledged employer and the tracked industries (added 2026-12-21) did not bump the version: a reseed rebuilds the partners and
+// would break links that name them (One Louisville's come-home campaign). Existing demos got them by SQL instead.
 export const WORKFORCE_DEMO_SEED_VERSION = 3
+
+/** A demo's three tracked industries (NAICS sectors): health care, logistics and manufacturing in Louisville; else health care,
+ *  finance and manufacturing. */
+const demoIndustries = (local: { anchorCity: string; anchorState: string }) =>
+  local.anchorCity.toLowerCase() === 'louisville' && local.anchorState === 'KY' ? ['62', '48-49', '31-33'] : ['62', '52', '31-33']
 
 export async function reseedWorkforceDemo(slug: string, now = new Date()) {
   const inst = await prisma.institution.findFirst({ where: { slug, isDemo: true, isSampleData: true, orgType: { not: 'COLLEGE' } }, select: { id: true, name: true, enabledFeatures: true } })
@@ -707,6 +755,8 @@ export async function reseedWorkforceDemo(slug: string, now = new Date()) {
   await prisma.featuredJob.deleteMany({ where: { institutionId: id } })
   await prisma.exclusiveJobPosting.deleteMany({ where: { institutionScopeId: id, OR: [{ addedBy: { startsWith: 'feed:' } }, { addedBy: { startsWith: 'employer:' } }] } })
   await prisma.groupJobFeed.deleteMany({ where: { institutionId: id } })
+  await prisma.employerRelocationPledge.deleteMany({ where: { institutionId: id } }).catch(() => null)
+  await prisma.jobRelocationTag.deleteMany({ where: { institutionId: id, setBy: 'demo' } }).catch(() => null)
   await prisma.memberCompany.deleteMany({ where: { institutionId: id } })
   await prisma.program.deleteMany({ where: { institutionId: id } })
   await prisma.trainingOffering.deleteMany({ where: { institutionId: id } })
@@ -715,6 +765,8 @@ export async function reseedWorkforceDemo(slug: string, now = new Date()) {
   await seedWorkforceDemo({ institutionId: id, slug, seed: `${slug}:${now.toISOString().slice(0, 10)}`, now, localTowns, name: inst.name })
   const features = (inst.enabledFeatures ?? {}) as Record<string, unknown>
   const demo = (features.demo ?? {}) as Record<string, unknown>
-  await prisma.institution.update({ where: { id }, data: { enabledFeatures: { ...features, demo: { ...demo, seedVersion: WORKFORCE_DEMO_SEED_VERSION } } as Prisma.InputJsonValue } })
+  // Three industries tracked, so the industry kits show, unless the demo already picked its own.
+  const industries = Array.isArray(features.trackedIndustries) && features.trackedIndustries.length ? features.trackedIndustries : demoIndustries(local)
+  await prisma.institution.update({ where: { id }, data: { enabledFeatures: { ...features, trackedIndustries: industries, demo: { ...demo, seedVersion: WORKFORCE_DEMO_SEED_VERSION } } as Prisma.InputJsonValue } })
   return { ok: true }
 }

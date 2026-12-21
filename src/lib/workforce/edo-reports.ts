@@ -305,7 +305,9 @@ export function buildGrantReport(people: PersonRow[], markets: MarketName[], per
       { key: 'relocation_timing', label: 'Relocation timing', cell: null, text: notYet(collected.relocationTiming), note: 'When people plan to move. The question is not asked yet.' },
       line('applications', 'Applications', applications, appliers > 0 ? `From ${reportCountText(appliers).toLowerCase()} people.` : undefined),
       noticed ? line('seen', 'Applications seen by employers', noticed.seen, NOTICED_NOTE) : { key: 'seen', label: 'Applications seen by employers', cell: null, text: notYet(null), note: NOTICED_NOTE },
-      line('hires', 'Hired (reported)', hires, 'Only people who share their outcome.'),
+      line('hires', 'Hired (reported)', hires, hires > appliers
+        ? 'Only people who share their outcome. More than applied here: most people are hired through applications on employers’ own sites, which this report cannot see.'
+        : 'Only people who share their outcome.'),
       moves
         ? { key: 'moves', label: 'Recruited households', cell: null, text: moves.lines[0].text, note: `${moves.ruleLabel}. Each level is below.` }
         : { key: 'moves', label: 'Moved to your region', cell: null, text: notYet(collected.moves), note: 'Confirmed moves. Not collected yet.' },
@@ -728,7 +730,7 @@ export function csvRows(report: ActivityReport | GrantReport | BoardSummary | Ca
       const round = (v: number | null, d = 1) => (v === null ? null : Math.round(v * 10 ** d) / 10 ** d)
       return r.rows.map((x) => ({
         ...head, metro: x.name, cbsa: x.cbsa, your_region: x.own ? 'yes' : 'no', open_jobs: x.openings, open_jobs_per_1000_workers: round(x.openingsPer1k), layoffs_per_1000_workers: round(x.layoffsPer1k, 2),
-        ai_exposure_of_open_jobs_pct: x.aiOpeningExposure === null ? null : round(x.aiOpeningExposure * 100), median_posted_pay: x.payMed, white_collar_job_growth_pct: x.wcGrowth === null ? null : round(x.wcGrowth * 100), edition: r.edition,
+        ai_exposure_of_open_jobs_pct: x.aiOpeningExposure === null ? null : round(x.aiOpeningExposure * 100), median_white_collar_pay_oews: x.payMed, white_collar_job_growth_pct: x.wcGrowth === null ? null : round(x.wcGrowth * 100), edition: r.edition,
       }))
     }
     case 'attraction': {

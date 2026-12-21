@@ -128,7 +128,7 @@ export default async function ComparePairPage({ params }: Props) {
         <h2 id="method" className={H2}>How we compared them</h2>
         <div className="mt-2 max-w-3xl space-y-2 text-sm">
           {LIVING_COST_METHOD.map((p) => <p key={p.slice(0, 24)}>{p}</p>)}
-          <p>White-collar means Census major occupation groups 1 and 2 (management, business and financial; professional and related). Open jobs and posted pay are from employers&rsquo; own career sites on our board, so read them against each other, not as every job in the market. A gap under about 3% (1.5 points for cost of living, 2 points for commutes, 0.3 points for unemployment) is called even.</p>
+          <p>White-collar means Census major occupation groups 1 and 2 (management, business and financial; professional and related). Open jobs are from employers&rsquo; own career sites on our board, so read them against each other, not as every job in the market. White-collar pay is the median wage of the metro&rsquo;s white-collar occupations (BLS Occupational Employment and Wage Statistics). A gap under about 3% (1.5 points for cost of living, 2 points for commutes, 0.3 points for unemployment) is called even.</p>
           <p>Sources: {sources.join('; ')}.</p>
         </div>
       </section>
