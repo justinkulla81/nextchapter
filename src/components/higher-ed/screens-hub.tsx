@@ -38,10 +38,11 @@ import { PortalHomeMore, PortalNeeds, PortalNumbers, PortalTable, type NeedsItem
 import { PortalHomeLink } from '@/components/partners/PortalHomeLink'
 import { OrgHomeHero } from '@/components/partners/OrgHomeHero'
 import { seatPoolLeft } from '@/lib/workforce/seat-pool'
+import { RapidOnboardingScreen } from './screens-rapid-onboarding'
 import { teamSeatWhere, teamStep } from '@/lib/workforce/team-step'
 import { institutionEntitlements } from '@/lib/plans/entitlements'
 
-type Props = { ctx: WorkspaceContext; searchParams: { q?: string; company?: string; step?: string }; base: string }
+type Props = { ctx: WorkspaceContext; searchParams: { q?: string; company?: string; step?: string; response?: string }; base: string }
 
 const day = (d: Date | null) => (d ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(d)) : '—')
 const pct = (x: number | null) => (x === null ? 'Too early' : `${Math.round(x * 100)}%`)
@@ -402,8 +403,10 @@ export async function HubCompanies({ ctx }: Props) {
   )
 }
 
-export async function HubLayoffs({ ctx, searchParams }: Props) {
+export async function HubLayoffs({ ctx, searchParams, base }: Props) {
   const slug = ctx.institution.slug
+  // One offer's onboarding: invite the employer's list, and who has started (screens-rapid-onboarding.tsx).
+  if (searchParams.response) return <RapidOnboardingScreen ctx={ctx} id={searchParams.response} ws="hub" backHref={`${base}/layoffs`} />
   const [rows, companies, notices, seatsLeft, requests] = await Promise.all([
     hubLayoffs(ctx.institution.id),
     prisma.memberCompany.findMany({ where: { institutionId: ctx.institution.id }, orderBy: { name: 'asc' }, select: { id: true, name: true } }),
@@ -465,9 +468,14 @@ export async function HubLayoffs({ ctx, searchParams }: Props) {
                   {r._count.participants.toLocaleString()} of {(r.seats ?? 0).toLocaleString()} seats claimed · opened {day(r.createdAt)}
                   {r.warnNotice ? ` · Layoff notice: ${r.warnNotice.employees ?? '?'} workers` : ''}
                 </p>
-                <Link href={`/i/${slug}/rapid/${r.id}`} target="_blank" className="text-xs font-medium text-primary hover:underline">
-                  Sign-up page{r.isActive ? '' : ' (closed)'}
-                </Link>
+                <span className="flex flex-wrap gap-3">
+                  <Link href={`${base}/layoffs?response=${r.id}`} className="text-xs font-medium text-primary hover:underline">
+                    Onboard people and see who has started
+                  </Link>
+                  <Link href={`/i/${slug}/rapid/${r.id}`} target="_blank" className="text-xs font-medium text-primary hover:underline">
+                    Sign-up page{r.isActive ? '' : ' (closed)'}
+                  </Link>
+                </span>
               </div>
               {!ctx.readOnly && <LayoffOpenToggle slug={slug} id={r.id} isActive={r.isActive} />}
               </div>
