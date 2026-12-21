@@ -59,7 +59,7 @@ export const CRON_BUNDLES: Readonly<Record<string, readonly string[]>> = {
   'bundle-gov-jobs-2': ['gov-taleo-feed', 'gov-ukg-feed', 'gov-nyc-feed', 'gov-keps-feed', 'gov-calcareers-feed', 'jobsreport-neogov', 'regional-employer-feed'],
   'bundle-sunday': ['partner-scores', 'workforce-boards', 'job-segments', 'competitor-board-discovery'],
   'bundle-afternoon': ['lead-nurture', 'layoff-alerts', 'job-alerts', 'deadline-reminders', 'census-comms', 'notify-recruiters-new-candidates', 'backchannel-match', 'registration-reminders', 'interim-role-reverify', 'region-board-mail', 'mover-checkins'],
-  'bundle-hourly-light': ['egress-watch', 'ai-spend-watch', 'not-found-held', 'indexnow-layoffs', 'mailing-verify', 'mailing-open-reconcile', 'topic-snapshots', 'layoff-outreach', 'layoff-backfill', 'warn-webhooks', 'direct-reverify'],
+  'bundle-hourly-light': ['egress-watch', 'ai-spend-watch', 'not-found-held', 'indexnow-layoffs', 'mailing-verify', 'mailing-open-reconcile', 'topic-snapshots', 'layoff-outreach', 'layoff-backfill', 'warn-webhooks', 'org-feed', 'direct-reverify'],
   'bundle-every-5': ['lead-lifecycle', 'mailing-send', 'social-filings', 'slow-page-alert', 'inbox-receipts'],
   'bundle-data-light': ['ceo-speaking', 'higher-ed-nightly', 'blackbaud-sync', 'slate-sync', 'workday-sync', 'encompass-sync', 'dataverse-sync', 'recruit-sync', 'advance-sync', 'salesforce-sync', 'anthology-student-sync', 'peoplesoft-sync', 'populi-sync', 'hubspot-sync', 'canvas-sync', 'moodle-sync', 'brightspace-sync', 'entra-sync', 'google-groups-sync', 'blackboard-sync', 'okta-sync', 'hivebrite-sync', 'mailchimp-sync', 'constant-contact-sync', 'emma-sync', 'catalog-seeds', 'landed-to-managing', 'events-refresh', 'funding-opportunities', 'expire-job-postings', 'job-soc-fill', 'likely-openings', 'ellucian-sync'],
   'bundle-market-data': ['market-size', 'pay-data', 'company-hiring-index', 'industry-layoffs', 'pivot-market'],
@@ -104,7 +104,7 @@ export function cronSchedules(): CronSchedule[] {
  */
 export const RERUN_SAFE_JOBS: ReadonlySet<string> = new Set([
   'crm-sync', 'gmail-sync', 'warn-sync', 'layoff-news', 'ats-job-board-feed', 'company-signals', 'company-events', 'company-outcomes', 'company-graph', 'company-hiring-index', 'company-hiring-pricing',
-  'funding-opportunities', 'content-drafts', 'catalog-seeds', 'federal-contracts', 'board-bids', 'competitor-awards', 'news-discovery', 'likely-openings',
+  'funding-opportunities', 'org-feed', 'content-drafts', 'catalog-seeds', 'federal-contracts', 'board-bids', 'competitor-awards', 'news-discovery', 'likely-openings',
   'workforce-boards', 'workforce-board-intel', 'refresh-youtube-content', 'conference-recheck',
   'expire-job-postings', 'job-soc-fill', 'benefits-network-expire-listings', 'board-reverify', 'phenom-feed', 'eightfold-feed', 'amazon-feed', 'schoolspring-feed', 'oracle-national-feed', 'interfolio-feed', 'applitrack-feed', 'usajobs-board-feed', 'board-revive', 'workable-feed', 'board-discovery', 'discovered-board-feed', 'discovered-workday-feed', 'workday-national-feed', 'employer-sitemap-feed', 'population-snapshot', 'industry-layoffs',
   'partner-scores', 'activity-streaks', 'board-light-rows', 'board-warm', 'occupations-warm', 'closed-posting-snapshot', 'indexnow-jobs', 'indexnow-seo-pages', 'indexnow-layoffs', 'google-indexing-jobs', 'bing-url-submit', 'pivot-market', 'market-size', 'pay-data', 'ai-market', 'skills-market', 'board-figures', 'board-figures-roles', 'employer-live-figures', 'rankings', 'rankings-refresh', 'job-segments', 'page-warmup',
