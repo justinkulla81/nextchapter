@@ -57,6 +57,8 @@ export interface BoardCurationViewProps {
   shown: number
   total: number
   readOnly: boolean
+  /** A demo organization: its choices show here, never on the live public board. */
+  demo?: boolean
   actions: { mode: Action; employer: Action; pin: Action; filledAsk: Action }
 }
 
@@ -160,6 +162,11 @@ export function BoardCurationView(p: BoardCurationViewProps) {
         </a>
       </div>
       {p.readOnly && <ReadOnlyNote />}
+      {p.demo && (
+        <p role="note" className="rounded-lg bg-tint-sun px-4 py-3 text-sm text-ink">
+          This is a demo. Your choices show on this page, but the live public board and its embed show every employer until your organization’s own account runs it.
+        </p>
+      )}
 
       <section className="space-y-3">
         <h2 className="text-base font-semibold text-ink">Employers on the board</h2>

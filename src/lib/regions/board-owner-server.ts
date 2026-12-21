@@ -50,11 +50,15 @@ const DAY_MS = 86_400_000
 /** The region an organization owns the board of, or null. */
 export const regionOwnedBy = (slug: string): RegionConfig | null => REGIONS.find((r) => r.ownerSlug === slug) ?? null
 
-/** The owner's board settings, held a minute per instance. The board's own CDN copy keeps a page up to an hour. Fails soft to none. */
+/**
+ * The owner's board settings, held a minute per instance. The board's own CDN copy keeps a page up to an hour. Fails soft to none.
+ * A demo organization never sets the live public board (coordinator, 2026-12-21): its choices show in its own portal tabs only, and
+ * the public board stays uncurated until a real organization owns the region.
+ */
 export const loadOwnerCuration = memoTtl(60_000, (r: RegionConfig) => r.slug, async (region: RegionConfig): Promise<BoardCuration> => {
   if (!region.ownerSlug) return { ...EMPTY_CURATION }
   try {
-    const rows = await prisma.$queryRaw<{ c: unknown }[]>`SELECT "enabledFeatures"->'boardCuration' AS c FROM "Institution" WHERE slug = ${region.ownerSlug} LIMIT 1`
+    const rows = await prisma.$queryRaw<{ c: unknown }[]>`SELECT "enabledFeatures"->'boardCuration' AS c FROM "Institution" WHERE slug = ${region.ownerSlug} AND "isDemo" = false LIMIT 1`
     return readCuration({ boardCuration: rows[0]?.c ?? null })
   } catch {
     return { ...EMPTY_CURATION }
@@ -240,7 +244,7 @@ export async function runFilledFollowUps(now = new Date()): Promise<FilledRunSum
   if (!due.length) return summary
 
   const instIds = [...new Set(due.map((j) => j.postedThroughInstitutionId!))]
-  const insts = await prisma.institution.findMany({ where: { id: { in: instIds } }, select: { id: true, name: true, programBrandName: true, enabledFeatures: true } })
+  const insts = await prisma.institution.findMany({ where: { id: { in: instIds }, isDemo: false }, select: { id: true, name: true, programBrandName: true, enabledFeatures: true } })
   const instBy = new Map(insts.map((i) => [i.id, { name: i.programBrandName || i.name, curation: readCuration(i.enabledFeatures) }]))
   const employerIds = [...new Set(due.map((j) => (j.addedBy.startsWith(EMPLOYER_TAG) ? j.addedBy.slice(EMPLOYER_TAG.length) : null)).filter((x): x is string => !!x))]
   const seats = employerIds.length ? await prisma.employerSeat.findMany({ where: { employerId: { in: employerIds }, role: 'OWNER' }, select: { employerId: true, invitedEmail: true } }) : []

@@ -9,6 +9,7 @@ import { small } from '@/lib/workforce/hub'
 import { employerCan } from '@/lib/higher-ed/workspaces'
 import { EmptyState } from '@/components/ui/empty-state'
 import { StatTile } from './StatTile'
+import { EmployerRelocationCard } from './RelocationNetwork'
 import { MemberProfileEditor } from './MemberProfileEditor'
 import { InviteSetupCard } from './InviteSetupCard'
 import { CollaborationForm, GrantOfferForm, HiringStatus, SeatRequestForm, TrainingRequestForm } from './CompanyForms'
@@ -82,6 +83,7 @@ export async function CompanyOverview({ ctx }: Props) {
         <HiringStatus slug={slug} hiring={c.hiring} readOnly={ctx.readOnly} />
       </section>
       )}
+      {hiring && <EmployerRelocationCard ctx={ctx} company={c} />}
       {hiring && !ctx.readOnly && <MemberProfileEditor slug={slug} as="company" member={{ id: c.id, name: c.name }} orgName={ctx.institution.programBrandName ?? ctx.institution.name} />}
       {(training || apps || wfOffers || collegeOffers) && (
         <ul className="divide-y divide-border rounded-lg border border-border text-sm">

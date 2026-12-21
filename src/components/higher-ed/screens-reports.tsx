@@ -13,15 +13,19 @@ import { PLAN_CONTACT_EMAIL } from '@/lib/plans/entitlements'
 import { getMetroStats } from '@/lib/workforce/peer-compare-data'
 import {
   REPORTS, fmtDay, isReportKey, monthKey, readCampaignLinks, readCampaignSpend,
-  type BoardSummary, type CampaignReport, type EmployerReport, type GrantReport, type Headline, type MarketTracker, type ReportKey,
+  type BoardSummary, type CampaignReport, type EmployerReport, type GrantReport, type Headline, type MarketTracker, type MoveSection, type MoversReport, type ReportKey,
 } from '@/lib/workforce/edo-reports'
+import { STAGE_LABELS, monthLabel, moveSettingsFrom, type MoverStage } from '@/lib/workforce/move-verification'
+import { loadMovers, type MoverListItem } from '@/lib/workforce/move-verification-data'
+import { isMoverStaff } from '@/lib/workforce/move-staff'
+import { AskEmployerButton, MoverSettingsForm } from '@/components/workforce/MoverControls'
 import { loadEdoReport } from '@/lib/workforce/edo-reports-data'
 import type { AttractionReport } from '@/lib/workforce/edo-attraction'
 import { AdminBoard } from './screens-lifecycle'
 import { PrintButton } from './PrintButton'
 import { homeMetro } from '@/lib/places/home-metro'
 import { eventPath } from '@/lib/campaigns/campaign-links'
-import { AddCampaignLinkForm, CampaignLinkActions, CampaignSpendForm, ReportCsvLink, ReportLink } from './ReportForms'
+import { AddCampaignLinkForm, AnnualReportLink, CampaignLinkActions, CampaignSpendForm, ReportCsvLink, ReportLink } from './ReportForms'
 
 type Props = { ctx: WorkspaceContext; searchParams: { r?: string; period?: string }; base: string }
 
@@ -72,6 +76,7 @@ export async function WfReports(props: Props) {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 print:hidden">
+            {key !== 'movers' && (
             <div role="group" aria-label="Period" className="inline-flex rounded-md border border-border">
               <Link href={qs(key)} aria-current={!previous ? 'page' : undefined} className={cn('px-3 py-1.5 text-sm', !previous ? 'bg-muted font-medium' : 'text-muted-foreground hover:bg-muted/60')}>
                 {key === 'grant' ? 'This half' : key === 'board' || key === 'employer' ? 'Latest' : 'This month'}
@@ -80,7 +85,9 @@ export async function WfReports(props: Props) {
                 {key === 'grant' ? 'Last half' : key === 'board' || key === 'employer' ? 'Period before' : 'Last month'}
               </Link>
             </div>
-            <ReportCsvLink href={`/i/${slug}/export/edo-report?r=${key}${previous ? '&period=previous' : ''}`} report={key} institutionId={ctx.institution.id} />
+            )}
+            {key === 'grant' && <AnnualReportLink href={`/i/${slug}/export/annual-report?year=${(loaded?.report.period.from ?? new Date()).getUTCFullYear()}`} institutionId={ctx.institution.id} year={(loaded?.report.period.from ?? new Date()).getUTCFullYear()} />}
+            <ReportCsvLink href={key === 'movers' ? `/i/${slug}/export/grant-outcomes` : `/i/${slug}/export/edo-report?r=${key}${previous ? '&period=previous' : ''}`} report={key} institutionId={ctx.institution.id} />
             <PrintButton />
           </div>
         </header>
@@ -101,6 +108,7 @@ export async function WfReports(props: Props) {
             {key === 'campaign' && <Campaign r={loaded.report as CampaignReport} ctx={ctx} />}
             {key === 'market' && <Market r={loaded.report as MarketTracker} settingsHref={`${orgBasePath(slug, ctx.institution.orgType)}/admin`} />}
             {key === 'employer' && <Employers r={loaded.report as EmployerReport} />}
+            {key === 'movers' && <Movers r={loaded.report as MoversReport} ctx={ctx} />}
             <p className="text-xs text-muted-foreground">
               Counts of fewer than {REPORT_MIN_CELL} people are not shown, and no one is named, so a report can be shared with your board, funders and
               partners. Built {fmtDay(new Date())}.
@@ -194,6 +202,7 @@ function Grant({ r }: { r: GrantReport }) {
           ))}
         </ul>
       </section>
+      {r.moves && <MoveLevels m={r.moves} id="grant-moves" title="Moves and hires, by level" />}
       <section aria-labelledby="grant-markets" className="space-y-2">
         <h3 id="grant-markets" className="text-base font-semibold">Reach by market</h3>
         <Table head={['Market', 'Reached', 'Signed up']} rows={r.byMarket.map((m) => [m.name, m.reached.text, m.signedUp.text])} />
@@ -318,6 +327,7 @@ function Attraction({ r, sample }: { r: AttractionReport; sample: AttractionRepo
         />
         {!shown.intentCollected && <p className="text-xs text-muted-foreground">When and household size come from the move-plans question on the profile; they show here once people answer it. Plan to move counts people open to relocating until then.</p>}
       </section>
+      {shown.moves && <MoveLevels m={shown.moves} id="att-moves" title="Moves and hires so far" />}
       <section aria-labelledby="att-skills" className="space-y-2">
         <h3 id="att-skills" className="text-base font-semibold">What they bring against what your region asks for</h3>
         {shown.skills.length === 0 ? (
@@ -347,6 +357,119 @@ function Employers({ r }: { r: EmployerReport }) {
         />
       )}
       <p className="text-xs text-muted-foreground">Your own people who applied through NextChapter. Relocating means they live outside your metro.</p>
+      {r.movers && r.movers.length > 0 && (
+        <>
+          <h3 id="emp-movers" className="pt-4 text-base font-semibold">People moving here who looked at each employer’s jobs</h3>
+          <Table
+            head={['Employer', 'Movers', 'Opened a job', 'Saved a job', 'Applied', 'Moving from']}
+            rows={r.movers.map((m) => [m.name, m.people.text, m.opened.text, m.saved.text, m.applied.text, m.markets.length ? m.markets.map((x) => `${x.name} (${x.cell.text})`).join(', ') : '—'])}
+          />
+          <p className="text-xs text-muted-foreground">
+            Your people who plan or consider a move here and live outside your region. Counts only. Each employer gets its own row as a monthly report you review and send, from Talent Hub, Member companies.
+          </p>
+        </>
+      )}
     </section>
+  )
+}
+
+/** The move and hire levels, one line each, never blended: recruited households first, then each level it is built from. */
+export function MoveLevels({ m, id, title }: { m: MoveSection; id: string; title: string }) {
+  return (
+    <section aria-labelledby={id} className="space-y-2">
+      <h3 id={id} className="text-base font-semibold">{title}</h3>
+      <ul className="divide-y divide-border rounded-lg border border-border">
+        {m.lines.map((l) => (
+          <li key={l.key} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-2.5 text-sm">
+            <span>
+              <span className="font-medium">{l.label}</span>
+              <span className="block text-xs text-muted-foreground">{l.note}</span>
+            </span>
+            <span className={cn('tabular-nums', l.value === null ? 'text-muted-foreground' : 'font-semibold')}>{l.text}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-muted-foreground">
+        From check-ins 30, 90 and 180 days after sign-up with people who lived outside the region and planned to move ({m.asked} asked). A move is address-confirmed when the new ZIP code and county are in the region.
+      </p>
+    </section>
+  )
+}
+
+const STAGE_TONE: Record<MoverStage, string> = {
+  confirmed: 'bg-emerald-100 text-emerald-900', hired: 'bg-emerald-50 text-emerald-900', moved: 'bg-sky-100 text-sky-900', checked_in: 'bg-muted text-foreground',
+  waiting: 'bg-muted text-muted-foreground', asked: 'bg-muted text-muted-foreground', stopped: 'bg-muted text-muted-foreground', not_moving: 'bg-muted text-muted-foreground',
+}
+
+/** Movers (staff only): who to follow up, by name, with the levels above. Outside staff see the levels only. */
+async function Movers({ r, ctx }: { r: MoversReport; ctx: WorkspaceContext }) {
+  const staff = isMoverStaff(ctx)
+  const inst = await prisma.institution.findUnique({ where: { id: ctx.institution.id }, select: { enabledFeatures: true } })
+  const settings = moveSettingsFrom(inst?.enabledFeatures, ctx.institution.orgType)
+  const list = staff ? await loadMovers(ctx.institution.id).catch(() => ({ available: false, people: [] })) : null
+  const slug = ctx.institution.slug
+  return (
+    <>
+      <MoveLevels m={r.moves} id="mv-levels" title="Moves and hires, by level" />
+      {!staff ? (
+        <p className="rounded-md bg-muted/60 px-3 py-2 text-sm text-muted-foreground">The list of people is shown to your organization&apos;s staff only. Counts under {REPORT_MIN_CELL} are withheld.</p>
+      ) : (
+        <section aria-labelledby="mv-people" className="space-y-3">
+          <h3 id="mv-people" className="text-base font-semibold">People to follow up</h3>
+          <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">Private to your staff. Names never leave this page: the reports and the CSV carry counts only.</p>
+          {!list?.available ? (
+            <p className="rounded-lg border border-dashed border-border p-5 text-sm text-muted-foreground">Check-ins start once this feature is switched on for your organization. Nothing to follow up yet.</p>
+          ) : list.people.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-border p-5 text-sm text-muted-foreground">
+              No one yet. People who sign up from outside the region and say they plan to move get their first check-in 30 days after they sign up.
+            </p>
+          ) : (
+            <MoversTable people={list.people} slug={slug} institutionId={ctx.institution.id} readOnly={ctx.readOnly} />
+          )}
+        </section>
+      )}
+      {staff && (
+        <details className="rounded-lg border border-border p-4 print:hidden">
+          <summary className="cursor-pointer text-sm font-medium">Check-in settings</summary>
+          <div className="pt-3"><MoverSettingsForm slug={slug} on={settings.on} recruited={settings.recruited} readOnly={ctx.readOnly} /></div>
+        </details>
+      )}
+    </>
+  )
+}
+
+/** The staff list of movers: names, where each stands, and the employer check. Staff only. */
+export function MoversTable({ people, slug, institutionId, readOnly }: { people: MoverListItem[]; slug: string; institutionId: string; readOnly: boolean }) {
+  return (
+    <div className="overflow-x-auto rounded-lg border border-border">
+      <table className="w-full text-sm">
+        <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+          <tr><th className="px-3 py-2 font-medium">Person</th><th className="px-3 py-2 font-medium">Status</th><th className="px-3 py-2 font-medium">Move</th><th className="px-3 py-2 font-medium">Job</th><th className="px-3 py-2 font-medium">Employer check</th></tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {people.map((p) => (
+            <tr key={p.memberId} className="align-top">
+              <td className="px-3 py-2"><span className="font-medium">{p.name}</span><span className="block text-xs text-muted-foreground">{p.email}</span></td>
+              <td className="px-3 py-2">
+                <span className={cn('inline-flex rounded-full px-2 py-0.5 text-xs font-medium', STAGE_TONE[p.status.stage])}>{STAGE_LABELS[p.status.stage]}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {p.status.answeredAt ? `Answered ${fmtDay(p.status.answeredAt)}` : p.status.lastSentAt ? `Asked ${fmtDay(p.status.lastSentAt)}` : p.status.nextDueAt ? `First check-in ${fmtDay(p.status.nextDueAt)}` : ''}
+                </span>
+              </td>
+              <td className="px-3 py-2 text-xs">{p.status.moved === 'yes' ? (p.status.addressConfirmed ? 'Moved · address confirmed' : 'Moved · no address yet') : p.status.moved === 'not_yet' ? 'Not yet' : p.status.moved === 'not_moving' ? 'Not moving' : '—'}</td>
+              <td className="px-3 py-2 text-xs">
+                {p.status.job === 'region' ? 'In the region' : p.status.job === 'elsewhere' ? 'Elsewhere' : p.status.job === 'not_yet' ? 'Not yet' : '—'}
+                {p.status.employer && <span className="block text-muted-foreground">{p.status.employer}{monthLabel(p.status.startMonth) ? ` · ${monthLabel(p.status.startMonth)}` : ''}</span>}
+              </td>
+              <td className="px-3 py-2 text-xs">
+                {p.status.employerStatus === 'YES' ? 'Confirmed' : p.status.employerStatus === 'NO' ? 'Employer said no' : p.status.employerStatus === 'NOT_SURE' ? 'Employer not sure' : p.status.job === 'region' ? (
+                  <AskEmployerButton slug={slug} memberId={p.memberId} institutionId={institutionId} block={p.askBlock} readOnly={readOnly} />
+                ) : '—'}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }

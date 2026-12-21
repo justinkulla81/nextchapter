@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   EMPTY_CURATION,
@@ -133,5 +134,17 @@ describe('newsletter block', () => {
     expect(b.social.map((s) => s.channel)).toEqual(['LinkedIn', 'Facebook', 'X'])
     expect(b.social[2].text.length).toBeLessThanOrEqual(280)
     expect(b.social[0].text).toContain('Norton and UPS are among')
+  })
+})
+
+describe('demo organizations', () => {
+  it('never set the live public board or email employers', () => {
+    const src = readFileSync('src/lib/regions/board-owner-server.ts', 'utf8')
+    expect(src).toMatch(/WHERE slug = \$\{region\.ownerSlug\} AND "isDemo" = false/)
+    expect(src).toMatch(/id: \{ in: instIds \}, isDemo: false/)
+  })
+  it('cannot change the settings from a guest pass (every action needs a write seat)', () => {
+    const src = readFileSync('src/app/i/[slug]/(portal)/board-owner-actions.ts', 'utf8')
+    expect(src).toContain("requireWorkspace(slug, 'hub', { write: true })")
   })
 })

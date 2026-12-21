@@ -9,6 +9,7 @@ import { GET as backchannel_match } from '../backchannel-match/route'
 import { GET as registration_reminders } from '../registration-reminders/route'
 import { GET as interim_role_reverify } from '../interim-role-reverify/route'
 import { GET as region_board_mail } from '../region-board-mail/route'
+import { GET as mover_checkins } from '../mover-checkins/route'
 
 // Jobs run in this order, lightest first, so one slow job at the end cannot hold up the rest.
 export const maxDuration = 800
@@ -24,4 +25,5 @@ export const GET = cronBundle({
   'registration-reminders': registration_reminders,
   'interim-role-reverify': interim_role_reverify,
   'region-board-mail': region_board_mail,
+  'mover-checkins': mover_checkins,
 })

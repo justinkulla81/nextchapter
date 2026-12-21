@@ -50,6 +50,7 @@ export async function HubBoardCuration({ ctx }: Props) {
       shown={view.shown}
       total={view.total}
       readOnly={ctx.readOnly}
+      demo={ctx.institution.isDemo}
       actions={{ mode: setBoardMode.bind(null, slug), employer: setEmployerOnBoard.bind(null, slug), pin: pinBoardJob.bind(null, slug), filledAsk: setFilledAsk.bind(null, slug) }}
     />
   )
