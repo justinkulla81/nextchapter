@@ -4,6 +4,7 @@ import renamedFirms from "./src/lib/search-firms/renamed-firms.json";
 import { STATE_NAMES } from "./src/lib/workforce/places";
 import { MAJOR, EXTRA_CITY_STATES } from "./src/lib/places/major-cities-data";
 import { REGIONS } from "./src/lib/regions/regions";
+import { STATE_WARN_LAWS } from "./src/lib/warn-guide/rules";
 
 // Same region as NEXT_PUBLIC_POSTHOG_HOST (e.g. https://us.i.posthog.com or
 // https://eu.i.posthog.com) — set once here since next.config.ts runs in
@@ -263,13 +264,46 @@ const nextConfig: NextConfig = {
           .filter(([city]) => !seen.has(city) && seen.add(city))
           .map(([city, st]) => ({ source: `/cities/${city}`, destination: `/places/${st}/city/${city}`, permanent: true }))
       })(),
-      // A state's postal code with a city or county after it (/places/ky/city/louisville, 404 alert 2026-12-20) goes to the same
-      // page under the state's name (/places/kentucky/city/louisville). The bare /places/ky already moves in its own page.
-      ...Object.entries(STATE_NAMES).map(([code, name]) => ({
-        source: `/places/${code.toLowerCase()}/:path+`,
-        destination: `/places/${name.toLowerCase().replace(/[^a-z]+/g, '-')}/:path+`,
-        permanent: true,
-      })),
+      // A state's postal code where a page wants the state's name (/places/ky/city/louisville, /workforce-boards/ky, 404 alert
+      // 2026-12-20) goes to the same address under the name (/places/kentucky/city/louisville). One rule per state covers every
+      // family whose second segment is a state; no family has a two-letter page of its own. /layoffs/<code> has its own rules above.
+      ...Object.entries(STATE_NAMES).flatMap(([code, name]) => {
+        const c = code.toLowerCase()
+        const n = name.toLowerCase().replace(/[^a-z]+/g, '-')
+        return [
+          { source: `/:family(economic-development|events|higher-education|job-centers|nonprofits|places|rapid-response|unemployment-benefits|workforce-boards)/${c}/:rest*`, destination: `/:family/${n}/:rest*`, permanent: true },
+          { source: `/:family(data|feeds)/layoffs/${c}/:rest*`, destination: `/:family/layoffs/${n}/:rest*`, permanent: true },
+          { source: `/resources/:guide(cobra-aca|warn-act)/${c}/:rest*`, destination: `/resources/:guide/${n}/:rest*`, permanent: true },
+        ]
+      }),
+      // A state with no notice law of its own has no page under /resources/warn-act (only the states in STATE_WARN_LAWS do), and
+      // "texas warn act" is a common search: those states go to the guide, which covers the federal law. Not permanent, so a
+      // state page added later is not hidden by a cached redirect.
+      ...Object.entries(STATE_NAMES)
+        .filter(([code]) => !STATE_WARN_LAWS.some((l) => l.code === code))
+        .map(([, name]) => ({ source: `/resources/warn-act/${name.toLowerCase().replace(/[^a-z]+/g, '-')}`, destination: '/resources/warn-act', permanent: false })),
+      // State pages with nothing below them: a city or anything else tacked on (/events/kentucky/louisville) goes to the state page.
+      { source: '/:family(events|rapid-response|unemployment-benefits)/:state/:rest+', destination: '/:family/:state', permanent: true },
+      { source: '/:family(data|feeds)/layoffs/:state/:rest+', destination: '/:family/layoffs/:state', permanent: true },
+      { source: '/resources/:guide(cobra-aca|warn-act)/:state/:rest+', destination: '/resources/:guide/:state', permanent: true },
+      // Section addresses with only fixed pages below them and none of their own: each goes to its main page.
+      ...[
+        ['/auth', '/auth/login'],
+        ['/for-managers', '/for-managers/give-a-reference'],
+        ['/checkin', '/checkin/weekly'],
+        ['/jobs/alerts', '/jobs'],
+        ['/jobs/search', '/jobs'],
+        ['/updates', '/'],
+        ['/updates/unsubscribe', '/'],
+        ['/ab', '/'],
+        ['/embed', '/data/embed'],
+        ['/embed/:kind(ai-job-check|benefits|hiring|layoff-chart|layoffs)', '/data/embed'],
+      ].map(([source, destination]) => ({ source, destination, permanent: false })),
+      // Addresses feed readers and people guess for a site's feed and sitemap (/sitemap.rss, 404 alert 2026-12-07).
+      ...['/rss', '/feed', '/rss.xml', '/feed.xml', '/atom.xml', '/sitemap.rss'].map((source) => ({ source, destination: '/feeds/layoffs', permanent: true })),
+      { source: '/sitemap_index.xml', destination: '/sitemap-index.xml', permanent: true },
+      { source: '/index.html', destination: '/', permanent: true },
+      { source: '/white-collar-employment-report', destination: '/reports/latest', permanent: false },
       // /i has no page of its own (404 alert 2026-12-20): it is the college and workforce portal app, whose front door is its sign-in.
       { source: '/i', destination: '/i/login', permanent: false },
       { source: '/cities', destination: '/places', permanent: true },

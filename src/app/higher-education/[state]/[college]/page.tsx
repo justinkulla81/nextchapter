@@ -28,6 +28,7 @@ import { collegeMajorsView, loadCollegeMajors } from '@/lib/rankings/college-maj
 import { getDegreeFields } from '@/lib/rankings/store'
 import { CollegeMajorsSection } from '@/components/seo/CollegeMajorsSection'
 import { PlaceStandings } from '@/components/seo/PlaceStandings'
+import { RemoteWorkerPrograms } from '@/components/seo/RemoteWorkerPrograms'
 import { areaPlaceStandings } from '@/lib/rankings/place-lists-data'
 
 // One page per college: IPEDS and College Scorecard facts, the job market in its county, the workforce board and
@@ -277,6 +278,7 @@ export default async function CollegePublicPage({ params }: { params: Promise<{ 
       )}
 
       {places && <PlaceStandings standings={places.standings} areaName={places.metro ? `the ${places.metro} area` : st} />}
+      <RemoteWorkerPrograms state={code} stateLabel={st} fips={c.countyFips ?? null} scope={places?.metro ?? c.city ?? st} surface="college_page" />
 
       {(c.boards.length > 0 || c.centers.length > 0) && (
         <section aria-labelledby="help" className="mt-12">
