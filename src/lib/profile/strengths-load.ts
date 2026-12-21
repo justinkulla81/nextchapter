@@ -8,6 +8,7 @@ import { skillDepth, topSkills } from './skill-matrix'
 import { scoreStrengths, strengthHeadline, type StrengthProfile } from './strengths'
 import { loadReflectionSummaries } from '@/lib/strengths-interview/load'
 import { AREAS, type AreaKey } from '@/lib/strengths-interview/areas'
+import { withUserAiOr } from '@/lib/ai-spend/user-scope'
 
 // Peers must be at least this many before "higher than N% of people in your field" shows.
 const MIN_PEERS = 20
@@ -155,7 +156,7 @@ export async function loadStrengths(candidateId: string, opts: { writeUp?: boole
   if (profile.strengthCacheKey === key && cached) return { ...result, headline, whyHire: cached, own }
   if (!opts.writeUp) return { ...result, headline, whyHire: cached, own }
 
-  const whyHire = await writeWhyHire({ profile, result, skills, superpowers, own })
+  const whyHire = await withUserAiOr({ userId: candidateId, feature: 'why_hire' }, () => writeWhyHire({ profile, result, skills, superpowers, own }), () => null)
   if (whyHire) {
     await prisma.candidateProfile.update({ where: { id: candidateId }, data: { strengthCache: { whyHire }, strengthCacheKey: key } })
   }

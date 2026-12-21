@@ -7,6 +7,7 @@ import { getAnthropicClient, logCacheUsage } from '@/lib/anthropic'
 import { prisma } from '@/lib/prisma'
 import { getCandidateLevelRank } from '@/lib/scoring/level-rank-service'
 import { fixAllCapsCompanyName } from '@/lib/text/org-name-match'
+import { withUserAi } from '@/lib/ai-spend/user-scope'
 
 const jobFitSchema = z.object({
   // Pulled from the posting text itself (not the candidate's data) — reuses
@@ -77,52 +78,54 @@ ${
 `.trim()
 
   try {
-    const client = getAnthropicClient()
-    const stream = client.messages.stream({
-      model: 'claude-sonnet-5',
-      max_tokens: 4000,
-      thinking: { type: 'adaptive' },
-      output_config: { format: zodOutputFormat(jobFitSchema), effort: 'medium' },
-      messages: [
-        {
-          role: 'user',
-          content: [
-            // Static instructions + the candidate profile are identical across every job this
-            // candidate is analyzed against, so cache through the profile; the posting varies.
-            { type: 'text', text: `${PROMPT_PREFIX}Candidate profile:\n${candidateSummary}`, cache_control: { type: 'ephemeral' as const } },
-            { type: 'text', text: `\n\nJob posting text:\n${jobPosting.extractedText}` },
-          ],
-        },
-      ],
-    })
-    const message = await stream.finalMessage()
-    logCacheUsage('job-fit', message.usage)
-    const data = message.parsed_output
-
-    if (!data) return
-
-    await prisma.jobPosting.update({
-      where: { id: jobPostingId },
-      data: {
-        title: data.title,
-        companyName: data.companyName ? fixAllCapsCompanyName(data.companyName) : data.companyName,
-        location: data.location,
-        fitScore: data.fitScore,
-        fitFeedback: data.fitFeedback,
-        keywords: data.keywords,
-        tailoredBullets: data.tailoredBullets,
-        analyzedAt: new Date(),
-      },
-    })
-
-    if (data.title && jobPosting.url) {
-      await mirrorJobPostingToBoard({
-        candidateId,
-        url: jobPosting.url,
-        title: data.title,
-        companyName: data.companyName ? fixAllCapsCompanyName(data.companyName) : data.companyName,
+    await withUserAi({ userId: candidateId, feature: 'job_fit' }, async () => {
+      const client = getAnthropicClient()
+      const stream = client.messages.stream({
+        model: 'claude-sonnet-5',
+        max_tokens: 4000,
+        thinking: { type: 'adaptive' },
+        output_config: { format: zodOutputFormat(jobFitSchema), effort: 'medium' },
+        messages: [
+          {
+            role: 'user',
+            content: [
+              // Static instructions + the candidate profile are identical across every job this
+              // candidate is analyzed against, so cache through the profile; the posting varies.
+              { type: 'text', text: `${PROMPT_PREFIX}Candidate profile:\n${candidateSummary}`, cache_control: { type: 'ephemeral' as const } },
+              { type: 'text', text: `\n\nJob posting text:\n${jobPosting.extractedText}` },
+            ],
+          },
+        ],
       })
-    }
+      const message = await stream.finalMessage()
+      logCacheUsage('job-fit', message.usage)
+      const data = message.parsed_output
+
+      if (!data) return
+
+      await prisma.jobPosting.update({
+        where: { id: jobPostingId },
+        data: {
+          title: data.title,
+          companyName: data.companyName ? fixAllCapsCompanyName(data.companyName) : data.companyName,
+          location: data.location,
+          fitScore: data.fitScore,
+          fitFeedback: data.fitFeedback,
+          keywords: data.keywords,
+          tailoredBullets: data.tailoredBullets,
+          analyzedAt: new Date(),
+        },
+      })
+
+      if (data.title && jobPosting.url) {
+        await mirrorJobPostingToBoard({
+          candidateId,
+          url: jobPosting.url,
+          title: data.title,
+          companyName: data.companyName ? fixAllCapsCompanyName(data.companyName) : data.companyName,
+        })
+      }
+    })
   } catch {
     // Analysis failure is non-fatal — the posting stays without a fit score
     // rather than blocking the candidate's submission.

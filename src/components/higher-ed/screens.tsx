@@ -124,6 +124,8 @@ import { memberJourney } from '@/lib/higher-ed/member-journey'
 import { FirstFiveYearsCard, isRecentGrad } from './FirstFiveYearsCard'
 import { AdminConnections } from './screens-connections'
 import { AdminLayoffData } from './screens-layoff-data'
+import { AdminExports } from './screens-exports'
+import { AdminAiBudget } from './screens-ai-budget'
 import { AdminPublicPage } from '@/components/public-page/screens-public-page'
 import { listPartnerAudit } from '@/lib/partners/audit'
 import { PartnerActivity } from '@/components/partners/PartnerActivity'
@@ -158,6 +160,7 @@ import { LockedFeature } from '@/components/plans/LockedFeature'
 import { EducationAssign, EducationCatalog, EducationGaps } from './screens-education'
 import { HubCohorts } from './screens-cohorts'
 import { PartnerReferrals, WfReferrals } from './screens-referrals'
+import { HubRelocators } from './screens-relocators'
 import { PartnerFeed, PartnerGroups, WfFeed, WfGroups, WfPartners } from './screens-wfhub'
 import { WfHome } from './screens-wfhome'
 import { institutionEntitlements, trialForLock } from '@/lib/plans/entitlements'
@@ -213,6 +216,9 @@ import { emailSettingsFrom } from '@/lib/higher-ed/outreach'
 import { wioaOn } from '@/lib/higher-ed/programs'
 import { collegeTimeZone } from '@/lib/higher-ed/time-zone'
 import { activeFund, memberAward } from '@/lib/higher-ed/fund'
+import { myOrgCoaching } from '@/lib/workforce/mover-coaching'
+import { exchangeChoice } from '@/lib/workforce/talent-exchange'
+import { MemberLoopsHome } from './screens-member-loops'
 import { CheckCircle2, Circle } from 'lucide-react'
 import { listTargetCompanies } from '@/lib/companies/institution-targets'
 import { canAny } from '@/lib/institution/permissions'
@@ -220,7 +226,7 @@ import { removeStaff, resendStaffInvite } from '@/app/i/[slug]/(portal)/staff-ac
 import { ActionButton } from './CommunityForms'
 import { addEarlyCareerRoleAction, addRecruitingDateAction, archiveEarlyCareerRoleAction, removeRecruitingDateAction, saveCoreRecruiter, archiveAlumniJob, addTargetCompany, inviteStaff, postAlumniJob, removeTargetCompany, saveBranding, saveCollegeSettings, saveOfficeNames, uploadCrmFile } from '@/app/i/[slug]/(portal)/staff-actions'
 
-export type ScreenSearchParams = { bb?: string; canvas?: string; cc?: string; brightspace?: string; field?: string; purpose?: string; q?: string; page?: string; status?: string; transition?: string; member?: string; industry?: string; fn?: string; edit?: string; group?: string; company?: string; track?: string; need?: string; r?: string; period?: string; show?: string } & CommunityParams
+export type ScreenSearchParams = { response?: string; bb?: string; canvas?: string; cc?: string; brightspace?: string; field?: string; purpose?: string; q?: string; page?: string; status?: string; transition?: string; member?: string; industry?: string; fn?: string; edit?: string; group?: string; company?: string; track?: string; need?: string; r?: string; period?: string; notice?: string; show?: string } & CommunityParams
 type ScreenProps = { ctx: WorkspaceContext; searchParams: ScreenSearchParams; base: string }
 
 const dateFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
@@ -407,6 +413,7 @@ async function CandidateHome({ ctx, base }: ScreenProps) {
       </div>
       <CareerStatusCard slug={ctx.institution.slug} collegeName={ctx.institution.name} flag={openFlag?.state === 'CLEARED' ? null : (openFlag?.state ?? null)} />
       <IntroRequestsCard ctx={ctx} />
+      {kind === 'workforce' && <MemberLoopsHome ctx={ctx} />}
       {kind === 'college' && <VentureShareCard ctx={ctx} base={base} />}
       {kind === 'college' && <YourVentureCard ctx={ctx} base={base} />}
       <MyProgramCard ctx={ctx} />
@@ -1152,6 +1159,8 @@ async function CandidateCoaching({ ctx }: ScreenProps) {
   // A workforce demo's featured participant already has a coach: show the relationship, not the chooser (owner, 2026-12-07).
   if (isChris(ctx)) return <ChrisCoachPanel slug={ctx.institution.slug} />
   const award = ctx.memberId ? await memberAward(ctx.memberId) : null
+  // A workforce org's coaching for movers: sessions on the person's account (src/lib/workforce/mover-coaching.ts).
+  const orgCoaching = ctx.memberId && orgKindOf(ctx.institution.orgType) === 'workforce' ? await myOrgCoaching(ctx.institution.id, ctx.memberId) : null
   const coaches = await prisma.coach.findMany({
     where: { institutionId: ctx.institution.id },
     orderBy: { fullName: 'asc' },
@@ -1163,7 +1172,12 @@ async function CandidateCoaching({ ctx }: ScreenProps) {
         One-to-one coaching from {ctx.institution.name}&apos;s own coaches and NextChapter&apos;s. Answer a few questions and we&apos;ll suggest
         the best fit, with {ctx.institution.name}&apos;s coaches first.
       </p>
-      {award?.status === 'AWARDED' && (
+      {orgCoaching ? (
+        <p className="rounded-lg border border-primary/40 bg-primary/5 p-3 text-sm" role="status">
+          {ctx.institution.programBrandName ?? ctx.institution.name} covers {orgCoaching.given === 1 ? 'one coaching session' : `${orgCoaching.given} coaching sessions`} for you
+          {orgCoaching.left < orgCoaching.given ? `; ${orgCoaching.left} left` : ''}. Choose a coach, then book a time.
+        </p>
+      ) : award?.status === 'AWARDED' && (
         <p className="rounded-lg border border-primary/40 bg-primary/5 p-3 text-sm" role="status">
           Prepaid: your {award.awardType === 'COACHING_PACKAGE' ? 'coaching package' : 'premium seat'} is covered by {award.fund.name}, from{' '}
           {ctx.institution.name} donors.
@@ -1231,6 +1245,10 @@ async function CandidatePrivacy({ ctx }: ScreenProps) {
   if (workforce) {
     const needs = await prisma.institutionConsent.findFirst({ where: { memberId: ctx.memberId, scope: 'SHARE_NEEDS' }, orderBy: { changedAt: 'desc' }, select: { granted: true } })
     granted.SHARE_NEEDS = needs?.granted ?? false
+    // The talent exchange, for people a member company laid off (src/lib/workforce/talent-exchange.ts). Null until the setting exists.
+    const laidOff = await prisma.institutionMember.findUnique({ where: { id: ctx.memberId }, select: { memberCompanyId: true } })
+    const exchange = laidOff?.memberCompanyId ? await exchangeChoice(ctx.memberId) : null
+    if (exchange !== null) granted.TALENT_EXCHANGE = exchange
   } else {
     const venture = await prisma.institutionConsent.findFirst({ where: { memberId: ctx.memberId, scope: 'SHARE_VENTURE' }, orderBy: { changedAt: 'desc' }, select: { granted: true } })
     granted.SHARE_VENTURE = venture?.granted ?? false
@@ -1240,6 +1258,14 @@ async function CandidatePrivacy({ ctx }: ScreenProps) {
     .filter(([scope]) => (workforce ? scope !== 'SHARE_VENTURE' : scope !== 'SHARE_NEEDS'))
     .map(([scope, c]) => (workforce && WORKFORCE_CONSENT_COPY[scope] ? [scope, WORKFORCE_CONSENT_COPY[scope]] as const : [scope, c] as const))
     .map(([scope, c]) => ({ scope, label: c.label(ctx.institution.name), help: c.help, granted: granted[scope] }))
+  if (workforce && granted.TALENT_EXCHANGE !== undefined) {
+    rows.push({
+      scope: 'TALENT_EXCHANGE',
+      label: `Let other ${ctx.institution.name} companies that are hiring see me first`,
+      help: 'Your skills, kind of work and years of experience, never your name, and never to your former employer. If a company is interested, you say yes or no; only on yes do you each see contact details.',
+      granted: granted.TALENT_EXCHANGE,
+    })
+  }
   return (
     <div className="max-w-2xl space-y-6">
       <p className="text-sm text-muted-foreground">
@@ -2159,6 +2185,8 @@ export const WORKSPACE_SCREENS: Record<string, ComponentType<ScreenProps>> = {
   'admin:connections': AdminConnections,
   'admin:publicpage': AdminPublicPage,
   'admin:layoffdata': AdminLayoffData,
+  'admin:exports': AdminExports,
+  'admin:ai-budget': AdminAiBudget,
   // A workforce organization's Admin pages that moved (owner, 2026-11-18); a college keeps them in Admin.
   'wfhub:publicpage': AdminPublicPage,
   'wfhub:branding': AdminBranding,
@@ -2173,6 +2201,7 @@ export const WORKSPACE_SCREENS: Record<string, ComponentType<ScreenProps>> = {
   'hub:layoffs': HubLayoffs,
   'hub:participants': HubPeople,
   'hub:cohorts': HubCohorts,
+  'hub:relocators': HubRelocators,
   'hub:local': HubLocal,
   'hub:pipeline': HubPipeline,
   'hub:jobs': HubJobs,

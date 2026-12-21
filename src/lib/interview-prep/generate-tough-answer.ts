@@ -2,6 +2,7 @@ import 'server-only'
 import { getAnthropicClient } from '@/lib/anthropic'
 import { prisma } from '@/lib/prisma'
 import { VICTORIA_VOICE_PROMPT } from '@/lib/victoria'
+import { withUserAi } from '@/lib/ai-spend/user-scope'
 
 const PROMPT_PREFIX = `${VICTORIA_VOICE_PROMPT}
 
@@ -10,7 +11,12 @@ Coach this candidate through answering a tough interview question honestly and s
 Candidate background:
 `
 
+/** One drafted answer to a tough question, inside the member's monthly AI budget (throws AiUserCapError past it). */
 export async function generateToughAnswer(candidateId: string, question: string): Promise<string | null> {
+  return withUserAi({ userId: candidateId, feature: 'tough_answer' }, () => generateToughAnswerUncapped(candidateId, question))
+}
+
+async function generateToughAnswerUncapped(candidateId: string, question: string): Promise<string | null> {
   const candidate = await prisma.candidateProfile.findUniqueOrThrow({
     where: { id: candidateId },
     include: { workHistory: true },
