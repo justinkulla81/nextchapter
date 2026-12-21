@@ -1,5 +1,7 @@
 // Skills intelligence, pure: demand (from postings), supply (from résumé keywords of consenting people), the gap between them, and
 // anonymous candidate profiles. No database here; the screens load the rows. Counts under MIN_GROUP are never shown.
+// MIN_GROUP (5) is for the organization's own staff (Talent Hub). A page shown outside staff (a partner's shared view) passes
+// REPORT_MIN_CELL (10) as `min`: docs/privacy-reporting.md.
 
 import { SKILLS, type SkillCount } from './skills-dictionary'
 
@@ -42,17 +44,25 @@ export function skillsOf(keywords: string[]): string[] {
 
 export type GapRow = { skill: string; demandPostings: number; demandShare: number; supplyPeople: number | null; supplyShare: number | null; gap: number | null }
 
-/** Demand against supply for each skill named in postings. Supply is hidden (null) when fewer than MIN_GROUP people have it. */
-export function gapRows(demand: SkillCount[], people: Person[], limit = 14): GapRow[] {
+/** Demand against supply for each skill named in postings. Supply is hidden (null) when fewer than `min` people have it. */
+export function gapRows(demand: SkillCount[], people: Person[], limit = 14, min = MIN_GROUP): GapRow[] {
   const n = people.length
   const have = new Map<string, number>()
   for (const p of people) for (const s of new Set(skillsOf(p.keywords))) have.set(s, (have.get(s) ?? 0) + 1)
   return demand.slice(0, limit).map((d) => {
     const c = have.get(d.skill) ?? 0
-    const shown = n >= MIN_GROUP && c >= MIN_GROUP
+    const shown = n >= min && c >= min
     const share = n ? c / n : 0
-    return { skill: d.skill, demandPostings: d.postings, demandShare: d.share, supplyPeople: shown ? c : null, supplyShare: n >= MIN_GROUP ? share : null, gap: n >= MIN_GROUP ? d.share - share : null }
+    return { skill: d.skill, demandPostings: d.postings, demandShare: d.share, supplyPeople: shown ? c : null, supplyShare: n >= min ? share : null, gap: n >= min ? d.share - share : null }
   })
+}
+
+/**
+ * For a page shown outside staff: a gap is demand minus supply, so it gives a withheld supply share back. Hide it with the
+ * supply (zero people with the skill is shown: it identifies nobody).
+ */
+export function hideWithheldGaps(rows: GapRow[]): GapRow[] {
+  return rows.map((r) => (r.supplyPeople === null && r.supplyShare !== 0 ? { ...r, gap: null } : r))
 }
 
 /**
@@ -69,14 +79,14 @@ export function planningCounts(people: Person[]): Map<string, number | null> {
 }
 
 export type Counted = { label: string; n: number | null }
-/** Counts by a label, each under MIN_GROUP hidden (null). */
-export function countBy(people: Person[], pick: (p: Person) => string | null): Counted[] {
+/** Counts by a label, each under `min` hidden (null). */
+export function countBy(people: Person[], pick: (p: Person) => string | null, min = MIN_GROUP): Counted[] {
   const m = new Map<string, number>()
   for (const p of people) {
     const k = pick(p)
     if (k) m.set(k, (m.get(k) ?? 0) + 1)
   }
-  return [...m].map(([label, n]) => ({ label, n: n >= MIN_GROUP ? n : null })).sort((a, b) => (b.n ?? 0) - (a.n ?? 0))
+  return [...m].map(([label, n]) => ({ label, n: n >= min ? n : null })).sort((a, b) => (b.n ?? 0) - (a.n ?? 0))
 }
 
 export type AnonProfile = { label: string; function: string; industry: string | null; band: Band; weeks: WeeksBand | null; skills: string[]; summary: string }
@@ -90,11 +100,11 @@ const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 
 /**
  * "Candidate A, B, C": de-identified profiles of people who chose to share their profile. Only coarse fields. A person is shown
- * only if at least MIN_GROUP people share their function and seniority band (so a rare combination cannot point to one person);
- * the industry is shown only if MIN_GROUP people share function, band and industry. Letters are assigned in a shuffled order
+ * only if at least `min` people share their function and seniority band (so a rare combination cannot point to one person);
+ * the industry is shown only if `min` people share function, band and industry. Letters are assigned in a shuffled order
  * that changes with `seed`, so a letter never maps to a record order.
  */
-export function anonymizeCandidates(people: Person[], seed: string, max = 12): { profiles: AnonProfile[]; hidden: number } {
+export function anonymizeCandidates(people: Person[], seed: string, max = 12, min = MIN_GROUP): { profiles: AnonProfile[]; hidden: number } {
   const eligible = people.filter((p) => p.dossier && p.function && seniorityBand(p.level, p.years))
   const key = (p: Person) => `${p.function}|${seniorityBand(p.level, p.years)}`
   const keyI = (p: Person) => `${key(p)}|${p.industry ?? ''}`
@@ -104,11 +114,11 @@ export function anonymizeCandidates(people: Person[], seed: string, max = 12): {
     group.set(key(p), (group.get(key(p)) ?? 0) + 1)
     groupI.set(keyI(p), (groupI.get(keyI(p)) ?? 0) + 1)
   }
-  const shown = eligible.filter((p) => (group.get(key(p)) ?? 0) >= MIN_GROUP)
+  const shown = eligible.filter((p) => (group.get(key(p)) ?? 0) >= min)
   const order = shown.map((p, i) => ({ p, h: hash(`${seed}:${i}:${key(p)}`) })).sort((a, b) => a.h - b.h)
   const profiles = order.slice(0, max).map(({ p }, i) => {
     const band = seniorityBand(p.level, p.years) as Band
-    const industry = p.industry && (groupI.get(keyI(p)) ?? 0) >= MIN_GROUP ? p.industry : null
+    const industry = p.industry && (groupI.get(keyI(p)) ?? 0) >= min ? p.industry : null
     const skills = skillsOf(p.keywords).slice(0, 5)
     const weeks = weeksBand(p.weeksOut)
     const label = `Candidate ${LETTERS[i % 26]}${i >= 26 ? Math.floor(i / 26) + 1 : ''}`
