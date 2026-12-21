@@ -15,6 +15,7 @@ import { CollaborationForm, GrantOfferForm, HiringStatus, SeatRequestForm, Train
 import { nearbyColleges } from '@/lib/workforce/colleges-near'
 import { commitmentLabel, ecoStatusLabel } from '@/lib/workforce/ecosystem'
 import { prisma } from '@/lib/prisma'
+import { RelocatorFlagSection } from './screens-relocators'
 import { readLocal } from '@/lib/workforce/local'
 import { marketJobs } from '@/lib/workforce/market-jobs'
 import { applicationsNaming, companyRequests } from '@/lib/workforce/company-requests'
@@ -54,6 +55,7 @@ export async function CompanyOverview({ ctx }: Props) {
         <h2 className="text-lg font-semibold">{c.name}</h2>
         <p className="text-sm text-muted-foreground">A member of {ctx.institution.programBrandName ?? ctx.institution.name}{c.industry ? ` · ${c.industry}` : ''}</p>
       </div>
+      <RelocatorFlagSection ctx={ctx} as="EMPLOYER" ownerId={c.id} />
       {o && (
       <section aria-labelledby="your-people" className="space-y-2">
         <h3 id="your-people" className="text-base font-semibold">

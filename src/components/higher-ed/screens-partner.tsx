@@ -3,6 +3,7 @@
 
 import type { WorkspaceContext } from '@/lib/higher-ed/access'
 import { prisma } from '@/lib/prisma'
+import { RelocatorFlagSection } from './screens-relocators'
 import { mainOrigin } from '@/lib/org-hosts'
 import { commitmentLabel, ecoKindLabel } from '@/lib/workforce/ecosystem'
 import { VIEW_SCOPES, viewStatus, viewUrl } from '@/lib/workforce/partner-views'
@@ -44,6 +45,7 @@ export async function PartnerOverview({ ctx }: Props) {
         </p>
         <CommitmentsForm slug={ctx.institution.slug} selected={partner.commitments} readOnly={ctx.readOnly} />
       </section>
+      <RelocatorFlagSection ctx={ctx} as="PARTNER" ownerId={partner.id} />
       <section className="space-y-2" aria-labelledby="who-h">
         <h2 id="who-h" className="text-base font-semibold">
           Who has access on your side
