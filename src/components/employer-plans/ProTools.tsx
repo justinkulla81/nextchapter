@@ -22,7 +22,7 @@ import {
 import { CONTACT_ROLES, CONTACT_ROLE_LABELS, CONTACT_ROLE_WHAT, type ContactRole } from '@/lib/workforce/contact-roles'
 import { DEFAULT_BRAND_COLOR, INTRO_MAX } from '@/lib/employer/pro-tools-rules'
 
-// Hiring Pro controls on the member company's portal: colleagues and locations, the careers page, the company's job system. Each
+// Hiring Pro controls on the member company's portal: colleagues and locations, the careers page; and the company's job system (free on every plan). Each
 // shows a busy cursor while it runs and says what happened (design-principles.md). Removing a colleague asks first.
 
 function Feedback({ r }: { r: ProResult | null }) {

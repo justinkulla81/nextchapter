@@ -6,7 +6,7 @@ import { suggestRelated } from '@/lib/org-claims/related-suggest'
 import { suggestionLine } from '@/lib/org-claims/related-suggest-rules'
 import Link from 'next/link'
 import { LayoffOutreachSection } from './screens-layoff-outreach'
-import { Building2, MapPin, Users } from 'lucide-react'
+import { Building2, Users } from 'lucide-react'
 import type { WorkspaceContext } from '@/lib/higher-ed/access'
 import { prisma } from '@/lib/prisma'
 import { regionNotices } from '@/lib/higher-ed/rapid-response'
@@ -50,6 +50,10 @@ import { teamSeatWhere, teamStep } from '@/lib/workforce/team-step'
 import { institutionEntitlements } from '@/lib/plans/entitlements'
 import { OrgRelocationNetwork } from './RelocationNetwork'
 import { ExchangeTotalsNote } from './screens-member-loops'
+import { checkinsEnough, gate, gateOpen } from '@/lib/regions/portal-thresholds'
+import { latestOrgFeed } from '@/lib/notifications/org-notifications'
+import { ThisWeekBlock } from '@/components/org-feed/ThisWeekBlock'
+import { EnoughDataNote, FirstCheckinsLine } from '@/components/workforce/EnoughData'
 
 type Props = { ctx: WorkspaceContext; searchParams: { q?: string; company?: string; step?: string; notice?: string; response?: string }; base: string }
 
@@ -114,7 +118,7 @@ export async function HubHome({ ctx, base }: Props) {
   const id = ctx.institution.id
   const now = new Date()
   const redZoneCutoff = new Date(now.getTime() - 26 * 7 * 86_400_000)
-  const [d, inst, notices, requests, redZone, dueFunding, claimsWaiting, employerJobsWaiting, relatedCount] = await Promise.all([
+  const [d, inst, notices, requests, redZone, dueFunding, claimsWaiting, employerJobsWaiting, relatedCount, feed] = await Promise.all([
     hubDashboard(id),
     prisma.institution.findUniqueOrThrow({ where: { id }, select: { profile: true, enabledFeatures: true } }),
     regionNotices(id).catch(() => [] as Notice[]),
@@ -127,6 +131,8 @@ export async function HubHome({ ctx, base }: Props) {
     prisma.exclusiveJobPosting.count({ where: { status: 'org_pending', archivedAt: null, OR: [{ institutionScopeId: id }, { postedThroughInstitutionId: id }] } }).catch(() => 0),
     // Organizations this one has linked (each link is an invitation to claim a free page).
     prisma.ecosystemPartner.count({ where: { institutionId: id, crmOrganizationId: { not: null } } }).catch(() => 0),
+    // "This week": the newest five feed items (one indexed read of five narrow rows); the full feed stays at What's happening.
+    latestOrgFeed(id, orgBasePath(slug, ctx.institution.orgType), 5),
   ])
   // Until the first link, the first thing to do is choose who to invite. Cached for 30 minutes and shared with the Your network screen.
   const suggestions = relatedCount === 0 ? await suggestRelated(id).catch(() => []) : []
@@ -172,7 +178,8 @@ export async function HubHome({ ctx, base }: Props) {
     <div className="space-y-8">
       {/* An invited colleague's own short setup (invite-setup.ts); an administrator gets the program builder's to-dos instead. */}
       {!ctx.tokens.has('INSTITUTION_ADMIN') && <InviteSetupCard ctx={ctx} where="hub" />}
-      {setupCard && (setupCard.open.length > 0 || setupCard.dismissed.length > 0 || setupCard.events.length > 0) && (
+      {/* The to-do list sits on Home and is hidden when there is nothing left to do (dismissed items alone do not bring it back). */}
+      {setupCard && (setupCard.open.length > 0 || setupCard.events.length > 0) && (
         <SetupTodos
           orgId={id}
           todos={setupCard.open}
@@ -225,6 +232,8 @@ export async function HubHome({ ctx, base }: Props) {
       <HomeRankings enabledFeatures={inst.enabledFeatures} />
 
       <PortalNeeds portal="workforce" items={items} empty="Nothing needs you this week." />
+
+      <ThisWeekBlock institutionId={id} items={feed} feedHref={`${base}/happening`} now={now.getTime()} />
 
       <div className="space-y-2">
         <PortalNumbers
@@ -540,6 +549,7 @@ function SplitTiles({ s }: { s: LocalSplit }) {
 
 export async function HubLocal({ ctx }: Props) {
   const k = await keptInRegion(ctx.institution.id)
+  const keptGate = gate(checkinsEnough(k.split.total), ctx.institution.isDemo)
   const known = k.split.local + k.split.remote + k.split.elsewhere
   const kept = known >= 5 ? Math.round(((k.split.local + k.split.remote) / known) * 100) : null
   return (
@@ -557,10 +567,12 @@ export async function HubLocal({ ctx }: Props) {
           <LocalAreaForm slug={ctx.institution.slug} value={k.settings} />
         )}
       </section>
-      {k.split.total === 0 ? (
-        <EmptyState icon={MapPin} title="No hires reported yet" description="When participants report a new job, they say where it is. That's what this page counts." />
+      {/* Kept in region shows once 10 hires with a place are reported (portal-thresholds.ts); a demo shows everything. */}
+      {!gateOpen(keptGate) ? (
+        <FirstCheckinsLine lead="Kept in region shows once 10 people report where their new job is." />
       ) : (
         <>
+          {keptGate === 'demo' && <EnoughDataNote />}
           <div className="rounded-lg border border-border bg-card p-4">
             <p className="text-sm text-muted-foreground">Kept in {k.settings?.label ?? 'the region'}</p>
             <p className="text-3xl font-semibold tabular-nums">{kept === null ? 'Too early' : `${kept}%`}</p>

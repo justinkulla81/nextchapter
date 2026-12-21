@@ -9,7 +9,7 @@ import { PUBLIC_JOB_LIST_SELECT, PUBLIC_JOB_LIVE_SQL, withDescriptionStubs } fro
 import { classifyTitleRung } from '@/lib/jobs/job-seniority'
 import { openToRelocatorIds } from '@/lib/workforce/relocation-network-server'
 import { costsFor, metroOptions, shortName, valueInHomeDollars } from '@/lib/market/area-costs'
-import { annualPay, boardFacets, boardLevelOf, boardPage, boardWorkOf, filterRegionJobs, isInternship, metroTownName, payCompareLabel, payLabel, regionCountyOf, regionIndustryOf, type BoardFilter, type RegionJob } from './region-board'
+import { annualPay, boardChoices, boardFacets, boardLevelOf, boardPage, boardWorkOf, filterRegionJobs, isInternship, metroTownName, payCompareLabel, payLabel, regionCountyOf, regionIndustryOf, type BoardFilter, type RegionJob } from './region-board'
 import type { RegionConfig } from './regions'
 import { applyCuration, employerKey } from './board-owner'
 import { coverageHowWeCount, coverageLine, regionCoverage } from './region-coverage'
@@ -18,7 +18,7 @@ import { loadOwnerCuration, loadOwnerMemberKeys } from './board-owner-server'
 // Database side of the region board (/jobs/region/<slug> and its embed).
 //
 // Data use: one narrow read of the region's states' live public jobs (KY + IN: ~10,800 rows on 2026-12-21, ~270 B each with the
-// filter columns and the occupation code, ~2.9 MB), kept an hour in the shared data cache, so ~24 reads a day (~70 MB) whatever the traffic; every filter, count
+// filter columns, the occupation code and, for a job with no industry, its employer's industry by primary key, ~2.9 MB), kept an hour in the shared data cache, so ~24 reads a day (~70 MB) whatever the traffic; every filter, count
 // and sort is then worked out in memory from that one snapshot, with no read of its own; the in-memory filter then keeps the
 // region's counties. Each rendered page then reads its own 25 rows with PUBLIC_JOB_LIST_SELECT (~1 KB each, no posting text) and the
 // description-length ids; the CDN keeps each page address an hour (next.config.ts).
@@ -50,6 +50,8 @@ type SnapRow = {
   smin: number | null; smax: number | null; period: string | null
   level: string | null; wa: string | null; loc: string | null; tf: string | null; tl: string | null; trp: string | null; tloc: string | null
   soc: string | null
+  /** The employer's Company industry, only when the posting has none (a fallback for the industry filter). */
+  cind: string | null
 }
 
 /** The fit fields with the empty ones left out (most are empty), so the shared snapshot stays narrow. */
@@ -65,7 +67,8 @@ async function readSnapshot(region: RegionConfig): Promise<RegionJob[]> {
                cardinality("aiSkillGroups") > 0 AS ai, COALESCE("postedAt", "createdAt") AS at,
                "salaryMin" AS smin, "salaryMax" AS smax, "payPeriod" AS period,
                level, "workArrangement" AS wa, location AS loc, "targetFunction" AS tf, "targetLevel" AS tl,
-               "targetRemotePolicy" AS trp, "targetLocation" AS tloc, left("socCode", 7) AS soc
+               "targetRemotePolicy" AS trp, "targetLocation" AS tloc, left("socCode", 7) AS soc,
+               CASE WHEN industry IS NULL THEN (SELECT c.industry FROM "Company" c WHERE c.id = "ExclusiveJobPosting"."companyId") END AS cind
         FROM "ExclusiveJobPosting"
         WHERE ${REGION_JOB_RULES_SQL} AND ${PUBLIC_JOB_LIVE_SQL}
           AND "locationState" = ANY(${region.states}) AND "locationCity" IS NOT NULL
@@ -85,7 +88,7 @@ async function readSnapshot(region: RegionConfig): Promise<RegionJob[]> {
       city: r.city,
       state: r.st,
       county,
-      industry: regionIndustryOf(region, r.industry),
+      industry: regionIndustryOf(region, r.industry, { company: r.cind, soc: r.soc }),
       intern: isInternship(r.title, r.et),
       ai: r.ai,
       at: new Date(r.at).toISOString(),
@@ -104,7 +107,7 @@ async function readSnapshot(region: RegionConfig): Promise<RegionJob[]> {
 
 /** The region's live jobs, newest first: shared across instances for an hour, and held on each instance for ten minutes. */
 export const loadRegionJobs = memoTtl(10 * 60_000, (r: RegionConfig) => r.slug, (region: RegionConfig) =>
-  sharedLoad(`region-board:${region.slug}:v3`, 3600, () => readSnapshot(region), { reviveDates: false }),
+  sharedLoad(`region-board:${region.slug}:v4`, 3600, () => readSnapshot(region), { reviveDates: false }),
 )
 
 export interface RegionBoardJob extends RegionJob {
@@ -149,7 +152,7 @@ export async function loadRegionBoard(region: RegionConfig, filter: BoardFilter,
   const kept = filterRegionJobs(all, filter, now)
   const { rows, pages } = boardPage(kept, filter.page, size)
   const { jobs, fromName } = withPayCompare(await finishRegionPage(rows), region, filter.from)
-  return { jobs, fromName, facets: boardFacets(all, filter, now), total: kept.length, regionTotal: all.filter((j) => !j.intern).length, pages }
+  return { jobs, fromName, facets: boardFacets(all, filter, now), choices: boardChoices(all, region, filter), total: kept.length, regionTotal: all.filter((j) => !j.intern).length, pages }
 }
 
 /**
@@ -187,6 +190,22 @@ export async function regionJobCounts(region: RegionConfig): Promise<{ total: nu
     byFips.set(j.county, { open: cur.open + 1, entry: cur.entry + (j.level === 'entry' ? 1 : 0) })
   }
   return { total: jobs.length, byFips }
+}
+
+/**
+ * The board's always-full figures for a new organization's reports (src/lib/regions/portal-thresholds.ts): open jobs as the public
+ * board counts them, and how many employers they come from. The same shared snapshot as the board: no read of its own.
+ */
+export async function regionBoardGlance(region: RegionConfig): Promise<{ jobs: number; employers: number }> {
+  const jobs = (await loadRegionView(region)).filter((j) => !j.intern)
+  return { jobs: jobs.length, employers: new Set(jobs.map((j) => employerKey(j.company))).size }
+}
+
+/** Open jobs on the board for each employer, keyed by employerKey (the member directory's open-jobs count). Same snapshot, no read. */
+export async function regionJobsByEmployer(region: RegionConfig): Promise<Map<string, number>> {
+  const out = new Map<string, number>()
+  for (const j of await loadRegionView(region)) if (!j.intern) out.set(employerKey(j.company), (out.get(employerKey(j.company)) ?? 0) + 1)
+  return out
 }
 
 /** The metros a visitor can compare pay from (those with a price parity), short names. Bundled data, no read. */

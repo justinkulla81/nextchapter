@@ -1,3 +1,5 @@
+// Unused since 2026-12-21 (owner decision): AI budget notices no longer go to the organization's feed
+// (src/lib/ai-spend/org-pool-notify.ts emails NextChapter's admins instead). Safe to delete with its test.
 // The organization's live feed, as the AI budget writes to it (OrgNotification through notifyAiBudget in
 // src/lib/notifications/org-feed-sources.ts). The sink loads lazily on first use, so it works on any serverless instance without
 // a registration at module load; setOrgFeedSink replaces it (tests). The feed links every budget notice to Admin › Budget and

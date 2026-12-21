@@ -17,12 +17,14 @@ import { loadAiWorkforce } from './ai-retraining-data'
 import { yearPeriod, type AnnualReportInput } from './annual-report'
 import { REGIONS } from '@/lib/regions/regions'
 import { trackedMarketCodes } from './org-markets-rules'
-import { regionJobCounts } from '@/lib/regions/region-board-server'
+import { regionBoardGlance, regionJobCounts } from '@/lib/regions/region-board-server'
+import { regionForOrg } from '@/lib/regions/region-org'
 import { campaignCounters } from '@/lib/notifications/org-notifications'
 import { suggestedFor } from '@/lib/regions/relocation-prompt-server'
 import { moveSettingsFrom } from './move-verification'
 import { seenCounts } from '@/lib/get-noticed/server'
 import { loadBoardVisitors } from '@/lib/regions/board-visits-server'
+import { campaignEnough, checkinsEnough } from '@/lib/regions/portal-thresholds'
 import {
   OTHER, REGION, UNKNOWN, buildActivityReport, buildBoardSummary, gapLine, originFrom, quarterPeriod, suggestedSection, moveSection, type MoversReport, buildCampaignReport, buildEmployerReport, buildGrantReport, buildMarketTracker, monthKey, periodsFor,
   readCampaignLinks, readCampaignSpend, noticedCells,
@@ -99,14 +101,15 @@ async function loadPeople(institutionId: string, own: MetroStat | null, tracked:
     for (const a of applied) apps.set(a.candidateId, [...(apps.get(a.candidateId) ?? []), a.createdAt])
   }
   // What each person said at sign-up (movers, returners and locals): three JSON paths on their profile, ~70 B a row.
-  const said = new Map<string, { intent: string | null; home: string | null; lived: string | null }>()
+  // The region question's timing (0_3, 3_6, 6_12, not_sure) rides on the same read: ~8 B more a row.
+  const said = new Map<string, { intent: string | null; home: string | null; lived: string | null; timing: string | null }>()
   for (let i = 0; i < ids.length; i += 5000) {
     const chunk = ids.slice(i, i + 5000)
-    const rows = await prisma.$queryRaw<{ id: string; intent: string | null; home: string | null; lived: string | null }[]>`
+    const rows = await prisma.$queryRaw<{ id: string; intent: string | null; home: string | null; lived: string | null; timing: string | null }[]>`
       select id, "journeyDetails"->'relocationIntent'->>'intent' as intent, "journeyDetails"->'comeHome'->>'institutionId' as home,
-        "journeyDetails"->'relocationIntent'->>'livedBefore' as lived
+        "journeyDetails"->'relocationIntent'->>'livedBefore' as lived, "journeyDetails"->'relocationIntent'->>'timing' as timing
       from "CandidateProfile" where id = any(${chunk}::text[])`.catch(() => [])
-    for (const r of rows) said.set(r.id, { intent: r.intent, home: r.home, lived: r.lived })
+    for (const r of rows) said.set(r.id, { intent: r.intent, home: r.home, lived: r.lived, timing: r.timing })
   }
   const metroOf = await placeToMetro(metros)
   const trackedSet = new Set(tracked.map((m) => m.cbsa))
@@ -129,6 +132,7 @@ async function loadPeople(institutionId: string, own: MetroStat | null, tracked:
       market,
       origin: originFrom({ market, comeHome: s?.home === institutionId, intent: s?.intent, livedBefore: s?.lived }),
       movingHere: s?.intent === 'yes' || s?.intent === 'maybe',
+      timing: s?.timing ?? null,
       openToMove: !!c?.openToRelocation,
       firstResumeAt: m.candidateId ? firstResume.get(m.candidateId) ?? null : null,
       applications: m.candidateId ? apps.get(m.candidateId) ?? [] : [],
@@ -252,14 +256,19 @@ async function activityFor(institutionId: string, current: Period, prior: Period
   const { inst, metros, own, tracked } = await orgBasics(institutionId)
   // The region board the organization runs (RegionConfig.ownerSlug): its visitors by source (one grouped read of BoardVisitDay).
   const board = REGIONS.find((r) => r.ownerSlug === inst.slug) ?? null
-  const [people, counts, suggested, views, visits] = await Promise.all([
+  // The board the figures that are always full come from: the one it runs, else its region's (the shared snapshot, no read).
+  const glanceRegion = board ?? regionForOrg(inst.enabledFeatures)
+  const [people, counts, suggested, views, visits, glance] = await Promise.all([
     loadPeople(institutionId, own, tracked, metros, inst.isDemo),
     campaignCounts(institutionId, current.from, current.to),
     suggestedFor(inst, current.from, current.to).catch(() => null),
     boardViews(institutionId, current),
     board ? loadBoardVisitors(board.slug, current.from, current.to) : Promise.resolve(null),
+    glanceRegion ? regionBoardGlance(glanceRegion).catch(() => null) : Promise.resolve(null),
   ])
-  return { key: 'activity' as const, report: buildActivityReport({ people, period: current, prior, links: readCampaignLinks(inst.enabledFeatures), counts, suggested, boardViews: views, boardVisits: visits, trackingFrom: CAMPAIGN_TRACKING_FROM }), regionName: own?.name ?? null }
+  const report = buildActivityReport({ people, period: current, prior, links: readCampaignLinks(inst.enabledFeatures), counts, suggested, boardViews: views, boardVisits: visits, trackingFrom: CAMPAIGN_TRACKING_FROM })
+  report.glance = { openJobs: glance?.jobs ?? null, employers: glance?.employers ?? null, jobViews: views }
+  return { key: 'activity' as const, report, regionName: own?.name ?? null }
 }
 
 /** The quarterly CSV for the state report: this quarter so far, or the one before. */
@@ -313,7 +322,7 @@ async function build(institutionId: string, key: ReportKey, previous: boolean) {
         suggestedFor(inst, current.from, current.to).catch(() => null),
       ])
       const alumni = counts ? alumniKeys.reduce((n, k) => n + (counts.get(k)?.signups ?? 0), 0) : null
-      return { key, report: buildGrantReport(people, names, current, prior, undefined, moves, noticed, alumni, suggested), regionName: own?.name ?? null }
+      return { key, report: buildGrantReport(people, names, current, prior, moves, noticed, alumni, suggested), regionName: own?.name ?? null }
     }
     case 'campaign': {
       const links = readCampaignLinks(inst.enabledFeatures)
@@ -329,7 +338,8 @@ async function build(institutionId: string, key: ReportKey, previous: boolean) {
       const name = (k: string | null) => (k ? metros.find((m) => m.cbsa === k)?.name ?? k : 'Any market')
       const report = buildCampaignReport(links, cur, prev, readCampaignSpend(inst.enabledFeatures, monthKey(current)), current, name, CAMPAIGN_TRACKING_FROM)
       if (useSample) report.headline = { ...report.headline, why: `Sample figures: this demo has no real visits, so the report shows the same sample counts as the feed. ${report.headline.why}` }
-      return { key, report: { ...report, suggested: suggested ? suggestedSection(suggested) : null }, regionName: own?.name ?? null }
+      const enough = campaignEnough([...cur.values(), ...prev.values()].map((c) => c.visits))
+      return { key, report: { ...report, enough, suggested: suggested ? suggestedSection(suggested) : null }, regionName: own?.name ?? null }
     }
     case 'market': {
       const layoffs = await regionLayoffs(inst.profile, previous ? new Date(current.to.getTime() - DAY) : now).catch(() => ({ notices: 0, workers: 0, prevWorkers: 0 }))
@@ -353,7 +363,10 @@ async function build(institutionId: string, key: ReportKey, previous: boolean) {
     case 'movers': {
       const settings = moveSettingsFrom(inst.enabledFeatures, inst.orgType)
       const { counts } = await loadMoveCounts(institutionId, settings).catch(() => ({ counts: null }))
-      const moves = moveSection(counts ?? { asked: 0, answered: 0, movedSelf: 0, movedAddress: 0, hiredSelf: 0, hiredEmployer: 0, recruited: 0 }, settings.recruited)
+      // A demo's made-up people get no check-ins: it shows the sample levels (the demo stays full), marked as sample.
+      const sample = inst.isDemo && !counts?.asked
+      const m = moveSection(sample ? SAMPLE_MOVES : counts ?? { asked: 0, answered: 0, movedSelf: 0, movedAddress: 0, hiredSelf: 0, hiredEmployer: 0, recruited: 0 }, settings.recruited)
+      const moves = sample ? { ...m, ruleLabel: `${m.ruleLabel} (sample figures: this demo has no real check-ins)` } : m
       const report: MoversReport = { period: { label: 'Since check-ins started', from: current.from, to: current.to }, headline: { label: 'Recruited households', value: moves.lines[0].text, why: `Counted as: ${moves.ruleLabel.toLowerCase()}. Each level is below.` }, moves }
       return { key, report, regionName: own?.name ?? null }
     }
@@ -369,7 +382,9 @@ async function movesFor(inst: { id: string; enabledFeatures: unknown; orgType: s
     const m = moveSection(SAMPLE_MOVES, settings.recruited)
     return { ...m, ruleLabel: `${m.ruleLabel} (sample figures: this demo has no real check-ins)` }
   }
-  return r?.available ? moveSection(r.counts, settings.recruited) : null
+  // A real organization's reports show check-in figures once CHECKINS_MIN people were sent one (portal-thresholds.ts); before that
+  // the line is left out, never "Fewer than 10" on every level.
+  return r?.available && checkinsEnough(r.counts.asked) ? moveSection(r.counts, settings.recruited) : null
 }
 
 /** A demo's sample proof-of-moves levels: each level at or under the one before, each at least the 10 the privacy rule shows. */
@@ -492,7 +507,7 @@ export async function loadAnnualReportInput(institutionId: string, back = 0, now
     regionName: region?.name ?? readProfile(inst.profile).region?.name ?? own?.name ?? null,
     period,
     builtAt: now,
-    moves: moves?.available ? moveSection(moves.counts, settings.recruited) : null,
+    moves: moves?.available && (inst.isDemo || checkinsEnough(moves.counts.asked)) ? moveSection(moves.counts, settings.recruited) : null,
     people: {
       reached: people.filter((p) => within(p.listedAt)).length,
       signedUp: joined.length,

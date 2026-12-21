@@ -8,6 +8,7 @@
 
 import { REPORT_MIN_CELL } from '@/lib/privacy/reporting'
 import { isFirstDigestOfMonth } from './relocation-network'
+import { VALUE_APPLICATIONS_MIN, VALUE_VIEWS_MIN, valueCountsEnough } from '@/lib/regions/portal-thresholds'
 
 /** Organizations whose member employers get the report: chambers and economic development organizations. */
 export const VALUE_REPORT_ORG_TYPES = ['ECONOMIC_DEVELOPMENT', 'CHAMBER'] as const
@@ -131,8 +132,19 @@ export interface ValueSection {
 
 const n = (v: number) => v.toLocaleString('en-US')
 
-/** The figures in the order the email and portal print them. */
+/**
+ * Whether the report prints its view and application counts: at VALUE_VIEWS_MIN views or VALUE_APPLICATIONS_MIN applications
+ * (portal-thresholds.ts). A typical small member gets 0 to 2 views a quarter, and a report of zeros reads as membership doing nothing.
+ */
+export const valueCountsShown = (s: Pick<ValueSection, 'views' | 'applications'>) => valueCountsEnough(s)
+export { VALUE_APPLICATIONS_MIN, VALUE_VIEWS_MIN }
+
+/**
+ * The figures in the order the email and portal print them. Below the bar: only the jobs listed and kept live, and nothing at all
+ * when there were none (the lead lines carry the report), so it never reads as all zeros.
+ */
 export function valueRows(s: Pick<ValueSection, 'jobs' | 'views' | 'applications'>): { label: string; value: string }[] {
+  if (!valueCountsShown(s)) return s.jobs > 0 ? [{ label: 'Your jobs listed and kept live on the board', value: n(s.jobs) }] : []
   return [
     { label: 'Your jobs on the board', value: n(s.jobs) },
     { label: 'Views of those jobs', value: n(s.views) },
@@ -140,14 +152,25 @@ export function valueRows(s: Pick<ValueSection, 'jobs' | 'views' | 'applications
   ]
 }
 
+/** The member badge line: job seekers on the board can filter to member employers, and the member's jobs are in that list. */
+export const badgeLine = (orgName: string) => `Your ${orgName} member badge: job seekers on the board can filter to member employers, and your jobs are in that list.`
+
+/**
+ * The lines the report leads with below the bar: the region's demand line (or the relocator count, at 10 or more), the Dossier and
+ * the badge. Above the bar the relocator line alone, as before.
+ */
+export function valueLeadLines(s: Pick<ValueSection, 'views' | 'applications' | 'relocators' | 'dossiers' | 'orgName'>): string[] {
+  const lines = [s.relocators.text, s.dossiers.text]
+  return valueCountsShown(s) ? lines : [...lines, badgeLine(s.orgName)]
+}
+
 /** The same section as plain text, for the plain monthly note a member with no linked login gets. */
 export function valueSectionText(s: ValueSection): string[] {
   return [
     `Your ${s.quarterLabel} member report, brought to you by ${s.orgName}`,
     ...valueRows(s).map((r) => `${r.label}: ${r.value}`),
-    s.relocators.text,
-    s.dossiers.text,
-    ...(s.sincePosted ? ['This is your first report: views and Apply clicks count from when each job was posted.'] : []),
+    ...valueLeadLines(s),
+    ...(s.sincePosted && valueCountsShown(s) ? ['This is your first report: views and Apply clicks count from when each job was posted.'] : []),
     `${s.cta.line} ${s.cta.href}`,
   ]
 }

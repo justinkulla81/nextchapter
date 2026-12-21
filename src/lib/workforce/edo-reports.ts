@@ -130,13 +130,17 @@ export interface PersonRow {
   origin?: Origin
   /** They answered yes or maybe to "Moving to <region>?" at sign-up (journeyDetails.relocationIntent). */
   movingHere?: boolean
+  /** When they plan to move, from the same question (journeyDetails.relocationIntent.timing: 0_3, 3_6, 6_12, not_sure). */
+  timing?: string | null
 }
 
 // ── Movers, returners and locals ────────────────────────────────────────
 // Every count of people is split three ways (owner, 2026-12-21): the state grant counts only people from outside the region.
 // From what the person says at sign-up: a returner answered yes to "Have you lived in the <region> area before?" (asked after a yes or
 // maybe to "Moving to <region>?", journeyDetails.relocationIntent.livedBefore, owner 2026-12-21), or came in through a college's
-// "Come home" campaign and said yes to being counted (journeyDetails.comeHome for this organization); a mover answered yes or maybe
+// "Come home" campaign and either said yes to "Thinking about moving back?" (saved as livedBefore yes whether or not they let the
+// college count them: that consent governs what the college sees, not this anonymous split; come-home.ts comeHomeRelocation) or
+// said yes to being counted by the college (journeyDetails.comeHome for this organization); a mover answered yes or maybe
 // to "Moving to <region>?" or lives outside the region; a local lives in it. Someone who skipped the lived-before question and did
 // not come through a Come home campaign is counted by the rule before it: a mover when moving here or living outside the region.
 
@@ -202,12 +206,6 @@ export const REGION = 'REGION'
 export const OTHER = 'OTHER'
 export const UNKNOWN = 'UNKNOWN'
 
-/** Fields with no data source yet: shown as when collection starts, never as zero. */
-export const NOT_COLLECTED = {
-  relocationTiming: null as string | null,
-  moves: null as string | null,
-}
-
 export interface ReportCell { value: number | null; text: string }
 const cellOf = (n: number): ReportCell => ({ value: reportCount(n), text: reportCountText(n) })
 const columnOf = (ns: number[]): ReportCell[] => suppressColumn(ns).map((v) => ({ value: v, text: v === null ? `Fewer than ${REPORT_MIN_CELL}` : v.toLocaleString('en-US') }))
@@ -234,11 +232,13 @@ export interface MoveSection {
   lines: MoveLine[]
   /** People sent at least one check-in, as the report prints it. */
   asked: string
+  /** The same, as a number: figures from check-ins show once it reaches CHECKINS_MIN (src/lib/regions/portal-thresholds.ts). */
+  askedCount: number
 }
 
 /** The levels as a report section, under the privacy rule (counts under 10 withheld) unless `staff`. */
 export function moveSection(counts: MoveCounts, rule: RecruitedRule, staff = false): MoveSection {
-  return { rule, ruleLabel: RECRUITED_RULES.find((r) => r.key === rule)!.label, lines: moveLines(counts, rule, staff), asked: staff ? counts.asked.toLocaleString('en-US') : reportCountText(counts.asked) }
+  return { rule, ruleLabel: RECRUITED_RULES.find((r) => r.key === rule)!.label, lines: moveLines(counts, rule, staff), asked: staff ? counts.asked.toLocaleString('en-US') : reportCountText(counts.asked), askedCount: counts.asked }
 }
 
 /** The Movers report: its headline and the levels; the staff list of people is read by the screen, never cached or exported. */
@@ -269,10 +269,22 @@ export function noticedCells(n: NoticedCounts | null): { flagged: ReportCell; se
 }
 
 /**
+ * "Relocation timing" (the region question asks it at sign-up): of the period's sign-ups who said they are moving here, how many plan
+ * to move within six months. A funder's report prints a line only when it has data, so the line is left out until REPORT_MIN_CELL
+ * people answered the timing question (never "Not collected yet", never a count under the privacy threshold).
+ */
+export function timingLines(joined: Pick<PersonRow, 'movingHere' | 'timing'>[]): GrantLine[] {
+  const answered = joined.filter((p) => p.movingHere && !!p.timing)
+  if (reportCount(answered.length) === null || answered.length === 0) return []
+  const soon = answered.filter((p) => p.timing === '0_3' || p.timing === '3_6').length
+  return [{ key: 'relocation_timing', label: 'Plan to move within six months', cell: cellOf(soon), text: reportCountText(soon), note: `Of ${reportCountText(answered.length).toLowerCase()} people moving here who said when, at sign-up.` }]
+}
+
+/**
  * `alumniSignups`: sign-ups this period through colleges' "Come home" alumni campaigns (src/lib/alumni/come-home.ts), printed as
  * their own line and never blended into another; null leaves the line out (no alumni campaign yet).
  */
-export function buildGrantReport(people: PersonRow[], markets: MarketName[], period: Period, prior: Period, collected: typeof NOT_COLLECTED = NOT_COLLECTED, moves: MoveSection | null = null, noticed: NoticedCounts | null = null, alumniSignups: number | null = null, suggested: Suggested | null = null): GrantReport {
+export function buildGrantReport(people: PersonRow[], markets: MarketName[], period: Period, prior: Period, moves: MoveSection | null = null, noticed: NoticedCounts | null = null, alumniSignups: number | null = null, suggested: Suggested | null = null): GrantReport {
   const joined = (p: Period) => people.filter((x) => within(x.joinedAt, p))
   const cur = joined(period)
   const prev = joined(prior)
@@ -286,7 +298,6 @@ export function buildGrantReport(people: PersonRow[], markets: MarketName[], per
   const reachedCol = columnOf(rows.map((r) => r.counts[0]))
   const signedCol = columnOf(rows.map((r) => r.counts[1]))
   const prevRows = marketRows(people, markets, (ps) => [ps.filter((x) => within(x.joinedAt, prior)).length])
-  const notYet = (date: string | null) => (date ? `Collected from ${fmtDay(new Date(date))}` : 'Not collected yet')
   const line = (key: string, label: string, n: number, note?: string): GrantLine => ({ key, label, cell: cellOf(n), text: reportCountText(n), note })
   return {
     period,
@@ -302,15 +313,13 @@ export function buildGrantReport(people: PersonRow[], markets: MarketName[], per
       ...(suggested ? [suggestedGrantLine(suggested)] : []),
       line('resumes', 'Uploaded a résumé', resumes),
       line('qualified', 'Qualified interest', interest, 'Signed up this period, lives outside your region, open to moving, résumé on file.'),
-      { key: 'relocation_timing', label: 'Relocation timing', cell: null, text: notYet(collected.relocationTiming), note: 'When people plan to move. The question is not asked yet.' },
+      ...timingLines(cur),
       line('applications', 'Applications', applications, appliers > 0 ? `From ${reportCountText(appliers).toLowerCase()} people.` : undefined),
-      noticed ? line('seen', 'Applications seen by employers', noticed.seen, NOTICED_NOTE) : { key: 'seen', label: 'Applications seen by employers', cell: null, text: notYet(null), note: NOTICED_NOTE },
+      ...(noticed ? [line('seen', 'Applications seen by employers', noticed.seen, NOTICED_NOTE)] : []),
       line('hires', 'Hired (reported)', hires, hires > appliers
         ? 'Only people who share their outcome. More than applied here: most people are hired through applications on employers’ own sites, which this report cannot see.'
         : 'Only people who share their outcome.'),
-      moves
-        ? { key: 'moves', label: 'Recruited households', cell: null, text: moves.lines[0].text, note: `${moves.ruleLabel}. Each level is below.` }
-        : { key: 'moves', label: 'Moved to your region', cell: null, text: notYet(collected.moves), note: 'Confirmed moves. Not collected yet.' },
+      ...(moves ? [{ key: 'moves', label: 'Recruited households', cell: null, text: moves.lines[0].text, note: `${moves.ruleLabel}. Each level is below.` }] : []),
     ],
     moves,
     byMarket: rows.map((r, i) => ({ key: r.key, name: r.name, reached: reachedCol[i], signedUp: signedCol[i] })),
@@ -399,6 +408,11 @@ export interface ActivityReport {
   /** Visitors to the organization's region board by source (src/lib/regions/board-visits.ts); null when it runs no board or before counting. */
   boardVisitors: BoardVisitors | null
   trackingFrom: string
+  /**
+   * The figures that are always full, which the report leads with until the split has enough people (portal-thresholds.ts): open
+   * jobs and employers hiring on the region board (null without a board) and views of the jobs posted through it.
+   */
+  glance?: { openJobs: number | null; employers: number | null; jobViews: number | null }
 }
 
 export interface BoardVisitors { total: number; rows: { source: string; label: string; visits: number }[]; from: string }
@@ -489,6 +503,8 @@ export interface CampaignReport {
   /** "Suggested on NextChapter": its own section, not paid or posted links. Absent when the organization does not have it. */
   suggested?: SuggestedSection | null
   trackingFrom: string
+  /** The busiest link has CAMPAIGN_VISITS_MIN visits this period or the one before (portal-thresholds.ts); set by the loader. */
+  enough?: boolean
 }
 
 export function buildCampaignReport(links: CampaignLink[], cur: Map<string, CampaignCounts>, prev: Map<string, CampaignCounts>, spend: Record<string, number>, period: Period, marketName: (key: string | null) => string, trackingFrom: string): CampaignReport {

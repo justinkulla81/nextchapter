@@ -150,7 +150,7 @@ export function validateItem(raw: Record<string, unknown>, today = new Date()): 
   const title = clean(raw.title, LIMITS.title)
   if (!title) return { ok: false, error: 'Give it a title, such as "Down payment assistance".' }
   const kind = asKind(raw.kind)
-  if (!kind) return { ok: false, error: 'Choose whether it is an incentive or a newcomer link.' }
+  if (!kind) return { ok: false, error: 'Choose whether it is a resource or a newcomer link.' }
   const level = asLevel(raw.level) ?? (kind === 'link' ? 'other' : null)
   if (!level) return { ok: false, error: 'Choose a level: state, county, city, employer, college or other.' }
   const rawUrl = clean(raw.url, LIMITS.url)

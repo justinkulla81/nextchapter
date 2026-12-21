@@ -36,13 +36,16 @@ const pill = (on: boolean) =>
  *   - Active filters show as removable chips with one "Clear all"; with a filter set, "Email me new jobs for this search" saves it.
  *   - On a phone the filters open in a full-screen drawer behind a "Filters" button; the keyword search and kind stay in view.
  */
-export function RegionBoardFilters({ region, basePath, filter, facets, counties, industries, metros, alertsPath, embed = false }: {
+export function RegionBoardFilters({ region, basePath, filter, facets, counties, industries, internships = true, metros, alertsPath, embed = false }: {
   region: string
   basePath: string
   filter: BoardFilter
   facets: BoardFacets
   counties: { fips: string; name: string; state: string }[]
+  /** The industries to offer (boardChoices: those with enough jobs in the region). */
   industries: { slug: string; label: string }[]
+  /** Whether to offer the Internships kind (boardChoices: only when the region has enough). */
+  internships?: boolean
   /** Metros to compare pay with; omitted hides the control. */
   metros?: { code: string; name: string }[]
   /** The region's alerts page, for "Email me new jobs for this search"; omitted hides it. */
@@ -122,7 +125,10 @@ export function RegionBoardFilters({ region, basePath, filter, facets, counties,
           </select>
         </label>
         <label className="block text-sm font-medium text-ink">
-          Minimum pay
+          Minimum pay{' '}
+          <span className="font-normal text-muted-foreground">
+            (of the {n(facets.payStated)} {facets.payStated === 1 ? 'job that states' : 'jobs that state'} pay)
+          </span>
           <select className={cn(control, 'mt-1')} value={filter.minPay ?? ''} onChange={(e) => go({ minPay: e.target.value ? Number(e.target.value) : null }, 'minPay')}>
             <option value="">Any pay</option>
             {BOARD_MIN_PAY.map((m) => (
@@ -227,8 +233,9 @@ export function RegionBoardFilters({ region, basePath, filter, facets, counties,
 
       <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label="Kind of job" className="flex flex-wrap gap-2">
-          {/* A kind with no jobs is left out (a zero Internships choice leads nowhere), unless it is the one chosen. */}
-          {BOARD_KINDS.filter((k) => k.kind === 'all' || filter.kind === k.kind || (facets.kinds[k.kind] ?? 0) > 0).map((k) => (
+          {/* A kind with no jobs is left out (a zero Internships choice leads nowhere), and Internships when the region has too few
+              to be worth a tab, unless it is the one chosen. */}
+          {BOARD_KINDS.filter((k) => k.kind === 'all' || filter.kind === k.kind || ((k.kind !== 'internships' || internships) && (facets.kinds[k.kind] ?? 0) > 0)).map((k) => (
             <button key={k.kind} type="button" aria-pressed={filter.kind === k.kind} onClick={() => go({ kind: k.kind }, 'kind')} className={pill(filter.kind === k.kind)}>
               {k.label} <Count v={facets.kinds[k.kind]} />
             </button>

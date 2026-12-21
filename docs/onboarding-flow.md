@@ -51,7 +51,7 @@ step is added. Events: `rapid_invite_opened`, `rapid_onboarding_started`, `rapid
 An alum who signs up on a college's Come home page (`/i/<org>/come-home?c=<key>`, "Send me my link"), or whom the college invites
 from its alumni list, is emailed a personal join link (`/i/<org>/join`) and makes the organization's privacy choices
 (`/i/<org>/welcome`). The welcome step adds two questions for them only: "Thinking about moving back?" (the region's relocation
-answer, so the mover check-ins follow up) and "Let <college> count you as an alum who came home" (off until they say yes; the
+answer, so the mover check-ins follow up; a yes is saved as having lived in the region, so the region's anonymous split counts them as returners) and "Let <college> count you as an alum who came home" (off until they say yes; the
 college sees counts only). Then the order above runs unchanged; no step is added. `src/lib/alumni/come-home.ts`. Events:
 `come_home_signup`, `come_home_alum_joined {partnerId, counted, intent}`.
 

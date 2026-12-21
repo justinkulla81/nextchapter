@@ -8,7 +8,7 @@ import { trackedMarketCodes } from '@/lib/workforce/org-markets-rules'
 import { regionForOrg } from '@/lib/regions/region-org'
 import { regionJobCounts } from '@/lib/regions/region-board-server'
 import { listOpenOpportunities, type StoredOpportunity } from '@/lib/funding-opportunities/store'
-import { inStateScope, matchesOrgKinds } from '@/lib/funding-opportunities/eligibility'
+import { fitsEconomicDevelopment, inStateScope, matchesOrgKinds } from '@/lib/funding-opportunities/eligibility'
 import { kindsForOrgType, orgState } from '@/lib/workforce/region-funding'
 import { openJobsByCounty } from '@/lib/workforce/county-context-data'
 import { readLocal } from '@/lib/workforce/local'
@@ -98,6 +98,8 @@ export function fundingFor(o: Pick<FeedOrg, 'orgType' | 'state'>, open: StoredOp
   return open
     .filter((f) => f.postedAt && now.getTime() - new Date(f.postedAt).getTime() <= FUNDING_WINDOW_MS)
     .filter((f) => matchesOrgKinds({ eligibility: f.eligibility, kinds: f.applicantKinds }, kinds) && inStateScope(f.states, o.state))
+    // An economic development organization hears about economic and workforce development money only (eligibility.ts).
+    .filter((f) => o.orgType !== 'ECONOMIC_DEVELOPMENT' || fitsEconomicDevelopment(f))
     .slice(0, FUNDING_PER_ORG_PER_DAY)
 }
 
@@ -247,7 +249,8 @@ export async function notifyPartnerJoined(institutionId: string, p: { partnerId:
 }
 
 /**
- * The cost-cap build's notices (src/lib/ai-spend/org-feed-hook.ts posts them; this is its sink). Each links to Admin › Budget and
+ * The cost-cap build's notices. Not called since 2026-12-21: the AI budget is internal and its notices email NextChapter's admins
+ * (src/lib/ai-spend/org-pool-notify.ts). src/lib/ai-spend/org-feed-hook.ts, unused, still points here. Each links to Admin › Budget and
  * usage (AI_BUDGET_HREF, inside the portal); 100% and later are 'action'. One notice per kind per month (the 80% and 100% marks,
  * a pause) or per day (a downshift, a blocked overage), so a busy day does not fill the feed.
  */

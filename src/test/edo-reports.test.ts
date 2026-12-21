@@ -95,10 +95,18 @@ describe('state grant report', () => {
     expect(line('applications').text).toBe('30')
     expect(line('hires').text).toBe('11')
   })
-  it('shows fields with no source yet as not collected, never zero', () => {
-    expect(line('relocation_timing').cell).toBeNull()
-    expect(line('relocation_timing').text).toBe('Not collected yet')
-    expect(buildGrantReport(people, markets, current, prior, { relocationTiming: '2027-01-05', moves: null }).lines.find((l) => l.key === 'relocation_timing')!.text).toBe('Collected from Jan 5, 2027')
+  it('never prints "Not collected yet": a line shows only when it has data', () => {
+    expect(r.lines.some((l) => /not collected/i.test(l.text) || /not collected/i.test(l.note ?? ''))).toBe(false)
+    expect(r.lines.some((l) => l.key === 'relocation_timing')).toBe(false)
+    expect(r.lines.some((l) => l.key === 'seen')).toBe(false)
+  })
+  it('wires relocation timing from the region question once enough people answered', () => {
+    const joined = current.from
+    const timed = [...many(12, { joinedAt: joined, movingHere: true, timing: '0_3' }), ...many(4, { joinedAt: joined, movingHere: true, timing: '6_12' })]
+    const t = buildGrantReport([...people, ...timed], markets, current, prior).lines.find((l) => l.key === 'relocation_timing')!
+    expect(t.text).toBe('12')
+    expect(t.note).toContain('16')
+    expect(buildGrantReport([...people, ...many(5, { joinedAt: joined, movingHere: true, timing: '0_3' })], markets, current, prior).lines.some((l) => l.key === 'relocation_timing')).toBe(false)
   })
   it('withholds small markets and one more so none can be worked out', () => {
     const other = r.byMarket.find((m) => m.key === OTHER)!

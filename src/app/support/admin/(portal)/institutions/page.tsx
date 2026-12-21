@@ -1,7 +1,9 @@
 import { requireAdmin } from '@/lib/admin/auth'
 import { prisma } from '@/lib/prisma'
 import { readBranding } from '@/lib/institution/branding'
-import { CreateCollegeForm, BrandingForm, InviteStaffForm, LicenseForm, RegionForm } from '@/components/admin/InstitutionForms'
+import { CreateCollegeForm, BrandingForm, CompletePackageForm, InviteStaffForm, LicenseForm, RegionForm } from '@/components/admin/InstitutionForms'
+import { defaultGrowthThreshold, growthPathApplies, readGrowthPath } from '@/lib/regions/growth-path'
+import { readPartnerPackage } from '@/lib/regions/partner-benefits'
 import { readProfile, regionAreas } from '@/lib/higher-ed/profile'
 import { ConfirmActionButton } from '@/components/higher-ed/ConfirmActionButton'
 import { ActionButton } from '@/components/higher-ed/CommunityForms'
@@ -29,7 +31,7 @@ export default async function InstitutionsAdminPage() {
       id: true, slug: true, name: true, programBrandName: true, accentColor: true, logoUrl: true, profile: true,
       isDemo: true, isSampleData: true, orgType: true, crmOrganizationId: true, tier: true, plan: true, includedSeats: true, enabledFeatures: true, alumniCount: true, licenseStartAt: true, licenseEndAt: true,
       users: { where: { revokedAt: null }, select: { id: true, invitedEmail: true, fullName: true, role: true, workspace: true, acceptedAt: true } },
-      _count: { select: { targetCompanies: true, scopedJobPostings: true, members: true } },
+      _count: { select: { targetCompanies: true, scopedJobPostings: true, members: true, memberCompanies: { where: { isSampleData: false } } } },
     },
   })
 
@@ -158,6 +160,20 @@ export default async function InstitutionsAdminPage() {
                   defaults={{ tier: c.tier, plan: c.plan, includedSeats: c.includedSeats, alumniCount: c.alumniCount, licenseStartAt: c.licenseStartAt?.toISOString().slice(0, 10) ?? '', licenseEndAt: c.licenseEndAt?.toISOString().slice(0, 10) ?? '' }}
                 />
               </details>
+
+              {growthPathApplies(String(c.orgType)) && (() => {
+                const g = readGrowthPath(c.enabledFeatures)
+                const pkg = readPartnerPackage(c.enabledFeatures) === 'complete' ? 'complete' : 'essentials'
+                return (
+                  <details className="space-y-2" open={!!g.reachedAt && pkg !== 'complete'}>
+                    <summary className="cursor-pointer text-sm font-medium">
+                      Package: {pkg === 'complete' ? 'Complete' : 'Essentials'} · growth path threshold {g.threshold ?? defaultGrowthThreshold(c._count.memberCompanies)}
+                      {g.reachedAt && pkg !== 'complete' ? ` · reached ${g.reachedAt.slice(0, 10)}, switch Complete on` : ''}
+                    </summary>
+                    <CompletePackageForm institutionId={c.id} defaults={{ package: pkg, threshold: g.threshold, defaultThreshold: defaultGrowthThreshold(c._count.memberCompanies) }} />
+                  </details>
+                )
+              })()}
 
               {orgKindOf(c.orgType) === 'workforce' && (
                 <p className="text-sm">

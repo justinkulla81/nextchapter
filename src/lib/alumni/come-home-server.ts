@@ -25,7 +25,7 @@ import { CAMPAIGN_LINK_LIMIT, readCampaignLinks, type CampaignLink } from '@/lib
 import { REGIONS } from '@/lib/regions/regions'
 import type { Intent } from '@/lib/regions/relocation-intent'
 import {
-  COME_HOME_DETAILS_KEY, MAX_ALUMNI_PER_SEND, applyAlumniFacts, comeHomeLabel, comeHomeLinkFor, comeHomeLinkKey, comeHomePath, inviteAudience, inviteEmail,
+  COME_HOME_DETAILS_KEY, MAX_ALUMNI_PER_SEND, applyAlumniFacts, comeHomeLabel, comeHomeRelocation, comeHomeLinkFor, comeHomeLinkKey, comeHomePath, inviteAudience, inviteEmail,
   parseAlumniList, partnerOfAudience, reminderAudience, reminderDue, type AlumniRow, type ComeHomeCounts,
 } from './come-home'
 
@@ -366,7 +366,7 @@ export async function saveComeHomeAnswers(args: { candidateId: string; instituti
   const at = (args.now ?? new Date()).toISOString()
   const region = regionSlugOf({ slug: args.orgSlug, name: args.orgName })
   const tag = args.count ? JSON.stringify({ institutionId: args.institutionId, partnerId: args.partnerId, at }) : null
-  const intent = args.intent && region ? JSON.stringify({ region, intent: args.intent, timing: null, household: null, source: 'campaign', at }) : null
+  const intent = args.intent && region ? JSON.stringify(comeHomeRelocation(region, args.intent, at)) : null
   if (tag) {
     await prisma.$executeRaw`UPDATE "CandidateProfile" SET "journeyDetails" = jsonb_set(COALESCE("journeyDetails", '{}'::jsonb), '{comeHome}', ${tag}::jsonb, true) WHERE id = ${args.candidateId}`
   }

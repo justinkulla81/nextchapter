@@ -9,7 +9,7 @@ Page families (one page per state, employer, job and so on) get their title, des
 
 Pages with no target phrase (legal, security, editorial, per-item pages): `/privacy-policy`, `/terms`, `/security`, `/editorial-standards`, `/authors/:slug`, `/reports/replication`, `/news/:slug`, `/reports/:edition`, `/insights/:slug`, `/start`, `/network`.
 
-266 clusters, 1652 phrases.
+268 clusters, 1658 phrases.
 
 | Owner page | Kind | Primary phrase | Searcher wants | Other phrases it owns |
 | --- | --- | --- | --- | --- |
@@ -274,6 +274,8 @@ Pages with no target phrase (legal, security, editorial, per-item pages): `/priv
 | `/higher-education/:state` | family | {state} college career services | Colleges in one state | {state} colleges alumni support; {state} colleges career services; {state} university alumni career help |
 | `/government-workforce` | page | workforce board software | Workforce agency buys job seeker support | workforce development software; job seeker services; WIOA career services; economic development job seekers; chamber of commerce workforce |
 | `/for-rapid-response` | page | layoff response for workforce boards | Rapid Response team or workforce board looks for layoff response support | rapid response team software; dislocated worker services software; laid-off worker sign-up page |
+| `/for-chambers` | page | chamber of commerce job board | Chamber of commerce looks for a job board and member benefits for employers | job board for chamber members; member benefits for employers |
+| `/for-economic-development` | page | talent attraction platform | Economic development organization looks for talent attraction and grant reporting | regional job board for economic development; talent recruitment grant reporting |
 | `/workforce-boards` | page | workforce development boards | Find a local workforce board or job center | american job centers; local workforce board near me; workforce board directory; workforce investment board; job center near me; one-stop career center |
 | `/workforce-boards/:state` | family | {state} workforce development boards | Workforce boards in one state | {state} american job centers; {state} workforce boards; {state} job centers near me |
 | `/workforce-boards/:state/:board` | family | {board} workforce board | One workforce board | {board} american job center; {board} counties served; {board} contact |
@@ -1542,6 +1544,16 @@ Title is shown before the site suffix " | NextChapter".
 
 - Title: Layoff Response for Workforce Boards and Rapid Response Teams
 - Description: One sign-up page for the workers in a layoff: local jobs ranked at the top, career support and AI skills, with counts of who stayed in your region.
+
+### `/for-chambers`
+
+- Title: Chamber of Commerce Job Board for Member Employers
+- Description: A job board for chamber members on your site: member employers post jobs free, get candidate Dossiers and a quarterly report from your chamber.
+
+### `/for-economic-development`
+
+- Title: Talent Attraction Platform for Economic Development
+- Description: A regional job board on your site, movers, returners and locals counted for your talent recruitment grant, and the markets you recruit from tracked.
 
 ### `/workforce-boards`
 
