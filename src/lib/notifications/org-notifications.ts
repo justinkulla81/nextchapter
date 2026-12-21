@@ -212,6 +212,28 @@ export async function swapOrgCounter(institutionId: string, key: string, n: numb
   }
 }
 
+/**
+ * The feed's campaign milestone counters (campaign:<key>:visits|signups) by link key, at most 60 rows. On a demo these hold the
+ * sample counts its feed shows (scripts/org-feed/demo-backfill.sql), so the Campaign report and setup read the same numbers.
+ */
+export async function campaignCounters(institutionId: string): Promise<Map<string, { visits: number; signups: number }>> {
+  const out = new Map<string, { visits: number; signups: number }>()
+  try {
+    const rows = await prisma.orgFeedCounter.findMany({ where: { institutionId, key: { startsWith: 'campaign:' } }, select: { key: true, n: true }, take: 60 })
+    for (const r of rows) {
+      const m = /^campaign:(.+):(visits|signups)$/.exec(r.key)
+      if (!m) continue
+      const c = out.get(m[1]) ?? { visits: 0, signups: 0 }
+      if (m[2] === 'visits') c.visits = r.n
+      else c.signups = r.n
+      out.set(m[1], c)
+    }
+  } catch (e) {
+    if (!isMissingTable(e)) console.error('[org-notifications] campaignCounters failed', e instanceof Error ? e.message : e)
+  }
+  return out
+}
+
 /** The organizations whose once-a-day feed work is done for this day (yyyymmdd). One narrow read. Null when the table is missing. */
 export async function dailyDone(day: number): Promise<Set<string> | null> {
   try {

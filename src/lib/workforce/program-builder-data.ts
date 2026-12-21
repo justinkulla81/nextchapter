@@ -1,7 +1,8 @@
 import 'server-only'
 // The program builder's reads (pure parts in ./program-builder.ts). Everything is read from stored snapshots or with
 // bounded queries, never a scan of the job board:
-// - jobs per county: the board-figures cron's org-job-stats:<state> row per state of her metro (~6-9 KB each)
+// - jobs per county: the region board's shared snapshot when she has a region board (regionJobCounts, no read of its own), else
+//   the board-figures cron's org-job-stats:<state> row per state of her metro (~6-9 KB each)
 // - markets: the 'metro-stats' row (~150 KB, held 6 hours per instance by loadMetroStats) and, for Louisville's three
 //   demo markets, the 'demo-louisville-talent' row (~27 KB)
 // - county names, colleges and 90-day layoffs: GeoArea by id for her metro's counties (~15 rows)
@@ -14,6 +15,10 @@ import { prisma } from '@/lib/prisma'
 import { memoTtl } from '@/lib/db/heavy'
 import { readBoardFigure } from '@/lib/jobs/stored-board-figures'
 import { loadMetroStats } from '@/lib/rankings/place-lists-data'
+import { regionForOrg } from '@/lib/regions/region-org'
+import { readCampaignLinks } from './edo-reports'
+import { campaignCounters } from '@/lib/notifications/org-notifications'
+import { regionJobCounts } from '@/lib/regions/region-board-server'
 import { loadCountyContext } from './county-context-data'
 import { currentMetro } from './metro-compare-data'
 import { shortMetroName } from './metro-compare'
@@ -210,6 +215,11 @@ export async function loadProgramBuilder(args: { institutionId: string; slug: st
       jobsByFips.set(f, { open: cur.open + c.open, entry: cur.entry + (c.entry ?? 0) })
     }
   })
+  // The counties on her region board count what the board shows (its shared snapshot: no read of its own), so Admin, the feed
+  // and the public board agree; a county off the board keeps the per-state city figure.
+  const board = regionForOrg(inst.enabledFeatures)
+  const boardCounts = board ? await regionJobCounts(board).catch(() => null) : null
+  if (board && boardCounts) for (const c of board.counties) if (fips.includes(c.fips)) jobsByFips.set(c.fips, boardCounts.byFips.get(c.fips) ?? { open: 0, entry: 0 })
   const counties: CountyOption[] = geo
     .map((g) => ({ fips: g.id, name: g.name, state: g.state, jobs: jobsByFips.get(g.id)?.open ?? 0, entry: jobsByFips.get(g.id)?.entry ?? 0, colleges: g.higherEdCount, layoffs90d: g.layoffs90d }))
     .sort((a, b) => b.jobs - a.jobs)
@@ -279,6 +289,12 @@ export async function loadProgramBuilder(args: { institutionId: string; slug: st
     if (!markets.length) markets = d.markets
     if (!Object.keys(drafts).length) drafts = d.drafts
   }
+  // A demo's campaigns go through the organization's own campaign link for their market (/i/<slug>/c/<key>, counted in the
+  // Campaign report like a real one), never the sales demo page.
+  if (isDemo) {
+    const links = readCampaignLinks(inst.enabledFeatures).filter((l) => !l.partnerId)
+    state = { ...state, campaigns: state.campaigns.map((c) => (c.link ? c : { ...c, link: links.find((l) => l.market === c.cbsa)?.key })) }
+  }
   const skipped = readSkipped((inst.enabledFeatures as { setupSkipped?: unknown } | null)?.setupSkipped)
   const steps = setupSteps({
     ...args.facts,
@@ -306,6 +322,11 @@ export async function loadProgramBuilder(args: { institutionId: string; slug: st
 
   const pages = campaignPages(home?.cbsa ?? null)
   const visits = await campaignVisits(institutionId, state.campaigns)
+  // A demo's linked campaigns with no real visits show the sample counts its feed and Campaign report show.
+  if (isDemo && state.campaigns.some((c) => c.link && !visits[c.id])) {
+    const sample = await campaignCounters(institutionId)
+    for (const c of state.campaigns) if (c.link && !visits[c.id]) visits[c.id] = sample.get(c.link)?.visits ?? 0
+  }
   const campaigns: BuilderData['campaigns'] = {}
   for (const c of state.campaigns) campaigns[c.id] = { link: c.link ? campaignUrl(slug, c.link) : campaignHref(pages, slug, c), visits: visits[c.id] ?? 0 }
   const n = (x: number) => x.toLocaleString('en-US')
