@@ -10,8 +10,10 @@ import type { MetroStat } from '@/lib/rankings/metro-places'
 import { readLocal } from '@/lib/workforce/local'
 import { marketJobs } from '@/lib/workforce/market-jobs'
 import { buildAttraction, readHousehold, readIntent, sampleAttraction, timingBucket, type IncomingPerson } from './edo-attraction'
+import { loadMoveCounts } from './move-verification-data'
+import { moveSettingsFrom } from './move-verification'
 import {
-  OTHER, REGION, UNKNOWN, buildBoardSummary, buildCampaignReport, buildEmployerReport, buildGrantReport, buildMarketTracker, monthKey, periodsFor,
+  OTHER, REGION, UNKNOWN, buildBoardSummary, moveSection, type MoversReport, buildCampaignReport, buildEmployerReport, buildGrantReport, buildMarketTracker, monthKey, periodsFor,
   readCampaignLinks, readCampaignSpend, readTrackedMarkets,
   type CampaignCounts, type MarketName, type MetroFigures, type Period, type PersonRow, type ReportKey,
 } from './edo-reports'
@@ -46,7 +48,7 @@ async function placeToMetro(metros: MetroStat[]) {
 }
 
 async function orgBasics(institutionId: string) {
-  const inst = await prisma.institution.findUniqueOrThrow({ where: { id: institutionId }, select: { id: true, name: true, profile: true, enabledFeatures: true } })
+  const inst = await prisma.institution.findUniqueOrThrow({ where: { id: institutionId }, select: { id: true, name: true, profile: true, enabledFeatures: true, orgType: true } })
   const stats = await getMetroStats()
   const metros = stats?.metros ?? []
   const own = metros.length ? await ownMetroFor(inst, metros).catch(() => null) : null
@@ -205,13 +207,13 @@ async function build(institutionId: string, key: ReportKey, previous: boolean) {
         local ? marketJobs(local.anchorCity, local.anchorState).catch(() => null) : Promise.resolve(null),
       ])
       const demand = market?.skills ?? []
-      const report = buildAttraction(people, names, demand, current, prior)
+      const report = { ...buildAttraction(people, names, demand, current, prior), moves: await movesFor(inst, current) }
       // Before there are people to count, the screen shows what the report will hold, from made-up people, labeled Sample.
       return { key, report, sample: report.empty ? sampleAttraction(names, demand, current, prior) : null, regionName: own?.name ?? null }
     }
     case 'grant': {
       const people = await loadPeople(institutionId, own, tracked, metros)
-      return { key, report: buildGrantReport(people, names, current, prior), regionName: own?.name ?? null }
+      return { key, report: buildGrantReport(people, names, current, prior, undefined, await movesFor(inst, current)), regionName: own?.name ?? null }
     }
     case 'campaign': {
       const links = readCampaignLinks(inst.enabledFeatures)
@@ -226,7 +228,21 @@ async function build(institutionId: string, key: ReportKey, previous: boolean) {
     case 'employer': {
       return { key, report: await employerReport(institutionId, own, metros, current, prior), regionName: own?.name ?? null }
     }
+    case 'movers': {
+      const settings = moveSettingsFrom(inst.enabledFeatures, inst.orgType)
+      const { counts } = await loadMoveCounts(institutionId, settings).catch(() => ({ counts: null }))
+      const moves = moveSection(counts ?? { asked: 0, answered: 0, movedSelf: 0, movedAddress: 0, hiredSelf: 0, hiredEmployer: 0, recruited: 0 }, settings.recruited)
+      const report: MoversReport = { period: { label: 'Since check-ins started', from: current.from, to: current.to }, headline: { label: 'Recruited households', value: moves.lines[0].text, why: `Counted as: ${moves.ruleLabel.toLowerCase()}. Each level is below.` }, moves }
+      return { key, report, regionName: own?.name ?? null }
+    }
   }
+}
+
+/** The move and hire levels for a report period, under the privacy rule; null when check-ins cannot be read yet. */
+async function movesFor(inst: { id: string; enabledFeatures: unknown; orgType: string | null }, period: Period) {
+  const settings = moveSettingsFrom(inst.enabledFeatures, inst.orgType)
+  const r = await loadMoveCounts(inst.id, settings, period).catch(() => null)
+  return r?.available ? moveSection(r.counts, settings.recruited) : null
 }
 
 async function employerReport(institutionId: string, own: MetroStat | null, metros: MetroStat[], current: Period, prior: Period) {
