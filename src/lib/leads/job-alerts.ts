@@ -45,8 +45,8 @@ const startOfDay = () => {
 export async function sentToday(): Promise<number> {
   const since = startOfDay()
   const [confirms, alerts] = await Promise.all([
-    prisma.homepageLead.count({ where: { kind: { in: ['job_alert', 'layoff_alert', 'pay_check', 'resume_check', 'deadline_reminders', 'course_path', 'ai_retraining'] }, confirmSentAt: { gte: since } } }),
-    prisma.homepageLead.count({ where: { kind: { in: ['job_alert', 'layoff_alert', 'pay_check', 'resume_check', 'deadline_reminders', 'course_path', 'ai_retraining'] }, lastAlertAt: { gte: since } } }),
+    prisma.homepageLead.count({ where: { kind: { in: ['job_alert', 'layoff_alert', 'pay_check', 'resume_check', 'deadline_reminders', 'course_path', 'ai_retraining', 'region_job_alert'] }, confirmSentAt: { gte: since } } }),
+    prisma.homepageLead.count({ where: { kind: { in: ['job_alert', 'layoff_alert', 'pay_check', 'resume_check', 'deadline_reminders', 'course_path', 'ai_retraining', 'region_job_alert'] }, lastAlertAt: { gte: since } } }),
   ])
   return confirms + alerts
 }
