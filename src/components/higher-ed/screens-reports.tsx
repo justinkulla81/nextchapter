@@ -6,6 +6,7 @@
 import { BoardWageHistory } from '@/components/seo/BoardWageHistory'
 import { AiWorkforceSection } from '@/components/workforce/AiWorkforceSection'
 import Link from 'next/link'
+import type { ReactNode } from 'react'
 import type { WorkspaceContext } from '@/lib/higher-ed/access'
 import { orgBasePath, orgKindOf } from '@/lib/higher-ed/workspaces'
 import { prisma } from '@/lib/prisma'
@@ -13,15 +14,17 @@ import { cn } from '@/lib/utils'
 import { REPORT_MIN_CELL } from '@/lib/privacy/reporting'
 import { PLAN_CONTACT_EMAIL } from '@/lib/plans/entitlements'
 import { getMetroStats } from '@/lib/workforce/peer-compare-data'
+import { completeItemForReport, completeMode, completeOpen, type CompleteMode, type PlanItem } from '@/lib/regions/plan-items'
+import { CompleteAskLine, CompletePreview, CompleteTag } from '@/components/plans/CompleteParts'
 import {
-  REPORTS, fmtDay, isReportKey, monthKey, readCampaignLinks, readCampaignSpend,
-  NOTICED_NOTE, type BoardSummary, type CampaignReport, type EmployerReport, type GrantReport, type Headline, type MarketTracker, type MoveSection, type MoversReport, type ReportKey,
+  REPORTS, fmtDay, isReportKey, monthKey, readCampaignLinks, readCampaignSpend, periodsFor, ORIGINS,
+  NOTICED_NOTE, type ActivityReport, type GapLine, type OriginSplit, type BoardSummary, type CampaignReport, type EmployerReport, type GrantReport, type Headline, type MarketTracker, type MoveSection, type MoversReport, type ReportKey,
 } from '@/lib/workforce/edo-reports'
 import { STAGE_LABELS, monthLabel, moveSettingsFrom, type MoverStage } from '@/lib/workforce/move-verification'
 import { loadMovers, type MoverListItem } from '@/lib/workforce/move-verification-data'
 import { isMoverStaff } from '@/lib/workforce/move-staff'
 import { AskEmployerButton, MoverSettingsForm } from '@/components/workforce/MoverControls'
-import { loadEdoReport } from '@/lib/workforce/edo-reports-data'
+import { loadEdoReport, loadGapLine } from '@/lib/workforce/edo-reports-data'
 import type { AttractionReport } from '@/lib/workforce/edo-attraction'
 import { AdminBoard } from './screens-lifecycle'
 import { PrintButton } from './PrintButton'
@@ -43,52 +46,87 @@ export async function WfReports(props: Props) {
   if (orgKindOf(ctx.institution.orgType) !== 'workforce') return <AdminBoard ctx={ctx} base={base} />
   // Partner benefits (economic development organizations): its own panel, not one of the CSV reports.
   const partnerView = searchParams.r === 'partner' && ctx.institution.orgType === 'ECONOMIC_DEVELOPMENT'
-  const key: ReportKey = isReportKey(searchParams.r) ? searchParams.r : 'board'
+  const isEdo = ctx.institution.orgType === 'ECONOMIC_DEVELOPMENT'
+  const key: ReportKey = isReportKey(searchParams.r) ? searchParams.r : isEdo ? 'activity' : 'board'
   const previous = searchParams.period === 'previous'
   const slug = ctx.institution.slug
   const here = `${base}/board`
   const meta = REPORTS.find((r) => r.key === key)!
-  const loaded = partnerView ? null : await loadEdoReport(ctx.institution.id, key, previous).catch((e) => {
+  // Essentials reporting and Advanced reporting (src/lib/regions/plan-items.ts): which reports are Complete, and whether they open.
+  const instRow = await prisma.institution.findUnique({ where: { id: ctx.institution.id }, select: { enabledFeatures: true } })
+  const mode = completeMode({ plan: ctx.institution.plan, isDemo: ctx.institution.isDemo, orgType: ctx.institution.orgType, enabledFeatures: instRow?.enabledFeatures })
+  const levelOf = (r: string): PlanItem | null => (mode === 'na' ? null : completeItemForReport(r))
+  const shownItem = levelOf(partnerView ? 'partner' : key)
+  const previewOnly = !!shownItem && !completeOpen(mode)
+  const loaded = partnerView || previewOnly ? null : await loadEdoReport(ctx.institution.id, key, previous).catch((e) => {
     console.error('[reports]', key, e)
     return null
   })
+  // The gap line on each Essentials report: what people say about moving here against confirmed moves (a Complete report).
+  const gap = mode !== 'na' && !shownItem && !partnerView && key !== 'movers'
+    ? await loadGapLine(ctx.institution.id, loaded?.report.period ?? periodsFor(key, new Date(), previous).current, completeOpen(mode)).catch(() => null)
+    : null
   const hub = `${orgBasePath(slug, ctx.institution.orgType)}/hub`
+  const planHref = `${orgBasePath(slug, ctx.institution.orgType)}/workforce-hub/plan`
   const qs = (r: ReportKey, prev = false) => `${here}?r=${r}${prev ? '&period=previous' : ''}`
+  const costItem = levelOf('campaign-cost')
+  const costShown = !costItem || completeOpen(mode)
+  const link = (r: { key: ReportKey; label: string; cadence: string }) => (
+    <li key={r.key}>
+      <ReportLink href={qs(r.key)} active={!partnerView && r.key === key} report={r.key} institutionId={ctx.institution.id}>
+        <span className="flex flex-wrap items-center gap-1.5">{r.label}{levelOf(r.key) && mode !== 'on' && <CompleteTag />}</span>
+        <span className="block text-xs font-normal text-muted-foreground">{r.cadence}</span>
+      </ReportLink>
+    </li>
+  )
+  const partnerLink = isEdo && (
+    <li>
+      <ReportLink href={`${here}?r=partner`} active={partnerView} report="partner" institutionId={ctx.institution.id}>
+        <span className="flex flex-wrap items-center gap-1.5">Partner benefits{levelOf('partner') && mode !== 'on' && <CompleteTag />}</span>
+        <span className="block text-xs font-normal text-muted-foreground">Monthly report · hiring box · comparisons</span>
+      </ReportLink>
+    </li>
+  )
+  const essentials = REPORTS.filter((r) => !levelOf(r.key))
+  const advanced = REPORTS.filter((r) => !!levelOf(r.key))
 
   return (
     <div className="grid gap-8 lg:grid-cols-[14rem_1fr]">
       <nav aria-label="Reports" className="space-y-4 print:hidden">
-        <ul className="space-y-1">
-          {REPORTS.map((r) => (
-            <li key={r.key}>
-              <ReportLink href={qs(r.key)} active={!partnerView && r.key === key} report={r.key} institutionId={ctx.institution.id}>
-                {r.label}
-                <span className="block text-xs font-normal text-muted-foreground">{r.cadence}</span>
-              </ReportLink>
-            </li>
-          ))}
-          {ctx.institution.orgType === 'ECONOMIC_DEVELOPMENT' && (
-            <li>
-              <ReportLink href={`${here}?r=partner`} active={partnerView} report="partner" institutionId={ctx.institution.id}>
-                Partner benefits
-                <span className="block text-xs font-normal text-muted-foreground">Monthly report · hiring box · comparisons</span>
-              </ReportLink>
-            </li>
-          )}
-        </ul>
+        {mode === 'na' ? (
+          <ul className="space-y-1">
+            {REPORTS.map(link)}
+            {partnerLink}
+          </ul>
+        ) : (
+          <>
+            <div className="space-y-1">
+              <h2 className="px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Essentials reporting</h2>
+              <ul className="space-y-1">{essentials.map(link)}{!levelOf('partner') && partnerLink}</ul>
+            </div>
+            <div className="space-y-1">
+              <h2 className="px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Advanced reporting</h2>
+              <ul className="space-y-1">{advanced.map(link)}{levelOf('partner') && partnerLink}</ul>
+            </div>
+          </>
+        )}
         <div className="space-y-1 px-3 text-xs text-muted-foreground">
           <p>Also in Talent Hub:</p>
           <p><Link className="underline underline-offset-2" href={`${hub}/report`}>Layoff response outcomes</Link> · <Link className="underline underline-offset-2" href={`${hub}/local`}>Kept in region</Link></p>
         </div>
       </nav>
 
-      {partnerView ? (
+      {previewOnly && shownItem ? (
+        <article className="min-w-0">
+          <CompletePreview orgId={ctx.institution.id} orgName={ctx.institution.name} item={shownItem.key} label={partnerView ? 'Partner benefits' : meta.label} line={shownItem.line} email={PLAN_CONTACT_EMAIL} planHref={planHref} />
+        </article>
+      ) : partnerView ? (
         <article className="min-w-0"><PartnerBenefitsPanel ctx={ctx} /></article>
       ) : (
       <article className="min-w-0 space-y-6">
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-xl font-semibold">{meta.label}</h2>
+            <h2 className="flex flex-wrap items-center gap-2 text-xl font-semibold">{meta.label}{shownItem && mode === 'demo' && <CompleteTag />}</h2>
             <p className="text-sm text-muted-foreground">
               {ctx.institution.name} · {loaded?.report.period.label ?? meta.cadence}
             </p>
@@ -97,14 +135,20 @@ export async function WfReports(props: Props) {
             {key !== 'movers' && (
             <div role="group" aria-label="Period" className="inline-flex rounded-md border border-border">
               <Link href={qs(key)} aria-current={!previous ? 'page' : undefined} className={cn('px-3 py-1.5 text-sm', !previous ? 'bg-muted font-medium' : 'text-muted-foreground hover:bg-muted/60')}>
-                {key === 'grant' ? 'This half' : key === 'board' || key === 'employer' ? 'Latest' : 'This month'}
+                {key === 'grant' ? 'This half' : key === 'board' || key === 'employer' || key === 'attraction' ? 'Latest' : 'This month'}
               </Link>
               <Link href={qs(key, true)} aria-current={previous ? 'page' : undefined} className={cn('border-l border-border px-3 py-1.5 text-sm', previous ? 'bg-muted font-medium' : 'text-muted-foreground hover:bg-muted/60')}>
-                {key === 'grant' ? 'Last half' : key === 'board' || key === 'employer' ? 'Period before' : 'Last month'}
+                {key === 'grant' ? 'Last half' : key === 'board' || key === 'employer' || key === 'attraction' ? 'Period before' : 'Last month'}
               </Link>
             </div>
             )}
             {key === 'grant' && <AnnualReportLink href={`/i/${slug}/export/annual-report?year=${(loaded?.report.period.from ?? new Date()).getUTCFullYear()}`} institutionId={ctx.institution.id} year={(loaded?.report.period.from ?? new Date()).getUTCFullYear()} />}
+            {key === 'activity' && (
+              <>
+                <ReportCsvLink href={`/i/${slug}/export/edo-report?r=activity&period=quarter`} report="activity-quarter" institutionId={ctx.institution.id} label="This quarter (CSV)" />
+                <ReportCsvLink href={`/i/${slug}/export/edo-report?r=activity&period=quarter-previous`} report="activity-quarter-previous" institutionId={ctx.institution.id} label="Last quarter (CSV)" />
+              </>
+            )}
             <ReportCsvLink href={key === 'movers' ? `/i/${slug}/export/grant-outcomes` : `/i/${slug}/export/edo-report?r=${key}${previous ? '&period=previous' : ''}`} report={key} institutionId={ctx.institution.id} />
             <PrintButton />
           </div>
@@ -116,14 +160,24 @@ export async function WfReports(props: Props) {
           </p>
         ) : (
           <>
+            {gap && <GapLineView g={gap} mode={mode} orgId={ctx.institution.id} orgName={ctx.institution.name} />}
+            {key === 'activity' && (
+              <p className="text-sm text-muted-foreground">The quarterly CSV is built for your state report: every count split into movers, returners and locals, with the people from outside the region on their own column.</p>
+            )}
             {key === 'attraction' ? (
               <Attraction r={loaded.report as AttractionReport} sample={'sample' in loaded ? (loaded.sample as AttractionReport | null) : null} />
             ) : (
               <HeadlineCard h={loaded.report.headline} />
             )}
+            {key === 'activity' && <Activity r={loaded.report as ActivityReport} />}
             {key === 'board' && <Board r={loaded.report as BoardSummary} />}
             {key === 'grant' && <Grant r={loaded.report as GrantReport} />}
-            {key === 'campaign' && <Campaign r={loaded.report as CampaignReport} ctx={ctx} />}
+            {key === 'campaign' && (
+              <Campaign
+                r={loaded.report as CampaignReport} ctx={ctx} costShown={costShown} costTagged={!!costItem && mode === 'demo'}
+                costAsk={costItem && !costShown ? <CompleteAskLine orgId={ctx.institution.id} orgName={ctx.institution.name} item={costItem.key} label={costItem.label} email={PLAN_CONTACT_EMAIL} text="Spend and cost per sign-up for each campaign." /> : null}
+              />
+            )}
             {key === 'market' && <Market r={loaded.report as MarketTracker} settingsHref={`${orgBasePath(slug, ctx.institution.orgType)}/admin`} />}
             {key === 'employer' && <Employers r={loaded.report as EmployerReport} />}
             {key === 'movers' && <Movers r={loaded.report as MoversReport} ctx={ctx} />}
@@ -136,6 +190,83 @@ export async function WfReports(props: Props) {
       </article>
       )}
     </div>
+  )
+}
+
+/** Movers, returners and locals for each row of counts; "From outside the region" is what the state grant counts. */
+export function SplitTable({ id, title, rows }: { id: string; title: string; rows: { key: string; label: string; note?: string; split: OriginSplit }[] }) {
+  const heads = ORIGINS.filter((o) => o.key !== 'unknown')
+  return (
+    <section aria-labelledby={id} className="space-y-2">
+      <h3 id={id} className="text-base font-semibold">{title}</h3>
+      <div className="overflow-x-auto rounded-lg border border-border">
+        <table className="w-full text-sm">
+          <thead className="bg-muted/50">
+            <tr>
+              <th scope="col" className="px-3 py-2 text-left font-medium"><span className="sr-only">Count</span></th>
+              {heads.map((o) => <th key={o.key} scope="col" className="px-3 py-2 text-right font-medium">{o.label}<span className="block text-xs font-normal text-muted-foreground">{o.note}</span></th>)}
+              <th scope="col" className="px-3 py-2 text-right font-semibold">From outside the region<span className="block text-xs font-normal text-muted-foreground">Movers and returners</span></th>
+              <th scope="col" className="px-3 py-2 text-right font-medium">Total<span className="block text-xs font-normal text-muted-foreground">Incl. location not given</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.key} className="border-t border-border">
+                <th scope="row" className="px-3 py-2 text-left font-medium">{r.label}{r.note && <span className="block text-xs font-normal text-muted-foreground">{r.note}</span>}</th>
+                {heads.map((o) => <td key={o.key} className={cn('px-3 py-2 text-right tabular-nums', r.split[o.key].value === null && 'text-muted-foreground')}>{r.split[o.key].text}</td>)}
+                <td className="px-3 py-2 text-right font-semibold tabular-nums">{r.split.outside.text}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{r.split.total.text}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        From what people say when they sign up: a returner came home through a partner college’s Come home campaign; a mover lives outside the region or said they are moving here; a local lives in it.
+      </p>
+    </section>
+  )
+}
+
+/** "N people say they're moving here. Confirmed moves: …" on each Essentials report. Confirmed moves are a Complete report. */
+export function GapLineView({ g, mode, orgId, orgName }: { g: GapLine; mode: CompleteMode; orgId: string; orgName: string }) {
+  const confirmed = g.confirmed?.lines.find((l) => l.key === 'movedAddress')
+  const item = completeItemForReport('movers')
+  return (
+    <section aria-label="Moving here" className="flex flex-wrap items-baseline gap-x-6 gap-y-1 rounded-lg border border-border bg-card px-4 py-3 text-sm">
+      <p><span className="font-semibold tabular-nums">{g.saying.text}</span> {g.saying.value === 1 ? 'person says' : 'people say'} they’re moving here.</p>
+      {mode === 'off' ? (
+        item && <CompleteAskLine orgId={orgId} orgName={orgName} item={item.key} label={item.label} text="Confirmed moves: with Complete." email={PLAN_CONTACT_EMAIL} />
+      ) : (
+        <p className="flex flex-wrap items-center gap-2">
+          Confirmed moves: <span className="font-semibold tabular-nums">{confirmed?.text ?? 'Not collected yet'}</span>
+          {mode === 'demo' && <CompleteTag />}
+        </p>
+      )}
+    </section>
+  )
+}
+
+export function Activity({ r }: { r: ActivityReport }) {
+  return (
+    <>
+      <SplitTable id="act-split" title="Sign-ups, applications and hires" rows={r.rows} />
+      <p className="text-xs text-muted-foreground">Applications sent this period: <span className="font-medium text-foreground">{r.applications.text}</span> (a person can send several).</p>
+      <section aria-labelledby="act-sources" className="space-y-2">
+        <h3 id="act-sources" className="text-base font-semibold">Visitors and where they came from</h3>
+        <Table
+          head={['Source', 'Visits', 'Sign-ups']}
+          rows={[
+            ...r.sources.map((x) => [x.label, x.visits === null ? '—' : x.visits.toLocaleString('en-US'), x.signups.text]),
+            ...(r.suggested ? [['Suggested on NextChapter (opened · asked for help moving)', r.suggested.opened.text, r.suggested.asked.text]] : []),
+          ]}
+        />
+        <p className="text-xs text-muted-foreground">
+          Visits count clicks on your campaign links (collected from {fmtDay(new Date(r.trackingFrom))}). “Your job board and everything else” is sign-ups that did not come through a link.
+          {r.boardViews !== null && ` Jobs posted through your board this period were viewed ${r.boardViews.toLocaleString('en-US')} ${r.boardViews === 1 ? 'time' : 'times'}.`}
+        </p>
+      </section>
+    </>
   )
 }
 
@@ -184,6 +315,7 @@ function Board({ r }: { r: BoardSummary }) {
           </div>
         ))}
       </div>
+      {r.split && <SplitTable id="board-split" title="Signed up, by where they come from" rows={[{ key: 'signed_up', label: 'Signed up', split: r.split }]} />}
       <section aria-labelledby="board-chart" className="space-y-2">
         <h3 id="board-chart" className="text-base font-semibold">Sign-ups by month</h3>
         <div className="flex h-40 items-end gap-2" role="img" aria-label={`Sign-ups by month: ${r.chart.map((c) => `${c.month} ${c.value ?? `fewer than ${REPORT_MIN_CELL}`}`).join(', ')}`}>
@@ -221,6 +353,7 @@ function Grant({ r }: { r: GrantReport }) {
           ))}
         </ul>
       </section>
+      {r.split && <SplitTable id="grant-split" title="Movers, returners and locals" rows={r.split} />}
       {r.moves && <MoveLevels m={r.moves} id="grant-moves" title="Moves and hires, by level" />}
       <section aria-labelledby="grant-markets" className="space-y-2">
         <h3 id="grant-markets" className="text-base font-semibold">Reach by market</h3>
@@ -231,7 +364,7 @@ function Grant({ r }: { r: GrantReport }) {
   )
 }
 
-async function Campaign({ r, ctx }: { r: CampaignReport; ctx: WorkspaceContext }) {
+async function Campaign({ r, ctx, costShown = true, costTagged = false, costAsk = null }: { r: CampaignReport; ctx: WorkspaceContext; costShown?: boolean; costTagged?: boolean; costAsk?: ReactNode }) {
   const slug = ctx.institution.slug
   const inst = await prisma.institution.findUnique({ where: { id: ctx.institution.id }, select: { enabledFeatures: true } })
   const links = readCampaignLinks(inst?.enabledFeatures)
@@ -254,7 +387,11 @@ async function Campaign({ r, ctx }: { r: CampaignReport; ctx: WorkspaceContext }
           <div className="overflow-x-auto rounded-lg border border-border">
             <table className="w-full text-sm">
               <thead className="bg-muted/50">
-                <tr>{['Link', 'Market', 'Visits', 'Sign-ups', 'Spend', 'Cost per sign-up', ''].map((h, i) => <th key={i} scope="col" className={cn('px-3 py-2 font-medium', i > 1 && i < 6 ? 'text-right' : 'text-left')}>{h}</th>)}</tr>
+                <tr>
+                  {['Link', 'Market', 'Visits', 'Sign-ups'].map((h, i) => <th key={i} scope="col" className={cn('px-3 py-2 font-medium', i > 1 ? 'text-right' : 'text-left')}>{h}</th>)}
+                  {costShown && ['Spend', 'Cost per sign-up'].map((h) => <th key={h} scope="col" className="px-3 py-2 text-right font-medium">{h}{costTagged && <CompleteTag className="ml-1.5" />}</th>)}
+                  <th scope="col" className="px-3 py-2"><span className="sr-only">Actions</span></th>
+                </tr>
               </thead>
               <tbody>
                 {r.rows.map((x) => (
@@ -263,8 +400,8 @@ async function Campaign({ r, ctx }: { r: CampaignReport; ctx: WorkspaceContext }
                     <td className="px-3 py-2">{x.market}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{x.visits.toLocaleString('en-US')}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{x.signups.text}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{usd(x.spend)}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{x.costPerSignup === null ? '—' : usd(x.costPerSignup)}</td>
+                    {costShown && <td className="px-3 py-2 text-right tabular-nums">{usd(x.spend)}</td>}
+                    {costShown && <td className="px-3 py-2 text-right tabular-nums">{x.costPerSignup === null ? '—' : usd(x.costPerSignup)}</td>}
                     <td className="px-3 py-2">
                       {!ctx.readOnly && <CampaignLinkActions slug={slug} linkKey={x.key} label={x.label} url={`https://launchyournextchapter.com/i/${slug}/c/${x.key}`} eventHref={eventOf.has(x.key) ? `https://launchyournextchapter.com${eventOf.get(x.key)}` : null} />}
                     </td>
@@ -274,7 +411,7 @@ async function Campaign({ r, ctx }: { r: CampaignReport; ctx: WorkspaceContext }
             </table>
           </div>
         )}
-        <p className="text-xs text-muted-foreground">Cost per sign-up shows once a link has {REPORT_MIN_CELL} or more sign-ups in the month.</p>
+        {costShown ? <p className="text-xs text-muted-foreground">Cost per sign-up shows once a link has {REPORT_MIN_CELL} or more sign-ups in the month.</p> : costAsk}
       </section>
       {r.alumni.rows.length > 0 && (
         <section aria-labelledby="camp-alumni" className="space-y-2">
@@ -307,7 +444,7 @@ async function Campaign({ r, ctx }: { r: CampaignReport; ctx: WorkspaceContext }
       {!ctx.readOnly && (
         <section aria-labelledby="camp-edit" className="space-y-4 print:hidden">
           <h3 id="camp-edit" className="sr-only">Manage campaign links</h3>
-          {links.length > 0 && (
+          {costShown && links.length > 0 && (
             <details className="rounded-lg border border-border bg-card p-4">
               <summary className="cursor-pointer text-sm font-medium">Enter spend for {r.period.label}</summary>
               <div className="pt-3"><CampaignSpendForm slug={slug} month={monthKey(r.period)} monthLabel={r.period.label} links={links.filter((l) => !l.partnerId).map((l) => ({ key: l.key, label: l.label, spend: spend[l.key] ?? null }))} /></div>
