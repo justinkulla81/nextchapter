@@ -10247,6 +10247,14 @@ model CrucibleSession {
   gradYear      Int?
   availability  String? // NOW | SOON (within 3 months) | LATER
 
+  // Phase 3: the partner group (a workforce board's or college's invite
+  // link) this attempt came through. Retries keep it.
+  cohortId String?
+  cohort   CrucibleCohort? @relation(fields: [cohortId], references: [id], onDelete: SetNull)
+  // The candidate's own one-click "I got a job" (results page or the weekly
+  // email). Employers' hiring outcomes are counted separately.
+  employedReportedAt DateTime?
+
   // Auto-entry leaderboard (per direct instruction — no opt-in, unlike the
   // main app's CandidateProfile.leaderboardOptIn). If a resume was
   // uploaded, this is derived from it ("First L.", same anonymize() shape
@@ -10287,6 +10295,24 @@ model CrucibleSession {
   // Leaderboard ranking query: WHERE jobIntent = ? AND completedAt IS NOT
   // NULL ORDER BY score DESC — see src/lib/crucible/leaderboard.ts.
   @@index([jobIntent, score])
+  @@index([cohortId])
+}
+
+// A partner's invite group: one link per program or class. The
+// organization's staff see the group's results in their portal.
+model CrucibleCohort {
+  id            String      @id @default(cuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  name          String
+  code          String      @unique
+  createdBy     String? // staff user id
+  createdAt     DateTime    @default(now())
+  archivedAt    DateTime?
+
+  sessions CrucibleSession[]
+
+  @@index([institutionId])
 }
 
 enum CrucibleInterestKind {
@@ -13556,6 +13582,7 @@ model Institution {
   warnWebhooks         WarnWebhookSubscription[]
   orgNotifications     OrgNotification[]
   orgFeedCounters      OrgFeedCounter[]
+  crucibleCohorts CrucibleCohort[]
 }
 
 // Same shape as OutplacementOrgUser, but one row per (person, role): a

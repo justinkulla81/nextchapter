@@ -5,6 +5,7 @@ import { CrucibleTestFlow } from '@/components/crucible/CrucibleTestFlow'
 import { CrucibleWordmark } from '@/components/crucible/CrucibleWordmark'
 import type { CrucibleSource } from '@prisma/client'
 import { getCrucibleResumeState } from '@/app/noexperience/actions'
+import { findOpenCohort } from '@/lib/crucible/partners/cohort-data'
 
 export const metadata: Metadata = { ...NOINDEX, title: { absolute: 'noexperienceneeded.ai Challenge' } }
 
@@ -17,13 +18,15 @@ function resolveSource(src: string | undefined): CrucibleSource {
 export default async function CrucibleTestPage({
   searchParams,
 }: {
-  searchParams: Promise<{ src?: string }>
+  searchParams: Promise<{ src?: string; cohort?: string }>
 }) {
-  const { src } = await searchParams
+  const { src, cohort: cohortCode } = await searchParams
   const source = resolveSource(src)
   // An attempt already in progress in this browser (the session cookie)
   // picks up where it stopped instead of starting over.
   const resume = await getCrucibleResumeState().catch(() => null)
+  // A partner's invite link: the group must exist and be open. Participants are told their results go to the organization.
+  const cohort = cohortCode ? await findOpenCohort(cohortCode).catch(() => null) : null
 
   return (
     <div className="flex flex-1 flex-col bg-off-white">
@@ -34,7 +37,18 @@ export default async function CrucibleTestPage({
           </Link>
         </div>
       </header>
-      <CrucibleTestFlow source={source} skipEmail={source !== 'LANDING'} skipResume={source !== 'LANDING'} resume={resume} />
+      {cohort && (
+        <p className="mx-auto mt-4 w-full max-w-3xl px-6 text-sm text-muted-foreground">
+          Invited by {cohort.orgName}. Your name, email, scores and progress are shared with {cohort.orgName}.
+        </p>
+      )}
+      <CrucibleTestFlow
+        source={source}
+        skipEmail={source !== 'LANDING'}
+        skipResume={source !== 'LANDING'}
+        resume={resume}
+        cohortCode={cohort ? cohortCode?.trim().toUpperCase() ?? null : null}
+      />
     </div>
   )
 }

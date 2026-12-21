@@ -1,5 +1,6 @@
 'use server'
 
+import { findOpenCohort } from '@/lib/crucible/partners/cohort-data'
 import { isValidAvailability, isValidGradYear, isValidStateCode } from '@/lib/crucible/employers/candidate-filters'
 import { cookies } from 'next/headers'
 import { after } from 'next/server'
@@ -125,8 +126,10 @@ export type CrucibleStartResult = {
   qaScenarioId: string
 }
 
-export async function startCrucibleSession(source: CrucibleSource, jobIntent: CrucibleJobIntentKey): Promise<CrucibleStartResult> {
+export async function startCrucibleSession(source: CrucibleSource, jobIntent: CrucibleJobIntentKey, cohortCode?: string | null): Promise<CrucibleStartResult> {
   const variant = JOB_INTENT_TO_VARIANT[jobIntent]
+  // A partner's invite link (?cohort=CODE): the attempt joins that group when the group is open.
+  const cohort = cohortCode ? await findOpenCohort(cohortCode) : null
   const authed = source === 'NC_NEWGRAD' || source === 'NC_ASSESSMENT' ? await getAuthedCandidate() : null
   const ip = await getClientIp()
   const qaScenarioId = pickQaScenarioId(variant, 'EASY', liveWeeklyScenarioIds())
@@ -141,13 +144,14 @@ export async function startCrucibleSession(source: CrucibleSource, jobIntent: Cr
       ip,
       state: 'CHALLENGE',
       qaScenarioId,
+      cohortId: cohort?.id ?? null,
     },
   })
 
   const cookieStore = await cookies()
   cookieStore.set(SESSION_COOKIE, session.id, { httpOnly: true, sameSite: 'lax', maxAge: 60 * 60 * 24 * 7, path: '/', secure: process.env.NODE_ENV === 'production' })
 
-  captureServerEvent(authed?.candidateId ?? session.id, 'crucible_test_start', { src: source, variant, jobIntent, qaScenarioId })
+  captureServerEvent(authed?.candidateId ?? session.id, 'crucible_test_start', { src: source, variant, jobIntent, qaScenarioId, cohortId: cohort?.id ?? null })
 
   return { sessionId: session.id, variant, skipEmail: !!authed, skipResume: !!authed, email: authed?.email ?? null, qaScenarioId }
 }
@@ -778,15 +782,26 @@ export async function retryCrucibleChallenge(previousSessionId: string): Promise
       state: 'CHALLENGE',
       qaScenarioId,
       retryOfId: previous.id,
+      cohortId: previous.cohortId,
     },
   })
 
   const cookieStore = await cookies()
   cookieStore.set(SESSION_COOKIE, session.id, { httpOnly: true, sameSite: 'lax', maxAge: 60 * 60 * 24 * 7, path: '/', secure: process.env.NODE_ENV === 'production' })
 
-  captureServerEvent(session.candidateId ?? session.id, 'crucible_retry', { previousSessionId, variant: nextVariant })
+  captureServerEvent(session.candidateId ?? session.id, 'crucible_retry', { previousSessionId, variant: nextVariant, cohortId: previous.cohortId })
 
   return { sessionId: session.id, variant: nextVariant }
+}
+
+// "I got a job": the participant's own report, for the partner group's results (and our own outcome counts). Idempotent.
+export async function reportCrucibleEmployed(sessionId: string): Promise<{ ok: true }> {
+  const session = await requireSession(sessionId)
+  if (!session.employedReportedAt) {
+    await prisma.crucibleSession.update({ where: { id: session.id }, data: { employedReportedAt: new Date() } })
+    captureServerEvent(session.candidateId ?? session.id, 'crucible_employment_reported', { sessionId: session.id, via: 'results', cohortId: session.cohortId })
+  }
+  return { ok: true }
 }
 
 // ── Built-in AI workspace ──
