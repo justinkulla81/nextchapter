@@ -91,17 +91,18 @@ export const BOARD_KINDS: { kind: BoardKind; label: string }[] = [
 
 export type BoardLevel = 'entry' | 'mid' | 'senior' | 'exec'
 export const BOARD_LEVELS: { key: BoardLevel; label: string }[] = [
-  { key: 'entry', label: 'Entry' },
+  { key: 'entry', label: 'Entry and early career' },
   { key: 'mid', label: 'Mid' },
   { key: 'senior', label: 'Senior' },
   { key: 'exec', label: 'Executive' },
 ]
-// EARLY_IC is the crawler's rung for an unmarked professional title with two to five years' experience ("Data Engineer II",
-// "Electrical Engineer", "Business Analyst", "RN, Labor & Delivery", job-seniority.ts): mid level, not entry. Until 2026-12-21 it
-// counted as entry, which put about 2,500 of the region's jobs under Entry. Entry is the 0-2 year rung and internships.
+// The first bucket is entry and early career: the 0-2 year rung, internships and EARLY_IC, the crawler's rung for an unmarked
+// professional title with two to five years' experience ("Data Engineer II", "Business Analyst", "RN", job-seniority.ts). Owner
+// decision 2026-12-21: EARLY_IC moved to Mid earlier that day (#2151) left Louisville's Entry at ~220 jobs; it is back in the first
+// bucket, labelled "Entry and early career" so the count says what it holds.
 const RUNG_LEVEL: Record<string, BoardLevel> = {
-  ENTRY_IC: 'entry', INTERN: 'entry',
-  EARLY_IC: 'mid', MID_IC: 'mid',
+  ENTRY_IC: 'entry', EARLY_IC: 'entry', INTERN: 'entry',
+  MID_IC: 'mid',
   SENIOR_IC: 'senior', STAFF_IC: 'senior', PRINCIPAL: 'senior', MANAGER: 'senior', SR_MANAGER: 'senior', SENIOR_MANAGER: 'senior',
   DIRECTOR: 'exec', SR_DIRECTOR: 'exec', HEAD: 'exec', VP: 'exec', SVP: 'exec', EVP_SVP: 'exec', C_SUITE: 'exec', PARTNER: 'exec', SCHOOL_LEADER: 'exec',
 }
@@ -407,7 +408,7 @@ export function activeChips(f: BoardFilter, region: { counties: { fips: string; 
   if (f.kind !== 'all') out.push({ key: 'kind', label: BOARD_KINDS.find((k) => k.kind === f.kind)!.label, without: { kind: 'all' } })
   if (f.county) out.push({ key: 'county', label: region.counties.find((c) => c.fips === f.county)?.name ?? f.county, without: { county: null } })
   if (f.industry) out.push({ key: 'industry', label: region.industries.find((i) => i.slug === f.industry)?.label ?? f.industry, without: { industry: null } })
-  if (f.level) out.push({ key: 'level', label: `${BOARD_LEVELS.find((l) => l.key === f.level)!.label} level`, without: { level: null } })
+  if (f.level) out.push({ key: 'level', label: f.level === 'entry' ? 'Entry and early career' : `${BOARD_LEVELS.find((l) => l.key === f.level)!.label} level`, without: { level: null } })
   if (f.work) out.push({ key: 'work', label: BOARD_WORK.find((w) => w.key === f.work)!.label, without: { work: null } })
   if (f.posted !== 'any') out.push({ key: 'posted', label: BOARD_POSTED.find((p) => p.key === f.posted)!.label, without: { posted: 'any' } })
   if (f.minPay) out.push({ key: 'minPay', label: `${money(f.minPay)}+ a year`, without: { minPay: null } })

@@ -339,7 +339,7 @@ export async function loadProgramBuilder(args: { institutionId: string; slug: st
     { key: 'layoffs', figure: regionLayoffs90d ? `${n(regionLayoffs90d)} workers in layoff notices, 90 days` : null },
     { key: 'markets', figure: marketNames.length ? marketNames.slice(0, 3).join(', ') + (marketNames.length > 3 ? ` and ${marketNames.length - 3} more` : '') : null },
     { key: 'campaigns', figure: state.campaigns.length ? `${state.campaigns.length} running · ${n(Object.values(visits).reduce((a, b) => a + b, 0))} visits` : null },
-    { key: 'internships', figure: regionEntry ? `${n(regionEntry)} entry-level jobs` : null },
+    { key: 'internships', figure: regionEntry ? `${n(regionEntry)} entry and early-career jobs` : null },
     { key: 'retraining', figure: regionColleges ? `${n(regionColleges)} colleges in your counties` : null },
     { key: 'grants', figure: grantRows.length ? `${grantRows.length}${grantRows.length >= 50 ? '+' : ''} open for ${homeState}` : null },
     { key: 'partners', figure: partnerTotal ? `${n(partnerTotal)} partners and members` : null },

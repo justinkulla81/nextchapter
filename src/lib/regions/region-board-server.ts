@@ -107,7 +107,7 @@ async function readSnapshot(region: RegionConfig): Promise<RegionJob[]> {
 
 /** The region's live jobs, newest first: shared across instances for an hour, and held on each instance for ten minutes. */
 export const loadRegionJobs = memoTtl(10 * 60_000, (r: RegionConfig) => r.slug, (region: RegionConfig) =>
-  sharedLoad(`region-board:${region.slug}:v4`, 3600, () => readSnapshot(region), { reviveDates: false }),
+  sharedLoad(`region-board:${region.slug}:v5`, 3600, () => readSnapshot(region), { reviveDates: false }),
 )
 
 export interface RegionBoardJob extends RegionJob {
