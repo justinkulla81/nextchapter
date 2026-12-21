@@ -154,8 +154,9 @@ export async function findChamberContacts(opts: { deadline: number; now?: Date }
       priority: null, note: p.note,
     })
     if (res.outcome === 'removed') return null
-    await prisma.crmPerson.update({
-      where: { id: res.personId },
+    // Hunter's verdict is about this address: recorded only on a person whose email it is (a name match may hold another).
+    await prisma.crmPerson.updateMany({
+      where: { id: res.personId, email: { equals: p.email, mode: 'insensitive' } },
       data: { emailVerifiedStatus: p.status, emailVerifiedAt: now, emailVerifyScore: p.score, emailSource: p.source },
     }).catch(() => null)
     return res.personId
