@@ -1,6 +1,7 @@
 import 'server-only'
 import { prisma } from '@/lib/prisma'
 import { getMarketConditions } from '@/lib/market'
+import { notInternshipWhere } from '@/lib/internships/exclude'
 
 // §A2.4 "quarterly market check with comp benchmarking." Job-market volume
 // and BLS trend reuse the existing shared computation (getMarketConditions,
@@ -27,7 +28,7 @@ function median(values: number[]): number | null {
 
 async function computeCompBenchmark(primaryFunction: string | null): Promise<{ mid: number | null; sampleSize: number }> {
   const approvedWithSalary = await prisma.exclusiveJobPosting.findMany({
-    where: { status: 'approved', archivedAt: null, institutionScopeId: null, salaryMin: { not: null }, salaryMax: { not: null } },
+    where: { status: 'approved', archivedAt: null, institutionScopeId: null, salaryMin: { not: null }, salaryMax: { not: null }, AND: [notInternshipWhere()] },
     select: { salaryMin: true, salaryMax: true, title: true },
     take: 500,
   })
