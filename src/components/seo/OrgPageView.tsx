@@ -26,6 +26,7 @@ import { OrgCandidateBand } from '@/components/seo/OrgCandidateBand'
 import { OrgOwnSection } from '@/components/public-page/OrgOwnSection'
 import type { PublicPageContentData } from '@/lib/public-page/content'
 import { CompanyEvents } from '@/components/seo/CompanyEvents'
+import { EdoOfferLink } from '@/components/seo/EdoOfferLink'
 import type { eventsForCompanyIds } from '@/lib/events/sec-events'
 import type { PageNotices } from '@/lib/seo/org-notices'
 
@@ -101,6 +102,7 @@ export function OrgPageView({ page, path, hiring, claimSlug, h1, notices, events
           {peopleCount != null && <> {peopleCount.toLocaleString('en-US')} {peopleWord(peopleCount)} {peopleCount === 1 ? 'has' : 'have'} connected with {row.name} on NextChapter.</>}
         </p>
       )}
+      {row.kind === 'ECON_DEV' && <EdoOfferLink from="org_page" />}
       {(row.kind === 'JOB_CENTER' || row.kind === 'WORKFORCE_BOARD') && <StateFilingLink name={st} slug={ss} className="mt-6" />}
       {own && <OrgOwnSection orgName={row.name} kind="WORKFORCE" content={own} />}
       <section aria-labelledby="market" className="mt-10">
