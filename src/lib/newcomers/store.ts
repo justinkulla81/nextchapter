@@ -110,14 +110,34 @@ export async function openNewcomerIntroTodos(institutionId: string, screenUrl: s
 }
 
 /**
- * The organization feed hook. OrgNotification and notifyOrg are being built in another change; when they land on main, call
- * notifyOrg here (kind 'newcomer_intro_requested' or 'newcomer_application_sent', the request id, the mover's name, where they come
- * from and the incentive applied for; the feed must not show the mover's email). Until then the
- * request shows as a to-do on Talent Hub › Newcomer welcome, which is where staff answer it.
+ * The feed item for a mover's request from the welcome page ("Talk to <org>", or an application for an incentive through the
+ * organization): one per request, opening Talent Hub › Newcomer welcome where staff answer it. Never the mover's email.
  */
 export interface NewcomerIntroEvent { institutionId: string; requestId: string; name: string; fromName: string | null; kind?: 'intro' | 'application'; resourceTitle?: string | null; track?: string | null }
+export function newcomerIntroItem(e: NewcomerIntroEvent) {
+  const name = e.name.trim() || 'Someone'
+  const applied = e.kind === 'application'
+  const from = e.fromName ? `Moving from ${e.fromName}` : null
+  const remote = e.track === 'remote' ? 'keeping their remote job' : null
+  const lead = [from, remote].filter(Boolean).join(', ')
+  return {
+    kind: 'newcomer_intro' as const,
+    title: applied ? `${name} applied${e.resourceTitle ? ` for ${e.resourceTitle}` : ''} through you` : `${name} asked to talk to you`,
+    body: `${lead ? `${lead.charAt(0).toUpperCase()}${lead.slice(1)}. ` : ''}${applied ? 'They applied from your newcomer welcome page.' : 'They asked from your newcomer welcome page.'}`,
+    href: '/hub/newcomers#intro-requests',
+    dedupeKey: `newcomer_${applied ? 'application' : 'intro'}:${e.requestId}`,
+    meta: { requestId: e.requestId, request: applied ? 'application' : 'intro', ...(e.track ? { track: e.track } : {}) },
+  }
+}
+
+/** Posts the request to the organization's feed (and bell). Never throws; the request also stays a to-do on the screen. */
 export async function notifyOrgOfIntro(event: NewcomerIntroEvent): Promise<void> {
-  void event
+  try {
+    const { notifyOrg } = await import('@/lib/notifications/org-notifications')
+    await notifyOrg(event.institutionId, newcomerIntroItem(event))
+  } catch (e) {
+    console.error('[newcomers] feed notice failed', e instanceof Error ? e.message : e)
+  }
 }
 
 /**

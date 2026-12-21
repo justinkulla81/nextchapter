@@ -188,3 +188,10 @@ export function inviteTodos(kind: InviteKind, steps: InviteStep[], hrefs: { home
 export function finishedLine(kind: InviteKind, name: string): string {
   return kind === 'partner' || kind === 'employer' ? `${name} finished setup` : `${name} finished their setup`
 }
+
+/** The inviting organization's feed item when an invited person finishes setup: one per invite setup (`who` is inviteWho's key). */
+export function inviteFinishedItem(kind: InviteKind, name: string, who: string) {
+  const href = kind === 'partner' ? '/partner-hub/partners' : kind === 'employer' ? '/hub/companies' : '/admin/users'
+  const body = kind === 'partner' ? 'Your partner is set up and can work with you now.' : kind === 'employer' ? 'Your member company is set up and can post jobs.' : 'Your colleague is set up and can work in the portal.'
+  return { kind: 'invite_setup_finished' as const, title: finishedLine(kind, name), body, href, dedupeKey: `invite_setup_finished:${who}`, meta: { inviteKind: kind } }
+}

@@ -13546,6 +13546,8 @@ model Institution {
   classNotes           ClassNote[]
   jobSearchCircles     JobSearchCircle[]
   warnWebhooks         WarnWebhookSubscription[]
+  orgNotifications     OrgNotification[]
+  orgFeedCounters      OrgFeedCounter[]
 }
 
 // Same shape as OutplacementOrgUser, but one row per (person, role): a
@@ -15337,6 +15339,41 @@ model MemberNotification {
   @@index([candidateId, readAt, createdAt])
 }
 
+// The org portal's "What's happening" feed and bell (src/lib/notifications/org-notifications.ts). One row per event for an
+// organization; the same dedupeKey never lands twice. Read and dismissed state is shared by the organization's staff (v1).
+// SQL: prisma/manual/2026-12-21_org_notification.sql.
+model OrgNotification {
+  id            String      @id @default(cuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  kind          String
+  title         String
+  body          String      @default("")
+  href          String
+  dedupeKey     String
+  /// 'normal' or 'action' (something for staff to do: approve a post, a layoff, an intro request, a budget limit).
+  priority      String      @default("normal")
+  meta          Json?
+  createdAt     DateTime    @default(now())
+  readAt        DateTime?
+  dismissedAt   DateTime?
+
+  @@unique([institutionId, dedupeKey])
+  @@index([institutionId, createdAt(sort: Desc)])
+}
+
+// Running counts behind the feed's milestones (a campaign link's visits and sign-ups) and the daily region job count.
+// One row per (institutionId, key); bumped with one upsert that returns the new value.
+model OrgFeedCounter {
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  key           String
+  n             Int         @default(0)
+  updatedAt     DateTime    @default(now()) @updatedAt
+
+  @@id([institutionId, key])
+}
+
 model FreshJobAlertSend {
   id          String   @id @default(cuid())
   candidateId String
@@ -17039,6 +17076,16 @@ model EmployerPlanSetting {
   requestedBilling String?
   requestedAt      DateTime?
   setBy            String?
+  // Hiring Pro tools (prisma/manual/2026-12-22-employer-pro-tools.sql; read with raw SQL, fail-soft).
+  brandColor       String?
+  careersIntro     String?
+  careersPublished Boolean   @default(false)
+  careersUrl       String?
+  jobSystem        String?
+  jobBoardId       String?
+  groupJobFeedId   String?
+  locations        String[]  @default([])
+  contactLocations Json      @default("{}")
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @default(now())
 

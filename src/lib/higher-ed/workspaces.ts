@@ -324,6 +324,11 @@ export const WORKSPACES: WorkspaceConfig[] = [
       { key: 'page', label: 'Employer page and roles', workforceLabel: 'Jobs you post', comingIn: null, requiredRoles: ['EMPLOYER', 'EMPLOYER:hiring'] },
       // The light applicant tracker (Hiring plan and up) and the company's plan (src/lib/employer/hiring-plans.ts, owner 2026-12-21).
       { key: 'applicants', label: 'Applicants', comingIn: null, orgKind: 'workforce', requiredRoles: ['EMPLOYER', 'EMPLOYER:hiring'] },
+      // Hiring and Hiring Pro tools (src/lib/employer/pro-tools-server.ts); each tab shows what it is and the plan that has it when locked.
+      { key: 'talent', label: 'Talent search', comingIn: null, orgKind: 'workforce', requiredRoles: ['EMPLOYER', 'EMPLOYER:hiring'] },
+      { key: 'careers', label: 'Careers page', comingIn: null, orgKind: 'workforce', requiredRoles: ['EMPLOYER', 'EMPLOYER:hiring'] },
+      { key: 'market', label: 'Pay and new hires', comingIn: null, orgKind: 'workforce', requiredRoles: ['EMPLOYER', 'EMPLOYER:hiring'] },
+      { key: 'team', label: 'Colleagues and sites', comingIn: null, orgKind: 'workforce', requiredRoles: ['EMPLOYER', 'EMPLOYER:hiring'] },
       { key: 'plan', label: 'Your plan', comingIn: null, orgKind: 'workforce', requiredRoles: ['EMPLOYER', 'EMPLOYER:hiring'] },
       // Layoff support comes last: the workspace starts with hiring and jobs.
       { key: 'support', label: 'Layoff support', comingIn: null, orgKind: 'workforce', requiredRoles: ['EMPLOYER', 'EMPLOYER:outplacement'] },
@@ -380,6 +385,8 @@ export const WORKSPACES: WorkspaceConfig[] = [
     orgKind: 'workforce',
     tabs: [
       { key: 'home', label: 'Home', comingIn: null, group: 'Home' },
+      // Everything that happened for the organization, live: layoffs, jobs to review, sign-ups, campaigns, funding (src/lib/notifications/org-notifications.ts).
+      { key: 'happening', label: "What's happening", comingIn: null, group: 'Home' },
       // The first thing a new organization does: link the organizations it knows, each link an invitation to claim a free page.
       // Everyone the organization helps, by track, with the benefits matched to each person (src/lib/workforce/people-crm.ts).
       { key: 'participants', label: 'People', comingIn: null, group: 'People' },
