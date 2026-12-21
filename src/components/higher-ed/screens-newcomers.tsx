@@ -1,0 +1,89 @@
+import type { WorkspaceContext } from '@/lib/higher-ed/access'
+import { prisma } from '@/lib/prisma'
+import { mainOrigin } from '@/lib/org-hosts'
+import { listNewcomerItems, newcomerSuggestions, openIntroRequests } from '@/lib/newcomers/store'
+import { CopyButton } from '@/components/ui/copy-button'
+import {
+  addNewcomerItemAction, addNewcomerSuggestionsAction, answerIntroRequestAction, importNewcomerCsvAction, moveNewcomerItemAction,
+  removeNewcomerItemAction, setNewcomerItemActiveAction, updateNewcomerItemAction,
+} from '@/app/i/[slug]/(portal)/newcomer-actions'
+import { IntroRequestRow, NewcomerListEditor, type NewcomerActions } from './NewcomerForms'
+
+type Props = { ctx: WorkspaceContext; searchParams: object; base: string }
+
+const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+
+// Talent Hub › Newcomer welcome (owner, 2026-12-21): the movers' introduction requests to answer first (warm), then the list of
+// incentives and resources the welcome page shows (add, edit, reorder, show or hide, import, suggestions from our data).
+export async function HubNewcomers({ ctx }: Props) {
+  const slug = ctx.institution.slug
+  const orgId = ctx.institution.id
+  const [{ items, ready }, requests, inst] = await Promise.all([
+    listNewcomerItems(orgId),
+    openIntroRequests(orgId),
+    prisma.institution.findUnique({ where: { id: orgId }, select: { id: true, profile: true, enabledFeatures: true } }),
+  ])
+  const suggestions = ready && inst ? await newcomerSuggestions(inst, items).catch(() => []) : []
+  const pageUrl = `${mainOrigin()}/i/${slug}/newcomers`
+  const canEdit = !ctx.readOnly
+  const actions: NewcomerActions = {
+    add: addNewcomerItemAction.bind(null, slug),
+    update: updateNewcomerItemAction.bind(null, slug),
+    setActive: setNewcomerItemActiveAction.bind(null, slug),
+    move: moveNewcomerItemAction.bind(null, slug),
+    remove: removeNewcomerItemAction.bind(null, slug),
+    importCsv: importNewcomerCsvAction.bind(null, slug),
+    suggest: addNewcomerSuggestionsAction.bind(null, slug),
+    answer: answerIntroRequestAction.bind(null, slug),
+  }
+  const orgName = ctx.institution.programBrandName ?? ctx.institution.name
+  return (
+    <div className="space-y-6">
+      <div className="space-y-1">
+        <h2 className="text-lg font-semibold">Newcomer welcome</h2>
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          The page you send people who are thinking of moving here: the incentives and resources you turn on below, what it costs to live here next to their
+          city, and a way to ask {orgName} for an introduction.
+        </p>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <a href={pageUrl} target="_blank" rel="noopener noreferrer" className="break-all text-primary underline underline-offset-4">
+            {pageUrl}
+          </a>
+          <CopyButton text={pageUrl} />
+        </div>
+      </div>
+
+      {!ready && (
+        <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+          Newcomer welcome is being switched on for your organization. The list and requests appear here within the day.
+        </p>
+      )}
+
+      <section id="intro-requests" aria-labelledby="intro-h" className="space-y-2 rounded-lg border border-amber-200 bg-amber-50/60 p-4">
+        <h3 id="intro-h" className="font-semibold">
+          Introduction requests to answer{requests.length ? ` (${requests.length})` : ''}
+        </h3>
+        {requests.length === 0 ? (
+          <p className="text-sm text-muted-foreground">None waiting. When someone asks for an introduction on your welcome page, it shows here.</p>
+        ) : (
+          <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+            {requests.map((r) => (
+              <IntroRequestRow key={r.id} r={{ ...r, createdAt: day.format(r.createdAt) }} orgName={orgName} actions={actions} canEdit={canEdit} orgId={orgId} />
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="list-h" className="space-y-2">
+        <h3 id="list-h" className="font-semibold">
+          Incentives and resources
+        </h3>
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          Nothing shows on your welcome page until you turn it on. Suggestions come from programs we track for your region; check each one on its own page
+          before you show it.
+        </p>
+        <NewcomerListEditor items={items} suggestions={suggestions.length} canEdit={canEdit && ready} orgId={orgId} actions={actions} />
+      </section>
+    </div>
+  )
+}
