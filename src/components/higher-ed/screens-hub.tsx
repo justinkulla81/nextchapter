@@ -5,6 +5,7 @@
 import { suggestRelated } from '@/lib/org-claims/related-suggest'
 import { suggestionLine } from '@/lib/org-claims/related-suggest-rules'
 import Link from 'next/link'
+import { LayoffOutreachSection } from './screens-layoff-outreach'
 import { Building2, MapPin, Users } from 'lucide-react'
 import type { WorkspaceContext } from '@/lib/higher-ed/access'
 import { prisma } from '@/lib/prisma'
@@ -43,7 +44,7 @@ import { teamSeatWhere, teamStep } from '@/lib/workforce/team-step'
 import { institutionEntitlements } from '@/lib/plans/entitlements'
 import { ExchangeTotalsNote } from './screens-member-loops'
 
-type Props = { ctx: WorkspaceContext; searchParams: { q?: string; company?: string; step?: string }; base: string }
+type Props = { ctx: WorkspaceContext; searchParams: { q?: string; company?: string; step?: string; notice?: string }; base: string }
 
 const day = (d: Date | null) => (d ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(d)) : '—')
 const pct = (x: number | null) => (x === null ? 'Too early' : `${Math.round(x * 100)}%`)
@@ -412,7 +413,7 @@ export async function HubCompanies({ ctx, searchParams }: Props & { searchParams
   )
 }
 
-export async function HubLayoffs({ ctx, searchParams }: Props) {
+export async function HubLayoffs({ ctx, searchParams, base }: Props) {
   const slug = ctx.institution.slug
   const [rows, companies, notices, seatsLeft, requests] = await Promise.all([
     hubLayoffs(ctx.institution.id),
@@ -447,6 +448,7 @@ export async function HubLayoffs({ ctx, searchParams }: Props) {
           </ul>
         </section>
       )}
+      <LayoffOutreachSection ctx={ctx} notices={notices} focus={searchParams.notice} base={base} />
       {!ctx.readOnly && (
         <section className="space-y-3 rounded-lg border border-border bg-card p-4" aria-labelledby="open-seats">
           <h2 id="open-seats" className="text-base font-semibold">
@@ -458,6 +460,7 @@ export async function HubLayoffs({ ctx, searchParams }: Props) {
             companies={companies}
             seatsLeft={seatsLeft}
             defaultCompanyId={searchParams.company}
+            defaultNoticeId={searchParams.notice}
             notices={notices.map((n) => ({ id: n.id, label: `${n.employer} · ${n.county ?? n.state} · ${n.employees ?? '?'} workers · ${day(n.noticeDate)}` }))}
           />
         </section>
@@ -487,24 +490,6 @@ export async function HubLayoffs({ ctx, searchParams }: Props) {
         </ul>
       )}
       <ExchangeTotalsNote ctx={ctx} />
-      {notices.length > 0 && (
-        <section className="space-y-2" aria-labelledby="warn">
-          <h2 id="warn" className="text-base font-semibold">
-            Layoff notices in your region
-          </h2>
-          <p className="text-sm text-muted-foreground">Public layoff filings from the last four months. Add the employer as a member company to give its people seats.</p>
-          <ul className="divide-y divide-border rounded-lg border border-border text-sm">
-            {notices.slice(0, 12).map((n) => (
-              <li key={n.id} className="flex flex-wrap justify-between gap-2 p-3">
-                <span className="font-medium">{n.employer}</span>
-                <span className="text-muted-foreground">
-                  {[n.county, n.state].filter(Boolean).join(', ')} · {n.employees ?? '?'} workers · {day(n.noticeDate)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
       {instRow && <ClaimsNextToLayoffs inst={instRow} />}
     </div>
   )

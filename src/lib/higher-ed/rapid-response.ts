@@ -21,7 +21,7 @@ export async function regionNotices(institutionId: string, now = new Date()) {
     where: { state: { in: areas.map((a) => a.state) }, dismissedAt: null, noticeDate: { gte: new Date(now.getTime() - 120 * DAY) } },
     orderBy: { noticeDate: 'desc' },
     take: 60,
-    select: { id: true, employer: true, state: true, county: true, noticeDate: true, effectiveDate: true, employees: true, sourceUrl: true, rapidResponses: { where: { institutionId }, select: { id: true } } },
+    select: { id: true, employer: true, state: true, county: true, noticeDate: true, effectiveDate: true, employees: true, sourceUrl: true, companyId: true, promotedOrgId: true, rapidResponses: { where: { institutionId }, select: { id: true } } },
   })
   const inArea = (n: { state: string | null; county: string | null }) => {
     const a = areas.find((x) => x.state === n.state)
