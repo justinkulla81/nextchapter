@@ -23,6 +23,8 @@ import { HubIndustries } from './screens-hub-industries'
 import { HubNewcomers } from './screens-newcomers'
 import { PartnerOverview, PartnerShared } from './screens-partner'
 import { HubEmployerJobs, HubGroupJobs, HubRegionJobs } from './screens-hub-jobs'
+import { HubHiringTrends } from './screens-hub-hiring'
+import { BoardDomainSection } from '@/components/regions/BoardDomainSection'
 import { HubHappening } from './screens-happening'
 import { HubBoardCuration, HubBoardNews, HubBoardResults } from './screens-board-owner'
 import { HubPartnerViews } from './screens-hub-partners'
@@ -1718,6 +1720,7 @@ async function AdminBranding({ ctx }: ScreenProps) {
       }}
     />
     {ctx.tokens.has('INSTITUTION_ADMIN') && !ctx.readOnly && <OfficeNamesForm saveAction={saveOfficeNames.bind(null, ctx.institution.slug)} offices={offices} max={OFFICE_NAME_MAX} />}
+    {kind === 'workforce' && <BoardDomainSection ctx={ctx} enabledFeatures={i?.enabledFeatures} />}
     </div>
   )
 }
@@ -2248,6 +2251,7 @@ export const WORKSPACE_SCREENS: Record<string, ComponentType<ScreenProps>> = {
   'wfhub:grantlist': DevelopmentGrants,
   'hub:talent': HubTalent,
   'hub:regionjobs': HubRegionJobs,
+  'hub:hiring': HubHiringTrends,
   'hub:happening': HubHappening,
   'hub:groupjobs': HubGroupJobs,
   'hub:employerjobs': HubEmployerJobs,

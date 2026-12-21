@@ -147,6 +147,8 @@ const nextConfig: NextConfig = {
         ['/network/company', '/layoffs'],
         ['/jobs/type', '/jobs'],
         ['/jobs/region', '/jobs'],
+        // The region board on an organization's own address is served from /org-board/<host> (src/proxy.ts); the folder has no page.
+        ['/org-board', '/jobs'],
         ['/authors', '/about'],
         ['/places/:state/city', '/places/:state'],
         ['/places/:state/county', '/places/:state'],
