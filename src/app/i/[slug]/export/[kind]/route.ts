@@ -15,7 +15,9 @@ import { isOrgExportKind, ORG_EXPORT_COLUMNS, orgExportRows } from '@/lib/higher
 import { csvRows, halfPeriod, isReportKey, moveCsvRows, moveSection } from '@/lib/workforce/edo-reports'
 import { loadMoveCounts } from '@/lib/workforce/move-verification-data'
 import { moveSettingsFrom } from '@/lib/workforce/move-verification'
-import { loadEdoReport } from '@/lib/workforce/edo-reports-data'
+import { loadAnnualReportInput, loadEdoReport } from '@/lib/workforce/edo-reports-data'
+import { buildAnnualReport } from '@/lib/workforce/annual-report'
+import { renderAnnualReportPdf } from '@/lib/workforce/annual-report-pdf'
 import { orgKindOf } from '@/lib/higher-ed/workspaces'
 
 const UPDATES_COLUMNS = ['external_id', 'email', 'employer', 'title', 'start_date', 'in_transition', 'do_not_solicit', 'prospect_flag', 'engagement_tier', 'last_active', 'email_status'] as const
@@ -212,6 +214,24 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     captureServerEvent(ctx.userId, 'grant_outcomes_exported', { institutionId: ctx.institution.id, rule: settings.recruited, rows: rows.length, available: cur.available })
     await recordInstitutionAudit(ctx, 'export.grant_outcomes', { type: 'export', detail: { rows: rows.length } })
     return new NextResponse(rowsToCsv(rows.map((x) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, safe(v)])))), { headers: csvContentHeaders(`${slug}-grant-outcomes-${stamp}.csv`) })
+  }
+
+  // The year's report for funders and the state, as a PDF: counts only (people under 10 withheld), no names, a source on every
+  // figure. ?year=2026 picks the calendar year (this year so far by default; up to five years back).
+  if (kind === 'annual-report') {
+    const ctx = await requireWorkspace(slug, 'admin')
+    if (orgKindOf(ctx.institution.orgType) !== 'workforce') return NextResponse.json({ error: 'The year’s report is for workforce organizations.' }, { status: 404 })
+    const blocked = exportBlock(ctx, 'annual-report')
+    if (blocked) return blocked
+    const thisYear = new Date().getUTCFullYear()
+    const asked = Number(_request.nextUrl.searchParams.get('year') ?? thisYear)
+    const back = Number.isInteger(asked) ? Math.min(5, Math.max(0, thisYear - asked)) : 0
+    const report = buildAnnualReport(await loadAnnualReportInput(ctx.institution.id, back))
+    const pdf = await renderAnnualReportPdf(report)
+    const year = report.title.slice(0, 4)
+    captureServerEvent(ctx.userId, 'annual_report_downloaded', { institutionId: ctx.institution.id, year: Number(year), back, sections: report.sections.length, bytes: pdf.length })
+    await recordInstitutionAudit(ctx, 'export.annual_report', { type: 'export', detail: { year: Number(year) } })
+    return new NextResponse(new Uint8Array(pdf), { headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${slug}-report-${year}.pdf"`, 'Cache-Control': 'no-store' } })
   }
 
   return NextResponse.json({ error: 'Unknown export' }, { status: 404 })
