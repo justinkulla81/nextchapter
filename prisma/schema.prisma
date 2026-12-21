@@ -12655,6 +12655,12 @@ model WarnNotice {
   /// NAICS sector text as published — this is what makes it filterable to
   /// the industries our candidates actually work in.
   industry         String?
+  /// The NAICS sector ("52", "31-33"), worked out once from the filing's industry code, else the Company's industry
+  /// (src/lib/warn/industry-sector.ts); null when neither places it, never guessed. sectorSource: 'filing' or 'company'.
+  /// sectorCheckedAt is set when it was looked at, found or not. SQL: prisma/manual/2026-12-21_warn-notice-sector.sql.
+  naicsSector      String?
+  sectorSource     String?
+  sectorCheckedAt  DateTime?
   /// Country the job cuts are in, ISO 3166-1 alpha-2 ("US", "GB"). Null for a state filing (its state says it: always US) and for
   /// a reported layoff whose country is not stated or spans several. countryCheckedAt is set once it has been looked up, found or
   /// not, so it is asked once.
@@ -12728,6 +12734,8 @@ model WarnNotice {
   @@index([workforceBoardId, noticeDate])
   @@index([companyId])
   @@index([companyMatchStatus])
+  /// The industry tracker reads a sector's notices by date (src/lib/workforce/industries-data.ts).
+  @@index([naicsSector, noticeDate])
   /// The WARN webhooks read notices fetched since each subscription's cursor (src/lib/warn/webhooks.ts).
   @@index([fetchedAt])
 }
