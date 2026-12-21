@@ -49,9 +49,9 @@ export interface RegionConfig {
 // the labels (and regroup the buckets) with Live in Lou's list when they send it; nothing else needs to change.
 const LOUISVILLE_INDUSTRIES: RegionIndustry[] = [
   { slug: 'healthcare', label: 'Healthcare and life sciences', buckets: ['Healthcare & Hospital Systems', 'Pharmaceuticals & Biotech', 'Medical Devices'] },
-  { slug: 'advanced-manufacturing', label: 'Advanced manufacturing', buckets: ['Manufacturing & Industrial', 'Automotive & Mobility', 'Aerospace & Defense'] },
+  // Food, beverage and bourbon makers count as manufacturing (owner, 2026-12-21: on its own the group held about 14 jobs).
+  { slug: 'advanced-manufacturing', label: 'Manufacturing, including food, beverage and bourbon', buckets: ['Manufacturing & Industrial', 'Automotive & Mobility', 'Aerospace & Defense', 'Agriculture & Food Production', 'Consumer Packaged Goods'] },
   { slug: 'logistics', label: 'Logistics and distribution', buckets: ['Transportation & Logistics'] },
-  { slug: 'food-beverage', label: 'Food, beverage and bourbon', buckets: ['Agriculture & Food Production', 'Consumer Packaged Goods'] },
   { slug: 'finance-insurance', label: 'Finance and insurance', buckets: ['Financial Services & Banking', 'Insurance', 'Venture Capital & Private Equity'] },
   { slug: 'business-services', label: 'Business and professional services', buckets: ['Professional Services & Consulting', 'Accounting & Audit', 'Legal Services', 'Staffing & Human Capital'] },
   { slug: 'technology', label: 'Technology', buckets: ['Technology & Software', 'Telecommunications'] },

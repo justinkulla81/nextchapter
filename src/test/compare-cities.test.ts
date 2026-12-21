@@ -36,7 +36,10 @@ describe('compareCities', () => {
   })
   it('says who is ahead and what the other city wins on', () => {
     expect(tally(rows)).toEqual({ a: 6, b: 3, even: 0, judged: 9 })
-    expect(verdictLine(louisville, dallas, rows)).toBe('Louisville comes out ahead on 6 of 9 measures. Dallas wins on pay left after a year of owning the median home; median white-collar pay; and unemployment rate, all workers.')
+    expect(verdictLine(louisville, dallas, rows)).toBe('Louisville wins on cost of living, home value, rent, open jobs per 1,000 workers, layoffs per 1,000 workers and commute. Dallas wins on white-collar pay, pay left after housing and unemployment. Louisville comes out ahead on 6 of 9 measures.')
+    // Louisville's wins come first even when the other city wins more.
+    const flip = compareCities({ ...louisville, rpp: 110, home: 400_000, rent: 1800 }, dallas)
+    expect(verdictLine(louisville, dallas, flip)).toMatch(/^Louisville wins on open jobs per 1,000 workers, layoffs per 1,000 workers and commute\. Dallas wins on cost of living, home value, rent, /)
   })
   it('a small gap is even', () => {
     expect(judge(100, 102, { higherIsBetter: true, tol: 0.03, relative: true })).toBe('even')

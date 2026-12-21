@@ -141,26 +141,18 @@ describe('instrumented Anthropic client', async () => {
     expect(kinds.filter((k) => k === 'ai_downshifted')).toHaveLength(1)
     expect(kinds).toContain('ai_org_budget_80')
     expect(kinds).toContain('ai_org_budget_100')
-    // Owner and the org's admin, for 80%, 100% and the downshift: once each.
-    expect(emails.filter((m) => m.subject.includes('lighter model'))).toHaveLength(2)
-    expect(emails.filter((m) => m.subject.includes('80%'))).toHaveLength(2)
+    // NextChapter's own admins only, for 80%, 100% and the downshift: once each. The organization's admins are never emailed.
+    expect(emails.filter((m) => m.subject.includes('lighter model'))).toHaveLength(1)
+    expect(emails.filter((m) => m.subject.includes('80%'))).toHaveLength(1)
+    expect(emails.some((m) => JSON.stringify(m.to).includes('admin@example.com'))).toBe(false)
   })
 
-  it('overage: keeps the full model through the approved blocks, records each block, then moves to the lighter model', async () => {
+  it('ignores an old overage setting: past the base the lighter model, paused at 1.5x', async () => {
     org.enabledFeatures = { aiBudget: { mode: 'overage', overageBlocks: 2 } }
     counters.set(orgKey, usdToUnits(300))
     await withUserAi({ userId: 'm-7', feature: 'job_fit' }, () => client.messages.create(req))
-    expect(sent.at(-1)?.model).toBe('claude-opus-5-5')
-    counters.set(orgKey, usdToUnits(500))
-    await withUserAi({ userId: 'm-7', feature: 'job_fit' }, () => client.messages.create(req))
-    expect(sent.at(-1)?.model).toBe('claude-opus-5-5')
-    counters.set(orgKey, usdToUnits(600))
-    await withUserAi({ userId: 'm-7', feature: 'job_fit' }, () => client.messages.create(req))
     expect(sent.at(-1)?.model).toBe('claude-sonnet-5')
-    await flush()
-    expect(events.filter((e) => e.event === 'ai_overage_block_started').map((e) => e.props.block)).toEqual([1, 2])
-    // Hard stop: base + 2 blocks + half the base = $750.
-    counters.set(orgKey, usdToUnits(750))
+    counters.set(orgKey, usdToUnits(450))
     await expect(withUserAi({ userId: 'm-7', feature: 'job_fit' }, () => client.messages.create(req))).rejects.toSatisfy((e) => aiBudgetErrorOf(e)?.reason === 'org')
   })
 

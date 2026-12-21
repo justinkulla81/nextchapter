@@ -8,8 +8,8 @@ import { forgetOrgPolicy } from '@/lib/ai-spend/user-scope'
 
 export type BudgetFormState = { ok?: string; error?: string } | undefined
 
-// Set an organization's included monthly AI budget (the base its members' AI calls draw from; $300 by default). What happens
-// past it (lighter model, or approved overage) is the organization's own choice on its "Budget and usage" page. Takes effect
+// Set an organization's included monthly AI budget (the base its members' AI calls draw from; $300 by default). Past it, its
+// members' AI help moves to the lighter model, then pauses at 1.5x (src/lib/ai-spend/org-pool.ts). Takes effect
 // within 5 minutes (each server caches it that long). Needs the AiOrgBudget table (prisma/manual/2026-12-21-ai-call-ledger.sql).
 export async function setOrgAiBudget(_prev: BudgetFormState, formData: FormData): Promise<BudgetFormState> {
   const admin = await requireAdmin()
