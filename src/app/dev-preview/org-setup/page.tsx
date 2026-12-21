@@ -1,7 +1,7 @@
 'use client'
 
 // Preview of the program builder (Admin › Overview) and the invited person's short setup, with sample data and no database.
-// Open http://localhost:3000/dev-preview/org-setup?step=markets (org, people, region, markets, campaign, rules, partners),
+// Open http://localhost:3000/dev-preview/org-setup?step=markets (org, people, region, markets, industries, campaign, rules, partners),
 // ?view=home for the program's home, or ?invite=staff (rapid_response, partner, employer) for an invite's setup.
 
 import { useSearchParams } from 'next/navigation'
@@ -21,11 +21,28 @@ const METROS: BuilderData['metros'] = [
   { cbsa: '17140', name: 'Cincinnati, OH-KY-IN', st: 'OH', openings: 12900, payMed: 88000, payAdj: 89000, laidOff12m: 1500, aiExposure: 0.37, colleges: 45, ccPer100k: 1.2, population: 2250000 },
 ]
 
+// Louisville's private-sector jobs by sector against the US (bundled QCEW 2025 annual figures, 12 counties).
+const INDUSTRIES = {
+  suggested: [
+    { code: '48-49', label: 'Transportation & warehousing', reason: '2.1× the US share of jobs · 60,385 jobs' },
+    { code: '31-33', label: 'Manufacturing', reason: '1.4× the US share of jobs · 81,212 jobs' },
+    { code: '62', label: 'Health care', reason: '17% of the region’s private-sector jobs · 101,049 jobs' },
+    { code: '52', label: 'Finance & insurance', reason: '1.2× the US share of jobs · 33,886 jobs' },
+    { code: '44-45', label: 'Retail', reason: '11% of the region’s private-sector jobs · 65,523 jobs' },
+    { code: '72', label: 'Hotels & food service', reason: '10% of the region’s private-sector jobs · 57,531 jobs' },
+  ],
+  others: [
+    { code: '54', label: 'Professional & technical services', reason: '5.5% of the region’s private-sector jobs' },
+    { code: '56', label: 'Admin & staffing', reason: '6.7% of the region’s private-sector jobs' },
+    { code: '51', label: 'Information, media & telecom', reason: '1.2% of the region’s private-sector jobs' },
+  ],
+}
+
 function sampleBuilder(started: boolean, step: string | null): BuilderData {
   const demo = demoProgram(new Date('2026-12-21T12:00:00Z'), { counties: ['21111', '18019'], markets: ['19100', '34980'] })
   const state: ProgramState = started ? demo.state : structuredClone(EMPTY_STATE)
   const steps = setupSteps({
-    orgSaved: true, region: { label: 'Louisville, KY', radiusMiles: 40 }, trackedMarkets: started ? ['19100', '34980'] : [], campaigns: state.campaigns.length,
+    orgSaved: true, region: { label: 'Louisville, KY', radiusMiles: 40 }, trackedMarkets: started ? ['19100', '34980'] : [], trackedIndustries: started ? ['62', '52'] : [], campaigns: state.campaigns.length,
     rulesSaved: started, otherStaff: 0, staffRoles: true, staffDrafted: started ? 3 : 0, partnersInvited: 0, partnersJoined: 0, memberCompanies: 0, partnersDrafted: 0,
   })
   const markets = started ? demo.markets : []
@@ -49,6 +66,7 @@ function sampleBuilder(started: boolean, step: string | null): BuilderData {
     ],
     employersSource: 'Sample list',
     jobKinds: [{ code: '15', label: 'Software, data and IT', n: 410 }, { code: '29', label: 'Health care', n: 980 }, { code: '13', label: 'Business and finance', n: 620 }],
+    industries: { ...INDUSTRIES, tracked: started ? ['62', '52'] : [], layoffMin: 100 },
     metros: METROS, suggestedMarkets: ['19100', '34980', '16980'], marketDetail: {}, incentives: [], grants: [], grantsCount: 12, regionLayoffs90d: 445,
     landingJobs: [{ title: 'Data analyst', company: 'Example Health System', city: 'Louisville' }, { title: 'Financial analyst', company: 'Demo Bank', city: 'Louisville' }],
     state, markets, campaigns: {}, campaignPages: { page: 'https://launchyournextchapter.com/demo/louisville-talent', markets: null },

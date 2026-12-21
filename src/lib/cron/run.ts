@@ -2,6 +2,8 @@ import 'server-only'
 import { NextResponse, type NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { isBearerAuthorized } from '@/lib/auth/bearer-secret'
+import { withAiRun, type AiRun } from '@/lib/ai-spend/run-cost'
+import { EXPENSIVE_RUN_EVENT, EXPENSIVE_RUN_USD } from '@/lib/ai-spend/watch-rules'
 
 const TRIGGERS = new Set(['retry', 'manual'])
 function triggerFrom(request: NextRequest): string {
@@ -90,16 +92,24 @@ export function withCronRun(job: string, handler: Handler, opts: { recordResult?
       },
     }
 
+    // The run's AI cost (every model call settled inside it); past EXPENSIVE_RUN_USD it leaves an event the hourly ai-spend-watch emails.
+    let aiRun: AiRun | null = null
+    const run = () =>
+      withAiRun(job, (r) => {
+        aiRun = r
+        return Promise.resolve(handler(request, ctx))
+      })
     try {
       let response: Response
       try {
-        response = await handler(request, ctx)
+        response = await run()
       } catch (e) {
         if (!isTransientDbError(e) || Date.now() - started > RETRY_WITHIN_MS) throw e
         console.warn('Cron job hit a transient database error, retrying once:', job, e)
         await new Promise((r) => setTimeout(r, RETRY_PAUSE_MS))
-        response = await handler(request, ctx)
+        response = await run()
       }
+      await recordExpensiveRun(aiRun, runId, Date.now() - started)
       if (response.ok) {
         // A job that opts in keeps the start of its JSON answer, so a run that did nothing (a dry run) or stopped early can be told from one that worked.
         const detail = opts.recordResult ? await response.clone().text().then((t) => t.slice(0, 2000)).catch(() => '') : ''
@@ -112,6 +122,7 @@ export function withCronRun(job: string, handler: Handler, opts: { recordResult?
       }
       return response
     } catch (e) {
+      await recordExpensiveRun(aiRun, runId, Date.now() - started)
       const message = e instanceof Error ? e.message : String(e)
       console.error('Cron job failed:', job, e)
       await finish('FAILED', message)
@@ -143,4 +154,13 @@ export async function recordExternalRun(
       },
     })
     .catch((e) => console.error('Cron ledger: could not record', job, e))
+}
+
+/** One `ai_expensive_run` event for a run whose model calls cost EXPENSIVE_RUN_USD or more. Best effort; most runs cost nothing and write nothing. */
+async function recordExpensiveRun(run: AiRun | null, runId: string | null, durationMs: number): Promise<void> {
+  if (!run || run.costUsd < EXPENSIVE_RUN_USD) return
+  const costUsd = Math.round(run.costUsd * 100) / 100
+  await prisma.analyticsEvent
+    .create({ data: { distinctId: 'system', event: EXPENSIVE_RUN_EVENT, properties: { job: run.job, costUsd, calls: run.calls, runId, durationMs } } })
+    .catch((e) => console.warn('AI run cost: could not record expensive run of', run.job, e))
 }

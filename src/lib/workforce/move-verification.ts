@@ -348,6 +348,8 @@ export interface MoveCounts {
   hiredEmployer: number
   /** Recruited households under the organization's rule. */
   recruited: number
+  /** Of `recruited`: remote workers who moved and kept their job (newcomer welcome remote track). */
+  recruitedRemote?: number
 }
 
 /** Whether one person counts as a recruited household under the rule. Living outside the region at sign-up is why they have rows. */
@@ -383,9 +385,9 @@ export interface MoveLine { key: keyof MoveCounts; label: string; note: string; 
 export function moveLines(c: MoveCounts, rule: RecruitedRule, staff = false): MoveLine[] {
   const ruleLabel = RECRUITED_RULES.find((r) => r.key === rule)!.label
   const show = (n: number) => (staff ? { text: n.toLocaleString('en-US'), value: n } : { text: reportCountText(n), value: n === 0 || n >= REPORT_MIN_CELL ? n : null })
-  const line = (key: keyof MoveCounts, label: string, note: string): MoveLine => ({ key, label, note, ...show(c[key]) })
+  const line = (key: keyof MoveCounts, label: string, note: string): MoveLine => ({ key, label, note, ...show(c[key] ?? 0) })
   return [
-    line('recruited', 'Recruited households', `Lived outside the region at sign-up. Counted as: ${ruleLabel.toLowerCase()}.`),
+    line('recruited', 'Recruited households', `Lived outside the region at sign-up. Counted as: ${ruleLabel.toLowerCase()}.${c.recruitedRemote ? ' Includes remote workers who moved and kept their job.' : ''}`),
     line('movedSelf', 'Moved to the region (self-reported)', 'Said yes to "Did you move?" on a check-in.'),
     line('movedAddress', 'Moved to the region (address confirmed)', 'Gave a new ZIP code and county in the region.'),
     line('hiredSelf', 'Took a job in the region (self-reported)', 'Said they took a job in the region.'),

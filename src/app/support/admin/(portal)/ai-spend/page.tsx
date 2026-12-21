@@ -2,6 +2,7 @@ import { requireAdmin } from '@/lib/admin/auth'
 import { loadAiSpendReport } from '@/lib/ai-spend/report'
 import { monthKey } from '@/lib/ai-spend/user-budget'
 import { BudgetForm } from './BudgetForm'
+import { EarlyWarnings } from './EarlyWarnings'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,6 +33,8 @@ export default async function AiSpendPage({ searchParams }: { searchParams: Prom
           <button className="h-9 rounded-md border border-input px-3">Show month</button>
         </form>
       </div>
+
+      {month === monthKey() ? <EarlyWarnings /> : null}
 
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">By feature</h2>

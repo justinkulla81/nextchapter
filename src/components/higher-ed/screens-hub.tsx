@@ -28,6 +28,7 @@ import { readLocal } from '@/lib/workforce/local'
 import { readTrackedMarkets } from '@/lib/workforce/setup-sequence'
 import { SetupSequence } from './SetupSequence'
 import { setStaffMfaRequired, skipSetupStep } from '@/app/i/[slug]/(portal)/setup-actions'
+import { saveTrackedIndustries } from '@/app/i/[slug]/(portal)/industry-actions'
 import { markTodoDone, saveCampaignStep, startCampaign, saveMarkets, saveOrgStep, saveRegionStep, saveRulesStep, saveSetupDraft, sendSetupDraft, setTodoDismissed, startProgram } from '@/app/i/[slug]/(portal)/program-builder-actions'
 import { eventTodos, loadProgramBuilder, setupTodosCard } from '@/lib/workforce/program-builder-data'
 import { InviteSetupCard } from './InviteSetupCard'
@@ -634,7 +635,7 @@ export async function WorkforceOverview({ ctx, searchParams }: Props) {
   const id = ctx.institution.id
   const base = `/i/${ctx.institution.slug}`
   const [inst, companies, layoffs, staff, people, keys, partnersInvited, partnersJoined] = await Promise.all([
-    prisma.institution.findUniqueOrThrow({ where: { id }, select: { name: true, programBrandName: true, slug: true, orgType: true, includedSeats: true, licenseStartAt: true, licenseEndAt: true, enabledFeatures: true, logoUrl: true, accentColor: true } }),
+    prisma.institution.findUniqueOrThrow({ where: { id }, select: { name: true, programBrandName: true, slug: true, orgType: true, includedSeats: true, licenseStartAt: true, licenseEndAt: true, enabledFeatures: true, profile: true, logoUrl: true, accentColor: true } }),
     prisma.memberCompany.count({ where: { institutionId: id } }),
     prisma.rapidResponse.count({ where: { institutionId: id, memberCompanyId: { not: null } } }),
     otherStaffSeats(ctx),
@@ -685,6 +686,7 @@ export async function WorkforceOverview({ ctx, searchParams }: Props) {
         saveOrg: saveOrgStep.bind(null, slug),
         saveRegion: saveRegionStep.bind(null, slug),
         saveMarkets: saveMarkets.bind(null, slug),
+        saveIndustries: saveTrackedIndustries.bind(null, slug),
         saveCampaigns: saveCampaignStep.bind(null, slug),
         startCampaign: startCampaign.bind(null, slug),
         saveRules: saveRulesStep.bind(null, slug),

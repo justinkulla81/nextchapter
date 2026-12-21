@@ -30,6 +30,19 @@ export interface OrgWeek {
   signupsPrev7: number
 }
 
+/** The largest layoff of the week in an industry the organization tracks (./industries.ts), at or above its to-do size. */
+export interface IndustryWeek {
+  eventId: string
+  employer: string
+  workers: number
+  /** "Columbus, OH" */
+  place: string
+  /** "finance and insurance" */
+  industry: string
+  /** The region's open jobs in the occupations the industry employs most. */
+  matchedOpenJobs: number
+}
+
 export type ChangeKind = 'degree_jobs' | 'layoffs' | 'claims' | 'signups'
 
 export interface Change {
@@ -45,7 +58,7 @@ export interface Change {
   score: number
 }
 
-export type DecisionKind = 'recruit_market' | 'region_layoff' | 'claims_market' | 'grow_signups' | 'share_jobs' | 'open_portal'
+export type DecisionKind = 'industry_layoff' | 'recruit_market' | 'region_layoff' | 'claims_market' | 'grow_signups' | 'share_jobs' | 'open_portal'
 
 export interface Decision {
   kind: DecisionKind
@@ -157,8 +170,22 @@ export function weeklyChanges(metros: MetroWeek[], org: OrgWeek | null): Change[
   return out.sort((a, b) => b.score - a.score)
 }
 
-/** The one suggested decision, by priority: a tracked market's layoffs that fit the region's jobs, then local layoffs, then the rest. */
-export function pickDecision(metros: MetroWeek[], org: OrgWeek | null): Decision {
+/** The decision for a tracked industry's layoff: send its kit. */
+function industryDecision(i: IndustryWeek): Decision {
+  return {
+    kind: 'industry_layoff',
+    text: `${i.employer} cut ${plural(i.workers, 'worker', 'workers')} in ${i.place} (${i.industry})${i.matchedOpenJobs ? `, and ${plural(i.matchedOpenJobs, 'of your open jobs fits', 'of your open jobs fit')} the work they did` : ''}. Its landing page, campaign link and drafted posts are ready.`,
+    button: 'Open the kit',
+    path: `/hub/industries?event=${encodeURIComponent(i.eventId)}`,
+  }
+}
+
+/**
+ * The one suggested decision, by priority: a layoff in a tracked industry that fits the region's jobs, a tracked market's layoffs
+ * that fit them, local layoffs, a tracked industry's layoff with no fit yet, then the rest.
+ */
+export function pickDecision(metros: MetroWeek[], org: OrgWeek | null, industry: IndustryWeek | null = null): Decision {
+  if (industry && industry.matchedOpenJobs > 0) return industryDecision(industry)
   const rising = (m: MetroWeek) => m.layoffWorkers7 >= 25 && m.layoffWorkers7 >= Math.max(1, m.layoffWorkersPrev7) * 1.5
   const market = metros
     .filter((m) => m.role === 'market' && rising(m) && (m.matchedOpenJobs ?? 0) > 0)
@@ -183,6 +210,7 @@ export function pickDecision(metros: MetroWeek[], org: OrgWeek | null): Decision
       path: '/hub/layoffs',
     }
   }
+  if (industry) return industryDecision(industry)
   const claims = metros.find((m) => m.role === 'market' && m.claims?.change != null && m.claims.change >= 0.15 && (m.matchedOpenJobs ?? 0) > 0)
   if (claims) {
     return {
@@ -212,15 +240,17 @@ export function pickDecision(metros: MetroWeek[], org: OrgWeek | null): Decision
   return { kind: 'open_portal', text: 'A quiet week. See where your region stands against the markets you track.', button: 'Open your portal', path: '/hub' }
 }
 
-export function buildWeeklyEmail(orgName: string, metros: MetroWeek[], org: OrgWeek | null): WeeklyEmail {
+export function buildWeeklyEmail(orgName: string, metros: MetroWeek[], org: OrgWeek | null, industry: IndustryWeek | null = null): WeeklyEmail {
   const all = weeklyChanges(metros, org)
   const changes = all.slice(0, 3)
-  const decision = pickDecision(metros, org)
-  const quiet = changes.length === 0
+  const decision = pickDecision(metros, org, industry)
+  // A tracked industry's layoff is worth the email on its own, even in a week when no figure moved.
+  const quiet = changes.length === 0 && decision.kind !== 'industry_layoff'
   const top = changes[0]
-  const headline = quiet ? 'A quiet week in your markets' : `${top.figure}, ${top.delta}`
+  const lead = top ? { headline: `${top.figure}, ${top.delta}`, subject: top.figure } : industry ? { headline: `${industry.employer} cut ${plural(industry.workers, 'worker', 'workers')} in ${industry.place}`, subject: `a ${industry.industry} layoff in ${industry.place}` } : null
+  const headline = quiet || !lead ? 'A quiet week in your markets' : lead.headline
   return {
-    subject: quiet ? `${orgName}: a quiet week` : `${orgName} this week: ${top.figure}`,
+    subject: quiet || !lead ? `${orgName}: a quiet week` : `${orgName} this week: ${lead.subject}`,
     preheader: decision.text,
     headline,
     changes,

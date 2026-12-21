@@ -45,6 +45,9 @@ export type BoardFigureKey =
   | 'ui-claims'
   | 'org-weekly-history'
   | `metro-track:${string}`
+  | 'industry-layoffs'
+  | `region-industries:${string}`
+  | `industry-recruit:${string}`
 
 /**
  * A figure is read from the shared data cache through a five-minute copy on the instance: pages read these on every render (~1.9M
