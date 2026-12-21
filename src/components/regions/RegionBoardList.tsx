@@ -1,5 +1,5 @@
 import { TrackedLink } from '@/components/marketing/TrackedLink'
-import { boardQuery, type BoardFilter } from '@/lib/regions/region-board'
+import { boardQuery, pagerPages, type BoardFilter } from '@/lib/regions/region-board'
 import type { RegionBoardJob } from '@/lib/regions/region-board-server'
 
 const SITE = 'https://launchyournextchapter.com'
@@ -71,15 +71,28 @@ export function RegionBoardList({ region, jobs, total, filter, pages, basePath, 
         ))}
       </ul>
       {pages > 1 && (
-        <nav aria-label="Pages" className="mt-3 flex items-center gap-4 text-sm">
+        <nav aria-label="Pages" className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
           {filter.page > 1 && (
-            <TrackedLink prefetch={false} rel="nofollow" href={`${basePath}${boardQuery({ ...filter, page: filter.page - 1 })}`} event="region_board_paged" properties={{ region, page: filter.page - 1, embed }} className="font-semibold text-brand underline underline-offset-4">
+            <TrackedLink prefetch={false} rel="nofollow" href={`${basePath}${boardQuery({ ...filter, page: filter.page - 1 })}`} event="region_board_paged" properties={{ region, page: filter.page - 1, pages, via: 'newer', embed }} className="font-semibold text-brand underline underline-offset-4">
               Newer jobs
             </TrackedLink>
           )}
-          <span className="text-muted-foreground">Page {filter.page} of {pages}</span>
+          {/* Every page can be reached: the first, the last and the pages around this one, so the oldest jobs are two clicks away. */}
+          <span className="flex flex-wrap items-center gap-1">
+            {pagerPages(filter.page, pages).map((p, i) =>
+              p === null ? (
+                <span key={`gap${i}`} className="px-1 text-muted-foreground" aria-hidden="true">…</span>
+              ) : p === filter.page ? (
+                <span key={p} aria-current="page" className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-md bg-muted px-2 font-semibold text-ink">{p}</span>
+              ) : (
+                <TrackedLink key={p} prefetch={false} rel="nofollow" href={`${basePath}${boardQuery({ ...filter, page: p })}`} event="region_board_paged" properties={{ region, page: p, pages, via: 'number', embed }} ariaLabel={`Page ${p} of ${pages}`} className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-md px-2 text-navy underline underline-offset-4 hover:bg-muted">
+                  {p}
+                </TrackedLink>
+              ),
+            )}
+          </span>
           {filter.page < pages && (
-            <TrackedLink prefetch={false} rel="nofollow" href={`${basePath}${boardQuery({ ...filter, page: filter.page + 1 })}`} event="region_board_paged" properties={{ region, page: filter.page + 1, embed }} className="font-semibold text-brand underline underline-offset-4">
+            <TrackedLink prefetch={false} rel="nofollow" href={`${basePath}${boardQuery({ ...filter, page: filter.page + 1 })}`} event="region_board_paged" properties={{ region, page: filter.page + 1, pages, via: 'older', embed }} className="font-semibold text-brand underline underline-offset-4">
               Older jobs
             </TrackedLink>
           )}

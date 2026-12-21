@@ -25,6 +25,7 @@ import { shortMetroName } from './metro-compare'
 import { placeKeys } from './places'
 import { readLocal } from './local'
 import { opportunitiesForKinds } from '@/lib/funding-opportunities/store'
+import { fitsEconomicDevelopment } from '@/lib/funding-opportunities/eligibility'
 import { RELOCATE_PROGRAMS } from '@/lib/relocate/programs'
 import { loadDemoSnapshot, readMarketTracks } from '@/lib/demo/louisville-talent-data'
 import { campaignUrl } from '@/lib/campaigns/campaign-links'
@@ -277,7 +278,8 @@ export async function loadProgramBuilder(args: { institutionId: string; slug: st
 
   const homeState = local?.anchorState ?? null
   const incentives = RELOCATE_PROGRAMS.filter((p) => p.st === homeState && p.status !== 'closed').slice(0, 6).map((p) => ({ program: p.program, place: p.place, pays: p.pays, url: p.url }))
-  const grantRows = homeState ? await grantsFor(homeState) : []
+  // An economic development organization sees economic and workforce development money only (eligibility.ts).
+  const grantRows = (homeState ? await grantsFor(homeState) : []).filter((g) => inst.orgType !== 'ECONOMIC_DEVELOPMENT' || fitsEconomicDevelopment(g))
 
   // Stored choices; a demo with nothing stored opens pre-filled (and never saves).
   let state = readProgram(inst.enabledFeatures)

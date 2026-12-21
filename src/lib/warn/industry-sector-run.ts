@@ -1,10 +1,11 @@
 import 'server-only'
 import { prisma } from '@/lib/prisma'
-import { noticeSector } from './industry-sector'
+import { COMPANY_INDUSTRY_SECTOR, noticeSector } from './industry-sector'
 
 // Stores each layoff notice's NAICS sector once (./industry-sector.ts says how it is worked out), so the industry tracker reads a
 // column instead of parsing text on every read. Runs in the daily industry-layoffs job (src/lib/workforce/industries-data.ts) and in
-// scripts/warn/backfill-notice-sectors.ts. Each pass reads notices not yet checked, newest first: id, industry and the Company's
+// scripts/warn/backfill-notice-sectors.ts, and a new filing gets it as it is filed (sync.ts placeNewNotice). Each pass reads notices not
+// yet checked, and unplaced ones whose employer now has an industry we place, newest first: id, industry and the Company's
 // industry, ~120 B a row, at most `limit` rows (1,000 by default: ~0.12 MB), then writes them back in one UPDATE per sector.
 // Fail-soft: before prisma/manual/2026-12-21_warn-notice-sector.sql is applied the columns do not exist, and it returns zero.
 
@@ -18,7 +19,10 @@ export async function mapNoticeSectors(opts: { limit?: number; since?: Date } = 
     rows = await prisma.$queryRaw<typeof rows>`
       SELECT w.id, w.industry, c.industry AS "companyIndustry"
       FROM "WarnNotice" w LEFT JOIN "Company" c ON c.id = w."companyId"
-      WHERE w."sectorCheckedAt" IS NULL AND COALESCE(w."noticeDate", w."effectiveDate", w."fetchedAt") >= ${since}
+      WHERE (w."sectorCheckedAt" IS NULL
+             -- Checked before its employer had an industry we place: look again once it has one (2026-12-21).
+             OR (w."naicsSector" IS NULL AND c.industry = ANY(${Object.keys(COMPANY_INDUSTRY_SECTOR)})))
+        AND COALESCE(w."noticeDate", w."effectiveDate", w."fetchedAt") >= ${since}
       ORDER BY COALESCE(w."noticeDate", w."effectiveDate", w."fetchedAt") DESC
       LIMIT ${limit}`
   } catch (e) {

@@ -106,17 +106,31 @@ export function tally(rows: CompareRow[]): { a: number; b: number; even: number;
   return t
 }
 
-/** One honest sentence: who comes out ahead on how many, and the biggest thing the other city has going for it. */
+/** Each measure in a few words, for the opening line (the table keeps the full labels and sources). */
+const SHORT: Record<string, string> = {
+  'pay-after': 'pay left after housing', cost: 'cost of living', home: 'home value', rent: 'rent', pay: 'white-collar pay',
+  openings: 'open jobs per 1,000 workers', layoffs: 'layoffs per 1,000 workers', commute: 'commute', unemployment: 'unemployment',
+}
+/** The table's order, with the first city's usual strengths first: what things cost, then jobs, then the rest. */
+const LINE_ORDER = ['cost', 'home', 'rent', 'openings', 'layoffs', 'commute', 'pay', 'pay-after', 'unemployment']
+const listOf = (xs: string[]) => (xs.length <= 2 ? xs.join(' and ') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
+
+/**
+ * The opening line: the first city's wins named first (the page is about moving there), then the second city's, losses included, and
+ * the tally. Every win is named so the hero never leaves one out.
+ */
 export function verdictLine(a: CityFacts, b: CityFacts, rows: CompareRow[]): string {
   const t = tally(rows)
   if (t.judged === 0) return `We do not have enough figures yet to set ${a.city} against ${b.city}.`
-  const lead = t.a > t.b ? `${a.city} comes out ahead on ${t.a} of ${t.judged} measures` : t.b > t.a ? `${b.city} comes out ahead on ${t.b} of ${t.judged} measures` : `${a.city} and ${b.city} split the ${t.judged} measures`
-  const otherWins = rows.filter((r) => r.winner === (t.a >= t.b ? 'b' : 'a')).map((r) => r.label.charAt(0).toLowerCase() + r.label.slice(1))
-  const other = t.a >= t.b ? b.city : a.city
-  if (!otherWins.length || t.a === t.b) return `${lead}.`
-  // Every win is named, so the hero never leaves one out. Labels can hold commas, so three or more are split with semicolons.
-  const wins = otherWins.length <= 2 ? otherWins.join(' and ') : `${otherWins.slice(0, -1).join('; ')}; and ${otherWins[otherWins.length - 1]}`
-  return `${lead}. ${other} wins on ${wins}.`
+  const sorted = [...rows].sort((x, y) => LINE_ORDER.indexOf(x.key) - LINE_ORDER.indexOf(y.key))
+  const short = (r: CompareRow) => SHORT[r.key] ?? r.label.charAt(0).toLowerCase() + r.label.slice(1)
+  const aWins = sorted.filter((r) => r.winner === 'a').map(short)
+  const bWins = sorted.filter((r) => r.winner === 'b').map(short)
+  const score = t.a > t.b ? `${a.city} comes out ahead on ${t.a} of ${t.judged} measures` : t.b > t.a ? `${b.city} comes out ahead on ${t.b} of ${t.judged} measures` : `${a.city} and ${b.city} split the ${t.judged} measures`
+  const parts: string[] = []
+  if (aWins.length) parts.push(`${a.city} wins on ${listOf(aWins)}.`)
+  if (bWins.length) parts.push(`${b.city} wins on ${listOf(bWins)}.`)
+  return [...parts, `${score}.`].join(' ')
 }
 
 // ── Addresses ────────────────────────────────────────────────────────────
