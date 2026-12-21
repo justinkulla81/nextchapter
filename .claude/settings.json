@@ -1,6 +1,9 @@
 {
   "permissions": {
     "allow": [
+      "WebSearch",
+      "WebFetch",
+      "Bash",
       "mcp__Supabase",
       "mcp__Vercel",
       "mcp__PostHog",
