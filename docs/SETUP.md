@@ -136,7 +136,7 @@ Starts the dev server at `http://localhost:3000`. This project's convention (est
 
 **Verification commands**, run before any commit:
 ```bash
-npx tsc --noEmit
+npm run typecheck   # what CI runs: same errors as tsc --noEmit, ~5 GB instead of ~8 GB
 npx eslint <changed files>
 rm -rf .next && npm run build
 ```
