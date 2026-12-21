@@ -29,6 +29,7 @@ import { GET as landed_to_managing } from '../landed-to-managing/route'
 import { GET as events_refresh } from '../events-refresh/route'
 import { GET as funding_opportunities } from '../funding-opportunities/route'
 import { GET as expire_job_postings } from '../expire-job-postings/route'
+import { GET as job_soc_fill } from '../job-soc-fill/route'
 import { GET as likely_openings } from '../likely-openings/route'
 import { GET as ellucian_sync } from '../ellucian-sync/route'
 
@@ -67,6 +68,8 @@ export const GET = cronBundle({
   'events-refresh': events_refresh,
   'funding-opportunities': funding_opportunities,
   'expire-job-postings': expire_job_postings,
+  // Up to 240 s: places open jobs with no occupation code, after expiry has closed the stale ones.
+  'job-soc-fill': job_soc_fill,
   'likely-openings': likely_openings,
   // Last: it reads for up to 150 s on purpose (resumable), so it never holds up the jobs above.
   'ellucian-sync': ellucian_sync,

@@ -5369,6 +5369,9 @@ model ExclusiveJobPosting {
   // Investment Analysts". Null = not placed. prisma/manual/2026-10-15-job-soc.sql.
   socCode            String?
   socTitle           String?
+  // When the SOC fill (src/lib/jobs/soc-fill.ts) tried this title and could not place it. Null = not tried.
+  // prisma/manual/2026-12-21_job_soc_checked_at.sql.
+  socCheckedAt       DateTime? @db.Timestamptz(6)
   // Sub-function (src/lib/jobs/sub-functions.ts, e.g. 'ops_facilities'): allowlisted title
   // patterns and O*NET codes within the job's function, set at import and backfilled
   // (scripts/careers/backfill-sub-functions.ts). Null = not split / not on the lists.
