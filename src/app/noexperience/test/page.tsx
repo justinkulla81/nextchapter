@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { CrucibleTestFlow } from '@/components/crucible/CrucibleTestFlow'
 import { CrucibleWordmark } from '@/components/crucible/CrucibleWordmark'
 import type { CrucibleSource } from '@prisma/client'
+import { getCrucibleResumeState } from '@/app/noexperience/actions'
 
 export const metadata: Metadata = { ...NOINDEX, title: { absolute: 'noexperienceneeded.ai Challenge' } }
 
@@ -20,6 +21,9 @@ export default async function CrucibleTestPage({
 }) {
   const { src } = await searchParams
   const source = resolveSource(src)
+  // An attempt already in progress in this browser (the session cookie)
+  // picks up where it stopped instead of starting over.
+  const resume = await getCrucibleResumeState().catch(() => null)
 
   return (
     <div className="flex flex-1 flex-col bg-off-white">
@@ -30,7 +34,7 @@ export default async function CrucibleTestPage({
           </Link>
         </div>
       </header>
-      <CrucibleTestFlow source={source} skipEmail={source !== 'LANDING'} skipResume={source !== 'LANDING'} />
+      <CrucibleTestFlow source={source} skipEmail={source !== 'LANDING'} skipResume={source !== 'LANDING'} resume={resume} />
     </div>
   )
 }

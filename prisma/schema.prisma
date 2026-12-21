@@ -5292,6 +5292,10 @@ model ExclusiveJobPosting {
   // ncrawl/industry_map.py. Null for jobs posted directly on NextChapter.
   industry           String?
   institutionScope   Institution?             @relation(fields: [institutionScopeId], references: [id], onDelete: SetNull)
+  // The organization a job was posted through (its staff, or a member employer from the Employer view). Set on group-only jobs and on
+  // jobs it sent to the public board (no institutionScopeId), so its own lists and the "Posted through" badge find both
+  // (src/lib/workforce/public-org-jobs.ts). prisma/manual/2026-12-21_posted_through_institution.sql.
+  postedThroughInstitutionId String?
 
   // The directory company this posting is for. Set when the posting is added (see
   // linkPostingToCompany) and backfilled for older rows; null only when the
@@ -5451,6 +5455,7 @@ model ExclusiveJobPosting {
   @@index([status, archivedAt])
   @@index([audienceTier, distribution])
   @@index([institutionScopeId])
+  @@index([postedThroughInstitutionId])
   @@index([orgScopeId])
   @@index([companyId])
   @@index([postedAt])
@@ -10107,6 +10112,13 @@ model CrucibleSession {
   selectedOptionIds Json?
   verdict           CrucibleVerdict?
   qaTier            CrucibleTier     @default(EASY)
+  // Which scenario of the tier's pool this session got (see CRUCIBLE_QA_POOL
+  // in src/lib/crucible/variants.ts) — re-picked on each tier advance, read
+  // back when the QA part is re-scored. null = the tier's original scenario.
+  qaScenarioId      String?
+  // The candidate's optional one-line "why" for their verdict. Not scored
+  // (scoring stays deterministic); shown to employers as a reasoning sample.
+  qaReason          String?          @db.Text
 
   // Prompt-authoring activity — candidate writes a prompt to get an AI to
   // analyze/improve a fixed demo webpage. AI-graded (real per-attempt LLM
@@ -10153,6 +10165,9 @@ model CrucibleSession {
   // themselves, since one session clearing all 3 tiers of an activity now
   // makes 3 real calls, not 1.
   aiGradeCallCount Int @default(0)
+  // How many AI-graded parts fell back to the neutral 50 (grader error or
+  // rate limit) — a score with fallbacks in it is partly estimated.
+  aiGradeFallbackCount Int @default(0)
 
   // { tools: string[], bestMove: string }
   aiTools        Json?

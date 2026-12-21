@@ -109,8 +109,11 @@ export interface KeptJob {
 
 export type SkipReason = 'screen' | 'old' | 'internal'
 
+/** A screen's verdict. employmentType, when set, replaces the posting's own on the stored row (the Louisville region's internships). */
+export type Verdict = { keep: true; level: string; location: string | null; employmentType?: string } | { keep: false; reason: SkipReason }
+
 /** The board's own import screen plus the feeds' rules; null reason means keep. */
-export function judge(posting: FeedPosting, now: Date): { keep: true; level: string; location: string | null } | { keep: false; reason: SkipReason } {
+export function judge(posting: FeedPosting, now: Date): Verdict {
   if (/\binternal (candidates|applicants|employees) only\b|\binternal only\b/i.test(posting.title + ' ' + posting.description.slice(0, 600))) return { keep: false, reason: 'internal' }
   // Some listings name the job (or a recruiter's header) in the employer field; the employer is unknown, so skip them.
   const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()

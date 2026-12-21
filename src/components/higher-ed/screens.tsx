@@ -147,6 +147,10 @@ import { TargetCompanyForm } from '@/components/institution/TargetCompanyForm'
 import { CoreRecruiterForm, RecruitingDateForm, EarlyCareerRoleForm } from '@/components/institution/RecruitingForms'
 import { listRecruitingDates, listEarlyCareerRoles } from '@/lib/higher-ed/recruiting'
 import { RECRUITING_DATE_LABELS, EARLY_CAREER_LABELS, splitUpcoming, deadlinePassed, safeHttpUrl } from '@/lib/higher-ed/recruiting-rules'
+import { BulkInviteForm } from './BulkInviteForm'
+import { StaffMfaSetting } from './StaffMfaSetting'
+import { bulkInviteStaff, setStaffMfaRequired } from '@/app/i/[slug]/(portal)/setup-actions'
+import { getSessionAal } from '@/lib/supabase/get-current-user'
 import { StaffInviteForm } from './StaffInviteForm'
 import { LockedFeature } from '@/components/plans/LockedFeature'
 import { EducationAssign, EducationCatalog, EducationGaps } from './screens-education'
@@ -1938,6 +1942,18 @@ async function SettingsStaff({ ctx }: ScreenProps) {
         <StaffInviteForm inviteAction={inviteStaff.bind(null, ctx.institution.slug)} lockedRoles={lockedRoles} adminOnly={!institutionEntitlements({ plan: ctx.institution.plan }).staffRoles} kind={orgKindOf(ctx.institution.orgType)} units={ctx.units?.length ? ctx.units.map((u) => ({ id: u.id, name: u.name })) : units} unitRequired={!!ctx.units?.length} />
       )}
       {!institutionEntitlements({ plan: ctx.institution.plan }).staffRoles && <LockedFeature feature="staffRoles" slug={ctx.institution.slug} plan={ctx.institution.plan} trial={trialForLock(ctx.institution)} compact />}
+      {/* Several at once, with access presets (workforce organizations; owner brief 2026-12-21). Folded so the one-person form stays the primary action. */}
+      {canManage && orgKindOf(ctx.institution.orgType) === 'workforce' && institutionEntitlements({ plan: ctx.institution.plan }).staffRoles && (
+        <details className="rounded-lg border border-border bg-card p-4">
+          <summary className="cursor-pointer text-sm font-semibold">Invite a list (paste or CSV)</summary>
+          <div className="pt-4">
+            <BulkInviteForm kind="staff" slug={ctx.institution.slug} run={bulkInviteStaff.bind(null, ctx.institution.slug)} />
+          </div>
+        </details>
+      )}
+      {canManage && !ctx.units?.length && (
+        <StaffMfaSetting required={!!ctx.staffMfaRequired} selfVerified={(await getSessionAal('org')) === 'aal2'} mfaHref={`/i/mfa?next=${encodeURIComponent(`/i/${ctx.institution.slug}/admin/users`)}`} save={setStaffMfaRequired.bind(null, ctx.institution.slug)} />
+      )}
     </div>
   )
 }
