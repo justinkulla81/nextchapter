@@ -203,6 +203,7 @@ describe('no indirect route from CRM data to a candidate', () => {
     'src/lib/workforce/board-intro-data.ts': 'admin workforce tooling: imported only by the admin workforce-board page (behind requireAdmin); finds the director\'s CRM person to build the first email and its tracked link; returns nothing to a candidate',
     'src/lib/workforce/college-rank.ts': 'admin workforce tooling',
     'src/lib/workforce/initiatives.ts': 'cron only (workforce-initiatives) and the admin workforce-board page (behind requireAdmin): files local workforce initiatives as CRM organizations, notes, people and opportunities; returns nothing to a candidate',
+    'src/lib/workforce/layoff-outreach.ts': "workforce staff only (Talent Hub › Layoff seats, requireWorkspace 'hub'): the people we hold at a layoff notice's company, name, title, phone, LinkedIn and only a Hunter-deliverable email, so the organization can offer rapid response from its own mail (owner, 2026-12-21); never a candidate page",
     'src/lib/workforce/college-org-link.ts': 'admin workforce tooling: links each college to its CRM organization (scripts/colleges/link-crm.ts and the Review List actions)',
     'src/components/admin/CrmCompetitorContracts.tsx': 'admin-only (rendered only on the admin CRM organization page): competitor awards, open bids and re-bid opportunities tied to one organization',
     'src/lib/warn/layoff-alert-click.ts': 'click redirect from the owner\'s layoff alert email (api/e/go): writes one CRM note that the Write email button was opened; reads no CRM field back to anyone',

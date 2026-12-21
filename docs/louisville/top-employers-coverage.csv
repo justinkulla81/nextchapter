@@ -34,7 +34,7 @@ top employers,Louisville MSD,Jefferson,K,no,0,0,https://louisvillemsd.org/career
 top employers,TARC (Transit Authority of River City),Jefferson,K,no,2,2,https://www.ridetarc.org/about-us/careers/,adp,,covered
 top employers,Jefferson Community and Technical College,Jefferson,M,yes,0,0,https://jefferson.kctcs.edu/about/job-seekers/index.aspx,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
 top employers,Bellarmine University,Jefferson,M;N,yes,2,2,https://www.bellarmine.edu/career-center/index.php,,,covered
-top employers,Spalding University,Jefferson,M,yes,0,0,https://spalding.edu/careers/,paycom,,"unreadable (paycom: robots.txt disallows the job pages; the allowed /api/ats paths answer a bot-check page, 2026-12-11)"
+top employers,Spalding University,Jefferson,M,yes,0,0,https://spalding.edu/careers/,paycom,,unreadable (paycom: blocked to automated reading; on the outreach list)
 top employers,Sullivan University,Jefferson,M,yes,0,0,https://www.sullivan.edu/careers,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
 top employers,Southern Baptist Theological Seminary,Jefferson,N,no,3,3,https://inside.sbts.edu/human-resources/employment/,breezy,19 of 19,"added (breezy reader, 2026-12-10; 0 regional jobs pass the screen today)"
 top employers,Indiana University Southeast,Floyd,M,yes,1,18,https://southeast.iu.edu/academics/explore-careers/index.html,,,covered
@@ -57,12 +57,12 @@ top employers,Baptist Health Hardin,Hardin,K,no,14,30,https://www.baptisthealth.
 top employers,Baptist Health Floyd,Floyd,K,yes,14,30,https://www.baptisthealth.com/careers,workday,915,added
 top employers,Norton Clark Hospital,Clark,K,yes,0,0,https://nortonhealthcare.com/careers/,jibe,,"added (jibe reader, 2026-12-10; Norton Healthcare board)"
 top employers,Flaget Memorial Hospital (CommonSpirit),Nelson,K,no,0,169,https://www.commonspirit.careers/,"icims, radancy_mcloud",,unreadable (icims: no reader in our feeds yet)
-top employers,Harrison County Hospital,Harrison,K,no,0,0,https://www.hchin.org/careers/,applicantpro,,unreadable (applicantpro: no reader in our feeds yet)
+top employers,Harrison County Hospital,Harrison,K,no,0,0,https://www.hchin.org/careers/,applicantpro,,"added (applicantpro reader, 2026-12-21)"
 top employers,Hosparus Health,Jefferson,M,yes,0,0,https://hosparushealth.org/careers/,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
 top employers,Seven Counties Services,Jefferson,M;N,yes,2,6,https://sevencounties.org/careers/,workday,130,added
 top employers,Signature HealthCARE,Jefferson,M;N,yes,9,18,https://www.signaturehealthcarejobs.com/jobs/,"icims, jibe",,covered
 top employers,Trilogy Health Services,Clark;Jefferson,M;N,yes,15,27,https://jobs.trilogyhs.com,"icims, jibe",,"added (jibe reader, 2026-12-10)"
-top employers,Atria Senior Living,Jefferson,K,no,0,0,https://www.atriacareers.com/careers/,icims,,unreadable (icims: no reader in our feeds yet)
+top employers,Atria Senior Living,Jefferson,K,no,0,0,https://www.atriacareers.com/careers/,icims,,"added (career-site sitemap, 2026-12-21)"
 top employers,PharMerica,Jefferson,K,no,2,18,https://pharmerica.com/careers/,icims,,covered
 top employers,Passport by Molina Healthcare,Jefferson,M,yes,0,184,https://careers.molinahealthcare.com,"oracle, radancy_mcloud",1,added
 top employers,WellCare of Kentucky (Centene),Jefferson,M,yes,0,356,https://jobs.centene.com/us/en/,workday,,"none_open (0 jobs in the region on its board, 2026-12-10)"
@@ -70,7 +70,7 @@ top employers,Waystar,Jefferson,M;N,yes,5,11,https://careers.waystar.com,workday
 top employers,Genentech (Louisville campus),Jefferson,M,yes,1,210,https://careers.gene.com/us/en,"workday, phenom",1,added
 top employers,Amgen,Jefferson,M,yes,1,74,https://careers.amgen.com/en,"workday, eightfold, radancy_mcloud",9,added
 top employers,CSL Plasma,Jefferson,M,yes,0,1,https://www.cslplasma.com/careers,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
-top employers,Bamboo Health,Jefferson,M,yes,0,7,https://bamboohealth.com/careers-at-bamboo-health/,rippling,,unreadable (rippling: no reader in our feeds yet)
+top employers,Bamboo Health,Jefferson,M,yes,0,7,https://bamboohealth.com/careers-at-bamboo-health/,rippling,,unreadable (rippling: bot check; on the outreach list)
 top employers,Park DuValle Community Health Center,Jefferson,M;N,yes,9,9,,,,covered
 top employers,Family Health Centers,Jefferson,K,no,0,1,https://www.fhclouisville.org/careers/,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
 top employers,Cedar Lake,Oldham,M,yes,0,0,https://cedarlake.org/career/,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
@@ -106,7 +106,7 @@ top employers,PwC,Jefferson,M;N,yes,23,1067,https://careers.pwc.com,successfacto
 top employers,KPMG,Jefferson,M;N,yes,14,744,https://kpmg.com/xx/en/careers.html,,,covered
 top employers,EY,Jefferson,M;N,yes,6,440,https://careers.ey.com,successfactors,,covered
 top employers,Crowe,Jefferson,N,no,2,176,https://careers.crowe.com,phenom,,covered
-top employers,Forvis Mazars,Jefferson,M,yes,0,0,https://www.forvismazars.us/careers,avature,,unreadable (avature: no reader in our feeds yet)
+top employers,Forvis Mazars,Jefferson,M,yes,0,0,https://www.forvismazars.us/careers,avature,,"added (avature sitemap, 2026-12-21)"
 top employers,Dean Dorton,Jefferson,M;N,yes,7,39,https://deandorton.com/company/careers/,workable,,covered
 top employers,Cherry Bekaert,Jefferson,M;N,yes,6,121,https://careers.cbh.com,workday,,covered
 top employers,MCM CPAs & Advisors,Jefferson,K,no,0,0,https://www.cbh.com/services/staffing-hr/recruiting-staffing-services/find-jobs/,workday,,"none_open (0 jobs in the region on its board, 2026-12-10)"
@@ -125,7 +125,7 @@ top employers,Thorntons,Jefferson,M,yes,0,0,https://www.mythorntons.com/careers/
 top employers,Walmart,Jefferson;Clark;Hardin,K;N,no,4,649,https://careers.walmart.com/us/en/home,avature,,covered
 top employers,Meijer,Jefferson;Floyd;Clark,N,no,2,172,https://jobs.meijer.com,workday,,covered
 top employers,Lowe's,Jefferson,K,no,0,351,https://talent.lowes.com/us/en,phenom,,"added (phenom reader, 2026-12-10; 0 regional jobs pass the screen today)"
-top employers,The Home Depot,Jefferson,K,no,0,375,https://careers.homedepot.com,"workday, brassring, radancy_mcloud",,not checked (workday board found; not yet searched for local jobs)
+top employers,The Home Depot,Jefferson,K,no,0,375,https://careers.homedepot.com,"workday, brassring, radancy_mcloud",,"checked 2026-12-21 (workday sites searched for Louisville, Jeffersonville, New Albany, Elizabethtown; no degree-level regional openings, not added)"
 top employers,Target,Jefferson,K,no,0,83,https://corporate.target.com/careers,workday,,"added (workday, 2026-12-10; 0 regional jobs pass the screen today)"
 top employers,CVS Health,Jefferson,K,no,0,1313,https://jobs.cvshealth.com/us/en/home,"phenom, workday",,"added (workday, 2026-12-10)"
 top employers,Walgreens,Jefferson,K,no,2,72,https://jobs.walgreens.com/en,"brassring, radancy_mcloud",,covered
@@ -164,7 +164,7 @@ top employers,Nucor Steel Brandenburg,Meade,N,no,2,71,https://jobs.nucor.com,suc
 top employers,Arxada (Brandenburg),Meade,K,no,0,1,https://www.arxada.com/en/careers,workday,,"none_open (0 jobs in the region on its board, 2026-12-10)"
 top employers,BlueOval SK,Hardin,K,no,0,0,,,,unreadable (site did not answer)
 top employers,AGC Automotive Americas,Hardin,K,no,0,0,,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
-top employers,Akebono Brake,Hardin,K,no,0,0,https://www.akebonobrakes.com/careers,jazzhr,,unreadable (jazzhr: no reader in our feeds yet)
+top employers,Akebono Brake,Hardin,K,no,0,0,https://www.akebonobrakes.com/careers,jazzhr,,"added (jazzhr reader, 2026-12-21; no open jobs now)"
 top employers,Metalsa,Hardin,N,no,2,2,https://metalsa.com/careers/,oracle,9,added
 top employers,Hendrickson,Hardin,K,no,0,0,https://www.hendrickson-intl.com/work-for-us,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
 top employers,American Fuji Seal,Nelson,K,no,0,0,,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
@@ -183,10 +183,10 @@ top employers,Dow (Louisville),Jefferson,K,no,1,37,https://jobs.dow.com,,,covere
 top employers,Lubrizol,Jefferson,K,no,1,86,https://jobs.lubrizol.com,successfactors,,covered
 top employers,Clariant,Jefferson,K,no,2,2,https://careers.clariant.com,successfactors,,covered
 top employers,Carbide Industries,Jefferson,K,no,0,0,,,,unreadable (site did not answer)
-top employers,OxyVinyls (Occidental),Jefferson,K,no,0,0,https://www.oxy.com/careers/,workday,,not checked (workday board found; not yet searched for local jobs)
+top employers,OxyVinyls (Occidental),Jefferson,K,no,0,0,https://www.oxy.com/careers/,workday,,"checked 2026-12-21 (workday sites searched for Louisville, Jeffersonville, New Albany, Elizabethtown; no degree-level regional openings, not added)"
 top employers,Hexion,Jefferson,K,no,0,15,https://careers.hexion.com,successfactors,,unreadable (successfactors: no reader in our feeds yet)
 top employers,Hillerich & Bradsby (Louisville Slugger),Jefferson,M,no,0,0,,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
-top employers,Kentucky Trailer,Jefferson,K,no,0,0,https://www.kytrailer.com/careers/,workday,,not checked (workday board found; not yet searched for local jobs)
+top employers,Kentucky Trailer,Jefferson,K,no,0,0,https://www.kytrailer.com/careers/,workday,,"checked 2026-12-21 (workday sites searched for Louisville, Jeffersonville, New Albany, Elizabethtown; no degree-level regional openings, not added)"
 top employers,Zoeller Pump Company,Jefferson,K,no,0,0,https://zoellerpumps.com/careers/,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
 top employers,Steel Technologies,Jefferson,K,no,1,2,https://www.steeltechnologies.com/careers/,,,covered
 top employers,Sypris Solutions,Jefferson,K,no,0,0,https://www.sypris.com/careers/,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
@@ -202,18 +202,18 @@ top employers,Hood Container,Jefferson,N,no,5,23,https://hoodcontainer.com/caree
 top employers,Packsize,Jefferson,N,no,5,8,https://www.packsize.com/about/careers,workday,15,added
 top employers,Rev-A-Shelf,Jefferson,N,no,2,2,https://rev-a-shelf.com/,indeed_hire,,covered
 top employers,Koroseal Interior Products,Jefferson,M,yes,0,0,https://koroseal.com/about/careers,paylocity,0 of 0,none_open
-top employers,Carhartt,Jefferson,M,yes,0,0,https://jobs.dayforcehcm.com/en-US/carhartt/CANDIDATEPORTAL,dayforce,,unreadable (dayforce: no reader in our feeds yet)
+top employers,Carhartt,Jefferson,M,yes,0,0,https://jobs.dayforcehcm.com/en-US/carhartt/CANDIDATEPORTAL,dayforce,,unreadable (dayforce: job list needs a browser session; on the outreach list)
 top employers,Vogt Power International,Jefferson,N,no,6,22,https://www.vogtpower.com/careers/,workable,,covered
 top employers,BAE Systems,Jefferson,N,no,23,2847,https://jobs.baesystems.com/global/en,phenom,,covered
 top employers,Lockheed Martin,Jefferson,N,no,12,1523,https://www.lockheedmartin.com/en-us/careers/life-at-lm.html,eightfold,,covered
 top employers,Infleqtion,Jefferson,N,no,9,77,https://infleqtion.com/careers/,workable,,covered
 top employers,Creative Realities,Jefferson,N,no,9,9,https://cri.com/careers,"adp, indeed_hire",,covered
 top employers,Hearst Television (WLKY),Jefferson,N,no,7,258,https://careers.hearst.com,,,covered
-top employers,CenterWell Home Health,Jefferson,K,no,0,9,,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
+top employers,CenterWell Home Health,Jefferson,K,no,0,9,,,,"added (workday reader, 2026-12-21)"
 top employers,Schulte Hospitality Group,Jefferson,N,no,14,26,https://www.schultehospitality.com/careers,adp,,covered
 top employers,Galt House Hotel,Jefferson,M;N,yes,3,3,https://galthouse.com/careers/,clearcompany,,covered
 top employers,Omni Louisville Hotel,Jefferson,M,yes,0,0,,,,unreadable (site answered 403)
-top employers,Louisville Marriott Downtown,Jefferson,M,yes,0,0,https://careers.marriott.com,oracle,,not checked (oracle board found; not yet searched for local jobs)
+top employers,Louisville Marriott Downtown,Jefferson,M,yes,0,0,https://careers.marriott.com,oracle,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
 top employers,Brown Hotel,Jefferson,M,yes,1,1,https://www.brownhotel.com/hotel-jobs-louisville,,,covered
 top employers,White Lodging Services,Jefferson,M,yes,0,0,https://www.whitelodging.com/careers,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
 top employers,Kentucky Kingdom,Jefferson,M,yes,0,0,,,,unreadable (robots.txt disallows)
@@ -224,7 +224,7 @@ top employers,Aramark,Jefferson,N,no,3,85,https://careers.aramark.com,,,covered
 top employers,Long John Silver's,Jefferson,N,no,2,2,https://www.workstream.us/j/a23da732/long-john-silvers,paylocity,0 of 0,covered
 top employers,Goodwill Kentucky,Jefferson,M,yes,0,0,https://goodwillky.org/jobs/,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
 top employers,Metro United Way,Jefferson,M,yes,0,0,https://metrounitedway.org/about-us/careers/,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
-top employers,YMCA of Greater Louisville,Jefferson,M,yes,0,0,https://www.ymcalouisville.org/jobs,paycom,,"unreadable (paycom: robots.txt disallows the job pages; the allowed /api/ats paths answer a bot-check page, 2026-12-11)"
+top employers,YMCA of Greater Louisville,Jefferson,M,yes,0,0,https://www.ymcalouisville.org/jobs,paycom,,unreadable (paycom: blocked to automated reading; on the outreach list)
 top employers,Volunteers of America Mid-States,Jefferson,N,yes,5,5,https://www.voamid.org/careers/,,,covered
 top employers,Maryhurst,Jefferson,N,yes,2,2,https://www.maryhurst.org/careers,paylocity,0 of 0,covered
 top employers,Dare to Care Food Bank,Jefferson,M,yes,0,0,https://daretocare.org/careers/,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
@@ -235,9 +235,9 @@ top employers,Kentucky Derby Festival,Jefferson,M,yes,1,1,,,,covered
 top employers,Louisville Tourism,Jefferson,M,yes,0,0,https://www.gotolouisville.com/jobs/,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
 top employers,Maximus,Jefferson,N,no,9,826,https://maximus.avature.net/careers/USHome,avature,,covered
 top employers,Teleperformance,Jefferson,K,no,0,0,https://www.tp.com/en-us/careers/job-opportunities/,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
-top employers,AT&T,Jefferson,K,no,0,82,,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
+top employers,AT&T,Jefferson,K,no,0,82,,,,"added (workday reader, 2026-12-21)"
 top employers,Enterprise Mobility,Jefferson,M,yes,2,227,https://www.enterprisemobility.com/en/careers.html,,,covered
-top employers,Bachman Auto Group,Jefferson,M,yes,0,0,https://www.bachmanautogroup.com/careers,paycom,,"unreadable (paycom: robots.txt disallows the job pages; the allowed /api/ats paths answer a bot-check page, 2026-12-11)"
+top employers,Bachman Auto Group,Jefferson,M,yes,0,0,https://www.bachmanautogroup.com/careers,paycom,,unreadable (paycom: blocked to automated reading; on the outreach list)
 top employers,Oxmoor Auto Group,Jefferson,K,no,0,0,,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
 top employers,Sam Swope Auto Group,Jefferson,K,no,0,0,,,,unreadable (robots.txt disallows)
 top employers,Whayne Supply,Jefferson,K,no,0,0,https://boydcat.com/company/careers/,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
@@ -247,10 +247,10 @@ top employers,U.S. Postal Service,Jefferson,K,no,0,2,https://jobs.usps.com,,,unr
 top employers,Elizabethtown Community and Technical College,Hardin,K,no,0,0,https://careers.kctcs.edu/Elizabethtown,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
 top employers,City of Elizabethtown,Hardin,K,no,0,0,,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
 top employers,Hardin County Government,Hardin,K,no,0,0,https://www.hardincountyky.gov/489/Job-Opportunities,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
-top employers,Clark County (IN) Government,Clark,K,no,0,0,https://co.clark.in.us/residents/clark-county-indiana-employment,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
+top employers,Clark County (IN) Government,Clark,K,no,0,0,https://co.clark.in.us/residents/clark-county-indiana-employment,,,"added (applicantpool reader, 2026-12-21)"
 top employers,Floyd County (IN) Government,Floyd,K,no,0,0,https://www.in.gov/counties/floyd/frequently-asked-questions/employment-job-information,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
 top employers,City of Jeffersonville,Clark,K,no,0,0,https://cityofjeff.net/careers/,bamboohr,4 of 4,added (crawler source list)
-top employers,City of New Albany,Floyd,K,no,0,0,https://cityofnewalbany.applicantpool.com/jobs/,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
+top employers,City of New Albany,Floyd,K,no,0,0,https://cityofnewalbany.applicantpool.com/jobs/,,,"added (applicantpool reader, 2026-12-21)"
 top employers,Oldham County Fiscal Court,Oldham,K,no,0,0,https://recruiting.paylocity.com/recruiting/jobs/All/5378b9cc-9af3-42a8-955f-f5d34a1caa8f/Oldham-County-Fiscal-Court,paylocity,0 of 0,none_open
 top employers,Bullitt County Fiscal Court,Bullitt,K,no,0,0,,,,unreadable (site did not answer)
 top employers,Shelby County Fiscal Court,Shelby,K,no,0,0,,,,unreadable (site did not answer)
@@ -295,212 +295,212 @@ top employers,Hoosier Energy,Harrison,N,no,2,2,https://hoosierenergy.com/careers
 top employers,AEP,Floyd,N,no,2,4,https://www.aep.com/careers/,workday,,covered
 top employers,Duke Energy (Indiana),Clark,K,no,1,78,,,,covered
 top employers,Sitel / Foundever,Jefferson,K,no,0,0,https://jobs.foundever.com,successfactors,,unreadable (successfactors: no reader in our feeds yet)
-top 500 (added 2026-12-10),Henry County Fiscal Court,Henry,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Meade County Fiscal Court,Meade,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Nelson County Fiscal Court,Nelson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Spencer County Fiscal Court,Spencer,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Harrison County (IN) Government,Harrison,P;H (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Town of Clarksville (IN),Clark,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),City of Charlestown (IN),Clark,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Town of Sellersburg (IN),Clark,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Town of Corydon (IN),Harrison,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),City of Radcliff,Hardin,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),City of Shepherdsville,Bullitt,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),City of Mount Washington,Bullitt,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),City of Bardstown,Nelson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),City of Shelbyville,Shelby,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),City of La Grange,Oldham,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),City of Jeffersontown,Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),City of St. Matthews,Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),City of Shively,Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),City of Lyndon,Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),City of Vine Grove,Hardin,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),City of Brandenburg,Meade,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),City of Taylorsville,Spencer,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Louisville Metro Housing Authority,Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Transit Authority of River City (TARC),Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Jefferson County Attorney's Office,Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Jefferson County Clerk's Office,Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Jefferson County Sheriff's Office,Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Jefferson County PVA,Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Kentucky Court of Justice (Jefferson Circuit and District Courts),Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Bardstown Independent Schools,Nelson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Anchorage Independent Schools,Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Eminence Independent Schools,Henry,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Clarksville Community Schools (IN),Clark,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),North Harrison Community School Corporation,Harrison,P;H (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Lanesville Community School Corporation,Harrison,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Kentucky School for the Blind,Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Simmons College of Kentucky,Jefferson,P (government),yes,,,,,,not checked
-top 500 (added 2026-12-10),Louisville Presbyterian Theological Seminary,Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Kentucky Department of Juvenile Justice (Louisville and Hardin facilities),Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Kentucky Cabinet for Health and Family Services (Louisville and Hardin offices),Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Kentucky Transportation Cabinet District 5,Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Kentucky Career Center (Louisville and Lincoln Trail),Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Central State Hospital,Jefferson,P;K (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Indiana Department of Child Services (Clark and Floyd offices),Clark,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Indiana Department of Correction (Clark County),Clark,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Social Security Administration (Louisville),Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Internal Revenue Service (Louisville),Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Federal Aviation Administration (Louisville SDF TRACON),Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Transportation Security Administration (Louisville airport),Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),"U.S. District Court, Western District of Kentucky",Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),"U.S. Probation and Pretrial Services, Western District of Kentucky",Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Federal Bureau of Investigation (Louisville field office),Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),U.S. Army Human Resources Command (Fort Knox),Hardin,P;B (government),no,,,,,,not checked
-top 500 (added 2026-12-10),U.S. Army Cadet Command (Fort Knox),Hardin,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),U.S. Army Recruiting Command (Fort Knox),Hardin,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Ireland Army Health Clinic (Fort Knox),Hardin,P;K (government),no,,,,,,not checked
-top 500 (added 2026-12-10),U.S. Department of Veterans Affairs Regional Office (Louisville),Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),U.S. Department of Agriculture Rural Development (Kentucky office),Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Kentucky Army National Guard (Louisville and Fort Knox units),Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),PAM Health Rehabilitation Hospital of Greater Indiana,Floyd,K;H (healthcare),no,,,,,,not checked
-top 500 (added 2026-12-10),LifeSpring Health Systems,Clark,K (healthcare),no,,,,,,not checked
-top 500 (added 2026-12-10),Centerstone Kentucky,Jefferson,K (healthcare),no,,,,,,not checked
-top 500 (added 2026-12-10),Kaiser Home Support Services,Floyd,H (healthcare),no,,,,,,not checked
-top 500 (added 2026-12-10),Green Valley Care Center,Floyd,H (healthcare),no,,,,,,not checked
-top 500 (added 2026-12-10),Indian Creek Healthcare Center,Harrison,H (healthcare),no,,,,,,not checked
-top 500 (added 2026-12-10),Rivers Edge Rehabilitation and Healthcare Center,Jefferson,B (healthcare),no,,,,,,not checked
-top 500 (added 2026-12-10),Chestnut Ridge Health and Rehabilitation,Jefferson,B (healthcare),no,,,,,,not checked
-top 500 (added 2026-12-10),Hill Valley Healthcare,Jefferson,B (healthcare),no,,,,,,not checked
-top 500 (added 2026-12-10),Crothall Healthcare,Jefferson,B (healthcare),no,,,,,,not checked
-top 500 (added 2026-12-10),CommuniCare Health Services,Floyd,B (healthcare),no,,,,,,not checked
-top 500 (added 2026-12-10),Cornerstone Healthcare Group,Jefferson,B (healthcare),no,,,,,,not checked
-top 500 (added 2026-12-10),Volare Health,Jefferson,B (healthcare),no,,,,,,not checked
-top 500 (added 2026-12-10),Network for Hope,Jefferson,B (healthcare),no,,,,,,not checked
-top 500 (added 2026-12-10),Blue Cross and Blue Shield (Louisville offices),Jefferson,B (healthcare),no,,,,,,not checked
-top 500 (added 2026-12-10),Abbott (Louisville),Jefferson,B (healthcare),no,,,,,,not checked
-top 500 (added 2026-12-10),Eurofins,Jefferson,B (healthcare),no,,,,,,not checked
-top 500 (added 2026-12-10),Pharmacord,Clark,H (healthcare),no,,,,,,not checked
-top 500 (added 2026-12-10),DaVita (Louisville area dialysis centers),Jefferson,K (healthcare),no,,,,,,not checked
-top 500 (added 2026-12-10),Fresenius Kidney Care (Louisville area),Jefferson,K (healthcare),no,,,,,,not checked
-top 500 (added 2026-12-10),Amedisys (Louisville area),Jefferson,K (healthcare),no,,,,,,not checked
-top 500 (added 2026-12-10),Maxim Healthcare Services (Louisville),Jefferson,K (healthcare),no,,,,,,not checked
-top 500 (added 2026-12-10),Labcorp (Louisville area),Jefferson,K (healthcare),no,,,,,,not checked
-top 500 (added 2026-12-10),Quest Diagnostics (Louisville area),Jefferson,K (healthcare),no,,,,,,not checked
-top 500 (added 2026-12-10),Kentucky Organ Donor Affiliates,Jefferson,K (healthcare),no,,,,,,not checked
-top 500 (added 2026-12-10),American Red Cross (Kentucky region blood services),Jefferson,K (healthcare),no,,,,,,not checked
-top 500 (added 2026-12-10),Dismas Charities,Jefferson,B (healthcare),yes,,,,,,not checked
-top 500 (added 2026-12-10),Shoe Sensation,Clark,H (private),no,,,,,,not checked
-top 500 (added 2026-12-10),DirecTV (Jeffersonville),Clark,H (private),no,,,,,,not checked
-top 500 (added 2026-12-10),National Distributors Leasing,Clark,H (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Koetter Woodworking,Clark,H (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Proterial Cable America,Floyd,H (private),no,,,,,,not checked
-top 500 (added 2026-12-10),NYX (New Albany),Floyd,H (private),no,,,,,,not checked
-top 500 (added 2026-12-10),MAC Construction & Excavating,Floyd,H (private),no,,,,,,not checked
-top 500 (added 2026-12-10),ICON Metal Forming,Harrison,H (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Fred Smith Store Fixtures,Harrison,H (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Blue River Services,Harrison,H (private),no,,,,,,not checked
-top 500 (added 2026-12-10),AIG,Clark,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),AJS Hotels,Jefferson,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Airlines Reporting Corporation (ARC),Jefferson,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),SSW Advanced Technologies,Hardin,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),First Class Air Support,Jefferson,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),OHM Advisors,Clark,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Cornerstone Engineering,Jefferson,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Baker Group,Clark,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),First Merchants Bank,Clark,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Michelin,Jefferson,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),CDM Smith,Jefferson,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),TurnPoint Services,Jefferson,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Hazen and Sawyer,Jefferson,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Air Hydro Power,Jefferson,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Total Quality Logistics,Jefferson,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Brown and Caldwell,Jefferson,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),AES (Louisville),Jefferson,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),"Harding, Shymanski & Company",Jefferson,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Rogers Group,Jefferson,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),American Heart Association,Jefferson,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Rand Worldwide,Jefferson,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Relativity,Jefferson,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),DHL Supply Chain,Clark,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Optiv,Jefferson,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Monroe Shine,Floyd,B (private),yes,,,,,,not checked
-top 500 (added 2026-12-10),Fortinet,Jefferson,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),MasTec,Jefferson,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Newcomb Oil,Nelson,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Cintas,Jefferson,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Jacobs,Jefferson,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Illinois Tool Works (ITW),Jefferson,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Izzio Artisan Bakery,Jefferson,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Talis Group,Clark,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Sortation Labs,Jefferson,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Big Sandy Superstore,Clark,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Five Below,Hardin,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),At Home,Clark,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Havertys,Jefferson,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Michaels,Clark,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Sports Facilities Companies,Hardin,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Equus Workforce Solutions,Jefferson,B (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Turner Construction,Jefferson,K (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Messer Construction,Jefferson,K (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Whiting-Turner,Jefferson,K (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Brasfield & Gorrie,Jefferson,K (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Rumpke,Jefferson,K (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Sam's Club,Jefferson,K (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Dollar General,Jefferson,K (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Starbucks,Jefferson,K (private),no,,,,,,not checked
-top 500 (added 2026-12-10),McDonald's (Louisville franchisees),Jefferson,K (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Chick-fil-A (Louisville franchisees),Jefferson,K (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Panera Bread,Jefferson,K (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Olive Garden (Darden),Jefferson,K (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Genscape (Wood Mackenzie),Jefferson,K (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Jeffersontown Fire Protection District,Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Okolona Fire Protection District,Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Pleasure Ridge Park Fire Protection District,Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Lyndon Fire Protection District,Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Anchorage Middletown Fire & EMS,Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Fern Creek Fire Protection District,Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),St. Matthews Fire Protection District,Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Highview Fire Protection District,Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Buechel Fire Protection District,Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Lake Dreamland Fire Protection District,Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Harrods Creek Fire Protection District,Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Zoneton Fire Protection District,Bullitt,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Bullitt County Public Library,Bullitt,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Hardin County Public Library,Hardin,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Oldham County Public Library,Oldham,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Shelby County Public Library,Shelby,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Nelson County Public Library,Nelson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Meade County Public Library,Meade,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Spencer County Public Library,Spencer,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Henry County Public Library,Henry,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Jeffersonville Township Public Library,Clark,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),New Albany-Floyd County Public Library,Floyd,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Harrison County Public Library (IN),Harrison,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Hardin County Water District No. 2,Hardin,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Oldham County Water District,Oldham,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Bullitt County Sheriff's Office,Bullitt,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Hardin County Sheriff's Office,Hardin,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Oldham County Sheriff's Office,Oldham,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Shelby County Sheriff's Office,Shelby,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Clark County (IN) Sheriff's Office,Clark,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Floyd County (IN) Sheriff's Department,Floyd,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),New Albany Housing Authority,Floyd,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Jeffersonville Housing Authority,Clark,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Lincoln Trail District Health Department,Hardin,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),North Central District Health Department,Shelby,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Bullitt County Health Department,Bullitt,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Clark County (IN) Health Department,Clark,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Floyd County (IN) Health Department,Floyd,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Lincoln Trail Area Development District,Hardin,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Kentuckiana Regional Planning and Development Agency (KIPDA),Jefferson,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),KentuckianaWorks,Jefferson,P (government),yes,,,,,,not checked
-top 500 (added 2026-12-10),Lincoln Trail Workforce Development Board,Hardin,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Region 10 Workforce Board (Indiana),Clark,P (government),no,,,,,,not checked
-top 500 (added 2026-12-10),Nolin Rural Electric Cooperative,Hardin,K (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Salt River Electric,Nelson,K (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Meade County Rural Electric Cooperative,Meade,K (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Shelby Energy Cooperative,Shelby,K (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Harrison REMC,Harrison,K (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Clark County REMC,Clark,K (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Indiana American Water (Southern Indiana),Clark,K (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Saint Xavier High School,Jefferson,K (private),yes,,,,,,not checked
-top 500 (added 2026-12-10),Trinity High School,Jefferson,K (private),yes,,,,,,not checked
-top 500 (added 2026-12-10),Sacred Heart Schools,Jefferson,K (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Assumption High School,Jefferson,K (private),no,,,,,,not checked
-top 500 (added 2026-12-10),Louisville Collegiate School,Jefferson,K (private),yes,,,,,,not checked
-top 500 (added 2026-12-10),Christian Academy of Louisville,Jefferson,K (private),no,,,,,,not checked
+top 500 (added 2026-12-10),Henry County Fiscal Court,Henry,P (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),Meade County Fiscal Court,Meade,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Nelson County Fiscal Court,Nelson,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Spencer County Fiscal Court,Spencer,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Harrison County (IN) Government,Harrison,P;H (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Town of Clarksville (IN),Clark,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),City of Charlestown (IN),Clark,P (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),Town of Sellersburg (IN),Clark,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Town of Corydon (IN),Harrison,P (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),City of Radcliff,Hardin,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),City of Shepherdsville,Bullitt,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),City of Mount Washington,Bullitt,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),City of Bardstown,Nelson,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),City of Shelbyville,Shelby,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),City of La Grange,Oldham,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),City of Jeffersontown,Jefferson,P (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),City of St. Matthews,Jefferson,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),City of Shively,Jefferson,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),City of Lyndon,Jefferson,P (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),City of Vine Grove,Hardin,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),City of Brandenburg,Meade,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),City of Taylorsville,Spencer,P (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),Louisville Metro Housing Authority,Jefferson,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Transit Authority of River City (TARC),Jefferson,P (government),no,,,,adp,,checked 2026-12-21 (adp found; not added this round)
+top 500 (added 2026-12-10),Jefferson County Attorney's Office,Jefferson,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Jefferson County Clerk's Office,Jefferson,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Jefferson County Sheriff's Office,Jefferson,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Jefferson County PVA,Jefferson,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Kentucky Court of Justice (Jefferson Circuit and District Courts),Jefferson,P (government),no,,,,csod,,unreadable (csod: no reader in our feeds yet)
+top 500 (added 2026-12-10),Bardstown Independent Schools,Nelson,P (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),Anchorage Independent Schools,Jefferson,P (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),Eminence Independent Schools,Henry,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Clarksville Community Schools (IN),Clark,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),North Harrison Community School Corporation,Harrison,P;H (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Lanesville Community School Corporation,Harrison,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Kentucky School for the Blind,Jefferson,P (government),no,,,,,,unreadable (site answered 403)
+top 500 (added 2026-12-10),Simmons College of Kentucky,Jefferson,P (government),yes,,,,,,no_job_system
+top 500 (added 2026-12-10),Louisville Presbyterian Theological Seminary,Jefferson,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Kentucky Department of Juvenile Justice (Louisville and Hardin facilities),Jefferson,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Kentucky Cabinet for Health and Family Services (Louisville and Hardin offices),Jefferson,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Kentucky Transportation Cabinet District 5,Jefferson,P (government),no,,,,csod,,unreadable (csod: no reader in our feeds yet)
+top 500 (added 2026-12-10),Kentucky Career Center (Louisville and Lincoln Trail),Jefferson,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Central State Hospital,Jefferson,P;K (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),Indiana Department of Child Services (Clark and Floyd offices),Clark,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Indiana Department of Correction (Clark County),Clark,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Social Security Administration (Louisville),Jefferson,P (government),no,,,,,,unreadable (robots.txt disallows)
+top 500 (added 2026-12-10),Internal Revenue Service (Louisville),Jefferson,P (government),no,,,,usajobs,,checked 2026-12-21 (usajobs found; not added this round)
+top 500 (added 2026-12-10),Federal Aviation Administration (Louisville SDF TRACON),Jefferson,P (government),no,,,,,,unreadable (robots.txt disallows)
+top 500 (added 2026-12-10),Transportation Security Administration (Louisville airport),Jefferson,P (government),no,,,,usajobs,,checked 2026-12-21 (usajobs found; not added this round)
+top 500 (added 2026-12-10),"U.S. District Court, Western District of Kentucky",Jefferson,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),"U.S. Probation and Pretrial Services, Western District of Kentucky",Jefferson,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Federal Bureau of Investigation (Louisville field office),Jefferson,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),U.S. Army Human Resources Command (Fort Knox),Hardin,P;B (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),U.S. Army Cadet Command (Fort Knox),Hardin,P (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),U.S. Army Recruiting Command (Fort Knox),Hardin,P (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),Ireland Army Health Clinic (Fort Knox),Hardin,P;K (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),U.S. Department of Veterans Affairs Regional Office (Louisville),Jefferson,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),U.S. Department of Agriculture Rural Development (Kentucky office),Jefferson,P (government),no,,,,,,unreadable (robots.txt disallows)
+top 500 (added 2026-12-10),Kentucky Army National Guard (Louisville and Fort Knox units),Jefferson,P (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),PAM Health Rehabilitation Hospital of Greater Indiana,Floyd,K;H (healthcare),no,,,,,,no_job_system
+top 500 (added 2026-12-10),LifeSpring Health Systems,Clark,K (healthcare),no,,,,indeed_hire,,unreadable (indeed_hire: no reader in our feeds yet)
+top 500 (added 2026-12-10),Centerstone Kentucky,Jefferson,K (healthcare),no,,,,workday,,"checked 2026-12-21 (workday read; no degree-level openings in the 12 counties, not added)"
+top 500 (added 2026-12-10),Kaiser Home Support Services,Floyd,H (healthcare),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),Green Valley Care Center,Floyd,H (healthcare),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Indian Creek Healthcare Center,Harrison,H (healthcare),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),Rivers Edge Rehabilitation and Healthcare Center,Jefferson,B (healthcare),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Chestnut Ridge Health and Rehabilitation,Jefferson,B (healthcare),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),Hill Valley Healthcare,Jefferson,B (healthcare),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Crothall Healthcare,Jefferson,B (healthcare),no,,,,successfactors,,unreadable (successfactors: no reader in our feeds yet)
+top 500 (added 2026-12-10),CommuniCare Health Services,Floyd,B (healthcare),no,,,,workday,,"checked 2026-12-21 (workday read; no degree-level openings in the 12 counties, not added)"
+top 500 (added 2026-12-10),Cornerstone Healthcare Group,Jefferson,B (healthcare),no,,,,,,unreadable (no careers page or job system found from its website or careers./jobs. hosts)
+top 500 (added 2026-12-10),Volare Health,Jefferson,B (healthcare),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Network for Hope,Jefferson,B (healthcare),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Blue Cross and Blue Shield (Louisville offices),Jefferson,B (healthcare),no,,,,workday,,"checked 2026-12-21 (workday read; no degree-level openings in the 12 counties, not added)"
+top 500 (added 2026-12-10),Abbott (Louisville),Jefferson,B (healthcare),no,,,,,,"added (workday reader, 2026-12-21)"
+top 500 (added 2026-12-10),Eurofins,Jefferson,B (healthcare),no,,,,,,"added (smartrecruiters reader, 2026-12-21)"
+top 500 (added 2026-12-10),Pharmacord,Clark,H (healthcare),no,,,,workday,,"checked 2026-12-21 (workday read; no degree-level openings in the 12 counties, not added)"
+top 500 (added 2026-12-10),DaVita (Louisville area dialysis centers),Jefferson,K (healthcare),no,,,,phenom,,checked 2026-12-21 (phenom found; not added this round)
+top 500 (added 2026-12-10),Fresenius Kidney Care (Louisville area),Jefferson,K (healthcare),no,,,,,,"added (workday reader, 2026-12-21)"
+top 500 (added 2026-12-10),Amedisys (Louisville area),Jefferson,K (healthcare),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Maxim Healthcare Services (Louisville),Jefferson,K (healthcare),no,,,,radancy_mcloud,,unreadable (radancy_mcloud: no reader in our feeds yet)
+top 500 (added 2026-12-10),Labcorp (Louisville area),Jefferson,K (healthcare),no,,,,workday,,"checked 2026-12-21 (workday read; no degree-level openings in the 12 counties, not added)"
+top 500 (added 2026-12-10),Quest Diagnostics (Louisville area),Jefferson,K (healthcare),no,,,,"oracle, radancy_mcloud",,checked 2026-12-21 (oracle found; not added this round)
+top 500 (added 2026-12-10),Kentucky Organ Donor Affiliates,Jefferson,K (healthcare),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),American Red Cross (Kentucky region blood services),Jefferson,K (healthcare),no,,,,,,unreadable (robots.txt disallows)
+top 500 (added 2026-12-10),Dismas Charities,Jefferson,B (healthcare),yes,,,,,,no_job_system
+top 500 (added 2026-12-10),Shoe Sensation,Clark,H (private),no,,,,,,unreadable (robots.txt disallows)
+top 500 (added 2026-12-10),DirecTV (Jeffersonville),Clark,H (private),no,,,,"workday, radancy_mcloud",,"checked 2026-12-21 (workday read; no degree-level openings in the 12 counties, not added)"
+top 500 (added 2026-12-10),National Distributors Leasing,Clark,H (private),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Koetter Woodworking,Clark,H (private),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Proterial Cable America,Floyd,H (private),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),NYX (New Albany),Floyd,H (private),no,,,,pinpoint,,unreadable (pinpoint: no reader in our feeds yet)
+top 500 (added 2026-12-10),MAC Construction & Excavating,Floyd,H (private),no,,,,,,no_job_system
+top 500 (added 2026-12-10),ICON Metal Forming,Harrison,H (private),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),Fred Smith Store Fixtures,Harrison,H (private),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),Blue River Services,Harrison,H (private),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),AIG,Clark,B (private),no,,,,workday,,"checked 2026-12-21 (workday read; no degree-level openings in the 12 counties, not added)"
+top 500 (added 2026-12-10),AJS Hotels,Jefferson,B (private),no,,,,clearcompany,,unreadable (clearcompany: no reader in our feeds yet)
+top 500 (added 2026-12-10),Airlines Reporting Corporation (ARC),Jefferson,B (private),no,,,,,,no_job_system
+top 500 (added 2026-12-10),SSW Advanced Technologies,Hardin,B (private),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),First Class Air Support,Jefferson,B (private),no,,,,adp,,checked 2026-12-21 (adp found; not added this round)
+top 500 (added 2026-12-10),OHM Advisors,Clark,B (private),no,,,,,,"added (workable reader, 2026-12-21)"
+top 500 (added 2026-12-10),Cornerstone Engineering,Jefferson,B (private),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Baker Group,Clark,B (private),no,,,,adp,,checked 2026-12-21 (adp found; not added this round)
+top 500 (added 2026-12-10),First Merchants Bank,Clark,B (private),no,,,,,,unreadable (site answered 403)
+top 500 (added 2026-12-10),Michelin,Jefferson,B (private),no,,,,,,no_job_system
+top 500 (added 2026-12-10),CDM Smith,Jefferson,B (private),no,,,,,,no_job_system
+top 500 (added 2026-12-10),TurnPoint Services,Jefferson,B (private),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Hazen and Sawyer,Jefferson,B (private),no,,,,adp,,checked 2026-12-21 (adp found; not added this round)
+top 500 (added 2026-12-10),Air Hydro Power,Jefferson,B (private),no,,,,paylocity,,unreadable (paylocity: no reader in our feeds yet)
+top 500 (added 2026-12-10),Total Quality Logistics,Jefferson,B (private),no,,,,,,unreadable (avature: the job-list path on its career site could not be found; on the outreach list)
+top 500 (added 2026-12-10),Brown and Caldwell,Jefferson,B (private),no,,,,"ukg, ultipro",,"checked 2026-12-21 (ukg, ultipro read; no degree-level openings in the 12 counties, not added)"
+top 500 (added 2026-12-10),AES (Louisville),Jefferson,B (private),no,,,,,,no_job_system
+top 500 (added 2026-12-10),"Harding, Shymanski & Company",Jefferson,B (private),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Rogers Group,Jefferson,B (private),no,,,,,,"added (oracle reader, 2026-12-21)"
+top 500 (added 2026-12-10),American Heart Association,Jefferson,B (private),no,,,,,,unreadable (robots.txt disallows)
+top 500 (added 2026-12-10),Rand Worldwide,Jefferson,B (private),no,,,,adp,,checked 2026-12-21 (adp found; not added this round)
+top 500 (added 2026-12-10),Relativity,Jefferson,B (private),no,,,,"radancy_mcloud, workday",,"checked 2026-12-21 (workday read; no degree-level openings in the 12 counties, not added)"
+top 500 (added 2026-12-10),DHL Supply Chain,Clark,B (private),no,,,,,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
+top 500 (added 2026-12-10),Optiv,Jefferson,B (private),no,,,,,,"added (workday reader, 2026-12-21)"
+top 500 (added 2026-12-10),Monroe Shine,Floyd,B (private),yes,,,,,,no_job_system
+top 500 (added 2026-12-10),Fortinet,Jefferson,B (private),no,,,,oracle,,"checked 2026-12-21 (oracle read; no degree-level openings in the 12 counties, not added)"
+top 500 (added 2026-12-10),MasTec,Jefferson,B (private),no,,,,icims,,unreadable (icims: no reader in our feeds yet)
+top 500 (added 2026-12-10),Newcomb Oil,Nelson,B (private),no,,,,,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
+top 500 (added 2026-12-10),Cintas,Jefferson,B (private),no,,,,successfactors,,unreadable (successfactors: no reader in our feeds yet)
+top 500 (added 2026-12-10),Jacobs,Jefferson,B (private),no,,,,,,"added (avature list, 2026-12-21)"
+top 500 (added 2026-12-10),Illinois Tool Works (ITW),Jefferson,B (private),no,,,,"phenom, workday",,"checked 2026-12-21 (phenom, workday read; no degree-level openings in the 12 counties, not added)"
+top 500 (added 2026-12-10),Izzio Artisan Bakery,Jefferson,B (private),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Talis Group,Clark,B (private),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Sortation Labs,Jefferson,B (private),no,,,,paylocity,,unreadable (paylocity: no reader in our feeds yet)
+top 500 (added 2026-12-10),Big Sandy Superstore,Clark,B (private),no,,,,,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
+top 500 (added 2026-12-10),Five Below,Hardin,B (private),no,,,,,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
+top 500 (added 2026-12-10),At Home,Clark,B (private),no,,,,,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
+top 500 (added 2026-12-10),Havertys,Jefferson,B (private),no,,,,successfactors,,unreadable (successfactors: no reader in our feeds yet)
+top 500 (added 2026-12-10),Michaels,Clark,B (private),no,,,,,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
+top 500 (added 2026-12-10),Sports Facilities Companies,Hardin,B (private),no,,,,,,unreadable (robots.txt disallows)
+top 500 (added 2026-12-10),Equus Workforce Solutions,Jefferson,B (private),no,,,,,,unreadable (robots.txt disallows)
+top 500 (added 2026-12-10),Turner Construction,Jefferson,K (private),no,,,,successfactors,,unreadable (successfactors: no reader in our feeds yet)
+top 500 (added 2026-12-10),Messer Construction,Jefferson,K (private),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Whiting-Turner,Jefferson,K (private),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Brasfield & Gorrie,Jefferson,K (private),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Rumpke,Jefferson,K (private),no,,,,,,"added (ukg reader, 2026-12-21)"
+top 500 (added 2026-12-10),Sam's Club,Jefferson,K (private),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Dollar General,Jefferson,K (private),no,,,,,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
+top 500 (added 2026-12-10),Starbucks,Jefferson,K (private),no,,,,,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
+top 500 (added 2026-12-10),McDonald's (Louisville franchisees),Jefferson,K (private),no,,,,successfactors,,unreadable (successfactors: no reader in our feeds yet)
+top 500 (added 2026-12-10),Chick-fil-A (Louisville franchisees),Jefferson,K (private),no,,,,,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
+top 500 (added 2026-12-10),Panera Bread,Jefferson,K (private),no,,,,,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
+top 500 (added 2026-12-10),Olive Garden (Darden),Jefferson,K (private),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Genscape (Wood Mackenzie),Jefferson,K (private),no,,,,workday,,"checked 2026-12-21 (workday read; no degree-level openings in the 12 counties, not added)"
+top 500 (added 2026-12-10),Jeffersontown Fire Protection District,Jefferson,P (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),Okolona Fire Protection District,Jefferson,P (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),Pleasure Ridge Park Fire Protection District,Jefferson,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Lyndon Fire Protection District,Jefferson,P (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),Anchorage Middletown Fire & EMS,Jefferson,P (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),Fern Creek Fire Protection District,Jefferson,P (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),St. Matthews Fire Protection District,Jefferson,P (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),Highview Fire Protection District,Jefferson,P (government),no,,,,,,unreadable (site answered 403)
+top 500 (added 2026-12-10),Buechel Fire Protection District,Jefferson,P (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),Lake Dreamland Fire Protection District,Jefferson,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Harrods Creek Fire Protection District,Jefferson,P (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),Zoneton Fire Protection District,Bullitt,P (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),Bullitt County Public Library,Bullitt,P (government),no,,,,"usajobs, paylocity",,checked 2026-12-21 (usajobs found; not added this round)
+top 500 (added 2026-12-10),Hardin County Public Library,Hardin,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Oldham County Public Library,Oldham,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Shelby County Public Library,Shelby,P (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),Nelson County Public Library,Nelson,P (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),Meade County Public Library,Meade,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Spencer County Public Library,Spencer,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Henry County Public Library,Henry,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Jeffersonville Township Public Library,Clark,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),New Albany-Floyd County Public Library,Floyd,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Harrison County Public Library (IN),Harrison,P (government),no,,,,,,unreadable (robots.txt disallows)
+top 500 (added 2026-12-10),Hardin County Water District No. 2,Hardin,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Oldham County Water District,Oldham,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Bullitt County Sheriff's Office,Bullitt,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Hardin County Sheriff's Office,Hardin,P (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),Oldham County Sheriff's Office,Oldham,P (government),no,,,,,,unreadable (robots.txt disallows)
+top 500 (added 2026-12-10),Shelby County Sheriff's Office,Shelby,P (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),Clark County (IN) Sheriff's Office,Clark,P (government),no,,,,,,"added (applicantpool reader, 2026-12-21)"
+top 500 (added 2026-12-10),Floyd County (IN) Sheriff's Department,Floyd,P (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),New Albany Housing Authority,Floyd,P (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),Jeffersonville Housing Authority,Clark,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Lincoln Trail District Health Department,Hardin,P (government),no,,,,,,unreadable (robots.txt disallows)
+top 500 (added 2026-12-10),North Central District Health Department,Shelby,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Bullitt County Health Department,Bullitt,P (government),no,,,,workday,,"checked 2026-12-21 (workday read; no degree-level openings in the 12 counties, not added)"
+top 500 (added 2026-12-10),Clark County (IN) Health Department,Clark,P (government),no,,,,,,"added (applicantpool reader, 2026-12-21)"
+top 500 (added 2026-12-10),Floyd County (IN) Health Department,Floyd,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Lincoln Trail Area Development District,Hardin,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Kentuckiana Regional Planning and Development Agency (KIPDA),Jefferson,P (government),no,,,,,,no_job_system
+top 500 (added 2026-12-10),KentuckianaWorks,Jefferson,P (government),yes,,,,,,no_job_system
+top 500 (added 2026-12-10),Lincoln Trail Workforce Development Board,Hardin,P (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),Region 10 Workforce Board (Indiana),Clark,P (government),no,,,,,,unreadable (site did not answer)
+top 500 (added 2026-12-10),Nolin Rural Electric Cooperative,Hardin,K (private),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Salt River Electric,Nelson,K (private),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Meade County Rural Electric Cooperative,Meade,K (private),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Shelby Energy Cooperative,Shelby,K (private),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Harrison REMC,Harrison,K (private),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Clark County REMC,Clark,K (private),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Indiana American Water (Southern Indiana),Clark,K (private),no,,,,successfactors,,unreadable (successfactors: no reader in our feeds yet)
+top 500 (added 2026-12-10),Saint Xavier High School,Jefferson,K (private),yes,,,,,,unreadable (site answered 403)
+top 500 (added 2026-12-10),Trinity High School,Jefferson,K (private),yes,,,,,,no_job_system
+top 500 (added 2026-12-10),Sacred Heart Schools,Jefferson,K (private),no,,,,,,no_job_system
+top 500 (added 2026-12-10),Assumption High School,Jefferson,K (private),no,,,,,,unreadable (site answered 403)
+top 500 (added 2026-12-10),Louisville Collegiate School,Jefferson,K (private),yes,,,,,,no_job_system
+top 500 (added 2026-12-10),Christian Academy of Louisville,Jefferson,K (private),no,,,,,,no_job_system
 chamber members,JPMorganChase,Jefferson,One Louisville member; large employer list,yes,10,3425,https://www.jpmorganchase.com/careers,oracle,,covered
 chamber members,U.S. Bank,Jefferson,One Louisville member; large employer list,yes,3,884,https://careers.usbank.com/global/en,"workday, phenom",10,added
 chamber members,Truist,Jefferson,One Louisville member; large employer list,yes,3,746,https://careers.truist.com/us/en,"workday, phenom",15,added
@@ -534,7 +534,7 @@ chamber members,Computershare,Jefferson,One Louisville member; large employer li
 chamber members,Waystar,Jefferson,One Louisville member; large employer list,yes,5,11,https://careers.waystar.com,workday,12,added
 chamber members,UPS Supply Chain Solutions,Jefferson,One Louisville member; large employer list,yes,2,8,,,,covered
 chamber members,Fresh Market,Jefferson,One Louisville member; large employer list,yes,0,8,https://jobs.thefreshmarket.com,"icims, radancy_mcloud",,unreadable (icims: no reader in our feeds yet)
-chamber members,Bamboo Health,Jefferson,One Louisville member; large employer list,yes,0,7,https://bamboohealth.com/careers-at-bamboo-health/,rippling,,unreadable (rippling: no reader in our feeds yet)
+chamber members,Bamboo Health,Jefferson,One Louisville member; large employer list,yes,0,7,https://bamboohealth.com/careers-at-bamboo-health/,rippling,,unreadable (rippling: bot check; on the outreach list)
 chamber members,Central Bank,Jefferson,One Louisville member; large employer list,yes,0,7,https://www.centralbank.com/career-opportunities,adp,,"reader added 2026-12-11 (ADP Workforce Now, regional feed)"
 chamber members,"Seven Counties Services, Inc.",Jefferson,One Louisville member; large employer list,yes,2,6,https://sevencounties.org/careers/,workday,130,added
 chamber members,Jefferson County Public Schools,Jefferson,One Louisville member; large employer list,yes,5,5,https://www.jefferson.kyschools.us/page/work-with-us,applitrack,,covered
@@ -555,24 +555,24 @@ chamber members,The Brown Hotel,Jefferson,One Louisville member; large employer 
 chamber members,Kentucky Community and Technical College System,outside the 12 counties,One Louisville member; large employer list,yes,0,1,https://careers.kctcs.edu,,,no_job_system
 chamber members,Stock Yards Bank & Trust Company,Jefferson,One Louisville member; large employer list,yes,3,0,https://www.syb.com/about/careers,dayforce,,covered
 chamber members,"Jack Henry & Associates, Inc.",Jefferson,One Louisville member; large employer list,yes,2,0,https://careers.jackhenry.com,"avature, radancy_mcloud",,covered
-chamber members,ALoft Louisville Downtown,Jefferson,One Louisville member; large employer list,yes,0,0,https://careers.marriott.com,oracle,,not checked (oracle board found; not yet searched for local jobs)
-chamber members,Anthem Blue Cross and Blue Shield of Kentucky,Jefferson,One Louisville member; large employer list,yes,0,0,https://careers.elevancehealth.com/,workday,,not checked (workday board found; not yet searched for local jobs)
+chamber members,ALoft Louisville Downtown,Jefferson,One Louisville member; large employer list,yes,0,0,https://careers.marriott.com,oracle,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
+chamber members,Anthem Blue Cross and Blue Shield of Kentucky,Jefferson,One Louisville member; large employer list,yes,0,0,https://careers.elevancehealth.com/,workday,,"checked 2026-12-21 (workday sites searched for Louisville, Jeffersonville, New Albany, Elizabethtown; no degree-level regional openings, not added)"
 chamber members,Archdiocese of Louisville,Jefferson,One Louisville member; large employer list,yes,0,0,,,,unreadable (robots.txt disallows)
 chamber members,Arvato Bertelsmann Supply Chain Solutions,Jefferson,One Louisville member; large employer list,yes,0,0,https://career.arvato.com/,successfactors,,unreadable (successfactors: no reader in our feeds yet)
-chamber members,Bachman Auto Group,Jefferson,One Louisville member; large employer list,yes,0,0,https://www.bachmanautogroup.com/careers,paycom,,"unreadable (paycom: robots.txt disallows the job pages; the allowed /api/ats paths answer a bot-check page, 2026-12-11)"
+chamber members,Bachman Auto Group,Jefferson,One Louisville member; large employer list,yes,0,0,https://www.bachmanautogroup.com/careers,paycom,,unreadable (paycom: blocked to automated reading; on the outreach list)
 chamber members,Caesars Southern Indiana,Harrison,One Louisville member; large employer list,yes,0,0,,,,unreadable (robots.txt disallows)
-chamber members,Carhartt,Jefferson,One Louisville member; large employer list,yes,0,0,https://jobs.dayforcehcm.com/en-US/carhartt/CANDIDATEPORTAL,dayforce,,unreadable (dayforce: no reader in our feeds yet)
+chamber members,Carhartt,Jefferson,One Louisville member; large employer list,yes,0,0,https://jobs.dayforcehcm.com/en-US/carhartt/CANDIDATEPORTAL,dayforce,,unreadable (dayforce: job list needs a browser session; on the outreach list)
 chamber members,Cedar Lake,Jefferson,One Louisville member; large employer list,yes,0,0,https://cedarlake.org/career/,,,no_job_system
 chamber members,Commonwealth Credit Union,,One Louisville member; large employer list,yes,0,0,https://www.ccuky.org/join-our-team,ukg,,"none_open (0 jobs in the region on its board, 2026-12-10)"
-chamber members,Courtyard by Marriott-Downtown,Jefferson,One Louisville member; large employer list,yes,0,0,https://careers.marriott.com,oracle,,not checked (oracle board found; not yet searched for local jobs)
+chamber members,Courtyard by Marriott-Downtown,Jefferson,One Louisville member; large employer list,yes,0,0,https://careers.marriott.com,oracle,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
 chamber members,CS PowerTech,Clark,One Louisville member; large employer list,yes,0,0,https://www.canadiansolar.com,workday,37,added
 chamber members,CSL Plasma Services,Jefferson,One Louisville member; large employer list,yes,0,0,https://www.cslplasma.com/careers,,,no_job_system
 chamber members,Dare To Care Food Bank,Jefferson,One Louisville member; large employer list,yes,0,0,https://daretocare.org/careers/,,,no_job_system
-chamber members,Dean Dorton Lexington,outside the 12 counties,One Louisville member; large employer list,yes,0,0,https://deandorton.com/company/careers/,workable,,unreadable (workable: no reader in our feeds yet)
+chamber members,Dean Dorton Lexington,outside the 12 counties,One Louisville member; large employer list,yes,0,0,https://deandorton.com/company/careers/,workable,,"added (workable reader, 2026-12-21)"
 chamber members,Deloitte LLP,Jefferson,One Louisville member; large employer list,yes,0,0,https://www.deloitte.com/us/en/careers/deloitte-life/awards-and-recognition.html?icid=top_awards-and-recognition,,,no_job_system
 chamber members,"Delta Dental of Kentucky, Inc.",Jefferson,One Louisville member; large employer list,yes,0,0,,,,no_job_system
 chamber members,Fifth Third Bank Kentucky,Jefferson,One Louisville member; large employer list,yes,0,0,,,,no_job_system
-chamber members,Forvis Mazars,Jefferson,One Louisville member; large employer list,yes,0,0,https://www.forvismazars.us/careers,avature,,unreadable (avature: no reader in our feeds yet)
+chamber members,Forvis Mazars,Jefferson,One Louisville member; large employer list,yes,0,0,https://www.forvismazars.us/careers,avature,,"added (avature sitemap, 2026-12-21)"
 chamber members,Galen College of Nursing,Jefferson,One Louisville member; large employer list,yes,0,0,"https://www.careeronestop.org/Toolkit/Wages/find-salary.aspx?keyword=Registered%20Nurses&amp;soccode=291141&amp;location=Orlando,%20FL&amp;keywordSearched=Regis",,,no_job_system
 chamber members,Goodwill Kentucky,Jefferson,One Louisville member; large employer list,yes,0,0,https://goodwillky.org/jobs/,,,no_job_system
 chamber members,Grainger - Distribution Center,Jefferson,One Louisville member; large employer list,yes,0,0,https://jobs.grainger.com,successfactors,,unreadable (successfactors: no reader in our feeds yet)
@@ -591,22 +591,22 @@ chamber members,Kentucky Venues,Jefferson,One Louisville member; large employer 
 chamber members,"Koroseal Interior Products, LLC",Jefferson,One Louisville member; large employer list,yes,0,0,https://koroseal.com/about/careers,paylocity,0 of 0,none_open
 chamber members,KPMG LLP,Jefferson,One Louisville member; large employer list,yes,0,0,https://kpmg.com/xx/en/careers.html,,,no_job_system
 chamber members,L&N Federal Credit Union,Jefferson,One Louisville member; large employer list,yes,0,0,https://www.lnfcu.com/careers,ukg,2,added
-chamber members,Louisville Marriott Downtown,Jefferson,One Louisville member; large employer list,yes,0,0,https://careers.marriott.com,oracle,,not checked (oracle board found; not yet searched for local jobs)
-chamber members,Louisville Marriott East,Jefferson,One Louisville member; large employer list,yes,0,0,https://careers.marriott.com,oracle,,not checked (oracle board found; not yet searched for local jobs)
+chamber members,Louisville Marriott Downtown,Jefferson,One Louisville member; large employer list,yes,0,0,https://careers.marriott.com,oracle,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
+chamber members,Louisville Marriott East,Jefferson,One Louisville member; large employer list,yes,0,0,https://careers.marriott.com,oracle,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
 chamber members,Louisville Tourism,Jefferson,One Louisville member; large employer list,yes,0,0,https://www.gotolouisville.com/jobs/,,,no_job_system
 chamber members,Louisville Zoo,Jefferson,One Louisville member; large employer list,yes,0,0,https://www.louisvillezoo.org,neogov,,none_open (its neogov jobs are read by the weekly NEOGOV feed; none in the region pass the screen today)
 chamber members,MetLife Pet Insurance,Clark,One Louisville member; large employer list,yes,0,0,,,,unreadable (robots.txt disallows)
 chamber members,"Metro United Way, Inc.",Jefferson,One Louisville member; large employer list,yes,0,0,https://metrounitedway.org/about-us/careers/,,,no_job_system
-chamber members,Moxy Louisville Downtown,Jefferson,One Louisville member; large employer list,yes,0,0,https://careers.marriott.com,oracle,,not checked (oracle board found; not yet searched for local jobs)
-chamber members,Northeast Family YMCA,Jefferson,One Louisville member; large employer list,yes,0,0,https://www.ymcalouisville.org/jobs,paycom,,"unreadable (paycom: robots.txt disallows the job pages; the allowed /api/ats paths answer a bot-check page, 2026-12-11)"
+chamber members,Moxy Louisville Downtown,Jefferson,One Louisville member; large employer list,yes,0,0,https://careers.marriott.com,oracle,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
+chamber members,Northeast Family YMCA,Jefferson,One Louisville member; large employer list,yes,0,0,https://www.ymcalouisville.org/jobs,paycom,,unreadable (paycom: blocked to automated reading; on the outreach list)
 chamber members,OMNI Louisville Hotel,Jefferson,One Louisville member; large employer list,yes,0,0,,,,unreadable (site answered 403)
 chamber members,Park Community Credit Union Foundation,Jefferson,One Louisville member; large employer list,yes,0,0,https://parkcommunity.com/careers/,,,no_job_system
 chamber members,Passport by Molina Healthcare,Jefferson,One Louisville member; large employer list,yes,0,0,https://careers.molinahealthcare.com,"oracle, radancy_mcloud",1,added
-chamber members,PricewaterhouseCoopers LLP,Jefferson,One Louisville member; large employer list,yes,0,0,https://careers.pwc.com,successfactors,,unreadable (successfactors: no reader in our feeds yet)
+chamber members,PricewaterhouseCoopers LLP,Jefferson,One Louisville member; large employer list,yes,0,0,https://careers.pwc.com,successfactors,,"added (workday reader, 2026-12-21)"
 chamber members,Republic Bank,Jefferson,One Louisville member; large employer list,yes,0,0,https://www.republicbank.com/careers/,ukg,9,added
-chamber members,Republic Bank Foundation YMCA,Jefferson,One Louisville member; large employer list,yes,0,0,https://www.ymcalouisville.org/jobs,paycom,,"unreadable (paycom: robots.txt disallows the job pages; the allowed /api/ats paths answer a bot-check page, 2026-12-11)"
+chamber members,Republic Bank Foundation YMCA,Jefferson,One Louisville member; large employer list,yes,0,0,https://www.ymcalouisville.org/jobs,paycom,,unreadable (paycom: blocked to automated reading; on the outreach list)
 chamber members,Sodexo Live!,Jefferson,One Louisville member; large employer list,yes,0,0,,,,no_job_system
-chamber members,Spalding University,Jefferson,One Louisville member; large employer list,yes,0,0,https://spalding.edu/careers/,paycom,,"unreadable (paycom: robots.txt disallows the job pages; the allowed /api/ats paths answer a bot-check page, 2026-12-11)"
+chamber members,Spalding University,Jefferson,One Louisville member; large employer list,yes,0,0,https://spalding.edu/careers/,paycom,,unreadable (paycom: blocked to automated reading; on the outreach list)
 chamber members,Sullivan University,Jefferson,One Louisville member; large employer list,yes,0,0,https://www.sullivan.edu/careers,,,no_job_system
 chamber members,Sullivan University College of Pharmacy and Health Sciences,Jefferson,One Louisville member; large employer list,yes,0,0,https://www.sullivan.edu/careers,,,no_job_system
 chamber members,Thorntons,Jefferson,One Louisville member; large employer list,yes,0,0,https://www.mythorntons.com/careers/,,,no_job_system
@@ -619,12 +619,12 @@ chamber members,USI Insurance,Jefferson,One Louisville member; large employer li
 chamber members,WellCare of Kentucky,Jefferson,One Louisville member; large employer list,yes,0,0,https://jobs.centene.com/us/en/,workday,,"none_open (0 jobs in the region on its board, 2026-12-10)"
 chamber members,"WesBanco Bank, Inc.",Floyd,One Louisville member; large employer list,yes,0,0,https://www.wesbanco.com/careers/,adp,,"unreadable (ADP Recruiting Management, now ADP MyJobs: no reader yet)"
 chamber members,White Lodging Services,Jefferson,One Louisville member; large employer list,yes,0,0,https://www.whitelodging.com/careers,,,no_job_system
-chamber members,YMCA of Greater Louisville,Jefferson,One Louisville member; large employer list,yes,0,0,https://www.ymcalouisville.org/jobs,paycom,,"unreadable (paycom: robots.txt disallows the job pages; the allowed /api/ats paths answer a bot-check page, 2026-12-11)"
+chamber members,YMCA of Greater Louisville,Jefferson,One Louisville member; large employer list,yes,0,0,https://www.ymcalouisville.org/jobs,paycom,,unreadable (paycom: blocked to automated reading; on the outreach list)
 chamber members,Bank of America,outside the 12 counties,One Louisville member,yes,1,669,,,,covered
 chamber members,Northwestern Mutual,Jefferson,One Louisville member,yes,1,541,https://careers.northwesternmutual.com,"icims, jibe",,covered
 chamber members,The Salvation Army,Jefferson,One Louisville member,yes,0,91,,,,no_job_system
 chamber members,Terracon Consultants Inc.,Jefferson,One Louisville member,yes,0,89,https://careers.terracon.com,radancy_mcloud,,unreadable (radancy_mcloud: no reader in our feeds yet)
-chamber members,University of Kentucky,outside the 12 counties,One Louisville member,yes,0,67,https://careers.uky.edu,workday,,not checked (workday board found; not yet searched for local jobs)
+chamber members,University of Kentucky,outside the 12 counties,One Louisville member,yes,0,67,https://careers.uky.edu,workday,,"checked 2026-12-21 (workday sites searched for Louisville, Jeffersonville, New Albany, Elizabethtown; no degree-level regional openings, not added)"
 chamber members,Five Iron Golf,Jefferson,One Louisville member,yes,2,56,https://fiveirongolf.com/Careers,paylocity,0 of 0,covered
 chamber members,Cerity Partners,Jefferson,One Louisville member,yes,2,54,https://ceritypartners.com/careers/,workday,13,added
 chamber members,Foundation Risk Partners,Jefferson,One Louisville member,yes,0,43,https://foundationrp.com/careers/,greenhouse,1,added
@@ -635,16 +635,16 @@ chamber members,Mariner Wealth Advisors,Jefferson,One Louisville member,yes,1,22
 chamber members,Centric Consulting LLC,outside the 12 counties,One Louisville member,yes,1,20,https://centricconsulting.com/about-us/careers/,,,covered
 chamber members,Crown Staffing,Jefferson,One Louisville member,yes,1,16,https://www.crownstaffing.com/careers/,,,covered
 chamber members,Peoples Bank,Jefferson,One Louisville member,yes,0,11,https://www.peoplesbancorp.com/about-us/careers/,adp,,"reader added 2026-12-11 (ADP Workforce Now, regional feed)"
-chamber members,River City Bank,Jefferson,One Louisville member,yes,0,10,https://www.rivercitybankky.com/careers/,paycom,,"unreadable (paycom: robots.txt disallows the job pages; the allowed /api/ats paths answer a bot-check page, 2026-12-11)"
+chamber members,River City Bank,Jefferson,One Louisville member,yes,0,10,https://www.rivercitybankky.com/careers/,paycom,,unreadable (paycom: blocked to automated reading; on the outreach list)
 chamber members,V-Soft Consulting Group Inc.,Jefferson,One Louisville member,yes,6,7,https://www.vsoftconsulting.com/careers/,,,covered
-chamber members,Western Governors University,outside the 12 counties,One Louisville member,yes,0,7,https://careers.wgu.edu,"workday, indeed_hire",,not checked (workday board found; not yet searched for local jobs)
+chamber members,Western Governors University,outside the 12 counties,One Louisville member,yes,0,7,https://careers.wgu.edu,"workday, indeed_hire",,"checked 2026-12-21 (workday sites searched for Louisville, Jeffersonville, New Albany, Elizabethtown; no degree-level regional openings, not added)"
 chamber members,Canopy,Jefferson,One Louisville member,yes,0,5,,,,no_job_system
 chamber members,Ingenium Talent,Jefferson,One Louisville member,yes,4,4,,,,covered
 chamber members,"J & L Marketing, Inc.",Jefferson,One Louisville member,yes,2,4,https://www.jandlmarketing.com/careers/,,,covered
 chamber members,Traditional Bank,Jefferson,One Louisville member,yes,2,4,https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html?cid=52eef239-6b4b-42ad-837c-7cabc8fb590d&amp;ccId=19000101_000001,adp,,covered
 chamber members,Connoisseur Media,Jefferson,One Louisville member,yes,1,4,https://connoisseurmedia.com/careers/,,,covered
 chamber members,Park National Bank,Jefferson,One Louisville member,yes,1,4,https://parknationalbank.com/about/careers/,ukg,2,added
-chamber members,Ashley Furniture Home Store,Jefferson,One Louisville member,yes,0,4,https://careers.ashleyfurniture.com,ukg,,not checked (ukg board found; not yet searched for local jobs)
+chamber members,Ashley Furniture Home Store,Jefferson,One Louisville member,yes,0,4,https://careers.ashleyfurniture.com,ukg,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
 chamber members,Wipfli Advisory LLC,outside the 12 counties,One Louisville member,yes,0,4,https://careers.wipfli.com,radancy_mcloud,,unreadable (radancy_mcloud: no reader in our feeds yet)
 chamber members,"Dismas Charities, Inc.",Jefferson,One Louisville member,yes,3,3,https://www.dismas.com/careers,,,covered
 chamber members,"Harding, Shymanski & Company, P.S.C.",Jefferson,One Louisville member,yes,3,3,https://hsccpa.com/about-us-harding-shymanski/careers/,,,covered
@@ -659,7 +659,7 @@ chamber members,DPL Financial Partners,Jefferson,One Louisville member,yes,2,2,h
 chamber members,"Leap Group, LLC",Jefferson,One Louisville member,yes,2,2,https://leapgroupnetwork.com/,,,covered
 chamber members,Oasis Solutions,Jefferson,One Louisville member,yes,2,2,https://www.oasisky.com/about/careers,,,covered
 chamber members,Sterling Thompson Company,Jefferson,One Louisville member,yes,2,2,https://sterlingthompson.com/careers/,,,covered
-chamber members,"Endeavor AI, Inc.",outside the 12 counties,One Louisville member,yes,0,2,https://www.endeavor.ai/careers,ashby,0 of 5,not checked (ashby board found; not yet searched for local jobs)
+chamber members,"Endeavor AI, Inc.",outside the 12 counties,One Louisville member,yes,0,2,https://www.endeavor.ai/careers,ashby,0 of 5,"checked 2026-12-21 (ashby read; no degree-level openings in the 12 counties, not added)"
 chamber members,SOS International,Jefferson,One Louisville member,yes,0,2,,,,no_job_system
 chamber members,Christian Academy School System,Jefferson,One Louisville member,yes,1,1,https://caschools.us/system/careers/,,,covered
 chamber members,City Barbeque,Jefferson,One Louisville member,yes,1,1,https://jobs.citybbq.com,,,covered
@@ -681,7 +681,7 @@ chamber members,Superior Van & Mobility,Jefferson,One Louisville member,yes,1,1,
 chamber members,The Speed Art Museum,Jefferson,One Louisville member,yes,1,1,https://recruiting.paylocity.com/recruiting/jobs/All/e3398253-afab-4d51-8bac-a3462e3e96cc/Speed-Art-Museum,paylocity,0 of 0,covered
 chamber members,United Direct Solutions,Jefferson,One Louisville member,yes,1,1,,,,covered
 chamber members,Buff City Soap,Hardin,One Louisville member,yes,0,1,https://buffcitysoap.com/pages/careers,"adp, isolved, indeed_hire",,"unreadable (adp: no Workforce Now link on the career site, 2026-12-11)"
-chamber members,Chicken Salad Chick,Jefferson,One Louisville member,yes,0,1,https://careers.chickensaladchick.com,ukg,,not checked (ukg board found; not yet searched for local jobs)
+chamber members,Chicken Salad Chick,Jefferson,One Louisville member,yes,0,1,https://careers.chickensaladchick.com,ukg,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
 chamber members,Dine Brands Global,outside the 12 counties,One Louisville member,yes,0,1,,,,unreadable (robots.txt disallows)
 chamber members,Higginbotham,Jefferson,One Louisville member,yes,0,1,https://www.higginbotham.com/join-our-team/,ukg,2,added
 chamber members,Jobs for the Future,outside the 12 counties,One Louisville member,yes,0,1,https://briteboundcenter.jff.org/career-navigation-among-opportunity-youth-experiencing-significant-disconnection/,greenhouse,0 of 1,not checked (greenhouse board found; not yet searched for local jobs)
@@ -715,13 +715,13 @@ chamber members,Advanced Business Solutions,Jefferson,One Louisville member,yes,
 chamber members,Advanz Credit Union,Jefferson,One Louisville member,yes,0,0,https://www.advanzcu.org/About-Us/Careers,,,no_job_system
 chamber members,AG Glass & Mirror,Jefferson,One Louisville member,yes,0,0,,,,unreadable (site did not answer)
 chamber members,"AgentLink, Inc.",Jefferson,One Louisville member,yes,0,0,,,,no_job_system
-chamber members,AI International,Jefferson,One Louisville member,yes,0,0,https://www.avisindustrial.com/careers/,workable,,unreadable (workable: no reader in our feeds yet)
+chamber members,AI International,Jefferson,One Louisville member,yes,0,0,https://www.avisindustrial.com/careers/,workable,,"reader exists (workable, 2026-12-21); board not yet listed"
 chamber members,AIBES LLC,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Alliance Advisory Services,Jefferson,One Louisville member,yes,0,0,,,,not checked (no website)
 chamber members,Alliance In Staffing,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,American Advertising Federation - Louisville,Jefferson,One Louisville member,yes,0,0,https://aaflouisville.org/jobpost/,,,no_job_system
 chamber members,American Lung Association in Kentucky,Jefferson,One Louisville member,yes,0,0,https://www.lung.org/about-us/careers,adp,,"reader added 2026-12-11 (ADP Workforce Now, regional feed)"
-chamber members,American Printing House for the Blind (APH),Jefferson,One Louisville member,yes,0,0,https://www.aph.org/careers/,paycom,,"unreadable (paycom: robots.txt disallows the job pages; the allowed /api/ats paths answer a bot-check page, 2026-12-11)"
+chamber members,American Printing House for the Blind (APH),Jefferson,One Louisville member,yes,0,0,https://www.aph.org/careers/,paycom,,unreadable (paycom: blocked to automated reading; on the outreach list)
 chamber members,American Red Cross Louisville Area Chapter & Kentucky Region,Jefferson,One Louisville member,yes,0,0,,,,unreadable (robots.txt disallows)
 chamber members,American Sound and Electronics,Jefferson,One Louisville member,yes,0,0,,,,unreadable (site did not answer)
 chamber members,AMPED,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
@@ -772,7 +772,7 @@ chamber members,Blue Dot Consulting,,One Louisville member,yes,0,0,https://www.b
 chamber members,"Blue Equity, LLC",Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Blue Heaven Technologies,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Blue Wave America,Jefferson,One Louisville member,yes,0,0,https://bluewaveamerica.bamboohr.com/careers?source=aWQ9MjE=,bamboohr,0 of 0,none_open
-chamber members,Bluegrass Center for Autism,Jefferson,One Louisville member,yes,0,0,https://bcaky.org/career-opportunities/,paycom,,"unreadable (paycom: robots.txt disallows the job pages; the allowed /api/ats paths answer a bot-check page, 2026-12-11)"
+chamber members,Bluegrass Center for Autism,Jefferson,One Louisville member,yes,0,0,https://bcaky.org/career-opportunities/,paycom,,unreadable (paycom: blocked to automated reading; on the outreach list)
 chamber members,Bluegrass Control Solutions,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Bluegrass Frames,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Blueprint Financial Group,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
@@ -782,7 +782,7 @@ chamber members,BMS LLC,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Boone Group,Jefferson,One Louisville member,yes,0,0,https://careers.linkedin.com,,,no_job_system
 chamber members,Bosse Funeral Home,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Boys & Girls Clubs of Kentuckiana,Jefferson,One Louisville member,yes,0,0,https://www.bgcky.org/careers,,,no_job_system
-chamber members,Boys & Girls Haven,Jefferson,One Louisville member,yes,0,0,https://boysandgirlshaven.org/about/careers/,jazzhr,,unreadable (jazzhr: no reader in our feeds yet)
+chamber members,Boys & Girls Haven,Jefferson,One Louisville member,yes,0,0,https://boysandgirlshaven.org/about/careers/,jazzhr,,"added (jazzhr reader, 2026-12-21)"
 chamber members,Breakout Games,Jefferson,One Louisville member,yes,0,0,https://breakoutgames.com/company/jobs,,,no_job_system
 chamber members,Brecher's Lighting,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Brendon's Catch 23,Jefferson,One Louisville member,yes,0,0,https://www.bcatch23.com/careers,,,no_job_system
@@ -791,7 +791,7 @@ chamber members,Bridge Counseling and Wellness,Jefferson,One Louisville member,y
 chamber members,BrightNight,outside the 12 counties,One Louisville member,yes,0,0,https://brightnightpower.com/about-us/careers/,,,no_job_system
 chamber members,Brightside Foundation Inc.,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,BrightStar Care of Louisville,Jefferson,One Louisville member,yes,0,0,https://www.brightstarcare.com/locations/louisville/careers/,,,no_job_system
-chamber members,Builders Exchange of Kentucky,Jefferson,One Louisville member,yes,0,0,https://www.bxkentucky.com/job-board/,jazzhr,,unreadable (jazzhr: no reader in our feeds yet)
+chamber members,Builders Exchange of Kentucky,Jefferson,One Louisville member,yes,0,0,https://www.bxkentucky.com/job-board/,jazzhr,,"reader exists (jazzhr, 2026-12-21); board not yet listed"
 chamber members,Building Industry Association of Louisville,Jefferson,One Louisville member,yes,0,0,,,,unreadable (robots.txt disallows)
 chamber members,Bullitt County Chamber of Commerce,Bullitt,One Louisville member,yes,0,0,https://careers.bullittchamber.org,,,no_job_system
 chamber members,Burger King/Carrols Corporation,outside the 12 counties,One Louisville member,yes,0,0,https://apply.jobappnetwork.com/carrols/en,,,no_job_system
@@ -802,7 +802,7 @@ chamber members,"C2Motorsports, Inc",Jefferson,One Louisville member,yes,0,0,,,,
 chamber members,Calvary Placement Agency,outside the 12 counties,One Louisville member,yes,0,0,,,,not checked (no website)
 chamber members,Camberwell Grief Sanctuary,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Cambria Hotel Louisville Downtown-Whiskey Row,Jefferson,One Louisville member,yes,0,0,https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html?cid=1435cf22-2afa-4fd7-819b-e555e9015adf&ccId=9201340677834_2&source=CC3&lang=en_US,adp,,"reader added 2026-12-11 (ADP Workforce Now, regional feed)"
-chamber members,Campbellsville University - Louisville,Jefferson,One Louisville member,yes,0,0,https://www.campbellsville.edu,workday,,not checked (workday board found; not yet searched for local jobs)
+chamber members,Campbellsville University - Louisville,Jefferson,One Louisville member,yes,0,0,https://www.campbellsville.edu,workday,,"added (workday reader, 2026-12-21)"
 chamber members,Candlewood Suites - Louisville North,Clark,One Louisville member,yes,0,0,,,,unreadable (robots.txt disallows)
 chamber members,"Capacity Care, Inc.",Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Captain's Quarters,Jefferson,One Louisville member,yes,0,0,https://cqriverside.com/careers/,,,no_job_system
@@ -862,7 +862,7 @@ chamber members,Current360,Jefferson,One Louisville member,yes,0,0,https://curre
 chamber members,Dages Hikes Point Paint & Wallpaper,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Danny Wimmer Presents,outside the 12 counties,One Louisville member,yes,0,0,https://www.dannywimmerpresents.com/careers,adp,,"unreadable (adp: no Workforce Now link on the career site, 2026-12-11)"
 chamber members,Data Pro Consultant,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
-chamber members,DataSpring (formerly CAQH),outside the 12 counties,One Louisville member,yes,0,0,https://www.dataspring.com/careers,rippling,,unreadable (rippling: no reader in our feeds yet)
+chamber members,DataSpring (formerly CAQH),outside the 12 counties,One Louisville member,yes,0,0,https://www.dataspring.com/careers,rippling,,unreadable (rippling: bot check; on the outreach list)
 chamber members,DatumPoint Facility Partners,Jefferson,One Louisville member,yes,0,0,https://datumpointfp.com/careers/,,,no_job_system
 chamber members,Davis Jewelers,Jefferson,One Louisville member,yes,0,0,https://www.davisjewelers.com/pages/careers,,,no_job_system
 chamber members,Dealer Systems LLC,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
@@ -892,9 +892,9 @@ chamber members,El Kentubano,outside the 12 counties,One Louisville member,yes,0
 chamber members,El Mundo,Jefferson,One Louisville member,yes,0,0,https://tmt.spotapps.co/job-listings?spot_id=114405&callback_url=http://502elmundo.com/,,,no_job_system
 chamber members,"ElderServe, Inc.",Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,"Ellinger, Inc.",Oldham,One Louisville member,yes,0,0,,,,unreadable (site did not answer)
-chamber members,Embassy Suites by Hilton Louisville Downtown,Jefferson,One Louisville member,yes,0,0,https://jobs.hilton.com,oracle,,not checked (oracle board found; not yet searched for local jobs)
+chamber members,Embassy Suites by Hilton Louisville Downtown,Jefferson,One Louisville member,yes,0,0,https://jobs.hilton.com,oracle,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
 chamber members,"Encore Bartending Service in Louisville, KY",,One Louisville member,yes,0,0,,,,no_job_system
-chamber members,Endeavor Southeast,Jefferson,One Louisville member,yes,0,0,https://us.endeavor.org/about-us/careers/,workable,,unreadable (workable: no reader in our feeds yet)
+chamber members,Endeavor Southeast,Jefferson,One Louisville member,yes,0,0,https://us.endeavor.org/about-us/careers/,workable,,"checked 2026-12-21 (workable read; no open jobs in the 12 counties, not added)"
 chamber members,EnRisq LLC,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,EP Consulting,Shelby,One Louisville member,yes,0,0,,,,not checked (no website)
 chamber members,ESPN Louisville,Jefferson,One Louisville member,yes,0,0,https://www.espnlouisville.com/employment-opportunities/,,,no_job_system
@@ -905,11 +905,11 @@ chamber members,Eye Care Group,outside the 12 counties,One Louisville member,yes
 chamber members,"F5 Enterprises, LLC",Floyd,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Facilities Management Services,Jefferson,One Louisville member,yes,0,0,https://facilitiesmgmt.com/jobs/,,,no_job_system
 chamber members,Falls City Market,Jefferson,One Louisville member,yes,0,0,,,,unreadable (robots.txt disallows)
-chamber members,Family & Children's Place,Jefferson,One Louisville member,yes,0,0,https://familyandchildrensplace.org/careers/,paycom,,"unreadable (paycom: robots.txt disallows the job pages; the allowed /api/ats paths answer a bot-check page, 2026-12-11)"
+chamber members,Family & Children's Place,Jefferson,One Louisville member,yes,0,0,https://familyandchildrensplace.org/careers/,paycom,,unreadable (paycom: blocked to automated reading; on the outreach list)
 chamber members,Family Scholar House,Jefferson,One Louisville member,yes,0,0,https://familyscholarhouse.org/service/academic-and-career-coaching/,,,no_job_system
 chamber members,Farnsley Advisors,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,"FASTSIGNS of Louisville, KY - Lyndon",Jefferson,One Louisville member,yes,0,0,,,,unreadable (robots.txt disallows)
-chamber members,"Federal Reserve Bank of St. Louis, Louisville Branch",outside the 12 counties,One Louisville member,yes,0,0,https://www.stlouisfed.org/careers,workday,,not checked (workday board found; not yet searched for local jobs)
+chamber members,"Federal Reserve Bank of St. Louis, Louisville Branch",outside the 12 counties,One Louisville member,yes,0,0,https://www.stlouisfed.org/careers,workday,,"checked 2026-12-21 (workday sites searched for Louisville, Jeffersonville, New Albany, Elizabethtown; no degree-level regional openings, not added)"
 chamber members,Fern Creek Chamber of Commerce,Jefferson,One Louisville member,yes,0,0,https://ferncreek.org/join/,,,no_job_system
 chamber members,Fertility & Endocrine Associates,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Fieldtrip,Jefferson,One Louisville member,yes,0,0,https://wearefieldtrip.com/careers/,,,no_job_system
@@ -931,7 +931,7 @@ chamber members,Formé Millinery Co.,Jefferson,One Louisville member,yes,0,0,,,,
 chamber members,Fort Knox National Company,Hardin,One Louisville member,yes,0,0,,,,unreadable (site did not answer)
 chamber members,"Fortner L.P. Gas Company, Inc.",outside the 12 counties,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Foster McCarl LLC,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
-chamber members,Fourth Street Live!,Jefferson,One Louisville member,yes,0,0,https://www.4thstlive.com/Careers,ukg,,not checked (ukg board found; not yet searched for local jobs)
+chamber members,Fourth Street Live!,Jefferson,One Louisville member,yes,0,0,https://www.4thstlive.com/Careers,ukg,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
 chamber members,Franklin Pest Solutions,Floyd,One Louisville member,yes,0,0,https://franklin.us/about/employment/,,,no_job_system
 chamber members,FranNet,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Frazier History Museum,Jefferson,One Louisville member,yes,0,0,https://www.fraziermuseum.org/careers,,,no_job_system
@@ -962,7 +962,7 @@ chamber members,Guardian Savings Bank,Jefferson,One Louisville member,yes,0,0,ht
 chamber members,Gustavo's Mexican Grill,Jefferson/Oldham,One Louisville member,yes,0,0,,,,unreadable (robots.txt disallows)
 chamber members,Guthrie Mayes Public Relations,Jefferson,One Louisville member,yes,0,0,,,,unreadable (site did not answer)
 chamber members,H2R Consulting LLC,Jefferson,One Louisville member,yes,0,0,,,,unreadable (site did not answer)
-chamber members,Hampton Inn Louisville-Airport,Jefferson,One Louisville member,yes,0,0,https://jobs.hilton.com,oracle,,not checked (oracle board found; not yet searched for local jobs)
+chamber members,Hampton Inn Louisville-Airport,Jefferson,One Louisville member,yes,0,0,https://jobs.hilton.com,oracle,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
 chamber members,Hand + Wrist of Louisville,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Happy Belly Bistro,Jefferson,One Louisville member,yes,0,0,,,,unreadable (robots.txt disallows)
 chamber members,"Harbor House of Louisville, Inc.",Jefferson,One Louisville member,yes,0,0,https://hhlou.org/employment-opportunities/,,,no_job_system
@@ -993,7 +993,7 @@ chamber members,Holiday Inn Express Louisville Airport Expo,Jefferson,One Louisv
 chamber members,Holston Gases,Jefferson,One Louisville member,yes,0,0,https://www.holstongases.com/careers/,,,no_job_system
 chamber members,Home Cuisine,,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Home Outlet,Jefferson,One Louisville member,yes,0,0,https://ecbarton.com/careers/,adp,,"unreadable (adp: no Workforce Now link on the career site, 2026-12-11)"
-chamber members,Homewood Suites by Hilton Louisville Airport,Jefferson,One Louisville member,yes,0,0,https://jobs.hilton.com,oracle,,not checked (oracle board found; not yet searched for local jobs)
+chamber members,Homewood Suites by Hilton Louisville Airport,Jefferson,One Louisville member,yes,0,0,https://jobs.hilton.com,oracle,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
 chamber members,Homewood Suites Louisville Downtown,Jefferson,One Louisville member,yes,0,0,,,,unreadable (site answered 403)
 chamber members,"Horizon Cleaning, LLC",Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Hotel Distil,Jefferson,One Louisville member,yes,0,0,,,,unreadable (site did not answer)
@@ -1027,7 +1027,7 @@ chamber members,Jefferson Tours and Charters,Jefferson,One Louisville member,yes
 chamber members,Jet Ski 502,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,JLB Web Design & Marketing,Jefferson,One Louisville member,yes,0,0,https://jlbworks.com/,,,no_job_system
 chamber members,JMI Sports,outside the 12 counties,One Louisville member,yes,0,0,,,,no_job_system
-chamber members,"JOM Pharmaceutical Services, Inc.",Bullitt,One Louisville member,yes,0,0,https://www.jnj.com/innovativemedicine/us/careers,workday,,not checked (workday board found; not yet searched for local jobs)
+chamber members,"JOM Pharmaceutical Services, Inc.",Bullitt,One Louisville member,yes,0,0,https://www.jnj.com/innovativemedicine/us/careers,workday,,"checked 2026-12-21 (workday sites searched for Louisville, Jeffersonville, New Albany, Elizabethtown; no degree-level regional openings, not added)"
 chamber members,"Jones, Nale & Mattingly PLC",Jefferson,One Louisville member,yes,0,0,https://www.jnmcpa.com/careers-students-and-recent-graduates,,,no_job_system
 chamber members,Joshua Community Connectors,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Junior Achievement of Kentuckiana Inc.,Jefferson,One Louisville member,yes,0,0,https://kentuckiana.ja.org/about/career-opportunities,greenhouse,0 of 0,none_open
@@ -1050,11 +1050,11 @@ chamber members,Kentucky Bankers Association,Jefferson,One Louisville member,yes
 chamber members,Kentucky Center for African American Heritage,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,"Kentucky Center for Performance Excellence, Inc. (KyCPE)",outside the 12 counties,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Kentucky Chamber of Commerce,outside the 12 counties,One Louisville member,yes,0,0,https://www.kychamber.com/about-kentucky-chamber/career-opportunities,,,no_job_system
-chamber members,Kentucky College of Art and Design,Jefferson,One Louisville member,yes,0,0,https://kycad.applicantpro.com/jobs/,applicantpro,,unreadable (applicantpro: no reader in our feeds yet)
+chamber members,Kentucky College of Art and Design,Jefferson,One Louisville member,yes,0,0,https://kycad.applicantpro.com/jobs/,applicantpro,,"added (applicantpro reader, 2026-12-21)"
 chamber members,"Kentucky Dataseam Initiative, Inc",Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Kentucky Derby Museum,Jefferson,One Louisville member,yes,0,0,https://recruiting.paylocity.com/recruiting/jobs/All/bba0f3df-b393-4f96-8fbe-0c95086dc7fe/Kentucky-Derby-Museum,paylocity,0 of 0,none_open
 chamber members,Kentucky Health & Safety Training,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
-chamber members,Kentucky Hospital Association,Jefferson,One Louisville member,yes,0,0,https://www.kyha.com/workforce/careers/,workday,,not checked (workday board found; not yet searched for local jobs)
+chamber members,Kentucky Hospital Association,Jefferson,One Louisville member,yes,0,0,https://www.kyha.com/workforce/careers/,workday,,"checked 2026-12-21 (workday sites searched for Louisville, Jeffersonville, New Albany, Elizabethtown; no degree-level regional openings, not added)"
 chamber members,Kentucky International Convention Center,Jefferson,One Louisville member,yes,0,0,https://www.kyconvention.com/careers/,,,no_job_system
 chamber members,Kentucky Nonprofit Network (KNN),outside the 12 counties,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Kentucky Nurses Association,Jefferson,One Louisville member,yes,0,0,,,,unreadable (site did not answer)
@@ -1150,7 +1150,7 @@ chamber members,"Maverick Insurance Group, LLC",Jefferson,One Louisville member,
 chamber members,Max Strategic Communications,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Mayan Café,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Meade County Area Chamber of Commerce,Meade,One Louisville member,yes,0,0,,,,no_job_system
-chamber members,Meade County Bank,Meade,One Louisville member,yes,0,0,https://meadecountybank.com/careers/,paycom,,"unreadable (paycom: robots.txt disallows the job pages; the allowed /api/ats paths answer a bot-check page, 2026-12-11)"
+chamber members,Meade County Bank,Meade,One Louisville member,yes,0,0,https://meadecountybank.com/careers/,paycom,,unreadable (paycom: blocked to automated reading; on the outreach list)
 chamber members,Media Pros Production,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Mediaura,Clark,One Louisville member,yes,0,0,https://mediaura.com/careers/,,,no_job_system
 chamber members,MELANnaire Marketplace,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
@@ -1210,8 +1210,8 @@ chamber members,Ninth and O Baptist Church,Jefferson,One Louisville member,yes,0
 chamber members,Noir Black Business Clubs,Jefferson,One Louisville member,yes,0,0,,,,unreadable (site did not answer)
 chamber members,Noosh Nosh,Jefferson,One Louisville member,yes,0,0,,,,unreadable (site answered 403)
 chamber members,North Lime Coffee & Donuts,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
-chamber members,Northern Kentucky Chamber of Commerce,outside the 12 counties,One Louisville member,yes,0,0,https://northernkentuckychamberofcommerce.applytojob.com/apply,jazzhr,,unreadable (jazzhr: no reader in our feeds yet)
-chamber members,Nothing Bundt Cakes Louisville,Jefferson,One Louisville member,yes,0,0,https://www.nothingbundtcakes.com/careers/,ukg,,not checked (ukg board found; not yet searched for local jobs)
+chamber members,Northern Kentucky Chamber of Commerce,outside the 12 counties,One Louisville member,yes,0,0,https://northernkentuckychamberofcommerce.applytojob.com/apply,jazzhr,,"reader exists (jazzhr, 2026-12-21); outside the 12 counties, not listed"
+chamber members,Nothing Bundt Cakes Louisville,Jefferson,One Louisville member,yes,0,0,https://www.nothingbundtcakes.com/careers/,ukg,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
 chamber members,Oasis Mobile Hydration,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,"Office Resources, Inc.",Jefferson,One Louisville member,yes,0,0,,,,unreadable (robots.txt disallows)
 chamber members,One Louisville,Jefferson,One Louisville member,yes,0,0,https://www.liveinlou.com/jobs-list/,neogov,,none_open (its neogov jobs are read by the weekly NEOGOV feed; none in the region pass the screen today)
@@ -1224,7 +1224,7 @@ chamber members,Owl Creek Country Club,Jefferson,One Louisville member,yes,0,0,,
 chamber members,Oxmoor Smoke Shoppe,Jefferson,One Louisville member,yes,0,0,https://oxmoorsmoke.com/careers/,,,no_job_system
 chamber members,Paddock Shops,Jefferson,One Louisville member,yes,0,0,https://paddockshops.com/careers,,,no_job_system
 chamber members,"Paducah Area Chamber of Commerce, Inc.",outside the 12 counties,One Louisville member,yes,0,0,https://www.paducahchamber.org/jobs-board/,,,no_job_system
-chamber members,Paducah Bank & Trust,Jefferson,One Louisville member,yes,0,0,https://www.paducahbank.com/about/join-our-team/careers,paycom,,"unreadable (paycom: robots.txt disallows the job pages; the allowed /api/ats paths answer a bot-check page, 2026-12-11)"
+chamber members,Paducah Bank & Trust,Jefferson,One Louisville member,yes,0,0,https://www.paducahbank.com/about/join-our-team/careers,paycom,,unreadable (paycom: blocked to automated reading; on the outreach list)
 chamber members,Parthenon LLC,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,"Pat Payne Distributors, Inc.",Bullitt,One Louisville member,yes,0,0,https://www.facebook.com/login/?next=https%3A%2F%2Fwww.facebook.com%2Fcareers,,,unreadable (robots.txt disallows)
 chamber members,"Pattco Ventures, LLC",Jefferson,One Louisville member,yes,0,0,https://www.yelp.careers/us/en,"phenom, jibe",,unreadable (phenom: no reader in our feeds yet)
@@ -1233,8 +1233,8 @@ chamber members,Pegasus,Jefferson,One Louisville member,yes,0,0,https://www.take
 chamber members,Peggy Noe Stevens & Associates,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Pendennis Club,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Perinatal Princess Therapy,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
-chamber members,Perry & Kaelin Landscape & Maintenance Inc.,Jefferson,One Louisville member,yes,0,0,,,,not checked (no website)
-chamber members,PGA TOUR Superstore,Jefferson,One Louisville member,yes,0,0,https://www.pgatoursuperstore.com/careers.html,workday,,not checked (workday board found; not yet searched for local jobs)
+chamber members,Perry & Kaelin Landscape & Maintenance Inc.,Jefferson,One Louisville member,yes,0,0,,,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
+chamber members,PGA TOUR Superstore,Jefferson,One Louisville member,yes,0,0,https://www.pgatoursuperstore.com/careers.html,workday,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
 chamber members,"PGXL Technologies, LLC",Jefferson,One Louisville member,yes,0,0,https://careers.linkedin.com,,,no_job_system
 chamber members,PhRMA,outside the 12 counties,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Pioneer Direct Marketing,Jefferson,One Louisville member,yes,0,0,https://pioneerdm.com/careers/,,,no_job_system
@@ -1334,7 +1334,7 @@ chamber members,Somnio Capital Solutions,Jefferson,One Louisville member,yes,0,0
 chamber members,Sonic Electronix,Jefferson,One Louisville member,yes,0,0,,,,unreadable (site answered 403)
 chamber members,SpeedWash Car Wash,Jefferson,One Louisville member,yes,0,0,https://www.speedwashusa.com/careers,,,no_job_system
 chamber members,Spencer County-Taylorsville Chamber of Commerce,Spencer,One Louisville member,yes,0,0,https://www.spencercountykychamber.com/local-jobs.html,,,no_job_system
-chamber members,SPENGA Middletown,,One Louisville member,yes,0,0,,,,not checked (no website)
+chamber members,SPENGA Middletown,,One Louisville member,yes,0,0,,,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
 chamber members,Spero Management,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Spherion Staffing & Recruiting,Jefferson,One Louisville member,yes,0,0,https://www.spherion.com/job-seekers/,,,no_job_system
 chamber members,Squeegee Squad,Jefferson,One Louisville member,yes,0,0,https://squeegeesquad.com/about-us/careers/,,,no_job_system
@@ -1349,7 +1349,7 @@ chamber members,Sublime Media Group,outside the 12 counties,One Louisville membe
 chamber members,SUBWAY #4260,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Superior Maintenance Co.,Hardin,One Louisville member,yes,0,0,https://smc.cc/careers/,,,no_job_system
 chamber members,TagSwag,Jefferson,One Louisville member,yes,0,0,https://tagswag.com/careers,,,no_job_system
-chamber members,Take 5 Car Wash,Jefferson,One Louisville member,yes,0,0,https://www.take5carwashes.com/careers/,workday,,not checked (workday board found; not yet searched for local jobs)
+chamber members,Take 5 Car Wash,Jefferson,One Louisville member,yes,0,0,https://www.take5carwashes.com/careers/,workday,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
 chamber members,"Tandem Public Relations, LLC",Jefferson,One Louisville member,yes,0,0,,,,unreadable (site did not answer)
 chamber members,Tandoori Fusion,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Tapville Social,Jefferson,One Louisville member,yes,0,0,https://www.tapvillesocial.com/employment,,,no_job_system
@@ -1357,7 +1357,7 @@ chamber members,Taylor Boulevard Save-A-Lot Grocery,Jefferson,One Louisville mem
 chamber members,"Taylorsville-Spencer County Economic Development Authority, Inc.",Spencer,One Louisville member,yes,0,0,https://www.spencercountyky.gov/nav/employment_opps.php,,,no_job_system
 chamber members,"Teach Kentucky, Inc.",Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Technology Association of Louisville Kentucky (TALK),Jefferson/Oldham,One Louisville member,yes,0,0,,,,no_job_system
-chamber members,Tempo by Hilton Louisville Downtown NuLu,Jefferson,One Louisville member,yes,0,0,https://jobs.hilton.com,oracle,,not checked (oracle board found; not yet searched for local jobs)
+chamber members,Tempo by Hilton Louisville Downtown NuLu,Jefferson,One Louisville member,yes,0,0,https://jobs.hilton.com,oracle,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
 chamber members,The Alastair Group LLC,Jefferson,One Louisville member,yes,0,0,,,,not checked (no website)
 chamber members,The Black Italian,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,The Chamber Jeffersontown,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
@@ -1387,7 +1387,7 @@ chamber members,The Pet Station Country Club,Jefferson,One Louisville member,yes
 chamber members,"The Pete Foundation, Inc.",,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,"The Skin Group, PLLC",Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,The Spaghetti Junction,,One Louisville member,yes,0,0,,,,unreadable (site did not answer)
-chamber members,The Sports And Social Club,Jefferson,One Louisville member,yes,0,0,https://www.4thstlive.com/Careers,ukg,,not checked (ukg board found; not yet searched for local jobs)
+chamber members,The Sports And Social Club,Jefferson,One Louisville member,yes,0,0,https://www.4thstlive.com/Careers,ukg,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
 chamber members,The Temple,Jefferson,One Louisville member,yes,0,0,,,,unreadable (robots.txt disallows)
 chamber members,"Theracare Alliance, LLC",Shelby,One Louisville member,yes,0,0,,,,unreadable (site did not answer)
 chamber members,Think Tank Marketing,Jefferson,One Louisville member,yes,0,0,https://www.thinktanklou.com/careers,,,no_job_system
@@ -1410,7 +1410,7 @@ chamber members,"TreesLouisville, Inc.",Jefferson,One Louisville member,yes,0,0,
 chamber members,TRIDNA,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,TRIM NuLu,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Trinity High School,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
-chamber members,Tru by Hilton - Louisville Airport,Jefferson,One Louisville member,yes,0,0,https://jobs.hilton.com,oracle,,not checked (oracle board found; not yet searched for local jobs)
+chamber members,Tru by Hilton - Louisville Airport,Jefferson,One Louisville member,yes,0,0,https://jobs.hilton.com,oracle,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
 chamber members,Truth Tax & Accounting,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Tsurance Insurance Agency,Jefferson,One Louisville member,yes,0,0,,,,unreadable (site answered 403)
 chamber members,"Turf Tenders, LLC",Jefferson,One Louisville member,yes,0,0,https://turftendersky.com/careers/,,,no_job_system
@@ -1448,19 +1448,19 @@ chamber members,Waterfront Botanical Gardens,,One Louisville member,yes,0,0,http
 chamber members,Waterfront Development Corporation,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,WaterStep,Jefferson,One Louisville member,yes,0,0,https://waterstep.org/work-with-us/,,,no_job_system
 chamber members,Watson Group,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
-chamber members,WAVE3 News,Jefferson,One Louisville member,yes,0,0,https://graymedia.com/careers/,ukg,,not checked (ukg board found; not yet searched for local jobs)
+chamber members,WAVE3 News,Jefferson,One Louisville member,yes,0,0,https://graymedia.com/careers/,ukg,,"checked 2026-12-21 (ukg read; no degree-level openings in the 12 counties, not added)"
 chamber members,Waypoint Strategies,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Wayside Christian Mission,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,WDRB Media,Jefferson,One Louisville member,yes,0,0,https://graymedia.com/careers/,ukg,5,added
 chamber members,Welch Printing Company,Jefferson,One Louisville member,yes,0,0,https://welchprinting.com/join-our-team/,,,no_job_system
 chamber members,Well Labs+ Medspa Middletown,Jefferson,One Louisville member,yes,0,0,https://middletown.wellabsplus.com/spa-career-opportunities/,,,no_job_system
-chamber members,Well Suited Men's Clothing,,One Louisville member,yes,0,0,,,,not checked (no website)
-chamber members,West Point Bank,Hardin,One Louisville member,yes,0,0,https://westpointbank.com/careers/,paycom,,"unreadable (paycom: robots.txt disallows the job pages; the allowed /api/ats paths answer a bot-check page, 2026-12-11)"
+chamber members,Well Suited Men's Clothing,,One Louisville member,yes,0,0,,,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
+chamber members,West Point Bank,Hardin,One Louisville member,yes,0,0,https://westpointbank.com/careers/,paycom,,unreadable (paycom: blocked to automated reading; on the outreach list)
 chamber members,Wetterer and Co.,Jefferson,One Louisville member,yes,0,0,,,,unreadable (robots.txt disallows)
 chamber members,"Whiskey Thief Distilling Co., Inc.",Jefferson,One Louisville member,yes,0,0,https://whiskeythief.com/careers,,,no_job_system
-chamber members,Whistle Express Car Wash - Blankenbaker,Jefferson,One Louisville member,yes,0,0,https://whistleexpresscarwash.com/careers/,workday,,not checked (workday board found; not yet searched for local jobs)
-chamber members,Whistle Express Car Wash - Fairdale,Jefferson,One Louisville member,yes,0,0,https://whistleexpresscarwash.com/careers/,workday,,not checked (workday board found; not yet searched for local jobs)
-chamber members,Whistle Express Car Wash - Preston,Jefferson,One Louisville member,yes,0,0,https://whistleexpresscarwash.com/careers/,workday,,not checked (workday board found; not yet searched for local jobs)
+chamber members,Whistle Express Car Wash - Blankenbaker,Jefferson,One Louisville member,yes,0,0,https://whistleexpresscarwash.com/careers/,workday,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
+chamber members,Whistle Express Car Wash - Fairdale,Jefferson,One Louisville member,yes,0,0,https://whistleexpresscarwash.com/careers/,workday,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
+chamber members,Whistle Express Car Wash - Preston,Jefferson,One Louisville member,yes,0,0,https://whistleexpresscarwash.com/careers/,workday,,checked 2026-12-21 (frontline and hourly jobs; outside the board scope)
 chamber members,White Clay,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
 chamber members,Wild Eggs,Jefferson,One Louisville member,yes,0,0,https://www.wildeggs.com/careers,paylocity,0 of 0,none_open
 chamber members,Wild Swann,Jefferson,One Louisville member,yes,0,0,,,,no_job_system
@@ -1482,4 +1482,4 @@ chamber members,Young Professionals Association of Louisville,Jefferson,One Loui
 chamber members,ZIPS Express Car Wash - Bardstown Road,Jefferson,One Louisville member,yes,0,0,https://zipscarwashjobs.com/,,,no_job_system
 chamber members,ZIPS Express Car Wash - Clarksville,Clark,One Louisville member,yes,0,0,https://zipscarwashjobs.com/,,,no_job_system
 chamber members,ZIPS Express Car Wash - Dixie Highway,Jefferson,One Louisville member,yes,0,0,https://zipscarwashjobs.com/,,,no_job_system
-chamber members,Zoom Group,,One Louisville member,yes,0,0,https://zoomgroup.org/careers/,paycom,,"unreadable (paycom: robots.txt disallows the job pages; the allowed /api/ats paths answer a bot-check page, 2026-12-11)"
+chamber members,Zoom Group,,One Louisville member,yes,0,0,https://zoomgroup.org/careers/,paycom,,unreadable (paycom: blocked to automated reading; on the outreach list)

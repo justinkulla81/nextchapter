@@ -20048,6 +20048,13 @@ model EmployerCoverage {
   siteJobs   Int
   heldOpen   Int
   measuredAt DateTime @default(now())
+  /// A regional feed's measure (2026-12-21, prisma/manual/2026-12-21-employer-coverage-region.sql): the region's CBSA code ("31140"
+  /// Louisville), the jobs the site lists in the region, and our open rows from the site located in the region. Null on national rows.
+  region         String?
+  regionSiteJobs Int?
+  regionHeld     Int?
+
+  @@index([region])
 }
 
 /// An employer job board found in Common Crawl's public index (src/lib/jobs/board-discovery.ts): Greenhouse, Lever, Ashby,
@@ -20351,4 +20358,74 @@ model InstitutionEmmaConnection {
   lastSyncAt    DateTime?
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
+}
+
+// Someone moving to the region, flagged by a partner (county, college, employer, workforce board, a neighboring chamber), a member
+// employer or the organization's own staff, and worked by the organization: matched to open jobs, introduced to a member employer
+// (an email the organization sends itself), or handed to a partner. What the flagger typed is held as typed until the person joins
+// (memberId set once the organization invites them); an intro or a handoff names them only when they joined and shared their profile
+// with employers. source: PARTNER | EMPLOYER | STAFF. status: NEW | MATCHED | INTRODUCED | INTERVIEWING | HIRED | MOVED | CLOSED
+// (src/lib/workforce/relocators-core.ts). Applied by hand: prisma/manual/2026-12-21-relocator-handoffs-layoff-outreach.sql.
+model RelocatorHandoff {
+  id                String    @id @default(cuid())
+  institutionId     String
+  source            String
+  sourcePartnerId   String?
+  sourceCompanyId   String?
+  /// Who flagged them, as a name the organization reads ("KentuckianaWorks", "Humana").
+  sourceName        String?
+  flaggedBy         String
+  name              String
+  email             String?
+  profileUrl        String?
+  field             String?
+  movingFrom        String?
+  timing            String?
+  note              String?   @db.Text
+  status            String    @default("NEW")
+  /// The organization's roster row, once it invited them (or they were already on it).
+  memberId          String?
+  invitedAt         DateTime?
+  /// The open jobs that fit, saved when the organization matched them: [{id, title, companyName, url, location, score, member}].
+  matchedJobs       Json?
+  matchedAt         DateTime?
+  handedToPartnerId String?
+  handedAt          DateTime?
+  handoffNote       String?   @db.Text
+  partnerAnswer     String?   @db.Text
+  partnerAnsweredAt DateTime?
+  /// What happened, newest last: [{at, by, kind, text}], at most 50.
+  log               Json      @default("[]")
+  isSampleData      Boolean   @default(false)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([institutionId, status])
+  @@index([handedToPartnerId])
+  @@index([sourcePartnerId])
+  @@index([sourceCompanyId])
+}
+
+// The organization's rapid response work on one layoff notice in its region: a contact it added at the company (kind CONTACT; kept
+// on its side, never written to NextChapter's CRM; shareWithNc says it is willing for NextChapter to have it) or an offer of rapid
+// response it drafted and sent from its own mail (kind OFFER, with a follow-up date that shows as a to-do until doneAt).
+// Applied by hand: prisma/manual/2026-12-21-relocator-handoffs-layoff-outreach.sql.
+model LayoffOutreach {
+  id            String    @id @default(cuid())
+  institutionId String
+  warnNoticeId  String
+  kind          String
+  contactName   String?
+  contactTitle  String?
+  contactEmail  String?
+  contactPhone  String?
+  note          String?   @db.Text
+  shareWithNc   Boolean   @default(false)
+  followUpOn    DateTime?
+  doneAt        DateTime?
+  createdBy     String
+  createdAt     DateTime  @default(now())
+
+  @@index([institutionId, warnNoticeId])
+  @@index([institutionId, kind, doneAt])
 }
