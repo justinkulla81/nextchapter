@@ -35,6 +35,8 @@ export interface RegionConfig {
   embedOrigins: string[]
   /** utm_campaign / from values that mark a sign-up as this region's campaign (matched as a substring, lowercased). */
   campaignKeys: string[]
+  /** The Census metro (CBSA) of the region's anchor city, so a "jobs in <city>" link for that city opens the region board. */
+  homeCbsa?: string
 }
 
 // [CHECK] Live in Lou's own industry list (~27 entries) has not been supplied yet. This list is derived from our own 27 industry
@@ -59,6 +61,7 @@ const LOUISVILLE_INDUSTRIES: RegionIndustry[] = [
 export const REGIONS: RegionConfig[] = [
   {
     slug: 'louisville-ky',
+    homeCbsa: '31140',
     name: 'Greater Louisville',
     orgName: 'One Louisville',
     primaryState: 'KY',
@@ -89,6 +92,12 @@ export const regionBySlug = (slug: string | null | undefined): RegionConfig | nu
 
 export const regionBoardPath = (slug: string) => `/jobs/region/${slug}`
 export const regionEmbedPath = (slug: string) => `/embed/region-jobs/${slug}`
+
+/** Where a "jobs in <home city>" link goes: the region board when the city anchors a region, else the job search for the city. */
+export function homeJobsPath(home: { city: string; state: string; cbsa?: string | null }): string {
+  const region = home.cbsa ? REGIONS.find((r) => r.homeCbsa === home.cbsa) : undefined
+  return region ? regionBoardPath(region.slug) : `/jobs?loc=${encodeURIComponent(`${home.city}, ${home.state}`)}`
+}
 
 /** The region a campaign link names (utm_campaign, utm_source or from), or null. */
 export function regionFromCampaign(params: Record<string, string | string[] | undefined>): RegionConfig | null {
