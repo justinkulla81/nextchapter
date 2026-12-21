@@ -8,6 +8,10 @@ import { captureServerEvent } from '@/lib/posthog/server'
 import { EmptyState } from '@/components/ui/empty-state'
 import { cn } from '@/lib/utils'
 import { ParticipantForm } from './HubForms'
+import { GiveCoachingButtons } from './MemberLoopsControls'
+import { coachingByMember, moversAmong } from '@/lib/workforce/mover-coaching'
+import { householdTotals } from '@/lib/workforce/household'
+import type { CoachingTotals } from '@/lib/workforce/member-loops'
 
 // Program › People: everyone the program helps, by track (outplacement, retraining, moving here, new graduates,
 // career pivot, employed and growing, job seekers), with the benefits each person is matched to and why.
@@ -29,11 +33,29 @@ export async function HubPeople({ ctx, searchParams, base }: Props) {
     ctx.readOnly ? Promise.resolve([]) : prisma.memberCompany.findMany({ where: { institutionId: ctx.institution.id }, orderBy: { name: 'asc' }, select: { id: true, name: true } }),
   ])
   const shown = people.filter((p) => (!track || p.tracks.includes(track)) && (!need || p.matches.some((m) => m.category === need)))
+  // Coaching for movers and households (src/lib/workforce/member-loops.ts). Fail-soft: the page never fails over them.
+  const [coaching, movers, households] = await Promise.all([
+    coachingByMember(ctx.institution.id).catch(() => null),
+    moversAmong(shown.filter((p) => p.sharedNeeds).map((p) => p.id)),
+    householdTotals(ctx.institution.id).catch(() => null),
+  ])
   captureServerEvent(ctx.userId, 'people_crm_viewed', { institutionId: ctx.institution.id, track, need, searched: !!q, shown: shown.length })
   return (
     <div className="space-y-4">
       <HiddenMembersNote ctx={ctx} />
-      <PeopleView orgName={ctx.institution.name} slug={slug} base={base} readOnly={ctx.readOnly} people={people} shown={shown} companies={companies} track={track} need={need} q={q} />
+      <PeopleView
+        orgName={ctx.institution.name}
+        slug={slug}
+        base={base}
+        readOnly={ctx.readOnly}
+        people={people}
+        shown={shown}
+        companies={companies}
+        track={track}
+        need={need}
+        q={q}
+        loops={{ coaching: coaching?.byMember ?? new Map(), coachingTotals: coaching?.totals ?? null, movers, households }}
+      />
     </div>
   )
 }
@@ -50,6 +72,7 @@ export function PeopleView({
   track,
   need,
   q,
+  loops,
 }: {
   orgName: string
   slug: string
@@ -61,7 +84,15 @@ export function PeopleView({
   track: TrackKey | null
   need: NeedKey | null
   q: string | undefined
+  /** Coaching given, movers and households; left out where there is no data behind the page (sample screenshots). */
+  loops?: {
+    coaching: Map<string, { given: number; used: number }>
+    coachingTotals: CoachingTotals | null
+    movers: Set<string>
+    households: { participants: number; households: number; partners: number } | null
+  }
 }) {
+  const mover = (p: CrmPerson) => p.tracks.includes('moving') || !!loops?.movers.has(p.id)
 
   const href = (t: TrackKey | null) => {
     const sp = new URLSearchParams()
@@ -78,6 +109,23 @@ export function PeopleView({
       <p className="max-w-3xl text-sm text-muted-foreground">
         Everyone {orgName} is helping, by why they came, with the benefits each person is matched to. Open a person to see each match and why. Needs show only for people who chose to share them.
       </p>
+      {loops && (loops.households || loops.coachingTotals?.people) ? (
+        <p className="text-sm">
+          {loops.households && (
+            <>
+              <span className="font-medium tabular-nums">{loops.households.households.toLocaleString()}</span> {loops.households.households === 1 ? 'household' : 'households'}
+              {loops.households.partners > 0 && ` (${loops.households.partners.toLocaleString()} ${loops.households.partners === 1 ? 'partner' : 'partners'} joined through a partner's link)`}
+            </>
+          )}
+          {loops.households && loops.coachingTotals?.people ? ' · ' : ''}
+          {loops.coachingTotals?.people ? (
+            <>
+              Coaching given to {loops.coachingTotals.people.toLocaleString()} {loops.coachingTotals.people === 1 ? 'person' : 'people'}: {loops.coachingTotals.used.toLocaleString()} of{' '}
+              {loops.coachingTotals.given.toLocaleString()} sessions used
+            </>
+          ) : null}
+        </p>
+      ) : null}
 
       <nav aria-label="Tracks" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {tiles.map((t) => {
@@ -169,6 +217,21 @@ export function PeopleView({
                       What each benefit is
                     </Link>
                   </p>
+                  {loops && p.joined && (
+                    <div className="space-y-1 border-t border-border pt-3">
+                      {loops.coaching.get(p.id) && (
+                        <p className="text-sm">
+                          Coaching from you: {loops.coaching.get(p.id)!.used} of {loops.coaching.get(p.id)!.given} {loops.coaching.get(p.id)!.given === 1 ? 'session' : 'sessions'} used.
+                        </p>
+                      )}
+                      {!readOnly && (loops.coaching.get(p.id)?.used ?? 0) >= (loops.coaching.get(p.id)?.given ?? 0) && (
+                        <>
+                          {mover(p) && <p className="text-xs text-muted-foreground">Plans to move here. Coaching helps the move hold.</p>}
+                          <GiveCoachingButtons slug={slug} memberId={p.id} mover={mover(p)} />
+                        </>
+                      )}
+                    </div>
+                  )}
                 </div>
               </details>
             </li>

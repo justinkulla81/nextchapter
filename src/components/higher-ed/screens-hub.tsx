@@ -31,6 +31,7 @@ import { OrgHomeHero } from '@/components/partners/OrgHomeHero'
 import { seatPoolLeft } from '@/lib/workforce/seat-pool'
 import { teamSeatWhere, teamStep } from '@/lib/workforce/team-step'
 import { institutionEntitlements } from '@/lib/plans/entitlements'
+import { ExchangeTotalsNote } from './screens-member-loops'
 
 type Props = { ctx: WorkspaceContext; searchParams: { q?: string; company?: string }; base: string }
 
@@ -464,6 +465,7 @@ export async function HubLayoffs({ ctx, searchParams }: Props) {
           ))}
         </ul>
       )}
+      <ExchangeTotalsNote ctx={ctx} />
       {notices.length > 0 && (
         <section className="space-y-2" aria-labelledby="warn">
           <h2 id="warn" className="text-base font-semibold">

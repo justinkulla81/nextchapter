@@ -9,6 +9,7 @@ import { requireWorkspace, employerRoleError, requireEmployerRole } from '@/lib/
 import { inviteMentors } from '@/lib/higher-ed/mentor-network'
 import { sendStudentInvites } from '@/lib/higher-ed/students'
 import { ORG_PENDING } from '@/lib/workforce/employer-jobs'
+import { isExchangeMember } from '@/lib/workforce/talent-exchange'
 import { employerProfileFor, postEmployerRole, requestIntro, respondToIntro, setEmployerPackage, setEmployerStatus } from '@/lib/higher-ed/employers'
 
 type Result = { error?: string; message?: string; ok?: boolean }
@@ -26,8 +27,12 @@ export async function answerIntro(slug: string, requestId: string, accept: boole
   if (!m) return { error: PREVIEW }
   const ok = await respondToIntro(m.memberId, requestId, accept)
   captureServerEvent(m.ctx.userId, 'he_intro_answered', { institutionId: m.ctx.institution.id, requestId, accept })
+  // A yes from someone in the talent exchange (laid off by a member company, sharing with member companies).
+  if (ok && accept && m.ctx.institution.orgType !== 'COLLEGE' && (await isExchangeMember(m.memberId))) {
+    captureServerEvent(m.ctx.userId, 'talent_exchange_interest_accepted', { institutionId: m.ctx.institution.id, memberId: m.memberId, requestId })
+  }
   revalidatePath(`/i/${slug}/candidate`)
-  return ok ? { ok: true, message: accept ? 'Accepted. They’ll see your email and reach out.' : 'Declined. They won’t ask again.' } : { error: 'Already answered.' }
+  return ok ? { ok: true, message: accept ? (m.ctx.institution.orgType !== 'COLLEGE' ? 'Accepted. They see your email, and who to contact there is on your Home page.' : 'Accepted. They’ll see your email and reach out.') : 'Declined. They won’t ask again.' } : { error: 'Already answered.' }
 }
 
 // ── Alumni Relations ───────────────────────────────────────────────────────

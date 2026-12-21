@@ -13137,6 +13137,7 @@ enum InstitutionConsentScope {
   LIST_IN_DIRECTORY // default off: appear in the alumni directory
   SHARE_NEEDS // default off: workforce programs see the help a member said they need (childcare, housing...), to match benefits
   SHARE_VENTURE // default off: the college's entrepreneurship center sees that the member is building or buying a business, and its name and stage
+  TALENT_EXCHANGE // default off: a workforce org's participant laid off by a member company is shown, without their name, to the other member companies hiring in their field (src/lib/workforce/talent-exchange.ts). prisma/manual/2026-12-21-member-loops.sql
 }
 
 enum TransitionFlagState {
@@ -16734,6 +16735,23 @@ model MemberCompany {
   requests MemberCompanyRequest[]
 
   @@unique([institutionId, name])
+}
+
+// A workforce org's household (owner, 2026-12-21): a participant moving with a partner who also needs a job shares this
+// link themselves (copy or their own email; NextChapter never sends it). The partner's sign-up through it joins the
+// household, and the organization counts households, not people, as relocation grants do. One link per inviter.
+// src/lib/workforce/household.ts. Applied by hand: prisma/manual/2026-12-21-member-loops.sql.
+model HouseholdLink {
+  id              String    @id @default(cuid())
+  institutionId   String
+  inviterMemberId String    @unique
+  token           String    @unique
+  partnerMemberId String?   @unique
+  joinedAt        DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([institutionId])
 }
 
 // What a member company asks its workforce org for, outside layoff seats (owner, 2026-11-17): TRAINING (an L&D contact

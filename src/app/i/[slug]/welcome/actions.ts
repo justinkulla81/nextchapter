@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/supabase/get-current-user'
 import { completeJoin, findMemberByEmail, findMemberByToken } from '@/lib/higher-ed/join'
 import { captureServerEvent } from '@/lib/posthog/server'
+import { markPartnerJoined } from '@/lib/workforce/household'
 
 export async function completeWelcome(slug: string, token: string | null, _prev: { error?: string } | null, formData: FormData): Promise<{ error?: string }> {
   const user = await getCurrentUser()
@@ -27,5 +28,8 @@ export async function completeWelcome(slug: string, token: string | null, _prev:
   }
   const { candidateId } = await completeJoin({ member, userId: user.id, choices })
   captureServerEvent(candidateId, 'he_member_joined', { institutionId: inst.id, slug, viaToken: !!byToken, ...choices })
+  // A partner who signed up on a participant's household link: the household is complete (src/lib/workforce/household.ts).
+  const household = await markPartnerJoined(member.id)
+  if (household) captureServerEvent(candidateId, 'household_partner_joined', { institutionId: inst.id, slug, memberId: member.id })
   redirect('/dashboard')
 }
