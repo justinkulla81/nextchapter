@@ -39,7 +39,7 @@ async function call(url: string, deadline: number, init: RequestInit = {}): Prom
 }
 
 /** Every id a board lists, and whether the list is the whole board. Null when the board did not answer. */
-async function listBoard(board: BoardRef, deadline: number): Promise<{ keys: Set<string>; complete: boolean } | null> {
+export async function listBoard(board: BoardRef, deadline: number): Promise<{ keys: Set<string>; complete: boolean } | null> {
   const keys = new Set<string>()
   if (board.system === 'workday') {
     let total = Infinity
