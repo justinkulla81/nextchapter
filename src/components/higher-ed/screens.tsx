@@ -21,6 +21,7 @@ import { HubNetwork } from './screens-hub-network'
 import { HubCompare } from './screens-hub-compare'
 import { PartnerOverview, PartnerShared } from './screens-partner'
 import { HubEmployerJobs, HubGroupJobs, HubRegionJobs } from './screens-hub-jobs'
+import { HubBoardCuration, HubBoardNews, HubBoardResults } from './screens-board-owner'
 import { HubPartnerViews } from './screens-hub-partners'
 import { HubEcosystem } from './screens-hub-ecosystem'
 import { AcademicPeers, AcademicPrograms, AcademicState } from './screens-academic'
@@ -2244,6 +2245,9 @@ export const WORKSPACE_SCREENS: Record<string, ComponentType<ScreenProps>> = {
   'hub:regionjobs': HubRegionJobs,
   'hub:groupjobs': HubGroupJobs,
   'hub:employerjobs': HubEmployerJobs,
+  'hub:boardcuration': HubBoardCuration,
+  'hub:boardresults': HubBoardResults,
+  'hub:boardnews': HubBoardNews,
   'partnerhub:views': HubPartnerViews,
   'partnerhub:ecosystem': HubEcosystem,
   'partnerhub:network': HubNetwork,

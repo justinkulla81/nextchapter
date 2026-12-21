@@ -402,6 +402,11 @@ export const WORKSPACES: WorkspaceConfig[] = [
       { key: 'regionjobs', label: 'Jobs in your region', comingIn: null, group: 'Jobs' },
       { key: 'groupjobs', label: 'Jobs for your group', comingIn: null, group: 'Jobs' },
       { key: 'employerjobs', label: 'Employer jobs', comingIn: null, group: 'Jobs' },
+      // The region board's owner tools (owner, 2026-12-21; src/lib/regions/board-owner.ts): which employers the board shows and the jobs
+      // it pins, what the jobs posted through it did (views, applications, filled), and the monthly newsletter block with social drafts.
+      { key: 'boardcuration', label: 'Board curation', comingIn: null, group: 'Jobs' },
+      { key: 'boardresults', label: 'Board results', comingIn: null, group: 'Jobs' },
+      { key: 'boardnews', label: 'Newsletter and posts', comingIn: null, group: 'Jobs' },
       { key: 'region', label: 'Local market', comingIn: null, group: 'Market' },
       { key: 'jobs', label: 'Jobs and skills', comingIn: null, demoOnly: true, group: 'Market' },
       { key: 'skillsgap', label: 'Skills gaps', comingIn: null, group: 'Market' },
