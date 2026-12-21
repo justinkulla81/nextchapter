@@ -24,7 +24,14 @@ export const HOUSEHOLDS = [
   { value: 'family', label: 'With family' },
 ] as const
 
+/** "Have you lived in the <region> area before?" (owner, 2026-12-21): asked after a yes or maybe, optional. Yes makes them a returner. */
+export const LIVED_BEFORE = [
+  { value: 'yes', label: 'Yes' },
+  { value: 'no', label: 'No' },
+] as const
+
 export type Intent = (typeof INTENTS)[number]['value']
+export type LivedBefore = (typeof LIVED_BEFORE)[number]['value']
 export type Timing = (typeof TIMINGS)[number]['value']
 export type Household = (typeof HOUSEHOLDS)[number]['value']
 
@@ -34,17 +41,19 @@ export interface RelocationIntent {
   /** Only asked after a yes or maybe. */
   timing: Timing | null
   household: Household | null
+  /** Lived in the region before (a returner on a yes). Only asked after a yes or maybe; null when skipped. */
+  livedBefore: LivedBefore | null
   /** Where the sign-up came from: the region's board or a campaign link. */
   source: 'board' | 'campaign'
   at: string
 }
 
 /** The form's field names (hidden inputs the adjacent buttons set). */
-export const RELOCATION_FIELDS = { intent: 'relocIntent', timing: 'relocTiming', household: 'relocHousehold' } as const
+export const RELOCATION_FIELDS = { intent: 'relocIntent', timing: 'relocTiming', household: 'relocHousehold', livedBefore: 'relocLivedBefore' } as const
 
 const pick = <T extends string>(list: readonly { value: T }[], v: unknown): T | null => (typeof v === 'string' && list.some((o) => o.value === v) ? (v as T) : null)
 
-/** The answer the form posted, or null when the question was skipped. Timing and household are dropped after a no. */
+/** The answer the form posted, or null when the question was skipped. Timing, household and lived-before are dropped after a no. */
 export function relocationIntentFrom(get: (name: string) => unknown, region: string, source: 'board' | 'campaign', now = new Date()): RelocationIntent | null {
   const intent = pick(INTENTS, get(RELOCATION_FIELDS.intent))
   if (!intent) return null
@@ -54,6 +63,7 @@ export function relocationIntentFrom(get: (name: string) => unknown, region: str
     intent,
     timing: moving ? pick(TIMINGS, get(RELOCATION_FIELDS.timing)) : null,
     household: moving ? pick(HOUSEHOLDS, get(RELOCATION_FIELDS.household)) : null,
+    livedBefore: moving ? pick(LIVED_BEFORE, get(RELOCATION_FIELDS.livedBefore)) : null,
     source,
     at: now.toISOString(),
   }
@@ -70,6 +80,7 @@ export function relocationIntentOf(journeyDetails: unknown): RelocationIntent | 
     intent,
     timing: pick(TIMINGS, v.timing),
     household: pick(HOUSEHOLDS, v.household),
+    livedBefore: pick(LIVED_BEFORE, v.livedBefore),
     source: v.source === 'campaign' ? 'campaign' : 'board',
     at: typeof v.at === 'string' ? v.at : '',
   }
