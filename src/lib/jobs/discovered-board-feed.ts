@@ -4,18 +4,22 @@ import { captureServerEvent } from '@/lib/posthog/server'
 import { linkPostingsToCompanies } from '@/lib/companies/posting-company'
 import { boardRow, dedupeKey, judge, THIRTY_DAYS_MS, USER_AGENT, type KeptJob } from '@/lib/jobs/gov-feed-core'
 import { stampVerified } from '@/lib/jobs/liveness-store'
+import { BOARD_REVIVE_REASONS } from '@/lib/jobs/board-revive-rules'
+import { parseJobPostingLd } from '@/lib/jobs/gov-feed-core'
 import {
-  ashbyJobs, BOARD_OPEN_JOBS_CAP_DEFAULT, FEED_SYSTEMS, greenhouseJobs, leverJobs, nameFromTitle, nextReadDelayMs, smartRecruitersJobs, smartRecruitersText,
+  ashbyJobs, bambooDetail, bambooJobs, BOARD_OPEN_JOBS_CAP_DEFAULT, breezyJobs, FEED_SYSTEMS, greenhouseJobs, leverJobs, nameFromTitle, nextReadDelayMs,
+  paylocityJobs, recruiteeJobs, ripplingDetail, ripplingJobs, smartRecruitersJobs, smartRecruitersText, teamtailorJobs,
   newRowsAllowed, type BoardJob, type BoardSystem,
 } from '@/lib/jobs/board-discovery-rules'
 
 // The discovered-board feed (2026-12-20). Board discovery (src/lib/jobs/board-discovery.ts) finds employers' Greenhouse, Lever, Ashby
-// and SmartRecruiters boards in Common Crawl's index; this feed reads them through each system's public job API, the boards due first
+// and SmartRecruiters boards (and, from 2026-12-21, Recruitee, BambooHR, Breezy, Teamtailor, Rippling and Paylocity) in Common Crawl's index; this feed reads them through each system's public job API, the boards due first
 // (a live board once a day, an empty one weekly, one that did not answer monthly). For each board:
 //   - jobs we already hold under any of the job's addresses (the crawler stores the board's page or the employer's own) are confirmed;
 //   - new US jobs pass the same import screen and feed rules as every feed, and are added unless we hold the same employer and title
 //     from another source, up to DISCOVERED_MAX_NEW_PER_RUN a run;
-//   - when the board was read whole, our own rows it no longer lists are archived.
+//   - when the board was read whole, our own rows it no longer lists are archived;
+//   - a row closed only for age ('expired', 'aged_out') that the board still lists is reopened.
 // Database reads per run: up to 500 DiscoveredBoard rows (~150 B), each board's held rows by address (id, url, archivedAt, addedBy,
 // ~150 B; a few thousand a run) and a title check for boards with new jobs = about 2-3 MB a run, 24 runs a day = under 0.08 GB a day.
 
@@ -36,10 +40,14 @@ async function openJobsEstimate(): Promise<number | null> {
   } catch { return null }
 }
 
-const SMART_DETAILS_PER_RUN = 1500
+// Jobs listed without their text (SmartRecruiters, BambooHR, Breezy, Rippling, Paylocity) cost one request each for it.
+const DETAILS_PER_RUN = 1500
 const SMART_MAX_PAGES = 20
 
-const SOURCE_NAME: Record<string, string> = { greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', smartrecruiters: 'SmartRecruiters' }
+const SOURCE_NAME: Record<string, string> = {
+  greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', smartrecruiters: 'SmartRecruiters', recruitee: 'Recruitee', bamboohr: 'BambooHR',
+  breezy: 'Breezy', teamtailor: 'Teamtailor', rippling: 'Rippling', paylocity: 'Paylocity',
+}
 
 export interface DiscoveredFeedResult {
   boards: number
@@ -72,13 +80,59 @@ async function getJson(url: string): Promise<{ ok: boolean; data: unknown }> {
   return { ok: false, data: null }
 }
 
-async function pageTitleName(url: string): Promise<string | null> {
+async function getText(url: string): Promise<string | null> {
   try {
     const r = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(20_000) })
-    return r.ok ? nameFromTitle(await r.text()) : null
+    return r.ok ? await r.text() : null
   } catch {
     return null
   }
+}
+
+async function pageTitleName(url: string): Promise<string | null> {
+  return nameFromTitle(await getText(url))
+}
+
+/** The text of a job its board lists without it, read from the job's own record or page. Empty when it could not be read. */
+async function jobDetail(b: Board, j: BoardJob): Promise<void> {
+  switch (b.system as BoardSystem) {
+    case 'smartrecruiters': {
+      const company = /jobs\.smartrecruiters\.com\/([^/]+)\//.exec(j.url)?.[1] ?? b.key
+      const d = await getJson(`https://api.smartrecruiters.com/v1/companies/${company}/postings/${j.id}`)
+      j.posting.description = smartRecruitersText(d.data as Parameters<typeof smartRecruitersText>[0])
+      return
+    }
+    case 'bamboohr': {
+      const d = bambooDetail((await getJson(`https://${b.key}.bamboohr.com/careers/${j.id}/detail`)).data as Parameters<typeof bambooDetail>[0])
+      j.posting.description = d.text
+      j.posting.postedAt = d.postedAt ?? j.posting.postedAt
+      return
+    }
+    case 'rippling': {
+      const d = ripplingDetail((await getJson(`https://api.rippling.com/platform/api/ats/v1/board/${b.key}/jobs/${j.id}`)).data as Parameters<typeof ripplingDetail>[0])
+      j.posting.description = d.text
+      j.posting.postedAt = d.postedAt
+      j.posting.employmentType = d.employmentType
+      return
+    }
+    case 'breezy':
+    case 'paylocity': {
+      const ld = parseJobPostingLd((await getText(j.url)) ?? '')
+      j.posting.description = ld?.description ?? ''
+      j.posting.postedAt = j.posting.postedAt ?? ld?.postedAt ?? null
+      j.posting.employmentType = j.posting.employmentType ?? ld?.employmentType ?? null
+      return
+    }
+    default:
+  }
+}
+
+/**
+ * An archived row the board's list brings back: our own, or any row closed only for age ('expired', 'aged_out': the bulk import's
+ * 30-day expiry and the crawler's age-out closed ~110k still-listed jobs on Dec 18-20, 2026, and their address keeps a new row out).
+ */
+function reopenable(r: { addedBy: string | null; closeReason: string | null }): boolean {
+  return r.addedBy === ADDED_BY || (BOARD_REVIVE_REASONS as readonly (string | null)[]).includes(r.closeReason)
 }
 
 type Board = { id: string; system: string; key: string; employer: string | null }
@@ -131,6 +185,58 @@ async function readBoard(b: Board, deadline: number): Promise<Read> {
       const identifier = /jobs\.smartrecruiters\.com\/([^/]+)\//.exec(jobs[0]?.url ?? '')?.[1] ?? b.key
       return { ok: true, complete, jobs, total, employer, ownPrefix: `https://jobs.smartrecruiters.com/${identifier}/` }
     }
+    case 'recruitee': {
+      const own = `https://${b.key}.recruitee.com/o/`
+      const r = await getJson(`https://${b.key}.recruitee.com/api/offers/`)
+      if (!r.ok) return fail(own)
+      const d = r.data as Parameters<typeof recruiteeJobs>[1]
+      const jobs = recruiteeJobs(b.key, d)
+      return { ok: true, complete: true, jobs, total: d?.offers?.length ?? 0, employer: b.employer ?? jobs[0]?.posting.employer ?? null, ownPrefix: own }
+    }
+    case 'bamboohr': {
+      const own = `https://${b.key}.bamboohr.com/careers/`
+      const r = await getJson(`https://${b.key}.bamboohr.com/careers/list`)
+      if (!r.ok) return fail(own)
+      const d = r.data as { result?: unknown[] }
+      const name = b.employer ?? (d.result?.length ? await pageTitleName(`https://${b.key}.bamboohr.com/careers`) : null)
+      const jobs = name ? bambooJobs(b.key, r.data as Parameters<typeof bambooJobs>[1], name) : []
+      return { ok: true, complete: true, jobs, total: d.result?.length ?? 0, employer: name, ownPrefix: own }
+    }
+    case 'breezy': {
+      const own = `https://${b.key}.breezy.hr/p/`
+      const r = await getJson(`https://${b.key}.breezy.hr/json`)
+      if (!r.ok || !Array.isArray(r.data)) return fail(own)
+      const jobs = breezyJobs(r.data as Parameters<typeof breezyJobs>[0])
+      const employer = b.employer ?? jobs.find((j) => j.posting.employer)?.posting.employer ?? null
+      if (employer) jobs.forEach((j) => { j.posting.employer = j.posting.employer || employer })
+      return { ok: true, complete: true, jobs, total: r.data.length, employer, ownPrefix: own }
+    }
+    case 'teamtailor': {
+      const own = `https://${b.key}.teamtailor.com/jobs/`
+      const xml = await getText(`https://${b.key}.teamtailor.com/jobs.rss`)
+      if (xml == null || !/<rss\b/.test(xml)) return fail(own)
+      const t = teamtailorJobs(xml)
+      const employer = b.employer ?? t.employer
+      if (employer) t.jobs.forEach((j) => { j.posting.employer = employer })
+      return { ok: true, complete: true, jobs: t.jobs, total: (xml.match(/<item>/g) ?? []).length, employer, ownPrefix: own }
+    }
+    case 'rippling': {
+      const own = `https://ats.rippling.com/${b.key}/jobs/`
+      const r = await getJson(`https://api.rippling.com/platform/api/ats/v1/board/${b.key}/jobs`)
+      if (!r.ok || !Array.isArray(r.data)) return fail(own)
+      const name = b.employer ?? (r.data.length ? await pageTitleName(`https://ats.rippling.com/${b.key}/jobs`) : null)
+      const jobs = name ? ripplingJobs(b.key, r.data as Parameters<typeof ripplingJobs>[1], name) : []
+      return { ok: true, complete: true, jobs, total: r.data.length, employer: name, ownPrefix: own }
+    }
+    case 'paylocity': {
+      // The job pages share one prefix across companies, so a board has no address of its own: nothing is archived by prefix.
+      const html = await getText(`https://recruiting.paylocity.com/Recruiting/Jobs/All/${b.key}`)
+      if (html == null || !/pageData\s*=/.test(html)) return fail('')
+      const p = paylocityJobs(html)
+      const employer = b.employer ?? p.employer
+      if (employer) p.jobs.forEach((j) => { j.posting.employer = employer })
+      return { ok: true, complete: true, jobs: p.jobs, total: p.jobs.length, employer, ownPrefix: '' }
+    }
     default:
       return fail('')
   }
@@ -155,7 +261,7 @@ export async function runDiscoveredBoardFeed(now = new Date(), opts: { boards?: 
   const revive: string[] = []
   const ourLive: string[] = []
   const gone: string[] = []
-  let smartDetails = 0
+  let details = 0
   let next = 0
   const cap = Number(process.env.BOARD_OPEN_JOBS_CAP) || BOARD_OPEN_JOBS_CAP_DEFAULT
   res.openJobsEstimate = await openJobsEstimate()
@@ -186,12 +292,12 @@ export async function runDiscoveredBoardFeed(now = new Date(), opts: { boards?: 
 
       // Rows we hold for these jobs, under any of their addresses, and our own rows under the board's address.
       const urls = [...new Set(read.jobs.flatMap((j) => j.urls))]
-      const held: { id: string; url: string; archivedAt: Date | null; addedBy: string | null }[] = []
+      const held: { id: string; url: string; archivedAt: Date | null; addedBy: string | null; closeReason: string | null }[] = []
       for (let i = 0; i < urls.length; i += 2000) {
-        held.push(...await prisma.exclusiveJobPosting.findMany({ where: { url: { in: urls.slice(i, i + 2000) } }, select: { id: true, url: true, archivedAt: true, addedBy: true } }))
+        held.push(...await prisma.exclusiveJobPosting.findMany({ where: { url: { in: urls.slice(i, i + 2000) } }, select: { id: true, url: true, archivedAt: true, addedBy: true, closeReason: true } }))
       }
       const own = read.ownPrefix
-        ? await prisma.exclusiveJobPosting.findMany({ where: { url: { gte: read.ownPrefix, lt: read.ownPrefix + '\uffff' }, addedBy: ADDED_BY }, select: { id: true, url: true, archivedAt: true, addedBy: true }, take: 5000 })
+        ? await prisma.exclusiveJobPosting.findMany({ where: { url: { gte: read.ownPrefix, lt: read.ownPrefix + '\uffff' }, addedBy: ADDED_BY }, select: { id: true, url: true, archivedAt: true, addedBy: true, closeReason: true }, take: 5000 })
         : []
       const byUrl = new Map<string, typeof held>()
       for (const r of [...held, ...own]) byUrl.set(r.url, [...(byUrl.get(r.url) ?? []), r])
@@ -199,13 +305,14 @@ export async function runDiscoveredBoardFeed(now = new Date(), opts: { boards?: 
       const fresh: BoardJob[] = []
       for (const j of read.jobs) {
         const rows = j.urls.flatMap((u) => byUrl.get(u) ?? [])
-        if (rows.some((x) => !x.archivedAt || x.addedBy === ADDED_BY)) continue
+        if (rows.some((x) => !x.archivedAt || reopenable(x))) continue
         fresh.push(j)
       }
       for (const r of new Map([...held, ...own].map((x) => [x.id, x])).values()) {
         if (listedUrls.has(r.url)) {
           if (!r.archivedAt) confirm.push({ url: r.url, at })
-          if (r.addedBy === ADDED_BY) (r.archivedAt ? revive : ourLive).push(r.id)
+          if (r.archivedAt && reopenable(r)) revive.push(r.id)
+          else if (!r.archivedAt && r.addedBy === ADDED_BY) ourLive.push(r.id)
         } else if (r.addedBy === ADDED_BY && !r.archivedAt && read.complete && read.jobs.length) gone.push(r.id)
       }
       if (!read.employer || !fresh.length) continue
@@ -217,11 +324,9 @@ export async function runDiscoveredBoardFeed(now = new Date(), opts: { boards?: 
         res.candidates += 1
         let v = judge(j.posting, now)
         if (v.keep && j.needsDetail) {
-          if (smartDetails >= SMART_DETAILS_PER_RUN || Date.now() - started > BUDGET_MS) continue
-          smartDetails += 1
-          const company = /jobs\.smartrecruiters\.com\/([^/]+)\//.exec(j.url)?.[1] ?? b.key
-          const d = await getJson(`https://api.smartrecruiters.com/v1/companies/${company}/postings/${j.id}`)
-          j.posting.description = smartRecruitersText(d.data as Parameters<typeof smartRecruitersText>[0])
+          if (details >= DETAILS_PER_RUN || Date.now() - started > BUDGET_MS) continue
+          details += 1
+          await jobDetail(b, j)
           v = judge(j.posting, now)
         }
         if (!v.keep) { res.skippedByScreen += 1; continue }
