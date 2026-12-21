@@ -13,9 +13,9 @@ const IN_STATE_SHOWN = 5
 const terms = (p: RelocateProgram) =>
   [p.cash ? `$${p.cash.toLocaleString('en-US')} cash` : p.value ? 'perks, no cash' : 'relocation help, no cash', p.value && p.value !== p.cash ? `package worth $${p.value.toLocaleString('en-US')}` : null].filter(Boolean).join(', ')
 
-/** A city page's remote-worker relocation programs: the ones covering the city's area first, else the ones elsewhere in its
- *  state. The relocation snapshot is one BoardFigure row held an hour per instance (src/lib/relocate/store.ts). */
-export async function RemoteWorkerPrograms({ state, stateLabel, fips, scope, surface }: { state: string; stateLabel: string; fips: string | null; scope: string; surface: string }) {
+/** A city or county page's remote-worker relocation programs: the ones covering the place's area first, else the ones elsewhere
+ *  in its state. A state page (`statewide`) lists every one in the state. The relocation snapshot is one BoardFigure row held an hour per instance (src/lib/relocate/store.ts). */
+export async function RemoteWorkerPrograms({ state, stateLabel, fips, scope, surface, statewide = false }: { state: string; stateLabel: string; fips: string | null; scope: string; surface: string; statewide?: boolean }) {
   const snap = await getRelocateSnapshot().catch(() => null)
   const { here, inState } = remoteProgramsFor({ state, fips }, remoteWorkerPrograms(), snap?.areas ?? [])
   if (!here.length && !inState.length) return null
@@ -30,17 +30,19 @@ export async function RemoteWorkerPrograms({ state, stateLabel, fips, scope, sur
     <section aria-labelledby="remote-programs" className="mt-12">
       <h2 id="remote-programs" className={H2}>{here.length ? `Remote-worker programs in the ${scope} area` : `Remote-worker programs in ${stateLabel}`}</h2>
       <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-        {here.length
+        {statewide
+          ? `${inState.length === 1 ? 'One place' : `${inState.length} places`} in ${stateLabel} pay or help people who keep a remote job to move there, most cash first.`
+          : here.length
           ? `Places in the ${scope} area that pay or help people who keep a remote job to move there; each program covers the place named.`
           : `No program covers ${scope} itself; these ${stateLabel} places pay or help people who keep a remote job to move there.`}{' '}
         From our <Link prefetch={false} href={placeListPath(REMOTE_LIST)} className={LINK}>places recruiting remote workers</Link> list; check each program&rsquo;s terms before you apply.
       </p>
       <ul className="mt-4 space-y-2 text-sm">
         {here.map((p) => item(p, true))}
-        {!here.length && inState.slice(0, IN_STATE_SHOWN).map((p) => item(p, false))}
+        {!here.length && inState.slice(0, statewide ? inState.length : IN_STATE_SHOWN).map((p) => item(p, false))}
       </ul>
       {here.length > 0 && inState.length > 0 && <p className="mt-3 text-sm text-muted-foreground">{inState.length} more in {stateLabel} on the <Link prefetch={false} href={`${placeListPath(REMOTE_LIST)}#states`} className={LINK}>full list</Link>.</p>}
-      {!here.length && inState.length > IN_STATE_SHOWN && <p className="mt-3 text-sm text-muted-foreground"><Link prefetch={false} href={`${placeListPath(REMOTE_LIST)}#states`} className={LINK}>All {inState.length} in {stateLabel}</Link></p>}
+      {!statewide && !here.length && inState.length > IN_STATE_SHOWN && <p className="mt-3 text-sm text-muted-foreground"><Link prefetch={false} href={`${placeListPath(REMOTE_LIST)}#states`} className={LINK}>All {inState.length} in {stateLabel}</Link></p>}
     </section>
   )
 }
