@@ -10082,6 +10082,42 @@ enum CrucibleBranch {
   GROWTH
 }
 
+// Built-in AI workspace conversation, one row per message (see
+// sendCrucibleAiMessage). Saved with the attempt; employers will see it.
+model CrucibleAiMessage {
+  id        String          @id @default(cuid())
+  sessionId String
+  session   CrucibleSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  // 'prompt' | 'dataset' | 'results'
+  task      String
+  // 'user' | 'assistant'
+  role      String
+  content   String          @db.Text
+  createdAt DateTime        @default(now())
+
+  @@index([sessionId, task, createdAt])
+}
+
+// One answer to a weekly challenge (src/lib/crucible/weekly.ts). Scored the
+// same deterministic way as the test's judgment task.
+model CrucibleWeeklyAttempt {
+  id                String          @id @default(cuid())
+  sessionId         String
+  session           CrucibleSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  // ISO week, e.g. '2026-W52'
+  weekKey           String
+  scenarioId        String
+  selectedOptionIds Json
+  verdict           CrucibleVerdict
+  reason            String?         @db.Text
+  caughtDefect      Boolean
+  passed            Boolean
+  createdAt         DateTime        @default(now())
+
+  @@unique([sessionId, weekKey])
+  @@index([weekKey])
+}
+
 model CrucibleSession {
   id          String               @id @default(cuid())
   candidateId String?
@@ -10168,6 +10204,26 @@ model CrucibleSession {
   // How many AI-graded parts fell back to the neutral 50 (grader error or
   // rate limit) — a score with fallbacks in it is partly estimated.
   aiGradeFallbackCount Int @default(0)
+  // Built-in AI workspace: messages the candidate sent to the in-test AI
+  // (CrucibleAiMessage holds the conversation). Rate-limited per IP.
+  aiChatCount Int @default(0)
+  // Clarity of the candidate's own writing on the AI-graded tasks, 0-100,
+  // from the same grading call: { prompt?, dataset?, results? }.
+  clarityScores Json?
+
+  // Public proof page (opt-in): /noexperience/p/<proofSlug>. Unpublishing
+  // clears proofPublishedAt (the slug is kept so a republish reuses it).
+  proofSlug        String?   @unique
+  proofPublishedAt DateTime?
+
+  // The lesson, built on this attempt's own answers. Finishing it unlocks
+  // a retry before the usual 24-hour wait.
+  lessonStartedAt   DateTime?
+  lessonCompletedAt DateTime?
+
+  // Opt-in to the weekly challenge email (default off).
+  weeklyOptInAt  DateTime?
+  weeklyOptOutAt DateTime?
 
   // { tools: string[], bestMove: string }
   aiTools        Json?
@@ -10208,6 +10264,8 @@ model CrucibleSession {
   retries   CrucibleSession[] @relation("CrucibleRetry")
 
   interests           CrucibleInterest[]
+  aiMessages          CrucibleAiMessage[]
+  weeklyAttempts      CrucibleWeeklyAttempt[]
   contestEntries      CrucibleContestEntry[]
   employerResumeViews CrucibleEmployerResumeView[]
 
@@ -16784,8 +16842,31 @@ model MemberCompany {
   people   InstitutionMember[]
   contacts MemberCompanyContact[]
   requests MemberCompanyRequest[]
+  profile  MemberCompanyProfile?
 
   @@unique([institutionId, name])
+}
+
+// A member company's public profile (2026-12-21), shown on its employer page (/employers/<slug>) when published: what it
+// does, why work here, benefits, and whether it considers relocating candidates. Edited by the company or its organization in
+// the portal. companyId is the Company the page belongs to (matched by name on save). Read and written with raw SQL, fail-soft.
+// Applied by hand: prisma/manual/2026-12-21-member-company-profiles.sql.
+model MemberCompanyProfile {
+  memberCompanyId     String        @id
+  memberCompany       MemberCompany @relation(fields: [memberCompanyId], references: [id], onDelete: Cascade)
+  institutionId       String
+  companyId           String?
+  logoUrl             String?
+  about               String?
+  whyWorkHere         String?
+  benefits            String[]      @default([])
+  considersRelocation Boolean       @default(false)
+  published           Boolean       @default(false)
+  updatedBy           String?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @default(now())
+
+  @@index([institutionId])
 }
 
 // What a member company asks its workforce org for, outside layoff seats (owner, 2026-11-17): TRAINING (an L&D contact
