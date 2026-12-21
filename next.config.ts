@@ -120,6 +120,9 @@ const nextConfig: NextConfig = {
       { source: '/feeds/industries', destination: '/feeds', permanent: true },
       // /rankings/topic/[family] is one topic's page; the folder itself has no page.
       { source: '/rankings/topic', destination: '/rankings', permanent: true },
+      // /events/e/<slug>/<link> is one organization's event page; the folders above it have no page.
+      { source: '/events/e', destination: '/events', permanent: true },
+      { source: '/events/e/:slug', destination: '/events', permanent: true },
       // /for-colleges is only a folder of ad landing pages; its parent address goes to the higher education page.
       { source: '/for-colleges', destination: '/higher-education', permanent: true },
       // People type the higher education address without its hyphen (404 alert 2026-11-30: /highereducation/majors).
@@ -500,6 +503,10 @@ const nextConfig: NextConfig = {
       // Niche directory pages are rendered per request (company list read from the database) and kept by the CDN for six hours.
       ...["/niches", "/niches/:niche"].map((source) => ({ source, headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=21600, stale-while-revalidate=86400" }] })),
       { source: "/vs/:competitor", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=21600, stale-while-revalidate=86400" }] },
+      // City-vs-city pages (/rankings/places/compare/<a>-vs-<b>) and their index: per request, kept by the CDN six hours.
+      ...["/rankings/places/compare", "/rankings/places/compare/:pair([a-z0-9-]+)"].map((source) => ({ source, headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=21600, stale-while-revalidate=86400" }] })),
+      // An organization's event page (/events/e/<slug>/<link>): per request, kept by the CDN ten minutes so a room scanning the QR at once reads it once.
+      { source: "/events/e/:slug([a-z0-9-]+)/:link([a-z0-9-]+)", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=600, stale-while-revalidate=3600" }] },
       { source: "/top-employers", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=3600, stale-while-revalidate=86400" }] },
       // Pay data pages are rendered per request (a heavy scan; a build-time prerender ran out of database connections on 2026-11-03) and kept by the CDN for six hours.
       ...["/resources/pay-data", "/resources/pay-data/:path*"].map((source) => ({ source, headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=21600, stale-while-revalidate=86400" }] })),
