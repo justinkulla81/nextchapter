@@ -124,6 +124,9 @@ const nextConfig: NextConfig = {
       // /events/e/<slug>/<link> is one organization's event page; the folders above it have no page.
       { source: '/events/e', destination: '/events', permanent: true },
       { source: '/events/e/:slug', destination: '/events', permanent: true },
+      // /hiring/<org>/<industry>-in-<city>-<st> is an organization's industry landing page; the folders above it have no page.
+      { source: '/hiring', destination: '/jobs', permanent: true },
+      { source: '/hiring/:slug', destination: '/jobs', permanent: true },
       // /for-colleges is only a folder of ad landing pages; its parent address goes to the higher education page.
       { source: '/for-colleges', destination: '/higher-education', permanent: true },
       // People type the higher education address without its hyphen (404 alert 2026-11-30: /highereducation/majors).
@@ -541,6 +544,8 @@ const nextConfig: NextConfig = {
       ...["/rankings/places/compare", "/rankings/places/compare/:pair([a-z0-9-]+)"].map((source) => ({ source, headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=21600, stale-while-revalidate=86400" }] })),
       // An organization's event page (/events/e/<slug>/<link>): per request, kept by the CDN ten minutes so a room scanning the QR at once reads it once.
       { source: "/events/e/:slug([a-z0-9-]+)/:link([a-z0-9-]+)", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=600, stale-while-revalidate=3600" }] },
+      // An organization's industry landing page (/hiring/<org>/<page>): per request, kept by the CDN ten minutes; it reads stored figures only.
+      { source: "/hiring/:slug([a-z0-9-]+)/:page([a-z0-9-]+)", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=600, stale-while-revalidate=3600" }] },
       { source: "/top-employers", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=3600, stale-while-revalidate=86400" }] },
       // Pay data pages are rendered per request (a heavy scan; a build-time prerender ran out of database connections on 2026-11-03) and kept by the CDN for six hours.
       ...["/resources/pay-data", "/resources/pay-data/:path*"].map((source) => ({ source, headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=21600, stale-while-revalidate=86400" }] })),

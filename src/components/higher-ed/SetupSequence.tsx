@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils'
 import { nextSetupStep, type SetupStep, type SetupStepKey } from '@/lib/workforce/setup-sequence'
 import { MarketPicker, type MarketNumbers } from './MarketPicker'
 import { BulkInviteForm } from './BulkInviteForm'
+import { IndustryPicker, type IndustryChoice } from './IndustryControls'
 
 type Result = { ok?: boolean; error?: string; message?: string; failed?: { label: string; reason: string }[]; links?: { org: string; url: string }[] } | undefined
 
@@ -25,9 +26,12 @@ export interface SetupSequenceProps {
   staffRoles: boolean
   hrefs: { region: string; branding: string; plan: string }
   markets: { choices: { cbsa: string; name: string }[]; suggested: string[]; tracked: MarketNumbers[]; trackerUrl: string }
+  /** The Industries step (src/lib/workforce/industries.ts): the region's suggested industries, the rest, and what is tracked. */
+  industries?: { suggested: IndustryChoice[]; others: IndustryChoice[]; tracked: string[]; layoffMin: number }
   actions: {
     skip: (step: string) => Promise<Result>
     saveMarkets: (cbsas: string[]) => Promise<Result & { markets?: MarketNumbers[] }>
+    saveIndustries?: (codes: string[], layoffMin: number) => Promise<Result>
     staff: (text: string, option: string) => Promise<Result>
     partners: (text: string, option: string) => Promise<Result>
     companies: (text: string, option: string) => Promise<Result>
@@ -126,6 +130,12 @@ const doneOf = (p: SetupSequenceProps, key: SetupStepKey) => !!p.steps.find((s) 
 const STEP_BODIES: Record<SetupStepKey, (p: SetupSequenceProps) => ReactNode> = {
   region: (p) => actionLink(p, 'region', p.hrefs.region, doneOf(p, 'region') ? 'Change your region' : 'Set your region', doneOf(p, 'region')),
   markets: (p) => <MarketPicker slug={p.slug} choices={p.markets.choices} suggested={p.markets.suggested} tracked={p.markets.tracked} trackerUrl={p.markets.trackerUrl} save={p.actions.saveMarkets} />,
+  industries: (p) =>
+    p.industries && p.actions.saveIndustries ? (
+      <IndustryPicker suggested={p.industries.suggested} others={p.industries.others} tracked={p.industries.tracked} layoffMin={p.industries.layoffMin} save={p.actions.saveIndustries} />
+    ) : (
+      <p className="text-sm text-muted-foreground">Set your region first: the suggestions come from its industries.</p>
+    ),
   branding: (p) => actionLink(p, 'branding', p.hrefs.branding, doneOf(p, 'branding') ? 'Change your logo and color' : 'Add your logo and color', doneOf(p, 'branding')),
   team: (p) => (p.staffRoles ? <BulkInviteForm kind="staff" slug={p.slug} run={p.actions.staff} /> : actionLink(p, 'team', p.hrefs.plan, 'See what the paid plan adds', false, { locked: true })),
   partners: (p) => <BulkInviteForm kind="partners" slug={p.slug} run={p.actions.partners} />,

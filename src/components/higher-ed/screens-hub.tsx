@@ -28,6 +28,9 @@ import { currentSetupStep, marketTrackerPath, readSkipped, readTrackedMarkets, s
 import { metroChoices, trackedMarketSnapshot } from '@/lib/workforce/metro-compare-data'
 import { SetupSequence } from './SetupSequence'
 import { bulkInvitePartners, bulkInviteStaff, importMemberCompanies, saveTrackedMarkets, skipSetupStep } from '@/app/i/[slug]/(portal)/setup-actions'
+import { saveTrackedIndustries } from '@/app/i/[slug]/(portal)/industry-actions'
+import { industryChoices, readLayoffMin, readTrackedIndustries } from '@/lib/workforce/industries'
+import { orgRegion, regionIndustries } from '@/lib/workforce/industries-data'
 import { mainOrigin } from '@/lib/org-hosts'
 import { planChangeMailto } from '@/lib/plans/entitlements'
 import { getAwards, readRankingIndex } from '@/lib/rankings/store'
@@ -616,7 +619,7 @@ export async function WorkforceOverview({ ctx, searchParams }: Props) {
   const id = ctx.institution.id
   const base = `/i/${ctx.institution.slug}`
   const [inst, companies, layoffs, staff, people, keys, partnersInvited, partnersJoined] = await Promise.all([
-    prisma.institution.findUniqueOrThrow({ where: { id }, select: { name: true, programBrandName: true, slug: true, orgType: true, includedSeats: true, licenseStartAt: true, licenseEndAt: true, enabledFeatures: true, logoUrl: true, accentColor: true } }),
+    prisma.institution.findUniqueOrThrow({ where: { id }, select: { name: true, programBrandName: true, slug: true, orgType: true, includedSeats: true, licenseStartAt: true, licenseEndAt: true, enabledFeatures: true, profile: true, logoUrl: true, accentColor: true } }),
     prisma.memberCompany.count({ where: { institutionId: id } }),
     prisma.rapidResponse.count({ where: { institutionId: id, memberCompanyId: { not: null } } }),
     otherStaffSeats(ctx),
@@ -632,6 +635,7 @@ export async function WorkforceOverview({ ctx, searchParams }: Props) {
   const setup = setupSteps({
     region: local ? { label: `${local.anchorCity}, ${local.anchorState}`, radiusMiles: local.radiusMiles } : null,
     trackedMarkets: tracked,
+    trackedIndustries: readTrackedIndustries(inst.enabledFeatures),
     branded: !!(inst.logoUrl || inst.accentColor),
     otherStaff: staff,
     staffRoles,
@@ -642,6 +646,9 @@ export async function WorkforceOverview({ ctx, searchParams }: Props) {
   const canSetUp = ctx.tokens.has('INSTITUTION_ADMIN') && !ctx.readOnly
   const current = canSetUp ? currentSetupStep(setup, readSkipped(ef.setupSkipped), searchParams.step) : null
   const [choices, snapshot] = current ? await Promise.all([metroChoices(), trackedMarketSnapshot(tracked)]) : [[], []]
+  // The Industries step's suggestions: the region's industries (a stored figure, or the bundled county figures).
+  const industryRegion = current === 'industries' ? await orgRegion(inst).catch(() => null) : null
+  const industryPick = industryRegion ? industryChoices(await regionIndustries(industryRegion.cbsa).catch(() => null)) : null
   // "Nearby" suggestions: other metros in the region's state.
   const suggested = local ? choices.filter((m) => (m.name.split(', ')[1] ?? '').split('-').includes(local.anchorState)).map((m) => m.cbsa) : []
   const slug = ctx.institution.slug
@@ -665,9 +672,11 @@ export async function WorkforceOverview({ ctx, searchParams }: Props) {
       staffRoles={staffRoles}
       hrefs={{ region: `${base}/hub/local`, branding: `${base}/wfhub/branding`, plan: planChangeMailto('staffRoles', slug) }}
       markets={{ choices, suggested, tracked: snapshot, trackerUrl: `${mainOrigin()}${marketTrackerPath([])}` }}
+      industries={industryPick ? { ...industryPick, tracked: readTrackedIndustries(inst.enabledFeatures), layoffMin: readLayoffMin(inst.enabledFeatures) } : undefined}
       actions={{
         skip: skipSetupStep.bind(null, slug),
         saveMarkets: saveTrackedMarkets.bind(null, slug),
+        saveIndustries: saveTrackedIndustries.bind(null, slug),
         staff: bulkInviteStaff.bind(null, slug),
         partners: bulkInvitePartners.bind(null, slug),
         companies: importMemberCompanies.bind(null, slug),

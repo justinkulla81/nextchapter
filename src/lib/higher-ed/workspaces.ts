@@ -406,6 +406,8 @@ export const WORKSPACES: WorkspaceConfig[] = [
       { key: 'talent', label: 'Talent snapshot', comingIn: null, group: 'Market' },
       // The metro against metros like it, with who controls each figure, peer alerts and related grants (owner, 2026-12-10).
       { key: 'compare', label: 'Compare with peers', comingIn: null, group: 'Market' },
+      // Layoffs nationwide in the industries the organization tracks, the region's jobs they fit, and a kit per layoff (owner, 2026-12-21).
+      { key: 'industries', label: 'Industry layoffs', comingIn: null, group: 'Market' },
       { key: 'report', label: 'Outcomes report', comingIn: null, group: 'Reports' },
       { key: 'local', label: 'Kept in region', comingIn: null, group: 'Reports' },
     ],

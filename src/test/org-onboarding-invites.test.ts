@@ -73,18 +73,25 @@ describe('access presets', () => {
 
 describe('setup sequence', () => {
   const facts: SetupFacts = { region: { label: 'Louisville, KY', radiusMiles: 40 }, trackedMarkets: [], branded: false, otherStaff: 0, staffRoles: true, partnersInvited: 0, partnersJoined: 0, memberCompanies: 0 }
-  it('is a registry of six steps in order, each with what, why and how', () => {
-    expect(SETUP_STEPS.map((s) => s.key)).toEqual(['region', 'markets', 'branding', 'team', 'partners', 'members'])
+  it('is a registry of seven steps in order, each with what, why and how', () => {
+    expect(SETUP_STEPS.map((s) => s.key)).toEqual(['region', 'markets', 'industries', 'branding', 'team', 'partners', 'members'])
     for (const s of setupSteps(facts)) expect(s.title && s.why && s.how).toBeTruthy()
   })
   it('resumes at the first step neither done nor skipped, and shows the payoff once done', () => {
     const steps = setupSteps(facts)
     expect(steps[0].payoff).toBe('Jobs within 40 miles of Louisville, KY rank first.')
     expect(currentSetupStep(steps, [])).toBe('markets')
-    expect(currentSetupStep(steps, ['markets'])).toBe('branding')
+    expect(currentSetupStep(steps, ['markets'])).toBe('industries')
+    expect(currentSetupStep(steps, ['markets', 'industries'])).toBe('branding')
     expect(currentSetupStep(steps, ['markets'], 'region')).toBe('region')
-    expect(currentSetupStep(steps, ['markets', 'branding', 'team', 'partners', 'members'])).toBeNull()
+    expect(currentSetupStep(steps, ['markets', 'industries', 'branding', 'team', 'partners', 'members'])).toBeNull()
     expect(nextSetupStep(steps, 'members')).toBe('markets')
+  })
+  it('counts the Industries step done once an industry is tracked', () => {
+    expect(setupSteps(facts).find((s) => s.key === 'industries')?.done).toBe(false)
+    const done = setupSteps({ ...facts, trackedIndustries: ['52', '48-49'] }).find((s) => s.key === 'industries')
+    expect(done?.done).toBe(true)
+    expect(done?.payoff).toBe('Tracking 2 industries.')
   })
   it('reads stored settings defensively', () => {
     expect(readSkipped(['team', 'bogus', 3])).toEqual(['team'])
