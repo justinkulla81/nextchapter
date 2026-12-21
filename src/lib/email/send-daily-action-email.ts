@@ -11,6 +11,7 @@ import { recordCandidateEmailSent } from '@/lib/email/send-log'
 import { neutralizeEmailSubject } from '@/lib/email/neutral-subject'
 import DailyActionEmail from '@/emails/daily-action'
 import { candidateUnsubscribeUrl } from '@/lib/email/signed-links'
+import { withUserAiOr } from '@/lib/ai-spend/user-scope'
 
 interface Strength {
   title: string
@@ -61,13 +62,19 @@ export async function sendDailyActionEmail(candidateId: string, introCopy?: stri
     // assigned) — the prompt falls back to reminding them what they're
     // working toward instead of restating a task that doesn't exist yet.
     const insights = !isReset
-      ? await generateDailyInsights({
-          firstName: candidate.firstName,
-          currentStreak: candidate.currentStreak,
-          primaryActionText: primaryAction?.text ?? null,
-          targetFunction: candidate.targetFunction ?? candidate.targetRoleType ?? null,
-          opportunity: report ? ((report.weaknesses as unknown as Strength[])[0] ?? null) : null,
-        })
+      ? // Past the member's monthly AI budget the email uses its plain template (null insights), as it does when the call fails.
+        await withUserAiOr(
+          { userId: candidate.id, feature: 'daily_email_copy', mode: 'background' },
+          () =>
+            generateDailyInsights({
+              firstName: candidate.firstName,
+              currentStreak: candidate.currentStreak,
+              primaryActionText: primaryAction?.text ?? null,
+              targetFunction: candidate.targetFunction ?? candidate.targetRoleType ?? null,
+              opportunity: report ? ((report.weaknesses as unknown as Strength[])[0] ?? null) : null,
+            }),
+          () => null,
+        )
       : null
 
     const subject = neutralizeEmailSubject(

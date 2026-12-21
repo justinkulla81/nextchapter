@@ -189,6 +189,12 @@ export const GATED_EXPORTS: Record<string, EntitlementFeature> = {
   etpl: 'exports',
   programs: 'exports',
   wioa: 'wioa',
+  // Admin › Export your data (src/lib/higher-ed/org-exports.ts).
+  'sign-ups': 'exports',
+  'outreach-campaigns': 'exports',
+  'posted-jobs': 'exports',
+  staff: 'exports',
+  partners: 'exports',
 }
 
 export function featureOn(e: Entitlements, feature: EntitlementFeature): boolean {

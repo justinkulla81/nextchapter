@@ -15,6 +15,7 @@ import MidweekCheckinEmail from '@/emails/midweek-checkin'
 import { marginNoteFor } from '@/lib/email/margin-note'
 import { checkinNoteText } from '@/lib/email/margin-note-text'
 import { candidateUnsubscribeUrl } from '@/lib/email/signed-links'
+import { withUserAiOr } from '@/lib/ai-spend/user-scope'
 
 interface Strength {
   title: string
@@ -54,13 +55,19 @@ export async function sendMidweekCheckin(candidateId: string, introCopy?: string
       : null
 
     const insights = !isReset
-      ? await generateDailyInsights({
-          firstName: candidate.firstName,
-          currentStreak: candidate.currentStreak,
-          primaryActionText: primaryAction?.text ?? null,
-          targetFunction: candidate.targetFunction ?? candidate.targetRoleType ?? null,
-          opportunity: report ? ((report.weaknesses as unknown as Strength[])[0] ?? null) : null,
-        })
+      ? // Past the member's monthly AI budget the email uses its plain template (null insights), as it does when the call fails.
+        await withUserAiOr(
+          { userId: candidate.id, feature: 'daily_email_copy', mode: 'background' },
+          () =>
+            generateDailyInsights({
+              firstName: candidate.firstName,
+              currentStreak: candidate.currentStreak,
+              primaryActionText: primaryAction?.text ?? null,
+              targetFunction: candidate.targetFunction ?? candidate.targetRoleType ?? null,
+              opportunity: report ? ((report.weaknesses as unknown as Strength[])[0] ?? null) : null,
+            }),
+          () => null,
+        )
       : null
 
     // Behind this week's target: lead with the number (the retired Friday "Close the Gap" email).

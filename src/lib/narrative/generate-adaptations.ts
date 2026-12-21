@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma'
 import { getCandidateLevelRank } from '@/lib/scoring/level-rank-service'
 import { estimateActionEffort } from '@/lib/weekly/action-effort'
 import { getCurrentWeekSprint, autoCompleteEngagementAction } from '@/lib/weekly/sprint'
+import { withUserAi } from '@/lib/ai-spend/user-scope'
 
 export interface NarrativeAdaptations {
   linkedinHeadline: string // under 120 characters
@@ -138,25 +139,27 @@ export async function generateAdaptations(candidateId: string, narrativeId?: str
     ? `\n\n${st!.shape === 'peaked' ? 'Their standout strengths (lead with these where it fits)' : 'They are strong across several areas (sell range and reliability)'}: ${lead.map((x) => `${x.label} (${x.evidence.join('; ')})`).join(' | ')}. Use only facts given here or in the core statement.`
     : ''
 
-  let text: string
+  let text = ''
   try {
-    const client = getAnthropicClient()
-    const stream = client.messages.stream({
-      model: 'claude-sonnet-5',
-      max_tokens: 1500,
-      thinking: { type: 'disabled' },
-      messages: [
-        {
-          role: 'user',
-          content: `${PROMPT_PREFIX}${narrative.coreStatement}${strengthsNote}\n\n${LEVEL_RANK_CONTEXT_PREFIX}${levelRank.label ?? 'not available'}${candidate?.confidentialSearchMode ? CONFIDENTIAL_MODE_PROMPT_SUFFIX : ''}`,
-        },
-      ],
+    await withUserAi({ userId: candidateId, feature: 'narrative_adaptations' }, async () => {
+      const client = getAnthropicClient()
+      const stream = client.messages.stream({
+        model: 'claude-sonnet-5',
+        max_tokens: 1500,
+        thinking: { type: 'disabled' },
+        messages: [
+          {
+            role: 'user',
+            content: `${PROMPT_PREFIX}${narrative.coreStatement}${strengthsNote}\n\n${LEVEL_RANK_CONTEXT_PREFIX}${levelRank.label ?? 'not available'}${candidate?.confidentialSearchMode ? CONFIDENTIAL_MODE_PROMPT_SUFFIX : ''}`,
+          },
+        ],
+      })
+      const message = await stream.finalMessage()
+      text = message.content
+        .filter((block) => block.type === 'text')
+        .map((block) => block.text)
+        .join('')
     })
-    const message = await stream.finalMessage()
-    text = message.content
-      .filter((block) => block.type === 'text')
-      .map((block) => block.text)
-      .join('')
   } catch (error) {
     console.error('Failed to generate narrative adaptations for candidate', candidateId, error)
     return
