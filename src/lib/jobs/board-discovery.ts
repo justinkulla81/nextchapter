@@ -4,7 +4,7 @@ import { captureServerEvent } from '@/lib/posthog/server'
 import { USER_AGENT } from '@/lib/jobs/gov-feed-core'
 import { NATIONAL_WORKDAY_BOARDS } from '@/lib/jobs/workday-national-boards'
 import { GOV_WORKDAY_BOARDS } from '@/lib/jobs/gov-workday-boards'
-import { nextReadDelayMs } from '@/lib/jobs/board-discovery-rules'
+import { isBotChallenge, nextReadDelayMs } from '@/lib/jobs/board-discovery-rules'
 import { CC_COLLINFO, harvestCrawl } from '@/lib/jobs/common-crawl-index'
 
 // Employer discovery (owner, 2026-12-20: "Build employer discovery"). Most employers we miss post on job systems we can already read
@@ -12,17 +12,22 @@ import { CC_COLLINFO, harvestCrawl } from '@/lib/jobs/common-crawl-index'
 // an index of every page it crawled, sorted by address and free to read. This cron reads the part of each new crawl's index that
 // covers those systems' board addresses (a binary search of cluster.idx by byte range, then ~100 index blocks, ~20 MB a crawl, from
 // data.commoncrawl.org) and files every board it names as a DiscoveredBoard. The discovered-board feed then reads each board's public
-// job API: that read is the check (live, empty or gone) and brings in its US jobs. Workday sites are checked here with the site's own
-// one-job list request, and the live ones are read by the Workday feed.
-// Database per run: a few thousand narrow inserts when a new crawl comes out (monthly), and up to ~1,000 Workday rows checked
-// (id, key, ~100 B each, plus one bounded companyName read per tenant) = under 2 MB a run, 4 runs a day.
+// job API: that read is the check (live, empty or gone) and brings in its US jobs. Workday sites are checked by their own hourly cron
+// (workday-site-check, runWorkdaySiteCheck below) with the site's one-job list request, and the live ones are read by the Workday feed.
+// Database per discovery run: a few thousand narrow inserts when a new crawl comes out (monthly), 4 runs a day.
+// Database per Workday check run: up to 400 rows (id, key, ~100 B each), one narrow update each, plus one bounded companyName read
+// (40 rows) per live tenant = under 1 MB a run, 24 runs a day (~20 MB a day).
 
 const BUDGET_MS = 250_000
 const CRAWLS_KEPT = 3
-const WORKDAY_CHECKS_PER_RUN = 300
+const WORKDAY_CHECKS_PER_RUN = 400
 const WORKDAY_WORKERS = 2
 const WORKDAY_PAUSE_MS = 1_000
 const WORKDAY_MAX_REFUSALS = 5
+// A tenant whose job site sits behind a bot challenge (Cloudflare's cf-mitigated: challenge, sent with a 429) has chosen not to be
+// read by programs: that is not a rate limit, and asking again tomorrow gets the same answer (2026-12-21 probe: 26 of 33 sites, every
+// one at 4 s apart from a fresh address). The site is filed as blocked, out of the daily queue, and looked at again a month later.
+const WORKDAY_BLOCKED_RECHECK_MS = 30 * 86_400_000
 
 export interface BoardDiscoveryResult {
   crawlsRead: string[]
@@ -33,6 +38,7 @@ export interface BoardDiscoveryResult {
   workdayChecked: number
   workdayLive: number
   workdayRateLimited?: number
+  workdayBlocked?: number
   stoppedAtBudget: boolean
   error?: string
 }
@@ -45,7 +51,7 @@ function knownWorkdayTenants(): Set<string> {
 
 type WorkdayFacet = { descriptor?: string; count?: number; values?: WorkdayFacet[] }
 
-type WorkdayCheck = { ok: boolean; rateLimited: boolean; jobs: number; us: number | null; firstPath: string | null }
+type WorkdayCheck = { ok: boolean; rateLimited: boolean; blocked?: boolean; jobs: number; us: number | null; firstPath: string | null }
 
 async function checkWorkday(key: string): Promise<WorkdayCheck> {
   const [tenant, wd, site] = key.split('|')
@@ -56,6 +62,7 @@ async function checkWorkday(key: string): Promise<WorkdayCheck> {
       body: JSON.stringify({ appliedFacets: {}, limit: 1, offset: 0, searchText: '' }),
       signal: AbortSignal.timeout(20_000),
     })
+    if (isBotChallenge(r.status, r.headers.get('cf-mitigated'))) return { ok: false, rateLimited: false, blocked: true, jobs: 0, us: null, firstPath: null }
     // Workday answers 429 (or 503) to too many requests from one address: that says nothing about the site, so it is checked again later.
     if (r.status === 429 || r.status === 503) return { ok: false, rateLimited: true, jobs: 0, us: null, firstPath: null }
     if (!r.ok) return { ok: false, rateLimited: false, jobs: 0, us: null, firstPath: null }
@@ -97,7 +104,7 @@ async function workdayEmployer(tenant: string, wd: string): Promise<string | nul
 
 async function checkWorkdayBoards(started: number, res: BoardDiscoveryResult): Promise<void> {
   const boards = await prisma.discoveredBoard.findMany({
-    where: { system: 'workday', status: 'new', nextReadAt: { lte: new Date() } },
+    where: { system: 'workday', status: { in: ['new', 'blocked'] }, nextReadAt: { lte: new Date() } },
     select: { id: true, key: true },
     orderBy: { nextReadAt: 'asc' },
     take: WORKDAY_CHECKS_PER_RUN,
@@ -118,6 +125,12 @@ async function checkWorkdayBoards(started: number, res: BoardDiscoveryResult): P
         continue
       }
       const c = await checkWorkday(b.key)
+      if (c.blocked) {
+        res.workdayBlocked = (res.workdayBlocked ?? 0) + 1
+        await prisma.discoveredBoard.update({ where: { id: b.id }, data: { status: 'blocked', checkedAt: now, nextReadAt: new Date(now.getTime() + WORKDAY_BLOCKED_RECHECK_MS) } })
+        await new Promise((r) => setTimeout(r, WORKDAY_PAUSE_MS))
+        continue
+      }
       if (c.rateLimited) {
         // Workday refuses some sites at a time, not every site (the national Workday feed reads most of its sites in the same hours):
         // this one stays new and waits a day, and the run goes on to others, stopping after a few refusals.
@@ -172,10 +185,21 @@ export async function runBoardDiscovery(now = new Date()): Promise<BoardDiscover
   } catch (e) {
     res.error = e instanceof Error ? e.message : String(e)
   }
-  await checkWorkdayBoards(started, res)
   res.mbRead = Math.round(res.mbRead * 10) / 10
   captureServerEvent('system', 'board_discovery_run', { ...res, crawlsRead: res.crawlsRead.length })
   return res
+}
+
+export type WorkdaySiteCheckResult = Pick<BoardDiscoveryResult, 'workdayChecked' | 'workdayLive' | 'workdayRateLimited' | 'workdayBlocked' | 'stoppedAtBudget'> & { queueLeft: number }
+
+/** Hourly: checks discovered Workday sites that are due (new ones, and blocked ones a month on), up to 400 a run. */
+export async function runWorkdaySiteCheck(): Promise<WorkdaySiteCheckResult> {
+  const res: BoardDiscoveryResult = { crawlsRead: [], blocksRead: 0, mbRead: 0, keysFound: 0, boardsAdded: 0, workdayChecked: 0, workdayLive: 0, stoppedAtBudget: false }
+  await checkWorkdayBoards(Date.now(), res)
+  const queueLeft = await prisma.discoveredBoard.count({ where: { system: 'workday', status: 'new' } })
+  const out = { workdayChecked: res.workdayChecked, workdayLive: res.workdayLive, workdayRateLimited: res.workdayRateLimited, workdayBlocked: res.workdayBlocked, stoppedAtBudget: res.stoppedAtBudget, queueLeft }
+  captureServerEvent('system', 'workday_site_check_run', out)
+  return out
 }
 
 /**

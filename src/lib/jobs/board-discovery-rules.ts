@@ -374,6 +374,11 @@ export function nameFromTitle(html: string | null): string | null {
   return name && !/^(jobs|careers|lever|ashby|not found)$/i.test(name) ? name : null
 }
 
+/** A bot challenge, not a rate limit: Cloudflare marks the answer it sends instead of the page with cf-mitigated: challenge. */
+export function isBotChallenge(status: number, cfMitigated: string | null): boolean {
+  return (status === 429 || status === 403 || status === 503) && /challenge/i.test(cfMitigated ?? '')
+}
+
 /** How long until a board is read again: daily when live, weekly when it listed no US jobs, monthly when it did not answer. */
 export function nextReadDelayMs(usJobs: number | null, ok: boolean): number {
   if (!ok) return 30 * 86_400_000

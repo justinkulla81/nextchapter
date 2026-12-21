@@ -283,6 +283,10 @@
       "schedule": "17 * * * *"
     },
     {
+      "path": "/api/cron/workday-site-check",
+      "schedule": "51 * * * *"
+    },
+    {
       "path": "/api/cron/discovered-workday-feed",
       "schedule": "33 * * * *"
     },

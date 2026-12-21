@@ -20352,7 +20352,7 @@ model DiscoveredBoard {
   system      String
   key         String // board slug; Workday "<tenant>|<wdN>|<site>"
   employer    String?
-  status      String    @default("new") // new | live | empty | dead; Workday also known (a Workday feed reads it) | duplicate
+  status      String    @default("new") // new | live | empty | dead; Workday also known (a Workday feed reads it) | duplicate | blocked (bot challenge)
   jobs        Int?
   usJobs      Int?
   failures    Int       @default(0)
