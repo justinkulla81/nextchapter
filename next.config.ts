@@ -3,6 +3,8 @@ import { readdirSync } from "node:fs";
 import renamedFirms from "./src/lib/search-firms/renamed-firms.json";
 import { STATE_NAMES } from "./src/lib/workforce/places";
 import { MAJOR, EXTRA_CITY_STATES } from "./src/lib/places/major-cities-data";
+import { REGIONS } from "./src/lib/regions/regions";
+import { STATE_WARN_LAWS } from "./src/lib/warn-guide/rules";
 
 // Same region as NEXT_PUBLIC_POSTHOG_HOST (e.g. https://us.i.posthog.com or
 // https://eu.i.posthog.com) — set once here since next.config.ts runs in
@@ -120,6 +122,9 @@ const nextConfig: NextConfig = {
       { source: '/feeds/industries', destination: '/feeds', permanent: true },
       // /rankings/topic/[family] is one topic's page; the folder itself has no page.
       { source: '/rankings/topic', destination: '/rankings', permanent: true },
+      // /events/e/<slug>/<link> is one organization's event page; the folders above it have no page.
+      { source: '/events/e', destination: '/events', permanent: true },
+      { source: '/events/e/:slug', destination: '/events', permanent: true },
       // /for-colleges is only a folder of ad landing pages; its parent address goes to the higher education page.
       { source: '/for-colleges', destination: '/higher-education', permanent: true },
       // People type the higher education address without its hyphen (404 alert 2026-11-30: /highereducation/majors).
@@ -138,6 +143,7 @@ const nextConfig: NextConfig = {
         ['/network', '/layoffs'],
         ['/network/company', '/layoffs'],
         ['/jobs/type', '/jobs'],
+        ['/jobs/region', '/jobs'],
         ['/authors', '/about'],
         ['/places/:state/city', '/places/:state'],
         ['/places/:state/county', '/places/:state'],
@@ -261,6 +267,48 @@ const nextConfig: NextConfig = {
           .filter(([city]) => !seen.has(city) && seen.add(city))
           .map(([city, st]) => ({ source: `/cities/${city}`, destination: `/places/${st}/city/${city}`, permanent: true }))
       })(),
+      // A state's postal code where a page wants the state's name (/places/ky/city/louisville, /workforce-boards/ky, 404 alert
+      // 2026-12-20) goes to the same address under the name (/places/kentucky/city/louisville). One rule per state covers every
+      // family whose second segment is a state; no family has a two-letter page of its own. /layoffs/<code> has its own rules above.
+      ...Object.entries(STATE_NAMES).flatMap(([code, name]) => {
+        const c = code.toLowerCase()
+        const n = name.toLowerCase().replace(/[^a-z]+/g, '-')
+        return [
+          { source: `/:family(economic-development|events|higher-education|job-centers|nonprofits|places|rapid-response|unemployment-benefits|workforce-boards)/${c}/:rest*`, destination: `/:family/${n}/:rest*`, permanent: true },
+          { source: `/:family(data|feeds)/layoffs/${c}/:rest*`, destination: `/:family/layoffs/${n}/:rest*`, permanent: true },
+          { source: `/resources/:guide(cobra-aca|warn-act)/${c}/:rest*`, destination: `/resources/:guide/${n}/:rest*`, permanent: true },
+        ]
+      }),
+      // A state with no notice law of its own has no page under /resources/warn-act (only the states in STATE_WARN_LAWS do), and
+      // "texas warn act" is a common search: those states go to the guide, which covers the federal law. Not permanent, so a
+      // state page added later is not hidden by a cached redirect.
+      ...Object.entries(STATE_NAMES)
+        .filter(([code]) => !STATE_WARN_LAWS.some((l) => l.code === code))
+        .map(([, name]) => ({ source: `/resources/warn-act/${name.toLowerCase().replace(/[^a-z]+/g, '-')}`, destination: '/resources/warn-act', permanent: false })),
+      // State pages with nothing below them: a city or anything else tacked on (/events/kentucky/louisville) goes to the state page.
+      { source: '/:family(events|rapid-response|unemployment-benefits)/:state/:rest+', destination: '/:family/:state', permanent: true },
+      { source: '/:family(data|feeds)/layoffs/:state/:rest+', destination: '/:family/layoffs/:state', permanent: true },
+      { source: '/resources/:guide(cobra-aca|warn-act)/:state/:rest+', destination: '/resources/:guide/:state', permanent: true },
+      // Section addresses with only fixed pages below them and none of their own: each goes to its main page.
+      ...[
+        ['/auth', '/auth/login'],
+        ['/for-managers', '/for-managers/give-a-reference'],
+        ['/checkin', '/checkin/weekly'],
+        ['/jobs/alerts', '/jobs'],
+        ['/jobs/search', '/jobs'],
+        ['/updates', '/'],
+        ['/updates/unsubscribe', '/'],
+        ['/ab', '/'],
+        ['/embed', '/data/embed'],
+        ['/embed/:kind(ai-job-check|benefits|hiring|layoff-chart|layoffs)', '/data/embed'],
+      ].map(([source, destination]) => ({ source, destination, permanent: false })),
+      // Addresses feed readers and people guess for a site's feed and sitemap (/sitemap.rss, 404 alert 2026-12-07).
+      ...['/rss', '/feed', '/rss.xml', '/feed.xml', '/atom.xml', '/sitemap.rss'].map((source) => ({ source, destination: '/feeds/layoffs', permanent: true })),
+      { source: '/sitemap_index.xml', destination: '/sitemap-index.xml', permanent: true },
+      { source: '/index.html', destination: '/', permanent: true },
+      { source: '/white-collar-employment-report', destination: '/reports/latest', permanent: false },
+      // /i has no page of its own (404 alert 2026-12-20): it is the college and workforce portal app, whose front door is its sign-in.
+      { source: '/i', destination: '/i/login', permanent: false },
       { source: '/cities', destination: '/places', permanent: true },
       { source: '/cities/:path*', destination: '/places', permanent: true },
       // The year page by its other names (/job-cuts-2026, /layoffs-2026 -> /layoffs/2026). Add the next year when its page exists.
@@ -446,6 +494,17 @@ const nextConfig: NextConfig = {
           { key: "Content-Security-Policy", value: csp.replace("frame-ancestors 'self'", "frame-ancestors *") },
         ],
       },
+      // A region's board embed may be framed only by that region's own sites (RegionConfig.embedOrigins); listed after the /embed rule
+      // so its Content-Security-Policy replaces the "any site" one.
+      ...REGIONS.map((r) => ({
+        source: `/embed/region-jobs/${r.slug}`,
+        headers: [
+          { key: "Content-Security-Policy", value: csp.replace("frame-ancestors 'self'", `frame-ancestors 'self' ${r.embedOrigins.join(" ")}`) },
+          { key: "Vercel-CDN-Cache-Control", value: "max-age=3600, stale-while-revalidate=86400" },
+        ],
+      })),
+      // The region boards read one shared snapshot; the CDN keeps each address (each filter) an hour, with a stale copy for a day.
+      { source: "/jobs/region/:region([a-z0-9-]+)", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=3600, stale-while-revalidate=86400" }] },
       // Pages that read the job-title scan are rendered per request (not at build) and kept by the CDN for six hours.
       // Next answers a per-request page with "private, no-store", which ignores a Cache-Control set here, so these pages were
       // never cached (checked live 2026-10-27: x-vercel-cache MISS every time). Vercel-CDN-Cache-Control is read by Vercel's CDN
@@ -491,6 +550,10 @@ const nextConfig: NextConfig = {
       // Niche directory pages are rendered per request (company list read from the database) and kept by the CDN for six hours.
       ...["/niches", "/niches/:niche"].map((source) => ({ source, headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=21600, stale-while-revalidate=86400" }] })),
       { source: "/vs/:competitor", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=21600, stale-while-revalidate=86400" }] },
+      // City-vs-city pages (/rankings/places/compare/<a>-vs-<b>) and their index: per request, kept by the CDN six hours.
+      ...["/rankings/places/compare", "/rankings/places/compare/:pair([a-z0-9-]+)"].map((source) => ({ source, headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=21600, stale-while-revalidate=86400" }] })),
+      // An organization's event page (/events/e/<slug>/<link>): per request, kept by the CDN ten minutes so a room scanning the QR at once reads it once.
+      { source: "/events/e/:slug([a-z0-9-]+)/:link([a-z0-9-]+)", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=600, stale-while-revalidate=3600" }] },
       { source: "/top-employers", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=3600, stale-while-revalidate=86400" }] },
       // Pay data pages are rendered per request (a heavy scan; a build-time prerender ran out of database connections on 2026-11-03) and kept by the CDN for six hours.
       ...["/resources/pay-data", "/resources/pay-data/:path*"].map((source) => ({ source, headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=21600, stale-while-revalidate=86400" }] })),

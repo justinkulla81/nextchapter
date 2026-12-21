@@ -13,6 +13,9 @@ import type { CrucibleAiGradeResult, CrucibleTierKey } from './scoring-types'
 const gradeSchema = z.object({
   score: z.number().min(0).max(100),
   feedback: z.string(),
+  // How clearly the candidate's own writing communicates, separate from
+  // whether it is right. Feeds the communication skill on the profile.
+  clarity: z.number().min(0).max(100),
 })
 
 // A transient grading failure shouldn't tank a real candidate's score — 50
@@ -58,7 +61,8 @@ async function gradeSubmission(
   const score = Math.round((first.score + second.score) / 2)
   // Keep the feedback from the grade closer to the averaged score.
   const feedback = Math.abs(first.score - score) <= Math.abs(second.score - score) ? first.feedback : second.feedback
-  return { score, feedback, fallback: false, calls: 2, disagreement: Math.abs(first.score - second.score) }
+  const clarity = first.clarity != null && second.clarity != null ? Math.round((first.clarity + second.clarity) / 2) : (first.clarity ?? null)
+  return { score, feedback, clarity, fallback: false, calls: 2, disagreement: Math.abs(first.score - second.score) }
 }
 
 async function gradeOnce(label: string, taskDescription: string, rubric: string, submission: string): Promise<CrucibleAiGradeResult> {
@@ -86,14 +90,14 @@ ${submission}"""
 
 ${SCORE_ANCHORS}
 
-Score 0-100 based on how well the submission matches the rubric, using the anchors. Then write brief, specific, candidate-facing feedback (2-3 sentences) explaining the score — what was strong, what was missing.`,
+Score 0-100 based on how well the submission matches the rubric, using the anchors. Separately, rate clarity 0-100: how clearly the writing itself communicates (a clear point up front, precise words, easy to act on), whether or not the content is right; for the ai-fluency exercise rate the clarity of the response being graded. Then write brief, specific, candidate-facing feedback (2-3 sentences) explaining the score — what was strong, what was missing.`,
         },
       ],
     })
     const message = await stream.finalMessage()
     const data = message.parsed_output
     if (!data) return FALLBACK_GRADE
-    return { score: Math.round(Math.max(0, Math.min(100, data.score))), feedback: data.feedback, fallback: false, calls: 1, disagreement: null }
+    return { score: Math.round(Math.max(0, Math.min(100, data.score))), feedback: data.feedback, clarity: Math.round(Math.max(0, Math.min(100, data.clarity))), fallback: false, calls: 1, disagreement: null }
   } catch (error) {
     console.error(`Crucible "${label}" grading failed:`, error)
     return FALLBACK_GRADE

@@ -15,6 +15,8 @@ export interface SituationAsk {
   slug: string
   /** 'place' or 'board': which kind of page the choice was made on. */
   page: 'place' | 'board'
+  /** A regional board (src/lib/regions/regions.ts): carried into onboarding so the Where step asks about moving to the region. */
+  region?: string | null
 }
 
 /**
@@ -23,7 +25,7 @@ export interface SituationAsk {
  * "Something else" keeps the plain path for every other situation. `tone` follows the band it sits in.
  */
 export function SituationChoice({ ask, tone = 'dark' }: { ask: SituationAsk; tone?: 'dark' | 'light' }) {
-  const props = { page: ask.page, state: ask.state, area: ask.area, boardId: ask.boardId ?? null, slug: ask.slug }
+  const props = { page: ask.page, state: ask.state, area: ask.area, boardId: ask.boardId ?? null, slug: ask.slug, region: ask.region ?? null }
   const from = `top_${ask.slug}`.slice(0, 80)
   return (
     <div className="mt-4">
@@ -32,7 +34,7 @@ export function SituationChoice({ ask, tone = 'dark' }: { ask: SituationAsk; ton
         {PLACE_SITUATIONS.map((s) => (
           <TrackedLink
             key={s.situation}
-            href={placeStartHref({ situation: s.situation, state: ask.state, area: ask.area, boardId: ask.boardId, from })}
+            href={placeStartHref({ situation: s.situation, state: ask.state, area: ask.area, boardId: ask.boardId, from, region: ask.region })}
             event="place_situation_chosen"
             properties={{ ...props, situation: s.situation }}
             gtagEvent="pull_cta_clicked"
@@ -46,7 +48,7 @@ export function SituationChoice({ ask, tone = 'dark' }: { ask: SituationAsk; ton
         ))}
       </div>
       <TrackedLink
-        href={placeStartHref({ state: ask.state, area: ask.area, boardId: ask.boardId, from })}
+        href={placeStartHref({ state: ask.state, area: ask.area, boardId: ask.boardId, from, region: ask.region })}
         event="place_situation_chosen"
         properties={{ ...props, situation: 'other' }}
         className="mt-2 inline-flex min-h-10 items-center text-sm underline underline-offset-4 opacity-90 hover:opacity-100"

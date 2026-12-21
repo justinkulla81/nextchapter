@@ -60,6 +60,14 @@ const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000
 // refuse unless the caller passes `force`.
 const MAX_ARCHIVE_SHARE = 0.5
 
+/** A per-source finalize names at most this many sources per call. */
+const MAX_FINALIZE_SOURCES = 1_000
+/**
+ * A per-source finalize with fewer live rows than this is not held to the over-half check: one small employer closing most of its
+ * openings is normal, and the check is there to catch a broken crawl, which shows across many sources.
+ */
+const SCOPED_GUARD_MIN_LIVE = 200
+
 interface ImportJobInput {
   title: string
   companyName: string
@@ -171,7 +179,11 @@ interface ImportRequestBody {
   fullSync?: boolean
   // Batched full sync, last step: archive every 'ncrawl' row not confirmed
   // since `startedAt` (the moment the run's first batch was sent).
-  finalizeSync?: { startedAt: string; force?: boolean }
+  /**
+   * `sourceNames` (up to MAX_FINALIZE_SOURCES exact sourceName values) finalizes only those sources: a crawl split over days finalizes
+   * each day's sources as it finishes them. Without it, every ncrawl row is in scope (a full sync).
+   */
+  finalizeSync?: { startedAt: string; force?: boolean; sourceNames?: string[] }
   // Daily refresh of bulk-imported jobs (scripts/jobsreport/import): the urls the employer's system still lists. Stamps the
   // 'bulk_import' rows among them confirmed and live again, writes nothing else, reads no posting text, and answers with the urls it
   // held (the sender posts the rest in full).
@@ -423,7 +435,7 @@ async function closeOpeningsSafely() {
 // backstop) → 'aged_out', since the crawl's export drops it even if it is still up;
 // otherwise the employer stopped listing it → 'removed'. The same rows the old
 // updateMany archived, one batch at a time (see archive-in-batches.ts).
-async function archiveStaleBatch(startedAt: Date, now: Date, limit: number): Promise<number> {
+async function archiveStaleBatch(startedAt: Date, now: Date, limit: number, sourceNames: string[] | null): Promise<number> {
   const senior = seniorWindowLevels(levelsInAnyGroup())
   return prisma.$executeRaw`
     UPDATE "ExclusiveJobPosting"
@@ -435,32 +447,40 @@ async function archiveStaleBatch(startedAt: Date, now: Date, limit: number): Pro
       SELECT "id" FROM "ExclusiveJobPosting"
       WHERE "addedBy" = 'ncrawl' AND "archivedAt" IS NULL
         AND ("lastConfirmedAt" IS NULL OR "lastConfirmedAt" < ${startedAt})
+        ${sourceNames ? Prisma.sql`AND "sourceName" = ANY(${sourceNames}::text[])` : Prisma.empty}
       LIMIT ${limit}
     )
   `
 }
 
-async function finalize(startedAt: Date, force: boolean, dryRun: boolean) {
-  const stale = { addedBy: 'ncrawl', archivedAt: null, OR: [{ lastConfirmedAt: null }, { lastConfirmedAt: { lt: startedAt } }] }
-  const [live, wouldArchive] = await Promise.all([
-    prisma.exclusiveJobPosting.count({ where: { addedBy: 'ncrawl', archivedAt: null } }),
-    prisma.exclusiveJobPosting.count({ where: stale }),
-  ])
-  if (!force && live > 0 && wouldArchive / live > MAX_ARCHIVE_SHARE) {
+async function finalize(startedAt: Date, force: boolean, dryRun: boolean, sourceNames: string[] | null = null) {
+  // Per-source (sourceNames): only those sources' live ncrawl rows are in scope, through ExclusiveJobPosting_ncrawl_live_source_idx
+  // (prisma/manual/exclusive-job-posting-ncrawl-source-idx.sql).
+  const scope = { addedBy: 'ncrawl', archivedAt: null, ...(sourceNames ? { sourceName: { in: sourceNames } } : {}) }
+  const stale = { ...scope, OR: [{ lastConfirmedAt: null }, { lastConfirmedAt: { lt: startedAt } }] }
+  const [live, wouldArchive] = await Promise.all([prisma.exclusiveJobPosting.count({ where: scope }), prisma.exclusiveJobPosting.count({ where: stale })])
+  const scopeLabel = sourceNames ? `live ncrawl jobs in these ${sourceNames.length} sources` : 'live ncrawl jobs'
+  const guarded = !sourceNames || live >= SCOPED_GUARD_MIN_LIVE
+  if (!force && guarded && live > 0 && wouldArchive / live > MAX_ARCHIVE_SHARE) {
     return NextResponse.json(
       {
-        error: `Refusing to archive ${wouldArchive} of ${live} live ncrawl jobs (over ${MAX_ARCHIVE_SHARE * 100}%). That usually means the crawl broke. Check the run, then re-send with force: true if the drop is real.`,
+        error: `Refusing to archive ${wouldArchive} of ${live} ${scopeLabel} (over ${MAX_ARCHIVE_SHARE * 100}%). That usually means the crawl broke. Check the run, then re-send with force: true if the drop is real.`,
         wouldArchive,
         live,
+        ...(sourceNames ? { sources: sourceNames.length } : {}),
       },
       { status: 409 }
     )
   }
-  if (dryRun) return NextResponse.json({ dryRun: true, wouldArchive, live })
+  if (dryRun) return NextResponse.json({ dryRun: true, wouldArchive, live, ...(sourceNames ? { sources: sourceNames.length } : {}) })
   const now = new Date()
-  const { archived: archivedCount, done } = await archiveInBatches((limit) => archiveStaleBatch(startedAt, now, limit))
+  const { archived: archivedCount, done } = await archiveInBatches((limit) => archiveStaleBatch(startedAt, now, limit, sourceNames))
   // Out of time with rows left: the caller finalizes again with the same startedAt and this picks up where it stopped.
-  if (!done) return NextResponse.json({ archived: archivedCount, live: live - archivedCount, done: false })
+  if (!done) return NextResponse.json({ archived: archivedCount, live: live - archivedCount, done: false, ...(sourceNames ? { sources: sourceNames.length } : {}) })
+  // A per-source finalize leaves the openings and the board copy to the nightly jobs: the company hiring index closes the openings of
+  // postings archived since its last run, and triggers keep the board's narrow copy in step. The full close and reconcile below read
+  // every archived posting, too heavy to run after each of many small finalizes a day.
+  if (sourceNames) return NextResponse.json({ archived: archivedCount, live: live - archivedCount, done: true, sources: sourceNames.length })
   await closeOpeningsSafely()
   // The board's narrow copy of this table is kept in step by triggers; after a
   // full sync, check it (and repair any drift) once the response is sent.
@@ -477,11 +497,11 @@ async function finalize(startedAt: Date, force: boolean, dryRun: boolean) {
  * batch and will be called again), FAILED when it was refused or threw. The watchdog emails when it fails or when none has run for 7 days,
  * because until one runs the listings the crawl dropped stay live. A dry run is not recorded.
  */
-async function finalizeRecorded(startedAt: Date, force: boolean, dryRun: boolean): Promise<Response> {
-  if (dryRun) return finalize(startedAt, force, dryRun)
+async function finalizeRecorded(startedAt: Date, force: boolean, dryRun: boolean, sourceNames: string[] | null): Promise<Response> {
+  if (dryRun) return finalize(startedAt, force, dryRun, sourceNames)
   const began = new Date()
   try {
-    const response = await finalize(startedAt, force, dryRun)
+    const response = await finalize(startedAt, force, dryRun, sourceNames)
     const text = await response.clone().text().catch(() => '')
     let message: string | null = null
     try {
@@ -539,7 +559,18 @@ export async function POST(request: NextRequest) {
     if (Number.isNaN(startedAt.getTime())) {
       return NextResponse.json({ error: 'finalizeSync.startedAt must be an ISO timestamp' }, { status: 400 })
     }
-    return finalizeRecorded(startedAt, !!body.finalizeSync.force, !!body.dryRun)
+    const raw = body.finalizeSync.sourceNames
+    let sourceNames: string[] | null = null
+    if (raw !== undefined) {
+      if (!Array.isArray(raw) || raw.some((n) => typeof n !== 'string' || !n.trim())) {
+        return NextResponse.json({ error: 'finalizeSync.sourceNames must be a list of source names (sourceName as sent with each job)' }, { status: 400 })
+      }
+      sourceNames = [...new Set(raw)]
+      if (sourceNames.length === 0 || sourceNames.length > MAX_FINALIZE_SOURCES) {
+        return NextResponse.json({ error: `finalizeSync.sourceNames must name 1 to ${MAX_FINALIZE_SOURCES} sources; split a longer list over several calls` }, { status: 400 })
+      }
+    }
+    return finalizeRecorded(startedAt, !!body.finalizeSync.force, !!body.dryRun, sourceNames)
   }
 
   if (!Array.isArray(body.jobs)) {
