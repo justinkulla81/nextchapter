@@ -240,9 +240,23 @@ export async function notifyPartnerJoined(institutionId: string, p: { partnerId:
   })
 }
 
-/** The cost-cap build's notices. Each links to Admin › Budget and usage; 100% and later are 'action' (org-feed-kinds.ts). */
-export async function notifyAiBudget(institutionId: string, kind: AiBudgetKind, n: { title: string; body: string; period: string }) {
-  return notifyOrg(institutionId, { kind, title: n.title, body: n.body, href: AI_BUDGET_HREF, dedupeKey: `${kind}:${n.period}` })
+/**
+ * The cost-cap build's notices (src/lib/ai-spend/org-feed-hook.ts posts them; this is its sink). Each links to Admin › Budget and
+ * usage (AI_BUDGET_HREF, inside the portal); 100% and later are 'action'. One notice per kind per month (the 80% and 100% marks,
+ * a pause) or per day (a downshift, a blocked overage), so a busy day does not fill the feed.
+ */
+export async function notifyAiBudget(institutionId: string, n: { kind: AiBudgetKind; title: string; body: string; priority?: 'info' | 'action'; data?: Record<string, unknown> }, now = new Date()) {
+  const period = typeof n.data?.period === 'string' && /^\d{4}-\d{2}$/.test(n.data.period) ? n.data.period : now.toISOString().slice(0, 7)
+  const daily = n.kind === 'ai_downshifted' || n.kind === 'ai_overage_block'
+  return notifyOrg(institutionId, {
+    kind: n.kind,
+    title: n.title,
+    body: n.body,
+    href: AI_BUDGET_HREF,
+    dedupeKey: `${n.kind}:${daily ? now.toISOString().slice(0, 10) : period}`,
+    priority: n.priority === 'action' ? 'action' : undefined,
+    ...(n.data ? { meta: n.data } : {}),
+  })
 }
 
 // Hooks for builds landing separately. Call these from them; the kinds are typed in org-feed-kinds.ts.

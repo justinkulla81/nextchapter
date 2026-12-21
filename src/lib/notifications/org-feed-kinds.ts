@@ -71,7 +71,7 @@ export function matchesFilter(item: { kind: string; priority: string }, filter: 
 }
 
 /** The org-portal page the AI budget notices link to (Admin › Budget and usage, from the cost-cap build). */
-export const AI_BUDGET_HREF = '/admin/usage'
+export const AI_BUDGET_HREF = '/admin/ai-budget'
 
 /** A short label for the kind, shown before the title. */
 export const KIND_LABELS: Record<OrgNotificationKind, string> = {
