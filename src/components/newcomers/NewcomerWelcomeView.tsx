@@ -57,7 +57,7 @@ export function compareLines(here: PlaceFigures, from: PlaceFigures | null): str
 }
 
 /** The headline figure: what the move does to pay after housing, when we have it for both places. */
-function headlineFigure(here: PlaceFigures, from: PlaceFigures | null): string | null {
+export function headlineFigure(here: PlaceFigures, from: PlaceFigures | null): string | null {
   if (!from?.payAdj || !here.payAdj) return null
   const d = Math.round(here.payAdj - from.payAdj)
   if (Math.abs(d) < 500) return `Pay after housing works out about the same as in ${from.name}.`

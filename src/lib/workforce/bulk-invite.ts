@@ -28,6 +28,11 @@ export type RowStatus =
   | 'already_invited'
   | 'already_joined'
   | 'no_seats'
+  // Alumni lists ("Come home", src/lib/alumni/come-home.ts): only alumni living outside the region are kept.
+  | 'no_place'
+  | 'in_region'
+  | 'place_unclear'
+  | 'risky'
 
 export const STATUS_LABEL: Record<RowStatus, string> = {
   ok: 'Will invite',
@@ -40,6 +45,10 @@ export const STATUS_LABEL: Record<RowStatus, string> = {
   already_invited: 'Skipped: already invited to this offer',
   already_joined: 'Skipped: already on NextChapter with you',
   no_seats: 'Skipped: no seats left on this offer or your plan',
+  no_place: 'Skipped: no city and state, so we can’t tell where they live',
+  in_region: 'Skipped: already lives in the region',
+  place_unclear: 'Skipped: can’t tell if this city is in the region',
+  risky: 'Skipped: the address could not be confirmed as deliverable',
 }
 
 const headerKey = (h: string) => h.trim().toLowerCase().replace(/[^a-z]/g, '')

@@ -52,6 +52,11 @@ export async function sendCampaign(args: {
   linkFor?: (m: { id: string; joined: boolean }, claimToken: string) => string
   // Send into an existing campaign (a composer draft) instead of a new one.
   campaignId?: string
+  // Stored on a new campaign (OutreachCampaign.audience): a "Come home" invitation names its college (src/lib/alumni/come-home.ts).
+  audience?: string
+  // The name the email is from and where replies go, when someone other than the organization sends it (a partner college).
+  fromName?: string
+  replyTo?: string
 }): Promise<{ campaignId: string; sent: number; skipped: number; sendIds: Map<string, string>; demo: boolean }> {
   const inst = await prisma.institution.findUniqueOrThrow({
     where: { id: args.institutionId },
@@ -64,12 +69,13 @@ export async function sendCampaign(args: {
   const campaign = args.campaignId
     ? await prisma.outreachCampaign.update({ where: { id: args.campaignId }, data: { sentAt: new Date() }, select: { id: true } })
     : await prisma.outreachCampaign.create({
-        data: { institutionId: args.institutionId, type: args.type, subject: args.subject, body: args.body, createdBy: args.createdBy, sentAt: new Date() },
+        data: { institutionId: args.institutionId, type: args.type, subject: args.subject, body: args.body, createdBy: args.createdBy, sentAt: new Date(), ...(args.audience ? { audience: args.audience } : {}) },
         select: { id: true },
       })
   const resend = !inst.isDemo && process.env.RESEND_API_KEY ? createResend(process.env.RESEND_API_KEY, 'candidate') : null
   const brand = inst.programBrandName ?? inst.name
-  const sender = emailSettingsFrom(inst.enabledFeatures, inst)
+  const own = emailSettingsFrom(inst.enabledFeatures, inst)
+  const sender = { ...own, ...(args.fromName ? { fromName: args.fromName } : {}), ...(args.replyTo ? { replyTo: args.replyTo } : {}) }
   const sendIds = new Map<string, string>()
   let sent = 0
   let skipped = 0

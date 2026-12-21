@@ -248,6 +248,8 @@ export async function answerMover(slug: string, id: string, sig: string, input: 
     institutionId: row.institutionId, checkInId: id, step: row.step, moved, job, addressConfirmed: !!inRegion, employerNamed: !!employer,
     employerConsent: consent, memberCompany: !!memberCompanyId, changed: row.status === 'ANSWERED',
   })
+  // A college's Come home alum who moved: the college's first one goes in the feed (src/lib/alumni/come-home-server.ts).
+  if (moved === 'yes') await import('@/lib/alumni/come-home-server').then((m) => m.notifyIfAlumMoved(row.institutionId, row.member.candidateId ?? null)).catch((e) => console.error('[move-verification] alumni feed', e))
   // The employer confirmation goes out by itself, once, when they took a job at a member company and agreed (owner, 2026-12-21).
   // A refusal (no contact, a shared mailbox, a suppressed or risky address) leaves the hire at its self-reported level.
   if (consent && memberCompanyId) {

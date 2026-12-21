@@ -3,10 +3,11 @@
 import { useActionState, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { SubmitButton } from '@/components/ui/submit-button'
+import { INTENTS, type Intent } from '@/lib/regions/relocation-intent'
 
 type State = { error?: string } | null
 
-function Choice({ name, label, help, value, onChange }: { name: string; label: string; help: string; value: boolean; onChange: (v: boolean) => void }) {
+function Choice({ name, label, help, value, onChange, yes = 'Yes, share' }: { name: string; label: string; help: string; value: boolean; onChange: (v: boolean) => void; yes?: string }) {
   return (
     <fieldset className="space-y-2 rounded-lg border border-border bg-card p-4">
       <legend className="px-1 text-sm font-medium">{label}</legend>
@@ -21,7 +22,7 @@ function Choice({ name, label, help, value, onChange }: { name: string; label: s
             onClick={() => onChange(v)}
             className={cn('rounded-md border px-4 py-1.5 text-sm', value === v ? 'border-primary bg-primary text-primary-foreground' : 'border-border hover:bg-muted')}
           >
-            {v ? 'Yes, share' : 'No'}
+            {v ? yes : 'No'}
           </button>
         ))}
       </div>
@@ -29,15 +30,48 @@ function Choice({ name, label, help, value, onChange }: { name: string; label: s
   )
 }
 
-export function WelcomeForm({ action, collegeName, workforce = false }: { action: (prev: State, formData: FormData) => Promise<State>; collegeName: string; workforce?: boolean }) {
+/** `comeHome`: they came in through a college's Come home campaign (src/lib/alumni/come-home.ts): may the college count them, and are they thinking of moving back. */
+export function WelcomeForm({ action, collegeName, workforce = false, comeHome }: { action: (prev: State, formData: FormData) => Promise<State>; collegeName: string; workforce?: boolean; comeHome?: { college: string; region: string } }) {
   const [state, formAction] = useActionState(action, null)
   // Defaults per the spec: outcome sharing on, search detail off.
   const [shareOutcome, setShareOutcome] = useState(true)
   const [shareSearchDetail, setShareSearchDetail] = useState(false)
   const [shareDossier, setShareDossier] = useState(false)
   const [takeCalls, setTakeCalls] = useState(false)
+  // Off until they say yes: the college sees counts only, and only of alumni who agreed.
+  const [countForCollege, setCountForCollege] = useState(false)
+  const [intent, setIntent] = useState<Intent | null>(null)
   return (
     <form action={formAction} className="space-y-4">
+      {comeHome && (
+        <>
+          <fieldset className="space-y-2 rounded-lg border border-border bg-card p-4">
+            <legend className="px-1 text-sm font-medium">Thinking about moving back to {comeHome.region}?</legend>
+            <input type="hidden" name="relocIntent" value={intent ?? ''} />
+            <div className="flex gap-2">
+              {INTENTS.map((o) => (
+                <button
+                  key={o.value}
+                  type="button"
+                  aria-pressed={intent === o.value}
+                  onClick={() => setIntent(intent === o.value ? null : o.value)}
+                  className={cn('rounded-md border px-4 py-1.5 text-sm', intent === o.value ? 'border-primary bg-primary text-primary-foreground' : 'border-border hover:bg-muted')}
+                >
+                  {o.value === 'no' ? 'Not now' : o.label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <Choice
+            name="countForCollege"
+            label={`Let ${comeHome.college} count you as an alum who came home`}
+            help={`Counts only, never your name: ${comeHome.college} sees how many of its alumni signed up, moved and found work here.`}
+            value={countForCollege}
+            onChange={setCountForCollege}
+            yes="Yes, count me"
+          />
+        </>
+      )}
       <Choice
         name="shareOutcome"
         label={workforce ? `Tell ${collegeName} when you land a job, and where` : `Tell ${collegeName} when you land a job`}

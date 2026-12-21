@@ -220,9 +220,13 @@ async function build(institutionId: string, key: ReportKey, previous: boolean) {
       return { key, report, sample: report.empty ? sampleAttraction(names, demand, current, prior) : null, regionName: own?.name ?? null }
     }
     case 'grant': {
-      const people = await loadPeople(institutionId, own, tracked, metros)
-      const [moves, noticed] = await Promise.all([movesFor(inst, current), seenCounts(institutionId, current.from, current.to)])
-      return { key, report: buildGrantReport(people, names, current, prior, undefined, moves, noticed), regionName: own?.name ?? null }
+      const alumniKeys = readCampaignLinks(inst.enabledFeatures).filter((l) => l.partnerId).map((l) => l.key)
+      const [people, moves, noticed, counts] = await Promise.all([
+        loadPeople(institutionId, own, tracked, metros), movesFor(inst, current), seenCounts(institutionId, current.from, current.to),
+        alumniKeys.length ? campaignCounts(institutionId, current.from, current.to) : Promise.resolve(null),
+      ])
+      const alumni = counts ? alumniKeys.reduce((n, k) => n + (counts.get(k)?.signups ?? 0), 0) : null
+      return { key, report: buildGrantReport(people, names, current, prior, undefined, moves, noticed, alumni), regionName: own?.name ?? null }
     }
     case 'campaign': {
       const links = readCampaignLinks(inst.enabledFeatures)
@@ -366,8 +370,12 @@ export async function loadAnnualReportInput(institutionId: string, back = 0, now
     prisma.ecosystemPartner.count({ where: { institutionId, claimedAt: { not: null } } }),
   ])
   const inRegion = warn.filter((r) => noticeInRegion(r, areas))
-  const visits = [...campaigns.values()].reduce((n, c) => n + c.visits, 0)
-  const signups = [...campaigns.values()].reduce((n, c) => n + c.signups, 0)
+  const allLinks = readCampaignLinks(inst.enabledFeatures)
+  const alumniKeys = new Set(allLinks.filter((l) => l.partnerId).map((l) => l.key))
+  const paidCounts = [...campaigns.entries()].filter(([k]) => !alumniKeys.has(k)).map(([, c]) => c)
+  const visits = paidCounts.reduce((n, c) => n + c.visits, 0)
+  const signups = paidCounts.reduce((n, c) => n + c.signups, 0)
+  const alumniSignups = [...alumniKeys].reduce((n, k) => n + (campaigns.get(k)?.signups ?? 0), 0)
   const joined = people.filter((p) => within(p.joinedAt))
   return {
     orgName: inst.name,
@@ -383,7 +391,7 @@ export async function loadAnnualReportInput(institutionId: string, back = 0, now
       applications: people.reduce((n, p) => n + p.applications.filter((d) => within(d)).length, 0),
       hires: people.filter((p) => within(p.landedAt)).length,
     },
-    campaigns: { links: readCampaignLinks(inst.enabledFeatures).length, visits, signups, trackingFrom: CAMPAIGN_TRACKING_FROM },
+    campaigns: { links: allLinks.length - alumniKeys.size, visits, signups, trackingFrom: CAMPAIGN_TRACKING_FROM, alumni: { links: alumniKeys.size, signups: alumniSignups } },
     layoffs: { notices: inRegion.length, workers: inRegion.reduce((n, r) => n + (r.employees ?? 0), 0), states: areas.map((a) => a.state) },
     rapid: { responses: rapidResponses, reached: rapidReached },
     jobs: { live: jobs, board: region?.name ?? null, readAt: now },

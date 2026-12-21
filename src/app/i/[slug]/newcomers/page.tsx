@@ -2,8 +2,8 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/supabase/get-current-user'
-import { AREA_COSTS_SOURCE, costsFor, metroOptions, shortName } from '@/lib/market/area-costs'
-import { getMetroStats } from '@/lib/workforce/peer-compare-data'
+import { AREA_COSTS_SOURCE, metroOptions } from '@/lib/market/area-costs'
+import { placeFiguresReader } from '@/lib/newcomers/place-figures'
 import { orgMarkets } from '@/lib/workforce/org-markets'
 import { shortMetroName } from '@/lib/workforce/org-markets-rules'
 import { readLocal } from '@/lib/workforce/local'
@@ -11,7 +11,7 @@ import { orgKindOf } from '@/lib/higher-ed/workspaces'
 import { publishedView } from '@/lib/newcomers/core'
 import { listNewcomerItems } from '@/lib/newcomers/store'
 import { heldFeatureOn } from '@/lib/workforce/held-features'
-import { NewcomerWelcomeView, type PlaceFigures } from '@/components/newcomers/NewcomerWelcomeView'
+import { NewcomerWelcomeView } from '@/components/newcomers/NewcomerWelcomeView'
 import { NextStepBox } from '@/components/capture/NextStepBox'
 import { applyNewcomerIncentiveAction, requestNewcomerIntroAction } from './actions'
 
@@ -47,23 +47,15 @@ export default async function NewcomersPage({ params, searchParams }: { params: 
   const inst = await load(slug)
   if (!inst || orgKindOf(inst.orgType) !== 'workforce') notFound()
   const fromCbsa = fromParam && /^\d{5}$/.test(fromParam) ? fromParam : null
-  const [{ items: listed }, markets, stats, user] = await Promise.all([
+  const [{ items: listed }, markets, figures, user] = await Promise.all([
     listNewcomerItems(inst.id, { activeOnly: true }),
     orgMarkets(inst).catch(() => ({ region: null, tracked: [] })),
-    getMetroStats(),
+    placeFiguresReader(),
     getCurrentUser().catch(() => null),
   ])
   // "Apply through <org>" is on hold unless the organization turned it on (src/lib/workforce/held-features.ts); "Am I eligible?" stays.
   const items = heldFeatureOn(inst.enabledFeatures, 'newcomerApplyThrough') ? listed : listed.map((i) => ({ ...i, acceptsApplications: false }))
   const region = markets.region
-  const statOf = (cbsa: string | null) => (cbsa ? stats?.metros.find((m) => m.cbsa === cbsa) ?? null : null)
-  const figures = (cbsa: string | null): PlaceFigures | null => {
-    if (!cbsa) return null
-    const c = costsFor({ metroCode: cbsa })
-    const s = statOf(cbsa)
-    if (!c || (!s && !c.rpp)) return null
-    return { name: s ? shortMetroName(s.name) : shortName(c.name).split(/[-/,]/)[0].trim(), rpp: c.rpp ?? null, rent: c.rent ?? null, home: c.home ?? null, payMed: s?.payMed ?? null, payAdj: s?.payAdj ?? null }
-  }
   const local = readLocal(inst.enabledFeatures)
   const regionName = local?.label ?? (region ? `the ${shortMetroName(region.name)} region` : inst.name)
   const fromFigures = fromCbsa && fromCbsa !== region?.cbsa ? figures(fromCbsa) : null

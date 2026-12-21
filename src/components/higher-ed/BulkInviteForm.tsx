@@ -12,11 +12,14 @@ import { SpinnerCursor } from '@/components/ui/spinner-cursor'
 import { cn } from '@/lib/utils'
 import { EMPLOYER_POSTER, ORG_PRESETS, PERSON_PRESETS, DEFAULT_ORG_PRESET, DEFAULT_PERSON_PRESET, orgPreset, personPreset } from '@/lib/workforce/access-presets'
 import { ecoKindLabel } from '@/lib/workforce/ecosystem'
+import { parseAlumniList } from '@/lib/alumni/come-home'
 import { MAX_COMPANIES_PER_IMPORT, MAX_PARTNERS_PER_SEND, MAX_ROSTER_PER_SEND, MAX_STAFF_PER_SEND, STATUS_LABEL, countStatuses, parseCompanyList, parsePartnerList, parseRosterList, parseStaffList, type RosterRow, type RowStatus } from '@/lib/workforce/bulk-invite'
 
 // 'roster': a rapid response's laid-off workers from the employer's list (rapid-onboarding.ts). Its preview adds the server's
 // checks (unsubscribed, already invited or joined, seats left) through `check`, and Send waits until the list shown was checked.
-export type BulkKind = 'staff' | 'partners' | 'companies' | 'roster'
+// 'alumni': a partner college's alumni for its Come home campaign (src/lib/alumni/come-home.ts); the server keeps only those living
+// outside the region, through `check`, like a roster.
+export type BulkKind = 'staff' | 'partners' | 'companies' | 'roster' | 'alumni'
 type Result = { ok?: boolean; error?: string; message?: string; failed?: { label: string; reason: string }[]; links?: { org: string; url: string }[] } | undefined
 
 const EXAMPLE: Record<BulkKind, string> = {
@@ -24,9 +27,10 @@ const EXAMPLE: Record<BulkKind, string> = {
   partners: 'organization,type,contact name,email\nJefferson County Government,County,Pat Moore,pat.moore@county.gov\nGreater Lexington Chamber,Chamber,,',
   companies: 'name,industry,city,state,contact name,email\nAcme Logistics,Transportation,Louisville,KY,Dana Cruz,dana@acme.com',
   roster: 'name,email,title\nJordan Lee,jordan.lee@example.com,Account manager\nSam Ortiz,sam.ortiz@example.com',
+  alumni: 'name,email,grad year,city\nJordan Lee,jordan.lee@example.com,2014,"Chicago, IL"\nSam Ortiz,sam.ortiz@example.com,2019,"Nashville, TN"',
 }
 
-const LIMIT: Record<BulkKind, number> = { staff: MAX_STAFF_PER_SEND, partners: MAX_PARTNERS_PER_SEND, companies: MAX_COMPANIES_PER_IMPORT, roster: MAX_ROSTER_PER_SEND }
+const LIMIT: Record<BulkKind, number> = { staff: MAX_STAFF_PER_SEND, partners: MAX_PARTNERS_PER_SEND, companies: MAX_COMPANIES_PER_IMPORT, roster: MAX_ROSTER_PER_SEND, alumni: MAX_ROSTER_PER_SEND }
 const PREVIEW_ROWS = 50
 
 interface PreviewRow { line: number; primary: string; secondary: string; access: string; status: RowStatus }
@@ -67,8 +71,8 @@ export function BulkInviteForm({
   const rows: PreviewRow[] = useMemo(() => {
     if (!text.trim()) return []
     if (kind === 'staff') return parseStaffList(text, personPreset(option)?.key ?? DEFAULT_PERSON_PRESET).map((r) => ({ line: r.line, primary: r.name ?? '—', secondary: r.email, access: personPreset(r.preset)?.label ?? '', status: r.status }))
-    if (kind === 'roster') {
-      const list = checked?.text === text ? checked.rows : parseRosterList(text)
+    if (kind === 'roster' || kind === 'alumni') {
+      const list = checked?.text === text ? checked.rows : kind === 'alumni' ? parseAlumniList(text) : parseRosterList(text)
       return list.map((r) => ({ line: r.line, primary: r.name ?? '—', secondary: r.email, access: r.title ?? '', status: r.status }))
     }
     if (kind === 'partners') return parsePartnerList(text, orgPreset(option)?.key ?? DEFAULT_ORG_PRESET).map((r) => ({ line: r.line, primary: r.org || '—', secondary: [r.contactName, r.email].filter(Boolean).join(' · ') || 'No contact: you get a link to send', access: r.preset ? orgPreset(r.preset)!.label : ecoKindLabel(r.kind), status: r.status }))
@@ -79,7 +83,7 @@ export function BulkInviteForm({
 
   // The roster's server checks, a moment after the list stops changing.
   useEffect(() => {
-    if (kind !== 'roster' || !check || !text.trim() || checked?.text === text) return
+    if ((kind !== 'roster' && kind !== 'alumni') || !check || !text.trim() || checked?.text === text) return
     const t = setTimeout(() => {
       startCheck(async () => {
         const r = await check(text).catch(() => ({ rows: [] as RosterRow[], error: 'We couldn’t check the list just now. Try again in a minute.' }))
@@ -90,12 +94,12 @@ export function BulkInviteForm({
     }, 600)
     return () => clearTimeout(t)
   }, [kind, check, text, checked, onChecked])
-  const unchecked = kind === 'roster' && !!check && !!text.trim() && checked?.text !== text
+  const unchecked = (kind === 'roster' || kind === 'alumni') && !!check && !!text.trim() && checked?.text !== text
 
   const noun = kind === 'companies' ? (ok === 1 ? 'company' : 'companies') : ok === 1 ? 'invite' : 'invites'
   const keep = mode === 'keep'
   const sendLabel = keep ? `Keep ${ok.toLocaleString()} for later` : kind === 'companies' ? `Import ${ok.toLocaleString()} ${noun}` : `Send ${ok.toLocaleString()} ${noun}`
-  const whyDisabled = !rows.length ? 'Paste a list or upload a CSV first.' : unchecked ? 'Checking the list for unsubscribes, people already invited and seats left…' : ok === 0 ? 'No row can be sent yet: the preview says why for each.' : over ? `Up to ${LIMIT[kind].toLocaleString()} at a time. Split the list.` : null
+  const whyDisabled = !rows.length ? 'Paste a list or upload a CSV first.' : unchecked ? (kind === 'alumni' ? 'Checking where each alum lives, and for unsubscribes and people already invited…' : 'Checking the list for unsubscribes, people already invited and seats left…') : ok === 0 ? 'No row can be sent yet: the preview says why for each.' : over ? `Up to ${LIMIT[kind].toLocaleString()} at a time. Split the list.` : null
 
   async function onFile(file: File | undefined) {
     if (!file) return
@@ -169,7 +173,7 @@ export function BulkInviteForm({
 
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <Label htmlFor={`bulk-${kind}-text`}>{kind === 'companies' ? 'Paste your member list' : kind === 'roster' ? 'Paste the employer’s list' : 'Paste a list'}</Label>
+          <Label htmlFor={`bulk-${kind}-text`}>{kind === 'companies' ? 'Paste your member list' : kind === 'roster' ? 'Paste the employer’s list' : kind === 'alumni' ? 'Paste your alumni list' : 'Paste a list'}</Label>
           <label className="cursor-pointer text-sm font-medium text-primary hover:underline">
             Upload a CSV
             <input type="file" accept=".csv,text/csv,text/plain" className="sr-only" onChange={(e) => void onFile(e.target.files?.[0])} />
@@ -184,7 +188,9 @@ export function BulkInviteForm({
           className="w-full rounded-lg border border-input bg-transparent px-3 py-2 font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-brand"
         />
         <p className="text-xs text-muted-foreground">
-          {kind === 'roster'
+          {kind === 'alumni'
+            ? 'A spreadsheet with a header row: name, email, graduation year and the city they live in (“Chicago, IL”, or a state column). Only alumni living outside the region are kept; no one else is stored.'
+            : kind === 'roster'
             ? 'One person per line: a name and an email (a personal one works best), and a job title if you have it. A spreadsheet with a header row works too.'
             : kind === 'staff'
               ? 'One person per line: a name and an email, with access if you like. A spreadsheet with a header row works too.'
@@ -203,9 +209,9 @@ export function BulkInviteForm({
             <table className="w-full text-left text-xs">
               <thead className="sticky top-0 bg-muted text-muted-foreground">
                 <tr>
-                  <th className="px-3 py-2 font-medium">{kind === 'staff' || kind === 'roster' ? 'Name' : kind === 'partners' ? 'Organization' : 'Company'}</th>
-                  <th className="px-3 py-2 font-medium">{kind === 'staff' || kind === 'roster' ? 'Email' : kind === 'partners' ? 'Contact' : 'Industry and place'}</th>
-                  <th className="px-3 py-2 font-medium">{kind === 'companies' ? 'Contact email' : kind === 'roster' ? 'Title' : 'Access'}</th>
+                  <th className="px-3 py-2 font-medium">{kind === 'staff' || kind === 'roster' || kind === 'alumni' ? 'Name' : kind === 'partners' ? 'Organization' : 'Company'}</th>
+                  <th className="px-3 py-2 font-medium">{kind === 'staff' || kind === 'roster' || kind === 'alumni' ? 'Email' : kind === 'partners' ? 'Contact' : 'Industry and place'}</th>
+                  <th className="px-3 py-2 font-medium">{kind === 'companies' ? 'Contact email' : kind === 'roster' ? 'Title' : kind === 'alumni' ? 'Lives in · class' : 'Access'}</th>
                   <th className="px-3 py-2 font-medium">Status</th>
                 </tr>
               </thead>

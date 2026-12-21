@@ -34,7 +34,8 @@ export interface AnnualReportInput {
   /** Moves and hires from the mover check-ins, under the privacy rule; null before check-ins exist. */
   moves: MoveSection | null
   people: { reached: number; signedUp: number; resumes: number; qualified: number; applications: number; hires: number }
-  campaigns: { links: number; visits: number; signups: number; trackingFrom: string }
+  /** `alumni`: colleges' "Come home" alumni campaigns, kept out of the other figures and printed on their own line. */
+  campaigns: { links: number; visits: number; signups: number; trackingFrom: string; alumni?: { links: number; signups: number } }
   layoffs: { notices: number; workers: number; states: string[] }
   rapid: { responses: number; reached: number }
   jobs: { live: number | null; board: string | null; readAt: Date }
@@ -94,6 +95,9 @@ export function buildAnnualReport(i: AnnualReportInput): AnnualReport {
       { label: 'Campaign links', value: num(i.campaigns.links), source: `The organization’s campaign links in Reports › Campaign report. Read ${built}.` },
       { label: 'Visits from campaign links', value: num(i.campaigns.visits), source: ours(`page visits through the links, counted from ${i.campaigns.trackingFrom}`) },
       { label: 'Sign-ups from campaign links', value: PEOPLE(i.campaigns.signups), source: ours(`sign-ups through the links, counted from ${i.campaigns.trackingFrom}`) },
+      ...(i.campaigns.alumni?.links
+        ? [{ label: 'Sign-ups from alumni campaigns', value: PEOPLE(i.campaigns.alumni.signups), source: ours(`alumni of ${i.campaigns.alumni.links === 1 ? 'a partner college' : `${i.campaigns.alumni.links} partner colleges`} living outside the region, through each college’s “Come home” link or invitation`) }]
+        : []),
     ],
   })
 
