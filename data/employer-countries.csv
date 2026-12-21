@@ -126,9 +126,9 @@ rspb expected,UNK,wikidata,
 s&s worldwide,USA,wikidata,
 salesforce,USA,wikidata,
 santander,UNK,wikidata,
-sap considers,UNK,wikidata,
-sap mulls,UNK,wikidata,
-sap weighs,UNK,wikidata,
+sap considers,DEU,manual,SAP
+sap mulls,DEU,manual,SAP
+sap weighs,DEU,manual,SAP
 sap,DEU,wikidata,
 scale ai,USA,wikidata,
 sherwin-williams,USA,wikidata,
