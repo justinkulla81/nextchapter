@@ -2,22 +2,17 @@
 
 // The program builder (src/lib/workforce/program-builder.ts): saves each step's choices, starts the program, and runs the
 // one-click to-dos. Admins only. A demo is read-only: the wizard changes its preview in the browser and never calls these.
-// Nothing here sends mail from anyone's Google account: team invites are NextChapter's own sign-in email, sent only when she
-// clicks "Send the invites"; partner invites are links she sends herself.
+// Lists she pastes (team, partners, member companies) are kept in enabledFeatures.setupDrafts and sent only when she presses
+// Send on the to-do, through the setup's own senders (setup-actions.ts). Nothing here uses anyone's Google account.
 
-import { randomBytes } from 'crypto'
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { requireWorkspace } from '@/lib/higher-ed/access'
 import { captureServerEvent } from '@/lib/posthog/server'
-import { mainOrigin } from '@/lib/org-hosts'
-import { inviteMessage, inviteUrl } from '@/lib/workforce/ecosystem'
 import { updateInstitutionBranding, uploadInstitutionImage } from '@/lib/institution/admin'
-import { inviteStaff } from './staff-actions'
-import {
-  PARTNER_KINDS, isStepKey, isTrackKey, readProgram, readRules,
-  type ProgramState, type QueuedPartner, type QueuedPerson, type StepKey, type TrackKey, isEmail, isTeamRole, isPartnerKind,
-} from '@/lib/workforce/program-builder'
+import { bulkInvitePartners, bulkInviteStaff, importMemberCompanies } from './setup-actions'
+import { MAX_TRACKED_MARKETS } from '@/lib/workforce/setup-sequence'
+import { isDraftKind, isTrackKey, readDismissed, readDrafts, readProgram, readRules, type ProgramState, type StepKey, type TrackKey } from '@/lib/workforce/program-builder'
 
 export type BuilderResult = { ok?: boolean; error?: string; message?: string; links?: { name: string; link: string; message: string }[] }
 
@@ -66,43 +61,19 @@ export async function saveOrgStep(slug: string, f: FormData): Promise<BuilderRes
       where: { id },
       data: { name, ...(['ECONOMIC_DEVELOPMENT', 'CHAMBER', 'WORKFORCE_BOARD'].includes(orgType) ? { orgType: orgType as 'ECONOMIC_DEVELOPMENT' } : {}) },
     })
-    await updateInstitutionBranding(id, { programBrandName: clip(f.get('programName'), 120) || null, tagline: clip(f.get('tagline'), 200) || undefined, ...(logoUrl ? { logoUrl } : {}) } as Parameters<typeof updateInstitutionBranding>[1])
+    const color = clip(f.get('accentColor'), 7)
+    await updateInstitutionBranding(id, { programBrandName: clip(f.get('programName'), 120) || null, tagline: clip(f.get('tagline'), 200) || undefined, ...(logoUrl ? { logoUrl } : {}), ...(/^#[0-9a-f]{6}$/i.test(color) ? { accentColor: color } : {}) } as Parameters<typeof updateInstitutionBranding>[1])
     await markStep(id, 'org', 'done')
     captureServerEvent(ctx.userId, 'program_org_saved', { orgId: id, orgType, logo: !!logoUrl })
     return { ok: true }
   })
 }
 
-async function markStep(institutionId: string, step: StepKey, status: 'done' | 'skipped', mutate?: (s: ProgramState) => void, extra: Record<string, unknown> = {}) {
+async function markStep(institutionId: string, step: StepKey, status: 'done', mutate?: (s: ProgramState) => void, extra: Record<string, unknown> = {}) {
   const { state } = await load(institutionId)
   mutate?.(state)
-  // Skipping never undoes a step she already finished.
-  if (!(status === 'skipped' && state.steps[step]?.status === 'done')) state.steps[step] = { status, at: now() }
+  state.steps[step] = { status, at: now() }
   await writeFeatures(institutionId, { programBuilder: state, ...extra })
-}
-
-/** Skip a step, or come back to it later: nothing is lost. */
-export async function skipStep(slug: string, step: string): Promise<BuilderResult> {
-  return wrap(slug, async () => {
-    if (!isStepKey(step)) return { error: 'Unknown step.' }
-    const ctx = await admin(slug)
-    await markStep(ctx.institution.id, step, 'skipped')
-    return { ok: true }
-  })
-}
-
-/** Step 2: team members, queued. Nothing is sent here. */
-export async function savePeopleStep(slug: string, people: QueuedPerson[]): Promise<BuilderResult> {
-  return wrap(slug, async () => {
-    const ctx = await admin(slug)
-    const clean = people.filter((p) => isEmail(p.email) && isTeamRole(p.role)).slice(0, 500)
-    await markStep(ctx.institution.id, 'people', 'done', (s) => {
-      const sent = new Map(s.people.filter((p) => p.sentAt).map((p) => [p.email.toLowerCase(), p]))
-      s.people = [...sent.values(), ...clean.filter((p) => !sent.has(p.email.toLowerCase())).map((p) => ({ id: clip(p.id, 40), name: clip(p.name, 120), email: p.email.trim().toLowerCase(), role: p.role, queuedAt: p.queuedAt || now() }))]
-    })
-    captureServerEvent(ctx.userId, 'program_people_queued', { orgId: ctx.institution.id, queued: clean.length })
-    return { ok: true }
-  })
 }
 
 /**
@@ -131,7 +102,7 @@ export async function saveRegionStep(slug: string, region: { counties: string[];
 
 function cleanMarkets(markets: { cbsa: string; tracks: string[] }[]) {
   const seen = new Set<string>()
-  return markets.filter((m) => /^\d{5}$/.test(m.cbsa) && !seen.has(m.cbsa) && seen.add(m.cbsa)).slice(0, 25).map((m) => ({ cbsa: m.cbsa, tracks: m.tracks.filter(isTrackKey) as TrackKey[] }))
+  return markets.filter((m) => /^\d{5}$/.test(m.cbsa) && !seen.has(m.cbsa) && seen.add(m.cbsa)).slice(0, MAX_TRACKED_MARKETS).map((m) => ({ cbsa: m.cbsa, tracks: m.tracks.filter(isTrackKey) as TrackKey[] }))
 }
 
 /** Step 4 and the home screen's switches: her markets and the tracks on in each. */
@@ -173,21 +144,6 @@ export async function saveRulesStep(slug: string, rules: unknown): Promise<Build
   })
 }
 
-/** Step 7: partner organizations, queued. Their links are made when she clicks the to-do. */
-export async function savePartnersStep(slug: string, partners: QueuedPartner[]): Promise<BuilderResult> {
-  return wrap(slug, async () => {
-    const ctx = await admin(slug)
-    const clean = partners.filter((p) => clip(p.name, 160) && isPartnerKind(p.kind)).slice(0, 500)
-    await markStep(ctx.institution.id, 'partners', 'done', (s) => {
-      const sent = s.partners.filter((p) => p.sentAt)
-      const sentIds = new Set(sent.map((p) => p.id))
-      s.partners = [...sent, ...clean.filter((p) => !sentIds.has(p.id)).map((p) => ({ id: clip(p.id, 40), name: clip(p.name, 160), kind: p.kind, ...(p.email && isEmail(p.email) ? { email: p.email.trim().toLowerCase() } : {}), queuedAt: p.queuedAt || now() }))]
-    })
-    captureServerEvent(ctx.userId, 'program_partners_queued', { orgId: ctx.institution.id, queued: clean.length })
-    return { ok: true }
-  })
-}
-
 /** "Start my program". */
 export async function startProgram(slug: string): Promise<BuilderResult> {
   return wrap(slug, async () => {
@@ -202,68 +158,71 @@ export async function startProgram(slug: string): Promise<BuilderResult> {
   })
 }
 
-/** A to-do she did or dismissed. */
-export async function setTodoState(slug: string, key: string, kind: string, value: 'done' | 'dismissed'): Promise<BuilderResult> {
+/** A one-click draft she opened: it leaves the list. */
+export async function markTodoDone(slug: string, key: string, kind: string): Promise<BuilderResult> {
   return wrap(slug, async () => {
     const ctx = await admin(slug)
     const { state } = await load(ctx.institution.id)
-    state.todos[key.slice(0, 200)] = { state: value === 'dismissed' ? 'dismissed' : 'done', at: now() }
+    state.todos[key.slice(0, 200)] = { state: 'done', at: now() }
     // Keep the newest 300 so the JSON stays small.
     state.todos = Object.fromEntries(Object.entries(state.todos).sort((a, b) => b[1].at.localeCompare(a[1].at)).slice(0, 300))
     await writeFeatures(ctx.institution.id, { programBuilder: state })
-    captureServerEvent(ctx.userId, value === 'dismissed' ? 'todo_dismissed' : 'todo_completed', { orgId: ctx.institution.id, kind, key, via: 'server' })
+    captureServerEvent(ctx.userId, 'setup_todo_completed', { orgId: ctx.institution.id, kind, key, via: 'click' })
     return { ok: true }
   })
 }
 
-/** The to-do "Send the invites": each queued team member gets NextChapter's sign-in invite, through Admin › Staff's own path. */
-export async function sendQueuedInvites(slug: string): Promise<BuilderResult> {
+/** Dismiss a setup to-do, or bring it back ("Show dismissed"). Undoable, so no confirmation. */
+export async function setTodoDismissed(slug: string, key: string, kind: string, dismissed: boolean): Promise<BuilderResult> {
   return wrap(slug, async () => {
     const ctx = await admin(slug)
-    const { state } = await load(ctx.institution.id)
-    const errors: string[] = []
-    let sent = 0
-    for (const p of state.people.filter((x) => !x.sentAt)) {
-      const fd = new FormData()
-      fd.set('email', p.email)
-      fd.set('role', p.role)
-      fd.set('fullName', p.name)
-      const r = await inviteStaff(slug, undefined, fd)
-      if (r?.error) errors.push(`${p.email}: ${r.error}`)
-      else { p.sentAt = now(); sent++ }
-    }
-    await writeFeatures(ctx.institution.id, { programBuilder: state })
-    captureServerEvent(ctx.userId, 'program_invites_sent', { orgId: ctx.institution.id, sent, failed: errors.length })
-    if (errors.length) return { error: `${sent} sent. Not sent: ${errors.slice(0, 3).join('; ')}`, ok: sent > 0 }
-    return { ok: true, message: `${sent} invite${sent === 1 ? '' : 's'} sent.` }
+    const { ef } = await load(ctx.institution.id)
+    const list = readDismissed(ef).filter((k) => k !== key)
+    await writeFeatures(ctx.institution.id, { setupDismissed: dismissed ? [...list, key.slice(0, 200)].slice(-500) : list })
+    captureServerEvent(ctx.userId, dismissed ? 'setup_todo_dismissed' : 'setup_todo_restored', { orgId: ctx.institution.id, kind, key })
+    return { ok: true }
   })
 }
 
-/** The to-do "Make the links": each queued partner becomes a directory entry with its own invite link, for her to send. */
-export async function makePartnerInvites(slug: string): Promise<BuilderResult> {
+/** Keep a pasted list (team, partners or member companies) to send later. Nothing is sent. */
+export async function saveSetupDraft(slug: string, kind: string, text: string, option: string, rows: number): Promise<BuilderResult> {
   return wrap(slug, async () => {
+    if (!isDraftKind(kind)) return { error: 'Unknown list.' }
     const ctx = await admin(slug)
-    const id = ctx.institution.id
-    const inst = await prisma.institution.findUniqueOrThrow({ where: { id }, select: { name: true, profile: true } })
-    const region = ((inst.profile ?? {}) as { region?: { name?: string } }).region?.name ?? null
-    const { state } = await load(id)
-    const links: NonNullable<BuilderResult['links']> = []
-    for (const p of state.partners.filter((x) => !x.sentAt)) {
-      const kind = PARTNER_KINDS.find((k) => k.value === p.kind)?.eco ?? 'OTHER'
-      const token = randomBytes(24).toString('base64url')
-      const existing = await prisma.ecosystemPartner.findFirst({ where: { institutionId: id, name: p.name }, select: { id: true, inviteToken: true, status: true } })
-      const row = existing
-        ? await prisma.ecosystemPartner.update({ where: { id: existing.id }, data: existing.status === 'CONFIRMED' ? {} : { inviteToken: existing.inviteToken ?? token, status: 'INVITED', invitedAt: new Date() }, select: { id: true, inviteToken: true } })
-        : await prisma.ecosystemPartner.create({ data: { institutionId: id, name: p.name, kind, source: 'MANUAL', createdBy: ctx.userId, inviteToken: token, status: 'INVITED', invitedAt: new Date() }, select: { id: true, inviteToken: true } })
-      p.partnerId = row.id
-      p.sentAt = now()
-      if (row.inviteToken) {
-        const link = inviteUrl(mainOrigin(), slug, row.inviteToken)
-        links.push({ name: p.name, link, message: inviteMessage({ partner: p.name, org: inst.name, region, link }) })
-      }
-    }
-    await writeFeatures(id, { programBuilder: state })
-    captureServerEvent(ctx.userId, 'program_partner_links_made', { orgId: id, made: links.length })
-    return { ok: true, links, message: links.length ? 'Links made. Send each message from your own email.' : 'Nothing waiting.' }
+    const { ef } = await load(ctx.institution.id)
+    const drafts = readDrafts(ef)
+    if (text.trim()) drafts[kind] = { text: text.slice(0, 200_000), option: clip(option, 40), rows: Math.max(0, Math.min(5000, Math.round(rows))), at: now() }
+    else delete drafts[kind]
+    await writeFeatures(ctx.institution.id, { setupDrafts: drafts })
+    captureServerEvent(ctx.userId, 'setup_draft_saved', { orgId: ctx.institution.id, kind, rows })
+    return { ok: true, message: text.trim() ? 'Kept for later. Nothing is sent until you press Send on your to-do list.' : 'List cleared.' }
   })
+}
+
+/**
+ * The to-do "Send": sends a kept list through the setup's own senders (the same parse, preview rules, plan limits and emails as
+ * sending from the step), then clears it. What does not send stays listed in the reply.
+ */
+export async function sendSetupDraft(slug: string, kind: string): Promise<BuilderResult & { failed?: { label: string; reason: string }[]; links?: { org: string; url: string }[] }> {
+  try {
+    if (!isDraftKind(kind)) return { error: 'Unknown list.' }
+    const ctx = await admin(slug)
+    const { ef } = await load(ctx.institution.id)
+    const drafts = readDrafts(ef)
+    const d = drafts[kind]
+    if (!d) return { error: 'That list was already sent.' }
+    const run = kind === 'staff' ? bulkInviteStaff : kind === 'partners' ? bulkInvitePartners : importMemberCompanies
+    const r = await run(slug, d.text, d.option)
+    if (r?.ok) {
+      delete drafts[kind]
+      await writeFeatures(ctx.institution.id, { setupDrafts: drafts })
+      captureServerEvent(ctx.userId, 'setup_todo_completed', { orgId: ctx.institution.id, kind: `send_${kind}`, via: 'send' })
+    }
+    revalidatePath(`/i/${slug}`, 'layout')
+    return { ok: !!r?.ok, error: r?.error, message: r?.message, failed: r?.failed, links: (r as { links?: { org: string; url: string }[] } | undefined)?.links }
+  } catch (err) {
+    if (err instanceof Error && err.message === 'demo') return { error: 'This is a demo: nothing is sent.' }
+    console.error('sendSetupDraft failed:', err)
+    return { error: 'That did not send. Try again in a moment; your list is kept.' }
+  }
 }

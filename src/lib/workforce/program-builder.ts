@@ -1,40 +1,25 @@
-// The program builder: a setup wizard for an economic development organization, chamber or workforce board
-// (first customer One Louisville). Seven steps she can take in any order or skip: organization, people, region,
-// markets, campaign, rules, partners. Each finished step switches on parts of the program (modules) with their
-// first real number. Then a to-do list built from her choices and from what happens next.
+// The program builder: Admin › Overview for an economic development organization, chamber or workforce board (first
+// customer One Louisville). The steps are the setup registry (src/lib/workforce/setup-sequence.ts, in the owner's order:
+// organization, people, region, markets, campaign, rules, partners), each skippable. A finished step switches on parts of the
+// program (modules) with their first real number. After "Start my program", a to-do list built from her choices and from what
+// happens next.
 //
-// Pure and client-safe: the shapes stored in Institution.enabledFeatures, their fail-soft readers, the steps,
-// tracks, modules and rules, the spreadsheet parser and the to-do builder. Reads are in ./program-builder-data.ts.
+// Pure and client-safe: the shapes stored in Institution.enabledFeatures, their fail-soft readers, tracks, modules and rules,
+// and the to-do builder. Reads are in ./program-builder-data.ts.
 //
-// Storage (all fail-soft JSON on Institution.enabledFeatures, merged key by key so other builds' keys survive):
-// - enabledFeatures.programBuilder: steps, region, campaigns, people queue, partners queue, rules, to-do state.
-// - enabledFeatures.trackedMarkets: the CBSA codes of her markets (another build writes this too: a list of strings).
-// - enabledFeatures.marketTracks: { [cbsa]: TrackKey[] }, the switches per market.
+// Storage (fail-soft JSON on Institution.enabledFeatures, merged key by key so other features' keys stay):
+// - programBuilder: explicit step marks, region choices, campaigns, rules, startedAt, to-do state.
+// - trackedMarkets: the CBSA codes of her markets (the setup's own list, up to MAX_TRACKED_MARKETS).
+// - marketTracks: { [cbsa]: TrackKey[] }, the switches per market.
+// - setupDrafts: { staff, partners, companies }: the lists she prepared; nothing is sent until she presses Send on a to-do.
+// - setupSkipped: the steps she skipped (the setup's own list).
 
-export const STEP_KEYS = ['org', 'people', 'region', 'markets', 'campaign', 'rules', 'partners'] as const
-export type StepKey = (typeof STEP_KEYS)[number]
-export const isStepKey = (v: unknown): v is StepKey => typeof v === 'string' && (STEP_KEYS as readonly string[]).includes(v)
+import { MAX_TRACKED_MARKETS, type SetupStep, type SetupStepKey } from './setup-sequence'
 
-export interface StepDef {
-  key: StepKey
-  title: string
-  /** One plain line: what this step is and why. */
-  line: string
-}
-
-export const STEPS: StepDef[] = [
-  { key: 'org', title: 'Your organization', line: 'Your name, logo and what you do. Job seekers and partners see this on every page.' },
-  { key: 'people', title: 'Your team', line: 'Who works on the program with you. Nothing is sent until you say so.' },
-  { key: 'region', title: 'Your region', line: 'The counties you serve and the jobs you care about. Everything else is counted from here.' },
-  { key: 'markets', title: 'Your markets', line: 'Cities you recruit from. For each, switch on what you want to follow.' },
-  { key: 'campaign', title: 'Your campaign', line: 'A page of your live jobs for one market, with a tracked link you can put in an ad.' },
-  { key: 'rules', title: 'Your rules', line: 'A few choices about posting, privacy and sign-in. The safest option is already picked.' },
-  { key: 'partners', title: 'Your partners', line: 'Counties, colleges, your workforce board, chambers and neighbors. Each gets its own short setup.' },
-]
+export type StepKey = SetupStepKey
 
 /** A partner organization she invited gets the short version, for its own area. */
 export const PARTNER_STEP_KEYS: StepKey[] = ['org', 'people', 'region', 'rules']
-export const stepsFor = (variant: 'full' | 'partner'): StepDef[] => (variant === 'partner' ? STEPS.filter((s) => PARTNER_STEP_KEYS.includes(s.key)) : STEPS)
 
 // ── Tracks: what she follows in each market ─────────────────────────────
 
@@ -63,13 +48,20 @@ export const MODULES: { key: ModuleKey; label: string; /** What it shows once th
   { key: 'internships', label: 'Internships and early career', willShow: 'Entry-level jobs and internships in your region.', by: ['region'] },
   { key: 'retraining', label: 'Retraining and skills', willShow: 'Colleges and training in your counties.', by: ['region'] },
   { key: 'grants', label: 'Grants and RFPs', willShow: 'Open grants and requests for proposals your organization can apply for.', by: ['region'] },
-  { key: 'partners', label: 'Partners and members', willShow: 'The organizations working with you, and who joined.', by: ['partners', 'people'] },
+  { key: 'partners', label: 'Partners and members', willShow: 'The organizations working with you, and who joined.', by: ['partners'] },
   { key: 'reports', label: 'Reports', willShow: 'One report across all of it, for your board and funders.', by: ['org'] },
 ]
 
 /** A module is on once any step that switches it on is done (skipping does not switch anything on). */
-export function activeModules(state: ProgramState): ModuleKey[] {
-  return MODULES.filter((m) => m.by.some((s) => state.steps[s]?.status === 'done')).map((m) => m.key)
+export function activeModules(steps: Pick<SetupStep, 'key' | 'done'>[]): ModuleKey[] {
+  const done = new Set(steps.filter((s) => s.done).map((s) => s.key))
+  return MODULES.filter((m) => m.by.some((k) => done.has(k))).map((m) => m.key)
+}
+
+/** The modules a step switches on that were not on before it. */
+export function newlyActive(before: Pick<SetupStep, 'key' | 'done'>[], after: Pick<SetupStep, 'key' | 'done'>[]): ModuleKey[] {
+  const was = new Set(activeModules(before))
+  return activeModules(after).filter((m) => !was.has(m))
 }
 
 // ── Rules ────────────────────────────────────────────────────────────────
@@ -79,10 +71,9 @@ export interface Rules {
   approval: 'every' | 'first'
   applicants: 'consent' | 'counts'
   partnerCadence: 'monthly' | 'weekly' | 'news'
-  twoFactor: 'required' | 'optional'
 }
 /** The safest, most common choices. */
-export const DEFAULT_RULES: Rules = { whoPosts: 'members', approval: 'every', applicants: 'consent', partnerCadence: 'monthly', twoFactor: 'required' }
+export const DEFAULT_RULES: Rules = { whoPosts: 'members', approval: 'every', applicants: 'consent', partnerCadence: 'monthly' }
 
 type Opt<T extends string> = { value: T; label: string; means: string }
 export const RULE_CHOICES: { [K in keyof Rules]: { question: string; options: Opt<Rules[K]>[] } } = {
@@ -116,13 +107,6 @@ export const RULE_CHOICES: { [K in keyof Rules]: { question: string; options: Op
       { value: 'news', label: 'Only when something happens', means: 'A note when there is a layoff, a big hire or a new grant.' },
     ],
   },
-  twoFactor: {
-    question: 'Two-step sign-in for your team?',
-    options: [
-      { value: 'required', label: 'Required', means: 'Each person on your team sets up a second step when they sign in.' },
-      { value: 'optional', label: 'Optional', means: 'Each person chooses.' },
-    ],
-  },
 }
 
 export function readRules(v: unknown): Rules {
@@ -135,45 +119,32 @@ export function readRules(v: unknown): Rules {
   return out
 }
 
-// ── People and partners ─────────────────────────────────────────────────
+// ── Send lists (people, partners, member companies) ─────────────────────
 
-export const TEAM_ROLES = [
-  { value: 'INSTITUTION_ADMIN', label: 'Director (admin)', sees: 'Everything, and can change settings and invite people.' },
-  { value: 'WORKFORCE_PARTNER', label: 'Program team', sees: 'Markets, campaigns, layoffs and to-dos. Can act on them.' },
-  { value: 'EMPLOYER_RELATIONS', label: 'Business services', sees: 'Employers, job posts to approve and layoffs to answer.' },
-  { value: 'CAREER_SERVICES', label: 'Career center', sees: 'Job seekers and the jobs they fit.' },
-] as const
-export type TeamRole = (typeof TEAM_ROLES)[number]['value']
-export const isTeamRole = (v: unknown): v is TeamRole => TEAM_ROLES.some((r) => r.value === v)
-
-export const PARTNER_KINDS = [
-  { value: 'COUNTY', label: 'County', eco: 'OTHER', sees: 'Jobs, layoffs and people in their county.', does: 'Shares layoff news and runs their own short setup.' },
-  { value: 'COLLEGE', label: 'College', eco: 'COLLEGE', sees: 'The jobs and skills employers here ask for.', does: 'Lists programs and gets graduates in front of employers.' },
-  { value: 'WORKFORCE_BOARD', label: 'Workforce board', eco: 'WORKFORCE_BOARD', sees: 'Layoffs and the people who need help next.', does: 'Takes rapid response and training referrals.' },
-  { value: 'CHAMBER', label: 'Chamber', eco: 'CHAMBER', sees: 'Member companies’ jobs and who is hiring.', does: 'Brings members in to post jobs free.' },
-  { value: 'NEIGHBOR', label: 'Neighboring region', eco: 'ECON_DEV', sees: 'People moving between your regions.', does: 'Sends relocators your way, and you send theirs.' },
-  { value: 'MEMBER', label: 'Member company', eco: 'EMPLOYER', sees: 'Their own jobs, applicants who said yes, and layoff help.', does: 'Posts jobs free.' },
-] as const
-export type PartnerKind = (typeof PARTNER_KINDS)[number]['value']
-export const isPartnerKind = (v: unknown): v is PartnerKind => PARTNER_KINDS.some((k) => k.value === v)
-
-export interface QueuedPerson {
-  id: string
-  name: string
-  email: string
-  role: TeamRole
-  queuedAt: string
-  sentAt?: string
+export const DRAFT_KINDS = ['staff', 'partners', 'companies'] as const
+export type DraftKind = (typeof DRAFT_KINDS)[number]
+export const isDraftKind = (v: unknown): v is DraftKind => typeof v === 'string' && (DRAFT_KINDS as readonly string[]).includes(v)
+export interface SetupDraft {
+  /** The pasted list, exactly as previewed; the send parses it again (src/lib/workforce/bulk-invite.ts). */
+  text: string
+  /** The access preset or option for rows that do not give one. */
+  option: string
+  /** Rows the preview said are ready. */
+  rows: number
+  at: string
 }
-export interface QueuedPartner {
-  id: string
-  name: string
-  kind: PartnerKind
-  email?: string
-  queuedAt: string
-  /** The EcosystemPartner row made for it when she sent it (its invite link). */
-  partnerId?: string
-  sentAt?: string
+export type SetupDrafts = Partial<Record<DraftKind, SetupDraft>>
+
+/** enabledFeatures.setupDrafts, dropping anything malformed. */
+export function readDrafts(enabledFeatures: unknown): SetupDrafts {
+  const o = (enabledFeatures as { setupDrafts?: unknown } | null)?.setupDrafts
+  if (!o || typeof o !== 'object') return {}
+  const out: SetupDrafts = {}
+  for (const k of DRAFT_KINDS) {
+    const d = (o as Record<string, unknown>)[k] as Partial<SetupDraft> | undefined
+    if (d && typeof d.text === 'string' && d.text.trim() && typeof d.at === 'string') out[k] = { text: d.text.slice(0, 200_000), option: typeof d.option === 'string' ? d.option : '', rows: typeof d.rows === 'number' ? d.rows : 0, at: d.at }
+  }
+  return out
 }
 
 export interface Campaign {
@@ -193,8 +164,6 @@ export interface ProgramState {
   steps: Partial<Record<StepKey, StepState>>
   region: { counties: string[]; jobKinds: string[]; flaggedEmployers: string[] }
   campaigns: Campaign[]
-  people: QueuedPerson[]
-  partners: QueuedPartner[]
   rules: Rules
   startedAt: string | null
   todos: Record<string, { state: 'done' | 'dismissed'; at: string }>
@@ -205,8 +174,6 @@ export const EMPTY_STATE: ProgramState = {
   steps: {},
   region: { counties: [], jobKinds: [], flaggedEmployers: [] },
   campaigns: [],
-  people: [],
-  partners: [],
   rules: DEFAULT_RULES,
   startedAt: null,
   todos: {},
@@ -223,7 +190,7 @@ export function readProgram(enabledFeatures: unknown): ProgramState {
   const o = raw as Record<string, unknown>
   const steps: ProgramState['steps'] = {}
   const so = (o.steps && typeof o.steps === 'object' ? o.steps : {}) as Record<string, unknown>
-  for (const k of STEP_KEYS) {
+  for (const k of ['org', 'people', 'region', 'markets', 'campaign', 'rules', 'partners'] as const) {
     const s = so[k] as { status?: unknown; at?: unknown } | undefined
     if (s && (s.status === 'done' || s.status === 'skipped') && iso(s.at)) steps[k] = { status: s.status, at: s.at as string }
   }
@@ -240,21 +207,6 @@ export function readProgram(enabledFeatures: unknown): ProgramState {
         ? [{ id: c.id, cbsa: c.cbsa, headline: c.headline.slice(0, 120), createdAt: c.createdAt as string }]
         : [],
     ).slice(0, 50),
-    people: arr(o.people).flatMap((p) =>
-      typeof p.id === 'string' && typeof p.email === 'string' && isTeamRole(p.role) && iso(p.queuedAt)
-        ? [{ id: p.id, name: typeof p.name === 'string' ? p.name : '', email: p.email, role: p.role, queuedAt: p.queuedAt as string, ...(iso(p.sentAt) ? { sentAt: p.sentAt as string } : {}) }]
-        : [],
-    ).slice(0, 500),
-    partners: arr(o.partners).flatMap((p) =>
-      typeof p.id === 'string' && typeof p.name === 'string' && isPartnerKind(p.kind) && iso(p.queuedAt)
-        ? [{
-            id: p.id, name: p.name, kind: p.kind, queuedAt: p.queuedAt as string,
-            ...(typeof p.email === 'string' && p.email ? { email: p.email } : {}),
-            ...(typeof p.partnerId === 'string' ? { partnerId: p.partnerId } : {}),
-            ...(iso(p.sentAt) ? { sentAt: p.sentAt as string } : {}),
-          }]
-        : [],
-    ).slice(0, 500),
     rules: readRules(o.rules),
     startedAt: iso(o.startedAt),
     todos,
@@ -276,87 +228,39 @@ export function readMarkets(enabledFeatures: unknown): { cbsa: string; tracks: T
     const t = tracks[c]
     out.push({ cbsa: c, tracks: Array.isArray(t) ? t.filter(isTrackKey) : [...DEFAULT_TRACKS] })
   }
-  return out.slice(0, 25)
+  return out.slice(0, MAX_TRACKED_MARKETS)
 }
-
-/** Where she is: the first step neither done nor skipped, how many are done, and whether the program is started. */
-export function progress(state: ProgramState, variant: 'full' | 'partner' = 'full') {
-  const steps = stepsFor(variant)
-  const done = steps.filter((s) => state.steps[s.key]?.status === 'done').length
-  const next = steps.find((s) => !state.steps[s.key])?.key ?? null
-  return { done, total: steps.length, next, started: !!state.startedAt }
-}
-
-// ── The people spreadsheet ───────────────────────────────────────────────
 
 const EMAIL = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/
 export const isEmail = (s: string) => EMAIL.test(s.trim())
 
-/**
- * Rows from a pasted spreadsheet or a CSV file: any column holding an address is the email, the first other
- * column the name, and a third column the organization. A header row and blank or broken rows are skipped and counted.
- */
-export function parsePeopleRows(text: string, max = 500): { rows: { name: string; email: string; org: string }[]; skipped: number } {
-  const rows: { name: string; email: string; org: string }[] = []
-  let skipped = 0
-  const seen = new Set<string>()
-  for (const line of text.split(/\r?\n/)) {
-    if (!line.trim()) continue
-    const cells = splitCsvLine(line).map((c) => c.trim())
-    const ei = cells.findIndex((c) => isEmail(c))
-    if (ei < 0) {
-      if (!/e-?mail/i.test(line)) skipped++
-      continue
-    }
-    const email = cells[ei].toLowerCase()
-    if (seen.has(email)) continue
-    seen.add(email)
-    const others = cells.filter((_, i) => i !== ei)
-    rows.push({ email, name: (others[0] ?? '').slice(0, 120), org: (others[1] ?? '').slice(0, 160) })
-    if (rows.length >= max) break
-  }
-  return { rows, skipped }
-}
-
-function splitCsvLine(line: string): string[] {
-  if (line.includes('\t')) return line.split('\t')
-  const out: string[] = []
-  let cur = ''
-  let q = false
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i]
-    if (ch === '"') {
-      if (q && line[i + 1] === '"') { cur += '"'; i++ } else q = !q
-    } else if ((ch === ',' || ch === ';') && !q) {
-      out.push(cur)
-      cur = ''
-    } else cur += ch
-  }
-  out.push(cur)
-  return out
-}
-
-// ── To-dos ───────────────────────────────────────────────────────────────
+// ── The standing setup to-do list ─────────────────────────────────────────
+// Everything not finished stays as a to-do until it is done or dismissed (owner, 2026-12-21): each setup step not done, each
+// send list not sent, a market with no track on, and the gaps a finished step can leave (no logo, no member companies). Done is
+// decided by the same checks as the setup steps (SETUP_STEPS), so an item leaves on its own. A one-click draft (a note to
+// members, an ask to an employer, a campaign link for the ad team) has no check of its own: clicking it marks it done.
+// Event to-dos (a layoff, a post to approve, a partner who joined) come from the organization's live feed, not from here.
 
 export type TodoKind =
-  | 'send_invites'
-  | 'invite_partners'
-  | 'tell_members'
-  | 'ask_employers'
-  | 'share_campaign'
-  | 'approve_posts'
-  | 'market_layoffs'
-  | 'region_layoff'
-  | 'partner_joined'
-  | 'campaign_visits'
   | 'finish_step'
+  | 'send_staff'
+  | 'send_partners'
+  | 'send_companies'
+  | 'market_tracks'
+  | 'add_logo'
+  | 'import_members'
+  | 'tell_members'
+  | 'ask_employer'
+  | 'share_campaign'
 
 export interface TodoAction {
   label: string
-  /** A page of the portal, or a mailto:/compose link she sends herself. */
+  /** A page of the portal, or a mailto: link she sends herself. */
   href?: string
-  /** A server action the to-do list runs on click ("send the queued invites"). */
-  run?: 'send_invites' | 'invite_partners'
+  /** Open this setup step in place. */
+  step?: StepKey
+  /** Send this list (a server action on click). */
+  run?: DraftKind
 }
 
 export interface Todo {
@@ -367,141 +271,139 @@ export interface Todo {
   action: TodoAction
   /** A draft she copies or opens in her own mail (never sent for her). */
   draft?: { subject: string; body: string; to?: string }
-  /** Newest-first ordering among things that happened. */
-  at?: string
+  /** Leaves the list when clicked (no completion check of its own). */
+  doneOnClick?: boolean
 }
 
-/** What has happened since: read on each visit with bounded queries. */
-export interface TodoSignals {
-  /** The portal's root path (…/<slug>); pages hang off it. */
-  base: string
-  /** The portal's full public address, for drafts she sends. */
-  publicUrl: string
+export interface TodoInput {
+  steps: Pick<SetupStep, 'key' | 'title' | 'why' | 'done'>[]
+  state: ProgramState
+  drafts: SetupDrafts
+  markets: { cbsa: string; tracks: TrackKey[] }[]
+  marketNames: Record<string, string>
+  /** The public link for each campaign, or null when its page is not built yet. */
+  campaignLinks: Record<string, string | null>
   orgName: string
   homeCity: string
-  /** Layoff notices in her markets in the last 14 days. */
-  marketLayoffs: { id: string; employer: string; city: string; cbsa: string; workers: number | null; date: string | null }[]
-  /** Layoff notices in her own region with no response yet. */
-  regionLayoffs: { id: string; employer: string; workers: number | null; date: string | null }[]
-  postsWaiting: number
-  partnersJoined: { id: string; name: string; at: string | null }[]
-  /** Visits per campaign since it started. */
-  campaignVisits: Record<string, number>
-  /** The market name for each CBSA she follows. */
-  marketNames: Record<string, string>
-  /** The public link for each campaign, or null when the page is not built for her region yet. */
-  campaignLinks: Record<string, string | null>
+  /** The portal's full public address, for drafts she sends. */
+  publicUrl: string
+  /** Admin › Overview, where every step opens (?step=<key>). */
+  setupHref: string
+  hasLogo: boolean
+  memberCompanies: number
+  /** Steps that do not apply (the short version for an invited partner). */
+  only?: StepKey[]
 }
 
 const mailto = (d: { subject: string; body: string; to?: string }) =>
   `mailto:${encodeURIComponent(d.to ?? '')}?subject=${encodeURIComponent(d.subject)}&body=${encodeURIComponent(d.body)}`
 export const draftHref = mailto
 
-/**
- * The to-do list: from her choices (queued invites, flagged employers, a campaign to share) and from what happened
- * (a layoff in one of her markets, a post to approve, a partner who joined, a campaign's first visits). Done and
- * dismissed items stay hidden; a new event has a new key, so it comes back as a new item.
- */
-export function buildTodos(state: ProgramState, s: TodoSignals): Todo[] {
+/** Every open setup to-do, before dismissals (see splitTodos). */
+export function buildSetupTodos(t: TodoInput): Todo[] {
   const out: Todo[] = []
-  const unsent = state.people.filter((p) => !p.sentAt)
-  if (unsent.length) {
-    out.push({
-      key: `send_invites:${unsent.length}:${unsent[unsent.length - 1].id}`,
-      kind: 'send_invites',
-      title: `Send ${unsent.length} team invite${unsent.length === 1 ? '' : 's'}`,
-      why: `${unsent.slice(0, 3).map((p) => p.name || p.email).join(', ')}${unsent.length > 3 ? ` and ${unsent.length - 3} more` : ''} are waiting. Each gets a sign-in email from NextChapter.`,
-      action: { label: 'Send the invites', run: 'send_invites' },
-    })
+  const step = (k: StepKey) => t.steps.find((s) => s.key === k)
+  const applies = (k: StepKey) => !t.only || t.only.includes(k)
+  for (const s of t.steps) {
+    if (s.done || !applies(s.key)) continue
+    out.push({ key: `step:${s.key}`, kind: 'finish_step', title: `Finish: ${s.title.charAt(0).toLowerCase()}${s.title.slice(1)}`, why: s.why, action: { label: 'Open this step', step: s.key, href: `${t.setupHref}?step=${s.key}` } })
   }
-  const partnersUnsent = state.partners.filter((p) => !p.sentAt)
-  if (partnersUnsent.length) {
-    out.push({
-      key: `invite_partners:${partnersUnsent.length}:${partnersUnsent[partnersUnsent.length - 1].id}`,
-      kind: 'invite_partners',
-      title: `Make invite links for ${partnersUnsent.length} partner${partnersUnsent.length === 1 ? '' : 's'}`,
-      why: 'Each gets its own link. You send the message from your own email.',
-      action: { label: 'Make the links', run: 'invite_partners' },
-    })
+  const SEND: Record<DraftKind, { kind: TodoKind; title: (n: number) => string; why: string; label: string }> = {
+    staff: { kind: 'send_staff', title: (n) => `Send ${n} team invite${n === 1 ? '' : 's'}`, why: 'Your team list is ready. Each person gets a sign-in email from NextChapter when you press Send.', label: 'Send the invites' },
+    partners: { kind: 'send_partners', title: (n) => `Invite ${n} partner${n === 1 ? '' : 's'}`, why: 'Your partner list is ready. A contact with an email gets an invitation; for the rest you get a link to send yourself.', label: 'Send the invitations' },
+    companies: { kind: 'send_companies', title: (n) => `Add ${n} member compan${n === 1 ? 'y' : 'ies'}`, why: 'Your member list is ready to import.', label: 'Import the list' },
   }
-  if (state.steps.rules?.status === 'done' && state.rules.whoPosts === 'members') {
+  for (const k of DRAFT_KINDS) {
+    const d = t.drafts[k]
+    if (!d || d.rows <= 0) continue
+    out.push({ key: `${SEND[k].kind}:${d.at}`, kind: SEND[k].kind, title: SEND[k].title(d.rows), why: SEND[k].why, action: { label: SEND[k].label, run: k } })
+  }
+  for (const m of t.markets) {
+    if (m.tracks.length) continue
+    const name = t.marketNames[m.cbsa] ?? 'a market'
+    out.push({ key: `market_tracks:${m.cbsa}`, kind: 'market_tracks', title: `Switch on a track for ${name}`, why: 'You follow this market but nothing is switched on, so nothing shows for it.', action: { label: 'Choose what to follow', step: 'markets', href: `${t.setupHref}?step=markets` } })
+  }
+  if (step('org')?.done && !t.hasLogo && applies('org')) {
+    out.push({ key: 'add_logo', kind: 'add_logo', title: 'Add your logo', why: 'Your pages show your name; a logo makes them yours at a glance.', action: { label: 'Add a logo', step: 'org', href: `${t.setupHref}?step=org` } })
+  }
+  if (step('partners')?.done && t.memberCompanies === 0 && !t.drafts.companies && applies('partners')) {
+    out.push({ key: 'import_members', kind: 'import_members', title: 'Import your member companies', why: 'Their layoffs and openings show up for you first, and they can post jobs free.', action: { label: 'Import your members', step: 'partners', href: `${t.setupHref}?step=partners` } })
+  }
+  if (t.state.steps.rules?.status === 'done' && t.state.rules.whoPosts === 'members') {
     const d = {
-      subject: `Post your jobs free with ${s.orgName}`,
-      body: `Hello,\n\nAs a member, you can now post your open jobs free with ${s.orgName}. They go in front of people looking for work in our region, and people we are recruiting to ${s.homeCity}.\n\nSign in to post here: ${s.publicUrl}\n\nThank you,`,
+      subject: `Post your jobs free with ${t.orgName}`,
+      body: `Hello,\n\nAs a member, you can now post your open jobs free with ${t.orgName}. They go in front of people looking for work in our region, and people we are recruiting to ${t.homeCity}.\n\nSign in to post here: ${t.publicUrl}\n\nThank you,`,
     }
-    out.push({ key: 'tell_members', kind: 'tell_members', title: 'Tell members they can post jobs free', why: 'You chose member companies as the ones who post. A short note gets the first jobs in.', action: { label: 'Open the draft', href: mailto(d) }, draft: d })
+    out.push({ key: 'tell_members', kind: 'tell_members', title: 'Tell members they can post jobs free', why: 'You chose member companies as the ones who post. A short note from you gets the first jobs in.', action: { label: 'Open the draft', href: mailto(d) }, draft: d, doneOnClick: true })
   }
-  for (const e of state.region.flaggedEmployers) {
+  for (const e of t.state.region.flaggedEmployers) {
     const d = {
-      subject: `Your jobs in front of people moving to ${s.homeCity}`,
-      body: `Hello,\n\n${s.orgName} is bringing professionals to the ${s.homeCity} region, and ${e}'s jobs are not in front of them yet. Could you post your open roles with us, or send me the link to your careers site? It is free.\n\nThank you,`,
+      subject: `Your jobs in front of people moving to ${t.homeCity}`,
+      body: `Hello,\n\n${t.orgName} is bringing professionals to the ${t.homeCity} region, and ${e}'s jobs are not in front of them yet. Could you post your open roles with us, or send me the link to your careers site? It is free.\n\nThank you,`,
     }
-    out.push({ key: `ask_employer:${e.toLowerCase()}`, kind: 'ask_employers', title: `Ask ${e} to post its jobs`, why: 'You flagged it as a large employer whose jobs are missing.', action: { label: 'Open the draft', href: mailto(d) }, draft: d })
+    out.push({ key: `ask_employer:${e.toLowerCase()}`, kind: 'ask_employer', title: `Ask ${e} to post its jobs`, why: 'You flagged it as a large employer whose jobs are missing.', action: { label: 'Open the draft', href: mailto(d) }, draft: d, doneOnClick: true })
   }
-  for (const c of state.campaigns) {
-    const link = s.campaignLinks[c.id]
-    const market = s.marketNames[c.cbsa] ?? 'this market'
-    if (link) {
-      const d = { subject: `Campaign link for ${market}`, body: `Here is the tracked link for our ${market} campaign. Please use it as the ad's destination so every visit is counted:\n\n${link}\n\nHeadline: ${c.headline}` }
-      out.push({ key: `share_campaign:${c.id}`, kind: 'share_campaign', title: `Share the ${market} campaign link with your ad team`, why: 'Every visit through this link is counted for this market.', action: { label: 'Open the draft', href: mailto(d) }, draft: d })
-    }
-    const visits = s.campaignVisits[c.id] ?? 0
-    if (visits > 0) {
-      const band = visits >= 100 ? 100 : visits >= 10 ? 10 : 1
-      out.push({ key: `campaign_visits:${c.id}:${band}`, kind: 'campaign_visits', title: `${market} campaign: ${visits} visit${visits === 1 ? '' : 's'} so far`, why: 'People opened your campaign page. See which jobs they looked at.', action: { label: 'See the campaign', href: `${s.base}/admin#program-campaigns` } })
-    }
+  for (const c of t.state.campaigns) {
+    const link = t.campaignLinks[c.id]
+    if (!link) continue
+    const market = t.marketNames[c.cbsa] ?? 'this market'
+    const d = { subject: `Campaign link for ${market}`, body: `Here is the tracked link for our ${market} campaign. Please use it as the ad's destination so every visit is counted:\n\n${link}\n\nHeadline: ${c.headline}` }
+    out.push({ key: `share_campaign:${c.id}`, kind: 'share_campaign', title: `Share the ${market} campaign link with your ad team`, why: 'Every visit through this link is counted for this market.', action: { label: 'Open the draft', href: mailto(d) }, draft: d, doneOnClick: true })
   }
-  if (s.postsWaiting > 0) {
-    out.push({ key: `approve_posts:${s.postsWaiting}`, kind: 'approve_posts', title: `Approve ${s.postsWaiting} job post${s.postsWaiting === 1 ? '' : 's'}`, why: state.rules.approval === 'every' ? 'You chose to approve every post. These are waiting.' : 'An employer’s first post waits for you.', action: { label: 'Review the posts', href: `${s.base + '/hub'}/employerjobs` } })
-  }
-  for (const n of s.regionLayoffs.slice(0, 3)) {
-    out.push({ key: `region_layoff:${n.id}`, kind: 'region_layoff', title: `${n.employer}: ${n.workers ? `${n.workers.toLocaleString('en-US')} jobs` : 'layoff'} in your region`, why: 'A layoff notice with no response yet. Reach the company now to plan rapid response.', action: { label: 'Plan the response', href: `${s.base + '/hub'}/layoffs` }, at: n.date ?? undefined })
-  }
-  const byMarket = new Map<string, TodoSignals['marketLayoffs']>()
-  for (const n of s.marketLayoffs) byMarket.set(n.cbsa, [...(byMarket.get(n.cbsa) ?? []), n])
-  for (const [cbsa, ns] of byMarket) {
-    const workers = ns.reduce((t, n) => t + (n.workers ?? 0), 0)
-    const name = s.marketNames[cbsa] ?? ns[0].city
-    out.push({
-      key: `market_layoffs:${cbsa}:${ns.map((n) => n.id).sort().join(',').slice(0, 120)}`,
-      kind: 'market_layoffs',
-      title: `This week's layoffs in ${name}: ${ns.length} notice${ns.length === 1 ? '' : 's'}${workers ? `, ${workers.toLocaleString('en-US')} workers` : ''}`,
-      why: `${ns.slice(0, 2).map((n) => n.employer).join(' and ')}${ns.length > 2 ? ' and others' : ''}. People you could recruit to ${s.homeCity}.`,
-      action: { label: 'See who they are', href: `${s.base}/admin#program-markets` },
-      at: ns[0].date ?? undefined,
-    })
-  }
-  for (const p of s.partnersJoined.slice(0, 5)) {
-    out.push({ key: `partner_joined:${p.id}`, kind: 'partner_joined', title: `${p.name} asked to join`, why: 'A partner opened your invite. Confirm them so they get their own setup.', action: { label: 'Confirm them', href: `${s.base + '/partner-hub'}/ecosystem` }, at: p.at ?? undefined })
-  }
-  return out.filter((t) => !state.todos[t.key])
+  return out
 }
 
-/** The demo's pre-filled program, so it can be shown without a login. */
-export function demoProgram(now: Date, opts: { counties: string[]; markets: string[]; homeCbsa: string }): { state: ProgramState; markets: { cbsa: string; tracks: TrackKey[] }[] } {
+/** enabledFeatures.setupDismissed: the to-do keys she dismissed. */
+export function readDismissed(enabledFeatures: unknown): string[] {
+  const v = (enabledFeatures as { setupDismissed?: unknown } | null)?.setupDismissed
+  return Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string').map((x) => x.slice(0, 200)))].slice(0, 500) : []
+}
+
+/** The list she sees, and the ones she dismissed (for "Show dismissed"). A clicked draft is done. */
+export function splitTodos(all: Todo[], dismissed: string[], state: Pick<ProgramState, 'todos'>): { open: Todo[]; dismissed: Todo[] } {
+  const live = all.filter((t) => state.todos[t.key]?.state !== 'done')
+  const d = new Set(dismissed)
+  return { open: live.filter((t) => !d.has(t.key)), dismissed: live.filter((t) => d.has(t.key)) }
+}
+
+/** "5 of 9 parts of your program are on." */
+export function progressLine(steps: Pick<SetupStep, 'key' | 'done'>[]): { on: number; total: number; line: string } {
+  const on = activeModules(steps).length
+  return { on, total: MODULES.length, line: `${on} of ${MODULES.length} parts of your program are on` }
+}
+
+/** The demo's pre-filled program and send lists, so it can be shown without a login (a demo saves nothing). */
+export function demoProgram(now: Date, opts: { counties: string[]; markets: string[] }): { state: ProgramState; markets: { cbsa: string; tracks: TrackKey[] }[]; drafts: SetupDrafts } {
   const at = (daysAgo: number) => new Date(now.getTime() - daysAgo * 86_400_000).toISOString()
   const done = (d: number): StepState => ({ status: 'done', at: at(d) })
   return {
     state: {
       v: 1,
-      steps: { org: done(6), people: done(6), region: done(5), markets: done(5), campaign: done(4), rules: done(4), partners: done(3) },
+      steps: { org: done(6), region: done(5), campaign: done(4), rules: done(4) },
       region: { counties: opts.counties, jobKinds: ['11', '13', '15', '29'], flaggedEmployers: ['Brown-Forman', 'Papa John’s'] },
       campaigns: opts.markets.slice(0, 1).map((cbsa) => ({ id: 'pb-demo-1', cbsa, headline: 'Your next job is in Louisville. Lower costs, real openings.', createdAt: at(4) })),
-      people: [
-        { id: 'p-demo-1', name: 'Sample teammate', email: 'teammate@example.com', role: 'WORKFORCE_PARTNER', queuedAt: at(6) },
-        { id: 'p-demo-2', name: 'Sample business lead', email: 'business@example.com', role: 'EMPLOYER_RELATIONS', queuedAt: at(6) },
-      ],
-      partners: [
-        { id: 'o-demo-1', name: 'KentuckianaWorks', kind: 'WORKFORCE_BOARD', queuedAt: at(3) },
-        { id: 'o-demo-2', name: 'Jefferson Community and Technical College', kind: 'COLLEGE', queuedAt: at(3) },
-        { id: 'o-demo-3', name: 'Southern Indiana chamber', kind: 'CHAMBER', queuedAt: at(3) },
-      ],
       rules: DEFAULT_RULES,
       startedAt: at(3),
       todos: {},
     },
-    markets: opts.markets.map((cbsa, i) => ({ cbsa, tracks: i === 0 ? ['layoffs', 'jobs', 'pay', 'incentives'] : [...DEFAULT_TRACKS] })),
+    markets: opts.markets.slice(0, MAX_TRACKED_MARKETS).map((cbsa, i) => ({ cbsa, tracks: i === 0 ? ['layoffs', 'jobs', 'pay', 'incentives'] : [...DEFAULT_TRACKS] })),
+    drafts: {
+      staff: { text: 'name,email,access\nSample teammate,teammate@example.com,Colleague (full)\nSample business lead,business@example.com,Rapid response team', option: 'colleague_full', rows: 2, at: at(6) },
+      partners: { text: 'organization,type\nKentuckianaWorks,Workforce board\nJefferson Community and Technical College,College\nSouthern Indiana chamber,Chamber', option: 'county_partner', rows: 3, at: at(3) },
+    },
   }
+}
+
+/**
+ * The tracked link of a campaign: the landing page, with the market it is for, the campaign id (counted on each visit) and the
+ * organization (for her headline). Null when no landing page exists for that market yet (see campaignPages in the data file).
+ */
+export function campaignHref(pages: { page: string | null; markets: Record<string, string> | null }, slug: string, c: Pick<Campaign, 'id' | 'cbsa'>): string | null {
+  // markets null: the page takes any metro by its code.
+  const key = pages.markets ? pages.markets[c.cbsa] : /^\d{5}$/.test(c.cbsa) ? c.cbsa : undefined
+  if (!pages.page || !key) return null
+  const q = new URLSearchParams({ utm_source: key, utm_medium: 'campaign', utm_campaign: c.id, market: key, pb: slug })
+  return `${pages.page}?${q.toString()}#landing`
 }
 
 /** A short random id for a queued item or a campaign (client or server). */

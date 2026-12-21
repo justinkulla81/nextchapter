@@ -6,8 +6,8 @@ import 'server-only'
 //   demo markets, the 'demo-louisville-talent' row (~27 KB)
 // - county names, colleges and 90-day layoffs: GeoArea by id for her metro's counties (~15 rows)
 // - grants: the open FundingOpportunity list (≤500 narrow rows), held an hour per instance and state
-// - to-do signals: WarnNotice in her markets' states, 14 days, ≤60 rows of 6 columns; regionNotices (≤60 rows);
-//   two counts; one grouped count of campaign page views since the oldest campaign (one row per campaign).
+// - campaign visits: one grouped count of the public page-view log since the oldest campaign (one row out per campaign)
+// Event to-dos (layoffs, posts to approve, partners who joined) come from the org live feed, so nothing here reads notices.
 // Data use: about 2 MB per instance per hour at most, well under 0.1 GB a day.
 
 import { prisma } from '@/lib/prisma'
@@ -15,11 +15,10 @@ import { memoTtl } from '@/lib/db/heavy'
 import { readBoardFigure } from '@/lib/jobs/stored-board-figures'
 import { loadMetroStats } from '@/lib/rankings/place-lists-data'
 import { loadCountyContext } from './county-context-data'
-import { currentMetro, loadMetros } from './metro-compare-data'
+import { currentMetro } from './metro-compare-data'
 import { shortMetroName } from './metro-compare'
 import { placeKeys } from './places'
 import { readLocal } from './local'
-import { regionNotices } from '@/lib/higher-ed/rapid-response'
 import { opportunitiesForKinds } from '@/lib/funding-opportunities/store'
 import { RELOCATE_PROGRAMS } from '@/lib/relocate/programs'
 import { loadDemoSnapshot } from '@/lib/demo/louisville-talent-data'
@@ -27,13 +26,16 @@ import { LOUISVILLE, MARKETS, SOC_MAJOR, recruitMatches, type DemoSnapshot } fro
 import { mainOrigin, orgAppPath, orgAppUrl } from '@/lib/org-hosts'
 import topEmployersFile from './data/louisville-top-employers.json'
 import {
-  buildTodos, demoProgram, readMarkets, readProgram,
-  type ModuleKey, type ProgramState, type Todo, type TodoSignals, type TrackKey,
+  PARTNER_STEP_KEYS, buildSetupTodos, progressLine, campaignHref, demoProgram, readDismissed, readDrafts, readMarkets, readProgram, splitTodos,
+  type ModuleKey, type ProgramState, type SetupDrafts, type Todo, type TrackKey,
 } from './program-builder'
+import { currentSetupStep, readSkipped, setupSteps, type SetupFacts, type SetupStep, type SetupStepKey } from './setup-sequence'
 
 const DAY = 86_400_000
 const WORKFORCE_TYPES = new Set(['ECONOMIC_DEVELOPMENT', 'CHAMBER', 'WORKFORCE_BOARD'])
-export const usesProgramBuilder = (orgType: string) => WORKFORCE_TYPES.has(orgType)
+// Every workforce organization (all but colleges) sets up with the program builder; its org-type choice offers these three.
+export const usesProgramBuilder = (orgType: string) => orgType !== 'COLLEGE'
+export const BUILDER_ORG_TYPES = WORKFORCE_TYPES
 
 export interface CountyOption { fips: string; name: string; state: string; jobs: number; entry: number; colleges: number; layoffs90d: number }
 export interface EmployerRow { name: string; counties: string[]; member: boolean; jobs: number; status: 'in' | 'missing' | 'none_open' }
@@ -61,7 +63,7 @@ export interface BuilderData {
   variant: 'full' | 'partner'
   demo: boolean
   canEdit: boolean
-  org: { name: string; programName: string; tagline: string; logoUrl: string | null; orgType: string }
+  org: { name: string; programName: string; tagline: string; logoUrl: string | null; accentColor: string | null; orgType: string }
   home: { cbsa: string; name: string; city: string; state: string } | null
   counties: CountyOption[]
   employers: EmployerRow[]
@@ -78,8 +80,16 @@ export interface BuilderData {
   state: ProgramState
   markets: { cbsa: string; tracks: TrackKey[] }[]
   campaigns: Record<string, { link: string | null; visits: number }>
+  campaignPages: { page: string | null; markets: Record<string, string> | null }
+  /** The setup registry's steps with what is done, the step to open, and what she skipped. */
+  steps: SetupStep[]
+  initial: SetupStepKey | null
+  skipped: SetupStepKey[]
+  drafts: SetupDrafts
   modules: ModuleFigure[]
+  /** The standing setup list, and what she dismissed from it. */
   todos: Todo[]
+  dismissedTodos: Todo[]
 }
 
 const EMPLOYERS = (topEmployersFile as { employers: { e: string; c: string[]; m: boolean; n: number; s: 'in' | 'missing' | 'none_open' }[] }).employers
@@ -97,17 +107,14 @@ async function snapshotFor(homeCbsa: string | null): Promise<DemoSnapshot | null
 }
 
 /**
- * The tracked link for a campaign. Today only the Louisville three-market landing page exists
- * (/demo/louisville-talent), so a campaign gets a link when her region is Louisville and the market is one of its three.
- * TODO(claude/louisville-campaigns): when the campaign-link builder and "Louisville vs your city" pages merge, point every
- * market here at its own page and drop the restriction.
+ * Where campaign links go. Today the landing page that exists is Louisville's (/demo/louisville-talent), which takes any metro
+ * by its code since #2068, so a campaign gets a link when her region is Louisville.
+ * TODO(claude/louisville-campaigns): when the campaign-link builder and "<home> vs your city" pages merge, point other home
+ * regions at their own page here.
  */
-export function campaignLink(args: { homeCbsa: string | null; cbsa: string; campaignId: string; slug: string }): string | null {
-  if (args.homeCbsa !== LOUISVILLE.cbsa) return null
-  const m = MARKETS.find((x) => x.cbsa === args.cbsa)
-  if (!m) return null
-  const q = new URLSearchParams({ utm_source: m.key, utm_medium: 'campaign', utm_campaign: args.campaignId, market: m.key, pb: args.slug })
-  return `${mainOrigin()}/demo/louisville-talent?${q.toString()}#landing`
+export function campaignPages(homeCbsa: string | null): { page: string | null; markets: Record<string, string> | null } {
+  if (homeCbsa !== LOUISVILLE.cbsa) return { page: null, markets: {} }
+  return { page: `${mainOrigin()}/demo/louisville-talent`, markets: null }
 }
 
 /** Page views of each campaign's link since it started (the site's own public page-view log; the owner's IPs are not logged). */
@@ -138,75 +145,23 @@ export async function campaignHeadline(slug: string | undefined, id: string | un
   return (await headlinesFor(slug)).find(([cid]) => cid === id)?.[1] ?? null
 }
 
-/** Signals for the to-do list: what happened in her region and markets. */
-async function todoSignals(args: {
-  institutionId: string; base: string; orgName: string; homeCity: string; homeCbsa: string | null; slug: string
-  state: ProgramState; markets: { cbsa: string }[]; metroNames: Map<string, string>; metroCounties: Map<string, string[]>
-}): Promise<TodoSignals> {
-  const { institutionId, state } = args
-  const now = Date.now()
-  const marketCbsas = args.markets.map((m) => m.cbsa)
-  const metroStats = (await loadMetroStats())?.metros ?? []
-  const marketStates = [...new Set(metroStats.filter((m) => marketCbsas.includes(m.cbsa)).flatMap((m) => m.states.split('-')))].filter((s) => /^[A-Z]{2}$/.test(s))
-  const countyFips = marketCbsas.flatMap((c) => args.metroCounties.get(c) ?? [])
-  const [notices, countyNames, region, postsWaiting, joined, visits] = await Promise.all([
-    marketStates.length
-      ? prisma.warnNotice.findMany({
-          where: { state: { in: marketStates }, dismissedAt: null, noticeDate: { gte: new Date(now - 14 * DAY) } },
-          orderBy: { noticeDate: 'desc' }, take: 60,
-          select: { id: true, employer: true, state: true, county: true, employees: true, noticeDate: true },
-        }).catch(() => [])
-      : Promise.resolve([]),
-    countyFips.length ? prisma.geoArea.findMany({ where: { id: { in: countyFips.slice(0, 800) } }, select: { id: true, name: true, state: true } }).catch(() => []) : Promise.resolve([]),
-    regionNotices(institutionId).catch(() => []),
-    prisma.exclusiveJobPosting.count({ where: { institutionScopeId: institutionId, status: 'org_pending', archivedAt: null } }).catch(() => 0),
-    prisma.ecosystemPartner.findMany({ where: { institutionId, status: 'CLAIMED' }, orderBy: { claimedAt: 'desc' }, take: 5, select: { id: true, name: true, claimedAt: true } }).catch(() => []),
-    campaignVisits(state.campaigns),
-  ])
-  // A notice belongs to a market when its county is one of the market's counties.
-  const countyKey = (s: string) => s.toLowerCase().replace(/\s+(county|parish|borough)$/, '').trim()
-  const cbsaOfCounty = new Map<string, string>()
-  for (const c of marketCbsas) for (const f of args.metroCounties.get(c) ?? []) {
-    const g = countyNames.find((x) => x.id === f)
-    if (g) cbsaOfCounty.set(`${g.state}|${countyKey(g.name)}`, c)
-  }
-  const marketLayoffs = notices.flatMap((n) => {
-    if (!n.county || !n.state) return []
-    const cbsa = cbsaOfCounty.get(`${n.state}|${countyKey(n.county)}`)
-    return cbsa ? [{ id: n.id, employer: n.employer, city: n.county, cbsa, workers: n.employees, date: n.noticeDate?.toISOString() ?? null }] : []
-  })
-  const campaignLinks: Record<string, string | null> = {}
-  for (const c of state.campaigns) campaignLinks[c.id] = campaignLink({ homeCbsa: args.homeCbsa, cbsa: c.cbsa, campaignId: c.id, slug: args.slug })
-  return {
-    base: args.base,
-    publicUrl: orgAppUrl(args.slug, 'workforce'),
-    orgName: args.orgName,
-    homeCity: args.homeCity,
-    marketLayoffs,
-    regionLayoffs: region.filter((n) => !n.responseId).map((n) => ({ id: n.id, employer: n.employer, workers: n.employees, date: n.noticeDate?.toISOString() ?? null })),
-    postsWaiting,
-    partnersJoined: joined.map((p) => ({ id: p.id, name: p.name, at: p.claimedAt?.toISOString() ?? null })),
-    campaignVisits: visits,
-    marketNames: Object.fromEntries([...args.metroNames].filter(([c]) => marketCbsas.includes(c))),
-    campaignLinks,
-  }
-}
-
 /** Is this organization a partner another organization invited (it opened its portal from an invite)? */
 async function isInvitedPartner(institutionId: string): Promise<boolean> {
   return (await prisma.ecosystemPartner.count({ where: { linkedInstitutionId: institutionId } }).catch(() => 0)) > 0
 }
 
-export async function loadProgramBuilder(args: { institutionId: string; slug: string; base: string; isDemo: boolean; canEdit: boolean }): Promise<BuilderData> {
+/** The counts the setup steps read that WorkforceOverview already has. */
+export type OverviewFacts = Pick<SetupFacts, 'otherStaff' | 'staffRoles' | 'partnersInvited' | 'partnersJoined' | 'memberCompanies'>
+
+export async function loadProgramBuilder(args: { institutionId: string; slug: string; base: string; isDemo: boolean; canEdit: boolean; facts: OverviewFacts; requestedStep?: string | null }): Promise<BuilderData> {
   const { institutionId, slug, base, isDemo } = args
   const inst = await prisma.institution.findUniqueOrThrow({
     where: { id: institutionId },
-    select: { name: true, programBrandName: true, logoUrl: true, orgType: true, enabledFeatures: true, profile: true },
+    select: { name: true, programBrandName: true, logoUrl: true, accentColor: true, orgType: true, enabledFeatures: true, profile: true },
   })
   const profile = (inst.profile ?? {}) as { tagline?: string }
   const local = readLocal(inst.enabledFeatures)
-  const [metros, homeMetro, ctxFile, metroStatsFile, partner] = await Promise.all([
-    loadMetros(),
+  const [homeMetro, ctxFile, metroStatsFile, partner] = await Promise.all([
     local ? currentMetro(local.anchorCity, local.anchorState).catch(() => null) : Promise.resolve(null),
     loadCountyContext(),
     loadMetroStats(),
@@ -261,7 +216,6 @@ export async function loadProgramBuilder(args: { institutionId: string; slug: st
     }))
     .sort((a, b) => b.population - a.population)
   const metroNames = new Map<string, string>([...metroOptions.map((m) => [m.cbsa, m.name] as const)])
-  const metroCounties = new Map(metros.map((m) => [m.cbsa, m.counties]))
 
   // Suggested markets: Louisville's three demo markets, else the three metros that laid off the most white-collar workers.
   const suggestedMarkets = home?.cbsa === LOUISVILLE.cbsa
@@ -289,44 +243,73 @@ export async function loadProgramBuilder(args: { institutionId: string; slug: st
   // Stored choices; a demo with nothing stored opens pre-filled (and never saves).
   let state = readProgram(inst.enabledFeatures)
   let markets = readMarkets(inst.enabledFeatures)
+  let drafts = readDrafts(inst.enabledFeatures)
   if (isDemo && !state.startedAt && Object.keys(state.steps).length === 0) {
-    const d = demoProgram(new Date(), { counties: counties.map((c) => c.fips), markets: suggestedMarkets, homeCbsa: home?.cbsa ?? '' })
+    const d = demoProgram(new Date(), { counties: counties.map((c) => c.fips), markets: suggestedMarkets })
     state = d.state
     if (!markets.length) markets = d.markets
+    if (!Object.keys(drafts).length) drafts = d.drafts
   }
+  const skipped = readSkipped((inst.enabledFeatures as { setupSkipped?: unknown } | null)?.setupSkipped)
+  const steps = setupSteps({
+    ...args.facts,
+    orgSaved: !!(inst.logoUrl || inst.accentColor) || state.steps.org?.status === 'done',
+    region: local ? { label: `${local.anchorCity}, ${local.anchorState}`, radiusMiles: local.radiusMiles } : null,
+    trackedMarkets: markets.map((m) => m.cbsa),
+    campaigns: state.campaigns.length,
+    rulesSaved: state.steps.rules?.status === 'done',
+    staffDrafted: drafts.staff?.rows ?? 0,
+    partnersDrafted: (drafts.partners?.rows ?? 0) + (drafts.companies?.rows ?? 0),
+  })
 
   const regionLayoffs90d = counties.length ? counties.reduce((t, c) => t + c.layoffs90d, 0) : null
   const chosen = state.region.counties.length ? counties.filter((c) => state.region.counties.includes(c.fips)) : counties
   const regionJobs = chosen.reduce((t, c) => t + c.jobs, 0)
   const regionEntry = chosen.reduce((t, c) => t + c.entry, 0)
   const regionColleges = chosen.reduce((t, c) => t + c.colleges, 0)
-  const partnerCount = await prisma.ecosystemPartner.count({ where: { institutionId, status: { in: ['CONFIRMED', 'CLAIMED', 'INVITED'] } } }).catch(() => 0)
 
-  const signals = await todoSignals({ institutionId, base, orgName: inst.name, homeCity: local?.anchorCity ?? 'your region', homeCbsa: home?.cbsa ?? null, slug, state, markets, metroNames, metroCounties })
+  const pages = campaignPages(home?.cbsa ?? null)
+  const visits = await campaignVisits(state.campaigns)
   const campaigns: BuilderData['campaigns'] = {}
-  for (const c of state.campaigns) campaigns[c.id] = { link: signals.campaignLinks[c.id] ?? null, visits: signals.campaignVisits[c.id] ?? 0 }
+  for (const c of state.campaigns) campaigns[c.id] = { link: campaignHref(pages, slug, c), visits: visits[c.id] ?? 0 }
   const n = (x: number) => x.toLocaleString('en-US')
   const marketNames = markets.map((m) => metroNames.get(m.cbsa)).filter(Boolean) as string[]
+  const partnerTotal = args.facts.partnersInvited + args.facts.memberCompanies
   const modules: ModuleFigure[] = [
     { key: 'hiring', figure: regionJobs ? `${n(regionJobs)} jobs in your region` : null },
-    { key: 'layoffs', figure: regionLayoffs90d != null ? `${n(regionLayoffs90d)} workers in layoff notices, 90 days` : null },
+    { key: 'layoffs', figure: regionLayoffs90d ? `${n(regionLayoffs90d)} workers in layoff notices, 90 days` : null },
     { key: 'markets', figure: marketNames.length ? marketNames.slice(0, 3).join(', ') + (marketNames.length > 3 ? ` and ${marketNames.length - 3} more` : '') : null },
-    { key: 'campaigns', figure: state.campaigns.length ? `${state.campaigns.length} running · ${n(Object.values(signals.campaignVisits).reduce((a, b) => a + b, 0))} visits` : null },
+    { key: 'campaigns', figure: state.campaigns.length ? `${state.campaigns.length} running · ${n(Object.values(visits).reduce((a, b) => a + b, 0))} visits` : null },
     { key: 'internships', figure: regionEntry ? `${n(regionEntry)} entry-level jobs` : null },
     { key: 'retraining', figure: regionColleges ? `${n(regionColleges)} colleges in your counties` : null },
     { key: 'grants', figure: grantRows.length ? `${grantRows.length}${grantRows.length >= 50 ? '+' : ''} open for ${homeState}` : null },
-    { key: 'partners', figure: partnerCount || state.partners.length ? `${n(Math.max(partnerCount, state.partners.length))} partners` : null },
+    { key: 'partners', figure: partnerTotal ? `${n(partnerTotal)} partners and members` : null },
     { key: 'reports', figure: null },
   ]
+
+  const variant: 'full' | 'partner' = partner ? 'partner' : 'full'
+  const all = buildSetupTodos({
+    steps, state, drafts, markets,
+    marketNames: Object.fromEntries(markets.map((m) => [m.cbsa, metroNames.get(m.cbsa) ?? m.cbsa])),
+    campaignLinks: Object.fromEntries(Object.entries(campaigns).map(([id, c]) => [id, c.link])),
+    orgName: inst.programBrandName ?? inst.name,
+    homeCity: local?.anchorCity ?? 'your region',
+    publicUrl: orgAppUrl(slug, 'workforce'),
+    setupHref: `${base}/admin`,
+    hasLogo: !!inst.logoUrl,
+    memberCompanies: args.facts.memberCompanies,
+    only: variant === 'partner' ? PARTNER_STEP_KEYS : undefined,
+  })
+  const split = splitTodos(all, readDismissed(inst.enabledFeatures), state)
 
   return {
     orgId: institutionId,
     slug,
     base,
-    variant: partner ? 'partner' : 'full',
+    variant,
     demo: isDemo,
     canEdit: args.canEdit && !isDemo,
-    org: { name: inst.name, programName: inst.programBrandName ?? '', tagline: profile.tagline ?? '', logoUrl: inst.logoUrl, orgType: inst.orgType },
+    org: { name: inst.name, programName: inst.programBrandName ?? '', tagline: profile.tagline ?? '', logoUrl: inst.logoUrl, accentColor: inst.accentColor, orgType: inst.orgType },
     home,
     counties,
     employers,
@@ -343,24 +326,57 @@ export async function loadProgramBuilder(args: { institutionId: string; slug: st
     state,
     markets,
     campaigns,
+    campaignPages: pages,
+    steps,
+    initial: currentSetupStep(steps, skipped, args.requestedStep),
+    skipped,
+    drafts,
     modules,
-    todos: buildTodos(state, signals),
+    todos: split.open,
+    dismissedTodos: split.dismissed,
   }
 }
 
+/** The counts the setup steps read, for callers outside WorkforceOverview (a few bounded counts). */
+async function overviewFacts(institutionId: string, plan: string): Promise<OverviewFacts> {
+  const { institutionEntitlements } = await import('@/lib/plans/entitlements')
+  const [otherStaff, partnersInvited, partnersJoined, memberCompanies] = await Promise.all([
+    prisma.institutionUser.count({ where: { institutionId, revokedAt: null, role: { not: 'INSTITUTION_ADMIN' } } }),
+    prisma.ecosystemPartner.count({ where: { institutionId, isSampleData: false, status: { not: 'UNINVITED' } } }),
+    prisma.ecosystemPartner.count({ where: { institutionId, isSampleData: false, status: 'CONFIRMED' } }),
+    prisma.memberCompany.count({ where: { institutionId } }),
+  ])
+  return { otherStaff, staffRoles: institutionEntitlements({ plan }).staffRoles, partnersInvited, partnersJoined, memberCompanies }
+}
+
 /**
- * The open to-dos of one organization, for other features (the Monday email, claude/louisville-monday-email). Same
- * bounded reads as the portal; [] for an organization that does not use the program builder or on any failure.
+ * The open setup to-dos of one organization (the standing list), for other features: the org live feed's count and the Monday
+ * email. Same reads as the portal; [] for an organization that does not use the program builder, or on any failure.
  */
-export async function listOpenTodos(institutionId: string): Promise<Todo[]> {
+export async function listSetupTodos(institutionId: string): Promise<Todo[]> {
   try {
-    const inst = await prisma.institution.findUnique({ where: { id: institutionId }, select: { slug: true, orgType: true, isDemo: true } })
+    const inst = await prisma.institution.findUnique({ where: { id: institutionId }, select: { slug: true, orgType: true, isDemo: true, plan: true } })
     if (!inst || !usesProgramBuilder(inst.orgType)) return []
-    const base = orgAppPath(inst.slug, 'workforce')
-    const d = await loadProgramBuilder({ institutionId, slug: inst.slug, base, isDemo: inst.isDemo, canEdit: false })
+    const d = await loadProgramBuilder({ institutionId, slug: inst.slug, base: orgAppPath(inst.slug, 'workforce'), isDemo: inst.isDemo, canEdit: false, facts: await overviewFacts(institutionId, inst.plan) })
     return d.todos
   } catch (err) {
-    console.error('listOpenTodos failed:', err)
+    console.error('listSetupTodos failed:', err)
     return []
   }
 }
+/** The compact card on the organization's home: the standing list, what she dismissed, and the progress line. */
+export async function setupTodosCard(institutionId: string): Promise<{ open: Todo[]; dismissed: Todo[]; progress: { on: number; total: number; line: string } } | null> {
+  try {
+    const inst = await prisma.institution.findUnique({ where: { id: institutionId }, select: { slug: true, orgType: true, isDemo: true, plan: true } })
+    if (!inst || !usesProgramBuilder(inst.orgType)) return null
+    const d = await loadProgramBuilder({ institutionId, slug: inst.slug, base: orgAppPath(inst.slug, 'workforce'), isDemo: inst.isDemo, canEdit: false, facts: await overviewFacts(institutionId, inst.plan) })
+    const steps = d.variant === 'partner' ? d.steps.filter((s) => PARTNER_STEP_KEYS.includes(s.key)) : d.steps
+    return { open: d.todos, dismissed: d.dismissedTodos, progress: progressLine(steps) }
+  } catch (err) {
+    console.error('setupTodosCard failed:', err)
+    return null
+  }
+}
+
+/** The same list, under the name the Monday email build asked for. */
+export const listOpenTodos = listSetupTodos

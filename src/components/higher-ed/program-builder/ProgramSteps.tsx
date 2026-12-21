@@ -8,15 +8,12 @@ import posthog from 'posthog-js'
 import { renderSVG } from 'uqr'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
 import type { BuilderData, MetroOption } from '@/lib/workforce/program-builder-data'
-import {
-  DEFAULT_TRACKS, PARTNER_KINDS, RULE_CHOICES, TEAM_ROLES, TRACKS, isEmail, newId, parsePeopleRows,
-  type Campaign, type PartnerKind, type ProgramState, type QueuedPartner, type QueuedPerson, type Rules, type TeamRole, type TrackKey,
-} from '@/lib/workforce/program-builder'
+import { DEFAULT_TRACKS, RULE_CHOICES, TRACKS, newId, type Campaign, type ProgramState, type Rules, type TrackKey } from '@/lib/workforce/program-builder'
+import { MAX_TRACKED_MARKETS } from '@/lib/workforce/setup-sequence'
 
 export type Markets = { cbsa: string; tracks: TrackKey[] }[]
-export type OrgDraft = { name: string; programName: string; tagline: string; orgType: string; logo: File | null; logoPreview: string | null }
+export type OrgDraft = { name: string; programName: string; tagline: string; orgType: string; accentColor: string; logo: File | null; logoPreview: string | null }
 
 const n0 = (n: number) => n.toLocaleString('en-US')
 const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`
@@ -110,6 +107,9 @@ export function OrgStep({ draft, setDraft, data }: { draft: OrgDraft; setDraft: 
             <p className="text-sm font-medium">Kind of organization</p>
             <Choice label="Kind of organization" value={draft.orgType} options={ORG_TYPES} onChange={(v) => setDraft({ ...draft, orgType: v })} />
           </div>
+          <Field label="Your color" hint="Buttons and headings on your pages.">
+            <input type="color" aria-label="Your color" value={draft.accentColor || '#1f3a5f'} onChange={(e) => setDraft({ ...draft, accentColor: e.target.value })} className="h-10 w-20 cursor-pointer rounded border border-border bg-background" />
+          </Field>
           <Field label="Logo" hint="PNG, JPG or SVG.">
             <input
               type="file"
@@ -139,84 +139,9 @@ export function OrgStep({ draft, setDraft, data }: { draft: OrgDraft; setDraft: 
             </div>
           </div>
           <p className="text-sm">{draft.tagline || 'Your one line shows here.'}</p>
+          <span className="inline-block rounded-md px-3 py-1.5 text-xs font-medium text-white" style={{ background: draft.accentColor || '#1f3a5f' }}>See jobs</span>
           <p className="text-xs text-muted-foreground">The top of every page job seekers, employers and partners open from you.</p>
         </div>
-      }
-    />
-  )
-}
-
-// ── 2. People ───────────────────────────────────────────────────────────
-
-export function PeopleStep({ people, setPeople }: { people: QueuedPerson[]; setPeople: (p: QueuedPerson[]) => void }) {
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [role, setRole] = useState<TeamRole>('WORKFORCE_PARTNER')
-  const [sheet, setSheet] = useState('')
-  const [note, setNote] = useState<string | null>(null)
-  const add = (rows: { name: string; email: string }[]) => {
-    const have = new Set(people.map((p) => p.email.toLowerCase()))
-    const fresh = rows.filter((r) => !have.has(r.email.toLowerCase())).map((r) => ({ id: newId('p'), name: r.name, email: r.email.toLowerCase(), role, queuedAt: new Date().toISOString() }))
-    setPeople([...people, ...fresh])
-    return fresh.length
-  }
-  const roleOf = (r: TeamRole) => TEAM_ROLES.find((x) => x.value === r)!
-  return (
-    <Panel
-      choices={
-        <>
-          <div className="space-y-3">
-            <p className="text-sm font-medium">Add one person</p>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <Input aria-label="Name" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
-              <Input aria-label="Email" placeholder="name@example.org" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-            </div>
-            <Choice label="Their role" value={role} options={TEAM_ROLES.map((r) => ({ value: r.value, label: r.label }))} onChange={setRole} />
-            <p className="text-xs text-muted-foreground">{roleOf(role).label} sees: {roleOf(role).sees}</p>
-            <Button type="button" variant="outline" onClick={() => {
-              if (!isEmail(email)) { setNote('That email doesn’t look right. Use an address like name@example.org.'); return }
-              add([{ name, email }]); setName(''); setEmail(''); setNote(null)
-              posthog.capture('program_person_added', { how: 'one', role })
-            }}>Add to the list</Button>
-          </div>
-          <div className="space-y-2">
-            <p className="text-sm font-medium">Or paste a spreadsheet</p>
-            <Textarea aria-label="Spreadsheet rows" rows={4} placeholder={'Name, email\nJordan Lee, jordan@example.org'} value={sheet} onChange={(e) => setSheet(e.target.value)} />
-            <div className="flex flex-wrap items-center gap-2">
-              <Button type="button" variant="outline" onClick={() => {
-                const { rows, skipped } = parsePeopleRows(sheet)
-                const added = add(rows)
-                setNote(`${added} added as ${roleOf(role).label}.${skipped ? ` ${skipped} row${skipped === 1 ? '' : 's'} had no email and were skipped.` : ''}`)
-                setSheet('')
-                posthog.capture('program_person_added', { how: 'sheet', role, added, skipped })
-              }}>Add these people</Button>
-              <label className="cursor-pointer text-sm text-primary underline-offset-2 hover:underline">
-                Upload a CSV
-                <input type="file" accept=".csv,text/csv,text/plain" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setSheet(await f.text()) }} />
-              </label>
-            </div>
-          </div>
-          {note && <p role="status" className="text-sm">{note}</p>}
-        </>
-      }
-      preview={
-        <>
-          <Big n={n0(people.filter((p) => !p.sentAt).length)} label="waiting to be invited. Nothing is sent until you choose." />
-          <ul className="divide-y divide-border rounded-lg border border-border bg-white text-sm">
-            {people.length === 0 && <li className="p-3 text-muted-foreground">No one yet. You can do this later.</li>}
-            {people.map((p) => (
-              <li key={p.id} className="flex items-start gap-2 p-3">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{p.name || p.email}</p>
-                  <p className="text-xs text-muted-foreground">{roleOf(p.role).label} · will see {roleOf(p.role).sees.toLowerCase()}</p>
-                  {p.sentAt && <p className="text-xs text-emerald-700">Invite sent</p>}
-                </div>
-                {!p.sentAt && <button type="button" className="text-xs text-muted-foreground hover:underline" onClick={() => setPeople(people.filter((x) => x.id !== p.id))} aria-label={`Remove ${p.email}`}>Remove</button>}
-              </li>
-            ))}
-          </ul>
-          <p className="text-xs text-muted-foreground">When you send them, each gets a sign-in email from NextChapter.</p>
-        </>
       }
     />
   )
@@ -349,7 +274,7 @@ export function TrackNumbers({ track, m, data }: { track: TrackKey; m: MetroOpti
 export function MarketCard({ m, tracks, data, onTracks, onRemove }: { m: MetroOption | undefined; tracks: TrackKey[]; data: BuilderData; onTracks: (t: TrackKey[]) => void; onRemove?: () => void }) {
   if (!m) return null
   return (
-    <li className="space-y-3 rounded-lg border border-border bg-white p-4">
+    <div className="space-y-3 rounded-lg border border-border bg-white p-4">
       <div className="flex items-baseline justify-between gap-2">
         <p className="font-semibold">{m.name}, {m.st}</p>
         {onRemove && <button type="button" className="text-xs text-muted-foreground hover:underline" onClick={onRemove}>Remove</button>}
@@ -371,7 +296,7 @@ export function MarketCard({ m, tracks, data, onTracks, onRemove }: { m: MetroOp
           )
         })}
       </ul>
-    </li>
+    </div>
   )
 }
 
@@ -380,11 +305,13 @@ export function MarketsStep({ data, markets, setMarkets }: { data: BuilderData; 
   const byCbsa = useMemo(() => new Map(data.metros.map((m) => [m.cbsa, m])), [data.metros])
   const results = q.trim().length >= 2 ? data.metros.filter((m) => m.name.toLowerCase().includes(q.toLowerCase().trim()) && !markets.some((x) => x.cbsa === m.cbsa)).slice(0, 6) : []
   const suggested = data.suggestedMarkets.filter((c) => !markets.some((x) => x.cbsa === c))
-  const add = (cbsa: string, via: string) => { setMarkets([...markets, { cbsa, tracks: [...DEFAULT_TRACKS] }]); setQ(''); posthog.capture('program_market_added', { cbsa, via, orgId: data.orgId }) }
+  const full = markets.length >= MAX_TRACKED_MARKETS
+  const add = (cbsa: string, via: string) => { if (full) return; setMarkets([...markets, { cbsa, tracks: [...DEFAULT_TRACKS] }]); setQ(''); posthog.capture('program_market_added', { cbsa, via, orgId: data.orgId }) }
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <Input aria-label="Find a city to recruit from" placeholder="Find a city: Dallas, Chicago, Atlanta…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <Input aria-label="Find a city to recruit from" placeholder="Find a city: Dallas, Chicago, Atlanta…" value={q} disabled={full} onChange={(e) => setQ(e.target.value)} />
+        {full && <p className="text-xs text-muted-foreground">You follow {MAX_TRACKED_MARKETS} markets, the most at once. Remove one to add another.</p>}
         {results.length > 0 && (
           <ul className="divide-y divide-border rounded-lg border border-border text-sm">
             {results.map((m) => (
@@ -404,9 +331,11 @@ export function MarketsStep({ data, markets, setMarkets }: { data: BuilderData; 
       ) : (
         <ul className="grid gap-4 md:grid-cols-2">
           {markets.map((mk) => (
-            <MarketCard key={mk.cbsa} m={byCbsa.get(mk.cbsa)} tracks={mk.tracks} data={data}
-              onTracks={(t) => setMarkets(markets.map((x) => (x.cbsa === mk.cbsa ? { ...x, tracks: t } : x)))}
-              onRemove={() => setMarkets(markets.filter((x) => x.cbsa !== mk.cbsa))} />
+            <li key={mk.cbsa}>
+              <MarketCard m={byCbsa.get(mk.cbsa)} tracks={mk.tracks} data={data}
+                onTracks={(t) => setMarkets(markets.map((x) => (x.cbsa === mk.cbsa ? { ...x, tracks: t } : x)))}
+                onRemove={() => setMarkets(markets.filter((x) => x.cbsa !== mk.cbsa))} />
+            </li>
           ))}
         </ul>
       )}
@@ -510,75 +439,3 @@ export function RulesStep({ rules, setRules }: { rules: Rules; setRules: (r: Rul
   )
 }
 
-// ── 7. Partners ─────────────────────────────────────────────────────────
-
-export function PartnersStep({ data, partners, setPartners, region }: { data: BuilderData; partners: QueuedPartner[]; setPartners: (p: QueuedPartner[]) => void; region: ProgramState['region'] }) {
-  const [name, setName] = useState('')
-  const [kind, setKind] = useState<PartnerKind>('COLLEGE')
-  const [email, setEmail] = useState('')
-  const [sheet, setSheet] = useState('')
-  const have = new Set(partners.map((p) => p.name.toLowerCase()))
-  const add = (rows: { name: string; kind: PartnerKind; email?: string }[], how: string) => {
-    const fresh = rows.filter((r) => r.name && !have.has(r.name.toLowerCase())).map((r) => ({ id: newId('o'), name: r.name, kind: r.kind, ...(r.email && isEmail(r.email) ? { email: r.email } : {}), queuedAt: new Date().toISOString() }))
-    setPartners([...partners, ...fresh])
-    posthog.capture('program_partner_added', { how, kind: rows[0]?.kind, added: fresh.length, orgId: data.orgId })
-  }
-  const countySuggestions = data.counties.filter((c) => !region.counties.length || region.counties.includes(c.fips)).map((c) => ({ name: `${c.name}, ${c.state}`, kind: 'COUNTY' as const }))
-  const suggestions = [...(data.home?.cbsa === '31140' ? [{ name: 'KentuckianaWorks', kind: 'WORKFORCE_BOARD' as const }] : []), ...countySuggestions].filter((s) => !have.has(s.name.toLowerCase())).slice(0, 10)
-  const kindOf = (k: PartnerKind) => PARTNER_KINDS.find((x) => x.value === k)!
-  return (
-    <Panel
-      choices={
-        <>
-          {suggestions.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-sm font-medium">Suggested from your region</p>
-              <div className="flex flex-wrap gap-2 text-sm">
-                {suggestions.map((s) => <button key={s.name} type="button" className="rounded-full border border-dashed border-border px-3 py-1 hover:bg-muted" onClick={() => add([s], 'suggested')}>+ {s.name}</button>)}
-              </div>
-            </div>
-          )}
-          <div className="space-y-3">
-            <p className="text-sm font-medium">Add one</p>
-            <Input aria-label="Organization name" placeholder="Organization name" value={name} onChange={(e) => setName(e.target.value)} />
-            <div className="grid gap-2 sm:grid-cols-2">
-              <select aria-label="Kind of partner" value={kind} onChange={(e) => setKind(e.target.value as PartnerKind)} className="h-10 rounded-lg border border-border bg-background px-3 text-sm">
-                {PARTNER_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
-              </select>
-              <Input aria-label="Contact email, optional" placeholder="Contact email (optional)" value={email} onChange={(e) => setEmail(e.target.value)} />
-            </div>
-            <p className="text-xs text-muted-foreground">A {kindOf(kind).label.toLowerCase()} sees {kindOf(kind).sees.toLowerCase()} {kindOf(kind).does}</p>
-            <Button type="button" variant="outline" onClick={() => { if (name.trim()) { add([{ name: name.trim(), kind, email }], 'one'); setName(''); setEmail('') } }}>Add to the list</Button>
-          </div>
-          <div className="space-y-2">
-            <p className="text-sm font-medium">Or paste a list (organization, email)</p>
-            <Textarea aria-label="Partner rows" rows={3} value={sheet} onChange={(e) => setSheet(e.target.value)} placeholder={'Bullitt County, judge@example.gov'} />
-            <Button type="button" variant="outline" onClick={() => {
-              const rows = sheet.split(/\r?\n/).map((l) => l.split(/[,\t;]/).map((x) => x.trim())).filter((c) => c[0] && !/^(organization|name)$/i.test(c[0]))
-              add(rows.map((c) => ({ name: c[0].slice(0, 160), kind, email: c.find((x) => isEmail(x)) })), 'sheet'); setSheet('')
-            }}>Add these as {kindOf(kind).label.toLowerCase()}s</Button>
-          </div>
-        </>
-      }
-      preview={
-        <>
-          <Big n={n0(partners.filter((p) => !p.sentAt).length)} label="partners waiting for their invite link. You send each one yourself." />
-          <ul className="divide-y divide-border rounded-lg border border-border bg-white text-sm">
-            {partners.length === 0 && <li className="p-3 text-muted-foreground">No partners yet. You can do this later.</li>}
-            {partners.map((p) => (
-              <li key={p.id} className="flex items-start gap-2 p-3">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{p.name}</p>
-                  <p className="text-xs text-muted-foreground">{kindOf(p.kind).label} · sees {kindOf(p.kind).sees.toLowerCase()}</p>
-                  {p.sentAt && <p className="text-xs text-emerald-700">Link made</p>}
-                </div>
-                {!p.sentAt && <button type="button" className="text-xs text-muted-foreground hover:underline" onClick={() => setPartners(partners.filter((x) => x.id !== p.id))} aria-label={`Remove ${p.name}`}>Remove</button>}
-              </li>
-            ))}
-          </ul>
-          <p className="text-xs text-muted-foreground">Each partner gets its own short setup for its own area (organization, team, region, rules), then its own to-dos.</p>
-        </>
-      }
-    />
-  )
-}
