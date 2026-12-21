@@ -67,13 +67,15 @@ export function nextReportDate(now = new Date()): Date {
 
 /**
  * The relocator line. At REPORT_MIN_CELL or more people, the count. Below it (zero included, so a small count and none read the same),
- * the region's demand line: no number, nothing that tells a few people apart.
+ * the region's demand line instead (talent-count.ts demandLine, the wording the count-only Free plan uses: "48 people are searching
+ * for finance and accounting roles in Greater Louisville", itself never a count under REPORT_MIN_CELL), or words with no number when
+ * the demand could not be read.
  */
-export function relocatorLine(people: number, areaLabel: string, orgName: string): { counted: boolean; text: string } {
+export function relocatorLine(people: number, areaLabel: string, orgName: string, demand: string | null = null): { counted: boolean; text: string } {
   if (people >= REPORT_MIN_CELL) {
     return { counted: true, text: `${people.toLocaleString('en-US')} relocators planning a move to ${areaLabel} looked at your jobs: opened, saved or applied.` }
   }
-  return { counted: false, text: `Relocators planning a move to ${areaLabel} use the ${orgName} board to find jobs like yours.` }
+  return { counted: false, text: demand ?? `People across ${areaLabel} use the ${orgName} board to find jobs like yours.` }
 }
 
 export type ValueCtaKind = 'post' | 'upgrade' | 'post_more'

@@ -46,8 +46,10 @@ describe('member value report: privacy and wording', () => {
       const l = relocatorLine(n, 'the Louisville area', 'One Louisville')
       expect(l.counted).toBe(false)
       expect(l.text).not.toMatch(/\d/)
-      expect(l.text).toBe('Relocators planning a move to the Louisville area use the One Louisville board to find jobs like yours.')
+      expect(l.text).toBe('People across the Louisville area use the One Louisville board to find jobs like yours.')
     }
+    // With the region's demand (the Free plan's wording), that line instead.
+    expect(relocatorLine(4, 'Greater Louisville', 'One Louisville', '48 people are searching for finance and accounting roles in Greater Louisville.').text).toBe('48 people are searching for finance and accounting roles in Greater Louisville.')
   })
   it('asks for one thing: post a job, upgrade, or post another', () => {
     expect(valueCta({ jobs: 0, freePlan: true, upgradeLabel: 'Hiring' }).kind).toBe('post')

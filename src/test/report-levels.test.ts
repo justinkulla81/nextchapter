@@ -73,7 +73,7 @@ describe('monthly activity', () => {
 describe('the plan list', () => {
   it('has three columns and the owner’s items', () => {
     expect(planItemsIn('asked').map((i) => i.key)).toEqual(['board', 'alerts', 'setup'])
-    expect(planItemsIn('included').some((i) => i.key === 'member-value' && i.href === null)).toBe(true)
+    expect(planItemsIn('included').some((i) => i.key === 'member-value' && i.href === 'hub/membervalue')).toBe(true)
     expect(planItemsIn('included').some((i) => i.key === 'founding-partner')).toBe(true)
     expect(planItemsIn('complete').length).toBe(6)
     expect(new Set(PLAN_ITEMS.map((i) => i.key)).size).toBe(PLAN_ITEMS.length)

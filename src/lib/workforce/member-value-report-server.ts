@@ -6,6 +6,10 @@ import { orgCallbackOrigin } from '@/lib/org-hosts'
 import { hiringPlan, planFor } from '@/lib/employer/hiring-plans'
 import { defaultPlanRow, planRows, type PlanRow } from '@/lib/employer/hiring-plan-server'
 import { loadMoverMonth } from './edo-reports-data'
+import { loadSupply } from './skills-supply'
+import { REPORT_MIN_CELL } from '@/lib/privacy/reporting'
+import { demandLine, regionDemand } from '@/lib/employer/talent-count'
+import { inferFunctionFromTitle } from '@/lib/jobs/infer-job-function'
 import { areaLabelFor, companyPostingIds, mayEmail } from './relocation-network-server'
 import { previousQuarter, relocatorLine, reportQuarter, valueCta, valueReportOrg, valueTotals, type Quarter, type ValueSection } from './member-value-report'
 
@@ -17,8 +21,9 @@ import { previousQuarter, relocatorLine, reportQuarter, valueCta, valueReportOrg
 // Data use, once a quarter per paid chamber or economic development organization (none live today; the two with member companies are
 // demos, which never send): its member companies (≤200 × ~150 B), each one's job ids for the quarter (≤500 × ~30 B), the board
 // counters of those jobs (BoardJobStat, primary key, ~50 B a row), member opens and applications on them in the quarter (≤20,000 × ~30 B
-// each), its plan rows, last quarter's log rows, and the mover-interest rows the monthly report already reads. Under 2 MB an
-// organization a quarter: at 50 such organizations, about 0.1 GB a quarter. The portal view reads one quarter's log rows (≤200).
+// each), its plan rows, last quarter's log rows, the mover-interest rows the monthly report already reads, and for the demand line
+// (members under the relocator threshold) the jobs' titles (≤500 × ~60 B) and loadSupply's group (~2.3 MB, held 30 minutes and shared
+// with the Talent Hub skills screens). Under 5 MB an organization a quarter: at 50 such organizations, about 0.25 GB a quarter. The portal view reads one quarter's log rows (≤200).
 
 export const VIA_DIGEST = 'digest'
 export const VIA_MONTHLY = 'monthly_email'
@@ -26,7 +31,7 @@ export const VIA_MONTHLY = 'monthly_email'
 type OrgRow = { id: string; name: string; programBrandName: string | null; logoUrl: string | null; accentColor: string | null; slug: string; orgType: string; plan: string; isDemo: boolean }
 const orgSelect = { id: true, name: true, programBrandName: true, logoUrl: true, accentColor: true, slug: true, orgType: true, plan: true, isDemo: true } as const
 
-type Figures = { jobs: number; views: number; applications: number; boardViewsTotal: number; applyClicksTotal: number; sincePosted: boolean; relocatorPeople: number }
+type Figures = { jobs: number; views: number; applications: number; boardViewsTotal: number; applyClicksTotal: number; sincePosted: boolean; relocatorPeople: number; demand: string | null }
 
 const quietly = <T,>(fallback: T) => (e: unknown) => {
   console.warn('member value report read failed:', e instanceof Error ? e.message.slice(0, 120) : e)
@@ -57,6 +62,18 @@ async function orgQuarter(org: OrgRow, q: Quarter): Promise<Map<string, Figures>
     loadMoverMonth(org.id, q).catch(() => []),
   ])
   const statOf = new Map(stats.map((s) => [s.postingId, s]))
+  // The region's demand for each member under the relocator threshold (the Free plan's wording): its jobs' fields against the
+  // organization's group, from loadSupply (held 30 minutes, the Talent Hub skills screens' read) and the jobs' titles (narrow rows).
+  const needDemand = companies.some((c) => ((movers.find((m) => m.memberCompanyId === c.id)?.people.value ?? 0) < REPORT_MIN_CELL))
+  const [group, titles] = needDemand
+    ? await Promise.all([
+        loadSupply(org.id).catch(() => null),
+        all.length ? prisma.exclusiveJobPosting.findMany({ where: { id: { in: all } }, take: all.length, select: { id: true, title: true } }).catch(quietly([] as { id: string; title: string }[])) : Promise.resolve([] as { id: string; title: string }[]),
+      ])
+    : [null, [] as { id: string; title: string }[]]
+  const fieldOf = new Map(titles.map((t) => [t.id, inferFunctionFromTitle(t.title)]))
+  const people = group?.map((p) => ({ field: p.target || p.function || null, landed: p.landed })) ?? null
+  const areaLabel = needDemand ? await areaLabelFor(org.id).catch(() => 'the region') : 'the region'
   const baseline = new Map(before.map((b) => [b.memberCompanyId, b]))
   for (const c of companies) {
     const mine = new Set(idsBy.get(c.id) ?? [])
@@ -80,6 +97,12 @@ async function orgQuarter(org: OrgRow, q: Quarter): Promise<Map<string, Figures>
       sincePosted: !b,
       // The withheld count (under 10) is stored as 0: the log never keeps a small count.
       relocatorPeople: row?.people.value ?? 0,
+      demand: people && (row?.people.value ?? 0) < REPORT_MIN_CELL
+        ? (() => {
+            const fields = [...new Set([...mine].map((id) => fieldOf.get(id)).filter((x): x is string => !!x))]
+            return demandLine(regionDemand(people, fields), areaLabel, fields.length > 0)
+          })()
+        : null,
     })
   }
   return out
@@ -134,7 +157,7 @@ function buildSection(org: OrgRow, memberCompanyId: string, companyName: string,
     jobs: f.jobs,
     views: f.views,
     applications: f.applications,
-    relocators: relocatorLine(f.relocatorPeople, areaLabel, orgName),
+    relocators: relocatorLine(f.relocatorPeople, areaLabel, orgName, f.demand),
     relocatorPeople: f.relocatorPeople,
     sincePosted: f.sincePosted,
     boardViewsTotal: f.boardViewsTotal,
@@ -264,7 +287,7 @@ export function sampleSection(org: Pick<OrgRow, 'id' | 'name' | 'programBrandNam
     { ...org, orgType: 'ECONOMIC_DEVELOPMENT', plan: 'PAID', isDemo: true },
     'sample-riverbend-health',
     'Riverbend Health (sample)',
-    { jobs: 14, views: 1_286, applications: 97, boardViewsTotal: 0, applyClicksTotal: 0, sincePosted: false, relocatorPeople: 23 },
+    { jobs: 14, views: 1_286, applications: 97, boardViewsTotal: 0, applyClicksTotal: 0, sincePosted: false, relocatorPeople: 23, demand: null },
     { plan: 'FREE' },
     areaLabel,
     q,
