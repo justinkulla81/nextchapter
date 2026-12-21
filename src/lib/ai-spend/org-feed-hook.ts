@@ -1,7 +1,7 @@
-// The organization's live feed, as the AI budget writes to it. The feed itself (OrgNotification, notifyOrg) is being built
-// separately; when it lands, it registers itself here once at module load:
-//   setOrgFeedSink((institutionId, n) => notifyOrg(institutionId, n))
-// Until then the budget notices go by email and PostHog only, and this is a no-op.
+// The organization's live feed, as the AI budget writes to it (OrgNotification through notifyAiBudget in
+// src/lib/notifications/org-feed-sources.ts). The sink loads lazily on first use, so it works on any serverless instance without
+// a registration at module load; setOrgFeedSink replaces it (tests). The feed links every budget notice to Admin › Budget and
+// usage (AI_BUDGET_HREF), so `href` here is informational.
 
 export type OrgFeedPriority = 'info' | 'action'
 
@@ -24,11 +24,17 @@ export function setOrgFeedSink(fn: Sink | null): void {
   sink = fn
 }
 
-/** Write a notice to the organization's feed, if the feed is wired. Best effort: never throws. */
+/** The feed's own writer, imported on first use (a dynamic import keeps the feed's reads out of this module's graph). */
+async function defaultSink(): Promise<Sink> {
+  const { notifyAiBudget } = await import('@/lib/notifications/org-feed-sources')
+  return (institutionId, n) => notifyAiBudget(institutionId, { kind: n.kind, title: n.title, body: n.body, priority: n.priority, data: n.data })
+}
+
+/** Write a notice to the organization's feed. Best effort: never throws. */
 export async function postToOrgFeed(institutionId: string, n: OrgFeedNotice): Promise<void> {
-  if (!sink) return
   try {
-    await sink(institutionId, n)
+    const write = sink ?? (await defaultSink())
+    await write(institutionId, n)
   } catch (error) {
     console.error('Org feed notice failed:', error)
   }

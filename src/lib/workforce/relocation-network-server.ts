@@ -385,12 +385,24 @@ export async function moverInterest(
 // ── The organization's feed ──────────────────────────────────────────────
 
 /**
- * Hook for the organization's notification feed (OrgNotification / notifyOrg, being built separately). Until it lands this records the
- * event in PostHog only. When notifyOrg is on main, call it here with relocationFeedItem(e).
+ * The organization's notification feed: a pledge (once per member company) or a job opened to relocators (once per job), linking
+ * to Member companies where the relocation network lives. Also a PostHog event. Never throws.
  */
 export async function notifyOrgRelocation(distinctId: string, e: RelocationFeedEvent): Promise<void> {
   const item = relocationFeedItem(e)
   captureServerEvent(distinctId, 'org_feed_relocation_item', { institutionId: e.institutionId, kind: e.kind, title: item.title })
+  try {
+    const { notifyOrg } = await import('@/lib/notifications/org-notifications')
+    await notifyOrg(e.institutionId, {
+      kind: 'relocation_network',
+      ...item,
+      href: '/hub/companies',
+      dedupeKey: e.kind === 'pledge' ? `relocation_pledge:${e.memberCompanyId}` : `relocation_job_tagged:${e.postingId}`,
+      meta: e.kind === 'pledge' ? { memberCompanyId: e.memberCompanyId, by: e.by } : { postingId: e.postingId, tag: e.tag, by: e.by },
+    })
+  } catch (err) {
+    console.error('[relocation-network] feed notice failed', err instanceof Error ? err.message : err)
+  }
 }
 
 export const heldPledges = memoTtl(5 * 60_000, (institutionId: string) => institutionId, pledgesForOrg)
