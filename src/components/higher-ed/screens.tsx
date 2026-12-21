@@ -19,6 +19,7 @@ import { WfReports } from './screens-reports'
 import { HubSkillsGaps, HubTalent } from './screens-hub-skills'
 import { HubNetwork } from './screens-hub-network'
 import { HubCompare } from './screens-hub-compare'
+import { HubNewcomers } from './screens-newcomers'
 import { PartnerOverview, PartnerShared } from './screens-partner'
 import { HubEmployerJobs, HubGroupJobs, HubRegionJobs } from './screens-hub-jobs'
 import { HubHappening } from './screens-happening'
@@ -2253,6 +2254,7 @@ export const WORKSPACE_SCREENS: Record<string, ComponentType<ScreenProps>> = {
   'partnerview:shared': PartnerShared,
   'hub:region': Region,
   'hub:compare': HubCompare,
+  'hub:newcomers': HubNewcomers,
   'employer:overview': CompanyOverview,
   'employer:support': CompanySupport,
   'employer:training': CompanyTraining,
