@@ -23,9 +23,9 @@ export default async function Image({ params }: { params: Promise<{ slug: string
         </div>
         <div style={{ display: 'flex', alignItems: 'flex-end', gap: 48 }}>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <div style={{ fontSize: 30, opacity: 0.8 }}>{name}{proof ? ` · ${proof.trackLabel}` : ''}</div>
-            <div style={{ fontSize: 180, fontWeight: 800, lineHeight: 1, color: '#C8FF1A' }}>{proof ? proof.score : '—'}</div>
-            <div style={{ fontSize: 40, fontWeight: 700 }}>{proof?.band ?? 'Prove you are hireable'}</div>
+            <div style={{ display: 'flex', fontSize: 30, opacity: 0.8 }}>{proof ? `${name} · ${proof.trackLabel}` : name}</div>
+            <div style={{ display: 'flex', fontSize: 180, fontWeight: 800, lineHeight: 1, color: '#C8FF1A' }}>{proof ? proof.score : '—'}</div>
+            <div style={{ display: 'flex', fontSize: 40, fontWeight: 700 }}>{proof?.band ?? 'Prove you are hireable'}</div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginLeft: 'auto', width: 440 }}>
             {top.map((s) => (

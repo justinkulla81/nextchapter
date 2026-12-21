@@ -13,8 +13,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   const proof = await loadCrucibleProof(slug).catch(() => null)
   const id = `${NEN_BASE_URL}/badge/assertion/${slug}`
   if (!proof || !proof.earnedBadge || !proof.email) {
+    const revocationReason = !proof ? 'Not published' : !proof.earnedBadge ? 'No badge earned' : 'No recipient on file'
     return NextResponse.json(
-      { '@context': 'https://w3id.org/openbadges/v2', id, type: 'Assertion', revoked: true, revocationReason: 'Not published' },
+      { '@context': 'https://w3id.org/openbadges/v2', id, type: 'Assertion', revoked: true, revocationReason },
       { status: 410, headers: { 'Content-Type': 'application/ld+json' } }
     )
   }
