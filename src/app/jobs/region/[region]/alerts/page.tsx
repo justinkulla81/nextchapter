@@ -6,6 +6,7 @@ import { RegionAlertForm } from '@/components/regions/RegionAlertForm'
 import { saveRegionAlert } from '@/lib/regions/region-alert-actions'
 import { titleMeta } from '@/lib/seo/title'
 import { regionBoardPath, regionBySlug } from '@/lib/regions/regions'
+import { parseBoardFilter, savedSearchLabel, savedSearchQuery } from '@/lib/regions/region-board'
 
 // A region board's weekly job email: the sign-up (the page's one registration ask, in place of the next-step box) and, after the
 // confirm click, the "you're in" note. Kept out of search: the board is the page to find.
@@ -22,8 +23,14 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function RegionAlertsPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   const region = regionBySlug((await params).region)
   if (!region) notFound()
-  const confirmed = (await searchParams).confirmed === '1'
+  const sp = await searchParams
+  const confirmed = sp.confirmed === '1'
   const board = regionBoardPath(region.slug)
+  // "Email me new jobs for this search" on the board: its filters, made safe the way the board reads them.
+  const raw = typeof sp.search === 'string' ? sp.search.slice(0, 600) : ''
+  const saved = raw ? parseBoardFilter(region, Object.fromEntries(new URLSearchParams(raw))) : null
+  const query = saved ? savedSearchQuery(saved) : ''
+  const search = saved && query ? { query, label: savedSearchLabel(saved, region), boardHref: `${board}?${query}` } : undefined
   const h1 = confirmed ? 'Your weekly job email is on' : `${region.name} job alerts`
   return (
     <SeoPage
@@ -33,10 +40,14 @@ export default async function RegionAlertsPage({ params, searchParams }: { param
         confirmed ? (
           <p>Each week, when there are new jobs that match, we email you up to eight of them from employers’ own career sites across {region.name}’s {region.counties.length} counties.</p>
         ) : (
-          <p>New jobs across {region.name}’s {region.counties.length} counties, once a week. Pick a keyword or a field, or leave both blank for every new job.</p>
+          <p>
+            {search
+              ? `New jobs that match your search across ${region.name}’s ${region.counties.length} counties, once a week.`
+              : `New jobs across ${region.name}’s ${region.counties.length} counties, once a week. Pick a keyword or a field, or leave both blank for every new job.`}
+          </p>
         )
       }
-      box={confirmed ? <span /> : <div className="mt-6"><RegionAlertForm region={region.slug} regionName={region.name} industries={region.industries.map((i) => ({ slug: i.slug, label: i.label }))} action={saveRegionAlert.bind(null, region.slug)} /></div>}
+      box={confirmed ? <span /> : <div className="mt-6"><RegionAlertForm region={region.slug} regionName={region.name} industries={region.industries.map((i) => ({ slug: i.slug, label: i.label }))} action={saveRegionAlert.bind(null, region.slug)} search={search} /></div>}
       boxFirst
     >
       <p className="mt-8 text-sm">
