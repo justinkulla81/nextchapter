@@ -1,0 +1,269 @@
+import 'server-only'
+import { prisma } from '@/lib/prisma'
+import { memoTtl } from '@/lib/db/heavy'
+import { readProfile, regionAreas } from '@/lib/higher-ed/profile'
+import { countyOfProgram } from '@/lib/relocate/match'
+import { loadCountyContext } from '@/lib/workforce/county-context-data'
+import { getMetroStats, ownMetroFor } from '@/lib/workforce/peer-compare-data'
+import { noticeInRegion, regionFromProfileAreas } from '@/lib/warn/region-export-rules'
+import type { MetroStat } from '@/lib/rankings/metro-places'
+import { readLocal } from '@/lib/workforce/local'
+import { marketJobs } from '@/lib/workforce/market-jobs'
+import { buildAttraction, readHousehold, readIntent, sampleAttraction, timingBucket, type IncomingPerson } from './edo-attraction'
+import {
+  OTHER, REGION, UNKNOWN, buildBoardSummary, buildCampaignReport, buildEmployerReport, buildGrantReport, buildMarketTracker, monthKey, periodsFor,
+  readCampaignLinks, readCampaignSpend, readTrackedMarkets,
+  type CampaignCounts, type MarketName, type MetroFigures, type Period, type PersonRow, type ReportKey,
+} from './edo-reports'
+
+// Reads behind the Reports screen (src/lib/workforce/edo-reports.ts builds them). Data use, per organization:
+//   - its list: InstitutionMember rows with narrow candidate columns, at most 20,000 × ~200 B (One Louisville: 210 rows, ~40 KB)
+//   - first résumé per person (one grouped row each) and applications by its people (NativeJobApplication, ~60 B a row, 2 years)
+//   - campaign events: two grouped AnalyticsEvent counts (a few dozen rows) by the (event, createdAt) index
+//   - WARN notices in the region's states for two months (≤2,000 × ~100 B) and the cached metro-stats figure (shared, held an hour)
+// Held 10 minutes per organization, so a few dozen report views a day stay well under 0.05 GB a day.
+
+const DAY = 86_400_000
+const MAX_PEOPLE = 20_000
+/** The day campaign links started counting visits and sign-ups (this release). Earlier periods say "Collected from" this date. */
+export const CAMPAIGN_TRACKING_FROM = '2026-12-21'
+
+const figuresOf = (m: MetroStat): MetroFigures => ({
+  cbsa: m.cbsa, name: m.name, openings: m.openings, openingsPer1k: m.openingsPer1k, layoffsPer1k: m.layoffsPer1k,
+  aiOpeningExposure: m.aiOpeningExposure, payMed: m.payMed, wcGrowth: m.wcGrowth,
+})
+
+/** A "City, ST" as a metro (CBSA code), through its county; null when the place is not in any metro. */
+async function placeToMetro(metros: MetroStat[]) {
+  const { placeCounty } = await loadCountyContext()
+  const metroOfCounty = new Map<string, string>()
+  for (const m of metros) for (const f of m.counties) metroOfCounty.set(f, m.cbsa)
+  return (city: string | null | undefined, state: string | null | undefined): string | null => {
+    if (!city || !state) return null
+    const fips = countyOfProgram({ st: state.toUpperCase(), city: city.toLowerCase() }, placeCounty)
+    return (fips && metroOfCounty.get(fips)) || null
+  }
+}
+
+async function orgBasics(institutionId: string) {
+  const inst = await prisma.institution.findUniqueOrThrow({ where: { id: institutionId }, select: { id: true, name: true, profile: true, enabledFeatures: true } })
+  const stats = await getMetroStats()
+  const metros = stats?.metros ?? []
+  const own = metros.length ? await ownMetroFor(inst, metros).catch(() => null) : null
+  const trackedCodes = readTrackedMarkets(inst.enabledFeatures)
+  const tracked = trackedCodes.map((c) => metros.find((m) => m.cbsa === c)).filter((m): m is MetroStat => !!m)
+  return { inst, metros, own, tracked, edition: stats?.edition ?? null }
+}
+
+/** The organization's people as report rows: where they live (as a market), whether they'd move, résumé, applications, outcome. */
+async function loadPeople(institutionId: string, own: MetroStat | null, tracked: MetroStat[], metros: MetroStat[]): Promise<PersonRow[]> {
+  const members = await prisma.institutionMember.findMany({
+    where: { institutionId, status: { not: 'OPTED_OUT' } },
+    take: MAX_PEOPLE,
+    select: {
+      createdAt: true, claimedAt: true, candidateId: true,
+      candidate: { select: { currentCity: true, currentState: true, openToRelocation: true, journeyStage: true, journeyStageChangedAt: true } },
+      consents: { where: { scope: 'SHARE_OUTCOME' }, orderBy: { changedAt: 'desc' }, take: 1, select: { granted: true } },
+    },
+  })
+  const ids = [...new Set(members.map((m) => m.candidateId).filter((x): x is string => !!x))]
+  const since = new Date(Date.now() - 2 * 365 * DAY)
+  const firstResume = new Map<string, Date>()
+  const apps = new Map<string, Date[]>()
+  for (let i = 0; i < ids.length; i += 5000) {
+    const chunk = ids.slice(i, i + 5000)
+    const [resumes, applied] = await Promise.all([
+      prisma.resume.groupBy({ by: ['candidateId'], where: { candidateId: { in: chunk } }, _min: { uploadedAt: true } }),
+      prisma.nativeJobApplication.findMany({ where: { candidateId: { in: chunk }, createdAt: { gte: since } }, select: { candidateId: true, createdAt: true }, take: 50_000 }),
+    ])
+    for (const r of resumes) if (r._min.uploadedAt) firstResume.set(r.candidateId, r._min.uploadedAt)
+    for (const a of applied) apps.set(a.candidateId, [...(apps.get(a.candidateId) ?? []), a.createdAt])
+  }
+  const metroOf = await placeToMetro(metros)
+  const trackedSet = new Set(tracked.map((m) => m.cbsa))
+  const marketOf = (city: string | null | undefined, state: string | null | undefined): string => {
+    if (!city || !state) return UNKNOWN
+    const cbsa = metroOf(city, state)
+    if (!cbsa) return OTHER
+    if (own && cbsa === own.cbsa) return REGION
+    return trackedSet.has(cbsa) ? cbsa : OTHER
+  }
+  return members.map((m) => {
+    const c = m.candidate
+    // SHARE_OUTCOME is on unless the person turned it off (InstitutionConsent: no row = the default).
+    const shares = m.consents[0]?.granted !== false
+    return {
+      listedAt: m.createdAt,
+      joinedAt: m.candidateId ? m.claimedAt ?? m.createdAt : null,
+      market: c ? marketOf(c.currentCity, c.currentState) : UNKNOWN,
+      openToMove: !!c?.openToRelocation,
+      firstResumeAt: m.candidateId ? firstResume.get(m.candidateId) ?? null : null,
+      applications: m.candidateId ? apps.get(m.candidateId) ?? [] : [],
+      landedAt: c?.journeyStage === 'LANDED' && shares ? c.journeyStageChangedAt ?? null : null,
+    }
+  })
+}
+
+const marketNames = (tracked: MetroStat[]): MarketName[] => tracked.map((m) => ({ key: m.cbsa, name: m.name }))
+
+async function campaignCounts(institutionId: string, from: Date, to: Date): Promise<Map<string, CampaignCounts>> {
+  const rows = await prisma.$queryRaw<{ link: string; event: string; n: bigint }[]>`
+    select properties->>'campaignLink' as link, event, count(*) as n from "AnalyticsEvent"
+    where event in ('campaign_link_visited', 'he_member_joined') and "createdAt" >= ${from} and "createdAt" < ${to}
+      and properties->>'institutionId' = ${institutionId} and properties->>'campaignLink' is not null
+    group by 1, 2`.catch(() => [])
+  const out = new Map<string, CampaignCounts>()
+  for (const r of rows) {
+    const c = out.get(r.link) ?? { visits: 0, signups: 0 }
+    if (r.event === 'campaign_link_visited') c.visits += Number(r.n)
+    else c.signups += Number(r.n)
+    out.set(r.link, c)
+  }
+  return out
+}
+
+async function regionLayoffs(profile: unknown, now: Date) {
+  const areas = regionFromProfileAreas(regionAreas(readProfile(profile).region))
+  if (!areas.length) return { notices: 0, workers: 0, prevWorkers: 0 }
+  const { current, prior } = periodsFor('market', now)
+  const rows = await prisma.warnNotice.findMany({
+    where: { dismissedAt: null, state: { in: areas.map((a) => a.state) }, OR: [{ noticeDate: { gte: prior.from, lt: current.to } }, { noticeDate: null, effectiveDate: { gte: prior.from, lt: current.to } }] },
+    select: { state: true, county: true, employees: true, noticeDate: true, effectiveDate: true },
+    take: 2000,
+  })
+  const inRegion = rows.filter((r) => noticeInRegion(r, areas))
+  const at = (r: (typeof rows)[number]) => (r.noticeDate ?? r.effectiveDate)!.getTime()
+  const cur = inRegion.filter((r) => at(r) >= current.from.getTime())
+  const prev = inRegion.filter((r) => at(r) < current.from.getTime())
+  return { notices: cur.length, workers: cur.reduce((n, r) => n + (r.employees ?? 0), 0), prevWorkers: prev.reduce((n, r) => n + (r.employees ?? 0), 0) }
+}
+
+/**
+ * The organization's people for the attraction dashboard: where they live, their move plans and their résumé keywords (counted
+ * against the skills list, never shown). Move plans are newer profile data; they are read by name from the profile row as JSON,
+ * so a column that does not exist yet reads as empty rather than failing: relocationIntent (or planToMove / plansToMove),
+ * relocationTiming (or moveTiming / relocationTimeline), relocationHouseholdSize (or householdSize).
+ * At most 5,000 people × ~300 B, plus the plan fields (~60 B each).
+ */
+async function loadIncoming(institutionId: string, own: MetroStat | null, tracked: MetroStat[], metros: MetroStat[]): Promise<IncomingPerson[]> {
+  const members = await prisma.institutionMember.findMany({
+    where: { institutionId, candidateId: { not: null }, status: { not: 'OPTED_OUT' } },
+    take: 5000,
+    select: { createdAt: true, claimedAt: true, candidateId: true, candidate: { select: { currentCity: true, currentState: true, openToRelocation: true, resumeKeywords: true, primaryFunction: true } } },
+  })
+  const ids = members.map((m) => m.candidateId!)
+  const plans = new Map<string, { intent: unknown; timing: unknown; household: unknown }>()
+  for (let i = 0; i < ids.length; i += 2000) {
+    const chunk = ids.slice(i, i + 2000)
+    const rows = await prisma.$queryRaw<{ id: string; intent: string | null; timing: string | null; household: string | null }[]>`
+      select c.id,
+        coalesce(j->>'relocationIntent', j->>'planToMove', j->>'plansToMove') as intent,
+        coalesce(j->>'relocationTiming', j->>'moveTiming', j->>'relocationTimeline') as timing,
+        coalesce(j->>'relocationHouseholdSize', j->>'householdSize') as household
+      from "CandidateProfile" c, lateral (select to_jsonb(c) as j) x
+      where c.id = any(${chunk}::text[])`.catch(() => [])
+    for (const r of rows) plans.set(r.id, { intent: r.intent, timing: r.timing, household: r.household })
+  }
+  const metroOf = await placeToMetro(metros)
+  const trackedSet = new Set(tracked.map((m) => m.cbsa))
+  return members.map((m) => {
+    const c = m.candidate
+    const cbsa = metroOf(c?.currentCity, c?.currentState)
+    const market = !c?.currentCity || !c.currentState ? UNKNOWN : !cbsa ? OTHER : own && cbsa === own.cbsa ? REGION : trackedSet.has(cbsa) ? cbsa : OTHER
+    const plan = plans.get(m.candidateId!)
+    const intentRaw = plan?.intent === 'true' ? true : plan?.intent === 'false' ? false : plan?.intent
+    return {
+      joinedAt: m.claimedAt ?? m.createdAt,
+      market,
+      intent: readIntent(intentRaw, !!c?.openToRelocation),
+      timing: timingBucket(plan?.timing),
+      household: readHousehold(plan?.household),
+      keywords: c?.resumeKeywords ?? [],
+      field: c?.primaryFunction ?? null,
+    }
+  })
+}
+
+async function build(institutionId: string, key: ReportKey, previous: boolean) {
+  const now = new Date()
+  const { current, prior } = periodsFor(key, now, previous)
+  const { inst, metros, own, tracked, edition } = await orgBasics(institutionId)
+  const names = marketNames(tracked)
+  switch (key) {
+    case 'board': {
+      const people = await loadPeople(institutionId, own, tracked, metros)
+      return { key, report: buildBoardSummary(people, names, previous ? new Date(now.getTime() - 365 * DAY) : now), regionName: own?.name ?? null }
+    }
+    case 'attraction': {
+      const local = readLocal(inst.enabledFeatures)
+      const [people, market] = await Promise.all([
+        loadIncoming(institutionId, own, tracked, metros),
+        local ? marketJobs(local.anchorCity, local.anchorState).catch(() => null) : Promise.resolve(null),
+      ])
+      const demand = market?.skills ?? []
+      const report = buildAttraction(people, names, demand, current, prior)
+      // Before there are people to count, the screen shows what the report will hold, from made-up people, labeled Sample.
+      return { key, report, sample: report.empty ? sampleAttraction(names, demand, current, prior) : null, regionName: own?.name ?? null }
+    }
+    case 'grant': {
+      const people = await loadPeople(institutionId, own, tracked, metros)
+      return { key, report: buildGrantReport(people, names, current, prior), regionName: own?.name ?? null }
+    }
+    case 'campaign': {
+      const links = readCampaignLinks(inst.enabledFeatures)
+      const [cur, prev] = await Promise.all([campaignCounts(institutionId, current.from, current.to), campaignCounts(institutionId, prior.from, prior.to)])
+      const name = (k: string | null) => (k ? metros.find((m) => m.cbsa === k)?.name ?? k : 'Any market')
+      return { key, report: buildCampaignReport(links, cur, prev, readCampaignSpend(inst.enabledFeatures, monthKey(current)), current, name, CAMPAIGN_TRACKING_FROM), regionName: own?.name ?? null }
+    }
+    case 'market': {
+      const layoffs = await regionLayoffs(inst.profile, previous ? new Date(current.to.getTime() - DAY) : now).catch(() => ({ notices: 0, workers: 0, prevWorkers: 0 }))
+      return { key, report: buildMarketTracker(own ? figuresOf(own) : null, tracked.map(figuresOf), layoffs, current, edition), regionName: own?.name ?? null }
+    }
+    case 'employer': {
+      return { key, report: await employerReport(institutionId, own, metros, current, prior), regionName: own?.name ?? null }
+    }
+  }
+}
+
+async function employerReport(institutionId: string, own: MetroStat | null, metros: MetroStat[], current: Period, prior: Period) {
+  const companies = await prisma.memberCompany.findMany({ where: { institutionId }, take: 500, orderBy: { name: 'asc' }, select: { name: true, employerProfileId: true } })
+  const profileIds = companies.map((c) => c.employerProfileId).filter((x): x is string => !!x)
+  // The organization's own people only: applications by its members to its member employers.
+  const members = await prisma.institutionMember.findMany({
+    where: { institutionId, candidateId: { not: null }, status: { not: 'OPTED_OUT' } },
+    take: MAX_PEOPLE,
+    select: { candidateId: true, candidate: { select: { currentCity: true, currentState: true } } },
+  })
+  const apps = profileIds.length && members.length
+    ? await prisma.nativeJobApplication.findMany({
+        where: { partnerType: 'employer', partnerId: { in: profileIds }, candidateId: { in: members.map((m) => m.candidateId!) }, createdAt: { gte: prior.from, lt: current.to } },
+        select: { candidateId: true, partnerId: true, createdAt: true },
+        take: 50_000,
+      })
+    : []
+  // Relocating: lives in a metro other than the organization's own.
+  const metroOf = await placeToMetro(metros)
+  const relocating = new Set(
+    members
+      .filter((m) => {
+        const cbsa = own ? metroOf(m.candidate?.currentCity, m.candidate?.currentState) : null
+        return !!cbsa && cbsa !== own!.cbsa
+      })
+      .map((m) => m.candidateId!),
+  )
+  const people = (rows: typeof apps, pid: string, from: Date, to: Date) => new Set(rows.filter((a) => a.partnerId === pid && a.createdAt >= from && a.createdAt < to).map((a) => a.candidateId))
+  return buildEmployerReport(
+    companies.map((c) => {
+      const cur = c.employerProfileId ? people(apps, c.employerProfileId, current.from, current.to) : new Set<string>()
+      const prev = c.employerProfileId ? people(apps, c.employerProfileId, prior.from, prior.to) : new Set<string>()
+      return { name: c.name, connected: !!c.employerProfileId, applicants: cur.size, relocating: [...cur].filter((id) => relocating.has(id)).length, prevApplicants: prev.size }
+    }),
+    current,
+  )
+}
+
+const held = memoTtl(10 * 60_000, (institutionId: string, key: ReportKey, previous: boolean) => `${institutionId}|${key}|${previous ? 1 : 0}`, build)
+
+/** One report for one organization, held 10 minutes. The campaign report is read fresh (two grouped counts) so new spend shows at once. */
+export const loadEdoReport = (institutionId: string, key: ReportKey, previous: boolean) => (key === 'campaign' ? build(institutionId, key, previous) : held(institutionId, key, previous))
+export type LoadedEdoReport = Awaited<ReturnType<typeof build>>

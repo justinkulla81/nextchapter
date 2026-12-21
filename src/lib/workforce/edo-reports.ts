@@ -1,0 +1,436 @@
+// An economic development organization's reports (owner, 2026-12-21): one Reports place in the Workforce Hub, each report
+// one screen that opens with one headline number and why it moved, exportable as CSV and printable. Pure: the server reads
+// (edo-reports-data.ts) hand these builders plain rows, so the assembly and the privacy rule are tested without a database.
+//
+// Privacy (src/lib/privacy/reporting.ts, docs/privacy-reporting.md): counts of people under 10 never print, no person is
+// named, and residents' skills are never reported. Employers and markets are named; people are counted.
+
+import type { AttractionReport } from './edo-attraction'
+import { REPORT_MIN_CELL, reportCount, reportCountText, reportShare, suppressColumn } from '@/lib/privacy/reporting'
+
+export type ReportKey = 'board' | 'attraction' | 'grant' | 'campaign' | 'market' | 'employer'
+
+export const REPORTS: { key: ReportKey; label: string; cadence: string; blurb: string }[] = [
+  { key: 'board', label: 'Board summary', cadence: 'Last 12 months', blurb: 'Three numbers and one chart for the board of directors.' },
+  { key: 'attraction', label: 'Incoming talent', cadence: 'Last 90 days · private', blurb: 'Who is coming from outside the region, from where, when, and the skills they bring. Staff only.' },
+  { key: 'grant', label: 'State grant report', cadence: 'Every six months', blurb: 'Reach, sign-ups, interest, applications and hires for the state grant.' },
+  { key: 'campaign', label: 'Campaign report', cadence: 'Monthly', blurb: 'Visits and sign-ups by link and market, with cost per sign-up.' },
+  { key: 'market', label: 'Market tracker', cadence: 'Monthly', blurb: 'Openings, layoffs, AI exposure and pay for your region and the markets you track.' },
+  { key: 'employer', label: 'Employer report', cadence: 'Last 90 days', blurb: 'Applicants and relocating applicants for each member employer.' },
+]
+
+export const isReportKey = (v: unknown): v is ReportKey => typeof v === 'string' && REPORTS.some((r) => r.key === v)
+
+// ── Periods ─────────────────────────────────────────────────────────────
+
+/** A reporting window, `to` exclusive. */
+export interface Period { label: string; from: Date; to: Date }
+
+const DAY = 86_400_000
+const fmtMonth = (d: Date) => new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d)
+export const fmtDay = (d: Date) => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(d)
+
+/** The calendar month `back` months before the one holding `now` (0 = this month so far). */
+export function monthPeriod(now: Date, back = 0): Period {
+  const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - back, 1))
+  const to = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + 1, 1))
+  return { label: fmtMonth(from), from, to }
+}
+
+/** The half year (January to June, July to December) `back` halves before the one holding `now`. */
+export function halfPeriod(now: Date, back = 0): Period {
+  const idx = now.getUTCFullYear() * 2 + (now.getUTCMonth() >= 6 ? 1 : 0) - back
+  const year = Math.floor(idx / 2)
+  const h = idx % 2
+  const from = new Date(Date.UTC(year, h * 6, 1))
+  const to = new Date(Date.UTC(year, h * 6 + 6, 1))
+  return { label: `${h ? 'July to December' : 'January to June'} ${year}`, from, to }
+}
+
+/** A rolling window of `days` ending at `now`, `back` windows earlier. */
+export function rollingPeriod(now: Date, days: number, back = 0): Period {
+  const to = new Date(now.getTime() - back * days * DAY)
+  const from = new Date(to.getTime() - days * DAY)
+  return { label: back === 0 ? `Last ${days} days` : `${fmtDay(from)} to ${fmtDay(new Date(to.getTime() - DAY))}`, from, to }
+}
+
+/** The report's period and the one before it (for "why it moved"). `previous` moves both one period back. */
+export function periodsFor(report: ReportKey, now: Date, previous = false): { current: Period; prior: Period } {
+  const b = previous ? 1 : 0
+  switch (report) {
+    case 'grant': return { current: halfPeriod(now, b), prior: halfPeriod(now, b + 1) }
+    case 'campaign':
+    case 'market': return { current: monthPeriod(now, b), prior: monthPeriod(now, b + 1) }
+    case 'attraction':
+    case 'employer': return { current: rollingPeriod(now, 90, b), prior: rollingPeriod(now, 90, b + 1) }
+    case 'board': return { current: rollingPeriod(now, 365, b), prior: rollingPeriod(now, 365, b + 1) }
+  }
+}
+
+const within = (d: Date | null | undefined, p: Period) => !!d && d.getTime() >= p.from.getTime() && d.getTime() < p.to.getTime()
+
+// ── Headline and why it moved ───────────────────────────────────────────
+
+export interface Headline { label: string; value: string; why: string }
+
+/** What drove a change: the part (a market, a link, an employer) whose count moved most. Its own figures print only when both are safe. */
+export function whyItMoved(label: string, cur: number, prev: number | null, parts: { name: string; cur: number; prev: number }[], unit = 'people'): string {
+  const c = reportCount(cur)
+  if (prev === null) return `This is the first period on record for ${label.toLowerCase()}.`
+  const p = reportCount(prev)
+  if (c === null || p === null) return `Too few ${unit} to compare with the period before yet (counts under ${REPORT_MIN_CELL} are not shown).`
+  const delta = c - p
+  if (delta === 0) return `The same as the period before (${p.toLocaleString('en-US')}).`
+  const dir = delta > 0 ? 'Up' : 'Down'
+  const pctText = p > 0 ? ` (${delta > 0 ? '+' : ''}${Math.round((delta / p) * 100)}%)` : ''
+  const lead = `${dir} ${Math.abs(delta).toLocaleString('en-US')} from ${p.toLocaleString('en-US')} the period before${pctText}.`
+  const moved = [...parts].filter((x) => Math.sign(x.cur - x.prev) === Math.sign(delta)).sort((a, b) => Math.abs(b.cur - b.prev) - Math.abs(a.cur - a.prev))[0]
+  if (!moved) return lead
+  const a = reportCount(moved.cur), b = reportCount(moved.prev)
+  const detail = a !== null && b !== null ? ` (${b.toLocaleString('en-US')} to ${a.toLocaleString('en-US')})` : ''
+  return `${lead} Most of the change came from ${moved.name}${detail}.`
+}
+
+// ── People: who the organization reaches ────────────────────────────────
+
+/** One person on the organization's list, as the reports need them: no name, no address, no skills. */
+export interface PersonRow {
+  listedAt: Date
+  joinedAt: Date | null
+  /** A market's key (its CBSA code), REGION for the organization's own region, or OTHER / UNKNOWN. */
+  market: string
+  openToMove: boolean
+  firstResumeAt: Date | null
+  applications: Date[]
+  /** When they reported landing a role, only when they share their outcome. */
+  landedAt: Date | null
+}
+
+export const REGION = 'REGION'
+export const OTHER = 'OTHER'
+export const UNKNOWN = 'UNKNOWN'
+
+/** Fields with no data source yet: shown as when collection starts, never as zero. */
+export const NOT_COLLECTED = {
+  relocationTiming: null as string | null,
+  moves: null as string | null,
+}
+
+export interface ReportCell { value: number | null; text: string }
+const cellOf = (n: number): ReportCell => ({ value: reportCount(n), text: reportCountText(n) })
+const columnOf = (ns: number[]): ReportCell[] => suppressColumn(ns).map((v) => ({ value: v, text: v === null ? `Fewer than ${REPORT_MIN_CELL}` : v.toLocaleString('en-US') }))
+
+export interface MarketName { key: string; name: string }
+
+export interface GrantLine { key: string; label: string; cell: ReportCell | null; text: string; note?: string }
+
+export interface GrantReport {
+  period: Period
+  headline: Headline
+  lines: GrantLine[]
+  byMarket: { key: string; name: string; reached: ReportCell; signedUp: ReportCell }[]
+}
+
+const qualified = (p: PersonRow) => p.market !== REGION && p.market !== UNKNOWN && p.openToMove && !!p.firstResumeAt
+
+/** Market rows: the region first, then the tracked markets, then everywhere else. */
+function marketRows(people: PersonRow[], markets: MarketName[], count: (p: PersonRow[]) => number[]) {
+  const order = [{ key: REGION, name: 'Your region' }, ...markets, { key: OTHER, name: 'Other places' }, { key: UNKNOWN, name: 'Location not given' }]
+  const known = new Set(order.map((o) => o.key))
+  const bucket = (p: PersonRow) => (known.has(p.market) ? p.market : OTHER)
+  return order.map((o) => ({ ...o, counts: count(people.filter((p) => bucket(p) === o.key)) }))
+}
+
+export function buildGrantReport(people: PersonRow[], markets: MarketName[], period: Period, prior: Period, collected: typeof NOT_COLLECTED = NOT_COLLECTED): GrantReport {
+  const joined = (p: Period) => people.filter((x) => within(x.joinedAt, p))
+  const cur = joined(period)
+  const prev = joined(prior)
+  const reached = people.filter((x) => within(x.listedAt, period)).length
+  const resumes = people.filter((x) => within(x.firstResumeAt, period)).length
+  const interest = cur.filter(qualified).length
+  const applications = people.reduce((n, x) => n + x.applications.filter((d) => within(d, period)).length, 0)
+  const appliers = people.filter((x) => x.applications.some((d) => within(d, period))).length
+  const hires = people.filter((x) => within(x.landedAt, period)).length
+  const rows = marketRows(people, markets, (ps) => [ps.filter((x) => within(x.listedAt, period)).length, ps.filter((x) => within(x.joinedAt, period)).length])
+  const reachedCol = columnOf(rows.map((r) => r.counts[0]))
+  const signedCol = columnOf(rows.map((r) => r.counts[1]))
+  const prevRows = marketRows(people, markets, (ps) => [ps.filter((x) => within(x.joinedAt, prior)).length])
+  const notYet = (date: string | null) => (date ? `Collected from ${fmtDay(new Date(date))}` : 'Not collected yet')
+  const line = (key: string, label: string, n: number, note?: string): GrantLine => ({ key, label, cell: cellOf(n), text: reportCountText(n), note })
+  return {
+    period,
+    headline: {
+      label: 'Signed up',
+      value: reportCountText(cur.length),
+      why: whyItMoved('Sign-ups', cur.length, prev.length, rows.map((r, i) => ({ name: r.key === REGION ? 'your region' : r.name, cur: r.counts[1], prev: prevRows[i].counts[0] }))),
+    },
+    lines: [
+      line('reached', 'Reached (added to your list)', reached),
+      line('signed_up', 'Signed up', cur.length),
+      line('resumes', 'Uploaded a résumé', resumes),
+      line('qualified', 'Qualified interest', interest, 'Signed up this period, lives outside your region, open to moving, résumé on file.'),
+      { key: 'relocation_timing', label: 'Relocation timing', cell: null, text: notYet(collected.relocationTiming), note: 'When people plan to move. The question is not asked yet.' },
+      line('applications', 'Applications', applications, appliers > 0 ? `From ${reportCountText(appliers).toLowerCase()} people.` : undefined),
+      line('hires', 'Hired (reported)', hires, 'Only people who share their outcome.'),
+      { key: 'moves', label: 'Moved to your region', cell: null, text: notYet(collected.moves), note: 'Confirmed moves. Not collected yet.' },
+    ],
+    byMarket: rows.map((r, i) => ({ key: r.key, name: r.name, reached: reachedCol[i], signedUp: signedCol[i] })),
+  }
+}
+
+// ── Board summary ───────────────────────────────────────────────────────
+
+export interface BoardSummary {
+  period: Period
+  headline: Headline
+  numbers: { label: string; text: string; note: string }[]
+  /** Sign-ups by month, oldest first; null where the month is under the threshold. */
+  chart: { month: string; value: number | null }[]
+}
+
+export function buildBoardSummary(people: PersonRow[], markets: MarketName[], now: Date): BoardSummary {
+  const { current, prior } = periodsFor('board', now)
+  const grant = buildGrantReport(people, markets, current, prior)
+  const interest = people.filter((x) => within(x.joinedAt, current) && qualified(x)).length
+  const hires = people.filter((x) => within(x.landedAt, current)).length
+  const chart = Array.from({ length: 12 }, (_, i) => {
+    const m = monthPeriod(now, 11 - i)
+    const n = people.filter((x) => within(x.joinedAt, m)).length
+    return { month: new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' }).format(m.from), value: reportCount(n) }
+  })
+  return {
+    period: current,
+    headline: grant.headline,
+    numbers: [
+      { label: 'Signed up', text: grant.headline.value, note: 'People who joined through your organization in the last 12 months.' },
+      { label: 'Qualified interest', text: reportCountText(interest), note: 'Live outside your region, open to moving, résumé on file.' },
+      { label: 'Hired', text: reportCountText(hires), note: 'Reported a new role. Only people who share their outcome.' },
+    ],
+    chart,
+  }
+}
+
+// ── Campaign report ─────────────────────────────────────────────────────
+
+export interface CampaignLink { key: string; label: string; market: string | null; target: string | null }
+export interface CampaignCounts { visits: number; signups: number }
+
+export interface CampaignReport {
+  period: Period
+  headline: Headline
+  rows: { key: string; label: string; market: string; visits: number; signups: ReportCell; spend: number | null; costPerSignup: number | null }[]
+  trackingFrom: string
+}
+
+export function buildCampaignReport(links: CampaignLink[], cur: Map<string, CampaignCounts>, prev: Map<string, CampaignCounts>, spend: Record<string, number>, period: Period, marketName: (key: string | null) => string, trackingFrom: string): CampaignReport {
+  const get = (m: Map<string, CampaignCounts>, k: string) => m.get(k) ?? { visits: 0, signups: 0 }
+  const signups = columnOf(links.map((l) => get(cur, l.key).signups))
+  const rows = links.map((l, i) => {
+    const c = get(cur, l.key)
+    const s = spend[l.key] ?? null
+    return {
+      key: l.key, label: l.label, market: marketName(l.market), visits: c.visits, signups: signups[i], spend: s,
+      // Only on a safe count: dollars divided by a small number gives the number away.
+      costPerSignup: s !== null && signups[i].value ? s / (signups[i].value as number) : null,
+    }
+  })
+  const total = links.reduce((n, l) => n + get(cur, l.key).signups, 0)
+  const totalPrev = links.reduce((n, l) => n + get(prev, l.key).signups, 0)
+  const anyPrev = links.some((l) => prev.has(l.key))
+  return {
+    period,
+    rows,
+    trackingFrom,
+    headline: {
+      label: 'Sign-ups from your links',
+      value: reportCountText(total),
+      why: whyItMoved('Sign-ups from your links', total, anyPrev || totalPrev > 0 ? totalPrev : null, links.map((l) => ({ name: l.label, cur: get(cur, l.key).signups, prev: get(prev, l.key).signups }))),
+    },
+  }
+}
+
+/** A link's key from its label: lower case, words joined by dashes, at most 40 characters. */
+export const linkKey = (label: string) => label.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40)
+
+export const CAMPAIGN_LINK_LIMIT = 30
+
+/** Campaign links stored on the organization (Institution.enabledFeatures.campaignLinks). Bad entries are dropped. */
+export function readCampaignLinks(enabledFeatures: unknown): CampaignLink[] {
+  const raw = (enabledFeatures as { campaignLinks?: unknown } | null)?.campaignLinks
+  if (!Array.isArray(raw)) return []
+  return raw
+    .filter((x): x is { key: string; label: string; market?: unknown; target?: unknown } => !!x && typeof x === 'object' && typeof (x as { key?: unknown }).key === 'string' && typeof (x as { label?: unknown }).label === 'string')
+    .map((x) => ({ key: x.key, label: x.label, market: typeof x.market === 'string' && x.market ? x.market : null, target: typeof x.target === 'string' ? cleanTarget(x.target) : null }))
+    .slice(0, CAMPAIGN_LINK_LIMIT)
+}
+
+/** Spend entered for a month, dollars by link key (Institution.enabledFeatures.campaignSpend["YYYY-MM"]). */
+export function readCampaignSpend(enabledFeatures: unknown, month: string): Record<string, number> {
+  const raw = (enabledFeatures as { campaignSpend?: Record<string, unknown> } | null)?.campaignSpend?.[month]
+  if (!raw || typeof raw !== 'object') return {}
+  return Object.fromEntries(Object.entries(raw as Record<string, unknown>).filter((e): e is [string, number] => typeof e[1] === 'number' && Number.isFinite(e[1]) && e[1] >= 0))
+}
+
+/** The cookie that credits a sign-up to the campaign link the person came in through: "<slug>|<link key>". */
+export const CAMPAIGN_COOKIE = 'nc_campaign'
+
+const SITE = 'https://launchyournextchapter.com'
+
+/** A link's destination: a path on this site (or a full launchyournextchapter.com address). Anything else is refused (null). */
+export function cleanTarget(raw: string | null | undefined): string | null {
+  const t = (raw ?? '').trim()
+  if (!t) return null
+  const path = t.startsWith(SITE) ? t.slice(SITE.length) || '/' : t
+  if (!path.startsWith('/') || path.startsWith('//') || /[\\\s]/.test(path)) return null
+  return path.slice(0, 300)
+}
+
+/** Where a campaign link sends a visitor: its target, else the organization's portal. */
+export const campaignTarget = (target: string | null, slug: string) => cleanTarget(target) ?? `/i/${slug}`
+
+/** The link a campaign cookie credits for this organization, or null. */
+export function campaignFromCookie(value: string | null | undefined, slug: string): string | null {
+  if (!value) return null
+  const [s, key] = value.split('|')
+  return s === slug && key && /^[a-z0-9-]{1,40}$/.test(key) ? key : null
+}
+
+export const monthKey = (p: Period) => p.from.toISOString().slice(0, 7)
+
+/** The markets an organization tracks (Institution.enabledFeatures.trackedMarkets): CBSA codes, as strings or { cbsa }. */
+export function readTrackedMarkets(enabledFeatures: unknown): string[] {
+  const raw = (enabledFeatures as { trackedMarkets?: unknown } | null)?.trackedMarkets
+  if (!Array.isArray(raw)) return []
+  const codes = raw.map((x) => (typeof x === 'string' ? x : x && typeof x === 'object' && typeof (x as { cbsa?: unknown }).cbsa === 'string' ? (x as { cbsa: string }).cbsa : null))
+  return [...new Set(codes.filter((c): c is string => !!c && /^\d{5}$/.test(c)))].slice(0, 12)
+}
+
+// ── Market tracker ──────────────────────────────────────────────────────
+
+/** The figures the tracker shows for one metro (from the monthly metro scan, BoardFigure 'metro-stats'). */
+export interface MetroFigures {
+  cbsa: string
+  name: string
+  openings: number
+  openingsPer1k: number | null
+  layoffsPer1k: number | null
+  aiOpeningExposure: number | null
+  payMed: number | null
+  wcGrowth: number | null
+}
+
+export interface MarketTracker {
+  period: Period
+  headline: Headline
+  rows: (MetroFigures & { own: boolean })[]
+  layoffs: { notices: number; workers: number; prevWorkers: number }
+  edition: string | null
+}
+
+const avg = (xs: (number | null)[]) => {
+  const v = xs.filter((x): x is number => x !== null)
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null
+}
+
+export function buildMarketTracker(own: MetroFigures | null, tracked: MetroFigures[], layoffs: MarketTracker['layoffs'], period: Period, edition: string | null): MarketTracker {
+  const rows = [...(own ? [{ ...own, own: true }] : []), ...tracked.filter((t) => t.cbsa !== own?.cbsa).map((t) => ({ ...t, own: false }))]
+  const others = rows.filter((r) => !r.own)
+  const theirs = avg(others.map((r) => r.openingsPer1k))
+  const best = [...others].filter((r) => r.openingsPer1k !== null).sort((a, b) => (b.openingsPer1k ?? 0) - (a.openingsPer1k ?? 0))[0]
+  let why: string
+  if (!own || own.openingsPer1k === null) why = 'Set your region in Admin to compare it with the markets you track.'
+  else if (theirs === null) why = 'Add markets to track to see how your region compares.'
+  else {
+    const gap = own.openingsPer1k - theirs
+    why = `${Math.abs(gap) < 0.5 ? 'About the same as' : gap > 0 ? `${gap.toFixed(1)} more than` : `${Math.abs(gap).toFixed(1)} fewer than`} the average of the ${others.length} ${others.length === 1 ? 'market' : 'markets'} you track (${theirs.toFixed(1)})${best && best.cbsa !== own.cbsa ? `; ${best.name} leads with ${best.openingsPer1k!.toFixed(1)}` : ''}.`
+    const d = layoffs.workers - layoffs.prevWorkers
+    if (layoffs.workers || layoffs.prevWorkers) why += ` Layoff notices in your region this month cover ${layoffs.workers.toLocaleString('en-US')} workers, ${d === 0 ? 'the same as' : d > 0 ? `${d.toLocaleString('en-US')} more than` : `${Math.abs(d).toLocaleString('en-US')} fewer than`} last month.`
+  }
+  return {
+    period,
+    rows,
+    layoffs,
+    edition,
+    headline: { label: 'Open white-collar jobs per 1,000 workers in your region', value: own?.openingsPer1k == null ? '—' : own.openingsPer1k.toFixed(1), why },
+  }
+}
+
+// ── Employer report ─────────────────────────────────────────────────────
+
+export interface EmployerInput { name: string; connected: boolean; applicants: number; relocating: number; prevApplicants: number }
+
+export interface EmployerReport {
+  period: Period
+  headline: Headline
+  rows: { name: string; connected: boolean; applicants: ReportCell; relocating: ReportCell; relocatingShare: number | null }[]
+}
+
+export function buildEmployerReport(employers: EmployerInput[], period: Period): EmployerReport {
+  const sorted = [...employers].sort((a, b) => b.applicants - a.applicants || a.name.localeCompare(b.name))
+  const apps = columnOf(sorted.map((e) => e.applicants))
+  const reloc = columnOf(sorted.map((e) => e.relocating))
+  const total = employers.reduce((n, e) => n + e.applicants, 0)
+  const prev = employers.reduce((n, e) => n + e.prevApplicants, 0)
+  return {
+    period,
+    rows: sorted.map((e, i) => ({ name: e.name, connected: e.connected, applicants: apps[i], relocating: reloc[i], relocatingShare: apps[i].value === null || reloc[i].value === null ? null : reportShare(e.relocating, e.applicants) })),
+    headline: {
+      label: 'People who applied to your member employers',
+      value: reportCountText(total),
+      why: employers.some((e) => e.connected)
+        ? whyItMoved('Applicants', total, prev, sorted.map((e) => ({ name: e.name, cur: e.applicants, prev: e.prevApplicants })), 'applicants')
+        : 'No member employer has connected a hiring login yet. Invite them from Talent Hub, Member companies.',
+    },
+  }
+}
+
+// ── CSV ─────────────────────────────────────────────────────────────────
+
+/** Rows for the export: what the screen shows, with withheld cells written as the words the screen uses. */
+export function csvRows(report: GrantReport | BoardSummary | CampaignReport | MarketTracker | EmployerReport | AttractionReport, key: ReportKey): Record<string, string | number | null>[] {
+  const head = { period: report.period.label }
+  switch (key) {
+    case 'grant': {
+      const r = report as GrantReport
+      return [
+        ...r.lines.map((l) => ({ ...head, section: 'Totals', item: l.label, value: l.text, note: l.note ?? '' })),
+        ...r.byMarket.flatMap((m) => [
+          { ...head, section: 'Reached by market', item: m.name, value: m.reached.text, note: '' },
+          { ...head, section: 'Signed up by market', item: m.name, value: m.signedUp.text, note: '' },
+        ]),
+      ]
+    }
+    case 'board': {
+      const r = report as BoardSummary
+      return [
+        ...r.numbers.map((n) => ({ ...head, section: 'Summary', item: n.label, value: n.text, note: n.note })),
+        ...r.chart.map((c) => ({ ...head, section: 'Sign-ups by month', item: c.month, value: c.value === null ? `Fewer than ${REPORT_MIN_CELL}` : c.value, note: '' })),
+      ]
+    }
+    case 'campaign': {
+      const r = report as CampaignReport
+      return r.rows.map((x) => ({ ...head, link: x.label, market: x.market, visits: x.visits, signups: x.signups.text, spend_usd: x.spend, cost_per_signup_usd: x.costPerSignup === null ? null : Math.round(x.costPerSignup * 100) / 100 }))
+    }
+    case 'market': {
+      const r = report as MarketTracker
+      const round = (v: number | null, d = 1) => (v === null ? null : Math.round(v * 10 ** d) / 10 ** d)
+      return r.rows.map((x) => ({
+        ...head, metro: x.name, cbsa: x.cbsa, your_region: x.own ? 'yes' : 'no', open_jobs: x.openings, open_jobs_per_1000_workers: round(x.openingsPer1k), layoffs_per_1000_workers: round(x.layoffsPer1k, 2),
+        ai_exposure_of_open_jobs_pct: x.aiOpeningExposure === null ? null : round(x.aiOpeningExposure * 100), median_posted_pay: x.payMed, white_collar_job_growth_pct: x.wcGrowth === null ? null : round(x.wcGrowth * 100), edition: r.edition,
+      }))
+    }
+    case 'attraction': {
+      const r = report as AttractionReport
+      const p = (x: number | null) => (x === null ? null : Math.round(x * 1000) / 10)
+      return [
+        ...r.byMarket.map((m) => ({ ...head, section: 'By source market', item: m.name, signed_up: m.signups.text, plan_to_move: m.planning.text, within_6_months: m.soon.text, households: m.households.text, people_in_households: m.people.text, demand_pct: null, incoming_pct: null })),
+        ...r.timing.map((t) => ({ ...head, section: 'When they plan to move', item: t.bucket, signed_up: null, plan_to_move: t.cell.text, within_6_months: null, households: null, people_in_households: null, demand_pct: null, incoming_pct: null })),
+        ...r.skills.map((x) => ({ ...head, section: 'Skills: region asks vs incoming bring', item: x.skill, signed_up: x.incoming.text, plan_to_move: null, within_6_months: null, households: null, people_in_households: null, demand_pct: p(x.demandShare), incoming_pct: p(x.incomingShare) })),
+      ]
+    }
+    case 'employer': {
+      const r = report as EmployerReport
+      return r.rows.map((x) => ({ ...head, employer: x.name, hiring_login: x.connected ? 'connected' : 'not connected', applicants: x.applicants.text, relocating_applicants: x.relocating.text }))
+    }
+  }
+}

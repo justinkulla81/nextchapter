@@ -123,6 +123,8 @@ export async function approveOrgClaim(claimId: string, adminEmail: string): Prom
   await prisma.orgClaim.update({ where: { id: claim.id }, data: { approvedAt: new Date(), approvedBy: adminEmail } })
   const connected = await connectRelated({ crmOrgId: claim.crmOrganizationId, institutionId: r.institutionId, referredByPartnerId: claim.referredByPartnerId })
   captureServerEvent(`org-claim:${claim.crmOrganizationId}`, 'org_claim_approved', { orgId: claim.crmOrganizationId, claimId: claim.id, orgType: workspaceType, institutionId: r.institutionId, workspaceCreated: r.created, relatedConnected: connected, referredByPartnerId: claim.referredByPartnerId })
+  // The viral loop: an organization another one invited now has its own portal.
+  if (connected > 0) captureServerEvent(`org-claim:${claim.crmOrganizationId}`, 'org_invite_accepted', { orgId: claim.crmOrganizationId, institutionId: r.institutionId, referredByPartnerId: claim.referredByPartnerId, via: 'claim', inviters: connected })
   return { ok: true, slug: r.slug }
 }
 
