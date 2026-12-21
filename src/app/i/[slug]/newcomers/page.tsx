@@ -12,7 +12,7 @@ import { publishedView } from '@/lib/newcomers/core'
 import { listNewcomerItems } from '@/lib/newcomers/store'
 import { NewcomerWelcomeView, type PlaceFigures } from '@/components/newcomers/NewcomerWelcomeView'
 import { NextStepBox } from '@/components/capture/NextStepBox'
-import { requestNewcomerIntroAction } from './actions'
+import { applyNewcomerIncentiveAction, requestNewcomerIntroAction } from './actions'
 
 // The organization's welcome page for people moving to its region (owner, 2026-12-21): its published incentives and resources,
 // cost of living and pay after housing next to the mover's city (?from=<CBSA>), its newcomer links and "Talk to <org>".
@@ -70,12 +70,14 @@ export default async function NewcomersPage({ params, searchParams }: { params: 
       org={{ id: inst.id, name: inst.programBrandName ?? inst.name, logoUrl: inst.logoUrl, accentColor: inst.accentColor }}
       regionName={regionName}
       view={publishedView(items)}
+      items={items}
       here={figures(region?.cbsa ?? null)}
       from={fromFigures}
       fromCbsa={fromFigures ? fromCbsa : null}
       options={metroOptions().filter((m) => m.code !== region?.cbsa)}
       sources={`${AREA_COSTS_SOURCE}; BLS Occupational Employment and Wage Statistics (white-collar pay)`}
       intro={intro}
+      apply={applyNewcomerIncentiveAction.bind(null, slug)}
       signedIn={user ? { name: (user.user_metadata?.full_name as string | undefined) ?? null, email: user.email ?? null } : null}
       ask={user ? undefined : <NextStepBox audience="seeker" slug={`newcomers_${slug}`} />}
     />
