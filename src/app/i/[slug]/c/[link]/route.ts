@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { CAMPAIGN_COOKIE, campaignTarget, readCampaignLinks } from '@/lib/workforce/edo-reports'
 import { notifyCampaignVisit } from '@/lib/notifications/org-feed-sources'
+import { BOARD_LINK_PARAM } from '@/lib/regions/board-visits'
 
 // A campaign link an organization puts in an ad or a post (Workforce Hub › Reports › Campaign report): counts the visit for
 // the link and its market, remembers the link for 30 days so a sign-up is credited to it (he_member_joined), and sends the
@@ -14,7 +15,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const inst = await prisma.institution.findUnique({ where: { slug }, select: { id: true, enabledFeatures: true } })
   if (!inst) return NextResponse.redirect(new URL('/', request.url))
   const found = readCampaignLinks(inst.enabledFeatures).find((l) => l.key === link)
-  const res = NextResponse.redirect(new URL(campaignTarget(found?.target ?? null, slug), request.url))
+  const to = new URL(campaignTarget(found?.target ?? null, slug), request.url)
+  // A link to a region board carries its key, so the board's visitor count credits the link (src/lib/regions/board-visits.ts).
+  if (found && to.pathname.startsWith('/jobs/region/')) to.searchParams.set(BOARD_LINK_PARAM, found.key)
+  const res = NextResponse.redirect(to)
   if (!found) return res
   const ua = request.headers.get('user-agent') ?? ''
   if (!BOT.test(ua) && !request.headers.get('next-router-prefetch')) {
