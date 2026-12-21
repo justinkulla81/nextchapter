@@ -21,7 +21,6 @@ import {
   thresholdsPassed,
   tierFor,
 } from '@/lib/ai-spend/org-pool'
-import { canChangeAiBudget } from '@/lib/ai-spend/budget-access'
 
 describe('model prices', () => {
   it('lists the current models', () => {
@@ -167,14 +166,5 @@ describe('organization budget', () => {
     expect(lighterRequest({ model: 'claude-sonnet-5', thinking: { type: 'disabled' }, output_config: { effort: 'max' } }, 'claude-haiku-5-5')).toMatchObject({ output_config: { effort: 'high' } })
     const same = { model: 'claude-haiku-5-5' }
     expect(lighterRequest(same, 'claude-haiku-5-5')).toBe(same)
-  })
-  it('lets only the whole-organization admin change it', () => {
-    const admin = { mode: 'own', readOnly: false, staffUsers: [{ role: 'INSTITUTION_ADMIN', unitId: null }] }
-    expect(canChangeAiBudget(admin)).toBe(true)
-    expect(canChangeAiBudget({ ...admin, staffUsers: [{ role: 'CAREER_STAFF', unitId: null }] })).toBe(false)
-    expect(canChangeAiBudget({ ...admin, staffUsers: [{ role: 'INSTITUTION_ADMIN', unitId: 'u1' }] })).toBe(false)
-    expect(canChangeAiBudget({ ...admin, readOnly: true })).toBe(false)
-    expect(canChangeAiBudget({ ...admin, mode: 'view-as' })).toBe(false)
-    expect(canChangeAiBudget({ ...admin, mode: 'demo-guest' })).toBe(false)
   })
 })

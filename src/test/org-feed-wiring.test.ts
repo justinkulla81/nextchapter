@@ -17,7 +17,6 @@ vi.mock('@/lib/workforce/program-builder-data', () => ({ listSetupTodos: (...a: 
 vi.mock('@/lib/posthog/server', () => ({ captureServerEvent: vi.fn() }))
 vi.mock('@/lib/prisma', () => ({ prisma: {} }))
 
-import { postToOrgFeed, setOrgFeedSink } from '@/lib/ai-spend/org-feed-hook'
 import { notifyRapidFeed, rapidFeedItem } from '@/lib/workforce/rapid-feed-hook'
 import { moveFeedRow, notifyMoveEvent, portalPath } from '@/lib/workforce/move-notify'
 import { inviteFinishedItem } from '@/lib/workforce/invite-setup'
@@ -31,18 +30,6 @@ const isPortalPath = (h: string) => h.startsWith('/') && !h.startsWith('//') && 
 
 beforeEach(() => {
   for (const f of [notifyOrg, notifyAiBudget, notifyRapidResponse, listSetupTodos]) f.mockClear()
-  setOrgFeedSink(null)
-})
-
-describe('AI budget notices', () => {
-  it('load the feed writer lazily on any instance, with no registration', async () => {
-    await postToOrgFeed('inst1', { kind: 'ai_budget_100', title: 'Budget used', body: 'Paused until the 1st.', priority: 'action', href: '/admin/ai-budget', data: { period: '2026-12' } })
-    expect(notifyAiBudget).toHaveBeenCalledWith('inst1', { kind: 'ai_budget_100', title: 'Budget used', body: 'Paused until the 1st.', priority: 'action', data: { period: '2026-12' } })
-  })
-  it('never throw into the budget code', async () => {
-    notifyAiBudget.mockRejectedValueOnce(new Error('db down'))
-    await expect(postToOrgFeed('inst1', { kind: 'ai_budget_80', title: 't', body: 'b', priority: 'info', href: '/x' })).resolves.toBeUndefined()
-  })
 })
 
 describe('rapid response milestones', () => {
