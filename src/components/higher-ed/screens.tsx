@@ -26,6 +26,7 @@ import { HubEcosystem } from './screens-hub-ecosystem'
 import { AcademicPeers, AcademicPrograms, AcademicState } from './screens-academic'
 import { AcademicAtRisk, AcademicEmployers, AcademicRetraining, AcademicSkills } from './screens-academic-insights'
 import { CompanyOverview, CompanySupport, CompanyGrants, CompanyTraining, CompanyColleges, CompanyWorkforce } from './screens-company'
+import { CompanyApplicants, CompanyPlan, HubEmployerPlans } from './screens-employer-plans'
 import { readComms } from '@/lib/census/comms-settings'
 import { CommsToggles, OrgKeysPanel } from '@/components/census/OrgKeysPanel'
 import { makeCollegeKey, saveCollegeComms, turnOffCollegeKey } from '@/app/i/[slug]/(portal)/census-actions'
@@ -2252,6 +2253,9 @@ export const WORKSPACE_SCREENS: Record<string, ComponentType<ScreenProps>> = {
   'hub:region': Region,
   'hub:compare': HubCompare,
   'employer:overview': CompanyOverview,
+  'employer:applicants': CompanyApplicants,
+  'employer:plan': CompanyPlan,
+  'hub:plans': HubEmployerPlans,
   'employer:support': CompanySupport,
   'employer:training': CompanyTraining,
   'employer:grants': CompanyGrants,

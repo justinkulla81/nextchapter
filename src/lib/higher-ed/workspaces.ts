@@ -322,6 +322,9 @@ export const WORKSPACES: WorkspaceConfig[] = [
       { key: 'overview', label: 'Overview', comingIn: null, orgKind: 'workforce' },
       { key: 'home', label: 'Shared Dossiers', workforceLabel: 'Hiring', comingIn: null, requiredRoles: ['EMPLOYER', 'EMPLOYER:hiring'] },
       { key: 'page', label: 'Employer page and roles', workforceLabel: 'Jobs you post', comingIn: null, requiredRoles: ['EMPLOYER', 'EMPLOYER:hiring'] },
+      // The light applicant tracker (Hiring plan and up) and the company's plan (src/lib/employer/hiring-plans.ts, owner 2026-12-21).
+      { key: 'applicants', label: 'Applicants', comingIn: null, orgKind: 'workforce', requiredRoles: ['EMPLOYER', 'EMPLOYER:hiring'] },
+      { key: 'plan', label: 'Your plan', comingIn: null, orgKind: 'workforce', requiredRoles: ['EMPLOYER', 'EMPLOYER:hiring'] },
       // Layoff support comes last: the workspace starts with hiring and jobs.
       { key: 'support', label: 'Layoff support', comingIn: null, orgKind: 'workforce', requiredRoles: ['EMPLOYER', 'EMPLOYER:outplacement'] },
       // L&D: ask the organization for training, against what local jobs ask for.
@@ -392,6 +395,8 @@ export const WORKSPACES: WorkspaceConfig[] = [
       { key: 'intake', label: 'WIOA intake', comingIn: null, group: 'People', demoOnly: true, from: { workspace: 'workforce', tab: 'intake' } },
       { key: 'coach', label: 'Coach view', comingIn: null, group: 'People', demoOnly: true },
       { key: 'companies', label: 'Member companies', comingIn: null, group: 'Employers' },
+      // Each member company's hiring plan, the member rate, sponsorships and the public member directory (owner, 2026-12-21).
+      { key: 'plans', label: 'Employer plans', comingIn: null, group: 'Employers' },
       { key: 'clients', label: 'Corporate clients', comingIn: null, group: 'Employers', from: { workspace: 'execed', tab: 'clients' } },
       { key: 'upskill', label: 'Upskilling', comingIn: null, demoOnly: true, group: 'Employers' },
       { key: 'skills', label: 'Future skills', comingIn: null, demoOnly: true, group: 'Employers' },
