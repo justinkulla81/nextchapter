@@ -4,6 +4,8 @@ import { SeoPage } from '@/components/seo/SeoPage'
 import { TrackedLink } from '@/components/marketing/TrackedLink'
 import { RegionBoardFilters } from '@/components/regions/RegionBoardFilters'
 import { RegionBoardResults } from '@/components/regions/RegionBoardResults'
+import { BoardVisitBeacon } from '@/components/regions/BoardVisitBeacon'
+import { partnerHosts } from '@/lib/regions/board-visits'
 import { canonical } from '@/lib/seo/canonical'
 import { SITE_URL } from '@/lib/seo/facts'
 import { titleMeta } from '@/lib/seo/title'
@@ -66,6 +68,7 @@ export default async function RegionJobsPage({ params, searchParams }: { params:
           : undefined
       }
     >
+      <BoardVisitBeacon region={region.slug} partners={partnerHosts(region.embedOrigins)} />
       <section id="jobs" className="mt-8 space-y-5">
         {board ? (
           <>

@@ -1,6 +1,8 @@
 import { TrackedLink } from '@/components/marketing/TrackedLink'
 import { RegionBoardFilters } from './RegionBoardFilters'
 import { RegionBoardList } from './RegionBoardList'
+import { BoardVisitBeacon } from './BoardVisitBeacon'
+import { partnerHosts } from '@/lib/regions/board-visits'
 import { readableAccent } from '@/lib/regions/board-domain'
 import { regionBoardPath, type RegionConfig } from '@/lib/regions/regions'
 import type { BoardFilter } from '@/lib/regions/region-board'
@@ -16,13 +18,15 @@ const logoSrc = (url: string | null) => (url && (/^https:\/\//.test(url) || /^da
  * organization's color replaces our navy on the filters and links only when white text on it is readable (WCAG AA); otherwise the
  * board keeps navy. Every job opens on NextChapter in a new tab, as in the embed. "Powered by NextChapter" shows on the free plan.
  */
-export function OrgBoardFrame({ org, region, filter, board, credit, basePath = '/' }: {
+export function OrgBoardFrame({ org, region, filter, board, credit, basePath = '/', countVisits = true }: {
   org: { id: string; name: string; logoUrl: string | null; accentColor: string | null; host: string }
   region: RegionConfig
   filter: BoardFilter
   board: Board | null
   credit: boolean
   basePath?: string
+  /** Count the visit for the owner's Monthly activity (off on the dev preview). */
+  countVisits?: boolean
 }) {
   const accent = readableAccent(org.accentColor)
   // The theme's colors are inlined at build time (@theme inline), so the accent is applied by a rule scoped to this frame. `accent` is a
@@ -35,6 +39,7 @@ export function OrgBoardFrame({ org, region, filter, board, credit, basePath = '
   return (
     <div className="org-board theme-redesign min-h-screen bg-white text-ink">
       {css && <style>{css}</style>}
+      {countVisits && <BoardVisitBeacon region={region.slug} partners={partnerHosts(region.embedOrigins)} />}
       <header className="border-b border-border">
         <div className="mx-auto flex max-w-4xl items-center gap-3 px-4 py-4">
           {/* eslint-disable-next-line @next/next/no-img-element -- the organization's own logo, any host or an inline image */}

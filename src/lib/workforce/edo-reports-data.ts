@@ -20,6 +20,7 @@ import { loadRegionJobs } from '@/lib/regions/region-board-server'
 import { suggestedFor } from '@/lib/regions/relocation-prompt-server'
 import { moveSettingsFrom } from './move-verification'
 import { seenCounts } from '@/lib/get-noticed/server'
+import { loadBoardVisitors } from '@/lib/regions/board-visits-server'
 import {
   OTHER, REGION, UNKNOWN, buildActivityReport, buildBoardSummary, gapLine, originFrom, quarterPeriod, suggestedSection, moveSection, type MoversReport, buildCampaignReport, buildEmployerReport, buildGrantReport, buildMarketTracker, monthKey, periodsFor,
   readCampaignLinks, readCampaignSpend, readTrackedMarkets, noticedCells,
@@ -33,7 +34,8 @@ import {
 //   - Get noticed: two ApplicationFlag counts by the (institutionId, seenAt) index (src/lib/get-noticed/)
 //   - WARN notices in the region's states for two months (≤2,000 × ~100 B) and the cached metro-stats figure (shared, held an hour)
 //   - movers, returners and locals: two JSON paths of each person's profile (~60 B a row; One Louisville: 210 rows, ~13 KB)
-//   - Monthly activity: the rows above, the grouped campaign counts and one summed BoardJobStat row
+//   - Monthly activity: the rows above, the grouped campaign counts, one summed BoardJobStat row and the region board's visitors
+//     (BoardVisitDay grouped by source: ~15 rows × ~40 B)
 //   - the gap line on each Essentials report: the people rows (held 10 minutes) and, with Complete or on a demo, the mover check-ins
 // Held 10 minutes per organization, so a few dozen report views a day stay well under 0.05 GB a day.
 
@@ -60,7 +62,7 @@ async function placeToMetro(metros: MetroStat[]) {
 }
 
 async function orgBasics(institutionId: string) {
-  const inst = await prisma.institution.findUniqueOrThrow({ where: { id: institutionId }, select: { id: true, name: true, profile: true, enabledFeatures: true, orgType: true, isDemo: true, plan: true } })
+  const inst = await prisma.institution.findUniqueOrThrow({ where: { id: institutionId }, select: { id: true, slug: true, name: true, profile: true, enabledFeatures: true, orgType: true, isDemo: true, plan: true } })
   const stats = await getMetroStats()
   const metros = stats?.metros ?? []
   const own = metros.length ? await ownMetroFor(inst, metros).catch(() => null) : null
@@ -227,13 +229,16 @@ async function boardViews(institutionId: string, period: Period): Promise<number
 /** The month's (or quarter's) activity: people, where they came from, and views of the board's jobs. */
 async function activityFor(institutionId: string, current: Period, prior: Period) {
   const { inst, metros, own, tracked } = await orgBasics(institutionId)
-  const [people, counts, suggested, views] = await Promise.all([
+  // The region board the organization runs (RegionConfig.ownerSlug): its visitors by source (one grouped read of BoardVisitDay).
+  const board = REGIONS.find((r) => r.ownerSlug === inst.slug) ?? null
+  const [people, counts, suggested, views, visits] = await Promise.all([
     loadPeople(institutionId, own, tracked, metros),
     campaignCounts(institutionId, current.from, current.to),
     suggestedFor(inst, current.from, current.to).catch(() => null),
     boardViews(institutionId, current),
+    board ? loadBoardVisitors(board.slug, current.from, current.to) : Promise.resolve(null),
   ])
-  return { key: 'activity' as const, report: buildActivityReport({ people, period: current, prior, links: readCampaignLinks(inst.enabledFeatures), counts, suggested, boardViews: views, trackingFrom: CAMPAIGN_TRACKING_FROM }), regionName: own?.name ?? null }
+  return { key: 'activity' as const, report: buildActivityReport({ people, period: current, prior, links: readCampaignLinks(inst.enabledFeatures), counts, suggested, boardViews: views, boardVisits: visits, trackingFrom: CAMPAIGN_TRACKING_FROM }), regionName: own?.name ?? null }
 }
 
 /** The quarterly CSV for the state report: this quarter so far, or the one before. */
