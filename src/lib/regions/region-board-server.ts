@@ -172,6 +172,22 @@ export async function loadRegionView(region: RegionConfig): Promise<RegionJob[]>
   return all
 }
 
+/**
+ * The region's open-job count as every screen shows it: the public board's total (the organization's curation applied,
+ * internships left out), and the same jobs by county FIPS. The feed, Admin and the reports read this so they agree with the
+ * board; it reads nothing of its own (the shared snapshot above).
+ */
+export async function regionJobCounts(region: RegionConfig): Promise<{ total: number; byFips: Map<string, { open: number; entry: number }> }> {
+  const jobs = (await loadRegionView(region)).filter((j) => !j.intern)
+  const byFips = new Map<string, { open: number; entry: number }>()
+  for (const j of jobs) {
+    if (!j.county) continue
+    const cur = byFips.get(j.county) ?? { open: 0, entry: 0 }
+    byFips.set(j.county, { open: cur.open + 1, entry: cur.entry + (j.level === 'entry' ? 1 : 0) })
+  }
+  return { total: jobs.length, byFips }
+}
+
 /** The metros a visitor can compare pay from (those with a price parity), short names. Bundled data, no read. */
 let metros: { code: string; name: string }[] | null = null
 export const payCompareMetros = () => (metros ??= metroOptions().map((m) => ({ code: m.code, name: m.name })))

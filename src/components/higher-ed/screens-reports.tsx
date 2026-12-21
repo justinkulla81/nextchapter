@@ -333,12 +333,12 @@ function Market({ r, settingsHref }: { r: MarketTracker; settingsHref: string })
         </p>
       ) : (
         <Table
-          head={['Metro', 'Open jobs', 'Per 1,000 workers', 'Layoffs per 1,000', 'AI exposure of open jobs', 'Median posted pay', 'Job growth 2022-25']}
+          head={['Metro', 'Open jobs', 'Per 1,000 workers', 'Layoffs per 1,000', 'AI exposure of open jobs', 'Median white-collar pay', 'Job growth 2022-25']}
           rows={r.rows.map((x) => [`${x.name}${x.own ? ' (your region)' : ''}`, x.openings.toLocaleString('en-US'), num(x.openingsPer1k), num(x.layoffsPer1k, 2), pct(x.aiOpeningExposure, 1), usd(x.payMed), x.wcGrowth === null ? '—' : `${x.wcGrowth > 0 ? '+' : ''}${(x.wcGrowth * 100).toFixed(1)}%`])}
         />
       )}
       <p className="text-xs text-muted-foreground">
-        White-collar jobs. Openings, pay and AI exposure from NextChapter&apos;s job board; layoffs from WARN notices; growth from QCEW. Metro figures {r.edition ? `from the ${r.edition} scan` : 'from the latest monthly scan'}.
+        White-collar jobs, whole metro areas. Openings and AI exposure from NextChapter&apos;s job board; pay is the median wage of the metro&apos;s white-collar occupations (BLS OEWS); layoffs from WARN notices; growth from QCEW. Metro figures {r.edition ? `from the ${r.edition} scan` : 'from the latest monthly scan'}, so open jobs here can differ a little from the live counts on the job board and in AI and your workforce, which move each day.
         {r.layoffs.notices > 0 && ` ${r.layoffs.notices} layoff ${r.layoffs.notices === 1 ? 'notice' : 'notices'} filed in your region this month.`}
       </p>
       {r.history && <div className="pt-4"><BoardWageHistory history={r.history} areaName="your region" heading="h3" missing={r.history.missing} /></div>}

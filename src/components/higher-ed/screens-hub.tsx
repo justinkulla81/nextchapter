@@ -25,7 +25,7 @@ import { ClaimsNextToLayoffs } from '@/components/workforce/ClaimsNextToLayoffs'
 import { WeeklyEmailCard } from './WeeklyEmailCard'
 import { weeklyEmailOn } from '@/lib/workforce/weekly-email'
 import { readLocal } from '@/lib/workforce/local'
-import { readTrackedMarkets } from '@/lib/workforce/setup-sequence'
+import { trackedMarketCodes } from '@/lib/workforce/org-markets-rules'
 import { SetupSequence } from './SetupSequence'
 import { setStaffMfaRequired, skipSetupStep } from '@/app/i/[slug]/(portal)/setup-actions'
 import { saveTrackedIndustries } from '@/app/i/[slug]/(portal)/industry-actions'
@@ -645,7 +645,7 @@ export async function WorkforceOverview({ ctx, searchParams }: Props) {
     prisma.ecosystemPartner.count({ where: { institutionId: id, isSampleData: false, status: 'CONFIRMED' } }),
   ])
   const ef = (inst.enabledFeatures ?? {}) as { local?: unknown; services?: unknown; trackedMarkets?: unknown }
-  const tracked = readTrackedMarkets(ef.trackedMarkets)
+  const tracked = trackedMarketCodes(inst.enabledFeatures, inst.orgType)
   const staffRoles = institutionEntitlements({ plan: ctx.institution.plan }).staffRoles
   const canSetUp = ctx.tokens.has('INSTITUTION_ADMIN') && !ctx.readOnly
   const isDemo = ctx.institution.isDemo

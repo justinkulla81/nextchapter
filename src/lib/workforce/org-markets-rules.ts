@@ -12,6 +12,15 @@ export function readTrackedMarkets(enabledFeatures: unknown): string[] | null {
   return [...new Set(codes.filter((c): c is string => !!c && /^\d{5}$/.test(c)))]
 }
 
+/**
+ * The markets an organization tracks, as every screen should read them: the stored list when there is one (an empty stored
+ * list means she chose none), else Dallas, Nashville and Chicago for an economic development organization, else none. The
+ * reports, the feed, Admin and the weekly email all read this one rule, so they never disagree about her markets.
+ */
+export function trackedMarketCodes(enabledFeatures: unknown, orgType: string | null | undefined): string[] {
+  return readTrackedMarkets(enabledFeatures) ?? (orgType === 'ECONOMIC_DEVELOPMENT' ? DEFAULT_TRACKED_MARKETS : [])
+}
+
 /** A metro's states from its figure ("KY-IN" → ["KY", "IN"]). */
 export function metroStates(m: { states: string; st: string }): string[] {
   const list = (m.states || m.st || '').split('-').map((s) => s.trim()).filter((s) => /^[A-Z]{2}$/.test(s))
