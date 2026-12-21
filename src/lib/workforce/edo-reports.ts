@@ -12,6 +12,7 @@ import type { AiWorkforce } from './ai-retraining'
 import { RECRUITED_RULES, moveLines, type MoveCounts, type MoveLine, type RecruitedRule } from './move-verification'
 import { REPORT_MIN_CELL, reportCount, reportCountText, reportShare, suppressColumn } from '@/lib/privacy/reporting'
 import { SUGGESTED_NOTE, SUGGESTED_TITLE, suggestedLines, type SuggestedCounts, type SuggestedLine } from '@/lib/regions/relocation-prompt'
+import { BOARD_VISITS_FROM, boardVisitLabel } from '@/lib/regions/board-visits'
 
 export type ReportKey = 'activity' | 'board' | 'attraction' | 'grant' | 'campaign' | 'market' | 'employer' | 'movers'
 
@@ -391,11 +392,26 @@ export interface ActivityReport {
   suggested: { shown: ReportCell; opened: ReportCell; asked: ReportCell } | null
   /** Views of the jobs posted through your board in the period, null before view counting started. */
   boardViews: number | null
+  /** Visitors to the organization's region board by source (src/lib/regions/board-visits.ts); null when it runs no board or before counting. */
+  boardVisitors: BoardVisitors | null
   trackingFrom: string
 }
 
+export interface BoardVisitors { total: number; rows: { source: string; label: string; visits: number }[]; from: string }
+
+/** The board's visitors as report lines: most visits first, campaign links by their names. */
+export function boardVisitorLines(rows: { source: string; visits: number }[], links: { key: string; label: string }[], from: string): BoardVisitors {
+  const lines = rows.filter((r) => r.visits > 0).map((r) => ({ source: r.source, label: boardVisitLabel(r.source, links), visits: r.visits })).sort((x, y) => y.visits - x.visits || x.label.localeCompare(y.label))
+  return { total: lines.reduce((n, r) => n + r.visits, 0), rows: lines, from }
+}
+
+/** Board visitors are counted without knowing who they are, so they are never split into movers, returners and locals. */
+export const BOARD_VISITORS_NOTE = 'Visitors are counted without knowing who they are, so they are not split into movers, returners and locals; sign-ups are.'
+
 export function buildActivityReport(a: {
   people: PersonRow[]; period: Period; prior: Period; links: CampaignLink[]; counts: Map<string, CampaignCounts>; suggested: Suggested | null; boardViews: number | null; trackingFrom: string
+  /** The region board's visits in the period by source, null when the organization runs no board or before counting started. */
+  boardVisits?: { source: string; visits: number }[] | null
 }): ActivityReport {
   const { people, period, prior } = a
   const joined = people.filter((p) => within(p.joinedAt, period))
@@ -433,6 +449,7 @@ export function buildActivityReport(a: {
     sources: raw.map((r, i) => ({ key: r.key, label: r.label, visits: r.visits, signups: col[i], note: r.note })),
     suggested: sug ? { shown: { value: reportCount(a.suggested!.counts.prompted), text: sug[0].text }, opened: { value: reportCount(a.suggested!.counts.clicked), text: sug[1].text }, asked: { value: reportCount(a.suggested!.counts.optedIn), text: sug[2].text } } : null,
     boardViews: a.boardViews,
+    boardVisitors: a.boardVisits ? boardVisitorLines(a.boardVisits, a.links, BOARD_VISITS_FROM) : null,
     trackingFrom: a.trackingFrom,
   }
 }
@@ -668,6 +685,12 @@ export function csvRows(report: ActivityReport | GrantReport | BoardSummary | Ca
         ...r.sources.map((x) => ({ ...head, section: 'Where they came from', item: x.label, ...blank, visits: x.visits, total: x.signups.text, note: `${x.note}. Total is sign-ups.` })),
         ...(r.suggested ? [{ ...head, section: 'Where they came from', item: SUGGESTED_TITLE, ...blank, visits: r.suggested.opened.text, total: r.suggested.asked.text, note: `Shown your region: ${r.suggested.shown.text}. Visits is people who opened it; total is people who asked for help moving.` }] : []),
         ...(r.boardViews !== null ? [{ ...head, section: 'Your board', item: 'Views of jobs posted through your board', ...blank, visits: r.boardViews, note: 'Jobs posted in the period; one view per network a job every 12 hours.' }] : []),
+        ...(r.boardVisitors
+          ? [
+              ...r.boardVisitors.rows.map((x) => ({ ...head, section: 'Board visitors', item: x.label, ...blank, visits: x.visits, note: 'Visitors to your job board from this source. Not split into movers, returners and locals.' })),
+              { ...head, section: 'Board visitors', item: 'All board visitors', ...blank, visits: r.boardVisitors.total, note: `One per browser session. Collected from ${r.boardVisitors.from}. ${BOARD_VISITORS_NOTE}` },
+            ]
+          : []),
       ]
     }
     case 'movers':

@@ -18,7 +18,7 @@ import { completeItemForReport, completeMode, completeOpen, type CompleteMode, t
 import { CompleteAskLine, CompletePreview, CompleteTag } from '@/components/plans/CompleteParts'
 import {
   REPORTS, fmtDay, isReportKey, monthKey, readCampaignLinks, readCampaignSpend, periodsFor, ORIGINS,
-  NOTICED_NOTE, type ActivityReport, type GapLine, type OriginSplit, type BoardSummary, type CampaignReport, type EmployerReport, type GrantReport, type Headline, type MarketTracker, type MoveSection, type MoversReport, type ReportKey,
+  NOTICED_NOTE, BOARD_VISITORS_NOTE, type ActivityReport, type GapLine, type OriginSplit, type BoardSummary, type CampaignReport, type EmployerReport, type GrantReport, type Headline, type MarketTracker, type MoveSection, type MoversReport, type ReportKey,
 } from '@/lib/workforce/edo-reports'
 import { STAGE_LABELS, monthLabel, moveSettingsFrom, type MoverStage } from '@/lib/workforce/move-verification'
 import { loadMovers, type MoverListItem } from '@/lib/workforce/move-verification-data'
@@ -266,6 +266,19 @@ export function Activity({ r }: { r: ActivityReport }) {
           {r.boardViews !== null && ` Jobs posted through your board this period were viewed ${r.boardViews.toLocaleString('en-US')} ${r.boardViews === 1 ? 'time' : 'times'}.`}
         </p>
       </section>
+      {r.boardVisitors && (
+        <section aria-labelledby="act-board-visitors" className="space-y-2">
+          <h3 id="act-board-visitors" className="text-base font-semibold">Board visitors: {r.boardVisitors.total.toLocaleString('en-US')}</h3>
+          {r.boardVisitors.rows.length ? (
+            <Table head={['Where they came from', 'Visitors']} rows={r.boardVisitors.rows.map((x) => [x.label, x.visits.toLocaleString('en-US')])} />
+          ) : (
+            <p className="text-sm text-muted-foreground">No visitors counted in this period yet.</p>
+          )}
+          <p className="text-xs text-muted-foreground">
+            People who opened your job board (on our site, on your partners’ sites and on your own address), one per browser session, collected from {fmtDay(new Date(r.boardVisitors.from))}. A campaign link or a tagged link counts first; otherwise the site that sent them. {BOARD_VISITORS_NOTE}
+          </p>
+        </section>
+      )}
     </>
   )
 }

@@ -20881,6 +20881,16 @@ model BoardJobStat {
   @@index([institutionId])
 }
 
+/// Visitors to a region job board, one counter per region, day and source (src/lib/regions/board-visits.ts). prisma/manual/2026-12-21-board-visit-day.sql
+model BoardVisitDay {
+  regionSlug String
+  day        DateTime @db.Date
+  source     String
+  visits     Int      @default(0)
+
+  @@id([regionSlug, day, source])
+}
+
 /// Get noticed (src/lib/get-noticed/): a job seeker who applied in a member employer's own system tells that one company and shares
 /// their Dossier with it. consentAt set = the flag; declinedAt = "No thanks"; withdrawnAt = stopped sharing. Read and written by
 /// src/lib/get-noticed/server.ts only, fail-soft. No relations on purpose (keeps the big models' relation lists unchanged).
