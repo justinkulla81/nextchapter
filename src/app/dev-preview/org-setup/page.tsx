@@ -55,6 +55,7 @@ function sampleBuilder(started: boolean, step: string | null): BuilderData {
     steps, initial: isSetupStepKey(step) ? step : 'people', skipped: [], drafts: started ? demo.drafts : {},
     modules: [{ key: 'hiring', figure: '4,354 jobs in your region' }, { key: 'layoffs', figure: '445 workers in layoff notices, 90 days' }],
     todos, dismissedTodos: [],
+    events: started ? [{ key: 'layoff:n1:reach_out', source: 'layoff', title: 'Offer rapid response to Example Manufacturing', why: '220 workers in Jefferson County, filed Dec 10.', href: '#' }, { key: 'relocator:r1', source: 'relocator', title: 'Sample Person, data analyst moving from Dallas', why: 'Match them to open jobs.', href: '#' }] : [],
   }
 }
 

@@ -23,6 +23,9 @@ import { opportunitiesForKinds } from '@/lib/funding-opportunities/store'
 import { RELOCATE_PROGRAMS } from '@/lib/relocate/programs'
 import { loadDemoSnapshot } from '@/lib/demo/louisville-talent-data'
 import { campaignUrl } from '@/lib/campaigns/campaign-links'
+import { regionLayoffTodos } from './layoff-outreach'
+import { openRelocatorTodos } from './relocators'
+import type { EventTodo } from './program-builder'
 import { LOUISVILLE, MARKETS, SOC_MAJOR, recruitMatches, type DemoSnapshot } from '@/lib/demo/louisville-talent'
 import { mainOrigin, orgAppPath, orgAppUrl } from '@/lib/org-hosts'
 import topEmployersFile from './data/louisville-top-employers.json'
@@ -91,6 +94,8 @@ export interface BuilderData {
   /** The standing setup list, and what she dismissed from it. */
   todos: Todo[]
   dismissedTodos: Todo[]
+  /** What is happening now (eventTodos), filled in by the page that shows the program home. */
+  events: EventTodo[]
 }
 
 const EMPLOYERS = (topEmployersFile as { employers: { e: string; c: string[]; m: boolean; n: number; s: 'in' | 'missing' | 'none_open' }[] }).employers
@@ -349,6 +354,7 @@ export async function loadProgramBuilder(args: { institutionId: string; slug: st
     modules,
     todos: split.open,
     dismissedTodos: split.dismissed,
+    events: [],
   }
 }
 
@@ -380,13 +386,30 @@ export async function listSetupTodos(institutionId: string): Promise<Todo[]> {
   }
 }
 /** The compact card on the organization's home: the standing list, what she dismissed, and the progress line. */
-export async function setupTodosCard(institutionId: string): Promise<{ open: Todo[]; dismissed: Todo[]; progress: { on: number; total: number; line: string } } | null> {
+/**
+ * What is happening now, next to the setup to-dos: layoffs in her region nobody has reached yet (layoff-outreach.ts, at most 60
+ * narrow WARN rows and their outreach rows) and relocators waiting on her (relocators.ts, at most 100 narrow handoff rows). Each
+ * leaves the list when the work is done there. Fail-soft: either source failing leaves the other.
+ */
+export async function eventTodos(institutionId: string, limit = 10): Promise<EventTodo[]> {
+  const [layoffs, relocators] = await Promise.all([
+    regionLayoffTodos(institutionId, limit).catch(() => []),
+    openRelocatorTodos(institutionId, limit).catch(() => []),
+  ])
+  return [
+    ...layoffs.map((t) => ({ key: `layoff:${t.warnNoticeId}:${t.kind}`, source: 'layoff' as const, title: t.title, why: t.why, href: t.href })),
+    ...relocators.map((t) => ({ key: `relocator:${t.id}`, source: 'relocator' as const, title: t.title, why: t.why, href: t.href })),
+  ].slice(0, limit)
+}
+
+export async function setupTodosCard(institutionId: string): Promise<{ open: Todo[]; dismissed: Todo[]; progress: { on: number; total: number; line: string }; events: EventTodo[] } | null> {
   try {
     const inst = await prisma.institution.findUnique({ where: { id: institutionId }, select: { slug: true, orgType: true, isDemo: true, plan: true } })
     if (!inst || !usesProgramBuilder(inst.orgType)) return null
     const d = await loadProgramBuilder({ institutionId, slug: inst.slug, base: orgAppPath(inst.slug, 'workforce'), isDemo: inst.isDemo, canEdit: false, facts: await overviewFacts(institutionId, inst.plan) })
     const steps = d.variant === 'partner' ? d.steps.filter((s) => PARTNER_STEP_KEYS.includes(s.key)) : d.steps
-    return { open: d.todos, dismissed: d.dismissedTodos, progress: progressLine(steps) }
+    const events = await eventTodos(institutionId)
+    return { open: d.todos, dismissed: d.dismissedTodos, progress: progressLine(steps), events }
   } catch (err) {
     console.error('setupTodosCard failed:', err)
     return null

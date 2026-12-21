@@ -29,7 +29,7 @@ import { readTrackedMarkets } from '@/lib/workforce/setup-sequence'
 import { SetupSequence } from './SetupSequence'
 import { setStaffMfaRequired, skipSetupStep } from '@/app/i/[slug]/(portal)/setup-actions'
 import { markTodoDone, saveCampaignStep, startCampaign, saveMarkets, saveOrgStep, saveRegionStep, saveRulesStep, saveSetupDraft, sendSetupDraft, setTodoDismissed, startProgram } from '@/app/i/[slug]/(portal)/program-builder-actions'
-import { loadProgramBuilder, setupTodosCard } from '@/lib/workforce/program-builder-data'
+import { eventTodos, loadProgramBuilder, setupTodosCard } from '@/lib/workforce/program-builder-data'
 import { InviteSetupCard } from './InviteSetupCard'
 import { SetupTodos } from './program-builder/SetupTodos'
 import { orgBasePath } from '@/lib/higher-ed/workspaces'
@@ -168,10 +168,11 @@ export async function HubHome({ ctx, base }: Props) {
     <div className="space-y-8">
       {/* An invited colleague's own short setup (invite-setup.ts); an administrator gets the program builder's to-dos instead. */}
       {!ctx.tokens.has('INSTITUTION_ADMIN') && <InviteSetupCard ctx={ctx} where="hub" />}
-      {setupCard && (setupCard.open.length > 0 || setupCard.dismissed.length > 0) && (
+      {setupCard && (setupCard.open.length > 0 || setupCard.dismissed.length > 0 || setupCard.events.length > 0) && (
         <SetupTodos
           orgId={id}
           todos={setupCard.open}
+          events={setupCard.events}
           dismissed={setupCard.dismissed}
           progress={setupCard.progress}
           demo={isDemo}
@@ -645,7 +646,7 @@ export async function WorkforceOverview({ ctx, searchParams }: Props) {
         canEdit: canSetUp,
         facts: { otherStaff: staff, staffRoles, partnersInvited, partnersJoined, memberCompanies: companies },
         requestedStep: searchParams.step,
-      }).catch((err) => { console.error('program builder failed to load:', err); return null })
+      }).then(async (b) => ({ ...b, events: await eventTodos(id) })).catch((err) => { console.error('program builder failed to load:', err); return null })
     : null
   const slug = ctx.institution.slug
   const steps = [

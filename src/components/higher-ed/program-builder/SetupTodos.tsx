@@ -2,7 +2,8 @@
 
 // The standing setup to-do list (owner, 2026-12-21): everything not finished stays here until it is done or dismissed. One compact
 // card at the top of the organization's home and of Admin › Overview. Dismiss needs no confirmation because "Show dismissed"
-// brings it back. Event to-dos (layoffs, posts to approve) live in the org's live feed, not here.
+// brings it back. Above them, what is happening now: layoffs in the region nobody has reached yet and relocators waiting on
+// the organization (EventTodo, from layoff-outreach.ts and relocators.ts). Those leave when the work is done, not by dismissal.
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
@@ -11,7 +12,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import { SpinnerCursor } from '@/components/ui/spinner-cursor'
 import { cn } from '@/lib/utils'
-import type { DraftKind, Todo } from '@/lib/workforce/program-builder'
+import type { DraftKind, EventTodo, Todo } from '@/lib/workforce/program-builder'
 
 type Result = { ok?: boolean; error?: string; message?: string; failed?: { label: string; reason: string }[]; links?: { org: string; url: string }[] } | undefined
 
@@ -21,8 +22,10 @@ export interface SetupTodosActions {
   dismiss: (key: string, kind: string, dismissed: boolean) => Promise<Result>
 }
 
-export function SetupTodos({ orgId, todos, dismissed, progress, actions, demo, onOpenStep, limit = 5 }: {
+
+export function SetupTodos({ orgId, todos, dismissed, progress, actions, demo, onOpenStep, limit = 5, events = [] }: {
   orgId: string
+  events?: EventTodo[]
   todos: Todo[]
   dismissed: Todo[]
   progress: { on: number; total: number; line: string }
@@ -77,6 +80,22 @@ export function SetupTodos({ orgId, todos, dismissed, progress, actions, demo, o
       <div className="h-1.5 overflow-hidden rounded-full bg-amber-100" aria-hidden>
         <div className="h-full rounded-full bg-emerald-600 transition-all" style={{ width: `${Math.round((progress.on / Math.max(1, progress.total)) * 100)}%` }} />
       </div>
+      {events.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="text-sm font-semibold">Happening now · {events.length}</h3>
+          <ul className="divide-y divide-amber-200">
+            {events.slice(0, limit).map((e) => (
+              <li key={e.key} className="flex flex-wrap items-center justify-between gap-3 py-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium">{e.title}</p>
+                  <p className="text-xs text-muted-foreground">{e.why}</p>
+                </div>
+                <a href={e.href} className={buttonVariants({ size: 'sm', variant: 'outline' })} onClick={() => posthog.capture('event_todo_clicked', { orgId, source: e.source, key: e.key })}>Open</a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {open.length === 0 && <p className="text-sm text-muted-foreground">Nothing left to set up. New things to act on show in your feed.</p>}
       <ul className="divide-y divide-amber-200/70">
         {shown.map((t, i) => (

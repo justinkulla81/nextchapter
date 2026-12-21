@@ -262,7 +262,7 @@ function ProgramHome({ p, steps, markets, setMarkets, progress, onOpenStep }: { 
   }
   return (
     <div className="space-y-6">
-      <SetupTodos orgId={data.orgId} todos={data.todos} dismissed={data.dismissedTodos} progress={progress} actions={p.actions?.todos ?? null} demo={data.demo} onOpenStep={onOpenStep} />
+      <SetupTodos orgId={data.orgId} todos={data.todos} events={data.events} dismissed={data.dismissedTodos} progress={progress} actions={p.actions?.todos ?? null} demo={data.demo} onOpenStep={onOpenStep} />
       <section id="program-markets" aria-labelledby="program-markets-h" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="program-markets-h" className="text-base font-semibold">Your markets</h2>
