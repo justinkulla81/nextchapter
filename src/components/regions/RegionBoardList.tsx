@@ -45,11 +45,12 @@ export function RegionBoardList({ region, jobs, total, filter, pages, basePath, 
                 prefetch={false}
                 href={link(j.href)}
                 event="region_board_job_opened"
-                properties={{ region, jobId: j.id, county: j.county, industry: j.industry, kind: filter.kind, target: j.external ? 'employer_site' : 'job_page', embed }}
+                properties={{ region, jobId: j.id, pinned: !!j.pinned, county: j.county, industry: j.industry, kind: filter.kind, target: j.external ? 'employer_site' : 'job_page', embed }}
                 className="font-medium text-navy hover:underline"
               >
                 {j.title}
               </TrackedLink>
+              {j.pinned && <span className="ml-2 rounded-full bg-tint-mint px-2 py-0.5 text-xs font-medium text-navy">Featured</span>}
               <p className="text-sm text-muted-foreground">
                 {j.company} · {j.city}, {j.state} · {countyName(j.county)}
                 {j.ai && <span className="ml-2 rounded-full bg-tint-sky px-2 py-0.5 text-xs font-medium text-navy">AI skills</span>}

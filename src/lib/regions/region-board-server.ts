@@ -8,6 +8,8 @@ import { isPublicJob, cleanCompanyText } from '@/lib/jobs/public-job-page'
 import { PUBLIC_JOB_LIST_SELECT, PUBLIC_JOB_LIVE_SQL, withDescriptionStubs } from '@/lib/jobs/public-job-page-server'
 import { boardFacets, boardPage, filterRegionJobs, isInternship, payLabel, regionCountyOf, regionIndustryOf, type BoardFilter, type RegionJob } from './region-board'
 import type { RegionConfig } from './regions'
+import { applyCuration } from './board-owner'
+import { loadOwnerCuration } from './board-owner-server'
 
 // Database side of the region board (/jobs/region/<slug> and its embed).
 //
@@ -85,10 +87,12 @@ export interface RegionBoardJob extends RegionJob {
   /** Our public page for the job, else the employer's posting. */
   href: string
   external: boolean
+  /** The region's organization pinned it (board-owner.ts): shown first, marked "Featured". */
+  pinned?: boolean
 }
 
 /** The page's rows checked against the live posting (still open, not a confirmed ghost) and given their link. */
-export async function finishRegionPage(rows: RegionJob[]): Promise<RegionBoardJob[]> {
+export async function finishRegionPage(rows: (RegionJob & { pinned?: boolean })[]): Promise<RegionBoardJob[]> {
   if (!rows.length) return []
   const [wide, ghosts] = await Promise.all([
     retryOnPoolTimeout(() => prisma.exclusiveJobPosting.findMany({ where: { id: { in: rows.map((r) => r.id) } }, select: PUBLIC_JOB_LIST_SELECT })).then(withDescriptionStubs),
@@ -107,9 +111,13 @@ export async function finishRegionPage(rows: RegionJob[]): Promise<RegionBoardJo
   return out
 }
 
-/** One board view: the filtered page (checked live), the counts beside each choice, and how many jobs and pages there are. */
+/**
+ * One board view: the filtered page (checked live), the counts beside each choice, and how many jobs and pages there are. The
+ * region's organization's choices come first (board-owner.ts): the employers it hides are left out and its pinned jobs lead.
+ */
 export async function loadRegionBoard(region: RegionConfig, filter: BoardFilter, size: number) {
-  const all = await loadRegionJobs(region)
+  const [snapshot, curation] = await Promise.all([loadRegionJobs(region), loadOwnerCuration(region)])
+  const all = applyCuration(snapshot, curation)
   const kept = filterRegionJobs(all, filter)
   const { rows, pages } = boardPage(kept, filter.page, size)
   return { jobs: await finishRegionPage(rows), facets: boardFacets(all, filter), total: kept.length, regionTotal: all.filter((j) => !j.intern).length, pages }
