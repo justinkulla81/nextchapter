@@ -389,6 +389,8 @@ export const WORKSPACES: WorkspaceConfig[] = [
       { key: 'relocators', label: 'Relocators', comingIn: null, group: 'People' },
       { key: 'pipeline', label: 'Pipeline', comingIn: null, demoOnly: true, group: 'People' },
       { key: 'attract', label: 'Attract', comingIn: null, demoOnly: true, group: 'People' },
+      // The welcome page for people moving to the region (owner, 2026-12-21): incentives and resources by level, and intro requests.
+      { key: 'newcomers', label: 'Newcomer welcome', comingIn: null, group: 'People' },
       { key: 'benefits', label: 'Benefits', comingIn: null, demoOnly: true, group: 'People' },
       { key: 'wioa', label: 'WIOA participants', comingIn: null, group: 'People', from: { workspace: 'workforce', tab: 'home' } },
       // WIOA intake before the first meeting, and a coach's view of a shared search (owner, 2026-12-07; demo screens).

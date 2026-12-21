@@ -12,6 +12,7 @@ import { AcceptInviteCard, AddPlaceForm, RemovePlaceButton } from './MovePlanFor
 import { AddPlaceShell } from './AddPlaceShell'
 import { CompareSection } from './CompareSection'
 import { ActionLink } from '@/components/candidate/ActionLink'
+import { NewcomerWelcomeCard } from '@/components/newcomers/NewcomerWelcomeCard'
 
 export const metadata: Metadata = { title: 'Relocation planner' }
 
@@ -60,6 +61,8 @@ export default async function MovePlanPage({ searchParams }: { searchParams: Pro
         {tabLink('compare', 'Compare job markets')}
       </div>
       {/* The partner invite email links here, so an invited partner accepts on this page as well as on Your people. */}
+      {/* A member of a workforce or economic development organization with a published welcome page: one card, nothing removed (the planner has room under its tabs). */}
+      {tab !== 'compare' && <NewcomerWelcomeCard candidateId={profile.id} />}
       {invite && <AcceptInviteCard linkId={invite.id} ownerName={invite.ownerFirstName ?? 'Your partner'} />}
       {forYou && <RelocationPlanner data={forYou} />}
       {tab === 'compare' && <CompareSection m={params.m} lens={params.lens} />}
