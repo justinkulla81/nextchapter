@@ -37,8 +37,8 @@ describe('careerSystemOf', () => {
     expect(careerSystemOf('https://Acme.wd5.myworkdayjobs.com/en-US/External_Careers')).toMatchObject({ kind: 'board', system: 'workday', boardId: 'workday:acme|wd5|External_Careers' })
     expect(careerSystemOf('https://acme.wd1.myworkdayjobs.com/')).toHaveProperty('error')
   })
-  it('keeps any other careers site for a person to read', () => {
-    expect(careerSystemOf('careers.acme.com/jobs')).toEqual({ kind: 'other', system: 'other', host: 'careers.acme.com', url: 'https://careers.acme.com/jobs' })
+  it('refuses any other system: post the jobs directly instead (no hand-read careers sites)', () => {
+    expect(careerSystemOf('careers.acme.com/jobs')).toEqual({ error: 'We can’t read this job system automatically yet. Post your jobs directly here.' })
   })
   it('refuses what is not a link', () => {
     expect(careerSystemOf('')).toHaveProperty('error')
@@ -109,6 +109,6 @@ describe('jobSystemStatus', () => {
     expect(jobSystemStatus(null, null, null, null)).toBe('Not connected')
     expect(jobSystemStatus('greenhouse', 'new', null, 12)).toMatch(/^12 jobs/)
     expect(jobSystemStatus('workday', 'dead', null, null)).toMatch(/couldn’t read/)
-    expect(jobSystemStatus('other', null, null, null)).toMatch(/NextChapter is reading/)
+    expect(jobSystemStatus('other', null, null, null)).toMatch(/Post your jobs directly here/)
   })
 })

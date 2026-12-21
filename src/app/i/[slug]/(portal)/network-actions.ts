@@ -120,9 +120,10 @@ export async function postRoleForCollege(slug: string, _prev: Result | undefined
   }
   const p = await postEmployerRole({ institutionId: ctx.institution.id, employerProfileId, title, url, location, description, publicBoard })
   const scam = screenPosting(ctx.userId, p.id, { title, companyName, url, contactEmail: null, description, salaryMax: null }, 'institution_employer')
-  captureServerEvent(ctx.userId, 'he_employer_role_posted', { institutionId: ctx.institution.id, employerProfileId, postingId: p.id, isPublic: !!publicBoard, scamLevel: scam })
+  captureServerEvent(ctx.userId, 'he_employer_role_posted', { institutionId: ctx.institution.id, employerProfileId, postingId: p.id, isPublic: !!publicBoard, scamLevel: scam, skippedOrgReview: p.skippedOrgReview })
   revalidatePath(`/i/${slug}/employer/page`)
   if (p.status === ORG_PENDING) return { ok: true, message: publicBoard ? `Posted. ${ctx.institution.name} reviews it first, then NextChapter. After that it is on the public board, marked “Posted through ${ctx.institution.name}”.` : `Posted. ${ctx.institution.name} reviews it first, then NextChapter. After that, people in their group see it.` }
+  if (p.skippedOrgReview) return { ok: true, message: publicBoard ? `Posted. As a ${ctx.institution.name} member, it skips their review. Once NextChapter checks it, it is on the public board, marked “Posted through ${ctx.institution.name}”.` : `Posted. As a ${ctx.institution.name} member, it skips their review. Once NextChapter checks it, people in their group see it.` }
   return { ok: true, message: `Posted. Once NextChapter reviews it, only ${ctx.institution.name} alumni will see it.` }
 }
 

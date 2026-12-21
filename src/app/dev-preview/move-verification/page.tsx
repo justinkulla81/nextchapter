@@ -2,7 +2,7 @@ import { MoveLevels, MoversTable } from '@/components/higher-ed/screens-reports'
 import { MoverAnswerForm } from '@/components/workforce/MoverAnswerForm'
 import { EmployerConfirmForm } from '@/components/workforce/EmployerConfirmForm'
 import { moveSection } from '@/lib/workforce/edo-reports'
-import { consentLine, employerAskBlock, employerEmail, moverEmail, moverStatus, type MoverRow } from '@/lib/workforce/move-verification'
+import { consentLine, employerEmail, employerResendBlock, moverEmail, moverStatus, type MoverRow } from '@/lib/workforce/move-verification'
 
 const merge = (t: string, v: Record<string, string>) => t.replace(/\{\{(\w+)\}\}/g, (_, k: string) => v[k] ?? '')
 
@@ -17,7 +17,7 @@ export default function MoveVerificationPreview() {
   const r = (p: Partial<MoverRow>): MoverRow => ({ id: `r${++n}`, step: 30, status: 'ANSWERED', dueAt: new Date('2026-11-20'), sentAt: new Date('2026-11-20'), answeredAt: new Date('2026-11-22'), moved: null, job: null, employer: null, memberCompanyId: null, startMonth: null, addressInRegion: null, employerConsent: false, employerStatus: null, ...p })
   const person = (name: string, email: string, rows: MoverRow[], contact: string | null, company: string | null) => {
     const status = moverStatus(rows)
-    return { memberId: email, name, email, status, company: company ? { id: 'mc', name: company, contactEmail: contact } : null, askBlock: employerAskBlock(status, contact) }
+    return { memberId: email, name, email, status, company: company ? { id: 'mc', name: company, contactEmail: contact } : null, askBlock: employerResendBlock(status, contact) }
   }
   const people = [
     person('Jordan Ellis', 'jordan.ellis.nctest1@example.com', [r({ moved: 'yes', addressInRegion: true, job: 'region', employer: 'Riverbend Health', memberCompanyId: 'mc', startMonth: '2026-11', employerConsent: true })], 'pat.lee@example.com', 'Riverbend Health'),
@@ -45,7 +45,7 @@ export default function MoveVerificationPreview() {
         <p className="text-xs text-muted-foreground">{consentLine('One Louisville')} You can change an answer any time from the same link.</p>
       </section>
       <section id="employer" className="space-y-3">
-        <h2 className="text-lg font-semibold">3. Employer confirmation (staff clicked “Ask the employer to confirm”)</h2>
+        <h2 className="text-lg font-semibold">3. Employer confirmation (sent by itself when the person answers; staff can resend once)</h2>
         <div className="rounded-lg border border-border bg-white p-5 text-sm">
           <p className="font-semibold">{employer.subject}</p>
           <pre className="mt-3 whitespace-pre-wrap font-sans">{employer.text}</pre>

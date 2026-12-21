@@ -6,7 +6,8 @@ import { prisma } from '@/lib/prisma'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { createInstitution, seedDemoContent, updateInstitutionBranding, uploadInstitutionImage as uploadImage } from '@/lib/institution/admin'
 import { inviteInstitutionUser } from '@/lib/institution/invite'
-import type { InstitutionUserRole } from '@prisma/client'
+import type { InstitutionUserRole, Prisma } from '@prisma/client'
+import { isHeldFeature, withHeldFeature } from '@/lib/workforce/held-features'
 import { DEMO_TENANTS } from '@/lib/higher-ed/demo-tenants'
 import { resetDemoInstitution } from '@/lib/higher-ed/demo-seed'
 import { isInstitutionPlan } from '@/lib/plans/entitlements'
@@ -227,4 +228,16 @@ export async function saveCollegeRegion(institutionId: string, input: { name: st
   captureServerEvent(admin?.email ?? 'admin', 'institution_region_saved', { institutionId, states: areas.map((a) => a.state), counties: areas.reduce((n, a) => n + a.counties.length, 0) })
   revalidatePath('/support/admin/institutions')
   return { message: 'Region saved.' }
+}
+
+/** A NextChapter admin turns a held feature on or off for one organization (src/lib/workforce/held-features.ts). */
+export async function setHeldFeature(institutionId: string, key: string, on: boolean): Promise<{ error?: string; message?: string; ok?: boolean }> {
+  const admin = await requireAdmin()
+  if (!isHeldFeature(key)) return { error: 'That feature is not on the held list.' }
+  const inst = await prisma.institution.findUnique({ where: { id: institutionId }, select: { enabledFeatures: true } })
+  if (!inst) return { error: 'That organization is gone.' }
+  await prisma.institution.update({ where: { id: institutionId }, data: { enabledFeatures: withHeldFeature(inst.enabledFeatures, key, on) as Prisma.InputJsonValue } })
+  captureServerEvent(admin?.email ?? 'admin', 'held_feature_set', { institutionId, feature: key, on })
+  revalidatePath('/support/admin/institutions')
+  return { ok: true, message: on ? 'Turned on.' : 'Turned off.' }
 }

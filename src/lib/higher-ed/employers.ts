@@ -10,6 +10,8 @@ import { prisma } from '@/lib/prisma'
 import { linkPostingToCompany } from '@/lib/companies/posting-company'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
 import { ORG_PENDING } from '@/lib/workforce/employer-jobs'
+import { jobApprovalFrom, skipsOrgReview } from '@/lib/workforce/job-approval'
+import { planOf } from '@/lib/employer/hiring-plan-server'
 import { notifyJobWaiting } from '@/lib/notifications/org-feed-sources'
 import { orgKindOf } from './workspaces'
 import type { InstitutionAccess } from './resolve'
@@ -91,11 +93,20 @@ export async function postEmployerRole(args: {
 }) {
   const [p, inst] = await Promise.all([
     prisma.employerProfile.findUniqueOrThrow({ where: { id: args.employerProfileId }, select: { companyName: true } }),
-    prisma.institution.findUniqueOrThrow({ where: { id: args.institutionId }, select: { orgType: true } }),
+    prisma.institution.findUniqueOrThrow({ where: { id: args.institutionId }, select: { orgType: true, enabledFeatures: true, isDemo: true } }),
   ])
   // A workforce organization reviews each job first (Talent Hub › Jobs › Employer jobs); a college's goes straight to NextChapter.
+  // An organization can let its current member companies' jobs skip its review (src/lib/workforce/job-approval.ts): one indexed
+  // read of the member company and its plan row, only when the setting is on.
   const workforce = orgKindOf(inst.orgType) === 'workforce'
-  const status = workforce ? ORG_PENDING : 'pending'
+  const approval = jobApprovalFrom(inst.enabledFeatures)
+  let skipReview = false
+  if (workforce && approval.autoApproveMembers) {
+    const mc = await prisma.memberCompany.findFirst({ where: { institutionId: args.institutionId, employerProfileId: args.employerProfileId }, select: { id: true } })
+    const currentMember = mc ? (await planOf(mc.id, inst.isDemo)).chamberMember : false
+    skipReview = skipsOrgReview(approval, { memberCompanyId: mc?.id ?? null, currentMember })
+  }
+  const status = workforce && !skipReview ? ORG_PENDING : 'pending'
   const pub = workforce ? args.publicBoard : undefined
   const created = await prisma.exclusiveJobPosting.create({
     data: {
@@ -123,7 +134,7 @@ export async function postEmployerRole(args: {
   })
   // The organization's feed: a job waits for its review (src/lib/notifications/org-feed-sources.ts).
   if (created.status === ORG_PENDING) await notifyJobWaiting(args.institutionId, { id: created.id, title: args.title, companyName: p.companyName, isPublic: !!pub })
-  return created
+  return { ...created, skippedOrgReview: workforce && skipReview }
 }
 
 export async function employerRoles(institutionId: string, employerProfileId: string) {

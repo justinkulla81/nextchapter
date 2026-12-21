@@ -57,7 +57,7 @@ export const CRON_BUNDLES: Readonly<Record<string, readonly string[]>> = {
   'bundle-monday': ['layoff-roundup', 'senior-brief', 'outplacement-agent', 'course-scan', 'higher-ed-weekly', 'market-reality-snapshot', 'auto-assign-sprint', 'conference-recheck', 'population-snapshot', 'db-slow-query-report', 'employer-coverage-report', 'talent-digest', 'ui-claims', 'org-weekly-email', 'nen-weekly'],
   'bundle-gov-jobs': ['k12jobspot-feed', 'careersingov-feed', 'edjoin-feed', 'neogov-feed', 'gov-oracle-feed', 'gov-csod-feed', 'florida-state-feed', 'gov-workday-feed'],
   'bundle-gov-jobs-2': ['gov-taleo-feed', 'gov-ukg-feed', 'gov-nyc-feed', 'gov-keps-feed', 'gov-calcareers-feed', 'jobsreport-neogov', 'regional-employer-feed'],
-  'bundle-sunday': ['partner-scores', 'workforce-boards', 'job-segments', 'competitor-board-discovery'],
+  'bundle-sunday': ['project-domain-watch', 'partner-scores', 'workforce-boards', 'job-segments', 'newcomer-link-check', 'competitor-board-discovery'],
   'bundle-afternoon': ['lead-nurture', 'layoff-alerts', 'job-alerts', 'deadline-reminders', 'census-comms', 'notify-recruiters-new-candidates', 'backchannel-match', 'registration-reminders', 'interim-role-reverify', 'region-board-mail', 'mover-checkins'],
   'bundle-hourly-light': ['egress-watch', 'ai-spend-watch', 'not-found-held', 'indexnow-layoffs', 'mailing-verify', 'mailing-open-reconcile', 'topic-snapshots', 'layoff-outreach', 'layoff-backfill', 'warn-webhooks', 'org-feed', 'direct-reverify'],
   'bundle-every-5': ['lead-lifecycle', 'mailing-send', 'social-filings', 'slow-page-alert', 'inbox-receipts'],
@@ -114,6 +114,10 @@ export const RERUN_SAFE_JOBS: ReadonlySet<string> = new Set([
   'ai-spend-watch',
   // Sends each mover check-in once (status SENT), so a second run sends nothing new.
   'mover-checkins',
+  // Asks only newcomer links not checked in 25 days and writes verdicts; emails no one and unpublishes nothing.
+  'newcomer-link-check',
+  // Reads the Vercel project's domains; emails only the owner, and only when one is not covered.
+  'project-domain-watch',
 ])
 
 /** The rankings job builds three packs of lists by default; the admin "Run now" can rebuild one group on its own (src/app/api/cron/rankings). */

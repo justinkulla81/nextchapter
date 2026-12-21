@@ -18,7 +18,7 @@ import { remoteWorkerMemberIds } from '@/lib/newcomers/store'
 import { remoteCountsAsRecruited } from '@/lib/newcomers/core'
 import {
   EMPLOYER_LINK_PURPOSE, MOVER_FRESH_DAYS, MOVER_LINK_PURPOSE, MOVER_STEPS,
-  addressInRegion, cleanStartMonth, cleanZip, countMoves, isRecruited, employerAskBlock, employerConfirmUrl, employerEmail, employerStatusOf,
+  AUTO_SENDER, RESEND_PREFIX, addressInRegion, cleanStartMonth, cleanZip, countMoves, isRecruited, employerAskBlock, employerResendBlock, employerConfirmUrl, employerEmail, employerStatusOf,
   isJobAnswer, isMovedAnswer, livesInRegion, monthLabel, moveSettingsFrom, moverAnswerUrl, moverEmail, moverStatus, stepsToSchedule, stopReason,
   type EmployerAnswer, type MoveCounts, type MoveRegion, type MoveSettings, type MoverRow, type MoverStatus,
 } from './move-verification'
@@ -248,6 +248,12 @@ export async function answerMover(slug: string, id: string, sig: string, input: 
     institutionId: row.institutionId, checkInId: id, step: row.step, moved, job, addressConfirmed: !!inRegion, employerNamed: !!employer,
     employerConsent: consent, memberCompany: !!memberCompanyId, changed: row.status === 'ANSWERED',
   })
+  // The employer confirmation goes out by itself, once, when they took a job at a member company and agreed (owner, 2026-12-21).
+  // A refusal (no contact, a shared mailbox, a suppressed or risky address) leaves the hire at its self-reported level.
+  if (consent && memberCompanyId) {
+    await sendEmployerConfirmation({ institutionId: row.institutionId, memberId: row.member.id, mode: 'auto', requestedBy: AUTO_SENDER, distinctId: `org:${row.institutionId}` })
+      .catch((e) => console.error('[move-verification] auto employer confirmation', e))
+  }
   if (inRegion) {
     const earlier = await prisma.moverCheckIn.count({ where: { institutionId: row.institutionId, addressInRegion: true, id: { not: id } } })
     if (!earlier) await notifyMoveEvent(row.institutionId, { kind: 'first_confirmed_move', checkInId: id, county: region.counties.find((c) => c.state === st && c.key === ck)?.name ?? null }, moversHref(slug))
@@ -263,12 +269,13 @@ export interface MoverListItem {
   email: string
   status: MoverStatus
   company: { id: string; name: string; contactEmail: string | null } | null
+  /** Why the staff "Resend" button cannot be used, or null. */
   askBlock: string | null
 }
 
 const ROW_SELECT = {
   id: true, memberId: true, step: true, status: true, dueAt: true, sentAt: true, answeredAt: true, moved: true, job: true, employer: true,
-  memberCompanyId: true, startMonth: true, addressInRegion: true, employerConsent: true, employerStatus: true,
+  memberCompanyId: true, startMonth: true, addressInRegion: true, employerConsent: true, employerStatus: true, employerRequestedBy: true,
 } satisfies Prisma.MoverCheckInSelect
 
 async function orgRows(institutionId: string) {
@@ -313,7 +320,7 @@ export async function loadMovers(institutionId: string): Promise<{ available: bo
       email: m?.email ?? '',
       status,
       company,
-      askBlock: employerAskBlock(status, company?.contactEmail ?? null),
+      askBlock: employerResendBlock(status, company?.contactEmail ?? null),
     }
   })
   people.sort((a, b) => STAGE_ORDER.indexOf(a.status.stage) - STAGE_ORDER.indexOf(b.status.stage) || (b.status.answeredAt?.getTime() ?? 0) - (a.status.answeredAt?.getTime() ?? 0))
@@ -337,13 +344,38 @@ export async function loadMoveCounts(institutionId: string, settings: MoveSettin
 
 export type EmployerAskResult = { ok: true; demo: boolean } | { ok: false; error: string }
 
-/** Staff clicked "Ask the employer to confirm": never automatic, and only with the person's agreement on their answer. */
-export async function requestEmployerConfirmation(args: { institutionId: string; memberId: string; requestedBy: string; distinctId: string }): Promise<EmployerAskResult> {
-  const { people } = await loadMovers(args.institutionId)
-  const p = people.find((x) => x.memberId === args.memberId)
+/** One person's status and their employer's contact, for the confirmation email (reads only this person's check-ins). */
+async function moverForAsk(institutionId: string, memberId: string) {
+  const rows = await orgMemberRows(institutionId, memberId)
+  if (!rows.length) return null
+  const status = moverStatus(rows)
+  const c = status.memberCompanyId
+    ? await prisma.memberCompany.findFirst({
+      where: { id: status.memberCompanyId, institutionId },
+      select: { id: true, name: true, contactEmail: true, contacts: { select: { email: true, roles: true }, take: 5 } },
+    })
+    : null
+  const requestedBy = rows.find((r) => r.id === status.jobRowId)?.employerRequestedBy ?? null
+  return { status, requestedBy, company: c ? { id: c.id, name: c.name, contactEmail: companyContact(c) } : null }
+}
+
+async function orgMemberRows(institutionId: string, memberId: string) {
+  return failSoft('member-rows', [] as (MoverRow & { memberId: string })[], () => prisma.moverCheckIn.findMany({ where: { institutionId, memberId }, take: 10, select: ROW_SELECT }))
+}
+
+/**
+ * Sends the one employer confirmation email. `auto`: right after the person answered (took a job in the region, named a member
+ * company, agreed to have it confirmed); it goes out once and never again on its own. `resend`: staff clicked "Resend", allowed once
+ * while the employer has not answered. Shared mailboxes, suppressed addresses and addresses not confirmed deliverable are refused.
+ * No answer from the employer leaves the hire at its self-reported or address-confirmed level.
+ */
+async function sendEmployerConfirmation(args: { institutionId: string; memberId: string; mode: 'auto' | 'resend'; requestedBy: string; distinctId: string }): Promise<EmployerAskResult> {
+  const p = await moverForAsk(args.institutionId, args.memberId)
   if (!p || !p.status.jobRowId) return { ok: false, error: 'No reported job to confirm for this person.' }
-  if (p.askBlock) return { ok: false, error: p.askBlock }
-  const to = p.company!.contactEmail!.trim().toLowerCase()
+  const contact = p.company?.contactEmail ?? null
+  const block = args.mode === 'auto' ? employerAskBlock(p.status, contact) : employerResendBlock(p.status, contact)
+  if (block) return { ok: false, error: block }
+  const to = contact!.trim().toLowerCase()
   if (isRoleAddress(to)) return { ok: false, error: `${to} is a shared mailbox. Add a named contact for ${p.company!.name} in Companies, then ask again.` }
   const [suppressed, risky] = await Promise.all([
     prisma.mailingSuppression.findUnique({ where: { email: to }, select: { email: true } }),
@@ -351,9 +383,18 @@ export async function requestEmployerConfirmation(args: { institutionId: string;
   ])
   if (suppressed) return { ok: false, error: `${to} bounced or asked not to be emailed. Add another contact for ${p.company!.name} in Companies.` }
   if (risky) return { ok: false, error: `${to} could not be confirmed as deliverable, so it is not emailed. Add another contact for ${p.company!.name}.` }
+  const id = p.status.jobRowId
+  const resend = p.status.employerStatus === 'REQUESTED'
+  // Claim the send first, so two answers (or an answer and a click) at once cannot both email the employer.
+  const claimed = await prisma.moverCheckIn.updateMany({
+    where: resend
+      ? { id, employerStatus: 'REQUESTED', OR: [{ employerRequestedBy: null }, { NOT: { employerRequestedBy: { startsWith: RESEND_PREFIX } } }] }
+      : { id, employerStatus: null },
+    data: { employerStatus: 'REQUESTED', employerEmail: to, employerRequestedAt: new Date(), employerRequestedBy: resend ? `${RESEND_PREFIX}${args.requestedBy}` : args.requestedBy, employerAnsweredAt: null },
+  })
+  if (!claimed.count) return { ok: false, error: resend ? 'Already resent once. Waiting for the employer.' : 'Already asked. Waiting for the employer.' }
   const inst = await prisma.institution.findUniqueOrThrow({ where: { id: args.institutionId }, select: { slug: true, name: true, programBrandName: true, enabledFeatures: true, isDemo: true } })
   const member = await prisma.institutionMember.findUniqueOrThrow({ where: { id: args.memberId }, select: { firstName: true } })
-  const id = p.status.jobRowId
   const link = employerConfirmUrl(appUrl(), inst.slug, id, signLink(EMPLOYER_LINK_PURPOSE, id, to))
   const org = inst.programBrandName ?? inst.name
   const mail = employerEmail({ org, firstName: member.firstName ?? 'your new hire', month: monthLabel(p.status.startMonth), link })
@@ -365,12 +406,23 @@ export async function requestEmployerConfirmation(args: { institutionId: string;
       ...(sender.replyTo ? { replyTo: sender.replyTo } : {}),
       subject: mail.subject,
       text: mail.text,
-    })
-    if (res.error) return { ok: false, error: 'The email could not be sent just now. Try again in a few minutes.' }
+    }).catch((e: unknown) => ({ error: e }))
+    if (res.error) {
+      // Not sent: give the claim back, so staff can send it (or the resend is still there to use).
+      await prisma.moverCheckIn.update({
+        where: { id },
+        data: resend ? { employerRequestedBy: p.requestedBy } : { employerStatus: null, employerEmail: null, employerRequestedAt: null, employerRequestedBy: null },
+      }).catch(() => {})
+      return { ok: false, error: 'The email could not be sent just now. Try again in a few minutes.' }
+    }
   }
-  await prisma.moverCheckIn.update({ where: { id }, data: { employerStatus: 'REQUESTED', employerEmail: to, employerRequestedAt: new Date(), employerRequestedBy: args.requestedBy, employerAnsweredAt: null } })
-  captureServerEvent(args.distinctId, 'employer_confirmation_requested', { institutionId: args.institutionId, checkInId: id, memberCompanyId: p.company!.id, demo: inst.isDemo })
+  captureServerEvent(args.distinctId, 'employer_confirmation_requested', { institutionId: args.institutionId, checkInId: id, memberCompanyId: p.company!.id, demo: inst.isDemo, mode: args.mode, resend })
   return { ok: true, demo: inst.isDemo }
+}
+
+/** Staff clicked "Resend" (Reports › Movers): once, while the employer has not answered; it also sends one the automatic send missed. */
+export async function requestEmployerConfirmation(args: { institutionId: string; memberId: string; requestedBy: string; distinctId: string }): Promise<EmployerAskResult> {
+  return sendEmployerConfirmation({ ...args, mode: 'resend' })
 }
 
 // ── The employer's answer page ──────────────────────────────────────────

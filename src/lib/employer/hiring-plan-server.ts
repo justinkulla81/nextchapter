@@ -1,6 +1,7 @@
 import 'server-only'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
+import { heldFeatureOn } from '@/lib/workforce/held-features'
 import { memoTtl } from '@/lib/db/heavy'
 import { orgAppUrl } from '@/lib/org-hosts'
 import { ADMIN_NOTIFICATION_EMAIL } from '@/lib/admin/auth'
@@ -249,7 +250,10 @@ export const memberDirectory = memoTtl(10 * 60_000, (institutionId: string) => i
   } catch {
     /* no column yet */
   }
-  const slug = (await prisma.institution.findUnique({ where: { id: institutionId }, select: { slug: true } }))?.slug
+  const inst = await prisma.institution.findUnique({ where: { id: institutionId }, select: { slug: true, enabledFeatures: true } })
+  const slug = inst?.slug
+  // The Pro careers page is on hold (src/lib/workforce/held-features.ts): no careers links until the organization turns it on.
+  if (!heldFeatureOn(inst?.enabledFeatures, 'proCareersPage')) careers.clear()
   const { employerPath } = await import('@/lib/seo/employer-pages')
   const entries = companies
     .filter((c) => plans.get(c.id)?.chamberMember !== false)

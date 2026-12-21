@@ -259,6 +259,8 @@ export interface MoverRow extends StepRow {
   addressInRegion: boolean | null
   employerConsent: boolean
   employerStatus: string | null
+  /** Who sent the employer confirmation: AUTO_SENDER, a staff address, or RESEND_PREFIX + a staff address after the one resend. */
+  employerRequestedBy?: string | null
   dueAt: Date
 }
 
@@ -273,6 +275,8 @@ export interface MoverStatus {
   startMonth: string | null
   employerConsent: boolean
   employerStatus: EmployerStatus | null
+  /** Staff already used the one resend of the employer confirmation. */
+  employerResent: boolean
   /** The check-in that holds the latest job answer (the one an employer confirmation is asked on). */
   jobRowId: string | null
   answeredAt: Date | null
@@ -314,6 +318,7 @@ export function moverStatus(rows: MoverRow[]): MoverStatus {
     moved, job, addressConfirmed,
     employer: jobRow?.employer ?? null, memberCompanyId: jobRow?.memberCompanyId ?? null, startMonth: jobRow?.startMonth ?? null,
     employerConsent: !!jobRow?.employerConsent, employerStatus, jobRowId: jobRow?.id ?? null,
+    employerResent: !!jobRow?.employerRequestedBy?.startsWith(RESEND_PREFIX),
     answeredAt: answered.at(-1)?.answeredAt ?? null,
     lastSentAt: sent.length ? new Date(Math.max(...sent)) : null,
     nextDueAt: next.length ? new Date(Math.min(...next)) : null,
@@ -395,7 +400,10 @@ export function moveLines(c: MoveCounts, rule: RecruitedRule, staff = false): Mo
   ]
 }
 
-/** Why the staff button "Ask the employer to confirm" is not available, or null when it is. */
+/**
+ * Why the employer confirmation cannot go out (null when it can). It goes out by itself, once, when the person answers that they
+ * took a job in the region, named a member company and agreed to have it confirmed (owner, 2026-12-21: automatic, not a staff click).
+ */
 export function employerAskBlock(s: Pick<MoverStatus, 'job' | 'employer' | 'employerConsent' | 'employerStatus' | 'memberCompanyId'>, contactEmail: string | null): string | null {
   if (s.job !== 'region') return 'They have not reported a job in the region.'
   if (!s.employer) return 'They did not name their employer.'
@@ -405,4 +413,20 @@ export function employerAskBlock(s: Pick<MoverStatus, 'job' | 'employer' | 'empl
   if (s.employerStatus === 'REQUESTED') return 'Already asked. Waiting for the employer.'
   if (s.employerStatus === 'YES' || s.employerStatus === 'NO' || s.employerStatus === 'NOT_SURE') return 'The employer already answered.'
   return null
+}
+
+/** requestedBy on a confirmation sent automatically, and the prefix that marks the one staff resend. */
+export const AUTO_SENDER = 'system:auto'
+export const RESEND_PREFIX = 'resend:'
+
+/**
+ * The staff button: "Resend", once, while the employer has not answered. It also sends the first email when the automatic one
+ * could not go out (no contact yet, or the answer came before the email was automatic); null when it can be used.
+ */
+export function employerResendBlock(s: Pick<MoverStatus, 'job' | 'employer' | 'employerConsent' | 'employerStatus' | 'memberCompanyId' | 'employerResent'>, contactEmail: string | null): string | null {
+  if (s.employerStatus === 'REQUESTED') {
+    if (s.employerResent) return 'Already resent once. Waiting for the employer.'
+    return contactEmail ? null : 'The member company has no contact email. Add one in Companies.'
+  }
+  return employerAskBlock(s, contactEmail)
 }
