@@ -11,6 +11,7 @@ import { extractPostingFields, type ExtractedPostingFields } from '@/lib/jobs/ex
 import { countPendingJobMatches, loadAdminFitCandidates, type PendingJobMatchCount } from '@/lib/jobs/job-fit-bucket'
 import { fixAllCapsCompanyName } from '@/lib/text/org-name-match'
 import { linkPostingToCompany } from '@/lib/companies/posting-company'
+import { notifyJobsLive } from '@/lib/notifications/org-feed-sources'
 
 export type FormState = { error?: string } | undefined
 
@@ -97,6 +98,8 @@ export async function approveJobPosting(postingId: string) {
   // A job an organization sent to the public board is confirmed open as of this review (the public board needs a confirmation in
   // the last 14 days; the organization re-confirms it from its Jobs screen after that). src/lib/workforce/public-org-jobs.ts.
   await stampPublicOrgJobsConfirmed([postingId])
+  // A job posted through or for an organization tells it that it is live (its "What's happening" feed).
+  await notifyJobsLive([postingId])
   captureServerEvent(postingId, 'job_board_posting_approved', {
     postingId,
     source: posting.source,
@@ -203,6 +206,7 @@ export async function approveAllPendingJobPostings() {
     data: { status: 'approved' },
   })
   await stampPublicOrgJobsConfirmed(pending.map((p) => p.id))
+  await notifyJobsLive(pending.map((p) => p.id))
   for (const posting of pending) {
     captureServerEvent(posting.id, 'job_board_posting_approved', {
       postingId: posting.id,
@@ -229,6 +233,7 @@ export async function approveAllPendingForCompany(companyName: string) {
     data: { status: 'approved' },
   })
   await stampPublicOrgJobsConfirmed(pending.map((p) => p.id))
+  await notifyJobsLive(pending.map((p) => p.id))
   for (const posting of pending) {
     captureServerEvent(posting.id, 'job_board_posting_approved', {
       postingId: posting.id,

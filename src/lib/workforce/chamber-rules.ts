@@ -59,6 +59,8 @@ export interface DirectoryEntry {
   about: string | null
   logoUrl: string | null
   employerPath: string | null
+  /** The company's careers page on the organization's site (Hiring Pro, published), relative to the site. */
+  careersPath?: string | null
 }
 
 /** Sponsors first, then A to Z. */

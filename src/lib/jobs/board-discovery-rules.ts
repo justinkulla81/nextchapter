@@ -9,7 +9,7 @@ export type { BoardSystem, IndexBlock } from '@/lib/jobs/common-crawl-index'
 import type { BoardSystem } from '@/lib/jobs/common-crawl-index'
 
 /** The systems the discovered-board feed reads itself. Workday boards are found and checked, then read by the Workday feeds. */
-export const FEED_SYSTEMS: readonly BoardSystem[] = ['greenhouse', 'lever', 'ashby', 'smartrecruiters']
+export const FEED_SYSTEMS: readonly BoardSystem[] = ['greenhouse', 'lever', 'ashby', 'smartrecruiters', 'recruitee', 'bamboohr', 'breezy', 'teamtailor', 'rippling', 'paylocity']
 
 // ---- Reading a board ----------------------------------------------------------------------------------------------------------
 
@@ -21,7 +21,7 @@ export interface BoardJob {
   /** Every address the same job can already be held under (the crawler stores the employer's own page or the board's). */
   urls: string[]
   posting: FeedPosting
-  /** SmartRecruiters lists jobs without their text; the feed reads it from the job's own record. */
+  /** Lists without the job's text (SmartRecruiters, BambooHR, Breezy, Rippling, Paylocity): the feed reads it from the job's own record. */
   needsDetail?: boolean
 }
 
@@ -46,13 +46,13 @@ export function isUsJob(location: string | null, country?: string | null): boole
   return classifyLocation(location) === 'us'
 }
 
-function dateOf(v: unknown): Date | null {
+export function dateOf(v: unknown): Date | null {
   if (v == null || v === '') return null
   const d = typeof v === 'number' ? new Date(v) : new Date(String(v))
   return Number.isNaN(d.getTime()) ? null : d
 }
 
-function employmentOf(s: string | null | undefined): string | null {
+export function employmentOf(s: string | null | undefined): string | null {
   if (!s) return null
   if (/part/i.test(s)) return 'part_time'
   if (/intern/i.test(s)) return 'internship'
@@ -61,7 +61,7 @@ function employmentOf(s: string | null | undefined): string | null {
   return null
 }
 
-function posting(p: Omit<FeedPosting, 'salaryMin' | 'salaryMax'> & Partial<Pick<FeedPosting, 'salaryMin' | 'salaryMax'>>): FeedPosting {
+export function posting(p: Omit<FeedPosting, 'salaryMin' | 'salaryMax'> & Partial<Pick<FeedPosting, 'salaryMin' | 'salaryMax'>>): FeedPosting {
   return { salaryMin: null, salaryMax: null, ...p, title: p.title.replace(/\s+/g, ' ').trim(), employer: p.employer.trim() }
 }
 
@@ -180,6 +180,184 @@ export function smartRecruitersJobs(data: { content?: SmartJob[] } | null): Boar
 }
 
 /** A SmartRecruiters job record's text, section by section. */
+// ---- Systems added 2026-12-21 ---------------------------------------------------------------------------------------------------
+
+type RecruiteeOffer = {
+  id?: number; title?: string; company_name?: string; careers_url?: string; country_code?: string; city?: string; state_code?: string
+  location?: string; remote?: boolean; description?: string; requirements?: string; published_at?: string; employment_type_code?: string
+  status?: string; salary?: { min?: string | number | null; max?: string | number | null; period?: string | null; currency?: string | null }
+}
+
+/** Recruitee: one list with the text (/api/offers/). */
+export function recruiteeJobs(slug: string, data: { offers?: RecruiteeOffer[] } | null): BoardJob[] {
+  return (data?.offers ?? []).flatMap((o) => {
+    if (!o.id || !o.title || !o.careers_url || (o.status && o.status !== 'published')) return []
+    if ((o.country_code ?? '').toUpperCase() !== 'US') return []
+    const location = o.location?.trim() || [o.city, o.state_code].filter(Boolean).join(', ') || null
+    const yearly = o.salary?.period === 'year' && (!o.salary.currency || o.salary.currency === 'USD')
+    const num = (v: unknown) => (v == null || v === '' || Number.isNaN(Number(v)) ? null : Number(v))
+    return [{
+      id: String(o.id),
+      url: o.careers_url,
+      urls: [o.careers_url],
+      posting: posting({
+        title: o.title,
+        employer: o.company_name?.trim() || slug,
+        location,
+        state: o.state_code && STATE_CODES.has(o.state_code.toUpperCase()) ? o.state_code.toUpperCase() : stateIn(location),
+        city: o.city?.trim() || null,
+        description: [htmlToText(o.description ?? ''), htmlToText(o.requirements ?? '')].filter(Boolean).join('\n\n'),
+        postedAt: dateOf(o.published_at?.replace(' UTC', 'Z').replace(' ', 'T')),
+        employmentType: employmentOf(o.employment_type_code?.replace(/_/g, ' ')),
+        salaryMin: yearly ? num(o.salary?.min) : null,
+        salaryMax: yearly ? num(o.salary?.max) : null,
+      }),
+    }]
+  })
+}
+
+type BambooJob = {
+  id?: string | number; jobOpeningName?: string; employmentStatusLabel?: string | null; isRemote?: boolean | null
+  location?: { city?: string | null; state?: string | null } | null; atsLocation?: { country?: string | null; state?: string | null; city?: string | null } | null
+}
+
+/** BambooHR: the list (/careers/list) names the job and its town; the text is on /careers/<id>/detail. No employer name: the feed reads it. */
+export function bambooJobs(slug: string, data: { result?: BambooJob[] } | null, name: string): BoardJob[] {
+  return (data?.result ?? []).flatMap((j) => {
+    if (j.id == null || !j.jobOpeningName) return []
+    const city = j.location?.city ?? j.atsLocation?.city ?? null
+    const region = j.location?.state ?? j.atsLocation?.state ?? null
+    const country = j.atsLocation?.country ?? null
+    const location = [city, region].filter(Boolean).join(', ') || null
+    const state = stateIn(location)
+    if (country ? !/^(us|usa|united states)$/i.test(country) : !state) return []
+    const url = `https://${slug}.bamboohr.com/careers/${j.id}`
+    return [{
+      id: String(j.id),
+      url,
+      urls: [url],
+      needsDetail: true,
+      posting: posting({ title: j.jobOpeningName, employer: name, location, state, city, description: '', postedAt: null, employmentType: employmentOf(j.employmentStatusLabel) }),
+    }]
+  })
+}
+
+/** BambooHR's /careers/<id>/detail: the job's text and posting date. */
+export function bambooDetail(d: { result?: { jobOpening?: { description?: string; datePosted?: string } } } | null): { text: string; postedAt: Date | null } {
+  const o = d?.result?.jobOpening
+  return { text: htmlToText(o?.description ?? ''), postedAt: dateOf(o?.datePosted) }
+}
+
+type BreezyPlace = { country?: { id?: string; name?: string }; city?: string; state?: { id?: string; name?: string }; name?: string; is_remote?: boolean }
+type BreezyJob = { id?: string; name?: string; url?: string; published_date?: string; type?: { name?: string }; location?: BreezyPlace; locations?: BreezyPlace[]; company?: { name?: string } }
+
+/** Breezy: the list (/json) names the job and its place; the text is in the job page's JobPosting block. */
+export function breezyJobs(data: BreezyJob[] | null): BoardJob[] {
+  return (Array.isArray(data) ? data : []).flatMap((j) => {
+    if (!j.id || !j.name || !j.url) return []
+    const places = [j.location, ...(j.locations ?? [])].filter(Boolean) as BreezyPlace[]
+    const us = places.find((p) => (p.country?.id ?? '').toUpperCase() === 'US')
+    if (!us) return []
+    const location = us.name?.trim() || [us.city, us.state?.id].filter(Boolean).join(', ') || 'United States'
+    return [{
+      id: j.id,
+      url: j.url,
+      urls: [j.url],
+      needsDetail: true,
+      posting: posting({
+        title: j.name, employer: j.company?.name?.trim() || '', location, state: us.state?.id && STATE_CODES.has(us.state.id.toUpperCase()) ? us.state.id.toUpperCase() : stateIn(location),
+        description: '', postedAt: dateOf(j.published_date), employmentType: employmentOf(j.type?.name),
+      }),
+    }]
+  })
+}
+
+/** Teamtailor: the board's RSS feed (/jobs.rss) holds each job with its text and places. The employer is the channel's title. */
+export function teamtailorJobs(xml: string | null): { employer: string | null; jobs: BoardJob[] } {
+  const tag = (s: string, name: string) => {
+    const m = new RegExp(`<${name}>([\\s\\S]*?)</${name}>`).exec(s)
+    return m ? decodeEntities(m[1].replace(/^<!\[CDATA\[|\]\]>$/g, '')).trim() : ''
+  }
+  const channel = (xml ?? '').split('<item>')[0]
+  const employer = tag(channel, 'title').replace(/\s*[-–|]\s*(careers|jobs).*$/i, '').replace(/\s+(careers|jobs)$/i, '').trim() || null
+  const jobs: BoardJob[] = []
+  for (const m of (xml ?? '').matchAll(/<item>([\s\S]*?)<\/item>/g)) {
+    const it = m[1]
+    const link = tag(it, 'link')
+    const title = tag(it, 'title')
+    const id = /\/jobs\/(\d+)/.exec(link)?.[1]
+    if (!id || !title) continue
+    const places = [...it.matchAll(/<tt:location>([\s\S]*?)<\/tt:location>/g)].map((x) => ({ city: tag(x[1], 'tt:city'), country: tag(x[1], 'tt:country') }))
+    const us = places.find((p) => /^(us|usa|united states)$/i.test(p.country))
+    const remote = /<remoteStatus>fully<\/remoteStatus>/.test(it)
+    if (!us) continue
+    const location = us.city ? `${us.city}, United States` : remote ? 'Remote, United States' : 'United States'
+    jobs.push({
+      id,
+      url: link,
+      urls: [link],
+      posting: posting({ title, employer: employer ?? '', location, state: null, city: us.city || null, description: htmlToText(tag(it, 'description')), postedAt: dateOf(tag(it, 'pubDate')), employmentType: null }),
+    })
+  }
+  return { employer, jobs }
+}
+
+type RipplingJob = { uuid?: string; name?: string; url?: string; workLocation?: { label?: string } | null }
+
+/** Rippling: the list names the job and its place; the text is on the job's own record. No employer name: the feed reads it. */
+export function ripplingJobs(slug: string, data: RipplingJob[] | null, name: string): BoardJob[] {
+  return (Array.isArray(data) ? data : []).flatMap((j) => {
+    if (!j.uuid || !j.name) return []
+    const location = j.workLocation?.label?.trim() || null
+    if (!isUsJob(location)) return []
+    const url = j.url || `https://ats.rippling.com/${slug}/jobs/${j.uuid}`
+    return [{
+      id: j.uuid,
+      url,
+      urls: [...new Set([url, `https://ats.rippling.com/${slug}/jobs/${j.uuid}`])],
+      needsDetail: true,
+      posting: posting({ title: j.name, employer: name, location, state: stateIn(location), description: '', postedAt: null, employmentType: null }),
+    }]
+  })
+}
+
+/** A Rippling job's own record: its text, posting date and kind of work. */
+export function ripplingDetail(d: { description?: { company?: string; role?: string }; createdOn?: string; employmentType?: { id?: string; label?: string } } | null): { text: string; postedAt: Date | null; employmentType: string | null } {
+  return {
+    text: [htmlToText(d?.description?.role ?? ''), htmlToText(d?.description?.company ?? '')].filter(Boolean).join('\n\n'),
+    postedAt: dateOf(d?.createdOn),
+    employmentType: employmentOf(d?.employmentType?.id ?? d?.employmentType?.label),
+  }
+}
+
+type PaylocityJob = { JobId?: number; JobTitle?: string; PublishedDate?: string; IsInternal?: boolean; IsRemote?: boolean; JobLocation?: { City?: string | null; State?: string | null; Country?: string | null } | null }
+
+/** Paylocity: the company's job page (/Recruiting/Jobs/All/<id>) holds its jobs as `pageData`; the text is on each job's page. */
+export function paylocityJobs(html: string | null): { employer: string | null; jobs: BoardJob[] } {
+  const m = /pageData\s*=\s*(\{[\s\S]*?\});\s*\n/.exec(html ?? '')
+  let data: { Jobs?: PaylocityJob[] } = {}
+  try { data = m ? JSON.parse(m[1]) : {} } catch { data = {} }
+  const title = /<title>\s*([^<]{1,160}?)\s*<\/title>/i.exec(html ?? '')?.[1]
+  const employer = title ? decodeEntities(title).replace(/\s*-\s*Job Opportunities\s*$/i, '').trim() || null : null
+  const jobs = (data.Jobs ?? []).flatMap((j) => {
+    if (!j.JobId || !j.JobTitle || j.IsInternal) return []
+    const loc = j.JobLocation ?? {}
+    if (loc.Country && !/^(us|usa|united states)$/i.test(loc.Country)) return []
+    const state = loc.State && STATE_CODES.has(loc.State.toUpperCase()) ? loc.State.toUpperCase() : null
+    if (!state && !j.IsRemote) return []
+    const location = [loc.City, state].filter(Boolean).join(', ') || (j.IsRemote ? 'Remote, United States' : null)
+    const url = `https://recruiting.paylocity.com/Recruiting/Jobs/Details/${j.JobId}`
+    return [{
+      id: String(j.JobId),
+      url,
+      urls: [url],
+      needsDetail: true,
+      posting: posting({ title: j.JobTitle, employer: employer ?? '', location, state, city: loc.City ?? null, description: '', postedAt: dateOf(j.PublishedDate), employmentType: null }),
+    }]
+  })
+  return { employer, jobs }
+}
+
 export function smartRecruitersText(detail: { jobAd?: { sections?: Record<string, { title?: string; text?: string }> } } | null): string {
   const s = detail?.jobAd?.sections ?? {}
   return ['jobDescription', 'qualifications', 'additionalInformation', 'companyDescription']

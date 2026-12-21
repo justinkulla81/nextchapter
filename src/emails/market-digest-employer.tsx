@@ -85,7 +85,7 @@ export default function MarketDigestEmployerEmail({
             </Body>
           </div>
         ))}
-        {movers.length > 0 && <Small>Counts of people only, never names. A count under 10 shows as &ldquo;Fewer than 10&rdquo;.</Small>}
+        {movers.length > 0 && <div style={{ marginBottom: 16 }}><Small>Counts of people only, never names. A count under 10 shows as &ldquo;Fewer than 10&rdquo;.</Small></div>}
         {matchLines.length > 0 && (
           <>
             <Body>Here&apos;s who&apos;s a match for what you&apos;re hiring this week.</Body>

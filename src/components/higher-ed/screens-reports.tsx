@@ -3,6 +3,7 @@
 // most two sections. Every report downloads as CSV and prints on one page. Counts of people under 10 never show
 // (src/lib/privacy/reporting.ts); no person is named. A college keeps its own board report (AdminBoard).
 
+import { BoardWageHistory } from '@/components/seo/BoardWageHistory'
 import Link from 'next/link'
 import type { WorkspaceContext } from '@/lib/higher-ed/access'
 import { orgBasePath, orgKindOf } from '@/lib/higher-ed/workspaces'
@@ -25,7 +26,7 @@ import { AdminBoard } from './screens-lifecycle'
 import { PrintButton } from './PrintButton'
 import { homeMetro } from '@/lib/places/home-metro'
 import { eventPath } from '@/lib/campaigns/campaign-links'
-import { AddCampaignLinkForm, CampaignLinkActions, CampaignSpendForm, ReportCsvLink, ReportLink } from './ReportForms'
+import { AddCampaignLinkForm, AnnualReportLink, CampaignLinkActions, CampaignSpendForm, ReportCsvLink, ReportLink } from './ReportForms'
 
 type Props = { ctx: WorkspaceContext; searchParams: { r?: string; period?: string }; base: string }
 
@@ -86,6 +87,7 @@ export async function WfReports(props: Props) {
               </Link>
             </div>
             )}
+            {key === 'grant' && <AnnualReportLink href={`/i/${slug}/export/annual-report?year=${(loaded?.report.period.from ?? new Date()).getUTCFullYear()}`} institutionId={ctx.institution.id} year={(loaded?.report.period.from ?? new Date()).getUTCFullYear()} />}
             <ReportCsvLink href={key === 'movers' ? `/i/${slug}/export/grant-outcomes` : `/i/${slug}/export/edo-report?r=${key}${previous ? '&period=previous' : ''}`} report={key} institutionId={ctx.institution.id} />
             <PrintButton />
           </div>
@@ -293,6 +295,7 @@ function Market({ r, settingsHref }: { r: MarketTracker; settingsHref: string })
         White-collar jobs. Openings, pay and AI exposure from NextChapter&apos;s job board; layoffs from WARN notices; growth from QCEW. Metro figures {r.edition ? `from the ${r.edition} scan` : 'from the latest monthly scan'}.
         {r.layoffs.notices > 0 && ` ${r.layoffs.notices} layoff ${r.layoffs.notices === 1 ? 'notice' : 'notices'} filed in your region this month.`}
       </p>
+      {r.history && <div className="pt-4"><BoardWageHistory history={r.history} areaName="your region" heading="h3" missing={r.history.missing} /></div>}
     </section>
   )
 }

@@ -9,12 +9,13 @@ import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { requireWorkspace, type WorkspaceContext } from '@/lib/higher-ed/access'
 import { captureServerEvent } from '@/lib/posthog/server'
+import { notifyOrg } from '@/lib/notifications/org-notifications'
 import { memberCompanyFor } from '@/lib/workforce/company-portal'
 import { giveAccess } from '@/lib/workforce/partner-access'
 import { inviteCompanyContact, parseContactRoles } from '@/lib/workforce/member-contacts'
 import { normalizeCommitments } from '@/lib/workforce/ecosystem'
 import {
-  INVITE_SETUPS, finishedLine, inviteWho, isInviteKind, isNotifyChoice, readInviteSetup,
+  INVITE_SETUPS, inviteFinishedItem, inviteWho, isInviteKind, isNotifyChoice, readInviteSetup,
   type InviteKind, type InviteSetupState, type InviteStepKey,
 } from '@/lib/workforce/invite-setup'
 
@@ -179,10 +180,8 @@ export async function finishInviteSetup(slug: string, kind: string): Promise<Inv
     if (kind === 'partner' && partnerId) name = (await prisma.ecosystemPartner.findUnique({ where: { id: partnerId }, select: { name: true } }))?.name ?? name
     if (kind === 'employer' && company) name = company.name
     captureServerEvent(ctx.userId, 'invite_setup_finished', { kind, orgId: ctx.institution.id, partnerId, companyId: company?.id ?? null })
-    // The inviter's feed line ("<Org> finished setup"). The org feed (notifyOrg) is not on main yet: until it lands the line is kept as
-    // a server event on the organization, the same pattern as rapid-feed-hook.ts, so the feed can be backfilled from it.
-    // TODO(org notifications feed): replace with notifyOrg(ctx.institution.id, { kind: 'invite_setup_finished', text }).
-    captureServerEvent(`org:${ctx.institution.id}`, 'org_feed_invite_setup_finished', { institutionId: ctx.institution.id, kind, text: finishedLine(kind, name) })
+    // The inviter's feed line ("<Org> finished setup"): one per invite setup (notifyOrg never throws).
+    await notifyOrg(ctx.institution.id, inviteFinishedItem(kind, name, key))
     return { ok: true }
   })
 }

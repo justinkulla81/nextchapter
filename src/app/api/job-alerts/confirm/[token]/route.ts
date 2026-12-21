@@ -29,6 +29,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       to = new URL(`/ai-courses/for/${encodeURIComponent(lead.searchQ)}/${encodeURIComponent(lead.situation.toLowerCase())}?confirmed=1`, request.url)
       return NextResponse.redirect(to)
     }
+    // A region board's weekly job email: confirming returns to the region's alerts page, and no journey is guessed.
+    if (lead?.kind === 'region_job_alert') {
+      if (!lead.confirmedAt) {
+        await prisma.homepageLead.update({ where: { id: lead.id }, data: { confirmedAt: new Date(), unsubscribedAt: null } })
+        captureServerEvent(lead.email, 'alert_confirmed', { kind: lead.kind, region: lead.searchLoc })
+      }
+      return NextResponse.redirect(new URL(`/jobs/region/${encodeURIComponent(lead.searchLoc)}/alerts?confirmed=1`, request.url))
+    }
     // AI retraining interest: confirming returns to the page, and no journey is guessed from a function name.
     if (lead?.kind === 'ai_retraining') {
       if (!lead.confirmedAt) {

@@ -92,7 +92,8 @@ export async function notifyOrgBudget(n: OrgBudgetNotice): Promise<void> {
       href: pageUrl,
       data: { month: n.month, spentUsd: n.spentUsd, ...(n.block ? { block: n.block } : {}) },
     }
-    await postToOrgFeed(n.orgId, feed)
+    // The feed write runs beside the emails (it loads the feed module on first use) and never holds them up or throws.
+    const posted = postToOrgFeed(n.orgId, feed)
     const resend = createResend(process.env.RESEND_API_KEY, 'admin')
     const send = async (to: string | string[], text: string, link: string) => {
       const html = emailDocument({ preheader: subject, label: 'AI budget', bodyHtml: `<p>${escapeHtml(text)}</p><p><a href="${link}">Open Budget and usage</a></p>` })
@@ -105,6 +106,7 @@ export async function notifyOrgBudget(n: OrgBudgetNotice): Promise<void> {
       const admins = await orgAdmins(n.orgId)
       if (admins.length) await send(admins, body, pageUrl)
     }
+    await posted
   } catch (error) {
     console.error('AI budget notice failed:', error)
   }

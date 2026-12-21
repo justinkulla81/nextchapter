@@ -12655,6 +12655,12 @@ model WarnNotice {
   /// NAICS sector text as published — this is what makes it filterable to
   /// the industries our candidates actually work in.
   industry         String?
+  /// The NAICS sector ("52", "31-33"), worked out once from the filing's industry code, else the Company's industry
+  /// (src/lib/warn/industry-sector.ts); null when neither places it, never guessed. sectorSource: 'filing' or 'company'.
+  /// sectorCheckedAt is set when it was looked at, found or not. SQL: prisma/manual/2026-12-21_warn-notice-sector.sql.
+  naicsSector      String?
+  sectorSource     String?
+  sectorCheckedAt  DateTime?
   /// Country the job cuts are in, ISO 3166-1 alpha-2 ("US", "GB"). Null for a state filing (its state says it: always US) and for
   /// a reported layoff whose country is not stated or spans several. countryCheckedAt is set once it has been looked up, found or
   /// not, so it is asked once.
@@ -12728,6 +12734,8 @@ model WarnNotice {
   @@index([workforceBoardId, noticeDate])
   @@index([companyId])
   @@index([companyMatchStatus])
+  /// The industry tracker reads a sector's notices by date (src/lib/workforce/industries-data.ts).
+  @@index([naicsSector, noticeDate])
   /// The WARN webhooks read notices fetched since each subscription's cursor (src/lib/warn/webhooks.ts).
   @@index([fetchedAt])
 }
@@ -13546,6 +13554,8 @@ model Institution {
   classNotes           ClassNote[]
   jobSearchCircles     JobSearchCircle[]
   warnWebhooks         WarnWebhookSubscription[]
+  orgNotifications     OrgNotification[]
+  orgFeedCounters      OrgFeedCounter[]
 }
 
 // Same shape as OutplacementOrgUser, but one row per (person, role): a
@@ -15337,6 +15347,41 @@ model MemberNotification {
   @@index([candidateId, readAt, createdAt])
 }
 
+// The org portal's "What's happening" feed and bell (src/lib/notifications/org-notifications.ts). One row per event for an
+// organization; the same dedupeKey never lands twice. Read and dismissed state is shared by the organization's staff (v1).
+// SQL: prisma/manual/2026-12-21_org_notification.sql.
+model OrgNotification {
+  id            String      @id @default(cuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  kind          String
+  title         String
+  body          String      @default("")
+  href          String
+  dedupeKey     String
+  /// 'normal' or 'action' (something for staff to do: approve a post, a layoff, an intro request, a budget limit).
+  priority      String      @default("normal")
+  meta          Json?
+  createdAt     DateTime    @default(now())
+  readAt        DateTime?
+  dismissedAt   DateTime?
+
+  @@unique([institutionId, dedupeKey])
+  @@index([institutionId, createdAt(sort: Desc)])
+}
+
+// Running counts behind the feed's milestones (a campaign link's visits and sign-ups) and the daily region job count.
+// One row per (institutionId, key); bumped with one upsert that returns the new value.
+model OrgFeedCounter {
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  key           String
+  n             Int         @default(0)
+  updatedAt     DateTime    @default(now()) @updatedAt
+
+  @@id([institutionId, key])
+}
+
 model FreshJobAlertSend {
   id          String   @id @default(cuid())
   candidateId String
@@ -17041,6 +17086,16 @@ model EmployerPlanSetting {
   /// "Tell me when someone from the board applies". Null: the plan default (on for Hiring and up). prisma/manual/2026-12-21-get-noticed.sql.
   flagDigest       Boolean?
   setBy            String?
+  // Hiring Pro tools (prisma/manual/2026-12-22-employer-pro-tools.sql; read with raw SQL, fail-soft).
+  brandColor       String?
+  careersIntro     String?
+  careersPublished Boolean   @default(false)
+  careersUrl       String?
+  jobSystem        String?
+  jobBoardId       String?
+  groupJobFeedId   String?
+  locations        String[]  @default([])
+  contactLocations Json      @default("{}")
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @default(now())
 
@@ -20616,6 +20671,12 @@ model NewcomerResource {
   /// Where a suggested row came from ("relocate:louisville-ky", "catalog:<id>", "board:<id>"); null for rows staff typed or imported.
   source        String?
   suggested     Boolean     @default(false)
+  /// Movers can apply through the organization ("Apply through One Louisville"); the application lands as a request.
+  acceptsApplications Boolean @default(false)
+  /// Who it is for, for "Am I eligible?". Null or empty means anyone: remote (keeps their job) or local_job; buy or rent; fields.
+  workTrack     String?
+  housing       String?
+  fields        String[]    @default([])
   createdBy     String?
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
@@ -20636,6 +20697,16 @@ model NewcomerIntroRequest {
   fromName      String?
   note          String?
   userId        String?
+  /// intro ("Talk to <org>") or application ("Apply through <org>" for one incentive).
+  kind          String      @default("intro")
+  resourceId    String?
+  resourceTitle String?
+  /// The mover's "Am I eligible?" answers (work, housing, field, household), as they gave them.
+  answers       Json?
+  /// remote: moving and keeping their job (counts as a recruited household when they move); local_job; null when not said.
+  track         String?
+  /// One business day after the request: the team's reply target.
+  replyBy       DateTime?
   /// OPEN until a staff member marks it answered.
   status        String      @default("OPEN")
   answeredBy    String?
@@ -20713,6 +20784,25 @@ model LayoffOutreach {
 
   @@index([institutionId, warnNoticeId])
   @@index([institutionId, kind, doneAt])
+}
+
+// A job posted through an organization's region board (ExclusiveJobPosting.postedThroughInstitutionId), counted for the board
+// owner's results (src/lib/regions/board-owner-server.ts): views and Apply clicks from the job page's beacon, and the employer's one
+// answer to "Filled? Through this board?" (yes | no | unsure). One row per posting; no foreign key, so a removed posting keeps its
+// counts. prisma/manual/2026-12-21-board-job-stat.sql.
+model BoardJobStat {
+  postingId     String    @id
+  institutionId String
+  views         Int       @default(0)
+  applyClicks   Int       @default(0)
+  filledAskedAt DateTime? @db.Timestamptz(6)
+  filled        String?
+  viaBoard      String?
+  answeredAt    DateTime? @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@index([institutionId])
 }
 
 /// Get noticed (src/lib/get-noticed/): a job seeker who applied in a member employer's own system tells that one company and shares

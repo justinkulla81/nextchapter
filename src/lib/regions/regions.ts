@@ -37,6 +37,11 @@ export interface RegionConfig {
   campaignKeys: string[]
   /** The Census metro (CBSA) of the region's anchor city, so a "jobs in <city>" link for that city opens the region board. */
   homeCbsa?: string
+  /**
+   * The organization portal (Institution.slug) whose board settings this region's board and embed follow: the employers it shows,
+   * the jobs it pins (enabledFeatures.boardCuration, src/lib/regions/board-owner.ts). None: the board shows every job.
+   */
+  ownerSlug?: string
 }
 
 // [CHECK] Live in Lou's own industry list (~27 entries) has not been supplied yet. This list is derived from our own 27 industry
@@ -64,6 +69,8 @@ export const REGIONS: RegionConfig[] = [
     homeCbsa: '31140',
     name: 'Greater Louisville',
     orgName: 'One Louisville',
+    // One Louisville's portal (the only One Louisville organization on 2026-12-21). Its Talent Hub › Board curation sets the board.
+    ownerSlug: 'demo-one-louisville-e8d04',
     primaryState: 'KY',
     states: ['KY', 'IN'],
     counties: [

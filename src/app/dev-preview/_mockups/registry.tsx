@@ -57,7 +57,7 @@ import { PortalLookEmployer, PortalLookHigherEd, PortalLookWorkforce, PortalLook
 import { PublicNavPreview } from './public-nav'
 import { BoardBidsLive, CompetitorWinsLive } from './bids-live'
 import { WorkforcePeerCompare } from './workforce-peer-compare'
-import { ApplicantTrackerPreview, EmployerPlanPreview, MemberDirectoryPreview, OrgEmployerPlansPreview } from './employer-plans'
+import { ApplicantTrackerPreview, CareersPublicPreview, CareersSetupPreview, EmployerPlanPreview, MarketPreview, MemberDirectoryPreview, OrgEmployerPlansPreview, TalentSearchPreview, TeamPreview } from './employer-plans'
 import { ApplyCheckOfferPreview, ApplyCheckPreview, CandidateWeeklyNoticedPreview, EmployerApplicantsNoticedPreview, EmployerWeeklyNoticedPreview, FlaggedDossierPreview, HomeNoticedPreview, OrgWebhooksPreview } from './get-noticed'
 import { PartnerInvite, PartnerYourPeople, PartnerMoving, PartnerMovingAsk, PartnerMovingWorth } from './partner'
 import { CoachSessionPrep, CoachSessionNotes } from './coach-session'
@@ -372,6 +372,11 @@ export const MOCKUPS: Mockup[] = [
   { path: 'workforce/employer-plan', place: 'Workforce portal', title: 'Employer view › Your plan (Free, member rate 20%)', replaces: 'new tab; adds Your plan, removes nothing', Component: EmployerPlanPreview },
   { path: 'workforce/applicants', place: 'Workforce portal', title: 'Employer view › Applicants (sample people)', replaces: 'new tab; adds Applicants, removes nothing', Component: ApplicantTrackerPreview },
   { path: 'workforce/org-employer-plans', place: 'Workforce portal', title: 'Talent Hub › Employer plans (sample companies)', replaces: 'new tab; adds Employer plans, removes nothing', Component: OrgEmployerPlansPreview },
+  { path: 'workforce/talent-search', place: 'Workforce portal', title: 'Employer view › Talent search (Hiring, sample people)', replaces: 'new tab; adds Talent search, removes nothing', Component: TalentSearchPreview },
+  { path: 'workforce/careers-setup', place: 'Workforce portal', title: 'Employer view › Careers page and job system (Hiring Pro)', replaces: 'new tab; adds Careers page, removes nothing', Component: CareersSetupPreview },
+  { path: 'workforce/careers-page', place: 'Public pages', title: 'A member company careers page on the organization site (sample)', replaces: 'new page', Component: CareersPublicPreview },
+  { path: 'workforce/pay-and-new-hires', place: 'Workforce portal', title: 'Employer view › Pay and new hires (Hiring Pro, sample)', replaces: 'new tab; adds Pay and new hires, removes nothing', Component: MarketPreview },
+  { path: 'workforce/colleagues', place: 'Workforce portal', title: 'Employer view › Colleagues and sites (Hiring Pro, sample)', replaces: 'new tab; adds Colleagues and sites, removes nothing', Component: TeamPreview },
   { path: 'get-noticed/home', place: 'Home', title: 'Get noticed: "Did you apply?" box with Let them know, Dossier viewed, follow-up note', replaces: 'adds lines inside the existing Did you apply? box; no new card. The "Logged in My jobs" confirmation shrinks to one line when an offer shows', Component: HomeNoticedPreview },
   { path: 'get-noticed/apply-check', place: 'Jobs', title: 'Get noticed: "Did you apply?" opened from the weekly email', replaces: 'new page (one headline, one primary action); removes nothing', Component: ApplyCheckPreview },
   { path: 'get-noticed/apply-check-offer', place: 'Jobs', title: 'Get noticed: after Yes, Let the employer know', replaces: 'new page state', Component: ApplyCheckOfferPreview },

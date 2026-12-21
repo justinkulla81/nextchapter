@@ -14,6 +14,7 @@ const LABELS: Record<string, string> = {
   'export.warn_notices': 'Downloaded the layoff notices for the region',
   'export.report': 'Downloaded a report (Workforce Hub, Reports)',
   'export.grant_outcomes': 'Downloaded the grant outcomes (moves and hires)',
+  'export.annual_report': 'Downloaded the year’s report (PDF)',
   'warn_webhook.created': 'Added a layoff notice webhook',
   'warn_webhook.deleted': 'Deleted a layoff notice webhook',
   'warn_webhook.toggled': 'Turned a layoff notice webhook on or off',

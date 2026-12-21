@@ -3,7 +3,8 @@
 -- tells the job seeker in their next weekly email. Webhooks gain event types. src/lib/get-noticed/, src/lib/warn/webhooks.ts.
 --
 -- Additive only: one new table and new nullable or defaulted columns. Nothing is dropped, renamed or rewritten. Safe to re-run.
--- Apply AFTER prisma/manual/2026-12-21-employer-plans.sql (PR #2107), which creates EmployerPlanSetting and EmployerApplicant.
+-- Apply AFTER prisma/manual/2026-12-21-employer-plans.sql (PR #2107, already applied in production), which creates EmployerPlanSetting
+-- and EmployerApplicant.
 
 -- One row per tracked job the person said they applied to at a member employer that takes flags. consentAt set: the person shared
 -- their Dossier with that one company (the flag). declinedAt set: they said "No thanks" (the offer is not shown again).

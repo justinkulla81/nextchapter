@@ -318,8 +318,35 @@ export async function markSeen(slug: string, flagId: string, sig: string): Promi
   if (!d) return false
   if (d.seenAt) return true
   const r = await prisma.applicationFlag.updateMany({ where: { id: flagId, seenAt: null }, data: { seenAt: new Date() } })
-  if (r.count) captureServerEvent('employer', 'flagged_dossier_seen', { flagId, slug })
+  if (r.count) {
+    captureServerEvent('employer', 'flagged_dossier_seen', { flagId, slug })
+    await tellOrgSeen(flagId, d.companyName, d.jobTitle)
+  }
   return true
+}
+
+/**
+ * The organization's "What's happening" feed (notifyOrg, src/lib/notifications/): an employer opened a Dossier shared from its board.
+ * Never names the person. Once per flag; fail-soft.
+ */
+async function tellOrgSeen(flagId: string, companyName: string, jobTitle: string): Promise<void> {
+  try {
+    const f = await prisma.applicationFlag.findUnique({ where: { id: flagId }, select: { institutionId: true } })
+    if (!f) return
+    const { notifyOrg } = await import('@/lib/notifications/org-notifications')
+    type Kind = Parameters<typeof notifyOrg>[1]['kind']
+    await notifyOrg(f.institutionId, {
+      // Not yet in ORG_NOTIFICATION_KINDS (src/lib/notifications/ is another build's): it shows under All, labelled "Update".
+      kind: 'application_seen' as Kind,
+      title: `${companyName} opened a Dossier shared from your board`,
+      body: `Someone who applied for ${jobTitle} asked us to let them know. The count is in your Employer report.`,
+      href: '/workforce-hub/board?r=employer',
+      dedupeKey: `application_seen:${flagId}`,
+      meta: { flagId },
+    })
+  } catch (e) {
+    console.error('[get-noticed] feed notice failed', e instanceof Error ? e.message : e)
+  }
 }
 
 export interface EmployerDigestItem {
