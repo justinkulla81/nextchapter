@@ -12,11 +12,18 @@ import type { MarketInputRow } from './market-stats'
 export const HISTORY_DAYS = 180
 const DAY = 86_400_000
 
-/** One job as the pass stores it. Archived rows carry only what their age needs (aggregateMarketRows reads nothing else of them). */
-export interface PivotRow extends MarketInputRow {
+/**
+ * One job as the pass stores it. Archived rows carry only what their age needs (aggregateMarketRows reads nothing else of them).
+ * Dates are epoch ms, not Date objects: ~2M rows are held at once and a Date costs ~100 bytes on the heap, so numbers and shared strings
+ * take a row from ~580 to ~230 bytes. Held as Dates the rows filled the 2.1 GB heap of the function (2026-12-22, PR notes).
+ */
+export interface PivotRow extends Omit<MarketInputRow, 'postedAt' | 'createdAt' | 'archivedAt'> {
+  postedAt: number | null
+  createdAt: number
+  archivedAt: number | null
   employmentType: string | null
   /** Live rows only: when the posting expires (the live filter is expiresAt in the future). */
-  expiresAt: Date | null
+  expiresAt: number | null
   /** For a generic title: the role read from the start of its description (null: none found). Undefined: not read yet. */
   descHint?: string | null
 }
@@ -24,15 +31,15 @@ export interface PivotRow extends MarketInputRow {
 /** Whether a row still belongs at `now`: live and not expired, or archived in the window and opened within it. */
 export function pivotRowBelongs(r: Pick<PivotRow, 'archivedAt' | 'expiresAt' | 'postedAt' | 'createdAt'>, now: Date): boolean {
   const t = now.getTime()
-  if (!r.archivedAt) return r.expiresAt === null || r.expiresAt.getTime() > t
+  if (r.archivedAt === null) return r.expiresAt === null || r.expiresAt > t
   const since = t - HISTORY_DAYS * DAY
-  return r.archivedAt.getTime() >= since && (r.postedAt ?? r.createdAt).getTime() >= since
+  return r.archivedAt >= since && (r.postedAt ?? r.createdAt) >= since
 }
 
 /** Live rows of `base` whose stored expiry has passed by `now`: their current expiry is read again (the feed pushes it out without stamping a change). */
 export function expiryToRecheck(base: readonly PivotRow[], now: Date): string[] {
   const t = now.getTime()
-  return base.filter((r) => !r.archivedAt && r.expiresAt !== null && r.expiresAt.getTime() <= t).map((r) => r.id)
+  return base.filter((r) => r.archivedAt === null && r.expiresAt !== null && r.expiresAt <= t).map((r) => r.id)
 }
 
 /**
@@ -44,7 +51,7 @@ export function carryPivotRows(
   base: readonly PivotRow[],
   changed: ReadonlySet<string>,
   fresh: readonly PivotRow[],
-  expiry: ReadonlyMap<string, Date | null>,
+  expiry: ReadonlyMap<string, number | null>,
   now: Date
 ): PivotRow[] {
   const t = now.getTime()
@@ -52,7 +59,7 @@ export function carryPivotRows(
   const rebased: PivotRow[] = []
   for (const r of base) {
     if (r.descHint !== undefined && changed.has(r.id)) hints.set(r.id, { title: r.title, hint: r.descHint })
-    if (!r.archivedAt && r.expiresAt !== null && r.expiresAt.getTime() <= t && !changed.has(r.id)) {
+    if (r.archivedAt === null && r.expiresAt !== null && r.expiresAt <= t && !changed.has(r.id)) {
       if (!expiry.has(r.id)) continue
       rebased.push({ ...r, expiresAt: expiry.get(r.id) ?? null })
     } else rebased.push(r)
@@ -93,7 +100,7 @@ export function encodePivotRows(rows: readonly PivotRow[]): EncodedPivotRows {
   const cols: Record<string, (number | null)[]> = {}
   for (const c of STRING_COLUMNS) cols[c] = rows.map((r) => ref(r[c]))
   for (const c of NUMBER_COLUMNS) cols[c] = rows.map((r) => r[c])
-  for (const c of DATE_COLUMNS) cols[c] = rows.map((r) => (r[c] ? r[c]!.getTime() : null))
+  for (const c of DATE_COLUMNS) cols[c] = rows.map((r) => r[c])
   cols.descHint = rows.map((r) => ref(r.descHint))
   return { v: 1, strings, ids: rows.map((r) => r.id), cols }
 }
@@ -114,10 +121,7 @@ export function decodePivotRows(encoded: unknown, pool: Map<string, string> = ne
     const k = e.cols[c][i] as number
     return k === -2 ? undefined : k < 0 ? null : s[k]
   }
-  const date = (c: string, i: number): Date | null => {
-    const v = e.cols[c][i]
-    return v === null ? null : new Date(v)
-  }
+  const date = (c: string, i: number): number | null => e.cols[c][i]
   const out: PivotRow[] = new Array(e.ids.length)
   for (let i = 0; i < e.ids.length; i++) {
     const row: PivotRow = {
