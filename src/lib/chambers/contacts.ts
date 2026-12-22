@@ -42,7 +42,7 @@ const domainOf = (url: string | null | undefined): string | null => {
 const hunterStatus = (s: string | null | undefined) => (s === 'valid' || s === 'deliverable' ? 'deliverable' : s === 'invalid' ? 'invalid' : 'risky')
 
 /** The latest e-filed 990 / 990-EZ object id for each EIN, from this year's and last year's IRS e-file index (streamed). */
-async function latestFilings(eins: Set<string>, now: Date): Promise<Map<string, string>> {
+export async function latestFilings(eins: Set<string>, now: Date): Promise<Map<string, string>> {
   const best = new Map<string, { period: string; id: string }>()
   for (const y of [now.getUTCFullYear(), now.getUTCFullYear() - 1]) {
     const res = await fetch(IRS_INDEX(y), { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(180_000) }).catch(() => null)
@@ -81,7 +81,8 @@ export interface ChamberContactsSummary {
 }
 
 /** Runs until done, out of budget, or past the deadline (ms since epoch). */
-export async function findChamberContacts(opts: { deadline: number; now?: Date }): Promise<ChamberContactsSummary> {
+/** `allowHunter: false` (a manual run) files Form 990 leaders and earlier finds but makes no new Hunter lookup. */
+export async function findChamberContacts(opts: { deadline: number; now?: Date; allowHunter?: boolean }): Promise<ChamberContactsSummary> {
   const now = opts.now ?? new Date()
   const [{ spent }] = await prisma.$queryRaw<{ spent: number }[]>`select coalesce(sum("hunterCalls"), 0)::int spent from "ChamberProspect"`
   let budget = HUNTER_BUDGET - spent
@@ -188,7 +189,7 @@ export async function findChamberContacts(opts: { deadline: number; now?: Date }
     const domain = domainOf(r.website) ?? domainOf(org?.website) ?? (org?.emailDomain ? org.emailDomain.toLowerCase() : null)
     if (!domain) { sum.noDomain++; await mark('no-domain', null, 0, null); continue }
     if (searched.has(domain)) { await mark('domain-already-searched', domain, 0, null); continue }
-    if (budget <= 0 || !hunterConfigured()) break
+    if (budget <= 0 || !hunterConfigured() || opts.allowHunter === false) break
     searched.add(domain)
 
     let calls = 0

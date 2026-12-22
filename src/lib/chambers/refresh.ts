@@ -1,7 +1,12 @@
 import 'server-only'
 import { prisma } from '@/lib/prisma'
 import { chamberKey, dedupeChambers, isChamberRow, isLocalChamberName, toChamber, type IrsChamber, type IrsRow } from './classify'
-import { scoreChamber, type ChamberDistributions, type ChamberSignals } from './score'
+import { scoreChamber, type ChamberAwardSignal, type ChamberDistributions, type ChamberSignals, type CrmRfpSignal } from './score'
+import type { SiteSignals } from './site-read'
+import { domainOf, orderPartners, ownDomain, SHARED_HOST } from './link'
+import { readBoardFigure } from '@/lib/jobs/stored-board-figures'
+import { claimsSummary, type ClaimsFigure } from '@/lib/workforce/ui-claims'
+import wioaState from '@/lib/workforce/data/wioa-state.json'
 import { countyKey, placeKeys } from '@/lib/workforce/places'
 import { STATE_FIPS } from '@/lib/rankings/regions'
 import { areaContext, type CountyContextData } from '@/lib/workforce/county-context'
@@ -148,18 +153,13 @@ async function upsertIrs(chambers: IrsChamber[], zipCounty: Map<string, string>)
   }
 }
 
-const domainOf = (url: string | null | undefined): string | null => {
-  if (!url) return null
-  try {
-    return new URL(/^https?:/i.test(url) ? url : `https://${url}`).hostname.toLowerCase().replace(/^(www\d?|home|web)\./, '')
-  } catch { return null }
-}
-
 type Prospect = {
   id: string; source: string; ein: string | null; name: string; nameKey: string; city: string | null; state: string; scope: string
   revenue: number | null; income: number | null; countyFips: string | null; website: string | null; crmOrganizationId: string | null
-  dismissedAt: Date | null
+  dismissedAt: Date | null; dbaName: string | null; siteDomain: string | null; siteStatus: string | null; siteSignals: SiteSignals | null
+  awards: ChamberAwardSignal[] | null; awardsReadAt: Date | null
 }
+
 
 export interface ChamberRefreshSummary {
   irsRead: number | null
@@ -175,6 +175,12 @@ export interface ChamberRefreshSummary {
   standalone: number
   scored: number
   ms: number
+}
+
+/** Whether this run reads the IRS file (the last read is 28+ days old). */
+export async function irsReadDue(now = new Date()): Promise<boolean> {
+  const [last] = await prisma.$queryRaw<{ lastAt: Date | null }[]>`select max("irsSeenAt") as "lastAt" from "ChamberProspect"`
+  return !last?.lastAt || now.getTime() - last.lastAt.getTime() > IRS_EVERY_DAYS * 86_400_000
 }
 
 /** The refresh: IRS and Census reads when due (or forced), then linking and scoring. */
@@ -199,8 +205,8 @@ export async function refreshChamberProspects(opts: { now?: Date; forceIrs?: boo
   }
 
   // ── reference data ──────────────────────────────────────────────────────────────────────────────────────────────
-  const counties = await prisma.$queryRaw<{ id: string; level: string; state: string; name: string; laborForce: number | null; population: number | null }[]>`
-    select id, level, state, name, "laborForce", population from "GeoArea"`
+  const counties = await prisma.$queryRaw<{ id: string; level: string; state: string; name: string; laborForce: number | null; population: number | null; unemploymentRate: number | null }[]>`
+    select id, level, state, name, "laborForce", population, "unemploymentRate" from "GeoArea"`
   const countyByKey = new Map(counties.filter((c) => c.level === 'COUNTY').map((c) => [`${c.state}|${countyKey(c.name)}`, c.id]))
   const countyById = new Map(counties.filter((c) => c.level === 'COUNTY').map((c) => [c.id, c]))
   const stateArea = new Map(counties.filter((c) => c.level === 'STATE').map((c) => [c.state, c]))
@@ -225,9 +231,15 @@ export async function refreshChamberProspects(opts: { now?: Date; forceIrs?: boo
 
   // ── add chambers the IRS file does not name the same way: CRM chamber orgs and chamber-named local EDOs ──────────
   let prospects = await loadProspects()
+  // By name key, and by the key of the name it does business as on its Form 990 ("Greater Louisville Inc").
   const keyIndex = () => {
     const m = new Map<string, Prospect[]>()
-    for (const p of prospects) (m.get(`${p.state}|${p.nameKey}`) ?? m.set(`${p.state}|${p.nameKey}`, []).get(`${p.state}|${p.nameKey}`)!).push(p)
+    const add = (k: string, p: Prospect) => { const l = m.get(k) ?? m.set(k, []).get(k)!; if (!l.includes(p)) l.push(p) }
+    for (const p of prospects) {
+      add(`${p.state}|${p.nameKey}`, p)
+      const dk = p.dbaName ? chamberKey(p.dbaName) : ''
+      if (dk.length > 3 && dk !== p.nameKey) add(`${p.state}|${dk}`, p)
+    }
     return m
   }
   const pick = (cands: Prospect[] | undefined, city: string | null): Prospect | null => {
@@ -279,7 +291,25 @@ export async function refreshChamberProspects(opts: { now?: Date; forceIrs?: boo
     select id, organization, url, states, "crmOrgId" from "CompetitorJobBoard" where "isProspect" = true`
   const edoById = new Map(edos.map((e) => [e.id, e]))
   const edoByDomain = new Map<string, string>()
-  for (const e of edos) { const d = domainOf(e.website); if (d) edoByDomain.set(d, e.id) }
+  for (const e of edos) { const d = ownDomain(e.website); if (d) edoByDomain.set(d, e.id) }
+  const edoByKey = new Map<string, string>()
+  for (const e of edos) { const k = chamberKey(e.name); if (k.length > 3) edoByKey.set(`${e.state}|${k}`, e.id) }
+  // CRM organizations by the chamber's own domain (its website, or where it lands after redirects): One Louisville's CRM record is
+  // found from greaterlouisville.com -> onelouisville.org. Shared hosts (social pages, site builders, .gov) never match.
+  const siteDom = (p: Prospect) => (p.siteDomain && !SHARED_HOST.test(p.siteDomain) ? p.siteDomain : null)
+  const chamberDomains = [...new Set(prospects.flatMap((p) => [ownDomain(p.website), siteDom(p)]).filter((d): d is string => !!d))]
+  const crmDomainRows = chamberDomains.length ? await prisma.$queryRaw<{ id: string; name: string; d: string | null; e: string | null; employerOnly: boolean }[]>`
+    select id, name, lower(substring(website from '^(?:https?://)?(?:www[0-9]?[.])?([^/:?#]+)')) d, lower("emailDomain") e,
+      ("orgTypes" = array['EMPLOYER']::"CrmOrgType"[]) "employerOnly"
+    from "CrmOrganization" where lower("emailDomain") = any(${chamberDomains})
+      or lower(substring(website from '^(?:https?://)?(?:www[0-9]?[.])?([^/:?#]+)')) = any(${chamberDomains})` : []
+  const crmByDomain = new Map<string, string>()
+  // Several CRM orgs on one domain: the one named like a chamber or metro partnership first, never an employer-only record first.
+  const chamberish = (n: string) => (/chamber|partnership|alliance|board of trade/i.test(n) ? 0 : 1)
+  for (const r of [...crmDomainRows].sort((a, b) => Number(a.employerOnly) - Number(b.employerOnly) || chamberish(a.name) - chamberish(b.name) || a.name.length - b.name.length)) {
+    for (const d of [r.d, r.e]) if (d && !crmByDomain.has(d)) crmByDomain.set(d, r.id)
+  }
+  const countyOfEdo = new Map(edos.map((e) => [e.id, new Set(edoCounties(e))]))
   // Local EDOs by metro, else by county.
   const edosByArea = new Map<string, string[]>()
   for (const e of edos) {
@@ -291,21 +321,33 @@ export async function refreshChamberProspects(opts: { now?: Date; forceIrs?: boo
     board: { id: string; url: string } | null; relation: string; combinedEdo: string | null; related: string[]; relatedName: string | null }
   const linked: Linked[] = prospects.map((p) => {
     const lead = p.ein ? leadByEin.get(p.ein) ?? null : null
-    const crm = p.crmOrganizationId ?? crmMatch.get(p.id) ?? lead?.crmOrganizationId ?? null
-    const web = p.website ?? lead?.website ?? (crm ? crmById.get(crm)?.website ?? null : null)
+    const web = p.website ?? lead?.website ?? (p.crmOrganizationId ? crmById.get(p.crmOrganizationId)?.website ?? null : null)
+    const d = ownDomain(web)
+    const sd = siteDom(p)
+    const dk = p.dbaName ? chamberKey(p.dbaName) : ''
+    // One org that is chamber and economic development: an EDO record with its name, its DBA name or its website, or its own site says so.
+    const combinedEdo = edoMatch.get(p.id) ?? (d ? edoByDomain.get(d) : undefined) ?? (sd ? edoByDomain.get(sd) : undefined)
+      ?? (dk.length > 3 ? edoByKey.get(`${p.state}|${dk}`) : undefined) ?? null
+    const runsEdo = !!p.siteSignals?.runsEdo && p.siteStatus === 'ok'
+    const crm = p.crmOrganizationId ?? crmMatch.get(p.id) ?? lead?.crmOrganizationId ?? (sd ? crmByDomain.get(sd) : undefined) ?? (d ? crmByDomain.get(d) : undefined)
+      ?? (combinedEdo ? crmByDomain.get(ownDomain(edoById.get(combinedEdo)?.website) ?? '') : undefined) ?? null
     const fips = p.countyFips ?? (lead?.geoAreaId && countyById.has(lead.geoAreaId) ? lead.geoAreaId : null) ?? countyOfCity(p.state, p.city)
     const cbsa = p.scope === 'STATE' ? null : fips ? CBSA_OF_COUNTY.get(fips) ?? null : null
     const regionName = p.scope === 'STATE' ? stateArea.get(p.state)?.name ?? p.state : cbsa ? METRO_BY_CBSA.get(cbsa)?.n ?? null : fips ? `${countyById.get(fips)?.name ?? fips}, ${p.state}` : null
-    const d = domainOf(web)
-    const combinedEdo = edoMatch.get(p.id) ?? (d ? edoByDomain.get(d) ?? null : null)
     const related = p.scope === 'STATE' ? [] : (cbsa ? edosByArea.get(`m${cbsa}`) : fips ? edosByArea.get(`c${fips}`) : undefined) ?? []
-    const others = related.filter((id) => id !== combinedEdo)
-    const relation = combinedEdo ? 'COMBINED' : others.length ? 'LINKED' : 'STANDALONE'
+    // The partner to show: the EDO for the chamber's own county first, then one in its own state, then one across a state line
+    // (a Louisville chamber's partner is Louisville's, not southern Indiana's).
+    const others = orderPartners(related.filter((id) => id !== combinedEdo), { fips, state: p.state }, (id) => {
+      const e = edoById.get(id)
+      return e ? { state: e.state, name: e.name, counties: countyOfEdo.get(id) ?? new Set() } : undefined
+    })
+    const relation = combinedEdo || runsEdo ? 'COMBINED' : others.length ? 'LINKED' : 'STANDALONE'
     const k = p.nameKey
     const board = boards.find((b) => (crm && b.crmOrgId === crm) || (b.states.includes(p.state) && k.length > 3 && chamberKey(b.organization) === k)
-      || (d && domainOf(b.url)?.endsWith(d))) ?? null
+      || (d && domainOf(b.url)?.endsWith(d)) || (sd && domainOf(b.url)?.endsWith(sd))) ?? null
+    const relatedName = combinedEdo ? edoById.get(combinedEdo)?.name ?? null : runsEdo ? 'Runs economic development itself' : others.length ? edoById.get(others[0])?.name ?? null : null
     return { ...p, fips, cbsa, regionName, lead: lead?.id ?? null, crm, web, board: board ? { id: board.id, url: board.url } : null, relation, combinedEdo,
-      related: [...new Set(related)], relatedName: others.length ? edoById.get(others[0])?.name ?? null : combinedEdo ? edoById.get(combinedEdo)?.name ?? null : null }
+      related: [combinedEdo, ...others].filter((x): x is string => !!x), relatedName }
   })
 
   // ── area signals ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -338,15 +380,49 @@ export async function refreshChamberProspects(opts: { now?: Date; forceIrs?: boo
   const migBy = new Map(mig.map((m) => [m.fips, m]))
   const { loadCountyContext } = await import('@/lib/workforce/county-context-data')
   const { context } = (await loadCountyContext()) as { context: CountyContextData }
+  // Money in the state: open bids from workforce boards (board-bids cron), open state grants (funding-opportunities cron), and
+  // the AI, workforce and retraining grant programs filed in the CRM from report research ("Retraining: ..." / "Funding: ..." notes).
   const grants = await prisma.$queryRaw<{ title: string; state: string | null; states: string[] }[]>`
     select title, state, states from "FundingOpportunity" where ("closesAt" is null or "closesAt" > ${now})
-    and (kind ilike '%grant%' or kind = 'FORECAST')`
-  const grantsTrackStates = grants.some((g) => g.state || g.states.length)
+    and (kind ilike '%grant%' or kind = 'FORECAST') and (state is not null or cardinality(states) > 0)`
+  const bids = await prisma.$queryRaw<{ title: string; state: string; counties: string[]; statewide: boolean; board: string }[]>`
+    select b.title, w.state, w.counties, w.statewide, coalesce(w."knownAs", w.name) board from "BoardBid" b join "WorkforceBoard" w on w.id = b."boardId"
+    where b.status = 'OPEN' and (b.deadline is null or b.deadline > ${now})`
+  const grantNotes = await prisma.$queryRaw<{ st: string; subject: string; ai: boolean }[]>`
+    select o."usState" st, a.subject, (a.subject ~* '([[:<:]]AI[[:>:]]|artificial intelligence)' or coalesce(a.body, '') ~* '([[:<:]]AI[[:>:]]|artificial intelligence)') ai
+    from "CrmActivity" a join "CrmOrganization" o on o.id = a."orgId"
+    where a.type = 'NOTE' and a.direction = 'INTERNAL' and a.subject ~* '^(Retraining|Funding):' and o."usState" is not null`
+  const notesByState = new Map<string, { count: number; ai: number; example: string | null }>()
+  for (const g of grantNotes) {
+    const x = notesByState.get(g.st) ?? notesByState.set(g.st, { count: 0, ai: 0, example: null }).get(g.st)!
+    x.count++
+    if (g.ai) x.ai++
+    if (!x.example || g.ai) x.example = g.subject.replace(/^(Retraining|Funding):\s*/i, '').slice(0, 80)
+  }
+  // RFPs a chamber put out, from the CRM: the "RFP contact (<source>): <title> — <url>" lines fileRfpContact writes on people at its org.
+  const crmIds = [...new Set(linked.map((l) => l.crm).filter((x): x is string => !!x))]
+  const rfpLines = crmIds.length ? await prisma.$queryRaw<{ orgId: string; title: string; url: string | null }[]>`
+    select a."orgId", m[1] title, m[2] url from "CrmAffiliation" a join "CrmPerson" p on p.id = a."personId",
+      lateral regexp_matches(coalesce(p.notes, ''), 'RFP contact [(][^)]*[)]: ([^—]*?) — ([^[:space:]]+)', 'g') m
+    where a."orgId" = any(${crmIds}) and p."deletedAt" is null and p.notes like '%RFP contact (%'` : []
+  const rfpsByOrg = new Map<string, CrmRfpSignal[]>()
+  for (const r of rfpLines) (rfpsByOrg.get(r.orgId) ?? rfpsByOrg.set(r.orgId, []).get(r.orgId)!).push({ title: r.title, url: r.url })
+  const claimsFig = await readBoardFigure<ClaimsFigure>('ui-claims').catch(() => null)
+  const W = wioaState as unknown as { programYearAllotments: string; states: Record<string, { allot?: { adult?: number; dw?: number; youth?: number } }> }
+  const wioaFor = (st: string): ChamberSignals['wioa'] => {
+    const a = W.states[st]?.allot
+    const lf = stateArea.get(st)?.laborForce ?? stateLf.get(st) ?? 0
+    const dollars = a ? (a.adult ?? 0) + (a.dw ?? 0) + (a.youth ?? 0) : 0
+    return dollars > 0 && lf > 0 ? { state: st, dollars, perWorker: dollars / lf, year: W.programYearAllotments } : null
+  }
+  const wioaDist = Object.keys(W.states).map(wioaFor).filter((x): x is NonNullable<typeof x> => !!x).map((x) => x.perWorker).sort((a, b) => a - b)
+  const countyNameKey = (f: string | null) => (f ? countyKey(countyById.get(f)?.name ?? '').replace(/[^a-z]/g, '') : '')
 
   const regionCounties = (l: Linked): string[] =>
     l.scope === 'STATE' ? [...countyById.values()].filter((c) => c.state === l.state).map((c) => c.id) : l.cbsa ? METRO_BY_CBSA.get(l.cbsa)?.f ?? [] : l.fips ? [l.fips] : []
-  const areaCache = new Map<string, Omit<ChamberSignals, 'revenue' | 'stateGrant' | 'ownBoard' | 'regionLabel'>>()
-  const signalsFor = (l: Linked) => {
+  type Area = Pick<ChamberSignals, 'layoffs' | 'hiringPer1k' | 'aiShare' | 'migrationPer1k' | 'migrationYear' | 'laborForce' | 'unemploymentRate'>
+  const areaCache = new Map<string, Area>()
+  const signalsFor = (l: Linked): ChamberSignals => {
     const key = l.scope === 'STATE' ? `s${l.state}` : l.cbsa ? `m${l.cbsa}` : l.fips ? `c${l.fips}` : 'none'
     let a = areaCache.get(key)
     if (!a) {
@@ -357,6 +433,8 @@ export async function refreshChamberProspects(opts: { now?: Date; forceIrs?: boo
       const pop = ms.reduce((s, m) => s + (m.population ?? 0), 0)
       const exposed = fs.length ? areaContext(context, fs).exposed : null
       const metro = l.cbsa && l.scope !== 'STATE' ? metroStats.get(l.cbsa) : undefined
+      const ur = fs.map((f) => countyById.get(f)).filter((c): c is NonNullable<typeof c> => !!c && c.unemploymentRate != null && !!c.laborForce)
+      const urLf = ur.reduce((s, c) => s + (c.laborForce ?? 0), 0)
       a = {
         layoffs: fs.length && lf > 0 ? { workers: Math.round(lay), per1k: (lay / lf) * 1000 } : null,
         hiringPer1k: metro?.openingsPer1k ?? null,
@@ -364,12 +442,26 @@ export async function refreshChamberProspects(opts: { now?: Date; forceIrs?: boo
         migrationPer1k: pop > 0 ? (ms.reduce((s, m) => s + (m.domesticMig ?? 0), 0) / pop) * 1000 : null,
         migrationYear: ms[0]?.year ?? null,
         laborForce: lf > 0 ? lf : null,
+        unemploymentRate: urLf > 0 ? ur.reduce((s, c) => s + (c.unemploymentRate ?? 0) * (c.laborForce ?? 0), 0) / urLf : null,
       }
       areaCache.set(key, a)
     }
-    const grant = grantsTrackStates ? grants.find((g) => g.state === l.state || g.states.includes(l.state))?.title ?? null : undefined
+    const ck = countyNameKey(l.fips)
+    const stBids = bids.filter((b) => b.state === l.state)
+    const local = stBids.find((b) => !b.statewide && ck && b.counties.some((c) => c.replace(/[^a-z]/g, '') === ck))
+    const stGrants = grants.filter((g) => g.state === l.state || g.states.includes(l.state))
+    const claims = claimsFig ? (() => { const c = claimsSummary(l.state, claimsFig.states[l.state]); return c ? { state: l.state, change: c.change, last4: c.last4 } : null })() : undefined
     const rev = l.source === 'IRS' ? Math.max(l.revenue ?? 0, l.income ?? 0) : null
-    return { ...a, regionLabel: l.regionName, revenue: rev, stateGrant: grant, ownBoard: l.board } satisfies ChamberSignals
+    return {
+      ...a, regionLabel: l.regionName, revenue: rev, claims, wioa: wioaFor(l.state),
+      openBids: { count: stBids.length + stGrants.length, local: local ? `${local.title.slice(0, 90)} (${local.board})` : null, example: (stBids[0]?.title ?? stGrants[0]?.title ?? '').slice(0, 90) || null },
+      stateGrants: notesByState.get(l.state) ?? { count: 0, ai: 0, example: null },
+      ownBoard: l.board,
+      site: { status: l.siteStatus ? (l.siteStatus as ChamberSignals['site']['status']) : l.web ? 'not-read' : 'no-website', signals: l.siteStatus === 'ok' ? l.siteSignals : null },
+      combined: !!l.combinedEdo || l.relation === 'COMBINED',
+      awards: l.awardsReadAt ? (l.awards ?? []) : undefined,
+      crmRfps: l.crm ? rfpsByOrg.get(l.crm) ?? [] : [],
+    }
   }
   const signals = linked.map((l) => ({ l, s: signalsFor(l) }))
   const sorted = (xs: (number | null)[]) => xs.filter((x): x is number => x != null).sort((a, b) => a - b)
@@ -379,6 +471,8 @@ export async function refreshChamberProspects(opts: { now?: Date; forceIrs?: boo
     hiring: sorted(areas.map((a) => a.hiringPer1k)),
     ai: sorted(areas.map((a) => a.aiShare)),
     relocation: sorted(areas.map((a) => a.migrationPer1k)),
+    unemployment: sorted(areas.map((a) => a.unemploymentRate)),
+    wioa: wioaDist,
   }
   const scored = signals.map(({ l, s }) => ({ l, score: scoreChamber(s, dist) }))
 
@@ -419,6 +513,7 @@ export async function refreshChamberProspects(opts: { now?: Date; forceIrs?: boo
 
 async function loadProspects(): Promise<Prospect[]> {
   return prisma.$queryRaw<Prospect[]>`
-    select id, source, ein, name, "nameKey", city, state, scope, revenue, income, "countyFips", website, "crmOrganizationId", "dismissedAt"
+    select id, source, ein, name, "nameKey", city, state, scope, revenue, income, "countyFips", website, "crmOrganizationId", "dismissedAt",
+      "dbaName", "siteDomain", "siteStatus", "siteSignals", awards, "awardsReadAt"
     from "ChamberProspect"`
 }

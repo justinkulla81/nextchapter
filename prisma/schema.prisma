@@ -15345,6 +15345,17 @@ model ChamberProspect {
   hunterCalls       Int       @default(0)
   irsSeenAt         DateTime?
   dismissedAt       DateTime?
+  /// Score v2 (prisma/manual/2026-12-22-chamber-score-v2.sql, src/lib/chambers/sites.ts): the DBA name and website on its latest
+  /// Form 990, what its own website says (SiteSignals in site-read.ts) and the federal grants it won (USAspending.gov).
+  dbaName           String?
+  form990ReadAt     DateTime?
+  siteReadAt        DateTime?
+  /// ok | blocked | robots | error | no-site
+  siteStatus        String?
+  siteDomain        String?
+  siteSignals       Json?
+  awards            Json?
+  awardsReadAt      DateTime?
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @default(now())
 

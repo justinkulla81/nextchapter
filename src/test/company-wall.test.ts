@@ -200,6 +200,8 @@ describe('no indirect route from CRM data to a candidate', () => {
     'src/lib/bids/crm-filing.ts': 'admin bid-finder tooling: imported only by the board-bids and competitor-awards crons; files bids and competitor wins on CRM organizations',
     'src/lib/chambers/refresh.ts': 'admin prospect tooling: imported only by the chamber-prospects cron and its script; matches chambers to CRM organizations by name and writes their lead score; returns nothing to a candidate',
     'src/lib/chambers/contacts.ts': 'admin prospect tooling: imported only by the chamber-prospects cron; files chamber leaders found on Form 990s and by Hunter as CRM people; returns nothing to a candidate',
+    'src/lib/chambers/score.ts': 'admin prospect tooling: the pure chamber lead score, fed by refresh.ts (RFP titles from CRM notes among its inputs); imported only by the chamber-prospects cron and the tests; returns nothing to a candidate',
+    'src/lib/chambers/sites.ts': 'admin prospect tooling: imported only by the chamber-prospects cron; reads chamber websites, Form 990s and federal grants and files a related RFP contact as a CRM person; returns nothing to a candidate',
     'src/lib/vision/competitor-sync.ts': 'admin competitor tooling: imported only by the admin Competitors actions, the competitor-watch cron and the bid-finder filing',
     'src/lib/vision/competitor-board-crm.ts': 'admin competitor tooling: imported only by the competitor-boards cron and the admin competitor boards page; files the organizations running competitors\' job boards as CRM opportunities; returns nothing to a candidate',
     'src/lib/workforce/college-crm.ts': 'admin workforce tooling',
