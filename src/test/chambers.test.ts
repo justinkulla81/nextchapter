@@ -24,6 +24,8 @@ describe('chamber classifier', () => {
     expect(isChamberRow(row({ NAME: 'SPRINGFIELD CHAMBER FOUNDATION', SUBSECTION: '03' }))).toBe(false)
     expect(isChamberRow(row({ NAME: 'ILLINOIS CHAMBER OF COMMERCE EXECUTIVES' }))).toBe(false)
     expect(isChamberRow(row({ NAME: 'SPRINGFIELD JAYCEES' }))).toBe(false)
+    expect(isChamberRow(row({ NAME: 'CHAMBER OF DIGITAL COMMERCE' }))).toBe(false)
+    expect(isChamberRow(row({ NAME: 'CHAMBER OF PROGRESS' }))).toBe(false)
     expect(isChamberRow(row({ STATUS: '12' }))).toBe(false)
     expect(isChamberRow(row({ STATE: 'PR' }))).toBe(false)
   })
@@ -43,6 +45,7 @@ describe('chamber classifier', () => {
 
   it('keys a chamber by its distinctive words and keeps the bigger of two rows for one town', () => {
     expect(chamberKey('Greater Springfield Area Chamber of Commerce, Inc.')).toBe(chamberKey('Springfield Chamber of Commerce'))
+    expect(chamberKey('Metropolitan Atlanta Chamber of Commerce Inc')).toBe(chamberKey('Metro Atlanta Chamber'))
     const a = toChamber(row({ EIN: '1', REVENUE_AMT: '100', INCOME_AMT: '100' }))
     const b = toChamber(row({ EIN: '2', NAME: 'GREATER SPRINGFIELD CHAMBER OF COMMERCE INC', REVENUE_AMT: '5000', INCOME_AMT: '5000' }))
     const c = toChamber(row({ EIN: '3', CITY: 'CHATHAM' }))
