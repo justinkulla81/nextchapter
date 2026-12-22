@@ -10819,6 +10819,9 @@ model CrmOrganization {
   /// (or backfilled from real employer accounts); never inferred from postings.
   hiringClient   Boolean      @default(false)
   hiringClientAt DateTime?
+  /// A bare copy of an employer-directory Company (no person, opportunity, activity or lead-source link): kept, but left out of
+  /// the Organizations list. Refreshed nightly (src/lib/crm/directory-only.ts). prisma/manual/2026-12-22-crm-directory-only.sql
+  directoryOnly  Boolean      @default(false)
   goals          CrmGoal[]    @default([])
   website        String?
   hqCity         String?
@@ -10911,6 +10914,7 @@ model CrmOrganization {
   @@index([leadScore(sort: Desc)])
   @@index([leadQuality])
   @@index([companyId])
+  @@index([directoryOnly])
   @@index([usState])
 }
 
