@@ -48,7 +48,7 @@ export function maxGapMinutes(expr: string): number {
 export const CRON_BUNDLES: Readonly<Record<string, readonly string[]>> = {
   'bundle-membership': ['demo-expiry', 'membership-lapse-check', 'membership-dossier-refresh', 'membership-market-check', 'membership-network-nudge', 'activity-streaks', 'benefits-network-expire-listings'],
   'bundle-daily-1300': ['week1-kickoff', 'candidate-email-dispatch', 'talent-intake', 'group-job-feeds'],
-  'bundle-daily-1030': ['ai-crawler-prune', 'meeting-prep-send', 'mailing-autoassign', 'content-drafts', 'ats-job-board-feed'],
+  'bundle-daily-1030': ['ai-crawler-prune', 'meeting-prep-send', 'mailing-autoassign', 'content-drafts', 'ats-job-board-feed', 'bid-evaluator'],
   'bundle-daily-1200': ['board-warm', 'job-search-daily', 'help-feedback-digest', 'research-inbox-sweep', 'saved-job-closures', 'firm-joined-notices', 'employer-brand-scan'],
   'bundle-search-pings': ['bing-url-submit', 'indexnow-seo-pages', 'google-indexing-jobs', 'indexnow-org-pages', 'indexnow-jobs'],
   'bundle-company-light': ['company-events', 'company-outcomes'],
@@ -123,6 +123,9 @@ export const RERUN_SAFE_JOBS: ReadonlySet<string> = new Set([
   // Rewrites the chamber list and scores; its Hunter lookups stop at the 200 the owner approved in total, so a second run spends nothing
   // already spent, and it emails no one (src/lib/chambers/contacts.ts).
   'chamber-prospects',
+  // Evaluates open RFPs and grants with one AI call each, capped at 10 new a day counted across runs (src/app/api/cron/bid-evaluator), so a
+  // second run spends nothing past the cap; emails no one.
+  'bid-evaluator',
 ])
 
 /** The rankings job builds three packs of lists by default; the admin "Run now" can rebuild one group on its own (src/app/api/cron/rankings). */
