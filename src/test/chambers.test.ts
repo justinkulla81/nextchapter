@@ -26,6 +26,7 @@ describe('chamber classifier', () => {
     expect(isChamberRow(row({ NAME: 'SPRINGFIELD JAYCEES' }))).toBe(false)
     expect(isChamberRow(row({ NAME: 'CHAMBER OF DIGITAL COMMERCE' }))).toBe(false)
     expect(isChamberRow(row({ NAME: 'CHAMBER OF PROGRESS' }))).toBe(false)
+    expect(isChamberRow(row({ NAME: 'CONNECTED COMMERCE COUNCIL' }))).toBe(false)
     expect(isChamberRow(row({ STATUS: '12' }))).toBe(false)
     expect(isChamberRow(row({ STATE: 'PR' }))).toBe(false)
   })
