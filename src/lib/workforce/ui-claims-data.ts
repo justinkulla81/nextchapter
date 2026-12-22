@@ -8,7 +8,9 @@ import { CLAIMS_CSV_URL, claimsSummary, parseAr539, type ClaimsFigure, type Clai
 // minutes per instance and six hours in the shared cache): a few portal views a day, well under 0.01 GB a day.
 
 export async function refreshClaims(): Promise<{ latestWeek: string | null; states: number; bytes: number }> {
-  const res = await fetch(CLAIMS_CSV_URL, { headers: { 'user-agent': 'NextChapter data refresh' }, signal: AbortSignal.timeout(90_000) })
+  // The DOL server answers 403 to a user agent of plain words ('NextChapter data refresh', also 'node') and serves the file to a
+  // standard product/version token with a contact URL (checked 2026-12-22; owner approved the change).
+  const res = await fetch(CLAIMS_CSV_URL, { headers: { 'user-agent': 'NextChapter/1.0 (+https://launchyournextchapter.com)' }, signal: AbortSignal.timeout(90_000) })
   if (!res.ok) throw new Error(`DOL claims download failed: ${res.status}`)
   const csv = await res.text()
   const parsed = parseAr539(csv)
