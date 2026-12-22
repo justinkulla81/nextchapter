@@ -28,7 +28,11 @@ import { ORG_TYPE_LABELS, ELIGIBILITY_LABELS, qualityClass, formatDate, meetingL
 import { loadOrgDemandData } from '@/lib/crm/org-page-data'
 import { schoolsWithCoreRecruiter } from '@/lib/higher-ed/recruiting'
 import { loadWarmDoors } from '@/lib/crm/warm-doors'
-import { rateProspect, isDecisionMakerTitle, daysSince, type ProspectBand } from '@/lib/crm/org-prospect'
+import { isDecisionMakerTitle, daysSince, type ProspectInput } from '@/lib/crm/org-prospect'
+import { readLeadScores, rollUp } from '@/lib/crm/lead-score/core'
+import { scoreEmployerHiring, scoreEmployerOutplacement } from '@/lib/crm/lead-score/scorers'
+import { CrmLeadScore } from '@/components/admin/CrmLeadScore'
+import { CrmLeadBrief, type BriefPerson } from '@/components/admin/CrmLeadBrief'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { timedWithin } from '@/lib/perf/timed'
 import { CrmHiringClient } from '@/components/admin/CrmHiringClient'
@@ -51,7 +55,7 @@ export default async function CrmOrganizationPage({ params }: { params: Promise<
     where: { OR: [{ id: param }, { canonicalNameNormalized: canonicalFromSlug(param) }] },
     include: {
       organization: { select: { id: true, name: true } },
-      affiliations: { include: { person: { select: { id: true, fullName: true, roles: true, lastTouchedAt: true, nextMeetingAt: true, nextMeetingUrl: true } } } },
+      affiliations: { include: { person: { select: { id: true, fullName: true, roles: true, lastTouchedAt: true, nextMeetingAt: true, nextMeetingUrl: true, email: true, emailVerifiedStatus: true, emailSource: true, warmth: true, connectedAt: true, deletedAt: true } } } },
       mandates: { include: { recruiter: { select: { id: true, fullName: true } } }, orderBy: { createdAt: 'desc' } },
       opportunities: { include: { pipeline: true, stage: true, deadlines: { where: { dueAt: { not: null } }, orderBy: { dueAt: 'asc' }, take: 1 } } },
       deadlines: { orderBy: [{ dueAt: 'asc' }] },
@@ -153,12 +157,12 @@ export default async function CrmOrganizationPage({ params }: { params: Promise<
   const year = (d: Date | null) => (d ? String(d.getFullYear()) : '')
   const money = (n: number) => `$${n.toLocaleString()}`
 
-  // ── prospect rating ──────────────────────────────────────────────────────
+  // ── employer signals, for the lead score estimate below ─────────────────
   const lastTouch = org.affiliations.reduce<Date | null>((m, a) => {
     const t = a.person.lastTouchedAt
     return t && (!m || t > m) ? t : m
   }, null)
-  const rating = rateProspect({
+  const prospectInput: ProspectInput = {
     layoff: demand.layoffSummary,
     openRoles: demand.openJobs.length,
     seniorRoles: demand.seniorRoles,
@@ -170,17 +174,44 @@ export default async function CrmOrganizationPage({ params }: { params: Promise<
     meetings: meetings.length,
     daysSinceLastTouch: lastTouch ? daysSince(lastTouch) : null,
     inTheNews: demand.layoffNews.length + demand.researchNews.length,
-    leadQuality: org.leadQuality,
     dealStatus: org.dealStatus,
+    // The owner's grade only: a grade the retired nightly job set is not his.
+    leadQuality: org.leadQualitySetBy === 'AUTO' ? 'UNGRADED' : org.leadQuality,
     opportunities: org.opportunities.length,
-  })
+  }
+  // ── the one lead score: stored nightly (src/lib/crm/lead-score/). An employer the nightly run has not reached yet gets the
+  // same employer scorers on this page's data, marked as an estimate. Other kinds wait for the nightly run. ──
+  const stored = readLeadScores(org.leadScores)
+  const isEmployer = org.orgTypes.includes('EMPLOYER') || org.orgTypes.includes('OUTPLACEMENT_LEAD') || org.hiringClient
+  const estimate = stored.length === 0 && isEmployer
+  const leadScores = estimate
+    ? rollUp([
+        ...(org.orgTypes.includes('EMPLOYER') || org.hiringClient ? [scoreEmployerHiring(prospectInput)] : []),
+        ...(org.orgTypes.includes('OUTPLACEMENT_LEAD') || demand.layoffSummary.notices > 0 ? [scoreEmployerOutplacement(prospectInput, null)] : []),
+      ]).leadScores
+    : stored
+  const leadBest = leadScores[0] ?? null
+  const suppressedEmails = new Set((await read('suppressed', prisma.mailingSuppression.findMany({
+    where: { email: { in: org.affiliations.flatMap((a) => (a.person.email ? [a.person.email, a.person.email.toLowerCase()] : [])).slice(0, 1000) } },
+    select: { email: true },
+  }), [])).map((x) => x.email.toLowerCase()))
+  const briefPeople: BriefPerson[] = org.affiliations.filter((a) => !a.person.deletedAt).map((a) => ({
+    id: a.person.id, fullName: a.person.fullName, title: a.title, email: a.person.email, emailVerifiedStatus: a.person.emailVerifiedStatus,
+    emailSource: a.person.emailSource, warmth: a.person.warmth, connected: !!a.person.connectedAt,
+    suppressed: !!a.person.email && suppressedEmails.has(a.person.email.toLowerCase()), decisionMaker: isDecisionMakerTitle(a.title),
+  }))
+  const briefContext = [
+    org.orgTypes.map((t) => ORG_TYPE_LABELS[t]).join(', ') || 'Type not set',
+    org.hqRegion ?? org.hqCity ?? org.usState,
+    org.focus ? org.focus.split(/(?<=\.)\s/)[0].slice(0, 240) : null,
+  ].filter(Boolean).join(' · ')
   captureServerEvent(org.id, 'crm_org_page_viewed', {
-    orgName: org.name, prospectScore: rating.score, prospectBand: rating.band,
+    orgName: org.name, leadScore: leadBest?.score ?? null, leadDealType: leadBest?.type ?? null, leadBand: leadBest?.band ?? null,
+    leadDealTypes: leadScores.length, leadScoreEstimate: estimate,
     openJobs: demand.openJobs.length, candidatesWhoWant: demand.wantToWork.length,
     layoffsPastYear: demand.layoffYear.events, laidOffPastYear: demand.layoffYear.employees, openMandates: demand.mandates.length, coreRecruiterColleges: coreSchools.length,
   })
 
-  const BAND_LABEL: Record<ProspectBand, string> = { hot: 'Hot prospect', warm: 'Warm prospect', cool: 'Cool', cold: 'Cold' }
   const chro = org.company?.chroName || org.company?.chroEmail || org.company?.chroLinkedinUrl ? org.company : null
   const JOB_LIMIT = 25
 
@@ -228,42 +259,16 @@ export default async function CrmOrganizationPage({ params }: { params: Promise<
           {org.focus && <p className="mt-3 max-w-prose text-sm text-muted-foreground">{org.focus}</p>}
         </div>
 
-        <section aria-label="Prospect rating" className="w-full rounded-lg border border-border p-4 sm:w-80">
-          <div className="flex items-center gap-3">
-            <span className={`flex h-12 w-12 items-center justify-center rounded-lg text-2xl font-semibold ${qualityClass(rating.letter)}`}>
-              {rating.letter}
-            </span>
-            <div>
-              <p className="text-sm font-semibold">{BAND_LABEL[rating.band]}</p>
-              <p className="text-xs text-muted-foreground" title="How good a fit they are as a customer or partner. Not the priority rank, which says how urgent the next step is.">Prospect fit · {rating.score}/100 · not the priority rank</p>
-            </div>
-          </div>
-          {rating.reasons.length > 0 && (
-            <ul className="mt-3 space-y-1 text-xs">
-              {rating.reasons.slice(0, 4).map((r) => <li key={r}>+ {r}</li>)}
-            </ul>
-          )}
-          {rating.cautions.length > 0 && (
-            <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
-              {rating.cautions.map((c) => <li key={c}>− {c}</li>)}
-            </ul>
-          )}
-          <details className="mt-3">
-            <summary className="cursor-pointer text-xs text-muted-foreground hover:underline">How it is scored</summary>
-            <ul className="mt-2 space-y-1.5 text-xs">
-              {rating.components.map((c) => (
-                <li key={c.key}>
-                  <div className="flex justify-between"><span>{c.label}</span><span className="text-muted-foreground">{c.points}/{c.max}</span></div>
-                  <div className="mt-0.5 h-1 rounded bg-muted"><div className="h-1 rounded bg-foreground/60" style={{ width: `${(c.points / c.max) * 100}%` }} /></div>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-2 text-xs text-muted-foreground">
-              Computed from live signals, separate from the grade you set. Graded D or marked lost always reads cold.
-            </p>
-          </details>
-        </section>
+        <CrmLeadScore
+          orgId={org.id}
+          scores={leadScores}
+          scoredAt={org.leadScoreAt ? org.leadScoreAt.toISOString() : null}
+          estimate={estimate}
+          priority={org.priorityOverride ?? org.priorityScore}
+        />
       </header>
+
+      <CrmLeadBrief orgId={org.id} orgName={org.name} context={briefContext} score={leadBest} people={briefPeople} />
 
       <nav aria-label="On this page" className="sticky top-0 z-10 -mx-1 flex flex-wrap gap-1 border-b border-border bg-background/95 px-1 py-2 backdrop-blur">
         {nav.map((n) => (

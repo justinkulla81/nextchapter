@@ -7,6 +7,7 @@ import { SortHeader, readSort } from '@/components/admin/SortHeader'
 import { STATE_NAMES } from '@/lib/workforce/places'
 import type { FitBreakdown } from '@/components/admin/FitScoreBadge'
 import { ChamberScoreRow } from '@/components/admin/ChamberScoreParts'
+import { LeadScoreBadge } from '@/components/admin/CrmLeadScore'
 
 // The national chamber of commerce prospect list (src/lib/chambers/refresh.ts), ranked by lead score. Reads one page of 100
 // narrow rows and the people on it: a few KB a view.
@@ -67,6 +68,12 @@ export default async function ChambersPage({ searchParams }: { searchParams: Pro
     ? await prisma.crmPerson.findMany({ where: { id: { in: personIds } }, select: { id: true, fullName: true, email: true, emailVerifiedStatus: true } }).catch(() => [])
     : []
   const personById = new Map(people.map((p) => [p.id, p]))
+  // The CRM's one lead score for the chambers already in the CRM: the same stored number the organization page shows (its best deal
+  // type, usually Workforce partner from this chamber score). One page of ids, a few KB.
+  const orgIds = rows.map((r) => r.crmOrganizationId).filter((x): x is string => !!x)
+  const leadByOrg = new Map((orgIds.length
+    ? await prisma.crmOrganization.findMany({ where: { id: { in: orgIds } }, select: { id: true, leadScore: true, leadDealType: true } }).catch(() => [])
+    : []).map((o) => [o.id, o]))
 
   const params: Record<string, string> = { q, state, relation, contact, parts: allParts ? 'all' : '' }
   const qs = (over: Record<string, string | number>) => {
@@ -119,8 +126,9 @@ export default async function ChambersPage({ searchParams }: { searchParams: Pro
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/50 text-left">
-                {th('Score', 'score')}
+                {th('Chamber score', 'score')}
                 {th('Chamber', 'name', 'asc')}
+                <th className="px-3 py-2 font-medium" title="The CRM organization's one lead score (best deal type), for chambers in the CRM">CRM lead score</th>
                 <th className="px-3 py-2 font-medium">Metro or county</th>
                 <th className="px-3 py-2 font-medium">Economic development</th>
                 <th className="px-3 py-2 font-medium">Link</th>
@@ -134,10 +142,13 @@ export default async function ChambersPage({ searchParams }: { searchParams: Pro
                 const p = r.contactPersonId ? personById.get(r.contactPersonId) : undefined
                 const status = p?.emailVerifiedStatus ?? (r.contactOutcome && !['deliverable', 'risky'].includes(r.contactOutcome) ? r.contactOutcome : null)
                 return (
-                  <ChamberScoreRow key={r.id} chamberId={r.id} score={r.leadScore} breakdown={r.leadBreakdown as FitBreakdown} colSpan={8} defaultOpen={allParts}>
+                  <ChamberScoreRow key={r.id} chamberId={r.id} score={r.leadScore} breakdown={r.leadBreakdown as FitBreakdown} colSpan={9} defaultOpen={allParts}>
                     <td className="px-3 py-2 font-medium">
                       {r.crmOrganizationId ? <Link href={`/support/admin/crm/organizations/${r.crmOrganizationId}`} className="text-brand hover:underline">{r.name}</Link> : r.name}
                       <span className="block text-xs font-normal text-muted-foreground">{[r.city, r.state].filter(Boolean).join(', ')}{r.scope === 'STATE' ? ' · statewide' : ''}</span>
+                    </td>
+                    <td className="px-3 py-2">
+                      {r.crmOrganizationId ? <LeadScoreBadge score={leadByOrg.get(r.crmOrganizationId)?.leadScore} dealType={leadByOrg.get(r.crmOrganizationId)?.leadDealType} /> : <span className="text-xs text-muted-foreground">Not in the CRM</span>}
                     </td>
                     <td className="px-3 py-2">{r.regionName ?? '–'}</td>
                     <td className="px-3 py-2">{r.relatedEdoName ?? '–'}</td>

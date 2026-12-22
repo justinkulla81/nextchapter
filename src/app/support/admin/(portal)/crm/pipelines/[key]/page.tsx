@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { LeadScoreBadge } from '@/components/admin/CrmLeadScore'
 import { notFound } from 'next/navigation'
 import { requireAdmin } from '@/lib/admin/auth'
 import { prisma } from '@/lib/prisma'
@@ -49,7 +50,7 @@ export default async function CrmPipelineBoardPage({ params }: { params: Promise
     orderBy: [{ priorityScore: 'desc' }],
     select: {
       id: true, title: true, stageId: true, leadQuality: true, eligibility: true,
-      priorityScore: true, priorityWhy: true, priorityOverride: true, amountUsdMin: true, amountUsdMax: true,
+      priorityScore: true, priorityWhy: true, priorityOverride: true, leadScore: true, leadDealType: true, amountUsdMin: true, amountUsdMax: true,
       nextStep: true, nextStepDueAt: true, committedFollowUpAt: true, pitchOffers: true, pitchConstraints: true,
       org: { select: { id: true, name: true } },
     },
@@ -131,10 +132,11 @@ export default async function CrmPipelineBoardPage({ params }: { params: Promise
                       <li key={o.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:gap-4">
                         <span
                           className="w-10 shrink-0 rounded bg-muted py-1 text-center text-sm font-semibold tabular-nums"
-                          title="Priority score"
+                          title="Priority: how urgent the next step is"
                         >
                           {Math.round(score)}
                           {o.priorityOverride !== null && <span className="ml-0.5 text-brand">*</span>}
+                          <span className="block text-[10px] font-normal text-muted-foreground">priority</span>
                         </span>
                         <div className="min-w-0 flex-1">
                           <p className="font-medium leading-snug">
@@ -147,6 +149,7 @@ export default async function CrmPipelineBoardPage({ params }: { params: Promise
                             <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${qualityClass(o.leadQuality)}`}>
                               {o.leadQuality === 'UNGRADED' ? 'Ungraded' : o.leadQuality}
                             </span>
+                            <LeadScoreBadge score={o.leadScore} dealType={o.leadDealType} />
                             {amount && <span className="text-muted-foreground">{amount}</span>}
                             {o.eligibility === 'NONPROFIT_ONLY' && (
                               <span className="text-muted-foreground">{ELIGIBILITY_LABELS.NONPROFIT_ONLY}</span>

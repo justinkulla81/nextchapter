@@ -10843,6 +10843,13 @@ model CrmOrganization {
   priorityOverride   Int? // 0-100; wins over the computed score when set
   priorityComputedAt DateTime?
 
+  /// The one lead score (src/lib/crm/lead-score/): the best deal type's score, 0-100, and that type. leadScores keeps every
+  /// type that applies ([{type, score, band, parts, why, source}]). Written nightly by the crm-scores cron; null until scored.
+  leadScore    Float?
+  leadDealType String?
+  leadScores   Json?
+  leadScoreAt  DateTime?
+
   /// Where a deal with this organization stands, and when it was last set.
   dealStatus   CrmDealStatus?
   dealStatusAt DateTime?
@@ -10901,6 +10908,7 @@ model CrmOrganization {
   orgClaims        OrgClaim[]
 
   @@index([priorityScore(sort: Desc)])
+  @@index([leadScore(sort: Desc)])
   @@index([leadQuality])
   @@index([companyId])
   @@index([usState])
@@ -11350,6 +11358,9 @@ model CrmOpportunity {
   pitchConstraints   String[]       @default([])
   /// AUTO: worked out nightly. HAND: edited on the leads page, never overwritten.
   pitchSetBy         String?
+  /// Its organization's lead score for the deal type this opportunity's pipeline sets (src/lib/crm/lead-score/).
+  leadScore          Float?
+  leadDealType       String?
   probability        Float? // 0-1
 
   amountUsdMin Int?
