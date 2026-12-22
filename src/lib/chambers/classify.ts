@@ -21,7 +21,7 @@ const NOT_A_CHAMBER = new RegExp(
     'HYPERBARIC', 'CHURCH', 'MINISTR', 'COLLEGE', 'UNIVERSITY', 'STUDENT', '\\bYOUNG\\b',
     // a chamber's side bodies: its executives' association, buying group, legal arm, building company
     // national advocacy groups that call themselves a chamber
-    'DIGITAL COMMERCE', 'CHAMBER OF PROGRESS', 'ENERGY AND COMMERCE',
+    'DIGITAL COMMERCE', 'CHAMBER OF PROGRESS', 'ENERGY AND COMMERCE', 'CONNECTED COMMERCE',
     'EXECUTIVES', 'PURCHASING', 'LITIGATION', 'LEGAL', 'HOLDING', 'PROPER ?TY', 'INSTITUTE', 'BUILDING CORP',
     // national bodies
     '\\bNATIONAL\\b', 'UNITED STATES', '\\bU ?S\\b CHAMBER', '\\bUSA?\\b', 'OF AMERICA', '\\bAMERICAS\\b', 'INTERNATIONAL', 'WORLD', 'GLOBAL',
