@@ -217,13 +217,15 @@ export function bodyText(html: string): string {
 }
 
 const MEMBER_RE = /(?:over|more than|nearly|almost|approximately|about|around|some|of|than)?\s*\b(\d{1,3}(?:,\d{3})+|\d{2,5})\s*\+?\s*(member(?:s|ship)?\b|member (?:businesses|companies|organizations|firms)|investors?\b|investor companies)/gi
+// "7,200 Regional Chamber Members", "1,100 business members": a count with a word or two between it and "members" (Des Moines, 2026-12-22).
+const MEMBER_GAP = /\b(\d{1,3}(?:,\d{3})+|\d{2,5})\s*\+?\s*((?:regional|chamber|business|local|active|partner|affiliate|corporate|small business)\s+){1,2}members\b/gi
 const MEMBER_ALT = /\b(?:represent(?:s|ing)?|network of|serv(?:es|ing)|membership of|community of)\s+(?:over |more than |nearly |about |approximately )?(\d{1,3}(?:,\d{3})+|\d{2,5})\s*\+?\s*(businesses|companies|organizations|employers)\b/gi
 
 /** The member count a page states, the largest plausible one ("over 1,200 members"); years ("2026 Member Directory") are not counts. */
 export function readMembers(pages: { url: string; text: string }[]): SiteSignals['members'] {
   let best: SiteSignals['members'] = null
   for (const p of pages) {
-    for (const re of [MEMBER_RE, MEMBER_ALT]) {
+    for (const re of [MEMBER_RE, MEMBER_GAP, MEMBER_ALT]) {
       for (const m of p.text.matchAll(re)) {
         const raw = m[1]
         const n = Number(raw.replace(/,/g, ''))

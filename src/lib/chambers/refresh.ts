@@ -337,9 +337,9 @@ export async function refreshChamberProspects(opts: { now?: Date; forceIrs?: boo
     const related = p.scope === 'STATE' ? [] : (cbsa ? edosByArea.get(`m${cbsa}`) : fips ? edosByArea.get(`c${fips}`) : undefined) ?? []
     // The partner to show: the EDO for the chamber's own county first, then one in its own state, then one across a state line
     // (a Louisville chamber's partner is Louisville's, not southern Indiana's).
-    const others = orderPartners(related.filter((id) => id !== combinedEdo), { fips, state: p.state }, (id) => {
+    const others = orderPartners(related.filter((id) => id !== combinedEdo), { fips, state: p.state, city: p.city }, (id) => {
       const e = edoById.get(id)
-      return e ? { state: e.state, name: e.name, counties: countyOfEdo.get(id) ?? new Set() } : undefined
+      return e ? { state: e.state, name: e.name, city: e.city, counties: countyOfEdo.get(id) ?? new Set() } : undefined
     })
     const relation = combinedEdo || runsEdo ? 'COMBINED' : others.length ? 'LINKED' : 'STANDALONE'
     const k = p.nameKey

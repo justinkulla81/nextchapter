@@ -176,6 +176,17 @@ describe('chamber matching (the Louisville case)', () => {
     expect(orderPartners(Object.keys(edos), { fips: '21111', state: 'KY' }, (id) => edos[id])).toEqual(['edo-KY-onelouisville', 'edo-KY-kipda', 'edo-IN-onesouthernindiana'])
     expect(orderPartners(Object.keys(edos), { fips: '18019', state: 'IN' }, (id) => edos[id])[0]).toBe('edo-IN-onesouthernindiana')
   })
+  it('inside a county prefers a county-wide group over another city\'s office (the Beverly Hills case)', () => {
+    const la: Record<string, { state: string; name: string; city: string; counties: Set<string> }> = {
+      lb: { state: 'CA', name: 'Long Beach, City of', city: 'Long Beach', counties: new Set(['06037']) },
+      lacc: { state: 'CA', name: 'Los Angeles Area Chamber of Commerce', city: 'Los Angeles', counties: new Set(['06037']) },
+      laedc: { state: 'CA', name: 'Los Angeles County Economic Development Corporation (LAEDC)', city: 'Los Angeles', counties: new Set(['06037']) },
+      lacity: { state: 'CA', name: 'Los Angeles, City of', city: 'Los Angeles', counties: new Set(['06037']) },
+    }
+    expect(orderPartners(Object.keys(la), { fips: '06037', state: 'CA', city: 'Beverly Hills' }, (id) => la[id])[0]).toBe('laedc')
+    expect(orderPartners(Object.keys(la), { fips: '06037', state: 'CA', city: 'Beverly Hills' }, (id) => la[id]).at(-1)).toMatch(/lb|lacity/)
+    expect(orderPartners(Object.keys(la), { fips: '06037', state: 'CA', city: 'Long Beach' }, (id) => la[id])[0]).toBe('lb')
+  })
   it('matches on the chamber\'s own domain, never a shared host', () => {
     expect(ownDomain('https://www.greaterlouisville.com')).toBe('greaterlouisville.com')
     expect(ownDomain('onelouisville.org')).toBe('onelouisville.org')
