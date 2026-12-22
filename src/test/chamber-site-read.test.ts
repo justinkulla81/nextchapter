@@ -67,6 +67,10 @@ describe('chamber website reader: false positives seen on real chamber sites', (
     expect(read('Preparing our workforce for AI.').themes.ai).not.toBeNull()
     expect(read('Staff made contact with every individual living in the park.').talentAttraction).toBeNull()
   })
+  it('a menu item is not an RFP; a named one is', () => {
+    const r = read(`<a href="/rfps">Careers &amp; RFP's</a><a href="/rfp1">Open RFP for Detroit Area Talent Fund Data Evaluation</a>`).rfps
+    expect(r.map((x) => [x.title, x.related])).toEqual([['Open RFP for Detroit Area Talent Fund Data Evaluation', true]])
+  })
   it("the chamber's own workforce council is not the workforce board", () => {
     expect(read('Join the Education & Workforce Council.').workforce?.level).not.toBe('board')
   })

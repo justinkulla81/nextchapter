@@ -93,7 +93,8 @@ const pctOf = (f: number) => `${Math.round(f * 100)}%`
 export const money = (v: number) => (v >= 1e9 ? `$${n1(v / 1e9)}B` : v >= 1e6 ? `$${n1(v / 1e6)}M` : v >= 1000 ? `$${n0(Math.round(v / 1000))}k` : `$${n0(v)}`)
 const rank = (f: number) => (f >= 0.5 ? `higher than ${pctOf(f)} of chamber areas` : `lower than ${pctOf(1 - f)} of chamber areas`)
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s)
-const quote = (h: { phrase: string; page: string }) => `"${h.phrase.replace(/^…|…$/g, '').trim().slice(0, 110)}" (${shortPage(h.page)})`
+const clip = (t: string, n: number) => (t.length <= n ? t : `${t.slice(0, t.lastIndexOf(' ', n) > n / 2 ? t.lastIndexOf(' ', n) : n)}…`)
+const quote = (h: { phrase: string; page: string }) => `"${clip(h.phrase.replace(/^…|…$/g, '').trim(), 120)}" (${shortPage(h.page)})`
 
 /** Why the website could not tell us something: the same words on every site-based part. */
 function siteGap(s: ChamberSignals['site']): string {
@@ -129,7 +130,7 @@ export function scoreChamber(s: ChamberSignals, d: ChamberDistributions): FitSco
     const wf = s.wioa ? percentile(d.wioa, s.wioa.perWorker) : null
     bits.push({ w: 2, f: wf, note: s.wioa ? `${money(s.wioa.dollars)} federal WIOA job-training money for ${s.wioa.state} in ${s.wioa.year} ($${n1(s.wioa.perWorker)} per worker, ${wf! >= 0.5 ? `more than ${pctOf(wf!)} of states` : `less than ${pctOf(1 - wf!)} of states`})` : 'no WIOA allotment on file for the state' })
     const bf = s.openBids.local ? 1 : Math.min(1, s.openBids.count / 5)
-    bits.push({ w: 2, f: bf, note: s.openBids.local ? `open bid from its own workforce board: ${s.openBids.local}` : s.openBids.count ? `${s.openBids.count} open workforce bids or grants in the state (e.g. ${s.openBids.example})` : 'no open workforce bids or grants in the state on file' })
+    bits.push({ w: 2, f: bf, note: s.openBids.local ? `open bid from its own workforce board: ${s.openBids.local}` : s.openBids.count ? `${s.openBids.count} open workforce ${s.openBids.count === 1 ? 'bid or grant' : 'bids or grants'} in the state (${s.openBids.example})` : 'no open workforce bids or grants in the state on file' })
     const gf = Math.min(1, (s.stateGrants.count + s.stateGrants.ai) / 6)
     bits.push({ w: 2, f: gf, note: s.stateGrants.count ? `${s.stateGrants.count} workforce or retraining grant programs on file for the state${s.stateGrants.ai ? `, ${s.stateGrants.ai} about AI` : ''} (e.g. ${s.stateGrants.example})` : 'no AI or workforce grant money on file for the state' })
     const total = bits.reduce((t, b) => t + b.w, 0)
