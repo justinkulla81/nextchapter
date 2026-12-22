@@ -2,6 +2,7 @@ import { CrmEmailSourceFlag } from '@/components/admin/CrmEmailRiskFlag'
 import { CrmEmailCounts } from '@/components/admin/CrmEmailCounts'
 import { EMAILED_OPTIONS, emailCountsFor, emailedWhere, readEmailed } from '@/lib/crm/email-counts'
 import Link from 'next/link'
+import { LeadScoreBadge } from '@/components/admin/CrmLeadScore'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import type { Prisma } from '@prisma/client'
@@ -253,7 +254,7 @@ export default async function CrmPeoplePage({
         reportSends: { where: { editionKey: { in: reportKeys } }, select: { editionKey: true, method: true, channel: true, sentAt: true, clickedAt: true, repliedAt: true } },
         affiliations: {
           where: { isPrimary: true }, take: 1,
-          select: { title: true, org: { select: { id: true, name: true } } },
+          select: { title: true, org: { select: { id: true, name: true, leadScore: true, leadDealType: true } } },
         },
       },
     }),
@@ -446,6 +447,7 @@ export default async function CrmPeoplePage({
                   <th className="px-3 py-2 font-medium">Priority</th>
                   <SortHeader label="Name" sortKey="name" current={sort} basePath="/support/admin/crm" params={baseParams} />
                   <th className="px-3 py-2 font-medium">Organization</th>
+                  <th className="px-3 py-2 font-medium" title="Their organization's one lead score (best deal type): people inherit it">Org lead score</th>
                   <SortHeader label="Contacted" sortKey="touched" current={sort} basePath="/support/admin/crm" params={baseParams} defaultDir="desc" />
                   <SortHeader label="Added" sortKey="added" current={sort} basePath="/support/admin/crm" params={baseParams} defaultDir="desc" />
                   <th className="px-3 py-2 font-medium">Contact type</th>
@@ -453,7 +455,7 @@ export default async function CrmPeoplePage({
                   <th className="px-3 py-2 font-medium">Deal status</th>
                   <th className="px-3 py-2 font-medium">Lists</th>
                   <th className="whitespace-nowrap px-3 py-2 font-medium" title="Monthly report: one square per recent edition, oldest to newest. Filled = received; hover for details.">Monthly report</th>
-                  <SortHeader label="Score" sortKey="score" current={sort} basePath="/support/admin/crm" params={baseParams} defaultDir="desc" className="px-3 py-2 text-right font-medium" />
+                  <SortHeader label="Rank" sortKey="score" current={sort} basePath="/support/admin/crm" params={baseParams} defaultDir="desc" className="px-3 py-2 text-right font-medium" />
                 </tr>
               </thead>
               <tbody>
@@ -518,6 +520,7 @@ export default async function CrmPeoplePage({
                         )}
                       </div>
                     </td>
+                    <td className="px-3 py-1.5"><LeadScoreBadge score={p.affiliations[0]?.org.leadScore} dealType={p.affiliations[0]?.org.leadDealType} /></td>
                     <td className="whitespace-nowrap px-3 py-1.5">
                       <CrmContactCell
                         personId={p.id} name={p.fullName}

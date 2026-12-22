@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { LeadScoreBadge } from '@/components/admin/CrmLeadScore'
 import type { Prisma, CrmLeadQuality, CrmEligibility, CrmFunderKind, CrmValueType } from '@prisma/client'
 import { requireAdmin } from '@/lib/admin/auth'
 import { prisma } from '@/lib/prisma'
@@ -80,11 +81,12 @@ export default async function CrmLeadsPage({
   const valueTypes = csv(sp.value) as CrmValueType[]
   const states = csv(sp.state)
 
-  const SORTS = ['score', 'name', 'quality', 'amount', 'due']
+  const SORTS = ['score', 'lead', 'name', 'quality', 'amount', 'due']
   const sort = readSort(sp, SORTS, { sort: 'score', dir: 'desc' })
   const orderBy: Prisma.CrmOpportunityOrderByWithRelationInput[] =
     sort.sort === 'name' ? [{ title: sort.dir }]
     : sort.sort === 'quality' ? [{ leadQuality: sort.dir }, { priorityScore: 'desc' }]
+    : sort.sort === 'lead' ? [{ leadScore: { sort: sort.dir, nulls: 'last' } }, { priorityScore: 'desc' }]
     : sort.sort === 'amount' ? [{ amountUsdMax: { sort: sort.dir, nulls: 'last' } }]
     : sort.sort === 'due' ? [{ priorityScore: 'desc' }] // real order is applied below from the org's deadline
     : [{ priorityScore: sort.dir }, { leadQuality: 'asc' }]
@@ -144,7 +146,7 @@ export default async function CrmLeadsPage({
       orderBy, ...(dueOrder ? {} : { skip: (page - 1) * perPage, take: perPage }),
       select: {
         id: true, title: true, url: true, stageId: true, leadQuality: true, eligibility: true,
-        priorityScore: true, priorityOverride: true, amountUsdMin: true, amountUsdMax: true,
+        priorityScore: true, priorityOverride: true, leadScore: true, leadDealType: true, amountUsdMin: true, amountUsdMax: true,
         nextStep: true, nextStepDueAt: true, committedFollowUpAt: true, committedTo: true,
         pitchOffers: true, pitchConstraints: true,
         pipeline: { select: { key: true, label: true } },
@@ -271,7 +273,8 @@ export default async function CrmLeadsPage({
             <thead>
               <tr className="border-b border-border bg-muted/50 text-left">
                 <th className="w-8 px-2 py-1.5"><CrmSelectAll pageCount={rows.length} /></th>
-                <SortHeader label="Score" sortKey="score" current={sort} basePath="/support/admin/crm/leads" params={baseParams} defaultDir="desc" className="px-2 py-1.5 font-medium" />
+                <SortHeader label="Priority" sortKey="score" current={sort} basePath="/support/admin/crm/leads" params={baseParams} defaultDir="desc" className="px-2 py-1.5 font-medium" />
+                <SortHeader label="Lead score" sortKey="lead" current={sort} basePath="/support/admin/crm/leads" params={baseParams} defaultDir="desc" className="px-2 py-1.5 font-medium" />
                 <SortHeader label="Organization" sortKey="name" current={sort} basePath="/support/admin/crm/leads" params={baseParams} className="min-w-[18rem] px-3 py-1.5 font-medium" />
                 <th className="px-2 py-1.5 font-medium">Pipeline</th>
                 <SortHeader label="Amount" sortKey="amount" current={sort} basePath="/support/admin/crm/leads" params={baseParams} defaultDir="desc" className="px-2 py-1.5 font-medium" />
@@ -381,6 +384,7 @@ export default async function CrmLeadsPage({
                         </div>
                       </details>
                     </td>
+                    <td className="px-2 py-1.5"><LeadScoreBadge score={o.leadScore} dealType={o.leadDealType} /></td>
                     <td className="min-w-[18rem] px-3 py-1.5">
                       {o.org ? (
                         <CrmPeekButton id={o.org.id} kind="org">{o.org.name}</CrmPeekButton>

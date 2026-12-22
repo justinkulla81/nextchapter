@@ -18,6 +18,7 @@ import { countOpenByOrg } from '@/lib/funding-opportunities/store'
 import { layoffsByOrg } from '@/lib/crm/org-layoffs'
 import { communicationByOrg } from '@/lib/crm/org-communication'
 import { DEAL_STATUSES, DEAL_STATUS_LABELS } from '@/lib/crm/deal-status'
+import { LeadScoreBadge } from '@/components/admin/CrmLeadScore'
 
 export const maxDuration = 30
 const PAGE_SIZES = [50, 100, 200, 1500] as const
@@ -43,13 +44,15 @@ export default async function CrmOrganizationsPage({
   const page = Math.max(1, parseInt(sp.page ?? '1', 10) || 1)
   const requested = parseInt(sp.per ?? '', 10)
   const perPage = (PAGE_SIZES as readonly number[]).includes(requested) ? requested : DEFAULT_PAGE_SIZE
-  const SORTS = ['name', 'score', 'people', 'added']
+  const SORTS = ['name', 'score', 'priority', 'people', 'added']
   const sort = readSort(sp, SORTS, { sort: 'score', dir: 'desc' })
   const orderBy =
     sort.sort === 'name' ? [{ name: sort.dir }]
     : sort.sort === 'added' ? [{ createdAt: sort.dir }, { name: 'asc' as const }]
     : sort.sort === 'people' ? [{ affiliations: { _count: sort.dir } }]
-    : [{ priorityScore: sort.dir }, { name: 'asc' as const }]
+    : sort.sort === 'priority' ? [{ priorityScore: sort.dir }, { name: 'asc' as const }]
+    // The one lead score (src/lib/crm/lead-score/), the same number the organization page shows.
+    : [{ leadScore: { sort: sort.dir, nulls: 'last' as const } }, { priorityScore: 'desc' as const }, { name: 'asc' as const }]
 
   const baseWhere = await organizationsWhere({ q, type, rel, goal, deal, layoffs, comm, ldhead: ldHead, chro })
   const where = added ? { AND: [baseWhere, { createdAt: { gte: addedSince(added) } }] } : baseWhere
@@ -67,7 +70,7 @@ export default async function CrmOrganizationsPage({
       skip: (page - 1) * perPage,
       take: perPage,
       select: {
-        id: true, createdAt: true, name: true, orgTypes: true, hiringClient: true, goals: true, hqRegion: true, dealStatus: true,
+        id: true, createdAt: true, name: true, orgTypes: true, leadScore: true, leadDealType: true, priorityScore: true, priorityOverride: true, hiringClient: true, goals: true, hqRegion: true, dealStatus: true,
         investorProfile: { select: { checkSizeNote: true } },
         _count: { select: { affiliations: true, opportunities: true, researchItems: true } },
       },
@@ -163,6 +166,8 @@ export default async function CrmOrganizationsPage({
               <tr className="border-b border-border bg-muted/50 text-left">
                 <th className="w-8 px-3 py-2"><CrmSelectAll pageCount={rows.length} /></th>
                 <SortHeader label="Organization" sortKey="name" current={sort} basePath="/support/admin/crm/organizations" params={{ q, type, rel, goal, deal, layoffs, comm, ldhead: ldHead, chro, added, per: String(perPage) }} />
+                <SortHeader label="Lead score" sortKey="score" current={sort} basePath="/support/admin/crm/organizations" params={{ q, type, rel, goal, deal, layoffs, comm, ldhead: ldHead, chro, added, per: String(perPage) }} defaultDir="desc" />
+                <SortHeader label="Priority" sortKey="priority" current={sort} basePath="/support/admin/crm/organizations" params={{ q, type, rel, goal, deal, layoffs, comm, ldhead: ldHead, chro, added, per: String(perPage) }} defaultDir="desc" />
                 <th className="px-3 py-2 font-medium">What it is to us</th>
                 <th className="px-3 py-2 font-medium">Goal</th>
                 <th className="px-3 py-2 font-medium">Deal</th>
@@ -187,6 +192,8 @@ export default async function CrmOrganizationsPage({
                     <CrmPeekButton id={o.id} kind="org">{o.name}</CrmPeekButton>
                     {o.hqRegion && <span className="block text-xs text-muted-foreground">{o.hqRegion}</span>}
                   </td>
+                  <td className="px-3 py-2"><LeadScoreBadge score={o.leadScore} dealType={o.leadDealType} /></td>
+                  <td className="px-3 py-2 text-xs tabular-nums text-muted-foreground" title="How urgent the next step is, not the lead score">{Math.round(o.priorityOverride ?? o.priorityScore) || '—'}</td>
                   <td className="px-3 py-2">
                     <span className="flex flex-wrap gap-1">
                       {o.hiringClient && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium">Hiring client</span>}
