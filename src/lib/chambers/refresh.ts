@@ -190,7 +190,10 @@ export async function refreshChamberProspects(opts: { now?: Date; forceIrs?: boo
     const [chambers, zipCounty] = await Promise.all([readIrsChambers(), readZipCounty()])
     // A short read (a truncated download) would make most chambers look gone: only a full read is written.
     if (chambers.length < 3000) throw new Error(`IRS file gave only ${chambers.length} chambers; not written`)
+    const readAt = new Date()
     await upsertIrs(chambers, zipCounty)
+    // A chamber the IRS file no longer lists (or the classifier no longer keeps) leaves the list; its CRM records stay.
+    await prisma.$executeRaw`update "ChamberProspect" set "dismissedAt" = now() where source = 'IRS' and "dismissedAt" is null and "irsSeenAt" < ${readAt}`
     irsRead = chambers.length
     migrationYear = (await refreshMigration(migrationYear, now).catch(() => null)) ?? migrationYear
   }

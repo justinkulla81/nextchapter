@@ -20,6 +20,8 @@ const NOT_A_CHAMBER = new RegExp(
     'FOUNDATION', 'SCHOLARSHIP', '\\bFUND\\b', '\\bTRUST\\b', '\\bPAC\\b', 'POLITICAL', 'ACTION COMMITTEE', 'BENEFIT', 'INSURANCE',
     'HYPERBARIC', 'CHURCH', 'MINISTR', 'COLLEGE', 'UNIVERSITY', 'STUDENT', '\\bYOUNG\\b',
     // a chamber's side bodies: its executives' association, buying group, legal arm, building company
+    // national advocacy groups that call themselves a chamber
+    'DIGITAL COMMERCE', 'CHAMBER OF PROGRESS', 'ENERGY AND COMMERCE',
     'EXECUTIVES', 'PURCHASING', 'LITIGATION', 'LEGAL', 'HOLDING', 'PROPER ?TY', 'INSTITUTE', 'BUILDING CORP',
     // national bodies
     '\\bNATIONAL\\b', 'UNITED STATES', '\\bU ?S\\b CHAMBER', '\\bUSA?\\b', 'OF AMERICA', '\\bAMERICAS\\b', 'INTERNATIONAL', 'WORLD', 'GLOBAL',
@@ -89,7 +91,7 @@ export function isChamberRow(r: Pick<IrsRow, 'NAME' | 'CITY' | 'STATE' | 'SUBSEC
  */
 export function chamberKey(name: string): string {
   const STOP = new Set(['the', 'of', 'and', '&', 'inc', 'commerce', 'area', 'greater', 'chamber', 'chambers', 'cc', 'coc', 'regional', 'region'])
-  return normalizeOrgName(name).split(' ').filter((w) => w && !STOP.has(w)).join(' ')
+  return normalizeOrgName(name).split(' ').map((w) => (w === 'metropolitan' ? 'metro' : w)).filter((w) => w && !STOP.has(w)).join(' ')
 }
 
 const num = (s: string | undefined): number | null => {
