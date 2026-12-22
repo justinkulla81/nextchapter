@@ -186,18 +186,34 @@ const TALENT_VENDORS: [string, RegExp][] = [
 /** A GrowthZone directory page ("business.<chamber>.org/list", "/list/member/...") counts as GrowthZone even on the chamber's own host. */
 const GROWTHZONE_PATH = /\/list\/(member|ql|searchalpha|category)\b|\/directory\/(FindStartsWith|Search)/i
 
+/** The sentence around a match, cut at whole words (never "ture . Utilities"). */
 function snippet(text: string, index: number, len: number): string {
-  const s = Math.max(0, index - 40), e = Math.min(text.length, index + len + 50)
-  return `${s > 0 ? '…' : ''}${text.slice(s, e).trim()}${e < text.length ? '…' : ''}`.replace(/\s+/g, ' ')
+  let s = Math.max(0, index - 50), e = Math.min(text.length, index + len + 60)
+  // Start at the sentence (". ") or, failing that, a word boundary; end the same way.
+  const dot = text.lastIndexOf('. ', index)
+  if (dot >= s) s = dot + 2
+  else while (s > 0 && /\S/.test(text[s - 1])) s++
+  const end = text.indexOf('. ', index + len)
+  if (end >= 0 && end <= e) e = end + 1
+  else while (e < text.length && /\S/.test(text[e])) e--
+  return `${s > 0 && text[s - 2] !== '.' ? '…' : ''}${text.slice(s, Math.max(e, index + len)).trim()}${e < text.length && text[e - 1] !== '.' ? '…' : ''}`.replace(/\s+/g, ' ')
 }
 
-function find(pages: { url: string; text: string }[], re: RegExp): Hit | null {
-  for (const p of pages) {
-    const m = re.exec(p.text)
-    re.lastIndex = 0
-    if (m) return { phrase: snippet(p.text, m.index, m[0].length), page: p.url }
+/** The first match on any page: in the page's own content first (menus, headers and footers left out), then anywhere. */
+function find(pages: { url: string; text: string; body: string }[], re: RegExp): Hit | null {
+  for (const field of ['body', 'text'] as const) {
+    for (const p of pages) {
+      const m = re.exec(p[field])
+      re.lastIndex = 0
+      if (m) return { phrase: snippet(p[field], m.index, m[0].length), page: p.url }
+    }
   }
   return null
+}
+
+/** A page's content without its menus, header and footer, where a quote reads as a sentence. */
+export function bodyText(html: string): string {
+  return pageText(html.replace(/<(nav|header|footer|aside)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<(ul|div)\b[^>]*class=["'][^"']*\b(menu|nav|navbar|dropdown|footer)\b[^"']*["'][\s\S]*?<\/\1>/gi, ' '))
 }
 
 const MEMBER_RE = /(?:over|more than|nearly|almost|approximately|about|around|some|of|than)?\s*\b(\d{1,3}(?:,\d{3})+|\d{2,5})\s*\+?\s*(member(?:s|ship)?\b|member (?:businesses|companies|organizations|firms)|investors?\b|investor companies)/gi
@@ -258,7 +274,7 @@ export interface ReadInput {
 }
 
 export function readSite(input: ReadInput): SiteSignals {
-  const pages = input.pages.map((p) => ({ url: p.url, html: p.html, text: pageText(p.html) }))
+  const pages = input.pages.map((p) => ({ url: p.url, html: p.html, text: pageText(p.html), body: bodyText(p.html) }))
   const vendors = (list: [string, RegExp][], extra?: (p: (typeof pages)[number]) => string | null): VendorHit[] => {
     const out: VendorHit[] = []
     for (const p of pages) {
@@ -308,7 +324,9 @@ export function readSite(input: ReadInput): SiteSignals {
         if (!heads.length) continue
         title = `${heads[heads.length - 1]} (RFP)`
       } else if (text.length < 8 || !RFP_TITLE.test(text)) continue
-      if (title.length > 160 || /^(rfps?|bids?|requests? for proposals?|procurement|solicitations?)$/i.test(title.trim())) continue // a menu item, not one RFP
+      // A menu item ("RFPs", "Careers & RFP's", "Bids and proposals"), not one RFP.
+      if (title.length > 160 || /^(rfps?|bids?|requests? for proposals?|procurement|solicitations?)$/i.test(title.trim())
+        || (title.split(/\s+/).length <= 4 && /\b(rfp'?s|rfqs|bids|proposals|solicitations)\b/i.test(title) && !/\(RFP\)$/.test(title))) continue
       if (rfps.some((r) => r.url === url)) continue
       rfps.push({ title, url, page: p.url, related: RFP_RELATED.test(title) })
     }
