@@ -40,6 +40,7 @@ describe('chamber website reader', () => {
   it('does not take a year or a price for a member count', () => {
     expect(readMembers([{ url: 'u', text: 'Join the 2026 members list. $350 membership. Member benefits.' }])).toBeNull()
     expect(readMembers([{ url: 'u', text: 'a network of over 900 businesses' }])!.count).toBe(900)
+    expect(readMembers([{ url: 'u', text: 'talent development organization in Iowa with more than 400 Investors and 7,200 Regional Chamber Members – all united' }])!.count).toBe(7200)
   })
 
   it('obeys robots.txt, including a group that names us', () => {
