@@ -103,4 +103,16 @@ describe('aggregateMarketRows', () => {
   it('handles an empty board', () => {
     expect(aggregateMarketRows([], NOW)).toEqual([])
   })
+
+  it('reads dates held as epoch ms the same as Date objects (the nightly pass keeps ~2M rows as numbers)', () => {
+    const asDates = [
+      row({ salaryMin: 90_000, salaryMax: 110_000 }),
+      row({ sourceCategory: 'search_firm', postedAt: daysAgo(40), createdAt: daysAgo(41) }),
+      row({ archivedAt: daysAgo(2), postedAt: daysAgo(20), createdAt: daysAgo(20), companyName: null }),
+      row({ archivedAt: daysAgo(70), postedAt: null, createdAt: daysAgo(100), location: 'Remote' }),
+    ]
+    const ms = (d: Date | number | null) => (d instanceof Date ? d.getTime() : d)
+    const asNumbers = asDates.map((r) => ({ ...r, postedAt: ms(r.postedAt), createdAt: ms(r.createdAt)!, archivedAt: ms(r.archivedAt) }))
+    expect(aggregateMarketRows(asNumbers, NOW)).toEqual(aggregateMarketRows(asDates, NOW))
+  })
 })

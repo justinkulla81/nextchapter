@@ -18,13 +18,13 @@ function row(id: string, over: Partial<PivotRow> = {}): PivotRow {
     level: 'SENIOR_IC',
     sourceCategory: 'employer',
     sourceCount: 1,
-    postedAt: new Date(T0.getTime() - 10 * DAY),
-    createdAt: new Date(T0.getTime() - 10 * DAY),
+    postedAt: (T0.getTime() - 10 * DAY),
+    createdAt: (T0.getTime() - 10 * DAY),
     salaryMin: 80_000,
     salaryMax: 100_000,
     archivedAt: null,
     employmentType: null,
-    expiresAt: new Date(T0.getTime() + 20 * DAY),
+    expiresAt: (T0.getTime() + 20 * DAY),
     ...over,
   }
 }
@@ -35,16 +35,16 @@ const sorted = <T extends { roleKey: string; geo: string; band: string }>(rows: 
 describe('pivot rows', () => {
   it('belong while live and unexpired, or archived and opened within the window', () => {
     expect(pivotRowBelongs(row('a'), T1)).toBe(true)
-    expect(pivotRowBelongs(row('a', { expiresAt: new Date(T1.getTime() - 1) }), T1)).toBe(false)
+    expect(pivotRowBelongs(row('a', { expiresAt: (T1.getTime() - 1) }), T1)).toBe(false)
     expect(pivotRowBelongs(row('a', { expiresAt: null }), T1)).toBe(true)
-    const old = new Date(T1.getTime() - (HISTORY_DAYS + 1) * DAY)
-    expect(pivotRowBelongs(row('a', { archivedAt: new Date(T1.getTime() - DAY) }), T1)).toBe(true)
-    expect(pivotRowBelongs(row('a', { archivedAt: new Date(T1.getTime() - DAY), postedAt: old, createdAt: old }), T1)).toBe(false)
+    const old = (T1.getTime() - (HISTORY_DAYS + 1) * DAY)
+    expect(pivotRowBelongs(row('a', { archivedAt: (T1.getTime() - DAY) }), T1)).toBe(true)
+    expect(pivotRowBelongs(row('a', { archivedAt: (T1.getTime() - DAY), postedAt: old, createdAt: old }), T1)).toBe(false)
     expect(pivotRowBelongs(row('a', { archivedAt: old, postedAt: old, createdAt: old }), T1)).toBe(false)
   })
 
   it('round-trips through the stored form, keeping an unread hint apart from a read empty one', () => {
-    const rows = [row('a', { descHint: 'operations-manager' }), row('b', { descHint: null }), row('c'), row('d', { archivedAt: T0, companyName: null, salaryMin: null, expiresAt: null })]
+    const rows = [row('a', { descHint: 'operations-manager' }), row('b', { descHint: null }), row('c'), row('d', { archivedAt: T0.getTime(), companyName: null, salaryMin: null, expiresAt: null })]
     const back = decodePivotRows(JSON.parse(JSON.stringify(encodePivotRows(rows))))!
     expect(back).toEqual(rows)
     expect('descHint' in back[2]).toBe(false)
@@ -58,23 +58,23 @@ describe('pivot rows', () => {
       row('closes'),
       row('retitled', { title: 'Director', descHint: 'operations-manager' }),
       row('generic', { title: 'Director', descHint: 'finance-manager' }),
-      row('expires', { expiresAt: new Date(T1.getTime() - 3600_000) }),
-      row('extended', { expiresAt: new Date(T1.getTime() - 3600_000) }),
-      row('ages-out', { archivedAt: new Date(T0.getTime() - 5 * DAY), postedAt: new Date(T1.getTime() - (HISTORY_DAYS + 0.5) * DAY), createdAt: new Date(T1.getTime() - (HISTORY_DAYS + 0.5) * DAY), companyName: null, expiresAt: null }),
-      row('arch', { archivedAt: new Date(T0.getTime() - 5 * DAY), companyName: null, expiresAt: null }),
+      row('expires', { expiresAt: (T1.getTime() - 3600_000) }),
+      row('extended', { expiresAt: (T1.getTime() - 3600_000) }),
+      row('ages-out', { archivedAt: (T0.getTime() - 5 * DAY), postedAt: (T1.getTime() - (HISTORY_DAYS + 0.5) * DAY), createdAt: (T1.getTime() - (HISTORY_DAYS + 0.5) * DAY), companyName: null, expiresAt: null }),
+      row('arch', { archivedAt: (T0.getTime() - 5 * DAY), companyName: null, expiresAt: null }),
     ]
     // Tonight, as the database has it.
-    const closed = row('closes', { archivedAt: new Date(T1.getTime() - DAY / 2), companyName: null, expiresAt: null, salaryMin: null, salaryMax: null, sourceCategory: null, sourceCount: null })
+    const closed = row('closes', { archivedAt: (T1.getTime() - DAY / 2), companyName: null, expiresAt: null, salaryMin: null, salaryMax: null, sourceCategory: null, sourceCount: null })
     const retitled = row('retitled', { title: 'Head of Data Science' })
     const generic = row('generic', { title: 'Director', salaryMin: 120_000 })
-    const added = row('new', { title: 'Accounting Manager', postedAt: new Date(T1.getTime() - DAY), createdAt: new Date(T1.getTime() - DAY) })
-    const extended = row('extended', { expiresAt: new Date(T1.getTime() + 30 * DAY) })
+    const added = row('new', { title: 'Accounting Manager', postedAt: (T1.getTime() - DAY), createdAt: (T1.getTime() - DAY) })
+    const extended = row('extended', { expiresAt: (T1.getTime() + 30 * DAY) })
     const whole = [base[0], closed, retitled, { ...generic, descHint: 'finance-manager' }, extended, base[7], added].filter((r) => pivotRowBelongs(r, T1))
 
     const changed = new Set(['closes', 'retitled', 'generic', 'new', 'gone'])
     const recheck = expiryToRecheck(base, T1).filter((id) => !changed.has(id))
     expect(recheck.sort()).toEqual(['expires', 'extended'])
-    const expiry = new Map<string, Date | null>([['expires', new Date(T1.getTime() - 3600_000)], ['extended', extended.expiresAt]])
+    const expiry = new Map<string, number | null>([['expires', (T1.getTime() - 3600_000)], ['extended', extended.expiresAt]])
     const carried = carryPivotRows(base, changed, [closed, retitled, generic, added], expiry, T1)
 
     const byId = (rows: PivotRow[]) => [...rows].sort((a, b) => a.id.localeCompare(b.id))
@@ -89,7 +89,7 @@ describe('pivot rows', () => {
   })
 
   it('drops a live row whose expiry cannot be read again', () => {
-    const base = [row('x', { expiresAt: new Date(T1.getTime() - 1) })]
+    const base = [row('x', { expiresAt: (T1.getTime() - 1) })]
     expect(carryPivotRows(base, new Set(), [], new Map(), T1)).toEqual([])
   })
 })

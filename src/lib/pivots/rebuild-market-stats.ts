@@ -37,9 +37,66 @@ function archivedWhere(now: Date): Prisma.BoardLightRowWhereInput {
   return { ...board, archivedAt: { gte: since }, OR: [{ postedAt: { gte: since } }, { postedAt: null, createdAt: { gte: since } }] }
 }
 
-type LiveRead = { [K in keyof typeof LIVE_SELECT]: PivotRow[K] }
-type ArchivedRead = { [K in keyof typeof ARCHIVED_SELECT]: PivotRow[K] }
-const fromArchived = (r: ArchivedRead): PivotRow => ({ ...r, companyName: null, sourceCategory: null, sourceCount: null, salaryMin: null, salaryMax: null, expiresAt: null })
+type DateKey = 'postedAt' | 'createdAt' | 'archivedAt' | 'expiresAt'
+/** A row as Prisma returns it: the same columns, dates as Date. */
+type AsRead<K extends keyof PivotRow> = { [P in K]: P extends DateKey ? (null extends PivotRow[P] ? Date | null : Date) : PivotRow[P] }
+type LiveRead = AsRead<keyof typeof LIVE_SELECT>
+type ArchivedRead = AsRead<keyof typeof ARCHIVED_SELECT>
+
+const msOf = (d: Date | null): number | null => (d === null ? null : d.getTime())
+
+/**
+ * Shares one copy of each repeated value (title, employer, place, level...) across the run's rows: Prisma hands every row its own
+ * strings, and ~2M rows hold only ~690k distinct titles and far fewer employers and places.
+ */
+function stringPool(): (v: string | null) => string | null {
+  const pool = new Map<string, string>()
+  return (v) => {
+    if (v === null) return null
+    const hit = pool.get(v)
+    if (hit !== undefined) return hit
+    pool.set(v, v)
+    return v
+  }
+}
+
+function toLiveRow(r: LiveRead, s: (v: string | null) => string | null): PivotRow {
+  return {
+    id: r.id,
+    title: s(r.title)!,
+    companyName: s(r.companyName),
+    location: s(r.location),
+    level: s(r.level),
+    sourceCategory: s(r.sourceCategory),
+    employmentType: s(r.employmentType),
+    sourceCount: r.sourceCount,
+    salaryMin: r.salaryMin,
+    salaryMax: r.salaryMax,
+    postedAt: msOf(r.postedAt),
+    createdAt: r.createdAt.getTime(),
+    archivedAt: msOf(r.archivedAt),
+    expiresAt: msOf(r.expiresAt),
+  }
+}
+
+function toArchivedRow(r: ArchivedRead, s: (v: string | null) => string | null): PivotRow {
+  return {
+    id: r.id,
+    title: s(r.title)!,
+    companyName: null,
+    location: s(r.location),
+    level: s(r.level),
+    sourceCategory: null,
+    employmentType: s(r.employmentType),
+    sourceCount: null,
+    salaryMin: null,
+    salaryMax: null,
+    postedAt: msOf(r.postedAt),
+    createdAt: r.createdAt.getTime(),
+    archivedAt: msOf(r.archivedAt),
+    expiresAt: null,
+  }
+}
 
 /** Every row matching `where`, in id-ordered pages, each turned into a PivotRow and pushed onto `out` as its page arrives. */
 async function readPages<T extends { id: string }>(where: Prisma.BoardLightRowWhereInput, select: Prisma.BoardLightRowSelect, out: PivotRow[], toRow: (r: T) => PivotRow): Promise<void> {
@@ -64,39 +121,45 @@ async function readPages<T extends { id: string }>(where: Prisma.BoardLightRowWh
  */
 async function readAllPivotRows(now: Date): Promise<PivotRow[]> {
   const out: PivotRow[] = []
-  await readPages<LiveRead>(liveWhere(now), LIVE_SELECT, out, (r) => r)
-  await readPages<ArchivedRead>(archivedWhere(now), ARCHIVED_SELECT, out, fromArchived)
+  const s = stringPool()
+  await readPages<LiveRead>(liveWhere(now), LIVE_SELECT, out, (r) => toLiveRow(r, s))
+  await readPages<ArchivedRead>(archivedWhere(now), ARCHIVED_SELECT, out, (r) => toArchivedRow(r, s))
   return out
 }
 
-/** The JS heap in use and its limit, for the stage notes: a run near the limit slows to a crawl in garbage collection before it dies. */
+/**
+ * The JS heap in use and its limit, and the whole process's memory, for the stage notes: a run near the heap limit slows to a crawl in
+ * garbage collection, and one whose process passes the function's 4 GB is killed (2026-12-22: "stats written, heap 1553 of 2135 MB",
+ * then killed for memory while writing the snapshot).
+ */
 function heapNote(): string {
-  const used = process.memoryUsage().heapUsed
+  const m = process.memoryUsage()
   const limit = getHeapStatistics().heap_size_limit
-  return `heap ${Math.round(used / 1e6)} of ${Math.round(limit / 1e6)} MB`
+  return `heap ${Math.round(m.heapUsed / 1e6)} of ${Math.round(limit / 1e6)} MB, process ${Math.round(m.rss / 1e6)} MB`
 }
 
 /** The rows among `ids` that belong now, as they are now. */
 async function readPivotRowsById(ids: readonly string[], now: Date): Promise<PivotRow[]> {
   const out: PivotRow[] = []
+  const s = stringPool()
   for (let i = 0; i < ids.length; i += ID_CHUNK) {
     const chunk = ids.slice(i, i + ID_CHUNK)
     const [live, archived] = await Promise.all([
       prisma.boardLightRow.findMany({ where: { AND: [liveWhere(now), { id: { in: chunk } }] }, select: LIVE_SELECT }),
       prisma.boardLightRow.findMany({ where: { AND: [archivedWhere(now), { id: { in: chunk } }] }, select: ARCHIVED_SELECT }),
     ])
-    for (const r of live) out.push(r)
-    for (const r of archived) out.push(fromArchived(r))
+    for (const r of live as LiveRead[]) out.push(toLiveRow(r, s))
+    for (const r of archived as ArchivedRead[]) out.push(toArchivedRow(r, s))
   }
   return out
 }
 
 /** Current expiry of each id (still live ones only; a row archived since is a changed row and read with those). */
-async function readExpiries(ids: readonly string[]): Promise<Map<string, Date | null>> {
-  const out = new Map<string, Date | null>()
+async function readExpiries(ids: readonly string[]): Promise<Map<string, number | null>> {
+  const out = new Map<string, number | null>()
   for (let i = 0; i < ids.length; i += ID_CHUNK) {
     const rows = await prisma.boardLightRow.findMany({ where: { id: { in: ids.slice(i, i + ID_CHUNK) } }, select: { id: true, expiresAt: true } })
-    for (const r of rows) out.set(r.id, r.expiresAt)
+    for (const r of rows) out.set(r.id, msOf(r.expiresAt))
   }
   return out
 }

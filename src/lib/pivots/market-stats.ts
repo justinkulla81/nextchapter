@@ -27,17 +27,20 @@ export interface MarketInputRow {
   level: string | null
   sourceCategory: string | null
   sourceCount: number | null
-  postedAt: Date | null
-  createdAt: Date
+  /** A Date, or epoch ms (the nightly pass holds ~2M rows and keeps them as numbers, pivot-rows.ts). */
+  postedAt: Date | number | null
+  createdAt: Date | number
   salaryMin: number | null
   salaryMax: number | null
   /** Null = still live on the board. */
-  archivedAt: Date | null
+  archivedAt: Date | number | null
   /** For a generic title ("Director"), the role read from the description (rebuild-market-stats). */
   roleHint?: string | null
 }
 
 const DAY = 86_400_000
+const ms = (d: Date | number): number => (typeof d === 'number' ? d : d.getTime())
+const asDate = (d: Date | number | null): Date | null => (d === null || d instanceof Date ? d : new Date(d))
 
 /** The board's level rung (job-seniority) to a pivot band; unknown rungs read the title. */
 export function bandForRow(level: string | null, title: string): Band {
@@ -154,7 +157,7 @@ export function aggregateMarketRows(rows: MarketInputRow[], now: Date, titleRole
   // Live jobs per employer, the size proxy competition.ts uses.
   const companyLive = new Map<string, number>()
   for (const r of rows) {
-    if (r.archivedAt || !r.companyName) continue
+    if (r.archivedAt !== null || !r.companyName) continue
     const k = orgKey(r.companyName)
     companyLive.set(k, (companyLive.get(k) ?? 0) + 1)
   }
@@ -182,11 +185,11 @@ export function aggregateMarketRows(rows: MarketInputRow[], now: Date, titleRole
     const byTitle = titleRoles(r.title)
     const roles = ['*', ...(byTitle.length ? byTitle : r.roleHint ? [r.roleHint] : [])]
     const live = r.archivedAt === null
-    const age = (t - (r.postedAt ?? r.createdAt).getTime()) / DAY
+    const age = (t - ms(r.postedAt ?? r.createdAt)) / DAY
     const low =
       live &&
       scoreCompetition(
-        { sourceCategory: r.sourceCategory, location: r.location, postedAt: r.postedAt, createdAt: r.createdAt, sourceCount: r.sourceCount },
+        { sourceCategory: r.sourceCategory, location: r.location, postedAt: asDate(r.postedAt), createdAt: asDate(r.createdAt)!, sourceCount: r.sourceCount },
         r.companyName ? (companyLive.get(orgKey(r.companyName)) ?? 0) : 0,
         now
       ).level === 'low'
