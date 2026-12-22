@@ -44,7 +44,9 @@ function officers(xml: string): { name: string; title: string; pay: number }[] {
   return out
 }
 
-export function parse990(xml: string): { leader: Leader | null; website: string | null } {
+export function parse990(xml: string): { leader: Leader | null; website: string | null; dba: string | null } {
+  const dbaBlock = xml.match(/<DoingBusinessAsName>([\s\S]*?)<\/DoingBusinessAsName>/)?.[1]
+  const dba = dbaBlock ? [tag(dbaBlock, 'BusinessNameLine1Txt'), tag(dbaBlock, 'BusinessNameLine2Txt')].filter(Boolean).join(' ').trim() || null : null
   const site = tag(xml, 'WebsiteAddressTxt')
   const website = site && /\./.test(site) && !/^(n\/?a|none)$/i.test(site) ? site.toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '') : null
   const list = officers(xml)
@@ -54,17 +56,17 @@ export function parse990(xml: string): { leader: Leader | null; website: string 
   if (principal && !/^(same|see|n\/?a)/i.test(principal)) {
     const t = tokens(principal)
     const match = list.find((o) => [...tokens(o.name)].filter((x) => t.has(x)).length >= Math.min(2, t.size))
-    return { leader: { name: personName(principal), title: match?.title ? titleText(match.title) : null, firstLast: true }, website }
+    return { leader: { name: personName(principal), title: match?.title ? titleText(match.title) : null, firstLast: true }, website, dba }
   }
   // The person who signed the return, when they are the chief executive (written first name first too).
   const signer = xml.match(/<BusinessOfficerGrp>([\s\S]*?)<\/BusinessOfficerGrp>/)?.[1]
   const signerName = signer ? tag(signer, 'PersonNm') : null
   const signerTitle = signer ? tag(signer, 'PersonTitleTxt') : null
   if (signerName && signerTitle && EXEC.test(signerTitle) && !NOT_EXEC.test(signerTitle)) {
-    return { leader: { name: personName(signerName), title: titleText(signerTitle), firstLast: true }, website }
+    return { leader: { name: personName(signerName), title: titleText(signerTitle), firstLast: true }, website, dba }
   }
-  if (execs[0]) return { leader: { name: personName(execs[0].name), title: titleText(execs[0].title), firstLast: false }, website }
-  return { leader: null, website }
+  if (execs[0]) return { leader: { name: personName(execs[0].name), title: titleText(execs[0].title), firstLast: false }, website, dba }
+  return { leader: null, website, dba }
 }
 
 /** First and last name for the email finder: middle initials and suffixes dropped. */

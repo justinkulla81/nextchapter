@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
 import type { FitBreakdown } from '@/components/admin/FitScoreBadge'
+import { ScorePartsList } from '@/components/admin/ChamberScoreParts'
 
 /** A chamber's lead score and its parts, on its CRM organization page (reference data). Nothing renders for other organizations. */
 
@@ -34,15 +35,7 @@ export async function CrmChamberProfile({ orgId }: { orgId: string }) {
         <div><dt className="text-xs text-muted-foreground">Leader (Form 990)</dt><dd>{c.leaderName ? `${c.leaderName}${c.leaderTitle ? `, ${c.leaderTitle}` : ''}` : 'Not looked up'}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Revenue (IRS)</dt><dd>{c.revenue != null ? `$${Math.round(c.revenue).toLocaleString()}` : 'Not in the IRS file'}{c.ein ? ` · EIN ${c.ein}` : ''}</dd></div>
       </dl>
-      {parts.length > 0 && (
-        <ul className="mt-3 space-y-1 text-sm">
-          {parts.map((p) => (
-            <li key={p.key}>
-              <span className="font-medium tabular-nums">{p.points}/{p.max}</span> {p.label}: <span className="text-muted-foreground">{p.note}{p.known ? '' : ' (unknown, scored neutral)'}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="mt-3"><ScorePartsList parts={parts} /></div>
     </section>
   )
 }

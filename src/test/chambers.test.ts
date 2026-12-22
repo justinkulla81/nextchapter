@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { chamberKey, chamberScope, dedupeChambers, isChamberRow, isLocalChamberName, toChamber, type IrsRow } from '@/lib/chambers/classify'
-import { percentile, scoreChamber, scoreReason, CHAMBER_WEIGHTS, type ChamberSignals } from '@/lib/chambers/score'
+import { estimateMembers, percentile, scoreChamber, scoreReason, CHAMBER_WEIGHTS, type ChamberSignals } from '@/lib/chambers/score'
+import { orderPartners, ownDomain } from '@/lib/chambers/link'
+import type { SiteSignals } from '@/lib/chambers/site-read'
 import { parse990, splitName } from '@/lib/chambers/form990'
 
 const row = (o: Partial<IrsRow>): IrsRow => ({
@@ -56,26 +58,98 @@ describe('chamber classifier', () => {
 })
 
 describe('chamber lead score', () => {
-  const dist = { layoffs: [1, 2, 3, 4], hiring: [10, 20, 30, 40], ai: [0.1, 0.2, 0.3, 0.4], relocation: [-5, 0, 5, 10] }
+  const dist = { layoffs: [1, 2, 3, 4], hiring: [10, 20, 30, 40], ai: [0.1, 0.2, 0.3, 0.4], relocation: [-5, 0, 5, 10], unemployment: [2, 3, 4, 5], wioa: [5, 10, 15, 20] }
+  const hit = (phrase: string, page = 'https://springfieldchamber.org/about') => ({ phrase, page })
+  const signals: SiteSignals = {
+    pages: ['https://springfieldchamber.org/'],
+    members: { count: 2500, phrase: 'more than 2,500 members', page: 'https://springfieldchamber.org/membership' },
+    software: [{ vendor: 'GrowthZone / ChamberMaster', page: 'https://springfieldchamber.org/' }],
+    jobBoards: [{ vendor: 'Getro', page: 'https://springfieldchamber.org/jobs' }],
+    talentVendors: [],
+    workforce: { ...hit('partners with KentuckianaWorks on rapid response'), level: 'board' },
+    businessAttraction: hit('site selection services'),
+    runsEdo: hit('chamber and economic development organization'),
+    talentAttraction: hit('move to Springfield'),
+    themes: { innovation: hit('an innovative region'), unemployment: hit('helping laid-off workers'), ai: hit('AI and the future of work') },
+    rfps: [{ title: 'RFP: talent attraction campaign', url: 'https://springfieldchamber.org/rfp.pdf', page: 'https://springfieldchamber.org/rfps', related: true }],
+    awards: [],
+  }
   const base: ChamberSignals = {
     regionLabel: 'Springfield, IL', layoffs: { workers: 900, per1k: 4 }, hiringPer1k: 40, aiShare: 0.4, migrationPer1k: 10, migrationYear: 2025,
-    laborForce: 3_000_000, revenue: 10_000_000, stateGrant: 'State talent grant', ownBoard: { url: 'https://jobs.example.org' },
+    laborForce: 3_000_000, revenue: 10_000_000, unemploymentRate: 5, claims: { state: 'IL', change: 0.3, last4: 40_000 },
+    wioa: { state: 'IL', dollars: 120e6, perWorker: 20, year: 'PY2026' }, openBids: { count: 2, local: 'Career services RFP (Springfield Works)', example: 'Career services RFP' },
+    stateGrants: { count: 4, ai: 2, example: 'AI upskilling fund' }, ownBoard: { url: 'https://jobs.example.org' },
+    site: { status: 'ok', signals }, combined: true,
+    awards: [{ title: 'Workforce training for polymer jobs', amount: 3_084_371, date: '2025-01-15', agency: 'Department of Commerce', url: 'https://www.usaspending.gov/award/X', related: true }],
+    crmRfps: [],
   }
 
-  it('puts a chamber high on every part at the maximum', () => {
+  it('totals 100 across twelve parts and puts a chamber high on every part at the maximum', () => {
     const s = scoreChamber(base, dist)
     expect(s.parts.reduce((t, p) => t + p.max, 0)).toBe(100)
+    expect(Object.values(CHAMBER_WEIGHTS).reduce((a, b) => a + b, 0)).toBe(100)
     expect(s.total).toBeGreaterThan(90)
     expect(s.coverage).toBe(1)
     expect(Object.keys(CHAMBER_WEIGHTS).sort()).toEqual(s.parts.map((p) => p.key).sort())
   })
 
-  it('scores unknown parts at half and marks them unknown', () => {
-    const s = scoreChamber({ ...base, layoffs: null, hiringPer1k: null, aiShare: null, migrationPer1k: null, laborForce: null, revenue: null, stateGrant: undefined, ownBoard: null }, dist)
+  it('scores unknown parts at half and marks them unknown, saying why', () => {
+    const s = scoreChamber({ ...base, layoffs: null, hiringPer1k: null, aiShare: null, migrationPer1k: null, laborForce: null, revenue: null,
+      site: { status: 'blocked', signals: null }, combined: false, awards: undefined, ownBoard: null }, dist)
     const unknown = s.parts.filter((p) => !p.known)
-    expect(unknown.map((p) => p.key).sort()).toEqual(['ai', 'funding', 'hiring', 'layoffs', 'relocation', 'size'])
+    expect(unknown.map((p) => p.key).sort()).toEqual(['ai', 'competitors', 'hiring', 'layoffs', 'members', 'mission', 'relocation', 'rfps', 'size', 'workforce', 'attraction'].sort())
     for (const p of unknown) expect(p.points).toBe(p.max / 2)
-    expect(s.parts.find((p) => p.key === 'board')!.points).toBe(0)
+    expect(s.parts.find((p) => p.key === 'workforce')!.note).toMatch(/blocks automated readers/)
+  })
+
+  it('funding is more than revenue: unemployment, claims, WIOA, bids and grants each say why', () => {
+    const f = scoreChamber(base, dist).parts.find((p) => p.key === 'funding')!
+    expect(f.note).toMatch(/\$10M revenue/)
+    expect(f.note).toMatch(/unemployment 5%/)
+    expect(f.note).toMatch(/IL jobless claims up 30%/)
+    expect(f.note).toMatch(/WIOA/)
+    expect(f.note).toMatch(/its own workforce board/)
+    expect(f.note).toMatch(/2 about AI/)
+    const poor = scoreChamber({ ...base, revenue: 0, unemploymentRate: 2, claims: { state: 'IL', change: -0.1, last4: 1 }, wioa: { ...base.wioa!, perWorker: 5 },
+      openBids: { count: 0, local: null, example: null }, stateGrants: { count: 0, ai: 0, example: null } }, dist).parts.find((p) => p.key === 'funding')!
+    expect(poor.points).toBeLessThan(1.5)
+  })
+
+  it('reads members from the site, else estimates them from revenue and says so', () => {
+    expect(scoreChamber(base, dist).parts.find((p) => p.key === 'members')!.note).toMatch(/^2,500 members, from its website/)
+    const est = scoreChamber({ ...base, revenue: 450_000, site: { status: 'ok', signals: { ...signals, members: null } } }, dist).parts.find((p) => p.key === 'members')!
+    expect(est.note).toMatch(/^Estimate: about 500 members/)
+    expect(estimateMembers(6_500_000)).toBeGreaterThan(2000)
+  })
+
+  it('treats chamber software as an integration point and a job board as a switch prospect', () => {
+    const only = { ...signals, jobBoards: [], talentVendors: [] }
+    const sw = scoreChamber({ ...base, ownBoard: null, site: { status: 'ok', signals: only } }, dist).parts.find((p) => p.key === 'competitors')!
+    expect(sw.points).toBe(3)
+    expect(sw.note).toMatch(/integration point/)
+    const jb = scoreChamber(base, dist).parts.find((p) => p.key === 'competitors')!
+    expect(jb.points).toBe(6)
+    expect(jb.note).toMatch(/switch prospect/)
+  })
+
+  it('quotes the phrase and page for workforce, attraction and what it says it cares about', () => {
+    const s = scoreChamber(base, dist)
+    expect(s.parts.find((p) => p.key === 'workforce')!.note).toMatch(/KentuckianaWorks.*springfieldchamber\.org\/about/)
+    expect(s.parts.find((p) => p.key === 'mission')!.note).toMatch(/AI or the future of work: "AI and the future of work"/)
+    expect(s.parts.find((p) => p.key === 'attraction')!.note).toMatch(/economic development org.*talent: "move to Springfield"/)
+    const none = scoreChamber({ ...base, combined: false, site: { status: 'ok', signals: { ...signals, workforce: null, runsEdo: null, businessAttraction: null, talentAttraction: null, themes: { innovation: null, unemployment: null, ai: null } } } }, dist)
+    expect(none.parts.find((p) => p.key === 'mission')!.points).toBe(0)
+    expect(none.parts.find((p) => p.key === 'attraction')!.points).toBe(0)
+  })
+
+  it('counts RFPs it put out and related grants it won, with the link', () => {
+    const r = scoreChamber(base, dist).parts.find((p) => p.key === 'rfps')!
+    expect(r.points).toBe(10)
+    expect(r.note).toMatch(/\$3\.1M Department of Commerce grant \(2025\).*usaspending\.gov/)
+    expect(r.note).toMatch(/talent attraction campaign/)
+    const nothing = scoreChamber({ ...base, awards: [], site: { status: 'ok', signals: { ...signals, rfps: [] } } }, dist).parts.find((p) => p.key === 'rfps')!
+    expect(nothing.points).toBe(0)
+    expect(nothing.known).toBe(true)
   })
 
   it('gives no layoff points for an area with no notices, and explains each part', () => {
@@ -92,6 +166,31 @@ describe('chamber lead score', () => {
   })
 })
 
+describe('chamber matching (the Louisville case)', () => {
+  const edos: Record<string, { state: string; name: string; counties: Set<string> }> = {
+    'edo-IN-onesouthernindiana': { state: 'IN', name: 'One Southern Indiana', counties: new Set(['18019', '18043']) },
+    'edo-KY-kipda': { state: 'KY', name: 'Kentuckiana Regional Planning', counties: new Set(['21185']) },
+    'edo-KY-onelouisville': { state: 'KY', name: 'One Louisville', counties: new Set(['21111']) },
+  }
+  it('puts the chamber\'s own county EDO first, then its own state, then across a state line', () => {
+    expect(orderPartners(Object.keys(edos), { fips: '21111', state: 'KY' }, (id) => edos[id])).toEqual(['edo-KY-onelouisville', 'edo-KY-kipda', 'edo-IN-onesouthernindiana'])
+    expect(orderPartners(Object.keys(edos), { fips: '18019', state: 'IN' }, (id) => edos[id])[0]).toBe('edo-IN-onesouthernindiana')
+  })
+  it('matches on the chamber\'s own domain, never a shared host', () => {
+    expect(ownDomain('https://www.greaterlouisville.com')).toBe('greaterlouisville.com')
+    expect(ownDomain('onelouisville.org')).toBe('onelouisville.org')
+    expect(ownDomain('https://www.facebook.com/springfieldchamber')).toBeNull()
+    expect(ownDomain('https://springfield.growthzoneapp.com')).toBeNull()
+    expect(ownDomain('https://www.ci.springfield.il.us')).toBeNull()
+    expect(ownDomain('https://www.springfield.gov')).toBeNull()
+  })
+  it('reads the DBA name on the Form 990 (how the legal name is tied to the brand)', () => {
+    const xml = `<Return><DoingBusinessAsName><BusinessNameLine1Txt>GREATER LOUISVILLE INC</BusinessNameLine1Txt></DoingBusinessAsName><WebsiteAddressTxt>WWW.GREATERLOUISVILLE.COM</WebsiteAddressTxt></Return>`
+    expect(parse990(xml)).toMatchObject({ dba: 'GREATER LOUISVILLE INC', website: 'www.greaterlouisville.com' })
+    expect(chamberKey('Greater Louisville Inc')).toBe('louisville')
+  })
+})
+
 describe('Form 990 leader', () => {
   const xml = `<Return><ReturnHeader><BusinessOfficerGrp><PersonNm>JANE DOE</PersonNm><PersonTitleTxt>CFO</PersonTitleTxt></BusinessOfficerGrp></ReturnHeader>
     <IRS990><PrincipalOfficerNm>CHRISTY GILLENWATER</PrincipalOfficerNm><WebsiteAddressTxt>WWW.OKCCHAMBER.COM</WebsiteAddressTxt>
@@ -99,7 +198,7 @@ describe('Form 990 leader', () => {
     <Form990PartVIISectionAGrp><PersonNm>ROSE TERESA</PersonNm><TitleTxt>BOARD CHAIR</TitleTxt><ReportableCompFromOrgAmt>0</ReportableCompFromOrgAmt></Form990PartVIISectionAGrp></IRS990></Return>`
 
   it('takes the principal officer, their title and the website', () => {
-    expect(parse990(xml)).toEqual({ leader: { name: 'Christy Gillenwater', title: 'President & CEO', firstLast: true }, website: 'www.okcchamber.com' })
+    expect(parse990(xml)).toEqual({ leader: { name: 'Christy Gillenwater', title: 'President & CEO', firstLast: true }, website: 'www.okcchamber.com', dba: null })
   })
 
   it('falls back to the best-paid executive, with the name order unknown', () => {

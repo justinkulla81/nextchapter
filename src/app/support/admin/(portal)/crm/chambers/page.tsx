@@ -5,7 +5,8 @@ import { prisma } from '@/lib/prisma'
 import { AdminFilterBar } from '@/components/admin/AdminFilterBar'
 import { SortHeader, readSort } from '@/components/admin/SortHeader'
 import { STATE_NAMES } from '@/lib/workforce/places'
-import { FitScoreBadge, type FitBreakdown } from '@/components/admin/FitScoreBadge'
+import type { FitBreakdown } from '@/components/admin/FitScoreBadge'
+import { ChamberScoreRow } from '@/components/admin/ChamberScoreParts'
 
 // The national chamber of commerce prospect list (src/lib/chambers/refresh.ts), ranked by lead score. Reads one page of 100
 // narrow rows and the people on it: a few KB a view.
@@ -42,6 +43,7 @@ export default async function ChambersPage({ searchParams }: { searchParams: Pro
   const contact = CONTACTS.some((c) => c.value === sp.contact) ? sp.contact ?? '' : ''
   const page = Math.max(1, parseInt(sp.page ?? '1', 10) || 1)
   const sort = readSort(sp, Object.keys(SORTS), { sort: 'score', dir: 'desc' })
+  const allParts = sp.parts === 'all'
 
   const where: Prisma.ChamberProspectWhereInput = {
     dismissedAt: null,
@@ -66,7 +68,7 @@ export default async function ChambersPage({ searchParams }: { searchParams: Pro
     : []
   const personById = new Map(people.map((p) => [p.id, p]))
 
-  const params: Record<string, string> = { q, state, relation, contact }
+  const params: Record<string, string> = { q, state, relation, contact, parts: allParts ? 'all' : '' }
   const qs = (over: Record<string, string | number>) => {
     const p = new URLSearchParams()
     for (const [k, v] of Object.entries({ ...params, sort: sort.sort, dir: sort.dir, ...over })) if (v) p.set(k, String(v))
@@ -84,8 +86,9 @@ export default async function ChambersPage({ searchParams }: { searchParams: Pro
         <h1 className="text-2xl font-semibold">Chambers of commerce</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
           Every local US chamber in the IRS nonprofit file, plus chambers already in the CRM, ranked by lead score: layoffs, open professional jobs,
-          AI exposure and migration in the chamber&apos;s metro (or county), the chamber&apos;s own revenue, a job board it runs, and the size of its
-          labor force. Hover a score for why. Refreshed weekly; the IRS file monthly.
+          funding (its revenue, unemployment, WIOA money, open bids and grants), members, RFPs it put out and grants it won, work with the workforce
+          board, business and talent attraction, what its website says about AI and job loss, competitors, AI exposure, size, hiring and migration.
+          Select a score to see every part and why. Rescored weekly; websites and the IRS file monthly.
         </p>
       </header>
 
@@ -100,7 +103,10 @@ export default async function ChambersPage({ searchParams }: { searchParams: Pro
         ]}
       />
 
-      <p className="text-sm text-muted-foreground">{total.toLocaleString()} chambers</p>
+      <div className="flex flex-wrap items-baseline gap-4 text-sm">
+        <p className="text-muted-foreground">{total.toLocaleString()} chambers</p>
+        <Link href={`${BASE}?${qs({ page, parts: allParts ? '' : 'all' })}`} className="text-brand underline">{allParts ? 'Hide every score\'s parts' : 'Show every score\'s parts'}</Link>
+      </div>
 
       {rows.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border p-8 text-center">
@@ -128,8 +134,7 @@ export default async function ChambersPage({ searchParams }: { searchParams: Pro
                 const p = r.contactPersonId ? personById.get(r.contactPersonId) : undefined
                 const status = p?.emailVerifiedStatus ?? (r.contactOutcome && !['deliverable', 'risky'].includes(r.contactOutcome) ? r.contactOutcome : null)
                 return (
-                  <tr key={r.id} className="border-b border-border last:border-0 hover:bg-muted/30">
-                    <td className="px-3 py-2"><FitScoreBadge score={r.leadScore} breakdown={r.leadBreakdown as FitBreakdown} /></td>
+                  <ChamberScoreRow key={r.id} chamberId={r.id} score={r.leadScore} breakdown={r.leadBreakdown as FitBreakdown} colSpan={8} defaultOpen={allParts}>
                     <td className="px-3 py-2 font-medium">
                       {r.crmOrganizationId ? <Link href={`/support/admin/crm/organizations/${r.crmOrganizationId}`} className="text-brand hover:underline">{r.name}</Link> : r.name}
                       <span className="block text-xs font-normal text-muted-foreground">{[r.city, r.state].filter(Boolean).join(', ')}{r.scope === 'STATE' ? ' · statewide' : ''}</span>
@@ -148,7 +153,7 @@ export default async function ChambersPage({ searchParams }: { searchParams: Pro
                             : status === 'domain-already-searched' ? 'Domain searched' : status ?? 'Not searched'}
                     </td>
                     <td className="px-3 py-2 tabular-nums">{money(r.revenue)}</td>
-                  </tr>
+                  </ChamberScoreRow>
                 )
               })}
             </tbody>
