@@ -8,10 +8,10 @@ describe('campaign links in the Monday email', () => {
   const links = [{ key: 'dallas', label: 'Dallas LinkedIn ad' }, { key: 'chi', label: 'Chicago event' }]
   it('lists last week’s visits and sign-ups, busiest first, with small sign-up counts hidden', () => {
     const g = groupCampaignWeek([
-      { org: 'o1', link: 'dallas', event: 'campaign_link_visited', n: 120n },
-      { org: 'o1', link: 'dallas', event: 'he_member_joined', n: 3n },
-      { org: 'o1', link: 'chi', event: 'campaign_link_visited', n: 200n },
-      { org: 'o2', link: 'x', event: 'campaign_link_visited', n: 5n },
+      { org: 'o1', link: 'dallas', event: 'campaign_link_visited', n: BigInt(120) },
+      { org: 'o1', link: 'dallas', event: 'he_member_joined', n: BigInt(3) },
+      { org: 'o1', link: 'chi', event: 'campaign_link_visited', n: BigInt(200) },
+      { org: 'o2', link: 'x', event: 'campaign_link_visited', n: BigInt(5) },
     ])
     const r = campaignWeekLines(links, g.get('o1'), 'https://example.com/r')!
     expect(r.visits).toBe(320)
