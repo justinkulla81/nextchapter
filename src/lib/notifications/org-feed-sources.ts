@@ -84,7 +84,7 @@ export async function notifyRegionLayoffs(orgs: FeedOrg[], now = new Date()): Pr
       if (!match) continue
       const employer = n.companyMatchStatus === 'MATCHED' && n.company?.name ? n.company.name : n.employer
       const text = layoffText({ ...n, employer }, match)
-      if (await notifyOrg(o.id, { kind: 'layoff', ...text, href: '/hub/layoffs', dedupeKey: `layoff:${n.id}`, meta: { noticeId: n.id, employees: n.employees, via: match.via, ...(match.via === 'market' ? { cbsa: match.cbsa } : {}) } })) written++
+      if (await notifyOrg(o.id, { kind: 'layoff', ...text, href: '/employers/layoffs', dedupeKey: `layoff:${n.id}`, meta: { noticeId: n.id, employees: n.employees, via: match.via, ...(match.via === 'market' ? { cbsa: match.cbsa } : {}) } })) written++
     }
   }
   return { read: notices.length, written }
@@ -110,7 +110,7 @@ async function notifyFunding(o: FeedOrg, open: StoredOpportunity[], now: Date): 
   for (const f of fundingFor(o, open, now)) {
     const closes = f.closesAt ? `closes ${new Date(f.closesAt).toISOString().slice(0, 10)}` : null
     const body = [`${f.agency}`, money(f.awardCeiling), closes].filter(Boolean).join(' · ')
-    if (await notifyOrg(o.id, { kind: 'funding', title: `New funding: ${f.title}`, body: `You could apply or partner. ${body}.`, href: '/workforce-hub/grantlist', dedupeKey: `funding:${f.id}`, meta: { opportunityId: f.id } })) written++
+    if (await notifyOrg(o.id, { kind: 'funding', title: `New funding: ${f.title}`, body: `You could apply or partner. ${body}.`, href: '/region/grants', dedupeKey: `funding:${f.id}`, meta: { opportunityId: f.id } })) written++
   }
   return written
 }
@@ -129,7 +129,7 @@ async function notifyJobCount(o: FeedOrg, byFips: Map<string, number>, day: stri
   const previous = swapped.previousAt && Date.now() - swapped.previousAt.getTime() < 2.5 * 86_400_000 ? swapped.previous : null
   const text = jobsCountText(n, previous, o.place ?? 'your region')
   if (!text) return false
-  return notifyOrg(o.id, { kind: 'jobs_count', ...text, href: '/hub/regionjobs', dedupeKey: `jobs:${day}`, meta: { count: n, previous } })
+  return notifyOrg(o.id, { kind: 'jobs_count', ...text, href: '/jobs/all', dedupeKey: `jobs:${day}`, meta: { count: n, previous } })
 }
 
 // ── The hourly job ──────────────────────────────────────────────────────
@@ -172,7 +172,7 @@ export async function notifyJobWaiting(institutionId: string, p: { id: string; t
     kind: 'job_waiting',
     title: `${p.companyName} posted “${p.title}”`,
     body: `Waiting for your review before NextChapter checks it${p.isPublic ? ' and it goes on the public board' : ' and your group sees it'}.`,
-    href: '/hub/employerjobs',
+    href: '/jobs/approve',
     dedupeKey: `job_waiting:${p.id}`,
     meta: { postingId: p.id },
   })
@@ -195,7 +195,7 @@ export async function notifyJobsLive(postingIds: string[]) {
         kind: 'job_live',
         title: `“${r.title}” at ${r.companyName} is live`,
         body: isPublic ? 'NextChapter approved it; it is on the public board, marked as posted through you.' : 'NextChapter approved it; your group sees it now.',
-        href: '/hub/employerjobs',
+        href: '/jobs/approve',
         dedupeKey: `job_live:${r.id}`,
         meta: { postingId: r.id },
       })
@@ -212,7 +212,7 @@ export async function notifyMemberJoined(institutionId: string, m: { memberId: s
     kind: 'member_joined',
     title: `${m.firstName?.trim() || 'Someone'} joined`,
     body: label ? `Signed up through your campaign link “${label}”.` : 'Accepted your invitation and set up their account.',
-    href: '/hub/participants',
+    href: '/talent/candidates',
     dedupeKey: `member_joined:${m.memberId}`,
     meta: { memberId: m.memberId, ...(m.campaignLink ? { campaignLink: m.campaignLink } : {}) },
   })
@@ -233,7 +233,7 @@ async function campaignMilestone(institutionId: string, key: string, kind: 'visi
   const n = await bumpOrgCounter(institutionId, `campaign:${key}:${kind}s`)
   if (n === null || !isMilestone(n)) return
   const text = campaignText(kind, label ?? (await campaignLabel(institutionId, key)), n)
-  await notifyOrg(institutionId, { kind: kind === 'visit' ? 'campaign_visit' : 'campaign_signup', ...text, href: '/workforce-hub/board?r=campaign', dedupeKey: `campaign:${key}:${kind}:${n}`, meta: { campaignLink: key, count: n } })
+  await notifyOrg(institutionId, { kind: kind === 'visit' ? 'campaign_visit' : 'campaign_signup', ...text, href: '/reports/board?r=campaign', dedupeKey: `campaign:${key}:${kind}:${n}`, meta: { campaignLink: key, count: n } })
 }
 
 /** A partner the organization invited accepted (claimed its partner page) or an organization it referred claimed its own page. */
@@ -242,7 +242,7 @@ export async function notifyPartnerJoined(institutionId: string, p: { partnerId:
     kind: 'partner_joined',
     title: p.via === 'claim' ? `${p.name} claimed its page` : `${p.name} accepted your invitation`,
     body: p.via === 'claim' ? 'An organization you invited now has its own NextChapter page, connected to yours.' : 'Review what they offered to do and confirm the partnership.',
-    href: '/partner-hub/partners',
+    href: '/partners',
     dedupeKey: `partner_joined:${p.partnerId}:${p.via}`,
     meta: { partnerId: p.partnerId, via: p.via },
   })
@@ -277,5 +277,5 @@ export async function notifyRelocatorIntro(institutionId: string, r: { requestId
 
 /** A rapid response moved (WARN outreach build). */
 export async function notifyRapidResponse(institutionId: string, r: { responseId: string; step: string; title: string; body: string; href?: string }) {
-  return notifyOrg(institutionId, { kind: 'rapid_response', title: r.title, body: r.body, href: r.href ?? '/hub/responses', dedupeKey: `rapid_response:${r.responseId}:${r.step}` })
+  return notifyOrg(institutionId, { kind: 'rapid_response', title: r.title, body: r.body, href: r.href ?? '/talent/rapid', dedupeKey: `rapid_response:${r.responseId}:${r.step}` })
 }

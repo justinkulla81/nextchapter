@@ -129,11 +129,11 @@ export async function AdminRelatedOrgs({ ctx, searchParams }: Props) {
       )}
       {ctx.workspaces.includes('hub') && (
         <p className="text-xs text-muted-foreground">
-          Linked organizations also show on the Talent Hub&apos;s{' '}
-          <Link href={`${orgBasePath(slug, ctx.institution.orgType)}/partner-hub/ecosystem`} className="underline">
-            Ecosystem
-          </Link>{' '}
-          tab.
+          Linked organizations also show in{' '}
+          <Link href={`${orgBasePath(slug, ctx.institution.orgType)}/partners`} className="underline">
+            Partners
+          </Link>
+          .
         </p>
       )}
     </div>

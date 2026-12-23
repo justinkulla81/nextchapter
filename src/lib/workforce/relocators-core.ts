@@ -86,7 +86,7 @@ export function relocatorFeedItem(r: { id: string; sourceName: string | null; fi
     requestId: r.id,
     title: `${r.sourceName ?? 'A partner'} flagged someone moving to the region`,
     body: `${d.charAt(0).toUpperCase()}${d.slice(1)}. Match them to open jobs or introduce them to an employer.`,
-    href: `/hub/relocators#relocator-${r.id}`,
+    href: `/talent/relocators#relocator-${r.id}`,
   }
 }
 

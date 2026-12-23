@@ -59,7 +59,7 @@ export async function outreachForNotices(institutionId: string, noticeIds: strin
 }
 
 export function layoffOutreachUrl(slug: string, orgType: Parameters<typeof orgHostKindOf>[0], noticeId?: string): string {
-  return orgAppUrl(slug, orgHostKindOf(orgType), `/hub/layoffs${noticeId ? `#notice-${noticeId}` : ''}`)
+  return orgAppUrl(slug, orgHostKindOf(orgType), `/employers/layoffs${noticeId ? `#notice-${noticeId}` : ''}`)
 }
 
 /**

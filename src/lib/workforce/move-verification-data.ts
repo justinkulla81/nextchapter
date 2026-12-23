@@ -35,7 +35,7 @@ import {
 const DAY = 86_400_000
 const appUrl = () => process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
 /** Reports › Movers, where a feed item about a move opens. */
-const moversHref = (slug: string) => `/i/${slug}/workforce-hub/board?r=movers`
+const moversHref = (slug: string) => `/i/${slug}/reports/board?r=movers`
 
 export function isMissingTable(e: unknown): boolean {
   const err = e as { code?: string; message?: string } | null

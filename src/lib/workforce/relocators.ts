@@ -66,7 +66,7 @@ export async function namedMembers(memberIds: string[]): Promise<Set<string>> {
 
 /** The organization's relocators page, as a full address (for to-dos and emails). */
 export function relocatorsUrl(slug: string, orgType: Parameters<typeof orgHostKindOf>[0], id?: string): string {
-  return orgAppUrl(slug, orgHostKindOf(orgType), `/hub/relocators${id ? `#relocator-${id}` : ''}`)
+  return orgAppUrl(slug, orgHostKindOf(orgType), `/talent/relocators${id ? `#relocator-${id}` : ''}`)
 }
 
 /**

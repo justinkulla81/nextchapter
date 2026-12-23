@@ -389,7 +389,7 @@ export async function notifyOrgRelocation(distinctId: string, e: RelocationFeedE
     await notifyOrg(e.institutionId, {
       kind: 'relocation_network',
       ...item,
-      href: '/hub/companies',
+      href: '/employers/members',
       dedupeKey: e.kind === 'pledge' ? `relocation_pledge:${e.memberCompanyId}` : `relocation_job_tagged:${e.postingId}`,
       meta: e.kind === 'pledge' ? { memberCompanyId: e.memberCompanyId, by: e.by } : { postingId: e.postingId, tag: e.tag, by: e.by },
     })

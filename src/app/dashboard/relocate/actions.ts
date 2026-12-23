@@ -85,7 +85,7 @@ export async function optInToRegion(region: string, source: string, intent: stri
       kind: 'suggested_relocation',
       title: 'First job seeker from NextChapter asked for your help moving',
       body: `Someone who saw your region suggested on NextChapter asked for help with a move. Their privacy choices decide what you see.`,
-      href: '/workforce-hub/board?r=campaign',
+      href: '/reports/board?r=campaign',
       dedupeKey: `suggested_relocation_first:${inst.id}`,
     })
   } catch (e) {

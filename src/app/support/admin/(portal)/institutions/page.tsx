@@ -177,7 +177,7 @@ export default async function InstitutionsAdminPage() {
 
               {orgKindOf(c.orgType) === 'workforce' && (
                 <p className="text-sm">
-                  <a href={`${PORTAL_ORIGIN}/i/${c.slug}/hub/plans`} className="font-medium text-primary hover:underline">
+                  <a href={`${PORTAL_ORIGIN}/i/${c.slug}/employers/plans`} className="font-medium text-primary hover:underline">
                     Employer plans for its member companies
                   </a>{' '}
                   <span className="text-muted-foreground">(Free, Hiring, Outplacement, Learning and development, Enterprise; set there, with View as on a real organization)</span>

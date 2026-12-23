@@ -180,7 +180,7 @@ export async function requestUpgrade(args: {
   const notes = [
     `${args.company.name}, a member company of ${args.orgName}, asked for ${label}, ${asked}.`,
     `Asked by ${args.by}.`,
-    `Set the plan in the organization's portal: Talent Hub, Employer plans (${orgAppUrl(args.orgSlug, 'workforce', '/hub/plans')}).`,
+    `Set the plan in the organization's portal: Employers › Plans and directory (${orgAppUrl(args.orgSlug, 'workforce', '/employers/plans')}).`,
   ].join('\n')
   await fileOwnerRequest({ title, notes, label: 'Employer plan request', sourceRef: `employer-plan:${args.company.id}:${args.plan}:${new Date().toISOString().slice(0, 10)}` })
   return { ok: true, message: `Request sent. NextChapter and ${args.orgName} will set up ${label} and tell you when it is on. Nothing is charged until you agree the terms.` }
