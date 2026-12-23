@@ -10,6 +10,8 @@ import { MIN_GROUP, anonymizeCandidates, countBy, gapRows, planningCounts, senio
 import { StatTile } from './StatTile'
 import { LockedFeature } from '@/components/plans/LockedFeature'
 import { institutionEntitlements, trialForLock } from '@/lib/plans/entitlements'
+import { ShareSkillsSummary } from './ShareSkillsSummary'
+import { SAMPLE_SUMMARY, employerSummaryText, introHow } from '@/lib/workforce/employer-skills-summary'
 
 type Props = { ctx: WorkspaceContext; searchParams: object; base: string }
 
@@ -171,6 +173,8 @@ export async function HubSkillsGaps({ ctx, base }: Props) {
         </Section>
       )}
 
+      <ShareWithEmployer ctx={ctx} />
+
       <p className="max-w-3xl text-xs text-muted-foreground">
         How this is made: skills are matched against a fixed vocabulary in posting text and in résumé keywords, one count per posting or person. It is a signal, not a ruling on a role. Learning plans are counted the same way, from the skills a planned or started course names. People are counted without names, and any group under {MIN_GROUP} is hidden.
       </p>
@@ -179,6 +183,21 @@ export async function HubSkillsGaps({ ctx, base }: Props) {
 }
 
 // ---------------------------------------------------------------------------
+
+/**
+ * "Share with an employer": the member employers to choose from (at most 200 narrow rows, hiring ones first). A demo or a read-only
+ * login sees the button disabled with the reason, and on a demo the sample summary an employer would get.
+ */
+async function ShareWithEmployer({ ctx }: { ctx: WorkspaceContext }) {
+  const companies = await prisma.memberCompany
+    .findMany({ where: { institutionId: ctx.institution.id }, orderBy: [{ hiring: 'desc' }, { name: 'asc' }], take: 200, select: { id: true, name: true, hiring: true } })
+    .catch(() => [])
+  const org = ctx.institution.programBrandName ?? ctx.institution.name
+  const demo = ctx.institution.isDemo
+  const why = demo ? 'Sample, read-only: a demo makes no links. Below is what an employer would get.' : ctx.readOnly ? 'Your login can look but not share. Ask an administrator for edit access.' : null
+  const sample = demo ? employerSummaryText({ org, employer: companies[0]?.name ?? 'a member employer', summary: SAMPLE_SUMMARY, url: null, introHow: introHow(org, null) }) : null
+  return <ShareSkillsSummary slug={ctx.institution.slug} institutionId={ctx.institution.id} companies={companies} disabledWhy={why} sample={sample} />
+}
 
 export async function HubTalent({ ctx }: Props) {
   const people = await loadSupply(ctx.institution.id).catch(() => [])
@@ -222,6 +241,8 @@ export async function HubTalent({ ctx }: Props) {
           </Section>
         ))}
       </div>
+
+      <ShareWithEmployer ctx={ctx} />
 
       <Section title="De-identified profiles" intro={`Candidate A, B, C: coarse fields only. A profile appears only if the person chose to share it and at least ${MIN_GROUP} people share their function and seniority, so a rare combination cannot point to one person. Letters are reshuffled daily.`}>
         {profiles.length === 0 ? (

@@ -3,7 +3,9 @@
 import { useActionState, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { SubmitButton } from '@/components/ui/submit-button'
+import posthog from 'posthog-js'
 import { INTENTS, type Intent } from '@/lib/regions/relocation-intent'
+import { NAME_CHOICE_HELP, NAME_CHOICE_LABEL } from '@/lib/workforce/member-anonymity'
 
 type State = { error?: string } | null
 
@@ -30,8 +32,12 @@ function Choice({ name, label, help, value, onChange, yes = 'Yes, share' }: { na
   )
 }
 
-/** `comeHome`: they came in through a college's Come home campaign (src/lib/alumni/come-home.ts): may the college count them, and are they thinking of moving back. */
-export function WelcomeForm({ action, collegeName, workforce = false, comeHome }: { action: (prev: State, formData: FormData) => Promise<State>; collegeName: string; workforce?: boolean; comeHome?: { college: string; region: string } }) {
+/**
+ * `comeHome`: they came in through a college's Come home campaign (src/lib/alumni/come-home.ts): may the college count them, and are they thinking of moving back.
+ * `nameChoice`: they joined a chamber or EDO through one of its links, so they are anonymous to it unless they tick the box (off by default,
+ * src/lib/workforce/member-anonymity.ts); with "moving here" a tick opens a Relocator case.
+ */
+export function WelcomeForm({ action, collegeName, workforce = false, comeHome, nameChoice }: { action: (prev: State, formData: FormData) => Promise<State>; collegeName: string; workforce?: boolean; comeHome?: { college: string; region: string }; nameChoice?: { org: string; region: string } }) {
   const [state, formAction] = useActionState(action, null)
   // Defaults per the spec: outcome sharing on, search detail off.
   const [shareOutcome, setShareOutcome] = useState(true)
@@ -41,8 +47,49 @@ export function WelcomeForm({ action, collegeName, workforce = false, comeHome }
   // Off until they say yes: the college sees counts only, and only of alumni who agreed.
   const [countForCollege, setCountForCollege] = useState(false)
   const [intent, setIntent] = useState<Intent | null>(null)
+  // Off by default: anonymous unless they ask for help.
+  const [shareName, setShareName] = useState(false)
   return (
     <form action={formAction} className="space-y-4">
+      {nameChoice && (
+        <>
+          {!comeHome && (
+            <fieldset className="space-y-2 rounded-lg border border-border bg-card p-4">
+              <legend className="px-1 text-sm font-medium">Thinking about moving to {nameChoice.region}?</legend>
+              <input type="hidden" name="relocIntent" value={intent ?? ''} />
+              <div className="flex gap-2">
+                {INTENTS.map((o) => (
+                  <button
+                    key={o.value}
+                    type="button"
+                    aria-pressed={intent === o.value}
+                    onClick={() => setIntent(intent === o.value ? null : o.value)}
+                    className={cn('rounded-md border px-4 py-1.5 text-sm', intent === o.value ? 'border-primary bg-primary text-primary-foreground' : 'border-border hover:bg-muted')}
+                  >
+                    {o.value === 'no' ? 'Not now' : o.label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
+          <label className="flex items-start gap-3 rounded-lg border border-border bg-card p-4 text-sm">
+            <input type="hidden" name="shareName" value={shareName ? 'yes' : 'no'} />
+            <input
+              type="checkbox"
+              checked={shareName}
+              onChange={(e) => {
+                setShareName(e.target.checked)
+                posthog.capture('member_help_consent_toggled', { on: e.target.checked, source: 'welcome' })
+              }}
+              className="mt-0.5 size-4"
+            />
+            <span>
+              <span className="font-medium">{NAME_CHOICE_LABEL(nameChoice.org)}</span>
+              <span className="block text-muted-foreground">{NAME_CHOICE_HELP(nameChoice.org)}</span>
+            </span>
+          </label>
+        </>
+      )}
       {comeHome && (
         <>
           <fieldset className="space-y-2 rounded-lg border border-border bg-card p-4">

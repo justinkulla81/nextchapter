@@ -11,6 +11,9 @@ import { REPORT_MIN_CELL as MIN, reportCountText } from '@/lib/privacy/reporting
 import { isPlausibleToken, viewStatus } from '@/lib/workforce/partner-views'
 import { loadRegionJobs } from '@/components/higher-ed/screens-hub-jobs'
 import { InstitutionMark } from '@/components/higher-ed/InstitutionMark'
+import { EMPLOYER_SUMMARY_SCOPE, employerSkillsSummary } from '@/lib/workforce/employer-skills-summary'
+import { orgAppUrl } from '@/lib/org-hosts'
+import { orgHostKindOf } from '@/lib/higher-ed/workspaces'
 
 // A partner view: a read-only page of an organization's regional data, opened by an unlisted link. Aggregates only; revocable; expires.
 // Shown outside the organization's staff, so every count follows REPORT_MIN_CELL (10): docs/privacy-reporting.md.
@@ -37,7 +40,7 @@ export default async function PartnerViewPage({ params }: { params: Promise<{ sl
   const { slug, token } = await params
   if (!isPlausibleToken(token)) notFound()
   const v = await prisma.partnerView
-    .findUnique({ where: { token }, include: { institution: { select: { id: true, slug: true, name: true, programBrandName: true, logoUrl: true, accentColor: true, enabledFeatures: true } } } })
+    .findUnique({ where: { token }, include: { institution: { select: { id: true, slug: true, name: true, programBrandName: true, logoUrl: true, accentColor: true, enabledFeatures: true, orgType: true } } } })
     .catch(() => null)
   if (!v || v.institution.slug !== slug) notFound()
   const inst = v.institution
@@ -66,7 +69,7 @@ export default async function PartnerViewPage({ params }: { params: Promise<{ sl
 
   const has = (s: string) => v.scopes.includes(s)
   const local = readLocal(inst.enabledFeatures)
-  const needsPeople = has('SKILLS') || has('TALENT') || has('PROFILES')
+  const needsPeople = has('SKILLS') || has('TALENT') || has('PROFILES') || has(EMPLOYER_SUMMARY_SCOPE)
   const [people, market, jobs, programs] = await Promise.all([
     needsPeople ? loadSupply(inst.id).catch(() => []) : Promise.resolve([]),
     has('SKILLS') && local ? marketJobs(local.anchorCity, local.anchorState).catch(() => null) : Promise.resolve(null),
@@ -79,6 +82,10 @@ export default async function PartnerViewPage({ params }: { params: Promise<{ sl
   const byFunction = countBy(people.filter((p) => p.function), (p) => p.function, MIN)
   const bySeniority = countBy(people, (p) => seniorityBand(p.level, p.years), MIN)
   const byWeeks = countBy(people, (p) => weeksBand(p.weeksOut), MIN)
+  // The no-names summary for one member employer (Talent › Skills, "Share with an employer"), and how it asks for introductions.
+  const summary = has(EMPLOYER_SUMMARY_SCOPE) ? employerSkillsSummary(people) : null
+  const company = summary && v.memberCompanyId ? await prisma.memberCompany.findFirst({ where: { id: v.memberCompanyId, institutionId: inst.id }, select: { employerProfileId: true } }).catch(() => null) : null
+  const employerView = company?.employerProfileId ? orgAppUrl(inst.slug, orgHostKindOf(inst.orgType), '/employer') : null
   const { profiles, hidden } = has('PROFILES') ? anonymizeCandidates(people, `${v.id}:${new Date().toISOString().slice(0, 10)}`, 12, MIN) : { profiles: [], hidden: 0 }
 
   return (
@@ -211,6 +218,32 @@ export default async function PartnerViewPage({ params }: { params: Promise<{ sl
           </Section>
         )}
 
+        {summary && (
+          <Section title="The talent you can meet here" intro="Counts only, from the people in this organization's group who are looking for work. No names. Any group under 5 reads “<5”.">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="rounded-lg border border-border bg-card p-4"><p className="text-2xl font-semibold tabular-nums">{summary.people.text}</p><p className="text-sm text-muted-foreground">people looking for work</p></div>
+              <div className="rounded-lg border border-border bg-card p-4"><p className="text-2xl font-semibold tabular-nums">{summary.relocating.text}</p><p className="text-sm text-muted-foreground">moving here or open to a move</p></div>
+            </div>
+            {summary.skills.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">Not enough résumés yet to count skills.</p>
+            ) : (
+              <ul className="divide-y divide-border rounded-lg border border-border bg-card text-sm">
+                {summary.skills.map((k) => (
+                  <li key={k.skill} className="flex justify-between px-3 py-2"><span>{k.skill}</span><span className="tabular-nums text-muted-foreground">{k.people.text} people</span></li>
+                ))}
+              </ul>
+            )}
+            {summary.fields.length > 0 && <p className="text-sm text-muted-foreground">Fields they work in: {summary.fields.map((f) => `${f.label} (${f.people.text})`).join(', ')}.</p>}
+            <div className="rounded-lg border border-border bg-muted/40 p-4 text-sm">
+              <p className="font-medium">Ask for introductions</p>
+              <p className="mt-1">{employerView ? 'Request introductions from your Employer view. Each person sees your request and says yes or no before you see their name.' : `Reply to ${orgName} and say which skills you are hiring for. ${orgName} asks each person first; you see a name only when they say yes.`}</p>
+              {employerView && (
+                <a href={employerView} className="nc-action mt-3 inline-flex h-9 items-center rounded-lg px-4 text-sm font-semibold">Request introductions in your Employer view</a>
+              )}
+            </div>
+          </Section>
+        )}
+
         {has('PROGRAMS') && (
           <Section title={`${orgName} programs`} intro="Courses and programs the organization runs with its partners.">
             {programs.length === 0 ? (
@@ -230,7 +263,7 @@ export default async function PartnerViewPage({ params }: { params: Promise<{ sl
         )}
 
         <p className="max-w-3xl text-xs text-muted-foreground">
-          Prepared by {orgName} with NextChapter. Skills are matched against a fixed vocabulary in posting text and résumé keywords: a signal, not a ruling on a role. People are counted without names, and any group under {MIN} is hidden.
+          Prepared by {orgName} with NextChapter. Skills are matched against a fixed vocabulary in posting text and résumé keywords: a signal, not a ruling on a role. People are counted without names, and any group under {summary ? '5 reads “<5” (10 on the other sections)' : MIN} is hidden.
         </p>
       </main>
     </div>

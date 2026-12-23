@@ -227,6 +227,24 @@ export async function swapOrgCounter(institutionId: string, key: string, n: numb
 }
 
 /**
+ * When each campaign link went live: the first counted visit (OrgFeedCounter.createdAt of campaign:<key>:visits, set once by the
+ * insert that counts the first visit, so no extra write). At most 60 narrow rows (~100 B) per Campaign report view.
+ */
+export async function campaignLiveSince(institutionId: string): Promise<Map<string, Date>> {
+  const out = new Map<string, Date>()
+  try {
+    const rows = await prisma.orgFeedCounter.findMany({ where: { institutionId, key: { startsWith: 'campaign:', endsWith: ':visits' } }, select: { key: true, createdAt: true }, take: 60 })
+    for (const r of rows) {
+      const m = /^campaign:(.+):visits$/.exec(r.key)
+      if (m) out.set(m[1], r.createdAt)
+    }
+  } catch (e) {
+    if (!isMissingTable(e)) console.error('[org-notifications] campaignLiveSince failed', e instanceof Error ? e.message : e)
+  }
+  return out
+}
+
+/**
  * The feed's campaign milestone counters (campaign:<key>:visits|signups) by link key, at most 60 rows. On a demo these hold the
  * sample counts its feed shows (scripts/org-feed/demo-backfill.sql), so the Campaign report and setup read the same numbers.
  */

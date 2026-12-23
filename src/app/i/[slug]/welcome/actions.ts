@@ -12,6 +12,8 @@ import { notifyMemberJoined } from '@/lib/notifications/org-feed-sources'
 import { startRapidOnboarding } from '@/lib/workforce/rapid-onboarding'
 import { cameHomeVia, notifyAlumSignedUp, saveComeHomeAnswers } from '@/lib/alumni/come-home-server'
 import { INTENTS, type Intent } from '@/lib/regions/relocation-intent'
+import { setNameChoice } from '@/lib/workforce/help-request'
+import { staffName } from '@/lib/workforce/member-anonymity'
 
 export async function completeWelcome(slug: string, token: string | null, _prev: { error?: string } | null, formData: FormData): Promise<{ error?: string }> {
   const user = await getCurrentUser()
@@ -50,9 +52,23 @@ export async function completeWelcome(slug: string, token: string | null, _prev:
     captureServerEvent(candidateId, 'come_home_alum_joined', { institutionId: inst.id, partnerId: via.partnerId, campaignLink: via.key, counted: countForCollege, intent })
     if (countForCollege) await notifyAlumSignedUp(inst.id, via.partnerId, via.college).catch((err) => console.error('[welcome] alumni feed', err))
   }
+  // "Let <org> see my name and help me": offered only to people who joined a chamber or EDO through a link; off unless ticked. On, with
+  // "moving here", it opens a Relocator case. Fail-soft: the join never fails over it.
+  const row = await prisma.institutionMember.findUnique({ where: { id: member.id }, select: { joinedVia: true, anonymous: true } }).catch(() => null)
+  let anonymous = !!row?.anonymous
+  if (row?.joinedVia && inst.orgType !== 'COLLEGE') {
+    const share = formData.get('shareName') === 'yes'
+    const rawIntent = formData.get('relocIntent')
+    const intentNow = typeof rawIntent === 'string' && INTENTS.some((i) => i.value === rawIntent) ? rawIntent : null
+    const r = await setNameChoice({ memberId: member.id, share, source: 'welcome', distinctId: candidateId, intentNow, campaignLink }).catch((err) => {
+      console.error('[welcome] name choice', err)
+      return null
+    })
+    if (r?.ok) anonymous = !share
+  }
   captureServerEvent(candidateId, 'he_member_joined', { institutionId: inst.id, slug, viaToken: !!byToken, ...choices, ...(campaignLink ? { campaignLink } : {}), ...(countForCollege ? { alumniOf: via!.partnerId } : {}) })
   // The organization's "What's happening" feed (and the campaign link's sign-up milestones).
-  if (inst.orgType !== 'COLLEGE') await notifyMemberJoined(inst.id, { memberId: member.id, firstName: member.firstName ?? null, campaignLink }).catch((err) => console.error('[welcome] org feed', err))
+  if (inst.orgType !== 'COLLEGE') await notifyMemberJoined(inst.id, { memberId: member.id, firstName: staffName({ anonymous, firstName: member.firstName }), campaignLink }).catch((err) => console.error('[welcome] org feed', err))
   // Came in through a layoff (a rapid response sign-up or roster): the question flow, with the layoff already answered, starts
   // at the résumé (docs/onboarding-flow.md). Fail-soft: a problem here still lands them in the portal.
   const rapidResponseId = await startRapidOnboarding({ candidateId, memberId: member.id, email: user.email }).catch((err) => {
