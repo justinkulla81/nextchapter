@@ -6,6 +6,7 @@ import { isOrgRelationshipFilter, relationshipWhere } from '@/lib/crm/org-relati
 import { orgIdsWithLayoffs } from '@/lib/crm/org-layoffs'
 import { orgIdsWithCommunication } from '@/lib/crm/org-communication'
 import { isDealStatus } from '@/lib/crm/deal-status'
+import { notDirectoryOnly } from '@/lib/crm/directory-only'
 
 export type OrganizationsFilterParams = Record<string, string | undefined>
 
@@ -26,7 +27,7 @@ export async function organizationsWhere(sp: OrganizationsFilterParams): Promise
 
   const layoffOrgIds = layoffs ? await orgIdsWithLayoffs() : null
   const commOrgIds = comm ? await orgIdsWithCommunication(comm === 'waiting') : null
-  return {
+  const where: Prisma.CrmOrganizationWhereInput = {
     ...(commOrgIds ? { AND: [{ id: comm === 'none' ? { notIn: commOrgIds } : { in: commOrgIds } }] } : {}),
     ...(layoffOrgIds ? { id: { in: layoffOrgIds } } : {}),
     ...(rel ? { AND: [...(commOrgIds ? [{ id: comm === 'none' ? { notIn: commOrgIds } : { in: commOrgIds } }] : []), relationshipWhere(rel)] } : {}),
@@ -37,4 +38,7 @@ export async function organizationsWhere(sp: OrganizationsFilterParams): Promise
     ...(chro === 'missing' ? missingChro : chro === 'has' ? hasChro : {}),
     ...(deal === 'any' ? { dealStatus: { not: null } } : deal && isDealStatus(deal) ? { dealStatus: deal } : {}),
   }
+  // Bare employer-directory copies (~100k, src/lib/crm/directory-only.ts) are not leads: left out unless searched for by name
+  // or asked for with dir=all.
+  return q || sp.dir === 'all' ? where : { AND: [where, notDirectoryOnly] }
 }

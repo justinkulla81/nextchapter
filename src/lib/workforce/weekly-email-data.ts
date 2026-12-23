@@ -260,7 +260,7 @@ export async function sendOrgWeeklyPreview(institutionId: string, to: { id: stri
   if (!org) return { ok: false, reason: 'Organization not found.' }
   const shared = await loadShared([org], new Date())
   const email = await emailFor(org, shared)
-  if (!email) return { ok: false, reason: 'Set your region first (Talent Hub › Kept in region), so the email knows which numbers to watch.' }
+  if (!email) return { ok: false, reason: 'Set your region first (Home › Setup checklist), so the email knows which numbers to watch.' }
   if (!(await send(org, email, to, true))) return { ok: false, reason: 'The email could not be sent just now. Try again in a minute.' }
   return { ok: true, email }
 }

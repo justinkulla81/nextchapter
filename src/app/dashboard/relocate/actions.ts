@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { prisma } from '@/lib/prisma'
+import { selfJoinFields } from '@/lib/workforce/member-anonymity'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { livePartnerFor, savePromptState } from '@/lib/regions/relocation-prompt-server'
 import { isPromptSource, notInterested, optedIn, promptStateOf, snoozed, type PromptSource } from '@/lib/regions/relocation-prompt'
@@ -49,7 +50,8 @@ export type OptInResult = { ok: true; next: string } | { ok: false; error: strin
 /**
  * "Let <org> help with my move": the member joins the organization's list (as the Come home sign-up does for a signed-in member),
  * their plan to move is saved for the region (so the mover check-ins follow up), and they go to its privacy choices. The organization
- * sees nothing more than their name and email until they choose there. Its feed hears about the first one, never by name.
+ * sees nothing more than their name and email until they choose there (a chamber or EDO: not even that, they join anonymous,
+ * src/lib/workforce/member-anonymity.ts). Its feed hears about the first one, never by name.
  */
 export async function optInToRegion(region: string, source: string, intent: string): Promise<OptInResult> {
   const m = await me()
@@ -58,14 +60,14 @@ export async function optInToRegion(region: string, source: string, intent: stri
   const partner = await livePartnerFor(region)
   if (!partner) return { ok: false, error: 'This region is not taking new requests right now. Nothing was shared.' }
   const plan: Intent = intent === 'yes' ? 'yes' : 'maybe'
-  const inst = await prisma.institution.findUnique({ where: { id: partner.id }, select: { id: true, slug: true, isDemo: true } })
+  const inst = await prisma.institution.findUnique({ where: { id: partner.id }, select: { id: true, slug: true, isDemo: true, orgType: true } })
   if (!inst || inst.isDemo) return { ok: false, error: 'This region is not taking new requests right now. Nothing was shared.' }
 
   let member = await prisma.institutionMember.findFirst({ where: { institutionId: inst.id, email }, select: { id: true, candidateId: true, status: true } })
   if (member?.status === 'OPTED_OUT') return { ok: false, error: `You asked ${partner.name} not to contact you before. Write to it directly if you have changed your mind.` }
   if (!member) {
     member = await prisma.institutionMember.create({
-      data: { institutionId: inst.id, email, firstName: m.profile.firstName || null, lastName: m.profile.lastName || null, affiliation: 'PARTICIPANT', matchMethod: 'MANUAL', isSampleData: false },
+      data: { institutionId: inst.id, email, firstName: m.profile.firstName || null, lastName: m.profile.lastName || null, affiliation: 'PARTICIPANT', matchMethod: 'MANUAL', isSampleData: false, ...selfJoinFields(inst.orgType, 'suggested') },
       select: { id: true, candidateId: true, status: true },
     })
   }
@@ -85,7 +87,7 @@ export async function optInToRegion(region: string, source: string, intent: stri
       kind: 'suggested_relocation',
       title: 'First job seeker from NextChapter asked for your help moving',
       body: `Someone who saw your region suggested on NextChapter asked for help with a move. Their privacy choices decide what you see.`,
-      href: '/workforce-hub/board?r=campaign',
+      href: '/reports/board?r=campaign',
       dedupeKey: `suggested_relocation_first:${inst.id}`,
     })
   } catch (e) {

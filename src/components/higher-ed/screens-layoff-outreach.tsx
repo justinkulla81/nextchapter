@@ -4,7 +4,7 @@
 
 import Link from 'next/link'
 import type { WorkspaceContext } from '@/lib/higher-ed/access'
-import { contactsForNotices, outreachForNotices } from '@/lib/workforce/layoff-outreach'
+import { contactsForNotices, offerContext, outreachForNotices } from '@/lib/workforce/layoff-outreach'
 import type { CompanyContact } from '@/lib/workforce/layoff-outreach-core'
 import { NextStepCard } from '@/components/workforce/NextStepCard'
 import { layoffNextSteps } from '@/lib/workforce/ai-retraining-data'
@@ -14,9 +14,9 @@ import { prisma } from '@/lib/prisma'
 import { mainOrigin } from '@/lib/org-hosts'
 import { rapidResponseDraft } from '@/lib/workforce/layoff-outreach-core'
 import type { Draft } from '@/lib/workforce/relocators-core'
-import { AddLayoffContactForm, FollowUpDoneButton, NoticeOutreachDetails, OfferRapidResponseForm } from './LayoffOutreachForms'
+import { AcceptedButton, AddLayoffContactForm, FollowUpDoneButton, NoticeOutreachDetails, OfferRapidResponseForm } from './LayoffOutreachForms'
 
-type Notice = { id: string; employer: string; state: string | null; county: string | null; noticeDate: Date | null; employees: number | null; sourceUrl: string | null; companyId: string | null; promotedOrgId: string | null; responseId: string | null; naicsSector?: string | null }
+type Notice = { id: string; employer: string; state: string | null; county: string | null; noticeDate: Date | null; employees: number | null; sourceUrl: string | null; companyId: string | null; promotedOrgId: string | null; responseId: string | null; naicsSector?: string | null; workforceBoardId?: string | null }
 
 const day = (d: Date | null) => (d ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(d)) : null)
 
@@ -45,8 +45,11 @@ function ContactLine({ c }: { c: CompanyContact }) {
 function ReadOnlyOffer({ draft }: { draft: Draft }) {
   return (
     <div className="space-y-2 rounded-md border border-border bg-muted/40 p-3 text-sm">
-      <p className="font-medium">The offer “Offer rapid response” drafts</p>
-      <p className="text-xs text-muted-foreground">Preview only. On your own portal you pick who it goes to, then send it from your own email.</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" disabled aria-describedby="reach-out-why" className="nc-action inline-flex h-9 cursor-not-allowed items-center rounded-lg px-4 text-sm font-semibold opacity-60">Reach out to the employer</button>
+        <span id="reach-out-why" className="text-xs text-muted-foreground">Sample, read-only: a demo saves and sends nothing. On your own portal you pick who it goes to, then send it from your own email.</span>
+      </div>
+      <p className="font-medium">The email it writes</p>
       <p><span className="text-muted-foreground">Subject:</span> {draft.subject}</p>
       <p className="whitespace-pre-line">{draft.body}</p>
     </div>
@@ -69,12 +72,16 @@ export async function LayoffOutreachSection({ ctx, notices, focus, base }: { ctx
   const shown = notices.slice(0, 12)
   if (!shown.length) return null
   const slug = ctx.institution.slug
-  const [ncContacts, outreach, next] = await Promise.all([contactsForNotices(shown), outreachForNotices(ctx.institution.id, shown.map((n) => n.id)), nextStepsFor(ctx.institution.id, shown)])
+  const [ncContacts, outreach, next, offer] = await Promise.all([
+    contactsForNotices(shown), outreachForNotices(ctx.institution.id, shown.map((n) => n.id)), nextStepsFor(ctx.institution.id, shown),
+    // For the read-only preview only: hiring member employers and no board (the live draft reads the notice's own board).
+    ctx.readOnly && ctx.institution.isDemo ? offerContext(ctx.institution.id, null) : Promise.resolve(null),
+  ])
   return (
     <section className="space-y-3" aria-labelledby="warn">
       <h2 id="warn" className="text-base font-semibold">Layoffs in your region</h2>
       <p className="max-w-3xl text-sm text-muted-foreground">
-        Public layoff filings from the last four months. Reach the company early: offer rapid response, then give its people seats. We show the people we know there, HR first; you can add your own. You send every email yourself, and we remind you to follow up.
+        Public layoff filings from the last four months. Reach the company early: one email offers free accounts for its people, introductions to your member employers that are hiring, and the workforce board’s training money. Mark it accepted when they say yes, then give its people seats. We show the people we know there, HR first; you can add your own. You send every email yourself, and we remind you to follow up.
       </p>
       <ul className="space-y-3">
         {shown.map((n) => {
@@ -87,7 +94,8 @@ export async function LayoffOutreachSection({ ctx, notices, focus, base }: { ctx
           const all = [...own, ...ours]
           const sendable = all.filter((c) => c.email).map((c) => ({ key: c.key, label: `${c.name}${c.title ? `, ${c.title}` : ''} (${c.email})` }))
           const due = offers.find((o) => o.due)
-          const chip = due ? 'Follow up now' : offers.length ? `Offer sent ${day(offers[0].createdAt)}` : n.responseId ? 'Sign-up page open' : 'Not reached yet'
+          const accepted = mine.find((o) => o.kind === 'ACCEPTED')
+          const chip = accepted ? `Accepted ${day(accepted.createdAt)}` : due ? 'Follow up now' : offers.length ? `Contacted ${day(offers[0].createdAt)}` : n.responseId ? 'Sign-up page open' : 'Not reached yet'
           return (
             <li key={n.id} id={`notice-${n.id}`} className="scroll-mt-24 rounded-lg border border-border bg-card p-4">
               <NoticeOutreachDetails
@@ -114,13 +122,14 @@ export async function LayoffOutreachSection({ ctx, notices, focus, base }: { ctx
                   )}
                 </div>
                 {!ctx.readOnly && <OfferRapidResponseForm slug={slug} noticeId={n.id} contacts={sendable} />}
-                {ctx.readOnly && ctx.institution.isDemo && <ReadOnlyOffer draft={rapidResponseDraft({ org: ctx.institution.programBrandName ?? ctx.institution.name, employer: n.employer, contactName: null, contactEmail: null, workers: n.employees, signUpUrl: n.responseId ? `${mainOrigin()}/i/${slug}/rapid/${n.responseId}` : null, sender: null })} />}
+                {ctx.readOnly && ctx.institution.isDemo && <ReadOnlyOffer draft={rapidResponseDraft({ org: ctx.institution.programBrandName ?? ctx.institution.name, employer: n.employer, contactName: null, contactEmail: null, workers: n.employees, signUpUrl: n.responseId ? `${mainOrigin()}/i/${slug}/rapid/${n.responseId}` : null, sender: null, hiringMembers: offer?.hiringMembers ?? null })} />}
+                {offers.length > 0 && !accepted && !ctx.readOnly && <AcceptedButton slug={slug} noticeId={n.id} employer={n.employer} institutionId={ctx.institution.id} />}
                 {offers.length > 0 && (
                   <ul className="space-y-1 text-sm">
                     {offers.map((o) => (
                       <li key={o.id} className="flex flex-wrap items-center gap-2">
                         <span className="text-muted-foreground">
-                          Offer drafted {day(o.createdAt)}{o.contactName ? ` to ${o.contactName}` : ''} by {o.createdBy.split('@')[0]}
+                          Contacted {day(o.createdAt)}{o.contactName ? ` to ${o.contactName}` : ''} by {o.createdBy.split('@')[0]}
                           {o.doneAt ? ' · followed up' : o.followUpOn ? ` · follow up ${day(o.followUpOn)}` : ''}
                         </span>
                         {!o.doneAt && !ctx.readOnly && <FollowUpDoneButton slug={slug} outreachId={o.id} />}

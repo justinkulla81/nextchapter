@@ -57,7 +57,8 @@ export default async function StatePlacePage({ params }: { params: Promise<{ sta
   const s = await load(state)
   if (!s) {
     await redirectFromBareSlug(state)
-    emptyStateOrNotFound(state, '/places')
+    // Not a state, a state's start or a city we know (/places/pr, 404 alert 2026-12-22): the places index, not a 404.
+    emptyStateOrNotFound(state, '/places', '/places')
   }
   const { code, name, d } = s
   const linkPlace = await getPlaceLinker(code)

@@ -46,7 +46,7 @@ export function PlanView({ orgId, orgName, base, isDemo, on, email, growth = nul
         </div>
         {!on.complete && <PlanAskLink email={email} orgId={orgId} orgName={orgName} />}
       </header>
-      {growth && !on.complete && <GrowthPathBar orgId={orgId} view={growth} membersHref={`${base}/hub/companies`} />}
+      {growth && !on.complete && <GrowthPathBar orgId={orgId} view={growth} membersHref={`${base}/employers/members`} />}
       <div className="grid gap-4 lg:grid-cols-3">
         {PLAN_COLUMNS.map((col) => (
           <section key={col.key} aria-labelledby={`plan-${col.key}`} className="space-y-3 rounded-lg border border-border bg-card p-5">

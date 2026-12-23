@@ -176,7 +176,7 @@ function industryDecision(i: IndustryWeek): Decision {
     kind: 'industry_layoff',
     text: `${i.employer} cut ${plural(i.workers, 'worker', 'workers')} in ${i.place} (${i.industry})${i.matchedOpenJobs ? `, and ${plural(i.matchedOpenJobs, 'of your open jobs fits', 'of your open jobs fit')} the work they did` : ''}. Its landing page, campaign link and drafted posts are ready.`,
     button: 'Open the kit',
-    path: `/hub/industries?event=${encodeURIComponent(i.eventId)}`,
+    path: `/market/elsewhere?event=${encodeURIComponent(i.eventId)}`,
   }
 }
 
@@ -198,7 +198,7 @@ export function pickDecision(metros: MetroWeek[], org: OrgWeek | null, industry:
       kind: 'recruit_market',
       text: `${market.name}${sector} layoffs ${how} this week, and ${plural(jobs, 'of your open jobs fits', 'of your open jobs fit')} the work they did. Put those jobs in front of them.`,
       button: `Share ${n0(jobs)} jobs with ${market.name}`,
-      path: `/hub/regionjobs?market=${market.cbsa}`,
+      path: `/jobs/all?market=${market.cbsa}`,
     }
   }
   const region = metros.find((m) => m.role === 'region' && rising(m) && m.topLayoff)
@@ -207,7 +207,7 @@ export function pickDecision(metros: MetroWeek[], org: OrgWeek | null, industry:
       kind: 'region_layoff',
       text: `${region.topLayoff.employer} filed a layoff of ${plural(region.topLayoff.workers, 'worker', 'workers')}. Give its people seats so they find work in ${region.name}.`,
       button: 'Give seats for this layoff',
-      path: '/hub/layoffs',
+      path: '/employers/layoffs',
     }
   }
   if (industry) return industryDecision(industry)
@@ -217,7 +217,7 @@ export function pickDecision(metros: MetroWeek[], org: OrgWeek | null, industry:
       kind: 'claims_market',
       text: `Unemployment claims in ${claims.claims!.state} are ${claimsChangeText(claims.claims!.change)}, and ${plural(claims.matchedOpenJobs!, 'of your open jobs fits', 'of your open jobs fit')} ${claims.name}'s laid-off workers.`,
       button: `Share ${n0(claims.matchedOpenJobs!)} jobs with ${claims.name}`,
-      path: `/hub/regionjobs?market=${claims.cbsa}`,
+      path: `/jobs/all?market=${claims.cbsa}`,
     }
   }
   if (org && org.signupsPrev7 >= 3 && org.signups7 < org.signupsPrev7) {
@@ -225,7 +225,7 @@ export function pickDecision(metros: MetroWeek[], org: OrgWeek | null, industry:
       kind: 'grow_signups',
       text: `Sign-ups fell from ${n0(org.signupsPrev7)} to ${n0(org.signups7)}. Ask a member company to share your sign-up page with its people.`,
       button: 'Open your member companies',
-      path: '/hub/companies',
+      path: '/employers/members',
     }
   }
   const region0 = metros.find((m) => m.role === 'region')
@@ -234,7 +234,7 @@ export function pickDecision(metros: MetroWeek[], org: OrgWeek | null, industry:
       kind: 'share_jobs',
       text: `${n0(region0.degreeOpen - region0.degreeOpenPrev)} more degree jobs are open in ${region0.name} than last week. Send them to your partners.`,
       button: `See the jobs in ${region0.name}`,
-      path: '/hub/regionjobs',
+      path: '/jobs/all',
     }
   }
   return { kind: 'open_portal', text: 'A quiet week. See where your region stands against the markets you track.', button: 'Open your portal', path: '/hub' }

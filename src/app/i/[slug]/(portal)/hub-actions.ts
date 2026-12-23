@@ -135,7 +135,7 @@ export async function addParticipant(slug: string, _prev: HubResult, f: FormData
   })
   captureServerEvent(ctx.userId, 'hub_participant_added', { institutionId: ctx.institution.id, memberId: m.id, companyId })
   revalidatePath(`/i/${slug}`, 'layout')
-  return { ok: true, message: 'Added. Send their invitation from Admin › Roster, or share your sign-up page.' }
+  return { ok: true, message: 'Added. Send their invitation from Settings › People list, or share your sign-up page.' }
 }
 
 export async function saveLocalArea(slug: string, _prev: HubResult, f: FormData): Promise<HubResult> {

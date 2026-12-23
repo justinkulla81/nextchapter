@@ -21,7 +21,7 @@ export function rapidFeedItem(e: RapidFeedEvent): { responseId: string; step: st
     step: e.kind === 'rapid_first_signup' ? 'first_signup' : `onboarded_${e.count}`,
     title: rapidFeedText(e),
     body: e.kind === 'rapid_first_signup' ? 'They signed up through your rapid response offer.' : 'See who has started and invite the rest of the list.',
-    href: `/hub/layoffs?response=${encodeURIComponent(e.rapidResponseId)}`,
+    href: `/employers/layoffs?response=${encodeURIComponent(e.rapidResponseId)}`,
   }
 }
 

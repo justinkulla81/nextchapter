@@ -10,6 +10,7 @@ import { completeWelcome } from './actions'
 import { cookies } from 'next/headers'
 import { CAMPAIGN_COOKIE, campaignFromCookie } from '@/lib/workforce/edo-reports'
 import { cameHomeVia, regionNameOf } from '@/lib/alumni/come-home-server'
+import { offersNameChoice } from '@/lib/workforce/member-anonymity'
 
 export const metadata: Metadata = { robots: { index: false, follow: false } }
 
@@ -33,6 +34,9 @@ export default async function WelcomePage({ params, searchParams }: { params: Pr
     ? await cameHomeVia(inst.id, member.id, campaignFromCookie((await cookies()).get(CAMPAIGN_COOKIE)?.value, slug)).catch(() => null)
     : null
   const comeHome = via ? { college: via.college, region: regionNameOf(inst) } : undefined
+  // Joined a chamber or EDO through one of its links: anonymous unless they tick "Let <org> see my name and help me" (member-anonymity.ts).
+  const row = member ? await prisma.institutionMember.findUnique({ where: { id: member.id }, select: { joinedVia: true } }).catch(() => null) : null
+  const nameChoice = offersNameChoice(row, inst.orgType) ? { org: inst.programBrandName ?? inst.name, region: regionNameOf(inst) } : undefined
 
   return (
     <div className="min-h-screen bg-background" style={{ ['--primary' as string]: accent, ['--primary-foreground' as string]: readableTextOn(accent) }}>
@@ -47,7 +51,7 @@ export default async function WelcomePage({ params, searchParams }: { params: Pr
               <h1 className="text-2xl font-semibold tracking-tight">Welcome{member.firstName ? `, ${member.firstName}` : ''}</h1>
               <p className="mt-1 text-sm text-muted-foreground">{inst.orgType === 'COLLEGE' ? 'Two choices' : 'A few choices'} about what {inst.name} sees. You can change them any time.</p>
             </div>
-            <WelcomeForm action={completeWelcome.bind(null, slug, t ?? null)} collegeName={inst.name} workforce={inst.orgType !== 'COLLEGE'} comeHome={comeHome} />
+            <WelcomeForm action={completeWelcome.bind(null, slug, t ?? null)} collegeName={inst.name} workforce={inst.orgType !== 'COLLEGE'} comeHome={comeHome} nameChoice={nameChoice} />
           </>
         ) : (
           <div className="space-y-2">

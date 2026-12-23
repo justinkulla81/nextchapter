@@ -35,7 +35,7 @@ import {
 const DAY = 86_400_000
 const appUrl = () => process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
 /** Reports › Movers, where a feed item about a move opens. */
-const moversHref = (slug: string) => `/i/${slug}/workforce-hub/board?r=movers`
+const moversHref = (slug: string) => `/i/${slug}/reports/board?r=movers`
 
 export function isMissingTable(e: unknown): boolean {
   const err = e as { code?: string; message?: string } | null
@@ -304,14 +304,15 @@ export async function loadMovers(institutionId: string): Promise<{ available: bo
   const groups = byMember(rows)
   const ids = [...groups.keys()]
   const [members, companies] = await Promise.all([
-    ids.length ? prisma.institutionMember.findMany({ where: { id: { in: ids } }, take: 3000, select: { id: true, firstName: true, lastName: true, email: true } }) : [],
+    ids.length ? prisma.institutionMember.findMany({ where: { id: { in: ids }, anonymous: false }, take: 3000, select: { id: true, firstName: true, lastName: true, email: true } }) : [],
     prisma.memberCompany.findMany({
       where: { institutionId, id: { in: [...new Set(rows.map((r) => r.memberCompanyId).filter((x): x is string => !!x))] } },
       take: 500,
       select: { id: true, name: true, contactEmail: true, contacts: { select: { email: true, roles: true }, take: 5 } },
     }),
   ])
-  const people = ids.map((memberId) => {
+  // A member missing from the read is anonymous (joined a chamber or EDO through a link, name not shared): counted, never listed.
+  const people = ids.filter((memberId) => members.some((x) => x.id === memberId)).map((memberId) => {
     const m = members.find((x) => x.id === memberId)
     const status = moverStatus(groups.get(memberId)!)
     const c = companies.find((x) => x.id === status.memberCompanyId)

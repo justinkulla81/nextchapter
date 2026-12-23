@@ -54,7 +54,7 @@ export default async function CrmOrganizationsPage({
     // The one lead score (src/lib/crm/lead-score/), the same number the organization page shows.
     : [{ leadScore: { sort: sort.dir, nulls: 'last' as const } }, { priorityScore: 'desc' as const }, { name: 'asc' as const }]
 
-  const baseWhere = await organizationsWhere({ q, type, rel, goal, deal, layoffs, comm, ldhead: ldHead, chro })
+  const baseWhere = await organizationsWhere({ q, type, rel, goal, deal, layoffs, comm, ldhead: ldHead, chro, dir: sp.dir })
   const where = added ? { AND: [baseWhere, { createdAt: { gte: addedSince(added) } }] } : baseWhere
 
   // Counts for the relationship buttons ignore the other filters, so the

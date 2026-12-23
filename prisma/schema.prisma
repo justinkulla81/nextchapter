@@ -10819,6 +10819,9 @@ model CrmOrganization {
   /// (or backfilled from real employer accounts); never inferred from postings.
   hiringClient   Boolean      @default(false)
   hiringClientAt DateTime?
+  /// A bare copy of an employer-directory Company (no person, opportunity, activity or lead-source link): kept, but left out of
+  /// the Organizations list. Refreshed nightly (src/lib/crm/directory-only.ts). prisma/manual/2026-12-22-crm-directory-only.sql
+  directoryOnly  Boolean      @default(false)
   goals          CrmGoal[]    @default([])
   website        String?
   hqCity         String?
@@ -10911,6 +10914,7 @@ model CrmOrganization {
   @@index([leadScore(sort: Desc)])
   @@index([leadQuality])
   @@index([companyId])
+  @@index([directoryOnly])
   @@index([usState])
 }
 
@@ -13349,6 +13353,7 @@ enum InstitutionConsentScope {
   LIST_IN_DIRECTORY // default off: appear in the alumni directory
   SHARE_NEEDS // default off: workforce programs see the help a member said they need (childcare, housing...), to match benefits
   SHARE_VENTURE // default off: the college's entrepreneurship center sees that the member is building or buying a business, and its name and stage
+  SHARE_NAME // default off: a chamber or EDO member who joined through a link lets the organization see their name and help them (src/lib/workforce/member-anonymity.ts). prisma/manual/2026-12-23-portal-flows.sql
   TALENT_EXCHANGE // default off: a workforce org's participant laid off by a member company is shown, without their name, to the other member companies hiring in their field (src/lib/workforce/talent-exchange.ts). prisma/manual/2026-12-21-member-loops.sql
 }
 
@@ -13717,6 +13722,12 @@ model InstitutionMember {
   seatActivatedAt DateTime?
 
   isSampleData    Boolean        @default(false)
+  /// A chamber or EDO member who joined on their own through a link (a campaign, a layoff sign-up page, Suggested on NextChapter,
+  /// a household link): 'campaign' | 'seat' | 'suggested' | 'come_home' | 'household'. Null for people the organization added by name.
+  joinedVia       String?
+  /// Anonymous by default for those (owner, 2026-12-23): staff see them only as counts until they tick "Let <org> see my name and
+  /// help me" (consent SHARE_NAME). Staff-facing reads of named members filter on it (src/lib/plans/visible-members.ts).
+  anonymous       Boolean        @default(false)
   // Workforce orgs: the member company they were laid off from and the
   // layoff (rapid response) that gave them a seat.
   memberCompanyId String?
@@ -15533,6 +15544,8 @@ model OrgFeedCounter {
   institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
   key           String
   n             Int         @default(0)
+  /// When the counter was first bumped: for a campaign link's visits, the first counted visit ("Live since", Campaign report).
+  createdAt     DateTime    @default(now())
   updatedAt     DateTime    @default(now()) @updatedAt
 
   @@id([institutionId, key])
@@ -17010,6 +17023,8 @@ model PartnerView {
   isSampleData       Boolean           @default(false)
   ecosystemPartnerId String?
   ecosystemPartner   EcosystemPartner? @relation(fields: [ecosystemPartnerId], references: [id], onDelete: SetNull)
+  /// A no-names skills summary made for one member employer (Talent › Skills, "Share with an employer"); no foreign key.
+  memberCompanyId    String?
   createdAt          DateTime          @default(now())
 
   @@index([institutionId, createdAt])
