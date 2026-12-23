@@ -88,7 +88,8 @@ export default async function WorkspacePage({
   // nearest source's. A section tab's screen runs as it does in its hub: that hub's access context and address, so its links,
   // read-only state and server actions are unchanged (its links to other hub pages redirect into the sections).
   const chain = sourceChain(active)
-  const Screen = WORKSPACE_SCREENS[`${config.key}:${active.key}`] ?? chain.map((c) => WORKSPACE_SCREENS[`${c.workspace}:${c.tab.key}`]).find(Boolean)
+  const screenKey = [`${config.key}:${active.key}`, ...chain.map((c) => `${c.workspace}:${c.tab.key}`)].find((k) => k in WORKSPACE_SCREENS)
+  const Screen = screenKey ? WORKSPACE_SCREENS[screenKey] : undefined
   const last = chain[chain.length - 1]
   // The free plan locks reporting, the CRM exchange, the activity log and WIOA reporting.
   const locked = blockedScreen(last ? `${last.workspace}:${last.tab.key}` : `${config.key}:${active.key}`, ctx.institution.plan)
