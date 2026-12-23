@@ -41,7 +41,7 @@ export async function WfFunding({ ctx, base }: Props) {
   return (
     <div className="space-y-8">
       <p className="max-w-3xl text-sm text-muted-foreground">
-        Every funding application {org} is pursuing, with the partners in on it, their parts and the match each commits against what the funder requires. Add the applications themselves under Talent Hub › Funding › Applications.
+        Every funding application {org} is pursuing, with the partners in on it, their parts and the match each commits against what the funder requires. Add the applications themselves under Funding › Applications.
       </p>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label="Applications open" value={open.length} />
@@ -52,7 +52,7 @@ export async function WfFunding({ ctx, base }: Props) {
       {!allowed && <LockedFeature feature="fundingPartners" slug={slug} plan={ctx.institution.plan} trial={trialForLock(ctx.institution)} />}
       {apps.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">
-          No applications yet. Start one under Talent Hub › Funding, then line up your partners here. <a href={base.replace(/\/workforce-hub$/, '/hub/applications')} className="font-medium text-primary hover:underline">Open Applications</a>
+          No applications yet. Start one under Funding › Applications, then line up your partners here. <a href={base.replace(/\/workforce-hub$/, '/region/applications')} className="font-medium text-primary hover:underline">Open Applications</a>
         </p>
       ) : (
         <ul className="space-y-4">
@@ -124,7 +124,7 @@ export async function WfPartners({ ctx, base }: Props) {
   return (
     <div className="space-y-8">
       <p className="max-w-3xl text-sm text-muted-foreground">
-        Everyone in your region’s team: sister organizations (economic development, the workforce board, job centers, chambers), nonprofits, funders, colleges and employers. Add and invite them on Partner Hub › Ecosystem, or from Partner Hub › Your network.
+        Everyone in your region’s team: sister organizations (economic development, the workforce board, job centers, chambers), nonprofits, funders, colleges and employers. Add and invite them in Partners (Universities, Workforce or Other organizations), or from Partners › Suggested to invite.
       </p>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label="Partners" value={partners.length} />

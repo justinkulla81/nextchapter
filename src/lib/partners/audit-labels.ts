@@ -12,7 +12,7 @@ const LABELS: Record<string, string> = {
   'export.wioa': 'Downloaded the WIOA participants',
   'export.programs': 'Downloaded programs vs. market',
   'export.warn_notices': 'Downloaded the layoff notices for the region',
-  'export.report': 'Downloaded a report (Workforce Hub, Reports)',
+  'export.report': 'Downloaded a report (Reports)',
   'export.grant_outcomes': 'Downloaded the grant outcomes (moves and hires)',
   'export.annual_report': 'Downloaded the year’s report (PDF)',
   'export.partner_report': 'Downloaded the monthly jobs report (PDF)',

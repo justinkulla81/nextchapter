@@ -389,7 +389,7 @@ export async function notifyIfAlumMoved(institutionId: string, candidateId: stri
     kind: 'alumni_moved',
     title: `First ${partner.name} alum moved home`,
     body: `An alum who came in through ${partner.name}’s Come home campaign says they moved to the region.`,
-    href: '/workforce-hub/board?r=movers',
+    href: '/reports/board?r=movers',
     dedupeKey: `alumni_moved:${partner.id}`,
     meta: { partnerId: partner.id },
   })
@@ -402,7 +402,7 @@ export async function notifyAlumSignedUp(institutionId: string, partnerId: strin
     kind: 'alumni_signup',
     title: `First ${college} alum signed up`,
     body: `An alum living outside the region joined through ${college}’s Come home campaign.`,
-    href: '/workforce-hub/board?r=campaign',
+    href: '/reports/board?r=campaign',
     dedupeKey: `alumni_signup:${partnerId}`,
     meta: { partnerId },
   })

@@ -36,7 +36,7 @@ describe('rapid response milestones', () => {
   const first = { kind: 'rapid_first_signup' as const, institutionId: 'inst1', rapidResponseId: 'rr1', employer: 'Northwind', count: 1 as const }
   it('write one item per offer and milestone, opening the offer', async () => {
     await notifyRapidFeed(first)
-    expect(notifyRapidResponse).toHaveBeenCalledWith('inst1', expect.objectContaining({ responseId: 'rr1', step: 'first_signup', title: 'The first person from the Northwind layoff joined.', href: '/hub/layoffs?response=rr1' }))
+    expect(notifyRapidResponse).toHaveBeenCalledWith('inst1', expect.objectContaining({ responseId: 'rr1', step: 'first_signup', title: 'The first person from the Northwind layoff joined.', href: '/employers/layoffs?response=rr1' }))
     expect(rapidFeedItem({ ...first, kind: 'rapid_onboarded_milestone', count: 25 }).step).toBe('onboarded_25')
   })
   it('never stop a sign-up', async () => {
@@ -66,8 +66,8 @@ describe('move verification', () => {
 describe('invite setup finished', () => {
   it('is one item per invite setup, linking where the inviter works with them', () => {
     const p = inviteFinishedItem('partner', 'Sample County', 'partner:p1')
-    expect(p).toMatchObject({ kind: 'invite_setup_finished', title: 'Sample County finished setup', href: '/partner-hub/partners', dedupeKey: 'invite_setup_finished:partner:p1' })
-    expect(inviteFinishedItem('employer', 'Example Health', 'company:c1').href).toBe('/hub/companies')
+    expect(p).toMatchObject({ kind: 'invite_setup_finished', title: 'Sample County finished setup', href: '/partners', dedupeKey: 'invite_setup_finished:partner:p1' })
+    expect(inviteFinishedItem('employer', 'Example Health', 'company:c1').href).toBe('/employers/members')
     expect(isPortalPath(inviteFinishedItem('staff', 'a@example.com', 'user:u1').href)).toBe(true)
   })
 })
@@ -84,7 +84,7 @@ describe('the setup line', () => {
 describe('newcomer intro requests', () => {
   it('post one item per request to Talent Hub › Newcomer welcome', async () => {
     await notifyOrgOfIntro({ institutionId: 'inst1', requestId: 'r1', name: 'Sample Person', fromName: 'Dallas, TX' })
-    expect(notifyOrg).toHaveBeenCalledWith('inst1', expect.objectContaining({ kind: 'newcomer_intro', href: '/hub/newcomers#intro-requests', dedupeKey: 'newcomer_intro:r1' }))
+    expect(notifyOrg).toHaveBeenCalledWith('inst1', expect.objectContaining({ kind: 'newcomer_intro', href: '/region/benefits#intro-requests', dedupeKey: 'newcomer_intro:r1' }))
     expect(newcomerIntroItem({ institutionId: 'i', requestId: 'r', name: ' ', fromName: null }).title).toBe('Someone asked to talk to you')
     const app = newcomerIntroItem({ institutionId: 'i', requestId: 'r3', name: 'Sample Person', fromName: 'Dallas, TX', kind: 'application', resourceTitle: 'Live in Lou bonus', track: 'remote' })
     expect(app).toMatchObject({ title: 'Sample Person applied for Live in Lou bonus through you', body: 'Moving from Dallas, TX, keeping their remote job. They applied from your newcomer welcome page.', dedupeKey: 'newcomer_application:r3' })
@@ -98,7 +98,7 @@ describe('newcomer intro requests', () => {
 describe('relocator handoffs', () => {
   it('say who flagged them and describe the person without their name', () => {
     const item = relocatorFeedItem({ id: 'h1', sourceName: 'KentuckianaWorks', field: 'Finance manager', movingFrom: 'Dallas', timing: null })
-    expect(item).toEqual({ requestId: 'h1', title: 'KentuckianaWorks flagged someone moving to the region', body: 'A finance manager moving from Dallas. Match them to open jobs or introduce them to an employer.', href: '/hub/relocators#relocator-h1' })
+    expect(item).toEqual({ requestId: 'h1', title: 'KentuckianaWorks flagged someone moving to the region', body: 'A finance manager moving from Dallas. Match them to open jobs or introduce them to an employer.', href: '/talent/relocators#relocator-h1' })
   })
 })
 

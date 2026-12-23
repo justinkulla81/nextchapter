@@ -19,7 +19,7 @@ export interface OrgNotificationInput {
   title: string
   /** The one-line why. */
   body?: string
-  /** A path inside the org's portal, starting with one slash ("/hub/layoffs"); the portal base is added when it is shown. */
+  /** A path inside the org's portal, starting with one slash ("/employers/layoffs"); the portal base is added when it is shown. */
   href: string
   /** One event, one key (for example `layoff:<noticeId>`), so reruns and retries do not repeat it. */
   dedupeKey: string

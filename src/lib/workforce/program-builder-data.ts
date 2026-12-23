@@ -438,7 +438,7 @@ export async function eventTodos(institutionId: string, limit = 10): Promise<Eve
     // Newcomer welcome items whose link the monthly check found broken (src/lib/newcomers/link-check.ts): one small read of the
     // organization row, and titles only when something is flagged.
     prisma.institution.findUnique({ where: { id: institutionId }, select: { slug: true, orgType: true, enabledFeatures: true } })
-      .then((i) => (i ? brokenNewcomerLinkTodos(institutionId, i.enabledFeatures, orgAppUrl(i.slug, orgHostKindOf(i.orgType), '/hub/newcomers#list-h')) : []))
+      .then((i) => (i ? brokenNewcomerLinkTodos(institutionId, i.enabledFeatures, orgAppUrl(i.slug, orgHostKindOf(i.orgType), '/region/benefits#list-h')) : []))
       .catch(() => []),
   ])
   return [

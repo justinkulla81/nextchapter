@@ -685,7 +685,7 @@ export function buildEmployerReport(employers: EmployerInput[], period: Period):
       value: reportCountText(total),
       why: employers.some((e) => e.connected)
         ? whyItMoved('Applicants', total, prev, sorted.map((e) => ({ name: e.name, cur: e.applicants, prev: e.prevApplicants })), 'applicants')
-        : 'No member employer has connected a hiring login yet. Invite them from Talent Hub, Member companies.',
+        : 'No member employer has connected a hiring login yet. Invite them from Employers › Members.',
     },
   }
 }

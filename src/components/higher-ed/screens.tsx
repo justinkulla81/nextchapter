@@ -12,7 +12,7 @@ import { MIN_CELL_SIZE } from '@/lib/admin/cell-suppression'
 import { getJourney, getStage, type JourneyStage, type JourneyType } from '@/lib/journey/journey'
 import Link from 'next/link'
 import { listOrgKeys } from '@/lib/census/api-keys'
-import { HubCompanies, HubHome, HubLayoffs, HubLocal, WorkforceOverview } from './screens-hub'
+import { HubCompanies, HubHome, HubLayoffs, HubLocal, HubRegionSetting, WorkforceOverview } from './screens-hub'
 import { MemberValueReport } from './screens-member-value'
 import { HubAttract, HubBenefits, HubGrants, HubJobs, HubLearning, HubPipeline, HubRapid, HubSkills, HubFunding, HubPublic, HubSystem, HubUpskill } from './screens-hub-program'
 import { HubApplications, HubReport } from './screens-hub-flow'
@@ -35,6 +35,8 @@ import { HubHappening } from './screens-happening'
 import { HubBoardCuration, HubBoardNews, HubBoardResults } from './screens-board-owner'
 import { HubPartnerViews } from './screens-hub-partners'
 import { HubEcosystem } from './screens-hub-ecosystem'
+import { EmployerIntroductions } from './screens-introductions'
+import { PortalFeatureSwitches } from './screens-portal-features'
 import { AcademicPeers, AcademicPrograms, AcademicState } from './screens-academic'
 import { AcademicAtRisk, AcademicEmployers, AcademicRetraining, AcademicSkills } from './screens-academic-insights'
 import { CompanyOverview, CompanySupport, CompanyGrants, CompanyTraining, CompanyColleges, CompanyWorkforce } from './screens-company'
@@ -168,6 +170,7 @@ import { StaffMfaSetting } from './StaffMfaSetting'
 import { bulkInviteStaff, setStaffMfaRequired } from '@/app/i/[slug]/(portal)/setup-actions'
 import { getSessionAal } from '@/lib/supabase/get-current-user'
 import { StaffInviteForm } from './StaffInviteForm'
+import { DemoDisabled } from './DemoDisabled'
 import { LockedFeature } from '@/components/plans/LockedFeature'
 import { EducationAssign, EducationCatalog, EducationGaps } from './screens-education'
 import { HubCohorts } from './screens-cohorts'
@@ -1374,8 +1377,8 @@ async function AdminRoster({ ctx, searchParams }: ScreenProps) {
   const example = `curl -X POST ${base}/api/v1/census \\
   -H "Authorization: Bearer nck_…" \\
   -H "Content-Type: application/json" \\
-  -d '{ "people": [ { "external_id": "100234", "email": "pat@example.edu", "first_name": "Pat", "last_name": "Lee",
-                     "affiliation": "${workforce ? 'PARTICIPANT' : 'ALUM'}", "class_year": 2012 } ] }'
+  -d '{ "people": [ { "external_id": "100234", "email": "${workforce ? 'pat@example.com' : 'pat@example.edu'}", "first_name": "Pat", "last_name": "Lee",
+                     "affiliation": "${workforce ? 'PARTICIPANT' : 'ALUM'}"${workforce ? '' : ', "class_year": 2012'} } ] }'
 
 The same columns as the roster file. Matched on external_id, then email. To put learners in a program cohort:
   -d '{ "cohortId": "<cohort id>", "learners": [ { "email": "…", "first_name": "…", "last_name": "…", "payer": "WIOA_VOUCHER" } ] }'
@@ -1421,12 +1424,13 @@ GET the same address to read your roster back (join status only).`
           Upload from your CRM
         </h2>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Export from Raiser&apos;s Edge, Salesforce or a spreadsheet. Uploading the same file again changes nothing; an updated file updates the people in it.
+          {workforce ? 'Export from your CRM or a spreadsheet' : <>Export from Raiser&apos;s Edge, Salesforce or a spreadsheet</>}. Uploading the same file again changes nothing; an updated file updates the people in it.
           Or send the file to NextChapter and we&apos;ll load it.
         </p>
         <div className="grid gap-3 lg:grid-cols-2">
-          <CrmUploadForm id="roster" title={workforce ? 'Participant roster (affiliation PARTICIPANT)' : 'Alumni roster'} columns={ROSTER_COLUMNS} action={uploadCrmFile.bind(null, slug, 'roster')} />
-          <CrmUploadForm id="gifts" title="Gifts" columns={GIFT_COLUMNS} action={uploadCrmFile.bind(null, slug, 'gifts')} />
+          <CrmUploadForm id="roster" title={workforce ? 'People list' : 'Alumni roster'} columns={ROSTER_COLUMNS} action={uploadCrmFile.bind(null, slug, 'roster')} />
+          {/* Gifts are the college fundraising product's; a workforce organization has none to upload. */}
+          {!workforce && <CrmUploadForm id="gifts" title="Gifts" columns={GIFT_COLUMNS} action={uploadCrmFile.bind(null, slug, 'gifts')} />}
         </div>
       </section>
       <section aria-labelledby="connect" className="space-y-3">
@@ -1983,7 +1987,10 @@ async function SettingsStaff({ ctx }: ScreenProps) {
       </Table>
       <p className="text-xs text-muted-foreground">To change someone’s role, invite them with the new role, then remove the old one.</p>
       {ctx.institution.isDemo ? (
-        <p className="text-xs text-muted-foreground">Invites are off on demo colleges: their staff are fictional.</p>
+        // A demo shows the form it would use, switched off, with what it does (design principle: never disable without saying why).
+        <DemoDisabled what="Invite a colleague by email and choose what they can open. The invitation is sent from NextChapter.">
+          <StaffInviteForm inviteAction={inviteStaff.bind(null, ctx.institution.slug)} lockedRoles={lockedRoles} adminOnly={false} kind={orgKindOf(ctx.institution.orgType)} units={ctx.units?.length ? ctx.units.map((u) => ({ id: u.id, name: u.name })) : units} unitRequired={!!ctx.units?.length} />
+        </DemoDisabled>
       ) : adminSeatTaken ? (
         <p className="text-sm text-muted-foreground">The free plan has one administrator, and that place is taken.</p>
       ) : (
@@ -2118,7 +2125,41 @@ async function StaffConnectScreen(props: ScreenProps) {
   return <StaffConnect ctx={props.ctx} />
 }
 
+// A workforce organization's section pages that are not one hub screen as it is (owner, 2026-12-22): a part of one (the campaign
+// report, one partner type of the directory), or a new view of data the hubs already hold.
+const ECO_UNIVERSITIES = ['COLLEGE', 'PROVIDER'] as const
+const ECO_WORKFORCE = ['WORKFORCE_BOARD', 'JOB_CENTER'] as const
+const ECO_OTHER = ['EMPLOYER', 'ECON_DEV', 'CHAMBER', 'NONPROFIT', 'FUNDER', 'COMMUNITY', 'OTHER'] as const
+async function TalentCampaigns(props: ScreenProps) {
+  return <WfReports {...props} searchParams={{ ...props.searchParams, r: 'campaign' }} />
+}
+async function PartnersUniversities(props: ScreenProps) {
+  return <HubEcosystem {...props} kinds={ECO_UNIVERSITIES} />
+}
+async function PartnersWorkforce(props: ScreenProps) {
+  return <HubEcosystem {...props} kinds={ECO_WORKFORCE} />
+}
+async function PartnersOther(props: ScreenProps) {
+  return <HubEcosystem {...props} kinds={ECO_OTHER} />
+}
+async function SettingsFeatures(props: ScreenProps) {
+  return (
+    <div className="space-y-10">
+      <PortalFeatureSwitches {...props} />
+      <SettingsServices {...props} />
+    </div>
+  )
+}
+
 export const WORKSPACE_SCREENS: Record<string, ComponentType<ScreenProps>> = {
+  'talent:campaigns': TalentCampaigns,
+  'talent:internships': InternshipsScreen,
+  'partners:universities': PartnersUniversities,
+  'partners:workforce': PartnersWorkforce,
+  'partners:other': PartnersOther,
+  'employers:introductions': EmployerIntroductions,
+  'settings:features': SettingsFeatures,
+  'settings:region': HubRegionSetting,
   'candidate:home': CandidateHome,
   'academic:home': AcademicAtRisk,
   'academic:skills': AcademicSkills,

@@ -148,7 +148,7 @@ export async function bulkInvitePartners(slug: string, text: string, defaultPres
     if (!url) {
       const existing = await prisma.ecosystemPartner.findUnique({ where: { institutionId_source_refId: { institutionId: ctx.institution.id, source: BULK_SOURCE, refId: orgKey(r.org) } }, select: { id: true, status: true, inviteToken: true } })
       if (existing && !canInvite(existing.status)) {
-        failed.push({ label: r.org, reason: existing.status === 'CLAIMED' ? 'Already asked to join: confirm it in Partner Hub.' : 'Already in your network.' })
+        failed.push({ label: r.org, reason: existing.status === 'CLAIMED' ? 'Already asked to join: confirm it in Partners.' : 'Already in your network.' })
         continue
       }
       const token = existing?.inviteToken ?? randomBytes(24).toString('base64url')

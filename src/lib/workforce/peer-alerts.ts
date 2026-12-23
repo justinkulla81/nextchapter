@@ -36,13 +36,13 @@ export async function sendPeerAlerts(now = new Date()): Promise<{ emails: number
     const to = [...new Set(o.users.map((u) => u.invitedEmail).filter(Boolean))]
     if (!to.length) continue
     checked++
-    const campaign = campaignWeekLines(readCampaignLinks(o.enabledFeatures), campaigns.get(o.id), orgAppUrl(o.slug, 'workforce', '/workforce-hub/board?r=campaign'))
+    const campaign = campaignWeekLines(readCampaignLinks(o.enabledFeatures), campaigns.get(o.id), orgAppUrl(o.slug, 'workforce', '/reports/board?r=campaign'))
     const data = await loadPeerCompare(o).catch(() => null)
     const peered = !!data && !('missing' in data)
     const fresh = peered ? newAtPeers(data.peers, since, 6) : []
     const grants = peered ? (await relatedRfps(data.own.stat.st, 200).catch(() => [])).filter((r) => r.postedAt && r.postedAt >= since).slice(0, 5) : []
     if (!fresh.length && !grants.length && !campaign) continue
-    const link = orgAppUrl(o.slug, 'workforce', '/hub/compare')
+    const link = orgAppUrl(o.slug, 'workforce', '/market/peers')
     const peerLines = !fresh.length && !grants.length ? [] : [
       `Here's what's new at the metros ${o.name} compares with this week:`,
       '',
