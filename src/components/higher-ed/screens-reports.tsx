@@ -499,7 +499,10 @@ async function Campaign({ r, ctx, costShown = true, costTagged = false, costAsk 
               <tbody>
                 {r.rows.map((x) => (
                   <tr key={x.key} className="border-t border-border">
-                    <td className="px-3 py-2 font-medium">{x.label}</td>
+                    <td className="px-3 py-2 font-medium">
+                      {x.label}
+                      <LiveMark since={x.liveSince ?? null} />
+                    </td>
                     <td className="px-3 py-2">{x.market}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{x.visits.toLocaleString('en-US')}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{x.signups.text}</td>
@@ -530,7 +533,10 @@ async function Campaign({ r, ctx, costShown = true, costTagged = false, costAsk 
               <tbody>
                 {r.alumni.rows.map((x) => (
                   <tr key={x.key} className="border-t border-border">
-                    <td className="px-3 py-2 font-medium">{x.label}</td>
+                    <td className="px-3 py-2 font-medium">
+                      {x.label}
+                      <LiveMark since={x.liveSince ?? null} />
+                    </td>
                     <td className="px-3 py-2 text-right tabular-nums">{x.visits.toLocaleString('en-US')}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{x.signups.text}</td>
                   </tr>
@@ -787,5 +793,14 @@ export function MoversTable({ people, slug, institutionId, readOnly }: { people:
         </tbody>
       </table>
     </div>
+  )
+}
+
+/** "Live since Dec 3": the link's first counted visit. Before anyone clicked, "Not live yet": the link is not in an ad or post yet, or no one opened it. */
+function LiveMark({ since }: { since: string | null }) {
+  return (
+    <span className={cn('mt-0.5 block text-xs font-normal', since ? 'text-emerald-700' : 'text-muted-foreground')}>
+      {since ? `Live since ${fmtDay(new Date(since))}` : 'Not live yet: no visits'}
+    </span>
   )
 }

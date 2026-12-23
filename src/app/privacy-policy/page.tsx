@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/privacy-policy' },
 }
 
-const EFFECTIVE_DATE = 'December 10, 2026'
+const EFFECTIVE_DATE = 'December 23, 2026'
 
 export default function PrivacyPolicyPage() {
   return (
@@ -46,7 +46,11 @@ export default function PrivacyPolicyPage() {
               IP address, browser type, and device information, collected via our hosting
               infrastructure, a session cookie used to keep you signed in, and, once you have an
               account, a one-year cookie that tells our public pages you are a member, and another that holds
-              your first name, so we can take you to your account and greet you by name. We do not use advertising or third-party tracking cookies.
+              your first name, so we can take you to your account and greet you by name. When you open a campaign link an
+              organization (such as a chamber of commerce or an economic development organization) shared, we set a 30-day first-party
+              cookie that records which of its links you came through, so that if you later sign up, the sign-up is credited to that
+              link in the organization&apos;s counts. It holds only the organization and the link, is read only by us, and is not used
+              for advertising. We do not use advertising or third-party tracking cookies.
             </li>
           </ul>
         </section>
@@ -281,6 +285,15 @@ export default function PrivacyPolicyPage() {
               We never share your résumé, your activity or your grade. You can turn it off at any
               time, and we stop sharing from then on. While Confidential Search Mode is on, we do not
               share your name with any board.
+            </li>
+            <li>
+              <strong>With a chamber of commerce or economic development organization you join through its link</strong> — a
+              campaign link, a layoff sign-up page, a &quot;Come home&quot; page or a suggestion on NextChapter. You are anonymous to it
+              by default: it counts you without your name until you tick &quot;Let it see my name and help me&quot;, which is unticked.
+              When you tick it, it sees your name and email address and can reach out to help, and if you said you are moving to its
+              region it starts helping you with the move. You can turn it off at any time from that organization&apos;s Privacy &amp;
+              sharing page, and it stops seeing your name from then on. People an organization adds by name itself (for example from
+              its own list or an employer&apos;s list after a layoff) are not covered by this default.
             </li>
             <li>
               <strong>With the workforce board of a place you are thinking of moving to</strong> — only if you

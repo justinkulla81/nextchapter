@@ -77,3 +77,15 @@ export async function regionLayoffTodos(institutionId: string, limit = 10): Prom
   const reached = notices.filter((n) => n.responseId).map((n) => ({ warnNoticeId: n.id, kind: 'OFFER', followUpOn: null, doneAt: new Date(0), contactName: null }))
   return layoffTodos(notices, [...outreach, ...reached], (id) => layoffOutreachUrl(inst.slug, inst.orgType, id)).slice(0, limit)
 }
+
+/**
+ * What the combined offer names: how many member employers are hiring (MemberCompany.hiring) and the workforce board for where the
+ * layoff is (WarnNotice.workforceBoardId, filled by the layoff-news cron). Two tiny reads.
+ */
+export async function offerContext(institutionId: string, boardId: string | null) {
+  const [hiringMembers, board] = await Promise.all([
+    prisma.memberCompany.count({ where: { institutionId, hiring: true } }).catch(() => 0),
+    boardId ? prisma.workforceBoard.findUnique({ where: { id: boardId }, select: { name: true, knownAs: true } }).catch(() => null) : Promise.resolve(null),
+  ])
+  return { hiringMembers, boardName: board ? (board.knownAs ?? board.name) : null }
+}

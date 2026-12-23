@@ -118,7 +118,7 @@ export async function HubHome({ ctx, base }: Props) {
   const id = ctx.institution.id
   const now = new Date()
   const redZoneCutoff = new Date(now.getTime() - 26 * 7 * 86_400_000)
-  const [d, inst, notices, requests, redZone, dueFunding, claimsWaiting, employerJobsWaiting, relatedCount, feed] = await Promise.all([
+  const [d, inst, notices, requests, redZone, dueFunding, claimsWaiting, employerJobsWaiting, relatedCount, feed, helpRequests] = await Promise.all([
     hubDashboard(id),
     prisma.institution.findUniqueOrThrow({ where: { id }, select: { profile: true, enabledFeatures: true } }),
     regionNotices(id).catch(() => [] as Notice[]),
@@ -133,6 +133,8 @@ export async function HubHome({ ctx, base }: Props) {
     prisma.ecosystemPartner.count({ where: { institutionId: id, crmOrganizationId: { not: null } } }).catch(() => 0),
     // "This week": the newest five feed items (one indexed read of five narrow rows); the full feed stays at What's happening.
     latestOrgFeed(id, orgBasePath(slug, ctx.institution.orgType), 5),
+    // People who asked for help when they joined through a link (src/lib/workforce/help-request.ts), not yet matched. One indexed count.
+    prisma.relocatorHandoff.count({ where: { institutionId: id, status: 'NEW', source: 'CAMPAIGN' } }).catch(() => 0),
   ])
   // Until the first link, the first thing to do is choose who to invite. Cached for 30 minutes and shared with the Your network screen.
   const suggestions = relatedCount === 0 ? await suggestRelated(id).catch(() => []) : []
@@ -150,6 +152,8 @@ export async function HubHome({ ctx, base }: Props) {
   const sib = (path: string) => base.replace(/\/hub$/, `/${path}`)
   const needs: { label: string; detail: string; href: string; cta: string }[] = []
   if (unanswered > 0) needs.push({ label: `${unanswered} layoff${unanswered === 1 ? '' : 's'} filed in your region with no response yet`, detail: 'Real filings from the last 120 days.', href: `${base}/${isDemo ? 'rapid' : 'layoffs'}`, cta: biggest ? `Plan the response to ${biggest.employer.length > 40 ? 'the biggest layoff' : `the ${biggest.employer} layoff`}` : 'Plan the response' })
+  if (isDemo && helpRequests === 0) needs.push({ label: 'Sample: 2 people asked for help moving here', detail: 'Sample data. On your own portal, people who join through your campaign links and tick “Let you see my name and help me” show here.', href: `${base}/relocators`, cta: 'Help them' })
+  if (helpRequests > 0) needs.push({ label: `${helpRequests} ${helpRequests === 1 ? 'person' : 'people'} asked for help moving here`, detail: 'They joined through your links and chose to share their name. Match them to open jobs.', href: `${base}/relocators`, cta: helpRequests === 1 ? 'Help them' : 'Help them now' })
   if (requests.length > 0) needs.push({ label: `${requests.length} seat request${requests.length === 1 ? '' : 's'} from member companies waiting`, detail: 'A company asked for free access for its people.', href: `${base}/layoffs`, cta: 'Answer the request' })
   if (redZone > 0) needs.push({ label: `${small(redZone)} people out of work 26 weeks or more`, detail: 'The longest searches, where outreach matters most.', href: `${base}/participants`, cta: 'See who' })
   if (claimsWaiting > 0) needs.push({ label: `${claimsWaiting} organization${claimsWaiting === 1 ? '' : 's'} asked to join your talent network`, detail: 'Check who they are, then confirm or decline.', href: sib('partner-hub/ecosystem'), cta: 'Review requests' })

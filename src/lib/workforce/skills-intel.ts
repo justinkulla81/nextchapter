@@ -18,6 +18,7 @@ export type Person = {
   dossier: boolean // chose to share their profile with employers and partners (SHARE_DOSSIER_WITH_EMPLOYERS)
   target?: string | null // CandidateProfile.targetFunction: the field they are searching in, when they named one
   landed?: boolean // journeyStage LANDED: no longer searching
+  relocating?: boolean // journey EXPLORING_MOVE: moving here or open to a move
 }
 
 export type Band = 'Individual contributor' | 'Manager' | 'Director or above'

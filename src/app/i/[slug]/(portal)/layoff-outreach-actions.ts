@@ -8,7 +8,7 @@ import { requireWorkspace } from '@/lib/higher-ed/access'
 import { prisma } from '@/lib/prisma'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { mainOrigin } from '@/lib/org-hosts'
-import { contactsForNotices } from '@/lib/workforce/layoff-outreach'
+import { contactsForNotices, offerContext } from '@/lib/workforce/layoff-outreach'
 import { followUpDate, rapidResponseDraft, validateOrgContact } from '@/lib/workforce/layoff-outreach-core'
 import type { Draft } from '@/lib/workforce/relocators-core'
 
@@ -22,7 +22,8 @@ async function hub(slug: string) {
   return requireWorkspace(slug, 'hub', { write: true })
 }
 
-const noticeFor = (id: string) => prisma.warnNotice.findUnique({ where: { id }, select: { id: true, employer: true, employees: true, companyId: true, promotedOrgId: true } })
+const noticeFor = (id: string) => prisma.warnNotice.findUnique({ where: { id }, select: { id: true, employer: true, employees: true, companyId: true, promotedOrgId: true, workforceBoardId: true } })
+
 
 /** The organization adds its own contact at the company. Kept on its side. */
 export async function addLayoffContact(slug: string, warnNoticeId: string, _prev: OutreachResult, f: FormData): Promise<OutreachResult> {
@@ -67,13 +68,15 @@ export async function draftRapidResponseOffer(slug: string, warnNoticeId: string
   }
   const page = await prisma.rapidResponse.findFirst({ where: { institutionId: ctx.institution.id, warnNoticeId, isActive: true }, orderBy: { createdAt: 'desc' }, select: { id: true } })
   const org = ctx.institution.programBrandName ?? ctx.institution.name
-  const draft = rapidResponseDraft({ org, employer: notice.employer, contactName: contact.name, contactEmail: contact.email, workers: notice.employees, signUpUrl: page ? `${mainOrigin()}/i/${slug}/rapid/${page.id}` : null, sender: null })
+  const offer = await offerContext(ctx.institution.id, notice.workforceBoardId)
+  const draft = rapidResponseDraft({ org, employer: notice.employer, contactName: contact.name, contactEmail: contact.email, workers: notice.employees, signUpUrl: page ? `${mainOrigin()}/i/${slug}/rapid/${page.id}` : null, sender: null, ...offer })
   const followUpOn = followUpDate(new Date())
   const row = await prisma.layoffOutreach
     .create({ data: { institutionId: ctx.institution.id, warnNoticeId, kind: 'OFFER', contactName: contact.name, contactTitle: contact.title, contactEmail: contact.email, followUpOn, createdBy: ctx.email ?? ctx.userId }, select: { id: true } })
     .catch(() => null)
   if (!row) return { error: NOT_READY }
   captureServerEvent(ctx.userId, 'rapid_response_offer_drafted', { institutionId: ctx.institution.id, warnNoticeId, outreachId: row.id, contactFrom: from, hasRecipient: !!draft.to, hasSignUpPage: !!page })
+  captureServerEvent(ctx.userId, 'layoff_outreach_drafted', { institutionId: ctx.institution.id, noticeId: warnNoticeId, outreachId: row.id, hiringMembers: offer.hiringMembers, hasBoard: !!offer.boardName, hasSignUpPage: !!page })
   done(slug)
   const when = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(followUpOn)
   return { ok: true, draft, message: `Your offer is ready. Send it from your own email. We'll remind you to follow up on ${when}.` }
@@ -87,4 +90,23 @@ export async function markOutreachFollowedUp(slug: string, outreachId: string): 
   captureServerEvent(ctx.userId, 'rapid_response_followup_done', { institutionId: ctx.institution.id, outreachId })
   done(slug)
   return { message: 'Marked done.' }
+}
+
+/**
+ * "The employer said yes": the offer's status moves from contacted to accepted (a LayoffOutreach row of kind ACCEPTED). Their people
+ * then sign up on the layoff's page; each is anonymous until they ask for help (src/lib/workforce/member-anonymity.ts).
+ */
+export async function markLayoffAccepted(slug: string, warnNoticeId: string): Promise<{ error?: string; message?: string }> {
+  const ctx = await hub(slug)
+  const offered = await prisma.layoffOutreach.findFirst({ where: { institutionId: ctx.institution.id, warnNoticeId, kind: 'OFFER' }, select: { id: true } }).catch(() => null)
+  if (!offered) return { error: 'Reach out to the employer first, then mark their answer here.' }
+  const already = await prisma.layoffOutreach.findFirst({ where: { institutionId: ctx.institution.id, warnNoticeId, kind: 'ACCEPTED' }, select: { id: true } }).catch(() => null)
+  if (already) return { message: 'Already marked accepted.' }
+  const row = await prisma.layoffOutreach.create({ data: { institutionId: ctx.institution.id, warnNoticeId, kind: 'ACCEPTED', createdBy: ctx.email ?? ctx.userId }, select: { id: true } }).catch(() => null)
+  if (!row) return { error: NOT_READY }
+  // The follow-up reminder is answered.
+  await prisma.layoffOutreach.updateMany({ where: { institutionId: ctx.institution.id, warnNoticeId, kind: 'OFFER', doneAt: null }, data: { doneAt: new Date() } }).catch(() => null)
+  captureServerEvent(ctx.userId, 'layoff_outreach_accepted', { institutionId: ctx.institution.id, noticeId: warnNoticeId, outreachId: row.id })
+  done(slug)
+  return { message: 'Marked accepted. Send them the sign-up link for their team.' }
 }

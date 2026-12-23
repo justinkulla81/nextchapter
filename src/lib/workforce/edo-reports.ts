@@ -491,7 +491,7 @@ export interface CampaignLink {
 }
 export interface CampaignCounts { visits: number; signups: number }
 
-export type CampaignRow = { key: string; label: string; market: string; visits: number; signups: ReportCell; spend: number | null; costPerSignup: number | null }
+export type CampaignRow = { key: string; label: string; market: string; visits: number; signups: ReportCell; spend: number | null; costPerSignup: number | null; /** The first counted visit (ISO), set by the loader; null before anyone clicked. */ liveSince?: string | null }
 
 export interface CampaignReport {
   period: Period
@@ -737,8 +737,8 @@ export function csvRows(report: ActivityReport | GrantReport | BoardSummary | Ca
     }
     case 'campaign': {
       const r = report as CampaignReport
-      const row = (kind: string) => (x: CampaignRow) => ({ ...head, kind, link: x.label, market: x.market, visits: x.visits, signups: x.signups.text, spend_usd: x.spend, cost_per_signup_usd: x.costPerSignup === null ? null : Math.round(x.costPerSignup * 100) / 100 })
-      const suggested = (r.suggested?.lines ?? []).map((l) => ({ ...head, kind: SUGGESTED_TITLE, link: l.label, market: 'Anywhere on NextChapter', visits: null, signups: l.text, spend_usd: null, cost_per_signup_usd: null }))
+      const row = (kind: string) => (x: CampaignRow) => ({ ...head, kind, link: x.label, market: x.market, live_since: x.liveSince ? x.liveSince.slice(0, 10) : null, visits: x.visits, signups: x.signups.text, spend_usd: x.spend, cost_per_signup_usd: x.costPerSignup === null ? null : Math.round(x.costPerSignup * 100) / 100 })
+      const suggested = (r.suggested?.lines ?? []).map((l) => ({ ...head, kind: SUGGESTED_TITLE, link: l.label, market: 'Anywhere on NextChapter', live_since: null, visits: null, signups: l.text, spend_usd: null, cost_per_signup_usd: null }))
       return [...r.rows.map(row('Campaign link')), ...r.alumni.rows.map(row('Alumni campaign')), ...suggested]
     }
     case 'market': {

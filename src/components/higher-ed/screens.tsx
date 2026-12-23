@@ -175,6 +175,7 @@ import { PartnerReferrals, WfReferrals } from './screens-referrals'
 import { HubRelocators } from './screens-relocators'
 import { PartnerFeed, PartnerGroups, WfFeed, WfGroups, WfPartners } from './screens-wfhub'
 import { WfHome } from './screens-wfhome'
+import { NAME_CHOICE_HELP, NAME_CHOICE_LABEL, offersNameChoice } from '@/lib/workforce/member-anonymity'
 import { institutionEntitlements, trialForLock } from '@/lib/plans/entitlements'
 import { AlumniEngagement, AlumniLayoffs, AlumniOutreach, CareerCheckIns, WaitingForYou } from './screens-outreach'
 import { AlumniData } from './screens-alumni-data'
@@ -1270,6 +1271,11 @@ async function CandidatePrivacy({ ctx }: ScreenProps) {
     .filter(([scope]) => (workforce ? scope !== 'SHARE_VENTURE' : scope !== 'SHARE_NEEDS'))
     .map(([scope, c]) => (workforce && WORKFORCE_CONSENT_COPY[scope] ? [scope, WORKFORCE_CONSENT_COPY[scope]] as const : [scope, c] as const))
     .map(([scope, c]) => ({ scope, label: c.label(ctx.institution.name), help: c.help, granted: granted[scope] }))
+  // Joined a chamber or EDO through one of its links: anonymous unless they turn this on (src/lib/workforce/member-anonymity.ts).
+  const own = workforce ? await prisma.institutionMember.findUnique({ where: { id: ctx.memberId }, select: { joinedVia: true, anonymous: true } }).catch(() => null) : null
+  if (own && offersNameChoice(own, ctx.institution.orgType)) {
+    rows.unshift({ scope: 'SHARE_NAME', label: NAME_CHOICE_LABEL(ctx.institution.name), help: NAME_CHOICE_HELP(ctx.institution.name), granted: !own.anonymous })
+  }
   if (workforce && granted.TALENT_EXCHANGE !== undefined) {
     rows.push({
       scope: 'TALENT_EXCHANGE',

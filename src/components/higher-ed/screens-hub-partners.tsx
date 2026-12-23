@@ -3,7 +3,7 @@
 import type { WorkspaceContext } from '@/lib/higher-ed/access'
 import { prisma } from '@/lib/prisma'
 import { mainOrigin } from '@/lib/org-hosts'
-import { PARTNER_KINDS, VIEW_SCOPES, viewStatus, viewUrl } from '@/lib/workforce/partner-views'
+import { PARTNER_KINDS, viewStatus, viewUrl } from '@/lib/workforce/partner-views'
 import { StatTile } from './StatTile'
 import { LockedFeature } from '@/components/plans/LockedFeature'
 import { institutionEntitlements, trialForLock } from '@/lib/plans/entitlements'
@@ -12,7 +12,7 @@ import { CopyLink, PartnerViewForm, RevokeViewButton } from './HubPartnerForms'
 type Props = { ctx: WorkspaceContext; searchParams: object; base: string }
 
 const day = (d: Date | null) => (d ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(d)) : '—')
-const scopeShort: Record<string, string> = { SKILLS: 'Skills', TALENT: 'Talent counts', PROFILES: 'Profiles', JOBS: 'Jobs', PROGRAMS: 'Programs' }
+const scopeShort: Record<string, string> = { SKILLS: 'Skills', TALENT: 'Talent counts', PROFILES: 'Profiles', JOBS: 'Jobs', PROGRAMS: 'Programs', EMPLOYER_SUMMARY: 'Skills summary for an employer' }
 
 export async function HubPartnerViews({ ctx }: Props) {
   const slug = ctx.institution.slug
@@ -73,7 +73,7 @@ export async function HubPartnerViews({ ctx }: Props) {
                       <span className="font-medium">{r.partnerName}</span>
                       <span className="block text-xs text-muted-foreground">{PARTNER_KINDS.find((k) => k.key === r.partnerKind)?.label ?? r.partnerKind}</span>
                     </td>
-                    <td className="px-3 py-2 text-muted-foreground">{VIEW_SCOPES.filter((s) => r.scopes.includes(s.key)).map((s) => scopeShort[s.key]).join(', ')}</td>
+                    <td className="px-3 py-2 text-muted-foreground">{r.scopes.map((k) => scopeShort[k]).filter(Boolean).join(', ')}</td>
                     <td className="px-3 py-2 tabular-nums">
                       {r.openCount.toLocaleString()}
                       <span className="block text-xs text-muted-foreground">{r.lastOpenedAt ? `last ${day(r.lastOpenedAt)}` : 'not yet'}</span>

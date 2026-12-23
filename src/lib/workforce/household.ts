@@ -9,6 +9,7 @@
 import 'server-only'
 import { randomBytes } from 'crypto'
 import { prisma } from '@/lib/prisma'
+import { selfJoinFields } from './member-anonymity'
 import { householdCount, isHouseholdToken } from './member-loops'
 
 export async function myHousehold(memberId: string) {
@@ -44,7 +45,7 @@ export async function householdByToken(slug: string, token: string) {
     const link = await prisma.householdLink.findUnique({ where: { token }, select: { id: true, institutionId: true, inviterMemberId: true, partnerMemberId: true } })
     if (!link) return null
     const [inst, inviter] = await Promise.all([
-      prisma.institution.findUnique({ where: { id: link.institutionId }, select: { id: true, slug: true, name: true, programBrandName: true, logoUrl: true, accentColor: true } }),
+      prisma.institution.findUnique({ where: { id: link.institutionId }, select: { id: true, slug: true, name: true, programBrandName: true, logoUrl: true, accentColor: true, orgType: true } }),
       prisma.institutionMember.findUnique({ where: { id: link.inviterMemberId }, select: { firstName: true } }),
     ])
     if (!inst || inst.slug !== slug) return null
@@ -69,7 +70,7 @@ export async function signUpPartner(args: { slug: string; token: string; firstNa
     existing?.id ??
     (
       await prisma.institutionMember.create({
-        data: { institutionId: h.inst.id, email: args.email, firstName: args.firstName || null, lastName: args.lastName || null, affiliation: 'PARTICIPANT', matchMethod: 'MANUAL' },
+        data: { institutionId: h.inst.id, email: args.email, firstName: args.firstName || null, lastName: args.lastName || null, affiliation: 'PARTICIPANT', matchMethod: 'MANUAL', ...selfJoinFields(h.inst.orgType, 'household') },
         select: { id: true },
       })
     ).id

@@ -33,7 +33,7 @@ export const loadSupply = memoTtl(
       const c = r.candidate
       if (!c) return []
       const out = c.journey === 'LAID_OFF' && c.journeyStage !== 'LANDED' && c.journeyChangedAt ? Math.floor((now - c.journeyChangedAt.getTime()) / WEEK) : null
-      return [{ function: c.primaryFunction, industry: c.industryBucket, level: c.highestLevelReached, years: c.yearsExperience, weeksOut: out, keywords: c.resumeKeywords, planning: planning.get(r.candidateId ?? '') ?? [], dossier: r.consents[0]?.granted === true, target: c.targetFunction, landed: c.journeyStage === 'LANDED' }]
+      return [{ function: c.primaryFunction, industry: c.industryBucket, level: c.highestLevelReached, years: c.yearsExperience, weeksOut: out, keywords: c.resumeKeywords, planning: planning.get(r.candidateId ?? '') ?? [], dossier: r.consents[0]?.granted === true, target: c.targetFunction, landed: c.journeyStage === 'LANDED', relocating: c.journey === 'EXPLORING_MOVE' }]
     })
   },
 )

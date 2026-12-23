@@ -30,13 +30,14 @@ export async function HubRelocators({ ctx }: Props) {
   return (
     <div className="space-y-8">
       <p className="max-w-3xl text-sm text-muted-foreground">
-        People moving to the region, flagged by your partners, your member employers and your team. Each one is a hire a local employer could make. Match them to open jobs, introduce them to an employer with a short email you send, or hand them to a partner for training. Partners and employers flag people from their own view, and see how it goes.
+        People moving to the region: those who asked for help when they joined through your links, and those flagged by your partners, your member employers and your team. Each one is a hire a local employer could make. Match them to open jobs, introduce them to an employer with a short email you send, or hand them to a partner for training. Partners and employers flag people from their own view, and see how it goes.
       </p>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <StatTile label="Being worked" value={open.length} />
         <StatTile label="Introduced to employers" value={rows.filter((r) => ['INTRODUCED', 'INTERVIEWING', 'HIRED', 'MOVED'].includes(r.status)).length} />
         <StatTile label="Hired or moved here" value={rows.filter((r) => r.status === 'HIRED' || r.status === 'MOVED').length} />
-        <StatTile label="Flagged by partners and employers" value={rows.filter((r) => r.source !== 'STAFF').length} />
+        <StatTile label="Flagged by partners and employers" value={rows.filter((r) => r.source === 'PARTNER' || r.source === 'EMPLOYER').length} />
+        <StatTile label="Asked for help through your links" value={rows.filter((r) => r.source === 'CAMPAIGN').length} />
       </div>
       {edit && (
         <details className="rounded-lg border border-border bg-card p-4" open={rows.length === 0}>

@@ -19,7 +19,7 @@ import { REGIONS } from '@/lib/regions/regions'
 import { trackedMarketCodes } from './org-markets-rules'
 import { regionBoardGlance, regionJobCounts } from '@/lib/regions/region-board-server'
 import { regionForOrg } from '@/lib/regions/region-org'
-import { campaignCounters } from '@/lib/notifications/org-notifications'
+import { campaignCounters, campaignLiveSince } from '@/lib/notifications/org-notifications'
 import { suggestedFor } from '@/lib/regions/relocation-prompt-server'
 import { moveSettingsFrom } from './move-verification'
 import { seenCounts } from '@/lib/get-noticed/server'
@@ -28,7 +28,7 @@ import { campaignEnough, checkinsEnough } from '@/lib/regions/portal-thresholds'
 import {
   OTHER, REGION, UNKNOWN, buildActivityReport, buildBoardSummary, gapLine, originFrom, quarterPeriod, suggestedSection, moveSection, type MoversReport, buildCampaignReport, buildEmployerReport, buildGrantReport, buildMarketTracker, monthKey, periodsFor,
   readCampaignLinks, readCampaignSpend, noticedCells,
-  type CampaignCounts, type MarketName, type MetroFigures, type Period, type PersonRow, type ReportKey,
+  type CampaignCounts, type CampaignRow, type MarketName, type MetroFigures, type Period, type PersonRow, type ReportKey,
 } from './edo-reports'
 
 // Reads behind the Reports screen (src/lib/workforce/edo-reports.ts builds them). Data use, per organization:
@@ -326,17 +326,22 @@ async function build(institutionId: string, key: ReportKey, previous: boolean) {
     }
     case 'campaign': {
       const links = readCampaignLinks(inst.enabledFeatures)
-      const [real, prev, suggested, sample] = await Promise.all([
+      const [real, prev, suggested, sample, live] = await Promise.all([
         campaignCounts(institutionId, current.from, current.to), campaignCounts(institutionId, prior.from, prior.to),
         suggestedFor(inst, current.from, current.to).catch(() => null),
         // A demo's feed shows sample campaign milestones (scripts/org-feed/demo-backfill.sql): the report reads the same counters, so
         // the two agree. Only for the current period of a demo with no real visits; marked Sample in the headline.
         inst.isDemo && !previous ? campaignCounters(institutionId) : Promise.resolve(null),
+        campaignLiveSince(institutionId),
       ])
       const useSample = !!sample?.size && real.size === 0
       const cur = useSample ? sample! : real
       const name = (k: string | null) => (k ? metros.find((m) => m.cbsa === k)?.name ?? k : 'Any market')
       const report = buildCampaignReport(links, cur, prev, readCampaignSpend(inst.enabledFeatures, monthKey(current)), current, name, CAMPAIGN_TRACKING_FROM)
+      // "Live since": the first counted visit, once per link (src/lib/notifications/org-notifications.ts campaignLiveSince).
+      const liveOf = (r: CampaignRow) => ({ ...r, liveSince: live.get(r.key)?.toISOString() ?? null })
+      report.rows = report.rows.map(liveOf)
+      report.alumni = { ...report.alumni, rows: report.alumni.rows.map(liveOf) }
       if (useSample) report.headline = { ...report.headline, why: `Sample figures: this demo has no real visits, so the report shows the same sample counts as the feed. ${report.headline.why}` }
       const enough = campaignEnough([...cur.values(), ...prev.values()].map((c) => c.visits))
       return { key, report: { ...report, enough, suggested: suggested ? suggestedSection(suggested) : null }, regionName: own?.name ?? null }

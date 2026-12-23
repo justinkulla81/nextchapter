@@ -11,6 +11,7 @@ import 'server-only'
 
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
+import { selfJoinFields } from '@/lib/workforce/member-anonymity'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { sendCampaign } from '@/lib/higher-ed/outreach'
 import { readProfile } from '@/lib/higher-ed/profile'
@@ -324,7 +325,7 @@ export async function signUpComeHome(args: { orgSlug: string; key: string; first
   if (m?.status === 'OPTED_OUT') return { ok: false, error: `This address asked not to hear from ${orgNameOf(org)}. Use another address.` }
   if (!m) {
     m = await prisma.institutionMember.create({
-      data: { institutionId: org.id, email, firstName: args.firstName || null, lastName: args.lastName || null, affiliation: 'PARTICIPANT', matchMethod: 'MANUAL', isSampleData: org.isDemo },
+      data: { institutionId: org.id, email, firstName: args.firstName || null, lastName: args.lastName || null, affiliation: 'PARTICIPANT', matchMethod: 'MANUAL', isSampleData: org.isDemo, ...selfJoinFields(org.orgType, 'come_home') },
       select: { id: true, candidateId: true, status: true, doNotContact: true, emailSuppressedAt: true },
     })
   }
