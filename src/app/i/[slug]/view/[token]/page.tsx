@@ -219,7 +219,7 @@ export default async function PartnerViewPage({ params }: { params: Promise<{ sl
         )}
 
         {summary && (
-          <Section title="The talent you can meet here" intro="Counts only, from the people in this organization's group who are looking for work. No names. Any group under 5 reads “<5”.">
+          <Section title="The talent you can meet here" intro="Counts only, from the people in this organization's group who are looking for work. No names. Any group under 10 reads “<10”.">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <div className="rounded-lg border border-border bg-card p-4"><p className="text-2xl font-semibold tabular-nums">{summary.people.text}</p><p className="text-sm text-muted-foreground">people looking for work</p></div>
               <div className="rounded-lg border border-border bg-card p-4"><p className="text-2xl font-semibold tabular-nums">{summary.relocating.text}</p><p className="text-sm text-muted-foreground">moving here or open to a move</p></div>
@@ -263,7 +263,7 @@ export default async function PartnerViewPage({ params }: { params: Promise<{ sl
         )}
 
         <p className="max-w-3xl text-xs text-muted-foreground">
-          Prepared by {orgName} with NextChapter. Skills are matched against a fixed vocabulary in posting text and résumé keywords: a signal, not a ruling on a role. People are counted without names, and any group under {summary ? '5 reads “<5” (10 on the other sections)' : MIN} is hidden.
+          Prepared by {orgName} with NextChapter. Skills are matched against a fixed vocabulary in posting text and résumé keywords: a signal, not a ruling on a role. People are counted without names, and any group under {summary ? '10 reads “<10”' : MIN} is hidden.
         </p>
       </main>
     </div>

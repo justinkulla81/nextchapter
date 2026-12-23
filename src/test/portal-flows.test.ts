@@ -26,15 +26,17 @@ describe('campaign links in the Monday email', () => {
 
 describe('skills summary for an employer', () => {
   const p = (o: Partial<Person>): Person => ({ function: 'Finance', industry: null, level: null, years: null, weeksOut: null, keywords: ['financial modeling', 'SQL'], dossier: false, ...o })
-  it('counts skills without names and shows groups under 5 as <5', () => {
-    const people = [...Array(7)].map(() => p({})).concat([p({ relocating: true }), p({ relocating: true, keywords: ['Salesforce'] }), p({ landed: true })])
+  it('counts skills without names and shows groups under 10 as <10 (it goes outside staff)', () => {
+    const people = [...Array(12)].map(() => p({})).concat([p({ relocating: true }), p({ relocating: true, keywords: ['Salesforce'] }), p({ landed: true })])
     const s = employerSkillsSummary(people)
-    expect(s.people.text).toBe('9')
-    expect(s.relocating.text).toBe('<5')
+    expect(s.people.text).toBe('14')
+    expect(s.relocating.text).toBe('<10')
     const sql = s.skills.find((k) => k.skill === 'SQL')
-    expect(sql?.people.text).toBe('8')
+    expect(sql?.people.text).toBe('13')
+    expect(s.skills.find((k) => k.skill === 'Salesforce')?.people.text ?? '<10').toBe('<10')
     const text = employerSummaryText({ org: 'One Louisville', employer: 'Humana', summary: s, url: 'https://x/view/t', introHow: introHow('One Louisville', null) })
-    expect(text).toContain('<5 of them moving here')
+    expect(text).toContain('<10 of them moving here')
+    expect(text).toContain('under 10 reads')
     expect(text).toContain('when they say yes')
   })
 })

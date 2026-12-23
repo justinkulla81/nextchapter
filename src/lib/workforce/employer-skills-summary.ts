@@ -1,10 +1,12 @@
 // "Share with an employer" (owner, 2026-12-23, Talent › Skills): a one-page, no-names summary of the organization's candidates for one
 // member employer: the top skills and how many people have each, how many are moving here or open to a move, and the fields they work
-// in. Any group under MIN_GROUP (5) reads "<5" (the owner's rule for this page). Shared as a read-only link (a PartnerView with scope
+// in. It goes to an employer, outside the organization's staff, so any group under REPORT_MIN_CELL (10) reads "<10"
+// (docs/privacy-reporting.md). Shared as a read-only link (a PartnerView with scope
 // EMPLOYER_SUMMARY, /i/<slug>/view/<token>) or as copied text, with the way to ask for introductions: each person says yes first.
 // Pure and client-safe.
 
-import { MIN_GROUP, countBy, skillsOf, type Person } from './skills-intel'
+import { countBy, skillsOf, type Person } from './skills-intel'
+import { REPORT_MIN_CELL } from '@/lib/privacy/reporting'
 
 export const EMPLOYER_SUMMARY_SCOPE = 'EMPLOYER_SUMMARY'
 export const SUMMARY_DAYS = 30
@@ -17,10 +19,10 @@ export type EmployerSkillsSummary = {
   fields: { label: string; people: SummaryCell }[]
 }
 
-export const cell = (n: number, min = MIN_GROUP): SummaryCell => (n === 0 ? { n: 0, text: '0' } : n < min ? { n: null, text: `<${min}` } : { n, text: n.toLocaleString('en-US') })
+export const cell = (n: number, min = REPORT_MIN_CELL): SummaryCell => (n === 0 ? { n: 0, text: '0' } : n < min ? { n: null, text: `<${min}` } : { n, text: n.toLocaleString('en-US') })
 
 /** The summary from the organization's people (loadSupply rows). Counts only; nobody is named or described one by one. */
-export function employerSkillsSummary(people: Person[], max = 10, min = MIN_GROUP): EmployerSkillsSummary {
+export function employerSkillsSummary(people: Person[], max = 10, min = REPORT_MIN_CELL): EmployerSkillsSummary {
   const searching = people.filter((p) => !p.landed)
   const have = new Map<string, number>()
   for (const p of searching) for (const s of new Set(skillsOf(p.keywords))) have.set(s, (have.get(s) ?? 0) + 1)
@@ -40,7 +42,7 @@ export function employerSummaryText(args: { org: string; employer: string; summa
   return [
     `Talent available through ${args.org}, for ${args.employer}`,
     '',
-    `${s.people.text} people looking for work${s.relocating.n !== 0 ? `, ${s.relocating.text} of them moving here or open to a move` : ''}. No names: counts only, and any group under ${MIN_GROUP} reads "<${MIN_GROUP}".`,
+    `${s.people.text} people looking for work${s.relocating.n !== 0 ? `, ${s.relocating.text} of them moving here or open to a move` : ''}. No names: counts only, and any group under ${REPORT_MIN_CELL} reads "<${REPORT_MIN_CELL}".`,
     '',
     'Top skills:',
     ...(s.skills.length ? s.skills.map((k) => `- ${k.skill}: ${k.people.text} people`) : ['- Not enough résumés yet to count skills.']),
