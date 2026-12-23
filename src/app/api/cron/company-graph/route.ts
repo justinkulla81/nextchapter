@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { syncCompanyGraph } from '@/lib/companies/company-graph-sync'
 import { sweepCompanyIndustries } from '@/lib/companies/industry-sweep'
 import { tagNewChroTitles } from '@/lib/crm/chro-tagging'
+import { refreshDirectoryOnly } from '@/lib/crm/directory-only'
 import { withCronRun } from '@/lib/cron/run'
 
 // Nightly company-graph upkeep: link postings, employers, firms and CRM organisations to
@@ -40,11 +41,19 @@ export const GET = withCronRun('company-graph', async () => {
   // (src/lib/crm/lead-score/, written by the crm-scores cron), and leadQuality is left to the owner.
   const grading = null
   let chroTagged = null
+  let directoryOnlyChanged: number | null = null
   if (msLeft() > CRM_UPKEEP_MIN_LEFT_MS) {
     try {
       chroTagged = await tagNewChroTitles()
     } catch (error) {
       console.error('company-graph: CHRO tagging failed', error)
+    }
+    // Mark bare employer-directory copies (new ones from the sync above, and ones that gained or lost a lead link) so the
+    // Organizations list leaves them out. One set-based update, no rows returned.
+    try {
+      directoryOnlyChanged = await refreshDirectoryOnly()
+    } catch (error) {
+      console.error('company-graph: directory-only refresh failed', error)
     }
   } else {
     console.warn('company-graph: skipped CHRO tagging, out of time')
@@ -62,5 +71,5 @@ export const GET = withCronRun('company-graph', async () => {
     console.warn('company-graph: skipped industry sweep, out of time')
   }
 
-  return NextResponse.json({ graph, grading, chroTagged, industries })
+  return NextResponse.json({ graph, grading, chroTagged, directoryOnlyChanged, industries })
 })
