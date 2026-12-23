@@ -5,6 +5,7 @@ import { listOpenOpportunities } from '@/lib/funding-opportunities/store'
 import { listOpenBoardBids } from '@/lib/bids/queries'
 import { bidFitsUs } from '@/lib/bids/relevance'
 import type { Facts } from './facts'
+import { orderCandidates, UNREAD_RETRY_DAYS } from './queue'
 
 export type SourceKind = 'FEDERAL' | 'BOARD_BID' | 'CRM_GRANT'
 
@@ -48,7 +49,9 @@ export async function saveLibraryBlock(key: string, body: string, by: string) {
   else await prisma.bidContentBlock.upsert({ where: { key }, create: { key, body: v, updatedBy: by }, update: { body: v, updatedBy: by } })
 }
 
-/** Open opportunities from all three pools, soonest due first. Bounded reads with narrow columns. */
+/** Open opportunities from all three pools: board bids and federal notices first, then CRM grant deals, then CRM re-bid guesses,
+ *  soonest due first within each; CRM deals that are not bids (a past award page, a tax credit) are left out (./queue).
+ *  Bounded reads with narrow columns. */
 export async function loadCandidates(now = new Date()): Promise<Candidate[]> {
   const [fed, bids, grants] = await Promise.all([
     listOpenOpportunities({ limit: 200, now }).catch(() => []),
@@ -73,7 +76,7 @@ export async function loadCandidates(now = new Date()): Promise<Candidate[]> {
     ...bids.filter((b) => bidFitsUs(b.title)).map((b) => ({ sourceKind: 'BOARD_BID' as const, sourceId: b.id, title: b.title, url: b.url, state: b.state || null, issuer: b.boardName, issuerOrgId: b.orgId, dueAt: b.deadline })),
     ...grants.map((g) => ({ sourceKind: 'CRM_GRANT' as const, sourceId: g.id, title: g.title, url: g.url!, state: g.org?.usState && g.org.usState.length === 2 ? g.org.usState : null, issuer: g.org?.name ?? null, issuerOrgId: g.orgId, dueAt: g.deadlines[0]?.dueAt ?? null })),
   ]
-  return out.sort((a, b) => (a.dueAt?.getTime() ?? Infinity) - (b.dueAt?.getTime() ?? Infinity))
+  return orderCandidates(out)
 }
 
 export async function findCandidate(kind: SourceKind, sourceId: string): Promise<Candidate | null> {
@@ -97,8 +100,15 @@ export async function findCandidate(kind: SourceKind, sourceId: string): Promise
 
 export const evaluationId = (kind: SourceKind, sourceId: string) => `${kind.toLowerCase()}_${sourceId}`.replace(/[^a-zA-Z0-9_.-]/g, '-')
 
-export async function evaluatedKeys(): Promise<Set<string>> {
-  const rows = await prisma.bidEvaluation.findMany({ select: { sourceKind: true, sourceId: true }, take: 5000 })
+/** Opportunities not to read again: every evaluation, except a page that could not be read (UNREAD) more than
+ *  UNREAD_RETRY_DAYS ago, which goes back in the queue. */
+export async function evaluatedKeys(now = new Date()): Promise<Set<string>> {
+  const retryBefore = new Date(now.getTime() - UNREAD_RETRY_DAYS * 86_400_000)
+  const rows = await prisma.bidEvaluation.findMany({
+    where: { OR: [{ verdict: null }, { verdict: { not: 'UNREAD' } }, { evaluatedAt: { gte: retryBefore } }] },
+    select: { sourceKind: true, sourceId: true },
+    take: 5000,
+  })
   return new Set(rows.map((r) => `${r.sourceKind}:${r.sourceId}`))
 }
 
