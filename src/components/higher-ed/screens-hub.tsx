@@ -149,7 +149,7 @@ export async function HubHome({ ctx, base }: Props) {
   // (owner, 2026-11-18): their pages are siblings of this base.
   const sib = (path: string) => base.replace(/\/hub$/, `/${path}`)
   const needs: { label: string; detail: string; href: string; cta: string }[] = []
-  if (unanswered > 0) needs.push({ label: `${unanswered} layoff${unanswered === 1 ? '' : 's'} filed in your region with no response yet`, detail: 'Real filings from the last 120 days.', href: `${base}/${isDemo ? 'rapid' : 'layoffs'}`, cta: biggest ? `Plan the response to ${biggest.employer.length > 40 ? 'the biggest layoff' : `the ${biggest.employer} layoff`}` : 'Plan the response' })
+  if (unanswered > 0) needs.push({ label: `${unanswered} layoff${unanswered === 1 ? '' : 's'} filed in your region with no response yet`, detail: 'Real filings from the last 120 days.', href: `${base}/layoffs`, cta: biggest ? `Plan the response to ${biggest.employer.length > 40 ? 'the biggest layoff' : `the ${biggest.employer} layoff`}` : 'Plan the response' })
   if (requests.length > 0) needs.push({ label: `${requests.length} seat request${requests.length === 1 ? '' : 's'} from member companies waiting`, detail: 'A company asked for free access for its people.', href: `${base}/layoffs`, cta: 'Answer the request' })
   if (redZone > 0) needs.push({ label: `${small(redZone)} people out of work 26 weeks or more`, detail: 'The longest searches, where outreach matters most.', href: `${base}/participants`, cta: 'See who' })
   if (claimsWaiting > 0) needs.push({ label: `${claimsWaiting} organization${claimsWaiting === 1 ? '' : 's'} asked to join your talent network`, detail: 'Check who they are, then confirm or decline.', href: sib('partner-hub/ecosystem'), cta: 'Review requests' })
@@ -248,7 +248,7 @@ export async function HubHome({ ctx, base }: Props) {
 
       <PortalTable
         title="Layoffs in your region"
-        link={{ href: `${base}/${isDemo ? 'rapid' : 'layoffs'}`, label: 'See all layoffs' }}
+        link={{ href: `${base}/layoffs`, label: 'See all layoffs' }}
         columns={['Employer', 'Jobs', 'Filed', 'Where', 'Response']}
         rows={notices.slice(0, 6).map((n) => ({
           key: n.id,
@@ -259,7 +259,7 @@ export async function HubHome({ ctx, base }: Props) {
 
       {!d.local && (
         <p className="rounded-md border border-border bg-muted px-3 py-2 text-sm">
-          Set your region in <Link href={`/i/${slug}/hub/local`} className="font-medium text-primary hover:underline">Kept in region</Link> so local jobs rank first for your participants and we can count who stays.
+          Set your region in <Link href={`/i/${slug}/settings/region`} className="font-medium text-primary hover:underline">Kept in region</Link> so local jobs rank first for your participants and we can count who stays.
         </p>
       )}
 
@@ -364,7 +364,7 @@ export async function HubCompanies({ ctx, searchParams }: Props & { searchParams
                     <span className="font-medium">{c.name}</span>
                     {c.industry && <span className="block text-xs text-muted-foreground">{c.industry}</span>}
                     {!ctx.readOnly && (
-                      <Link href={`/i/${slug}/hub/companies?edit=${c.id}`} className="block text-xs font-medium text-primary hover:underline">
+                      <Link href={`/i/${slug}/employers/members?edit=${c.id}`} className="block text-xs font-medium text-primary hover:underline">
                         Public profile
                       </Link>
                     )}
@@ -375,7 +375,7 @@ export async function HubCompanies({ ctx, searchParams }: Props & { searchParams
                   <td className="px-3 py-2">
                     {c.layoffs.length ? `${c.layoffs.length} · ${c.seatsGiven.toLocaleString()} seats` : '—'}
                     {!ctx.readOnly && (
-                      <Link href={`/i/${slug}/hub/layoffs?company=${c.id}`} className="ml-2 text-xs font-medium text-primary hover:underline">
+                      <Link href={`/i/${slug}/employers/layoffs?company=${c.id}`} className="ml-2 text-xs font-medium text-primary hover:underline">
                         Open seats
                       </Link>
                     )}
@@ -547,6 +547,32 @@ function SplitTiles({ s }: { s: LocalSplit }) {
   )
 }
 
+// Your region: a city and the miles around it. On Kept in region, and alone in Settings › Your region for an organization with
+// Retention switched off (owner, 2026-12-22), so every organization can set it.
+function RegionDefinition({ ctx, settings }: { ctx: Props['ctx']; settings: Awaited<ReturnType<typeof keptInRegion>>['settings'] }) {
+  const k = { settings }
+  return (
+    <section className="space-y-3 rounded-lg border border-border bg-card p-4" aria-labelledby="region-def">
+      <h2 id="region-def" className="text-base font-semibold">
+        Your region
+      </h2>
+      <p className="max-w-2xl text-sm text-muted-foreground">
+        A city and the miles around it, across state lines. Jobs inside it rank first for your participants, and a hire inside it, or a remote job, counts as kept.
+      </p>
+      {ctx.readOnly ? (
+        <p className="text-sm">{k.settings ? `${k.settings.radiusMiles} miles around ${k.settings.anchorCity}, ${k.settings.anchorState}` : 'Not set yet.'}</p>
+      ) : (
+        <LocalAreaForm slug={ctx.institution.slug} value={k.settings} />
+      )}
+    </section>
+  )
+}
+
+export async function HubRegionSetting({ ctx }: Props) {
+  const k = await keptInRegion(ctx.institution.id)
+  return <RegionDefinition ctx={ctx} settings={k.settings} />
+}
+
 export async function HubLocal({ ctx }: Props) {
   const k = await keptInRegion(ctx.institution.id)
   const keptGate = gate(checkinsEnough(k.split.total), ctx.institution.isDemo)
@@ -554,19 +580,7 @@ export async function HubLocal({ ctx }: Props) {
   const kept = known >= 5 ? Math.round(((k.split.local + k.split.remote) / known) * 100) : null
   return (
     <div className="space-y-6">
-      <section className="space-y-3 rounded-lg border border-border bg-card p-4" aria-labelledby="region-def">
-        <h2 id="region-def" className="text-base font-semibold">
-          Your region
-        </h2>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          A city and the miles around it, across state lines. Jobs inside it rank first for your participants, and a hire inside it, or a remote job, counts as kept.
-        </p>
-        {ctx.readOnly ? (
-          <p className="text-sm">{k.settings ? `${k.settings.radiusMiles} miles around ${k.settings.anchorCity}, ${k.settings.anchorState}` : 'Not set yet.'}</p>
-        ) : (
-          <LocalAreaForm slug={ctx.institution.slug} value={k.settings} />
-        )}
-      </section>
+      <RegionDefinition ctx={ctx} settings={k.settings} />
       {/* Kept in region shows once 10 hires with a place are reported (portal-thresholds.ts); a demo shows everything. */}
       {!gateOpen(keptGate) ? (
         <FirstCheckinsLine lead="Kept in region shows once 10 people report where their new job is." />
@@ -675,11 +689,11 @@ export async function WorkforceOverview({ ctx, searchParams }: Props) {
     : null
   const slug = ctx.institution.slug
   const steps = [
-    { done: !!ef.local, label: 'Set your region', detail: 'A city and the miles around it. Local jobs rank first, and hires there count as kept.', href: `${base}/hub/local` },
+    { done: !!ef.local, label: 'Set your region', detail: 'A city and the miles around it. Local jobs rank first, and hires there count as kept.', href: `${base}/settings/region` },
     { done: tracked.length > 0, label: 'Pick the markets you track', detail: tracked.length ? `${tracked.length} market${tracked.length === 1 ? '' : 's'}.` : 'The metros you recruit from or compete with.', href: `${base}/admin?step=markets` },
     { done: companies > 0, label: 'Add member companies', detail: companies ? `${companies} on your list.` : 'The companies you serve.', href: `${base}/admin?step=partners` },
     { done: partnersInvited > 0, label: 'Invite your partners', detail: partnersInvited ? `${partnersInvited} invited, ${partnersJoined} joined.` : 'Counties, colleges, chambers and economic development partners.', href: `${base}/admin?step=partners` },
-    { done: layoffs > 0, label: 'Give seats for a layoff', detail: 'A sign-up page for a member company’s people.', href: `${base}/hub/layoffs` },
+    { done: layoffs > 0, label: 'Give seats for a layoff', detail: 'A sign-up page for a member company’s people.', href: `${base}/employers/layoffs` },
     { done: !!ef.services, label: 'Choose your services', detail: 'Switch on what you offer; each becomes a card for job seekers.', href: `${base}/admin/services` },
     teamStep({ otherStaff: staff, staffRoles, base }),
     { done: people > 0 || keys > 0, label: 'Load or connect your participants', detail: people ? `${people.toLocaleString()} participants.` : 'Upload a spreadsheet or connect your system.', href: `${base}/admin/roster` },
@@ -691,7 +705,7 @@ export async function WorkforceOverview({ ctx, searchParams }: Props) {
       data={builder}
       staffRoles={staffRoles}
       requested={!!searchParams.step}
-      hrefs={{ region: `${base}/hub/local`, plan: planChangeMailto('staffRoles', slug), mfa: `/i/mfa?next=${encodeURIComponent(`/i/${slug}/admin`)}`, home: `${base}/hub` }}
+      hrefs={{ region: `${base}/settings/region`, plan: planChangeMailto('staffRoles', slug), mfa: `/i/mfa?next=${encodeURIComponent(`/i/${slug}/admin`)}`, home: `${base}/hub` }}
       mfa={{ required: !!ctx.staffMfaRequired, selfVerified: live ? (await getSessionAal('org')) === 'aal2' : false }}
       actions={live ? {
         skip: skipSetupStep.bind(null, slug),

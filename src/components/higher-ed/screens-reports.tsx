@@ -88,7 +88,7 @@ export async function WfReports(props: Props) {
   // The headline leads unless its figure is not ready: Monthly activity leads with the board's full figures instead.
   const headlineShown = !(key === 'activity' && splitGate === 'hide') && campaignGate !== 'hide' && moversGate !== 'hide'
   const hub = `${orgBasePath(slug, ctx.institution.orgType)}/hub`
-  const planHref = `${orgBasePath(slug, ctx.institution.orgType)}/workforce-hub/plan`
+  const planHref = `${orgBasePath(slug, ctx.institution.orgType)}/settings/package`
   const qs = (r: ReportKey, prev = false) => `${here}?r=${r}${prev ? '&period=previous' : ''}`
   const costItem = levelOf('campaign-cost')
   const costShown = !costItem || completeOpen(mode)
@@ -139,8 +139,8 @@ export async function WfReports(props: Props) {
           </>
         )}
         <div className="space-y-1 px-3 text-xs text-muted-foreground">
-          <p>Also in Talent Hub:</p>
-          <p><Link className="underline underline-offset-2" href={`${hub}/report`}>Layoff response outcomes</Link> · <Link className="underline underline-offset-2" href={`${hub}/local`}>Kept in region</Link></p>
+          <p>Also in Reports:</p>
+          <p><Link className="underline underline-offset-2" href={`${hub}/report`}>Outcomes report</Link></p>
         </div>
       </nav>
 
@@ -654,7 +654,7 @@ function Employers({ r }: { r: EmployerReport }) {
     <section aria-labelledby="emp-table" className="space-y-2">
       <h3 id="emp-table" className="text-base font-semibold">By member employer</h3>
       {r.rows.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">No member employers yet. Add them in Talent Hub, Member companies.</p>
+        <p className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">No member employers yet. Add them in Employers › Members.</p>
       ) : (
         <Table
           head={['Employer', 'Applicants', 'Relocating applicants', 'Share relocating']}
@@ -677,7 +677,7 @@ function Employers({ r }: { r: EmployerReport }) {
             rows={r.movers.map((m) => [m.name, m.people.text, m.opened.text, m.saved.text, m.applied.text, m.markets.length ? m.markets.map((x) => `${x.name} (${x.cell.text})`).join(', ') : '—'])}
           />
           <p className="text-xs text-muted-foreground">
-            Your people who plan or consider a move here and live outside your region. Counts only. Each employer gets its own row as a monthly report you review and send, from Talent Hub, Member companies.
+            Your people who plan or consider a move here and live outside your region. Counts only. Each employer gets its own row as a monthly report you review and send, from Employers › Members.
           </p>
         </>
       )}

@@ -8,21 +8,24 @@ import { mainOrigin } from '@/lib/org-hosts'
 import { readProfile } from '@/lib/higher-ed/profile'
 import { COMMITMENTS, ECO_STATUSES, commitmentLabel, ecoKindLabel, ecoStatusLabel, inviteMessage, inviteUrl } from '@/lib/workforce/ecosystem'
 import { StatTile } from './StatTile'
+import { DemoDisabled } from './DemoDisabled'
 import { AddPartnerForm, CopyText, DecideButtons, GiveAccessForm, InviteButton, RemoveAccessButton, RemovePartnerButton, SeedButton } from './HubEcosystemForms'
 import { FREE_PARTNER_CONTACTS } from '@/lib/workforce/partner-access-rules'
 import { planOf } from '@/lib/plans/entitlements'
 
-type Props = { ctx: WorkspaceContext; searchParams: object; base: string }
+// kinds: one partner type's part of the directory (Partners › Universities, Workforce, Other organizations); omitted = every kind.
+type Props = { ctx: WorkspaceContext; searchParams: object; base: string; kinds?: readonly string[] }
 
 const day = (d: Date | null) => (d ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(d)) : '—')
 
-export async function HubEcosystem({ ctx }: Props) {
+export async function HubEcosystem({ ctx, kinds }: Props) {
   const slug = ctx.institution.slug
-  const [rows, contacts, inst] = await Promise.all([
+  const [allRows, contacts, inst] = await Promise.all([
     prisma.ecosystemPartner.findMany({ where: { institutionId: ctx.institution.id }, orderBy: [{ status: 'asc' }, { name: 'asc' }], take: 300 }).catch(() => []),
     prisma.ecosystemPartnerContact.findMany({ where: { institutionId: ctx.institution.id }, orderBy: { createdAt: 'asc' }, take: 300, select: { id: true, partnerId: true, email: true, acceptedAt: true } }).catch(() => []),
     prisma.institution.findUniqueOrThrow({ where: { id: ctx.institution.id }, select: { name: true, programBrandName: true, profile: true } }),
   ])
+  const rows = kinds ? allRows.filter((r) => kinds.includes(r.kind)) : allRows
   const origin = mainOrigin()
   const orgName = inst.programBrandName ?? inst.name
   const region = readProfile(inst.profile).region?.name ?? null
@@ -87,7 +90,11 @@ export async function HubEcosystem({ ctx }: Props) {
           </div>
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">Inviting and confirming are off in this read-only preview. A staff member does both here.</p>
+        <DemoDisabled what="Add an organization to get its invitation link and a message to send it yourself; when it asks to join, you confirm it here.">
+          <div className="rounded-lg border border-border bg-card p-4">
+            <AddPartnerForm slug={slug} />
+          </div>
+        </DemoDisabled>
       )}
 
       <section className="space-y-3" aria-labelledby="dir-h">

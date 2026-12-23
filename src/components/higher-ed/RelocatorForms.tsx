@@ -100,7 +100,7 @@ export function InviteButton({ slug, id }: { slug: string; id: string }) {
 
 export function NudgeCompanyForm({ slug, id, companies, jobs, defaultCompanyId }: { slug: string; id: string; companies: { id: string; name: string }[]; jobs: { id: string; label: string }[]; defaultCompanyId?: string }) {
   const [state, action] = useActionState<RelocatorResult, FormData>(nudgeCompany.bind(null, slug, id), undefined)
-  if (!companies.length) return <p className="text-sm text-muted-foreground">Add a member company first (Talent Hub › Member companies) to introduce people to it.</p>
+  if (!companies.length) return <p className="text-sm text-muted-foreground">Add a member company first (Employers › Members) to introduce people to it.</p>
   return (
     <form action={action} className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
@@ -130,7 +130,7 @@ export function NudgeCompanyForm({ slug, id, companies, jobs, defaultCompanyId }
 
 export function HandToPartnerForm({ slug, id, partners }: { slug: string; id: string; partners: { id: string; name: string }[] }) {
   const [state, action] = useActionState<RelocatorResult, FormData>(handToPartner.bind(null, slug, id), undefined)
-  if (!partners.length) return <p className="text-sm text-muted-foreground">Add a partner in the Partner Hub to hand people to them.</p>
+  if (!partners.length) return <p className="text-sm text-muted-foreground">Add a partner in Partners to hand people to them.</p>
   return (
     <form action={action} className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">

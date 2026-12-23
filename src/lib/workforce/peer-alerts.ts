@@ -31,7 +31,7 @@ export async function sendPeerAlerts(now = new Date()): Promise<{ emails: number
     const fresh = newAtPeers(data.peers, since, 6)
     const grants = (await relatedRfps(data.own.stat.st, 200).catch(() => [])).filter((r) => r.postedAt && r.postedAt >= since).slice(0, 5)
     if (!fresh.length && !grants.length) continue
-    const link = orgAppUrl(o.slug, 'workforce', '/hub/compare')
+    const link = orgAppUrl(o.slug, 'workforce', '/market/peers')
     const lines = [
       `Here's what's new at the metros ${o.name} compares with this week:`,
       '',

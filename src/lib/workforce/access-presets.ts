@@ -43,7 +43,7 @@ export const PERSON_PRESETS: PersonPreset[] = [
   {
     key: 'colleague_view',
     label: 'Colleague (view only)',
-    sees: 'The Talent Hub: people, jobs, the local market and reports.',
+    sees: 'Talent, Jobs, Employers, Market and Reports.',
     does: 'Nothing they can change.',
     role: 'VIEWER',
     workspace: 'hub',
