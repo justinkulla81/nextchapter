@@ -74,7 +74,7 @@ export function SetupTodos({ orgId, todos, dismissed, progress, actions, demo, o
     <section aria-labelledby="setup-todos" className={cn('space-y-3 rounded-xl border border-amber-200 bg-amber-50/60 p-4', pending && 'cursor-wait')} aria-busy={pending}>
       <SpinnerCursor active={pending} />
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="setup-todos" className="text-base font-semibold">{open.length ? `To finish your program · ${open.length}` : 'Your program is set up'}</h2>
+        <h2 id="setup-todos" className="text-base font-semibold">{open.length ? `Setup checklist · ${open.length}` : 'Setup is done'}</h2>
         <p className="text-sm text-muted-foreground">{progress.line}</p>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-amber-100" aria-hidden>

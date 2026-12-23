@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { DraftBox } from './RelocatorForms'
-import { addLayoffContact, draftRapidResponseOffer, markOutreachFollowedUp, type OutreachResult } from '@/app/i/[slug]/(portal)/layoff-outreach-actions'
+import { addLayoffContact, draftRapidResponseOffer, markLayoffAccepted, markOutreachFollowedUp, type OutreachResult } from '@/app/i/[slug]/(portal)/layoff-outreach-actions'
 
 const sel = 'h-9 w-full rounded-md border border-border bg-background px-2 text-sm'
 
@@ -61,7 +61,7 @@ export function AddLayoffContactForm({ slug, noticeId }: { slug: string; noticeI
   )
 }
 
-/** "Offer rapid response": choose who it goes to, get the email to send from your own mail, and a follow-up reminder. */
+/** "Reach out to the employer": choose who it goes to, get the combined offer to send from your own mail, and a follow-up reminder. */
 export function OfferRapidResponseForm({ slug, noticeId, contacts }: { slug: string; noticeId: string; contacts: { key: string; label: string }[] }) {
   const [state, action] = useActionState<OutreachResult, FormData>(draftRapidResponseOffer.bind(null, slug, noticeId), undefined)
   return (
@@ -74,10 +74,10 @@ export function OfferRapidResponseForm({ slug, noticeId, contacts }: { slug: str
             <option value="">Someone else (I will add the address)</option>
           </select>
         </div>
-        <SubmitButton pendingLabel="Writing…">Offer rapid response</SubmitButton>
+        <SubmitButton pendingLabel="Writing…">Reach out to the employer</SubmitButton>
       </div>
       <Note state={state} />
-      {state?.draft && <DraftBox draft={state.draft} what="rapid response offer" />}
+      {state?.draft && <DraftBox draft={state.draft} what="offer to the employer" />}
     </form>
   )
 }
@@ -90,6 +90,33 @@ export function FollowUpDoneButton({ slug, outreachId }: { slug: string; outreac
     <span className={cn('inline-flex items-center gap-2', pending && 'cursor-wait')}>
       <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => start(async () => setMsg(await markOutreachFollowedUp(slug, outreachId)))}>
         {pending ? 'Saving…' : 'Followed up'}
+      </Button>
+      {msg?.error && <span role="alert" className="text-xs text-destructive">{msg.error}</span>}
+    </span>
+  )
+}
+
+/** "They said yes": the offer moves from contacted to accepted, and the follow-up reminder is cleared. */
+export function AcceptedButton({ slug, noticeId, employer, institutionId }: { slug: string; noticeId: string; employer: string; institutionId: string }) {
+  const [pending, start] = useTransition()
+  const [msg, setMsg] = useState<{ error?: string; message?: string } | null>(null)
+  if (msg?.message) return <p role="status" className="text-sm text-muted-foreground">{msg.message}</p>
+  return (
+    <span className={cn('inline-flex flex-wrap items-center gap-2', pending && 'cursor-wait')}>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={pending}
+        onClick={() =>
+          start(async () => {
+            const r = await markLayoffAccepted(slug, noticeId)
+            if (!r.error) posthog.capture('layoff_outreach_accept_clicked', { institutionId, noticeId })
+            setMsg(r)
+          })
+        }
+      >
+        {pending ? 'Saving…' : `${employer.length > 30 ? 'The employer' : employer} said yes`}
       </Button>
       {msg?.error && <span role="alert" className="text-xs text-destructive">{msg.error}</span>}
     </span>

@@ -82,21 +82,29 @@ export function followUpDate(from: Date): Date {
 
 const first = (name: string | null) => (name ?? '').trim().split(/\s+/)[0] || null
 
-/** The "Offer rapid response" email. The organization sends it from its own mail; NextChapter sends nothing. */
-export function rapidResponseDraft(args: { org: string; employer: string; contactName: string | null; contactEmail: string | null; workers: number | null; signUpUrl: string | null; sender: string | null }): Draft {
+/**
+ * "Reach out to the employer" (owner, 2026-12-23): one email that offers the three things together: free NextChapter accounts for the
+ * affected staff (the layoff's seat sign-up page), introductions to member employers that are hiring (how many), and the region's
+ * workforce board's training money (named when known). The organization sends it from its own mail; NextChapter sends nothing.
+ */
+export function rapidResponseDraft(args: { org: string; employer: string; contactName: string | null; contactEmail: string | null; workers: number | null; signUpUrl: string | null; sender: string | null; hiringMembers?: number | null; boardName?: string | null }): Draft {
   const hi = first(args.contactName)
   const people = args.workers ? `the ${args.workers.toLocaleString('en-US')} people affected` : 'the people affected'
+  const hiring = args.hiringMembers && args.hiringMembers > 0
+    ? `introductions to ${args.hiringMembers === 1 ? 'a member employer' : `${args.hiringMembers.toLocaleString('en-US')} member employers`} of ours that ${args.hiringMembers === 1 ? 'is' : 'are'} hiring now, for the people whose skills fit`
+    : 'introductions to local employers who are hiring for their skills'
+  const board = args.boardName ? `training money through ${args.boardName}, the region’s workforce board, for anyone who wants to retrain` : 'training money through the region’s workforce board, for anyone who wants to retrain'
   const body = [
     `Hi ${hi ?? `${args.employer} team`},`,
     '',
     `We saw the layoff notice for ${args.employer}. ${args.org} can help ${people} land their next job here, at no cost to you or them:`,
     '',
-    '- a rapid response session for your team, on site or online',
-    '- career support for each person: their job market, a plan, and coaching',
-    '- introductions to local employers who are hiring for their skills',
-    ...(args.signUpUrl ? ['', `People can sign up here: ${args.signUpUrl}`] : []),
+    `- free NextChapter accounts for each person: their job market, a plan, and coaching${args.signUpUrl ? '' : ' (we will send you a sign-up link to share)'}`,
+    `- ${hiring}`,
+    `- ${board}`,
+    ...(args.signUpUrl ? ['', `Your team can sign up here: ${args.signUpUrl}`] : []),
     '',
-    'Could we talk this week about what would help most?',
+    'If that would help, reply and we will set it up. Could we talk this week?',
     '',
     args.sender ? `${args.sender}\n${args.org}` : args.org,
   ].join('\n')

@@ -126,7 +126,7 @@ describe('the Monday email', () => {
   it('makes a tracked industry’s layoff the one decision when its workers fit open jobs', () => {
     const d = pickDecision([], null, i)
     expect(d.kind).toBe('industry_layoff')
-    expect(d.path).toBe('/hub/industries?event=n1')
+    expect(d.path).toBe('/market/elsewhere?event=n1')
     expect(d.text).toContain('63 of your open jobs fit')
   })
   it('is not a quiet week when the only news is a tracked industry’s layoff', () => {

@@ -23,7 +23,7 @@ import { canAny, type InstitutionCapability } from '@/lib/institution/permission
 import { requireWorkspace, type WorkspaceContext } from '@/lib/higher-ed/access'
 import { recordInstitutionAudit } from '@/lib/higher-ed/partner-audit'
 import { US_TIME_ZONES } from '@/lib/higher-ed/time-zone'
-import { OFFICE_NAME_MAX, RENAMABLE_OFFICES, type WorkspaceKey } from '@/lib/higher-ed/workspaces'
+import { OFFICE_NAME_MAX, RENAMABLE_OFFICES, orgKindOf, type WorkspaceKey } from '@/lib/higher-ed/workspaces'
 
 export type FormState = { error?: string; ok?: boolean; message?: string } | undefined
 
@@ -205,7 +205,7 @@ const INVITABLE: InstitutionUserRole[] = [
 // demo tenants (whose staff are fictional).
 export async function inviteStaff(slug: string, _prev: FormState, formData: FormData): Promise<FormState> {
   const ctx = await requireWorkspace(slug, 'admin', { write: true })
-  if (ctx.institution.isDemo) return { error: 'Invites are off on demo colleges: their staff are fictional.' }
+  if (ctx.institution.isDemo) return { error: 'Invites are off in this demo: its staff are fictional. In your real account this sends the invitation.' }
   const role = String(formData.get('role') ?? '') as InstitutionUserRole
   if (!INVITABLE.includes(role)) return { error: 'Pick a role.' }
   // Which school or department the seat is for (owner decision 2026-11-18): a unit's staff invite into their own unit;
@@ -289,7 +289,7 @@ export async function removeStaff(slug: string, staffId: string): Promise<{ erro
 
 export async function resendStaffInvite(slug: string, staffId: string): Promise<{ error?: string; message?: string }> {
   const ctx = await requireWorkspace(slug, 'admin', { write: true })
-  if (ctx.institution.isDemo) return { error: 'Invites are off on demo colleges: their staff are fictional.' }
+  if (ctx.institution.isDemo) return { error: 'Invites are off in this demo: its staff are fictional. In your real account this sends the invitation.' }
   const row = await prisma.institutionUser.findFirst({ where: { id: staffId, institutionId: ctx.institution.id }, select: { invitedEmail: true, role: true, workspace: true, acceptedAt: true, revokedAt: true, unitId: true } })
   if (!row) return { error: 'That invite is gone.' }
   if (!inScope(ctx, row.unitId)) return { error: 'You can change only your own school or department’s team.' }
@@ -355,7 +355,10 @@ export type ImportState =
 const MAX_CSV_BYTES = 10 * 1024 * 1024
 
 export async function uploadCrmFile(slug: string, kind: 'roster' | 'gifts', _prev: ImportState, formData: FormData): Promise<ImportState> {
-  return runCrmImport(await requireWorkspace(slug, 'admin', { write: true }), kind, formData)
+  const ctx = await requireWorkspace(slug, 'admin', { write: true })
+  // Gifts belong to the college fundraising product: a workforce organization's portal has no gifts upload.
+  if (kind === 'gifts' && orgKindOf(ctx.institution.orgType) === 'workforce') return { error: 'Gift uploads are for colleges. Upload your people list instead.' }
+  return runCrmImport(ctx, kind, formData)
 }
 
 // Development uploads gifts from its own CRM exchange tab.

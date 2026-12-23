@@ -137,8 +137,8 @@ export async function inviteSetupFor(ctx: WorkspaceContext, where: 'hub' | 'part
   const steps = inviteSteps(kind, facts, state)
   const hrefs = {
     home: `${base}/${where === 'hub' ? 'hub' : where}`,
-    layoffs: `${base}/hub/layoffs`,
-    jobs: `${base}/hub/employerjobs`,
+    layoffs: `${base}/employers/layoffs`,
+    jobs: `${base}/jobs/approve`,
     partner: `${base}/partnerview/shared`,
     employerPage: `${base}/employer/page`,
     mfa: `/i/mfa?next=${encodeURIComponent(`${base}/hub`)}`,
@@ -153,7 +153,7 @@ export async function inviteSetupFor(ctx: WorkspaceContext, where: 'hub' | 'part
     todos: [
       ...inviteTodos(kind, steps, hrefs),
       // Their rapid response's people (the roster onboarding, #2093): invite them from the company's list and follow who signed up.
-      ...(latestRapid ? [{ key: `roster:${latestRapid.id}`, title: `Invite ${latestRapid.employerName}’s people`, why: 'Paste or upload the company’s list: each person gets their own sign-up link, and you see who joined.', href: `${base}/hub/layoffs?response=${latestRapid.id}`, cta: 'Open the roster' }] : []),
+      ...(latestRapid ? [{ key: `roster:${latestRapid.id}`, title: `Invite ${latestRapid.employerName}’s people`, why: 'Paste or upload the company’s list: each person gets their own sign-up link, and you see who joined.', href: `${base}/employers/layoffs?response=${latestRapid.id}`, cta: 'Open the roster' }] : []),
     ],
     role, notices, noticeCount: facts.regionNotices, counties, partner,
     commitmentChoices: COMMITMENTS.map((c) => ({ key: c.key, label: commitmentLabel(c.key) })),

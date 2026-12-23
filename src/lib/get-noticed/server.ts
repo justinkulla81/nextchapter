@@ -340,7 +340,7 @@ async function tellOrgSeen(flagId: string, companyName: string, jobTitle: string
       kind: 'application_seen' as Kind,
       title: `${companyName} opened a Dossier shared from your board`,
       body: `Someone who applied for ${jobTitle} asked us to let them know. The count is in your Employer report.`,
-      href: '/workforce-hub/board?r=employer',
+      href: '/reports/board?r=employer',
       dedupeKey: `application_seen:${flagId}`,
       meta: { flagId },
     })

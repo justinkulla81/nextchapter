@@ -46,7 +46,8 @@ export function consentGranted(latest: { granted: boolean } | undefined, default
 
 export async function signUpRows(ctx: WorkspaceContext): Promise<Row[]> {
   const members = await prisma.institutionMember.findMany({
-    where: { institutionId: ctx.institution.id },
+    // Anonymous members (joined a chamber or EDO through a link, name not shared: member-anonymity.ts) are never in a named export.
+    where: { institutionId: ctx.institution.id, anonymous: false },
     orderBy: { createdAt: 'asc' },
     take: MAX_ROWS,
     select: {

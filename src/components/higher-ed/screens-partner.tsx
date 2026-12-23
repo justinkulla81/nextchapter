@@ -126,7 +126,7 @@ export async function PartnerShared({ ctx }: Props) {
           {open.map((v) => (
             <li key={v.id} className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
               <div className="min-w-0 flex-1 basis-64">
-                <p className="font-medium">{v.scopes.map((s) => VIEW_SCOPES.find((x) => x.key === s)?.label ?? s).join(', ')}</p>
+                <p className="font-medium">{v.scopes.map((s) => VIEW_SCOPES.find((x) => x.key === s)?.label ?? (s === 'EMPLOYER_SUMMARY' ? 'Skills summary: top skills and counts, no names' : s)).join(', ')}</p>
                 {v.note && <p className="text-muted-foreground">“{v.note}”</p>}
                 <p className="text-xs text-muted-foreground">Open until {day(v.expiresAt)}</p>
               </div>

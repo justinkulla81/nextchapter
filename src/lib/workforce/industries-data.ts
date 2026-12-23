@@ -400,7 +400,7 @@ export async function runIndustryLayoffs(now = new Date()): Promise<Record<strin
         priority: 'action',
         title: `${e.employer} cut ${e.workers.toLocaleString('en-US')} in ${e.city ?? e.state ?? 'the US'}`,
         body: m.open ? `${m.open.toLocaleString('en-US')} open ${region.short} jobs fit this work. Your kit is ready.` : 'Your kit is ready.',
-        path: `/hub/industries?event=${e.id}`,
+        path: `/market/elsewhere?event=${e.id}`,
         dedupeKey: `industry_layoff:${e.id}`,
       })
       if (ok) out.notified++

@@ -45,7 +45,7 @@ describe('weekly changes', () => {
 describe('the one decision', () => {
   it('suggests recruiting from a market whose layoffs rose and fit open jobs', () => {
     const d = pickDecision([metro({ cbsa: '19100', name: 'Dallas', role: 'market', layoffWorkers7: 420, layoffWorkersPrev7: 180, matchedOpenJobs: 41, topLayoff: { employer: 'A', workers: 300, sector: 'Finance & insurance' } })], null)
-    expect(d).toMatchObject({ kind: 'recruit_market', button: 'Share 41 jobs with Dallas', path: '/hub/regionjobs?market=19100' })
+    expect(d).toMatchObject({ kind: 'recruit_market', button: 'Share 41 jobs with Dallas', path: '/jobs/all?market=19100' })
     expect(d.text).toContain('Dallas finance & insurance layoffs doubled')
   })
 

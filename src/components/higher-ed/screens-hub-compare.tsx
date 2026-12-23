@@ -184,7 +184,7 @@ export function PeerCompareView({ data, slug, orgType, institutionId, readOnly }
   const since = new Date(data.readAt.getTime() - NEW_DAYS * 86_400_000)
   const fresh = newAtPeers(peers, since, 10)
   const ev = { institutionId: institutionId, ownCbsa: own.stat.cbsa }
-  const businessHref = `${orgBasePath(slug, orgType)}/business/incentives`
+  const businessHref = `${orgBasePath(slug, orgType)}/region/incentives`
   const byTopic = (t: TopicKey) => rows.filter((r) => r.measure.topic === t)
   const ranked = rows.filter((r) => r.standing !== 'reference').length
   const ahead = rows.filter((r) => r.standing === 'ahead').length
@@ -265,7 +265,7 @@ export function PeerCompareView({ data, slug, orgType, institutionId, readOnly }
                 const missing = [own, ...peers].filter((a) => !a.incentives?.localResearched).map((a) => (a === own ? 'your metro' : shortName(a.stat)))
                 return missing.length ? <NotCollected>Local incentive programs for {missing.join(', ')}.</NotCollected> : null
               })()}
-              <p className="text-xs text-muted-foreground">Add or correct your own incentives in <Link href={businessHref} className="underline">Business Hub › Incentives and costs</Link>.</p>
+              <p className="text-xs text-muted-foreground">Add or correct your own incentives in <Link href={businessHref} className="underline">Incentives</Link>.</p>
             </>
           )}
           {t.key === 'ai' && (
@@ -344,7 +344,7 @@ export function PeerCompareView({ data, slug, orgType, institutionId, readOnly }
             </ul>
           </div>
         )}
-        <p className="text-xs text-muted-foreground">More open grants for your organization: <Link href={`${orgBasePath(slug, orgType)}/workforce-hub/opportunities`} className="underline">Workforce Hub › Funding</Link>.</p>
+        <p className="text-xs text-muted-foreground">More open grants for your organization: <Link href={`${orgBasePath(slug, orgType)}/region/grants`} className="underline">Funding</Link>.</p>
       </Section>
 
       <p className="text-xs text-muted-foreground">

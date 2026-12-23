@@ -133,7 +133,7 @@ export function newcomerIntroItem(e: NewcomerIntroEvent) {
     kind: 'newcomer_intro' as const,
     title: applied ? `${name} applied${e.resourceTitle ? ` for ${e.resourceTitle}` : ''} through you` : `${name} asked to talk to you`,
     body: `${lead ? `${lead.charAt(0).toUpperCase()}${lead.slice(1)}. ` : ''}${applied ? 'They applied from your newcomer welcome page.' : 'They asked from your newcomer welcome page.'}`,
-    href: '/hub/newcomers#intro-requests',
+    href: '/region/benefits#intro-requests',
     dedupeKey: `newcomer_${applied ? 'application' : 'intro'}:${e.requestId}`,
     meta: { requestId: e.requestId, request: applied ? 'application' : 'intro', ...(e.track ? { track: e.track } : {}) },
   }
