@@ -24,7 +24,8 @@ jobs:
       - run: npm ci
       # Shipped (non-dev) dependencies must have no high/critical advisories
       # (CASA 6.1.1). Dev-only tooling (eslint, shadcn CLI) is not deployed.
-      - run: npm audit --omit=dev --audit-level=high
+      # Owner-accepted advisories, each with an expiry date, are listed in the script.
+      - run: node scripts/audit-check.mjs
       # One `tsc --noEmit -p .` process peaks at ~8.1 GB here (2026-12-21) and a private repo's runner has 7 GB. The batched
       # checker runs the same TypeScript over the same tsconfig, parses once and checks the files in 4 batches with a fresh type
       # checker each, so the caches of one batch are freed before the next: same errors as tsc, peak ~5.1 GB, ~10% slower.
