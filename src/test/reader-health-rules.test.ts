@@ -40,9 +40,21 @@ describe('flagFor', () => {
     expect(flagFor(9, 0, null)).toBeNull()
     expect(flagFor(null, 0, null)).toBeNull()
   })
-  it('flags three failed reads, and a block at once', () => {
-    expect(flagFor(50, 50, { failStreak: 2, lastFailure: 'http-500', lastFailedLast: true })).toBeNull()
-    expect(flagFor(50, 50, { failStreak: 3, lastFailure: 'http-500', lastFailedLast: true })).toBe('failing')
-    expect(flagFor(0, 0, { failStreak: 1, lastFailure: 'challenge', lastFailedLast: true })).toBe('blocked')
+  const at = new Date('2026-12-23T12:00:00Z')
+  const hoursAgo = (h: number) => new Date(at.getTime() - h * 3_600_000)
+  it('flags a reader that worked and has stayed broken for a day', () => {
+    expect(flagFor(50, 50, { failStreak: 2, lastFailure: 'http-500', lastFailedLast: true, lastOkAt: hoursAgo(30), at })).toBeNull()
+    expect(flagFor(50, 50, { failStreak: 3, lastFailure: 'http-500', lastFailedLast: true, lastOkAt: hoursAgo(30), at })).toBe('failing')
+    expect(flagFor(50, 50, { failStreak: 2, lastFailure: 'challenge', lastFailedLast: true, lastOkAt: hoursAgo(30), at })).toBe('blocked')
+    // Worked a week ago by its count, with no good read recorded since.
+    expect(flagFor(40, 0, { failStreak: 2, lastFailure: 'challenge', lastFailedLast: true, lastOkAt: null, at })).toBe('blocked')
+  })
+  it('does not flag a passing challenge', () => {
+    expect(flagFor(50, 50, { failStreak: 1, lastFailure: 'challenge', lastFailedLast: true, lastOkAt: hoursAgo(30), at })).toBeNull()
+    expect(flagFor(50, 50, { failStreak: 4, lastFailure: 'challenge', lastFailedLast: true, lastOkAt: hoursAgo(5), at })).toBeNull()
+  })
+  it('does not flag a reader that never worked', () => {
+    expect(flagFor(null, 0, { failStreak: 9, lastFailure: 'challenge', lastFailedLast: true, lastOkAt: null, at })).toBeNull()
+    expect(flagFor(0, 0, { failStreak: 9, lastFailure: 'http-500', lastFailedLast: true, lastOkAt: null, at })).toBeNull()
   })
 })

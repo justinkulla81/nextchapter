@@ -7,8 +7,9 @@ import { DROP_MIN_JOBS, FLAG_LABEL, FLAG_ORDER, flagFor, READER_KEY_SQL, readerK
 // Job reader health (2026-12-21). Big employers fell off the board without anyone noticing (UofL Health's board dropped to one job;
 // Workday hosts began answering our servers with a Cloudflare challenge). Once a day the job-health watchdog:
 //   1. counts the open jobs we show per job source, inside the database (INSERT ... SELECT: no posting rows leave it);
-//   2. flags a source whose reader was turned away (a bot challenge or 403) on its last read, failed three reads in a row, or
-//      lost more than half its jobs since a week ago (sources under 10 jobs a week ago are ignored);
+//   2. flags a source that worked and stopped: turned away (a bot challenge or 403) twice running or failed three reads in a row,
+//      with no good read for a day (reader-health-rules.ts STUCK_HOURS), or lost more than half of 10+ jobs since a week ago.
+//      A reader that never read its list is not shown (owner, 2026-12-23);
 //   3. emails the owner, through the watchdog's own alert email, the sources newly flagged that day.
 // The Job health page lists every source flagged now. We never try to get around a block.
 //
@@ -106,10 +107,12 @@ export async function loadReaderFlags(day: string): Promise<FlaggedReader[]> {
   )
   const failing = await prisma.readerSourceHealth.findMany({
     where: { failStreak: { gte: 1 }, lastReadAt: { gte: new Date(Date.parse(`${day}T00:00:00Z`) - SHOWN_DAYS * 86_400_000) } },
-    select: { key: true, employer: true, failStreak: true, lastFailure: true, lastReadAt: true },
+    select: { key: true, employer: true, failStreak: true, lastFailure: true, lastReadAt: true, lastOkAt: true },
     take: 2000,
   })
   const failKeys = failing.map((f) => f.key)
+  // Judged as of now on today's run, or the end of a past day on the Job health page's history.
+  const dayEnd = new Date(Math.min(Date.now(), Date.parse(`${day}T00:00:00Z`) + 86_400_000))
   const counts = failKeys.length
     ? await prisma.readerSourceDay.findMany({
         where: { key: { in: failKeys }, day: { in: [new Date(`${day}T00:00:00Z`), new Date(`${addDays(day, -7)}T00:00:00Z`)] } },
@@ -126,7 +129,7 @@ export async function loadReaderFlags(day: string): Promise<FlaggedReader[]> {
     const past = mine.find((c) => dayString(c.day) !== day)
     const before = out.get(f.key)?.before ?? past?.openJobs ?? null
     const now = today?.openJobs ?? 0
-    const kind = flagFor(before, now, { failStreak: f.failStreak, lastFailure: f.lastFailure, lastFailedLast: true })
+    const kind = flagFor(before, now, { failStreak: f.failStreak, lastFailure: f.lastFailure, lastFailedLast: true, lastOkAt: f.lastOkAt, at: dayEnd })
     if (!kind) continue
     out.set(f.key, {
       key: f.key,

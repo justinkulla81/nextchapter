@@ -58,15 +58,37 @@ export function lastFailureFor(url: string): ReaderFailure | null {
 
 export const FAIL_STREAK_FLAG = 3
 export const DROP_MIN_JOBS = 10
+/**
+ * A reader is flagged as turned away or failing only when it has had no good read for this long. Workday challenges come and go
+ * (2026-12-23: Cadence was turned away at 08:03 and read fine at 11:03); one bad read an hour ago is not a broken reader.
+ */
+export const STUCK_HOURS = 24
 
 export type FlagKind = 'blocked' | 'failing' | 'drop'
 
-export interface ReaderState { failStreak: number; lastFailure: string | null; lastFailedLast: boolean }
+export interface ReaderState {
+  failStreak: number
+  lastFailure: string | null
+  lastFailedLast: boolean
+  /** The reader's last good read; null when it has never read its list (owner, 2026-12-23: never-working readers are not shown). */
+  lastOkAt?: Date | null
+  /** Default: now. */
+  at?: Date
+}
 
-/** What a source is flagged for, worst first: turned away, failing three reads in a row, or more than half its jobs gone in a week. */
+/**
+ * What a source is flagged for, worst first: turned away, failing three reads in a row, or more than half its jobs gone in a week.
+ * Only a reader that worked and then stopped is flagged (owner, 2026-12-23): turned away or failing needs a good read once, or 10+
+ * jobs held a week ago, and no good read for STUCK_HOURS. A fall by half needs 10+ jobs a week ago, so that reader worked.
+ */
 export function flagFor(before: number | null, now: number, state: ReaderState | null): FlagKind | null {
-  if (state?.lastFailedLast && isBlocked(state.lastFailure)) return 'blocked'
-  if (state && state.failStreak >= FAIL_STREAK_FLAG) return 'failing'
+  const worked = !!state?.lastOkAt || (before != null && before >= DROP_MIN_JOBS)
+  const at = (state?.at ?? new Date()).getTime()
+  const stuck = !state?.lastOkAt || at - state.lastOkAt.getTime() >= STUCK_HOURS * 3_600_000
+  if (state && worked && stuck) {
+    if (state.lastFailedLast && isBlocked(state.lastFailure) && state.failStreak >= 2) return 'blocked'
+    if (state.failStreak >= FAIL_STREAK_FLAG) return 'failing'
+  }
   if (before != null && before >= DROP_MIN_JOBS && now * 2 < before) return 'drop'
   return null
 }
