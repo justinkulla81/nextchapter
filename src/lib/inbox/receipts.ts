@@ -7,12 +7,13 @@ import { getMessageContent, getMessageHeaders, listMessagesForSearch, type Gmail
 import { fetchArticle } from '@/lib/research/fetch-article'
 import { extractNewsLinks } from '@/lib/research/news-inbox-text'
 import { unwrapFeedLink } from '@/lib/news/discover'
+import { LIST_EMAILS, nextToHandle, ownerMailQuery } from '@/lib/inbox/address-query'
 import { layoffReceiptText, replySubject, type LayoffReceiptArticle } from './receipt-text'
 
-// Receipts for what the owner emails to news@, layoffs@ (owner request, 2026-11-20) and advice@ (2026-12-19). Both addresses are aliases on the
+// Receipts for what the owner emails to news@, layoffs@ (owner request, 2026-11-20) advice@ (2026-12-19) and research@ (2026-12-24). These addresses are aliases on the
 // connected Google mailboxes, not on the Resend inbound domain, so mail sent there is found by a Gmail search, not a webhook.
 //
-// One receipt per email, however many mailboxes hold a copy (the owner's Sent folder and the company inbox both do): the
+// One receipt per email and address (one email may go to several of them, and each says what it did), however many mailboxes hold a copy (the owner's Sent folder and the company inbox both do): the
 // claim is keyed on the RFC 822 Message-ID, which every copy shares, and stored in NewsletterMessage (same idempotence table
 // the news@ sweep uses).
 
@@ -42,18 +43,20 @@ async function whatArrived(token: string, id: string, subject: string | null): P
   return { articles, subject }
 }
 
-const receiptKey = (message: Pick<GmailHeaderMessage, 'id' | 'rfcMessageId'>) =>
-  `receipt:${(message.rfcMessageId ?? `gmail:${message.id}`).slice(0, 300)}`
+export type InboxAddress = 'news' | 'layoffs' | 'advice' | 'research'
 
-/** Claims the receipt for one email. True once per Message-ID across every mailbox and every run. */
-export async function claimReceipt(message: Pick<GmailHeaderMessage, 'id' | 'rfcMessageId'>): Promise<boolean> {
-  const { count } = await prisma.newsletterMessage.createMany({ data: [{ messageId: receiptKey(message), events: 0 }], skipDuplicates: true })
+const receiptKey = (message: Pick<GmailHeaderMessage, 'id' | 'rfcMessageId'>, address: InboxAddress) =>
+  `receipt:${address}:${(message.rfcMessageId ?? `gmail:${message.id}`).slice(0, 300)}`
+
+/** Claims one address's receipt for one email. True once per Message-ID across every mailbox and every run. */
+export async function claimReceipt(message: Pick<GmailHeaderMessage, 'id' | 'rfcMessageId'>, address: InboxAddress): Promise<boolean> {
+  const { count } = await prisma.newsletterMessage.createMany({ data: [{ messageId: receiptKey(message, address), events: 0 }], skipDuplicates: true })
   return count === 1
 }
 
 /** Gives a claim back after a failed send, so the next run tries again. */
-export async function releaseReceipt(message: Pick<GmailHeaderMessage, 'id' | 'rfcMessageId'>): Promise<void> {
-  await prisma.newsletterMessage.deleteMany({ where: { messageId: receiptKey(message) } }).catch(() => {})
+export async function releaseReceipt(message: Pick<GmailHeaderMessage, 'id' | 'rfcMessageId'>, address: InboxAddress): Promise<void> {
+  await prisma.newsletterMessage.deleteMany({ where: { messageId: receiptKey(message, address) } }).catch(() => {})
 }
 
 /**
@@ -61,9 +64,9 @@ export async function releaseReceipt(message: Pick<GmailHeaderMessage, 'id' | 'r
  * (from another mailbox's copy or an earlier run). 'failed': nothing sent, and the next run may try again.
  */
 export async function sendReceiptOnce(args: Parameters<typeof sendReceipt>[0]): Promise<'sent' | 'duplicate' | 'failed'> {
-  if (!(await claimReceipt(args.message))) return 'duplicate'
+  if (!(await claimReceipt(args.message, args.address))) return 'duplicate'
   if (await sendReceipt(args)) return 'sent'
-  await releaseReceipt(args.message)
+  await releaseReceipt(args.message, args.address)
   return 'failed'
 }
 
@@ -77,7 +80,7 @@ export function senderAddress(from: string | null): string | null {
 /** Sends the receipt as a reply on the owner's own thread. Never throws: a failed receipt must not stop the filing. */
 export async function sendReceipt(args: {
   message: GmailHeaderMessage
-  address: 'news' | 'layoffs' | 'advice'
+  address: InboxAddress
   text: string
   extra?: Record<string, unknown>
 }): Promise<boolean> {
@@ -110,19 +113,18 @@ export async function sendReceipt(args: {
 export async function sendLayoffReceipts(senders: string[]): Promise<{ checked: number; sent: number }> {
   const result = { checked: 0, sent: 0 }
   if (senders.length === 0) return result
-  const query = `to:${LAYOFFS_ADDRESS} from:(${senders.join(' OR ')}) newer_than:${LAYOFF_LOOKBACK}`
+  const query = ownerMailQuery(LAYOFFS_ADDRESS, senders, LAYOFF_LOOKBACK)
   for (const connection of await getAllGoogleConnections()) {
     try {
       const token = await getValidAccessTokenFor(connection)
-      const listed = await listMessagesForSearch(token, query, MAX_LAYOFF_EMAILS)
+      const listed = await listMessagesForSearch(token, query, LIST_EMAILS)
       if (listed.length === 0) continue
       // Remember each Gmail id once handled, so a run every 5 minutes does not re-fetch the same headers for two days.
       const seenKeys = listed.map((m) => `receipt-seen:${m.id}`)
       const seen = new Set(
         (await prisma.newsletterMessage.findMany({ where: { messageId: { in: seenKeys } }, select: { messageId: true } })).map((r) => r.messageId),
       )
-      for (const m of listed) {
-        if (seen.has(`receipt-seen:${m.id}`)) continue
+      for (const m of nextToHandle(listed, (x) => seen.has(`receipt-seen:${x.id}`), MAX_LAYOFF_EMAILS)) {
         const headers = await getMessageHeaders(token, m.id)
         result.checked++
         if (headers) {

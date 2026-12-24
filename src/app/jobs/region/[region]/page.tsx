@@ -9,7 +9,11 @@ import { partnerHosts } from '@/lib/regions/board-visits'
 import { canonical } from '@/lib/seo/canonical'
 import { SITE_URL } from '@/lib/seo/facts'
 import { titleMeta } from '@/lib/seo/title'
-import { BOARD_PAGE_SIZE, boardQuery, industryNote, isFiltered, parseBoardFilter } from '@/lib/regions/region-board'
+import { BOARD_PAGE_SIZE, boardQuery, industryNote, isFiltered, parseBoardFilter, savedSearchLabel, savedSearchQuery } from '@/lib/regions/region-board'
+import { RegionSignupForm } from '@/components/regions/RegionSignupForm'
+import { RegionBoardMark } from '@/components/regions/RegionBoardMark'
+import { saveRegionSignup } from '@/lib/regions/region-signup-actions'
+import { boardRoleLabel } from '@/lib/regions/board-roles'
 import { loadRegionBoard, payCompareMetros } from '@/lib/regions/region-board-server'
 import { portalHostOn, portalOrigin } from '@/lib/portal-hosts'
 import { regionBoardPath, regionBySlug } from '@/lib/regions/regions'
@@ -49,6 +53,21 @@ export default async function RegionJobsPage({ params, searchParams }: { params:
   const fitUrl = `${portalHostOn('candidate') ? portalOrigin('candidate') : ''}/api/region-board/${region.slug}/fit`
   const signInUrl = `/auth/login?next=${encodeURIComponent(`${path}${boardQuery(filter)}`)}`
   const h1 = `${region.name} jobs`
+  // The page's one registration ask (in place of the next-step box): the one sign-up, keeping the board's current filters.
+  const query = savedSearchQuery(filter)
+  const label = query ? savedSearchLabel(filter, region) : ''
+  const signup = (
+    <div className="mt-8">
+      <RegionSignupForm
+        region={region.slug}
+        regionName={region.name}
+        orgName={region.ownerSlug ? region.orgName : null}
+        roles={(region.rolePicks ?? []).map((r) => ({ key: r, label: boardRoleLabel(r) }))}
+        action={saveRegionSignup.bind(null, region.slug)}
+        search={query ? { query, label } : undefined}
+      />
+    </div>
+  )
   return (
     <SeoPage
       trail={[{ name: 'Jobs', path: '/jobs' }, { name: h1, path }]}
@@ -58,7 +77,7 @@ export default async function RegionJobsPage({ params, searchParams }: { params:
           {board ? `${board.regionTotal.toLocaleString('en-US')} open jobs` : 'Open jobs'} across {region.counties.length} counties in {region.states.join(' and ')}: {region.counties.map((c) => c.name.replace(' County', '')).join(', ')}. Every one is on the employer’s own career site.
         </p>
       }
-      situations={{ state: region.primaryState, area: region.name, slug: `region_${region.slug}`, page: 'place', region: region.slug }}
+      box={signup}
       jsonLd={
         board && !isFiltered(filter)
           ? [{
@@ -69,6 +88,7 @@ export default async function RegionJobsPage({ params, searchParams }: { params:
       }
     >
       <BoardVisitBeacon region={region.slug} partners={partnerHosts(region.embedOrigins)} />
+      <RegionBoardMark region={region.slug} query={query} label={label} />
       <section id="jobs" className="mt-8 space-y-5">
         {board ? (
           <>
@@ -81,7 +101,7 @@ export default async function RegionJobsPage({ params, searchParams }: { params:
               {!isFiltered(filter) && (
                 <>
                   {' '}
-                  <TrackedLink href={`${path}/alerts`} prefetch={false} event="region_alerts_link_clicked" properties={{ region: region.slug, embed: false }} className="underline underline-offset-2">
+                  <TrackedLink href="#region-signup" prefetch={false} event="region_alerts_link_clicked" properties={{ region: region.slug, embed: false }} className="underline underline-offset-2">
                     New jobs by email each week
                   </TrackedLink>
                   .

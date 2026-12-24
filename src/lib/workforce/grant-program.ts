@@ -294,7 +294,7 @@ export function sampleGrantInput(region: Pick<RegionConfig, 'counties'>, from: D
       const qualifies = hash(`${k}q${j}`) % 5 < 2
       out.signups.push({ at, market: SAMPLE_MARKETS[m] })
       out.leads.push({
-        email: `sample-${k}-${j}@example.com`, source: (['board', 'campaign', 'board', 'agency', 'other'] as LeadSource[])[hash(`${k}s${j}`) % 5], at,
+        email: `sample-${k}-${j}@example.com`, source: (['board', 'campaign', 'board', 'agency', 'other', 'board', 'campaign', 'agency', 'referral', 'board'] as LeadSource[])[hash(`${k}s${j}`) % 10], at,
         state: qualifies ? SAMPLE_STATES[m] : 'KY', anonymous: false, consent: true, targetJob: true, audience: { ties: false, military: false, midSenior: false },
         county: hash(`${k}y${j}`) % 3 === 0 ? null : pick(weighted, j + 70),
       })

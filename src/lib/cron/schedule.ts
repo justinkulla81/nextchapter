@@ -49,7 +49,7 @@ export const CRON_BUNDLES: Readonly<Record<string, readonly string[]>> = {
   'bundle-membership': ['demo-expiry', 'membership-lapse-check', 'membership-dossier-refresh', 'membership-market-check', 'membership-network-nudge', 'activity-streaks', 'benefits-network-expire-listings'],
   'bundle-daily-1300': ['week1-kickoff', 'candidate-email-dispatch', 'talent-intake', 'group-job-feeds'],
   'bundle-daily-1030': ['ai-crawler-prune', 'meeting-prep-send', 'mailing-autoassign', 'content-drafts', 'ats-job-board-feed', 'bid-evaluator'],
-  'bundle-daily-1200': ['board-warm', 'job-search-daily', 'help-feedback-digest', 'research-inbox-sweep', 'saved-job-closures', 'firm-joined-notices', 'employer-brand-scan'],
+  'bundle-daily-1200': ['board-warm', 'job-search-daily', 'help-feedback-digest', 'research-inbox-sweep', 'research-monthly', 'saved-job-closures', 'firm-joined-notices', 'employer-brand-scan'],
   'bundle-search-pings': ['bing-url-submit', 'indexnow-seo-pages', 'google-indexing-jobs', 'indexnow-org-pages', 'indexnow-jobs'],
   'bundle-company-light': ['company-events', 'company-outcomes'],
   'bundle-tuesday-digests': ['market-digest-recruiters', 'market-digest-employers', 'weekly-read', 'market-digest-coaches', 'upgrade-offer', 'network-digest'],
@@ -126,6 +126,9 @@ export const RERUN_SAFE_JOBS: ReadonlySet<string> = new Set([
   // Evaluates open RFPs and grants with one AI call each, capped at 10 new a day counted across runs (src/app/api/cron/bid-evaluator), so a
   // second run spends nothing past the cap; emails no one.
   'bid-evaluator',
+  // Reads competitor job boards and their employers' own job systems: known jobs are skipped by url, the CRM filing updates in place, and
+  // it emails no one. A second run adds one more count row per board.
+  'competitor-boards',
 ])
 
 /** The rankings job builds three packs of lists by default; the admin "Run now" can rebuild one group on its own (src/app/api/cron/rankings). */
