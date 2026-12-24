@@ -2,13 +2,14 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { SeoPage } from '@/components/seo/SeoPage'
-import { RegionAlertForm } from '@/components/regions/RegionAlertForm'
-import { saveRegionAlert } from '@/lib/regions/region-alert-actions'
+import { RegionSignupForm } from '@/components/regions/RegionSignupForm'
+import { saveRegionSignup } from '@/lib/regions/region-signup-actions'
+import { boardRoleLabel } from '@/lib/regions/board-roles'
 import { titleMeta } from '@/lib/seo/title'
 import { regionBoardPath, regionBySlug } from '@/lib/regions/regions'
 import { parseBoardFilter, savedSearchLabel, savedSearchQuery } from '@/lib/regions/region-board'
 
-// A region board's weekly job email: the sign-up (the page's one registration ask, in place of the next-step box) and, after the
+// A region board's weekly job email: the board's one sign-up (RegionSignupForm; the page's one registration ask, in place of the next-step box) and, after the
 // confirm click, the "you're in" note. Kept out of search: the board is the page to find.
 export const dynamic = 'force-dynamic'
 
@@ -43,11 +44,11 @@ export default async function RegionAlertsPage({ params, searchParams }: { param
           <p>
             {search
               ? `New jobs that match your search across ${region.name}’s ${region.counties.length} counties, once a week.`
-              : `New jobs across ${region.name}’s ${region.counties.length} counties, once a week. Pick a keyword or a field, or leave both blank for every new job.`}
+              : `New jobs across ${region.name}’s ${region.counties.length} counties, once a week. Pick the role you want, or leave it blank for every new job.`}
           </p>
         )
       }
-      box={confirmed ? <span /> : <div className="mt-6"><RegionAlertForm region={region.slug} regionName={region.name} industries={region.industries.map((i) => ({ slug: i.slug, label: i.label }))} action={saveRegionAlert.bind(null, region.slug)} search={search} orgName={region.ownerSlug ? region.orgName : null} /></div>}
+      box={confirmed ? <span /> : <div className="mt-6"><RegionSignupForm region={region.slug} regionName={region.name} roles={(region.rolePicks ?? []).map((r) => ({ key: r, label: boardRoleLabel(r) }))} action={saveRegionSignup.bind(null, region.slug)} search={search} orgName={region.ownerSlug ? region.orgName : null} /></div>}
       boxFirst
     >
       <p className="mt-8 text-sm">

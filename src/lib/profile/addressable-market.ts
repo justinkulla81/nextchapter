@@ -69,7 +69,11 @@ const industriesForRole = unstable_cache(
   { revalidate: 6 * 3600 },
 )
 
-export async function loadAddressableMarket(candidateId: string): Promise<AddressableMarket> {
+/**
+ * sizeOnly: the role, place and open-role counts alone, without the pivot paths or the per-industry count (a title search of the live
+ * board, ~13 s uncached), so `expansions` holds no roles or industries and the shrinking flag ignores the member's own function.
+ */
+export async function loadAddressableMarket(candidateId: string, opts: { sizeOnly?: boolean } = {}): Promise<AddressableMarket> {
   const profile = await prisma.candidateProfile.findUniqueOrThrow({
     where: { id: candidateId },
     select: { ...PIVOT_PROFILE_SELECT, targetRoleType: true, targetIndustries: true, searchExpansion: true },
@@ -92,7 +96,7 @@ export async function loadAddressableMarket(candidateId: string): Promise<Addres
           })
           .catch(() => [] as MarketStatRow[])
       : Promise.resolve([] as MarketStatRow[]),
-    loadPivotPaths(profile).catch(() => null),
+    opts.sizeOnly ? null : loadPivotPaths(profile).catch(() => null),
   ])
   const idx = new StatIndex(rows as MarketStatRow[])
   const b = [...new Set(bands)]
@@ -140,7 +144,7 @@ export async function loadAddressableMarket(candidateId: string): Promise<Addres
   for (const p of pivotList.filter((x) => x.fitLabel !== 'Worth exploring').slice(0, 8)) {
     expansions.push({ kind: 'role', role: p.target, label: p.label, open: p.demand.localOpen ?? p.demand.nationalOpen, fitLabel: p.fitLabel, carry: [...p.brings, ...p.alreadyHave].slice(0, 5), toAdd: p.gaps.map((g) => g.label), ai: p.ai })
   }
-  if (role) {
+  if (role && !opts.sizeOnly) {
     const have = new Set((profile.targetIndustries ?? []).map((i) => i.toLowerCase()))
     const inds = await industriesForRole(role.key, state ? [state, ...optedIn.states] : optedIn.states, remoteOk || optedIn.remote).catch(() => [])
     for (const i of inds.filter((x) => !have.has(x.industry.toLowerCase())).slice(0, 6)) expansions.push({ kind: 'industry', industry: i.industry, open: i.open, label: i.industry })

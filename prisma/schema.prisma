@@ -18777,9 +18777,13 @@ model HomepageLead {
   /// Off unless ticked (src/lib/workforce/grant-leads.ts). prisma/manual/2026-12-23-grant-report.sql
   followUpOrg      String?
   followUpAt       DateTime?
+  /// Region sign-up: the referral tag of the person whose "Know someone who'd move back?" link they came through (an HMAC of the
+  /// sharer's email, src/lib/regions/referral.ts). Set when the sign-up is created, never rewritten. prisma/manual/2026-12-24-region-signup-referrals.sql
+  referredBy       String?
   createdAt        DateTime  @default(now())
 
   @@unique([email, kind, situation, searchQ, searchLoc, searchRemote])
+  @@index([referredBy])
   @@index([ip, createdAt])
   @@index([kind, createdAt])
   @@index([kind, confirmedAt])

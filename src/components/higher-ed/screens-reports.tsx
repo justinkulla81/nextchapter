@@ -84,6 +84,9 @@ export async function WfReports(props: Props) {
   const gapGate = gap ? gate(gapEnough(gap.saying), isDemo) : 'hide'
   const r0 = loaded?.report
   const grantProgram: GrantProgramReport | null = key === 'grant' && r0 ? (r0 as GrantReport).program ?? null : null
+  // A demo's grant periods are still ahead, so the older grant lines and headline read 0 next to the program's sample figures
+  // ("Signed up 0" above 1,054 sign-ups, 2026-12-24). With sample figures, the program section stands alone.
+  const sampleProgram = !!grantProgram?.sample
   const splitGate: Gate = !r0 ? 'hide'
     : key === 'activity' ? gate(splitsEnough((r0 as ActivityReport).rows.map((x) => x.split)), isDemo)
     : key === 'board' ? gate(!!(r0 as BoardSummary).split && splitsEnough([(r0 as BoardSummary).split!]), isDemo)
@@ -201,13 +204,13 @@ export async function WfReports(props: Props) {
             )}
             {key === 'attraction' ? (
               <Attraction r={loaded.report as AttractionReport} sample={'sample' in loaded ? (loaded.sample as AttractionReport | null) : null} />
-            ) : headlineShown ? (
+            ) : headlineShown && !sampleProgram ? (
               <HeadlineCard h={loaded.report.headline} />
             ) : null}
             {key === 'activity' && <Activity r={loaded.report as ActivityReport} split={splitGate} />}
             {key === 'board' && <Board r={loaded.report as BoardSummary} split={splitGate} />}
             {key === 'grant' && grantProgram && <GrantProgramView p={grantProgram} importForm={ctx.readOnly ? null : <LeadImportForm slug={slug} />} />}
-            {key === 'grant' && <Grant r={loaded.report as GrantReport} split={splitGate} />}
+            {key === 'grant' && !sampleProgram && <Grant r={loaded.report as GrantReport} split={splitGate} />}
             {key === 'campaign' && (
               <Campaign
                 r={loaded.report as CampaignReport} ctx={ctx} costShown={costShown} costTagged={!!costItem && mode === 'demo'} ready={campaignGate}

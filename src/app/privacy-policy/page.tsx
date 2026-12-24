@@ -301,18 +301,28 @@ export default function PrivacyPolicyPage() {
               to follow up.
             </li>
             <li>
-              <strong>With the organization behind a regional job board&apos;s job alerts</strong> — only if you tick &quot;Let it see my
-              name and follow up with me&quot; when you sign up for the alert. It is unticked by default. When you tick it, that organization
-              may see your email address and the state you said you live in (optional), and may follow up with you. Without the tick, your
-              alert is only the job email. Clicks on the board&apos;s jobs are counted by day and job, with nothing stored about who clicked,
-              with one exception: when you click Apply on a board&apos;s job while signed in, or after arriving from your job alert email, we
-              note the job and the time so your next weekly email can ask whether you applied. Your answer is counted, in total and never by
-              name, in the reports of the organization behind the board.
+              <strong>With the organization behind a regional job board</strong> — only if you tick &quot;[organization] may follow up
+              with me&quot; when you sign up on the board. The sign-up is one form: your email, the state you live in (optional) and the
+              kind of role you want (optional). It starts a weekly email of new jobs for the search you had on the board and, on a job
+              page, saves that job. The box is unticked by default. When you tick it, that organization may see your email address, the
+              state you said you live in and the role you picked, and may follow up with you. Without the tick, your sign-up is only the
+              job email. Adding your résumé afterwards is optional and follows the rest of this policy. Clicks on the board&apos;s jobs
+              are counted by day and job, with nothing stored about who clicked, with one exception: when you click Apply on a
+              board&apos;s job while signed in, or after arriving from your job alert email, we note the job and the time so your next
+              weekly email can ask whether you applied. Your answer is counted, in total and never by name, in the reports of the
+              organization behind the board.
             </li>
             <li>
               <strong>Employers who view the profile you share</strong> — when you share your Dossier (your candidate profile) with hiring
               employers, we record which employer logins opened it and on which day, and show you only the count (&quot;Employers viewed your
               profile this week: 3&quot;), never their names.
+            </li>
+            <li>
+              <strong>Share links (&quot;Know someone who&apos;d move back?&quot;)</strong> — a link you send a friend yourself carries a
+              code made from your email address that does not show it. If your friend signs up on the board within 30 days of opening
+              the link, we note the code on their sign-up so you can see how many friends joined (a number, never their names) and so
+              the organization behind the board can count them in its totals. We never send anything to your friend for you, and we
+              store nothing about them beyond their own sign-up.
             </li>
             <li>
               <strong>With the workforce board of a place you are thinking of moving to</strong> — only if you

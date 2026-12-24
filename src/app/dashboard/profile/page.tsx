@@ -5,6 +5,8 @@ import { prisma } from '@/lib/prisma'
 import type { DimensionKey, Finding } from '@/lib/scoring/resume-analysis/types'
 import { getMemberDisplayIdentity, buildMemberProfileSlug } from '@/lib/contacts/member-profile'
 import { ProfileHubRedesign } from '@/components/dashboard/ProfileHubRedesign'
+import { ShareRegionLink } from '@/components/regions/ShareRegionLink'
+import { memberShareRegion } from '@/lib/regions/referral'
 
 export const metadata: Metadata = { title: 'My Profile' }
 
@@ -75,13 +77,15 @@ const SECTIONS: SectionDef[] = [
 // pattern instead of two different UI languages.
 export default async function ProfileHubPage() {
   const profile = await getDashboardData()
-  const [items, latestAnalysis] = await Promise.all([
+  const [items, latestAnalysis, share] = await Promise.all([
     getProfileChecklistItems(profile.id),
     prisma.resumeAnalysis.findFirst({
       where: { candidateId: profile.id },
       orderBy: { createdAt: 'desc' },
       select: { createdAt: true, dimensionFindings: true },
     }),
+    // Members of a regional organization: "Know someone who'd move back?" with their share link and the friends who joined.
+    memberShareRegion(profile.id, profile.email).catch(() => null),
   ])
   const pointsByType = new Map(items.map((i) => [i.actionType, i]))
 
@@ -143,6 +147,7 @@ export default async function ProfileHubPage() {
       firstIncompleteTitle={firstIncompleteSection ? firstIncompleteSection.title.replace(/^My /, '').toLowerCase() : null}
       next={next}
       publicProfileHref={publicProfileHref}
+      footer={share ? <ShareRegionLink region={share.region} regionName={share.regionName} tag={share.tag} friends={share.friends} placement="profile" /> : null}
     />
   )
 }

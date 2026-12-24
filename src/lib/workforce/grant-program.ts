@@ -165,7 +165,9 @@ export function buildGrantProgram(input: GrantProgramInput, cfg: GrantProgramCon
   const min = opts.min ?? REPORT_MIN_CELL
   const span = grantSpan(cfg)
   const within = (d: Date) => inWin(d, period.from, period.to)
-  const goalTo = new Date(Math.min(period.to.getTime(), Math.max(span.from.getTime(), (opts.now ?? new Date()).getTime() + 1)))
+  // Sample figures read as if the period had ended, so the goal bars agree with the period's own lines (a demo before the grant
+  // starts showed "0 of 500" above 284 applications, 2026-12-24).
+  const goalTo = opts.sample ? period.to : new Date(Math.min(period.to.getTime(), Math.max(span.from.getTime(), (opts.now ?? new Date()).getTime() + 1)))
   const sofar = (d: Date) => inWin(d, span.from, goalTo)
 
   const clicks = input.clicks.filter((c) => within(c.day))
@@ -308,7 +310,7 @@ export function sampleGrantInput(region: Pick<RegionConfig, 'counties'>, from: D
       const qualifies = hash(`${k}q${j}`) % 5 < 2
       out.signups.push({ at, market: SAMPLE_MARKETS[m] })
       out.leads.push({
-        email: `sample-${k}-${j}@example.com`, source: (['board', 'campaign', 'board', 'agency', 'other'] as LeadSource[])[hash(`${k}s${j}`) % 5], at,
+        email: `sample-${k}-${j}@example.com`, source: (['board', 'campaign', 'board', 'agency', 'other', 'board', 'campaign', 'agency', 'referral', 'board'] as LeadSource[])[hash(`${k}s${j}`) % 10], at,
         state: qualifies ? SAMPLE_STATES[m] : 'KY', anonymous: false, consent: true, targetJob: true, audience: { ties: false, military: false, midSenior: false },
         county: hash(`${k}y${j}`) % 3 === 0 ? null : pick(weighted, j + 70),
       })
