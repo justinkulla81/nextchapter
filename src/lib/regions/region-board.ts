@@ -6,6 +6,7 @@ import placeCounty from '@/lib/workforce/data/place-county.json'
 import { placeKeys } from '@/lib/workforce/places'
 import { bucketFromIndustryText } from '@/lib/seo/topics'
 import type { RegionConfig } from './regions'
+import { boardRoleLabel, isBoardRole, type BoardRole } from './board-roles'
 
 const PLACES = placeCounty as Record<string, string>
 
@@ -80,6 +81,8 @@ export interface RegionJob {
   soc?: string
   /** The fit score's posting side (job-fit-bucket.ts), for "Best fit for me". Short, mostly null. */
   fit?: { loc?: string | null; tf?: string | null; tl?: string | null; trp?: string | null; tloc?: string | null; lv?: string | null }
+  /** The role quick picks the title matches (board-roles.ts rolesOfTitle); left out when none. */
+  roles?: BoardRole[]
 }
 
 export type BoardKind = 'all' | 'internships' | 'ai'
@@ -151,6 +154,8 @@ export interface BoardFilter {
   q: string
   county: string | null
   industry: string | null
+  /** A role quick pick (board-roles.ts), read from the title. */
+  role: BoardRole | null
   kind: BoardKind
   level: BoardLevel | null
   work: BoardWork | null
@@ -166,7 +171,7 @@ export interface BoardFilter {
   page: number
 }
 
-export const EMPTY_FILTER: BoardFilter = { q: '', county: null, industry: null, kind: 'all', level: null, work: null, posted: 'any', minPay: null, paid: false, reloc: false, member: false, featured: false, sort: 'new', from: null, page: 1 }
+export const EMPTY_FILTER: BoardFilter = { q: '', county: null, industry: null, role: null, kind: 'all', level: null, work: null, posted: 'any', minPay: null, paid: false, reloc: false, member: false, featured: false, sort: 'new', from: null, page: 1 }
 
 export const BOARD_PAGE_SIZE = 25
 export const EMBED_PAGE_SIZE = 10
@@ -177,9 +182,25 @@ export const EMBED_PAGE_SIZE = 10
 export const BOARD_MAX_PAGES = 800
 /** A choice (an industry, the Internships kind) with fewer jobs than this across the whole region is left out of the filters. */
 export const BOARD_MIN_CHOICE = 25
-/** Industry slugs a region has retired, and the one that took their jobs, so an old link or saved search still filters. */
-const INDUSTRY_ALIASES: Record<string, string> = { 'food-beverage': 'advanced-manufacturing' }
-const industrySlug = (region: RegionConfig, raw: string) => region.industries.find((i) => i.slug === (INDUSTRY_ALIASES[raw] ?? raw))?.slug ?? null
+/**
+ * Industry slugs a region has retired, and the ones that took their jobs, so an old link or saved search still filters. A slug that
+ * went to one industry opens it; one that was split keeps its own slug and filters to all of its parts together (its label shows on
+ * the chip and in the dropdown). "advanced-manufacturing" (manufacturing with food, beverage and bourbon) was split on 2026-12-23
+ * into One Louisville's target industries and Manufacturing (other).
+ */
+export const RETIRED_INDUSTRIES: Record<string, { label: string; into: string[] }> = {
+  'advanced-manufacturing': { label: 'Manufacturing, including food, beverage and bourbon', into: ['automotive', 'aerospace-defense', 'food-beverage', 'manufacturing'] },
+}
+function industrySlug(region: RegionConfig, raw: string): string | null {
+  if (region.industries.some((i) => i.slug === raw)) return raw
+  const into = RETIRED_INDUSTRIES[raw]?.into.filter((s) => region.industries.some((i) => i.slug === s)) ?? []
+  return into.length === 1 ? into[0] : into.length > 1 ? raw : null
+}
+/** Whether a job's industry is the one a filter asks for (a retired, split slug asks for all of its parts). */
+export const industryMatches = (want: string, jobIndustry: string | null) => !!jobIndustry && (jobIndustry === want || !!RETIRED_INDUSTRIES[want]?.into.includes(jobIndustry))
+/** An industry slug in words: the region's own label, else the retired slug's. */
+export const industryLabel = (region: { industries: { slug: string; label: string }[] }, slug: string) =>
+  region.industries.find((i) => i.slug === slug)?.label ?? RETIRED_INDUSTRIES[slug]?.label ?? slug
 export const KEYWORD_MAX = 60
 
 /** The filter a URL asks for, made safe: unknown values are dropped. */
@@ -190,6 +211,8 @@ export function parseBoardFilter(region: RegionConfig, sp: Record<string, string
   }
   const county = region.counties.find((c) => c.fips === one('county'))?.fips ?? null
   const industry = industrySlug(region, one('industry'))
+  const rl = one('role')
+  const role = isBoardRole(rl) && region.rolePicks?.includes(rl) ? rl : null
   const k = one('kind')
   const kind: BoardKind = k === 'internships' || k === 'ai' ? k : 'all'
   const n = Number.parseInt(one('page'), 10)
@@ -202,6 +225,7 @@ export function parseBoardFilter(region: RegionConfig, sp: Record<string, string
     q: one('q').replace(/\s+/g, ' ').slice(0, KEYWORD_MAX),
     county,
     industry,
+    role,
     kind,
     level: BOARD_LEVELS.some((l) => l.key === lv) ? (lv as BoardLevel) : null,
     work: BOARD_WORK.some((w) => w.key === wk) ? (wk as BoardWork) : null,
@@ -226,6 +250,7 @@ export function boardQuery(f: Partial<BoardFilter>): string {
   if (f.q) q.set('q', f.q)
   if (f.county) q.set('county', f.county)
   if (f.industry) q.set('industry', f.industry)
+  if (f.role) q.set('role', f.role)
   if (f.kind && f.kind !== 'all') q.set('kind', f.kind)
   if (f.level) q.set('level', f.level)
   if (f.work) q.set('work', f.work)
@@ -254,7 +279,7 @@ export const isSavedSearch = (searchQ: string) => /^[a-z]+=/.test(searchQ)
 /** A stored alert's filter: a saved search's choices, or a bare keyword with the alert's industry (alerts made before saved searches). */
 export function alertFilter(region: RegionConfig, a: { searchQ: string; industry: string }): BoardFilter {
   if (isSavedSearch(a.searchQ)) return { ...parseBoardFilter(region, Object.fromEntries(new URLSearchParams(a.searchQ))), posted: 'any', page: 1, sort: 'new', from: null }
-  return { ...EMPTY_FILTER, q: a.searchQ.replace(/\s+/g, ' ').trim().slice(0, KEYWORD_MAX), industry: industrySlug(region, a.industry) }
+  return { ...EMPTY_FILTER, q: a.searchQ.replace(/\s+/g, ' ').trim().slice(0, KEYWORD_MAX), industry: a.industry ? industrySlug(region, a.industry) : null }
 }
 
 /** "Nurse · Jefferson · Pay stated", "All new jobs": a saved search in words, for its emails. */
@@ -266,7 +291,7 @@ export function savedSearchLabel(f: BoardFilter, region: { counties: { fips: str
 const DAY_MS = 86_400_000
 const matchKind = (j: RegionJob, kind: BoardKind) => (kind === 'internships' ? j.intern : kind === 'ai' ? j.ai : !j.intern)
 
-type Dim = 'q' | 'county' | 'industry' | 'kind' | 'level' | 'work' | 'posted' | 'minPay' | BoardToggle
+type Dim = 'q' | 'county' | 'industry' | 'role' | 'kind' | 'level' | 'work' | 'posted' | 'minPay' | BoardToggle
 type FilterInput = Omit<BoardFilter, 'page' | 'sort' | 'from'>
 
 /** Whether a job passes every filter except `skip` (the dimension whose own counts are being worked out). */
@@ -276,7 +301,8 @@ function passes(j: RegionJob, f: FilterInput, now: number, skip?: Dim): boolean 
     if (!f.q.toLowerCase().split(' ').every((w) => hay.includes(w))) return false
   }
   if (skip !== 'county' && f.county && j.county !== f.county) return false
-  if (skip !== 'industry' && f.industry && j.industry !== f.industry) return false
+  if (skip !== 'industry' && f.industry && !industryMatches(f.industry, j.industry)) return false
+  if (skip !== 'role' && f.role && !j.roles?.includes(f.role)) return false
   if (skip !== 'kind' && !matchKind(j, f.kind)) return false
   if (skip !== 'level' && f.level && j.level !== f.level) return false
   if (skip !== 'work' && f.work && (j.work ?? 'onsite') !== f.work) return false
@@ -302,6 +328,8 @@ export interface BoardFacets {
   /** Jobs in each county with the other filters applied. */
   counties: Record<string, number>
   industries: Record<string, number>
+  /** Jobs each role quick pick shows, with the other filters kept. */
+  roles: Partial<Record<BoardRole, number>>
   kinds: Record<BoardKind, number>
   levels: Record<BoardLevel, number>
   work: Record<BoardWork, number>
@@ -317,13 +345,14 @@ export interface BoardFacets {
 export function boardFacets(jobs: RegionJob[], f: Partial<FilterInput>, now = Date.now()): BoardFacets {
   const full = { ...EMPTY_FILTER, ...f }
   const out: BoardFacets = {
-    counties: {}, industries: {}, kinds: { all: 0, internships: 0, ai: 0 }, levels: { entry: 0, mid: 0, senior: 0, exec: 0 },
+    counties: {}, industries: {}, roles: {}, kinds: { all: 0, internships: 0, ai: 0 }, levels: { entry: 0, mid: 0, senior: 0, exec: 0 },
     work: { onsite: 0, hybrid: 0, remote: 0 }, posted: { any: 0, '30': 0, '7': 0 }, minPay: {}, payStated: 0, toggles: { paid: 0, reloc: 0, member: 0, featured: 0 },
   }
   for (const j of jobs) {
     const age = now - +new Date(j.at)
     if (passes(j, full, now, 'county')) out.counties[j.county] = (out.counties[j.county] ?? 0) + 1
     if (j.industry && passes(j, full, now, 'industry')) out.industries[j.industry] = (out.industries[j.industry] ?? 0) + 1
+    if (j.roles?.length && passes(j, full, now, 'role')) for (const r of j.roles) out.roles[r] = (out.roles[r] ?? 0) + 1
     if (passes(j, full, now, 'kind')) for (const k of ['all', 'internships', 'ai'] as const) if (matchKind(j, k)) out.kinds[k]++
     if (j.level && passes(j, full, now, 'level')) out.levels[j.level]++
     if (passes(j, full, now, 'work')) out.work[j.work ?? 'onsite']++
@@ -341,6 +370,9 @@ export function boardFacets(jobs: RegionJob[], f: Partial<FilterInput>, now = Da
     if (j.member && passes(j, full, now, 'member')) out.toggles.member++
     if (j.pinned && passes(j, full, now, 'featured')) out.toggles.featured++
   }
+  // A retired, split industry a visitor arrived on counts all of its parts.
+  const retired = full.industry ? RETIRED_INDUSTRIES[full.industry] : undefined
+  if (retired) out.industries[full.industry!] = retired.into.reduce((n, s) => n + (out.industries[s] ?? 0), 0)
   return out
 }
 
@@ -367,7 +399,11 @@ export function boardChoices(
     else unclassified++
   }
   return {
-    industries: region.industries.filter((i) => i.slug === f.industry || (byIndustry.get(i.slug) ?? 0) >= BOARD_MIN_CHOICE),
+    industries: [
+      ...region.industries.filter((i) => i.slug === f.industry || (byIndustry.get(i.slug) ?? 0) >= BOARD_MIN_CHOICE),
+      // A retired, split industry an old link chose stays offered (and on its chip) while it is the one chosen.
+      ...(f.industry && RETIRED_INDUSTRIES[f.industry] ? [{ slug: f.industry, label: RETIRED_INDUSTRIES[f.industry].label }] : []),
+    ],
     internships: f.kind === 'internships' || interns >= BOARD_MIN_CHOICE,
     unclassified,
   }
@@ -407,7 +443,8 @@ export function activeChips(f: BoardFilter, region: { counties: { fips: string; 
   if (f.q) out.push({ key: 'q', label: `“${f.q}”`, without: { q: '' } })
   if (f.kind !== 'all') out.push({ key: 'kind', label: BOARD_KINDS.find((k) => k.kind === f.kind)!.label, without: { kind: 'all' } })
   if (f.county) out.push({ key: 'county', label: region.counties.find((c) => c.fips === f.county)?.name ?? f.county, without: { county: null } })
-  if (f.industry) out.push({ key: 'industry', label: region.industries.find((i) => i.slug === f.industry)?.label ?? f.industry, without: { industry: null } })
+  if (f.industry) out.push({ key: 'industry', label: industryLabel(region, f.industry), without: { industry: null } })
+  if (f.role) out.push({ key: 'role', label: boardRoleLabel(f.role), without: { role: null } })
   if (f.level) out.push({ key: 'level', label: f.level === 'entry' ? 'Entry and early career' : `${BOARD_LEVELS.find((l) => l.key === f.level)!.label} level`, without: { level: null } })
   if (f.work) out.push({ key: 'work', label: BOARD_WORK.find((w) => w.key === f.work)!.label, without: { work: null } })
   if (f.posted !== 'any') out.push({ key: 'posted', label: BOARD_POSTED.find((p) => p.key === f.posted)!.label, without: { posted: 'any' } })
@@ -418,7 +455,7 @@ export function activeChips(f: BoardFilter, region: { counties: { fips: string; 
 
 /** The filter names a PostHog event carries: which choices are set, no free text beyond the keyword's length. */
 export function filterSummary(f: BoardFilter): Record<string, string | number | boolean | null> {
-  return { q: f.q ? f.q.length : null, county: f.county, industry: f.industry, kind: f.kind, level: f.level, work: f.work, posted: f.posted, minPay: f.minPay, paid: f.paid, reloc: f.reloc, member: f.member, featured: f.featured, sort: f.sort, from: f.from }
+  return { q: f.q ? f.q.length : null, county: f.county, industry: f.industry, role: f.role, kind: f.kind, level: f.level, work: f.work, posted: f.posted, minPay: f.minPay, paid: f.paid, reloc: f.reloc, member: f.member, featured: f.featured, sort: f.sort, from: f.from }
 }
 
 /** One page of a filtered list. */

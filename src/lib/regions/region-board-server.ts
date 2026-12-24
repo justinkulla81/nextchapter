@@ -7,6 +7,7 @@ import { getConfirmedGhostIds } from '@/lib/jobs/job-dismiss-server'
 import { isPublicJob, cleanCompanyText } from '@/lib/jobs/public-job-page'
 import { PUBLIC_JOB_LIST_SELECT, PUBLIC_JOB_LIVE_SQL, withDescriptionStubs } from '@/lib/jobs/public-job-page-server'
 import { classifyTitleRung } from '@/lib/jobs/job-seniority'
+import { rolesOfTitle } from './board-roles'
 import { openToRelocatorIds } from '@/lib/workforce/relocation-network-server'
 import { costsFor, metroOptions, shortName, valueInHomeDollars } from '@/lib/market/area-costs'
 import { annualPay, boardChoices, boardFacets, boardLevelOf, boardPage, boardWorkOf, filterRegionJobs, isInternship, metroTownName, payCompareLabel, payLabel, regionCountyOf, regionIndustryOf, type BoardFilter, type RegionJob } from './region-board'
@@ -59,6 +60,11 @@ function lean<T extends Record<string, string | null>>(o: T): T {
   return Object.fromEntries(Object.entries(o).filter(([, v]) => v)) as T
 }
 
+function withRoles(title: string, picks: string[]): { roles?: RegionJob['roles'] } {
+  const roles = rolesOfTitle(title).filter((r) => picks.includes(r))
+  return roles.length ? { roles } : {}
+}
+
 async function readSnapshot(region: RegionConfig): Promise<RegionJob[]> {
   const rows = await retryOnPoolTimeout(() =>
     withStatementTimeout(
@@ -100,6 +106,8 @@ async function readSnapshot(region: RegionConfig): Promise<RegionJob[]> {
       ...(r.soc && /^\d{2}-\d{4}$/.test(r.soc) ? { soc: r.soc } : {}),
       // The fit score's posting side, only when it says more than the title and place already do.
       fit: lean({ loc: r.loc, tf: r.tf, tl: r.tl, trp: r.trp, tloc: r.tloc, lv: r.level }),
+      // The role quick picks the title matches, only on a region that offers them (most titles match none).
+      ...(region.rolePicks?.length ? withRoles(r.title, region.rolePicks) : {}),
     })
   }
   return out
@@ -107,7 +115,7 @@ async function readSnapshot(region: RegionConfig): Promise<RegionJob[]> {
 
 /** The region's live jobs, newest first: shared across instances for an hour, and held on each instance for ten minutes. */
 export const loadRegionJobs = memoTtl(10 * 60_000, (r: RegionConfig) => r.slug, (region: RegionConfig) =>
-  sharedLoad(`region-board:${region.slug}:v5`, 3600, () => readSnapshot(region), { reviveDates: false }),
+  sharedLoad(`region-board:${region.slug}:v6`, 3600, () => readSnapshot(region), { reviveDates: false }),
 )
 
 export interface RegionBoardJob extends RegionJob {

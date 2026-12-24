@@ -4,6 +4,8 @@
 // The first region is One Louisville's 12 counties. It is not the Census Louisville metro (CBSA 31140): One Louisville adds Hardin
 // (Elizabethtown) and leaves out Trimble (KY) and Washington (IN), so the counties are listed here by FIPS, not read from the metro.
 
+import type { BoardRole } from './board-roles'
+
 export interface RegionCounty {
   fips: string
   name: string
@@ -42,16 +44,25 @@ export interface RegionConfig {
    * the jobs it pins (enabledFeatures.boardCuration, src/lib/regions/board-owner.ts). None: the board shows every job.
    */
   ownerSlug?: string
+  /** The role quick picks the board offers (board-roles.ts), for the roles the organization recruits for. None: no quick picks. */
+  rolePicks?: BoardRole[]
 }
 
 // [CHECK] Live in Lou's own industry list (~27 entries) has not been supplied yet. This list is derived from our own 27 industry
 // buckets, grouped into the sectors the region markets itself on, so that every classified job lands in exactly one entry. Replace
 // the labels (and regroup the buckets) with Live in Lou's list when they send it; nothing else needs to change.
+// One Louisville's five target industries (its talent study, 2026-12-23) come first, each its own choice: automotive, defense and
+// aerospace, food and beverage (bourbon included), life sciences, logistics and distribution. They were split out of "Manufacturing,
+// including food, beverage and bourbon" and "Healthcare and life sciences"; the retired slug is mapped in region-board.ts
+// (RETIRED_INDUSTRIES), so old links and saved searches still filter.
 const LOUISVILLE_INDUSTRIES: RegionIndustry[] = [
-  { slug: 'healthcare', label: 'Healthcare and life sciences', buckets: ['Healthcare & Hospital Systems', 'Pharmaceuticals & Biotech', 'Medical Devices'] },
-  // Food, beverage and bourbon makers count as manufacturing (owner, 2026-12-21: on its own the group held about 14 jobs).
-  { slug: 'advanced-manufacturing', label: 'Manufacturing, including food, beverage and bourbon', buckets: ['Manufacturing & Industrial', 'Automotive & Mobility', 'Aerospace & Defense', 'Agriculture & Food Production', 'Consumer Packaged Goods'] },
+  { slug: 'automotive', label: 'Automotive', buckets: ['Automotive & Mobility'] },
+  { slug: 'aerospace-defense', label: 'Defense and aerospace', buckets: ['Aerospace & Defense'] },
+  { slug: 'food-beverage', label: 'Food and beverage', buckets: ['Agriculture & Food Production', 'Consumer Packaged Goods'] },
+  { slug: 'life-sciences', label: 'Life sciences', buckets: ['Pharmaceuticals & Biotech', 'Medical Devices'] },
   { slug: 'logistics', label: 'Logistics and distribution', buckets: ['Transportation & Logistics'] },
+  { slug: 'healthcare', label: 'Healthcare', buckets: ['Healthcare & Hospital Systems'] },
+  { slug: 'manufacturing', label: 'Manufacturing (other)', buckets: ['Manufacturing & Industrial'] },
   { slug: 'finance-insurance', label: 'Finance and insurance', buckets: ['Financial Services & Banking', 'Insurance', 'Venture Capital & Private Equity'] },
   { slug: 'business-services', label: 'Business and professional services', buckets: ['Professional Services & Consulting', 'Accounting & Audit', 'Legal Services', 'Staffing & Human Capital'] },
   { slug: 'technology', label: 'Technology', buckets: ['Technology & Software', 'Telecommunications'] },
@@ -88,6 +99,8 @@ export const REGIONS: RegionConfig[] = [
       { fips: '18061', name: 'Harrison County', state: 'IN' },
     ],
     industries: LOUISVILLE_INDUSTRIES,
+    // One Louisville's target roles (its talent study, 2026-12-23).
+    rolePicks: ['engineering', 'logistics-management', 'lab-science'],
     industriesNote: 'Industries are grouped from each employer’s industry; the list will follow Live in Lou’s own industries.',
     embedOrigins: ['https://liveinlou.com', 'https://www.liveinlou.com'],
     campaignKeys: ['onelouisville', 'one-louisville', 'one_louisville', 'liveinlou', 'live-in-lou'],

@@ -56,7 +56,7 @@ export function OrgBoardFrame({ org, region, filter, board, credit, basePath = '
         </div>
         {board ? (
           <>
-            <RegionBoardFilters region={region.slug} basePath={basePath} filter={filter} facets={board.facets} counties={region.counties} industries={board.choices.industries} internships={board.choices.internships} embed />
+            <RegionBoardFilters region={region.slug} basePath={basePath} filter={filter} facets={board.facets} counties={region.counties} industries={board.choices.industries} internships={board.choices.internships} roles={region.rolePicks} embed />
             <RegionBoardList region={region.slug} jobs={board.jobs} total={board.total} filter={filter} pages={board.pages} basePath={basePath} countyName={countyName} embed />
           </>
         ) : (

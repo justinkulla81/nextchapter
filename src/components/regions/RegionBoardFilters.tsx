@@ -18,6 +18,7 @@ import {
   type BoardFacets,
   type BoardFilter,
 } from '@/lib/regions/region-board'
+import { BOARD_ROLES, type BoardRole } from '@/lib/regions/board-roles'
 import { cn } from '@/lib/utils'
 
 const n = (v: number | undefined) => (v ?? 0).toLocaleString('en-US')
@@ -33,10 +34,12 @@ const pill = (on: boolean) =>
  * shareable URL), and the count beside a choice is what choosing it shows, worked out from the board's one snapshot.
  *   - Two to four choices are adjacent buttons (kind, level, work arrangement, posted within, the yes/no toggles, sort).
  *   - Five or more are dropdowns (county, industry, minimum pay, the metro to compare pay with).
+ *   - Role quick picks (a region's target roles, read from titles) sit under the kind row, in view on a phone too, so a campaign
+ *     link (?role=engineering) lands on one.
  *   - Active filters show as removable chips with one "Clear all"; with a filter set, "Email me new jobs for this search" saves it.
  *   - On a phone the filters open in a full-screen drawer behind a "Filters" button; the keyword search and kind stay in view.
  */
-export function RegionBoardFilters({ region, basePath, filter, facets, counties, industries, internships = true, metros, alertsPath, embed = false }: {
+export function RegionBoardFilters({ region, basePath, filter, facets, counties, industries, internships = true, roles = [], metros, alertsPath, embed = false }: {
   region: string
   basePath: string
   filter: BoardFilter
@@ -46,6 +49,8 @@ export function RegionBoardFilters({ region, basePath, filter, facets, counties,
   industries: { slug: string; label: string }[]
   /** Whether to offer the Internships kind (boardChoices: only when the region has enough). */
   internships?: boolean
+  /** The role quick picks the region offers (RegionConfig.rolePicks); none hides the row. */
+  roles?: BoardRole[]
   /** Metros to compare pay with; omitted hides the control. */
   metros?: { code: string; name: string }[]
   /** The region's alerts page, for "Email me new jobs for this search"; omitted hides it. */
@@ -88,6 +93,7 @@ export function RegionBoardFilters({ region, basePath, filter, facets, counties,
     const f: BoardFilter = { ...filter, ...next, page: 1 }
     posthog?.capture('region_board_filtered', { region, changed, filters: filterSummary(f), embed })
     if (changed === 'sort' && f.sort === 'fit') posthog?.capture('region_board_fit_sorted', { region, embed })
+    if (changed === 'role') posthog?.capture('region_board_role_picked', { region, role: next.role ?? null, unpicked: filter.role, filters: filterSummary(f), embed })
     if (changed === 'from') posthog?.capture('region_board_pay_compare_set', { region, from: f.from, embed })
     start(() => router.push(`${basePath}${boardQuery(f)}`, { scroll: false }))
   }
@@ -96,7 +102,7 @@ export function RegionBoardFilters({ region, basePath, filter, facets, counties,
     start(() => router.push(`${basePath}${boardQuery({ sort: filter.sort, from: filter.from })}`, { scroll: false }))
   }
   const chips = activeChips(filter, { counties, industries })
-  const activeCount = chips.filter((c) => c.key !== 'q' && c.key !== 'kind').length
+  const activeCount = chips.filter((c) => c.key !== 'q' && c.key !== 'kind' && c.key !== 'role').length
   const saved = savedSearchQuery(filter)
 
   const panel = (
@@ -255,6 +261,16 @@ export function RegionBoardFilters({ region, basePath, filter, facets, counties,
           Filters{activeCount > 0 ? ` (${activeCount})` : ''}
         </button>
       </div>
+
+      {roles.length > 0 && (
+        <ButtonGroup label="Roles" note="Click again to show every role.">
+          {BOARD_ROLES.filter((r) => roles.includes(r.key)).map((r) => (
+            <button key={r.key} type="button" aria-pressed={filter.role === r.key} onClick={() => go({ role: filter.role === r.key ? null : r.key }, 'role')} className={pill(filter.role === r.key)}>
+              {r.label} <Count v={facets.roles[r.key]} />
+            </button>
+          ))}
+        </ButtonGroup>
+      )}
 
       {/* Desktop: the filters in the page. Phone: the same filters in a full-screen drawer. */}
       <div

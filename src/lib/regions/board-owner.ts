@@ -7,6 +7,7 @@
 // setting is touched.
 
 import { reportCount, REPORT_MIN_CELL } from '@/lib/privacy/reporting'
+import { industryMatches } from './region-board'
 
 // ── Curation ─────────────────────────────────────────────────────────────────
 
@@ -241,7 +242,7 @@ export const cleanKeyword = (raw: string) => raw.replace(/\s+/g, ' ').trim().sli
 /** Whether a region job matches an alert: every keyword word in the title or company, and the industry when one is set. */
 export function alertMatches(j: { title: string; company: string; industry: string | null; intern: boolean }, a: { keyword: string; industry: string }): boolean {
   if (j.intern) return false
-  if (a.industry && j.industry !== a.industry) return false
+  if (a.industry && !industryMatches(a.industry, j.industry)) return false
   const words = a.keyword.toLowerCase().split(/\s+/).filter(Boolean)
   if (!words.length) return true
   const hay = `${j.title} ${j.company}`.toLowerCase()

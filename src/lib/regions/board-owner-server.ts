@@ -33,7 +33,7 @@ import {
   type FilledAnswer,
 } from './board-owner'
 import { REGIONS, regionBoardPath, regionBySlug, type RegionConfig } from './regions'
-import { alertFilter, filterRegionJobs, isSavedSearch, savedSearchLabel, type RegionJob } from './region-board'
+import { alertFilter, filterRegionJobs, industryLabel, isSavedSearch, savedSearchLabel, type RegionJob } from './region-board'
 
 // Board owner tools, database side (the rules are board-owner.ts).
 //
@@ -366,7 +366,7 @@ export async function runRegionAlerts(
     if (!live.length) continue
     const label = isSavedSearch(l.searchQ)
       ? savedSearchLabel(filter, region)
-      : alertLabel({ keyword: l.searchQ, industryLabel: region.industries.find((i) => i.slug === l.situation)?.label ?? null })
+      : alertLabel({ keyword: l.searchQ, industryLabel: l.situation ? industryLabel(region, l.situation) : null })
     const unsubscribeUrl = `${APP_URL()}/api/unsubscribe/lead/${l.unsubscribeToken}`
     const tag = (href: string) => (href.startsWith('/') ? `${APP_URL()}${href}?utm_source=region_alert&utm_medium=email&utm_campaign=${region.slug}` : href)
     try {

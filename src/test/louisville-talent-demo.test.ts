@@ -84,7 +84,8 @@ describe('louisville talent demo', () => {
   it('reads markets from the link, old links included, at most six', () => {
     expect(parseMarkets({}, isMetro)).toEqual(DEFAULT_MARKETS)
     expect(parseMarkets({ markets: '19100,12060' }, isMetro)).toEqual(['19100', '12060'])
-    expect(parseMarkets({ market: 'nashville' }, isMetro)).toEqual(['34980', '19100', '16980'])
+    expect(parseMarkets({ market: 'nashville' }, isMetro)).toEqual(['34980', '19100', '12060', '19820'])
+    expect(DEFAULT_MARKETS).toEqual(['19100', '12060', '19820']) // One Louisville's target markets: Dallas, Atlanta, Detroit
     expect(parseMarkets({ markets: '31140,99999,abc' }, isMetro)).toEqual(DEFAULT_MARKETS) // Louisville and unknown codes dropped
     expect(parseMarkets({ markets: '12060,19100,34980,16980,35620,31080,41860,19820' }, isMetro)).toHaveLength(MAX_MARKETS)
     expect(resolveMarket('dallas', isMetro)).toBe('19100')

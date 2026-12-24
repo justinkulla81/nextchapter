@@ -12,9 +12,11 @@ import { STATE_FIPS } from '@/lib/rankings/regions'
 /** The metro the demo recruits to, and the three markets it opens with. Any of the 387 metros can be tracked beside it. */
 export const LOUISVILLE_CBSA = '31140'
 export const LOUISVILLE_NAME = 'Louisville/Jefferson County, KY-IN'
-export const DEFAULT_MARKETS = ['19100', '34980', '16980'] // Dallas, Nashville, Chicago
-/** The demo's first links named the three markets by word (?market=dallas); they still open the same market. */
-export const LEGACY_MARKETS: Record<string, string> = { dallas: '19100', nashville: '34980', chicago: '16980' }
+// One Louisville's target markets from its talent study (2026-12-23): Dallas, Atlanta, Detroit (they replaced Nashville and Chicago).
+// Cincinnati and Southern Indiana are never a default market here (the Kentucky Talent Recruitment Grant's rules).
+export const DEFAULT_MARKETS = ['19100', '12060', '19820'] // Dallas, Atlanta, Detroit
+/** The demo's first links named markets by word (?market=dallas); they still open the same market. */
+export const LEGACY_MARKETS: Record<string, string> = { dallas: '19100', nashville: '34980', chicago: '16980', atlanta: '12060', detroit: '19820' }
 export const MAX_MARKETS = 6
 
 export interface MetroOption { cbsa: string; name: string }

@@ -649,7 +649,7 @@ function Field({ id, label, ...props }: { id: string; label: string } & React.Co
 /** Sample month for the grant panel. Every figure here is made up for the demo and labeled so. */
 const SAMPLE = {
   clicks: 1840, fills: 212, qualified: 96,
-  markets: [{ label: 'Chicago', n: 41 }, { label: 'Dallas', n: 33 }, { label: 'Nashville', n: 22 }],
+  markets: [{ label: 'Dallas', n: 41 }, { label: 'Atlanta', n: 33 }, { label: 'Detroit', n: 22 }],
   titles: [{ label: 'Financial analyst', n: 188 }, { label: 'Software engineer', n: 162 }, { label: 'Registered nurse', n: 131 }, { label: 'Project manager', n: 117 }],
 }
 

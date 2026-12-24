@@ -7,13 +7,14 @@ import { RegionBoardList } from '@/components/regions/RegionBoardList'
 import { BOARD_PAGE_SIZE, boardChoices, boardFacets, boardPage, filterRegionJobs, FIT_WORDS, parseBoardFilter, sortByFit, type BoardFit, type RegionJob } from '@/lib/regions/region-board'
 import { payCompareMetros, withPayCompare, type RegionBoardJob } from '@/lib/regions/region-board-server'
 import { regionBySlug } from '@/lib/regions/regions'
+import { rolesOfTitle } from '@/lib/regions/board-roles'
 
 export const dynamic = 'force-dynamic'
 
 const NOW = +new Date('2026-12-21T15:00:00Z')
 const EMPLOYERS = ['Riverbend Health', 'Ohio Valley Logistics', 'Falls City Bank', 'Bluegrass Bourbon Co', 'Derby Manufacturing', 'Cardinal Software', 'Main Street Insurance', 'Kentucky Kitchens', 'Southern Indiana Schools', 'Portland Builders']
-const TITLES = ['Registered Nurse', 'Warehouse Supervisor', 'Senior Financial Analyst', 'Maintenance Technician', 'Software Engineer (Hybrid)', 'Claims Specialist', 'Line Cook', 'Teacher', 'Director of Operations', 'Staff Accountant', 'Marketing Intern', 'Data Analyst']
-const INDUSTRIES = ['healthcare', 'logistics', 'finance-insurance', 'advanced-manufacturing', 'advanced-manufacturing', 'technology', 'finance-insurance', null, 'education', 'construction-real-estate']
+const TITLES = ['Registered Nurse', 'Warehouse Supervisor', 'Senior Financial Analyst', 'Maintenance Technician', 'Manufacturing Engineer (Hybrid)', 'Claims Specialist', 'Line Cook', 'Teacher', 'Distribution Center Manager', 'Staff Accountant', 'Marketing Intern', 'Quality Control Lab Analyst']
+const INDUSTRIES = ['healthcare', 'logistics', 'finance-insurance', 'food-beverage', 'automotive', 'technology', 'finance-insurance', null, 'education', 'construction-real-estate']
 const COUNTIES = ['21111', '21111', '18019', '21185', '21111', '18043', '21029', '21111', '21093', '18019']
 const LEVELS = ['mid', 'senior', 'senior', 'mid', 'mid', 'entry', 'entry', 'mid', 'exec', 'entry', 'entry', 'entry'] as const
 const PAY = [[72000, 88000], [58000, 66000], [95000, 115000], [21, 28], [110000, 140000], [44000, 50000], [16, 19], null, [130000, 160000], [60000, 68000], null, [62000, 74000]] as const
@@ -28,6 +29,7 @@ const JOBS: RegionBoardJob[] = Array.from({ length: 96 }, (_, i) => {
   return {
     id: `p${i}`,
     title: TITLES[t],
+    ...(rolesOfTitle(TITLES[t]).length ? { roles: rolesOfTitle(TITLES[t]) } : {}),
     company: EMPLOYERS[e],
     city: COUNTIES[e] === '18019' ? 'Jeffersonville' : COUNTIES[e] === '18043' ? 'New Albany' : 'Louisville',
     state: COUNTIES[e].startsWith('18') ? 'IN' : 'KY',
@@ -67,7 +69,7 @@ export default async function RegionBoardPreview({ searchParams }: { searchParam
       <h1 className="mt-1 text-3xl font-bold text-navy">Greater Louisville jobs</h1>
       <p className="mt-2 text-sm text-muted-foreground">{JOBS.filter((j) => !j.intern).length} open jobs across 12 counties in KY and IN.</p>
       <section className="mt-8 space-y-5">
-        <RegionBoardFilters region={region.slug} basePath={base} filter={filter} facets={facets} counties={region.counties} industries={choices.industries} internships={choices.internships} metros={payCompareMetros()} alertsPath={`/jobs/region/${region.slug}/alerts`} />
+        <RegionBoardFilters region={region.slug} basePath={base} filter={filter} facets={facets} counties={region.counties} industries={choices.industries} internships={choices.internships} roles={region.rolePicks} metros={payCompareMetros()} alertsPath={`/jobs/region/${region.slug}/alerts`} />
         <RegionBoardList
           region={region.slug}
           jobs={jobs}
