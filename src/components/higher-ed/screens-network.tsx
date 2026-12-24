@@ -3,6 +3,8 @@
 // Career Services: Employers. Employer: Shared Dossiers with intro
 // requests, and their page and roles.
 
+import { after } from 'next/server'
+import { recordDossierViews } from '@/lib/regions/apply-confirm-server'
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { Briefcase, Building2, Star, Users } from 'lucide-react'
@@ -293,6 +295,13 @@ async function DossierList({ ctx, company, lead }: { ctx: WorkspaceContext; comp
     )
   }
   const status = employerProfileId ? await introStatusFor(employerProfileId, rows.map((r) => r.memberId)) : new Map()
+  // "Employers viewed your profile this week" in each person's weekly email (src/lib/regions/apply-confirm.ts): one row per employer,
+  // person and day, after the page is sent; real employer logins only (no admin, View-as, demo or staff seat).
+  if (employerProfileId && !ctx.readOnly) {
+    const viewer = { mode: ctx.mode, isNcAdmin: ctx.isNcAdmin, userId: ctx.userId, staffSeats: ctx.staffUsers.length, employerProfileId, institution: { id: ctx.institution.id, isDemo: ctx.institution.isDemo } }
+    const ids = rows.map((r) => r.memberId)
+    after(() => recordDossierViews(viewer, ids))
+  }
   // Movers first, among the people who chose to share their profile only (rows come from the consent view).
   const intents = workforce ? await moveIntentsByMember(ctx.institution.id, rows.map((r) => r.memberId)).catch(() => new Map()) : new Map<string, import('@/lib/workforce/edo-attraction').MoveIntent | null>()
   const ordered = moversFirst(rows, intents)

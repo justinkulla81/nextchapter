@@ -37,6 +37,8 @@ export interface MoverLine {
   saved: string
   applied: string
   markets: { name: string; text: string }[]
+  /** "Did you hire anyone through the <org> board in <month>?" (src/lib/regions/apply-confirm.ts). Both links open a page. */
+  hireCheck?: { question: string; yesUrl: string; noUrl: string } | null
 }
 
 export default function MarketDigestEmployerEmail({
@@ -91,6 +93,11 @@ export default function MarketDigestEmployerEmail({
               <strong>Relocators to {m.areaLabel} who looked at {m.companyName} jobs in {m.monthLabel}</strong>, from {m.orgName}: {m.people} people. Opened a job: {m.opened}. Saved a job: {m.saved}. Applied: {m.applied}.
               {m.markets.length > 0 && ` Moving from: ${m.markets.map((k) => `${k.name} (${k.text})`).join(', ')}.`}
             </Body>
+            {m.hireCheck && (
+              <Body>
+                <strong>{m.hireCheck.question}</strong> <a href={m.hireCheck.yesUrl}>Yes, tell us who</a> · <a href={m.hireCheck.noUrl}>No</a>
+              </Body>
+            )}
           </div>
         ))}
         {movers.length > 0 && <div style={{ marginBottom: 16 }}><Small>Counts of people only, never names. A count under 10 shows as &ldquo;Fewer than 10&rdquo;.</Small></div>}

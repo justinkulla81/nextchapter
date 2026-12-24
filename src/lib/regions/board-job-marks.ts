@@ -31,8 +31,48 @@ export function boardOfJob(jobId: string, now = Date.now()): string | null {
   return m && now - m.t < DAY ? m.r : null
 }
 
-export const jobEventUrl = (region: string, jobId: string, kind: 'click' | 'apply', direct = false) =>
-  `/api/region-board/${encodeURIComponent(region)}/job-event?id=${encodeURIComponent(jobId)}&k=${kind}${direct ? '&x=1' : ''}`
+const SUB_KEY = 'nc_alert_sub'
+const SUB_DAYS = 30
+
+/**
+ * A region job alert subscriber who came from their alert email: the email's links carry a signed token (`nca`), kept in this
+ * browser for 30 days so an Apply click from the board can be tied to them and asked about in their next alert email
+ * (src/lib/regions/apply-confirm.ts). Nothing is stored for anyone else.
+ */
+export function rememberAlertToken(search: string, now = Date.now()) {
+  try {
+    const t = new URLSearchParams(search).get('nca')
+    if (t && /^[A-Za-z0-9_.-]{10,200}$/.test(t)) localStorage.setItem(SUB_KEY, JSON.stringify({ t, at: now }))
+  } catch {
+    // storage blocked: the click stays anonymous
+  }
+}
+
+/** The remembered subscriber token, or null. */
+export function alertToken(now = Date.now()): string | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(SUB_KEY) ?? 'null') as { t?: string; at?: number } | null
+    return v?.t && typeof v.at === 'number' && now - v.at < SUB_DAYS * DAY ? v.t : null
+  } catch {
+    return null
+  }
+}
+
+const withSub = (url: string) => {
+  const t = typeof window === 'undefined' ? null : alertToken()
+  return t ? `${url}&s=${encodeURIComponent(t)}` : url
+}
+
+export const jobEventUrl = (region: string, jobId: string, kind: 'click' | 'apply', direct = false) => {
+  const url = `/api/region-board/${encodeURIComponent(region)}/job-event?id=${encodeURIComponent(jobId)}&k=${kind}${direct ? '&x=1' : ''}`
+  return kind === 'apply' || direct ? withSub(url) : url
+}
+
+/** The posted-job beacon's address (BoardJobBeacon), with the subscriber token on an Apply click. */
+export const boardJobEventUrl = (jobId: string, kind: 'view' | 'apply') => {
+  const url = `/api/board-jobs/${encodeURIComponent(jobId)}/event?k=${kind}`
+  return kind === 'apply' ? withSub(url) : url
+}
 
 export function sendJobEvent(url: string) {
   try {

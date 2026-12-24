@@ -160,7 +160,7 @@ describe('application lines and the report', () => {
     expect(applicationsCounted({ applicationsCount: 'board' }, 30, 70)).toBe(30)
     expect(applicationsCounted({ applicationsCount: 'clicks' }, 30, 70)).toBe(70)
   })
-  it('builds two honest application lines, goals from the grant start, and leads by source', () => {
+  it('builds the honest application lines (a confirmed click is one of the clicks), goals from the grant start, and leads by source', () => {
     const input = emptyGrantInput()
     const p1 = grantPeriod(cfg.periods[0])
     for (let i = 0; i < 12; i++) input.applications.push({ at: d('2027-03-01'), title: 'Engineer', county: '21111' })
@@ -169,7 +169,7 @@ describe('application lines and the report', () => {
     for (let i = 0; i < 11; i++) input.leads.push(lead({ email: `p${i}@example.com`, source: 'campaign' }))
     input.leads.push(lead({ email: 'anon@example.com', anonymous: true }))
     const r = buildGrantProgram(input, cfg, region, p1, { now: d('2027-12-01') })
-    expect(r.applications.map((l) => [l.key, l.cell.text])).toEqual([['board_applications', '12'], ['apply_clicks', '20'], ['counted', '32']])
+    expect(r.applications.map((l) => [l.key, l.cell.text])).toEqual([['board_applications', '12'], ['apply_clicks', '20'], ['confirmed', '0'], ['counted', '32']])
     expect(r.goals.applications.count.text).toBe('32')
     expect(r.goals.leads.count.text).toBe('11')
     expect(r.leads.bySource.find((s) => s.key === 'campaign')!.cell.text).toBe('11')

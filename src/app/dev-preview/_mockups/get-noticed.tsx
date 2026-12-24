@@ -174,7 +174,7 @@ export function CandidateWeeklyNoticedPreview() {
       nuggetUrl={null}
       nuggetSummary={null}
       noticed={{
-        prompt: { job: 'HR generalist at Ohio Valley Logistics', yesUrl: '#', notYetUrl: '#' },
+        prompts: [{ job: 'HR generalist at Ohio Valley Logistics', yesUrl: '#', notYetUrl: '#' }],
         seen: [{ companyName: 'Bluegrass Credit Union', jobTitle: 'Senior accountant' }],
         nudge: { companyName: 'Riverbend Health', jobTitle: 'Financial analyst', mailtoUrl: followUpMailto(note), copyUrl: '#' },
       }}

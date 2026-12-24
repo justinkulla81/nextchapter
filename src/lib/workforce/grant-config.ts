@@ -8,8 +8,12 @@ import { REGIONS, type RegionConfig } from '@/lib/regions/regions'
 import { regionForOrg } from '@/lib/regions/region-org'
 import { isRegionalProgramOrg } from '@/lib/regions/program-org-types'
 
-/** Which of the two application lines count toward the applications goal. */
-export type ApplicationsCount = 'both' | 'board' | 'clicks'
+/**
+ * Which application lines count toward the applications goal. A confirmed application ("Yes, I applied" to an Apply click,
+ * src/lib/regions/apply-confirm.ts) is one of the Apply clicks, so it is never added to them: 'both' and 'clicks' already hold it,
+ * and 'confirmed' counts applications on the board plus confirmed clicks only (the stricter count).
+ */
+export type ApplicationsCount = 'both' | 'board' | 'clicks' | 'confirmed'
 
 export interface GrantPeriodDef {
   key: string
@@ -135,4 +139,5 @@ export const APPLICATIONS_COUNT_LABEL: Record<ApplicationsCount, string> = {
   both: 'Applications on the board and Apply clicks to employer sites, added together',
   board: 'Applications on the board only',
   clicks: 'Apply clicks to employer sites only',
+  confirmed: 'Applications on the board and Apply clicks the applicant confirmed, added together',
 }

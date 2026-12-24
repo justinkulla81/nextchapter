@@ -8,10 +8,12 @@ interface RegionJobAlertEmailProps {
   jobs: { title: string; company: string; location: string; href: string }[]
   boardUrl: string
   unsubscribeUrl: string
+  /** "Did you apply?" for jobs they opened from the board (src/lib/regions/apply-confirm.ts): at most three, each asked once. */
+  applyChecks?: { job: string; yesUrl: string; noUrl: string }[]
 }
 
 /** The weekly region job alert: up to eight new jobs on the region's board that match the person's choice. */
-export default function RegionJobAlertEmail({ regionName, orgName, label, jobs, boardUrl, unsubscribeUrl }: RegionJobAlertEmailProps) {
+export default function RegionJobAlertEmail({ regionName, orgName, label, jobs, boardUrl, unsubscribeUrl, applyChecks = [] }: RegionJobAlertEmailProps) {
   const headline = `${jobs.length} new ${jobs.length === 1 ? 'job' : 'jobs'} in ${regionName}`
   return (
     <CardEmail
@@ -29,6 +31,11 @@ export default function RegionJobAlertEmail({ regionName, orgName, label, jobs, 
       <Card pad="28px 32px 36px">
         <Wordmark label={`${regionName} jobs`} />
         <Headline>{headline}</Headline>
+        {applyChecks.map((c) => (
+          <p key={c.yesUrl} style={{ margin: '0 0 12px', fontSize: '15px', lineHeight: '1.5', color: INK }}>
+            <strong>Did you apply to {c.job}?</strong> <a href={c.yesUrl}>Yes</a> · <a href={c.noUrl}>No</a>
+          </p>
+        ))}
         <p style={{ margin: '0 0 18px', fontSize: '15px', color: MUTED }}>For {label}, newest first. Each is open on the employer’s own career site.</p>
         <div style={{ textAlign: 'left', margin: '0 0 28px' }}>
           {jobs.map((j) => (

@@ -13,6 +13,7 @@ import { jobAlertDailyCap, jobAlertEmailsOn } from '@/lib/leads/job-alert-config
 import { sentToday } from '@/lib/leads/job-alerts'
 import BoardFilledAskEmail from '@/emails/board-filled-ask'
 import RegionJobAlertEmail from '@/emails/region-job-alert'
+import { markAsked, subscriberAsks, subscriberToken, type SubscriberAsk } from './apply-confirm-server'
 import {
   EMPTY_CURATION,
   REGION_ALERT_KIND,
@@ -348,6 +349,8 @@ export async function runRegionAlerts(
   summary.due = due.length
   if (!due.length) return summary
   const suppressed = await heldBack(due.map((l) => l.email))
+  // "Did you apply?" for jobs each subscriber opened from the board after arriving from an alert email (apply-confirm.ts), one read.
+  const asks = enabled ? await subscriberAsks(due.map((l) => ({ id: l.id, region: l.searchLoc })), now).catch(() => new Map<string, SubscriberAsk[]>()) : new Map<string, SubscriberAsk[]>()
   let budget = enabled ? Math.max(0, jobAlertDailyCap() - (await sentToday())) : 0
   const jobsBy = new Map<string, RegionJob[]>()
   for (const l of due) {
@@ -368,7 +371,10 @@ export async function runRegionAlerts(
       ? savedSearchLabel(filter, region)
       : alertLabel({ keyword: l.searchQ, industryLabel: l.situation ? industryLabel(region, l.situation) : null })
     const unsubscribeUrl = `${APP_URL()}/api/unsubscribe/lead/${l.unsubscribeToken}`
-    const tag = (href: string) => (href.startsWith('/') ? `${APP_URL()}${href}?utm_source=region_alert&utm_medium=email&utm_campaign=${region.slug}` : href)
+    // Our own links carry the subscriber's signed token (nca), so an Apply click from the board can be asked about (apply-confirm.ts).
+    const nca = `&nca=${encodeURIComponent(subscriberToken(l.id, now))}`
+    const tag = (href: string) => (href.startsWith('/') ? `${APP_URL()}${href}?utm_source=region_alert&utm_medium=email&utm_campaign=${region.slug}${nca}` : href)
+    const checks = asks.get(l.id) ?? []
     try {
       const { error } = await createResend(process.env.RESEND_API_KEY, 'candidate').emails.send({
         from: FROM,
@@ -380,13 +386,18 @@ export async function runRegionAlerts(
           orgName: region.orgName,
           label,
           jobs: live.map((j) => ({ title: j.title, company: j.company, location: `${j.city}, ${j.state}`, href: tag(j.href) })),
-          boardUrl: `${APP_URL()}${regionBoardPath(region.slug)}?utm_source=region_alert&utm_medium=email&utm_campaign=${region.slug}`,
+          boardUrl: `${APP_URL()}${regionBoardPath(region.slug)}?utm_source=region_alert&utm_medium=email&utm_campaign=${region.slug}${nca}`,
           unsubscribeUrl,
+          applyChecks: checks.map((c) => ({ job: c.job, yesUrl: c.yesUrl, noUrl: c.noUrl })),
         }),
         headers: { 'List-Unsubscribe': `<${unsubscribeUrl}>` },
       })
       if (error) throw new Error(String(error.message ?? error))
       await prisma.homepageLead.update({ where: { id: l.id }, data: { lastAlertAt: now } })
+      if (checks.length) {
+        await markAsked(checks.map((c) => c.askId), now)
+        captureServerEvent(email, 'apply_confirmation_asked', { who: 'subscriber', region: region.slug, count: checks.length })
+      }
       captureServerEvent(email, 'alert_sent', { kind: REGION_ALERT_KIND, email_kind: 'region_job_alert', region: region.slug, jobs: live.length, industry: l.situation || null, hasKeyword: !!filter.q, savedSearch: isSavedSearch(l.searchQ) })
       summary.sent++
       budget--

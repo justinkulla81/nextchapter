@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import { BOARD_VISIT_BOT, boardVisitSource } from '@/lib/regions/board-visits'
-import { jobEventUrl, markBoardJob, sendJobEvent } from '@/lib/regions/board-job-marks'
+import { jobEventUrl, markBoardJob, rememberAlertToken, sendJobEvent } from '@/lib/regions/board-job-marks'
 
 /**
  * Counts one visit to a region board, on the first board page a browser opens in a session (sessionStorage; no cookie), for the
@@ -30,6 +30,7 @@ export function BoardVisitBeacon({ region, partners }: { region: string; partner
   }, [region, partners])
   useEffect(() => {
     if (navigator.webdriver || BOARD_VISIT_BOT.test(navigator.userAgent)) return
+    rememberAlertToken(window.location.search)
     const onClick = (e: MouseEvent) => {
       const el = (e.target as Element | null)?.closest?.('[data-board-job]')
       const id = el?.getAttribute('data-board-job')

@@ -11,6 +11,8 @@ import { grantPeriod, grantRegion, grantSpan, type GrantPeriod, type GrantProgra
 import { importCandidate, isMidSenior, matchesTargetJob, normalizeState, type LeadSource } from './grant-leads'
 import { buildGrantProgram, emptyGrantInput, sampleGrantInput, type GrantProgramInput, type GrantProgramReport } from './grant-program'
 import { hasTies, isMilitary } from './signup-audience'
+import { confirmedApplications, hireReports } from '@/lib/regions/apply-confirm-server'
+import { splitHireReports } from '@/lib/regions/apply-confirm'
 
 // Reads behind the state grant section (grant-program.ts builds it). Per organization and window, bounded and held 10 minutes:
 //   - board job clicks: BoardJobDay rows for the window by its primary key (≤ days × jobs clicked; a busy month ~3,000 × ~80 B)
@@ -21,6 +23,8 @@ import { hasTies, isMilitary } from './signup-audience'
 //     (≤ 50,000 × ~90 B)
 //   - region job alerts: HomepageLead by the (kind, createdAt) index, filtered to the region (≤ 20,000 × ~150 B)
 //   - imported leads (≤ 50,000 × ~100 B), mover check-ins that confirm a hire (≤ 10,000 × ~60 B), filled board jobs (≤ 1,000 rows)
+//   - "Yes, I applied" answers to board Apply clicks and employers' monthly hire answers (src/lib/regions/apply-confirm-server.ts,
+//     ≤ 50,000 and ≤ 10,000 × ~60 B; a handful today)
 // One Louisville today: well under 1 MB a build. With a few dozen report views a day, under 0.05 GB a day.
 
 const MAX_PEOPLE = 20_000
@@ -30,7 +34,7 @@ async function readInput(inst: { id: string; isDemo: boolean }, cfg: GrantProgra
   if (inst.isDemo) return { input: sampleGrantInput(region, from, to), sample: true }
   const input = emptyGrantInput()
   const county = (st: string | null, city: string | null) => regionCountyOf(region, st, city)
-  const [clicks, boardApps, members, alerts, imports, checkins, filled, stats] = await Promise.all([
+  const [clicks, boardApps, members, alerts, imports, checkins, filled, stats, confirmed, hireAnswers] = await Promise.all([
     prisma.boardJobDay.findMany({ where: { institutionId: inst.id, day: { gte: from, lt: to } }, take: 100_000, select: { day: true, title: true, countyFips: true, clicks: true, applyClicks: true } }).catch(() => []),
     prisma.$queryRaw<{ at: Date; title: string; city: string | null; st: string | null }[]>`
       select a."createdAt" as at, p.title, p."locationCity" as city, p."locationState" as st
@@ -59,7 +63,12 @@ async function readInput(inst: { id: string; isDemo: boolean }, cfg: GrantProgra
     }).catch(() => []),
     prisma.boardJobStat.findMany({ where: { institutionId: inst.id, filled: 'yes', viaBoard: 'yes', answeredAt: { gte: from, lt: to } }, take: 1000, select: { postingId: true, answeredAt: true } }).catch(() => []),
     getMetroStats(),
+    confirmedApplications(inst.id, from, to),
+    hireReports(inst.id, to),
   ])
+  input.confirmed.push(...confirmed)
+  // Employers' monthly answers: a Yes naming a person is an employer-confirmed hire; a Yes with a job and no person, a filled job.
+  const employerSaid = splitHireReports(hireAnswers)
   for (const c of clicks) input.clicks.push({ day: c.day, title: c.title, county: c.countyFips, clicks: c.clicks, applyClicks: c.applyClicks })
   for (const a of boardApps) input.applications.push({ at: new Date(a.at), title: a.title, county: county(a.st, a.city) })
 
@@ -97,6 +106,7 @@ async function readInput(inst: { id: string; isDemo: boolean }, cfg: GrantProgra
     return (cbsa && metroName.get(cbsa)) || stateName(st)
   }
   const checkinHire = new Map<string, Date>()
+  for (const [memberId, h] of employerSaid.hires) checkinHire.set(memberId, h.at)
   for (const c of checkins) {
     const at = c.employerStatus === 'YES' ? c.employerAnsweredAt ?? c.answeredAt : c.answeredAt
     if (at && (!checkinHire.has(c.memberId) || at < checkinHire.get(c.memberId)!)) checkinHire.set(c.memberId, at)
@@ -113,7 +123,7 @@ async function readInput(inst: { id: string; isDemo: boolean }, cfg: GrantProgra
     // A hire: reported (sharing the outcome) or confirmed in a mover check-in; each person once, at the earliest date.
     const landed = c?.journeyStage === 'LANDED' && shares ? c.journeyStageChangedAt : null
     const hiredAt = [landed, checkinHire.get(m.id) ?? null].filter((d): d is Date => !!d).sort((a, b) => a.getTime() - b.getTime())[0]
-    if (hiredAt) input.hires.push({ person: m.id, at: hiredAt, county: job?.county ?? null })
+    if (hiredAt) input.hires.push({ person: m.id, at: hiredAt, county: job?.county ?? employerSaid.hires.get(m.id)?.county ?? null })
     if (!joinedAt) continue
     const source: LeadSource = m.campaignLink ? 'campaign' : m.joinedVia && m.joinedVia !== 'campaign' ? 'other' : 'board'
     input.leads.push({
@@ -143,6 +153,9 @@ async function readInput(inst: { id: string; isDemo: boolean }, cfg: GrantProgra
     const where = new Map(posts.map((p) => [p.id, county(p.locationState, p.locationCity)]))
     for (const f of filled) if (f.answeredAt) input.filledJobs.push({ at: f.answeredAt, county: where.get(f.postingId) ?? null })
   }
+  // A job the employer marked filled in the monthly note, once, unless it was already marked on the job itself.
+  const markedOnJob = new Set(filled.map((f) => f.postingId))
+  for (const [postingId, f] of employerSaid.filled) if (!markedOnJob.has(postingId) && f.at >= from && f.at < to) input.filledJobs.push({ at: f.at, county: f.county })
   return { input, sample: false }
 }
 

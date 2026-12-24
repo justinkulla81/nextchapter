@@ -304,7 +304,15 @@ export default function PrivacyPolicyPage() {
               <strong>With the organization behind a regional job board&apos;s job alerts</strong> — only if you tick &quot;Let it see my
               name and follow up with me&quot; when you sign up for the alert. It is unticked by default. When you tick it, that organization
               may see your email address and the state you said you live in (optional), and may follow up with you. Without the tick, your
-              alert is only the job email. Clicks on the board&apos;s jobs are counted by day and job, with nothing stored about who clicked.
+              alert is only the job email. Clicks on the board&apos;s jobs are counted by day and job, with nothing stored about who clicked,
+              with one exception: when you click Apply on a board&apos;s job while signed in, or after arriving from your job alert email, we
+              note the job and the time so your next weekly email can ask whether you applied. Your answer is counted, in total and never by
+              name, in the reports of the organization behind the board.
+            </li>
+            <li>
+              <strong>Employers who view the profile you share</strong> — when you share your Dossier (your candidate profile) with hiring
+              employers, we record which employer logins opened it and on which day, and show you only the count (&quot;Employers viewed your
+              profile this week: 3&quot;), never their names.
             </li>
             <li>
               <strong>With the workforce board of a place you are thinking of moving to</strong> — only if you

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { boardJobEventUrl, rememberAlertToken } from '@/lib/regions/board-job-marks'
 
 /**
  * On a job posted through an organization's board: counts one view, and one Apply click when a link to the job's apply address
@@ -10,12 +11,13 @@ export function BoardJobBeacon({ jobId, applyUrl }: { jobId: string; applyUrl: s
   useEffect(() => {
     const send = (k: 'view' | 'apply') => {
       try {
-        const url = `/api/board-jobs/${encodeURIComponent(jobId)}/event?k=${k}`
+        const url = boardJobEventUrl(jobId, k)
         if (!navigator.sendBeacon?.(url)) void fetch(url, { method: 'POST', keepalive: true }).catch(() => {})
       } catch {
         // counting must never break the page
       }
     }
+    rememberAlertToken(window.location.search)
     send('view')
     const onClick = (e: MouseEvent) => {
       const a = (e.target as Element | null)?.closest?.('a')

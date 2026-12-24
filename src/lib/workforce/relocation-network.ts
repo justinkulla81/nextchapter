@@ -308,6 +308,8 @@ export function moverReportDraft(a: {
   contactName: string | null
   /** A Free member employer (src/lib/employer/hiring-plans.ts): the count of people who share with hiring companies, and where to see who. */
   talent?: { line: string; planLabel: string; portalUrl: string } | null
+  /** "Did you hire anyone through the <org> board in <month>?" with its two links (src/lib/regions/apply-confirm.ts). */
+  hireCheck?: { question: string; yesUrl: string; noUrl: string } | null
 }): Draft {
   const r = a.row
   const hi = a.contactName?.trim() ? `Hi ${a.contactName.trim().split(/\s+/)[0]},` : 'Hello,'
@@ -326,6 +328,7 @@ export function moverReportDraft(a: {
     for (const m of r.markets) lines.push(`- ${m.name}: ${m.cell.text}`)
   }
   if (a.talent) lines.push('', a.talent.line, `On ${a.talent.planLabel} you see the people who share their ${a.talent.line.includes('Dossier') ? 'Dossier' : 'Dossier (their candidate profile)'} with hiring companies and can ask each for an introduction, in your portal: ${a.talent.portalUrl}`)
+  if (a.hireCheck) lines.push('', a.hireCheck.question, `Yes, tell us who: ${a.hireCheck.yesUrl}`, `No: ${a.hireCheck.noUrl}`)
   lines.push('', `Counts of people only, never names. A count under ${REPORT_MIN_CELL} is shown as "Fewer than ${REPORT_MIN_CELL}".`, 'Reply to this email to stop these monthly reports.', '', a.orgName)
   return { subject: `Relocators to ${a.areaLabel} who looked at ${possessive(r.name)} jobs, ${a.monthLabel}`, body: lines.join('\n') }
 }

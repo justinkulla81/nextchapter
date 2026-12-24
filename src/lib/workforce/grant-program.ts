@@ -21,6 +21,8 @@ export interface GrantProgramInput {
   clicks: { day: Date; title: string; county: string | null; clicks: number; applyClicks: number }[]
   /** Applications made on the board (NativeJobApplication to jobs posted through it). */
   applications: { at: Date; title: string; county: string | null }[]
+  /** Apply clicks the person confirmed ("Yes, I applied" in their weekly email), by the day they answered. One of the Apply clicks. */
+  confirmed: { at: Date; county: string | null }[]
   /** Every lead candidate from every source; the rules pick the qualified ones. */
   leads: LeadCandidate[]
   /** People who signed up (joined the organization), job alert sign-ups and help requests, each with where they came from. */
@@ -35,7 +37,7 @@ export interface GrantProgramInput {
   filledJobs: { at: Date; county: string | null }[]
 }
 
-export const emptyGrantInput = (): GrantProgramInput => ({ clicks: [], applications: [], leads: [], signups: [], alerts: [], helpRequests: [], imported: [], hires: [], filledJobs: [] })
+export const emptyGrantInput = (): GrantProgramInput => ({ clicks: [], applications: [], confirmed: [], leads: [], signups: [], alerts: [], helpRequests: [], imported: [], hires: [], filledJobs: [] })
 
 // ── County breakout ─────────────────────────────────────────────────────
 
@@ -139,8 +141,20 @@ function top(tally: Map<string, number>, n: number, min: number) {
   return [...tally.entries()].filter(([, v]) => v >= min).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, n).map(([name, v]) => ({ name, cell: cellOf(v, min) }))
 }
 
-export function applicationsCounted(cfg: Pick<GrantProgramConfig, 'applicationsCount'>, board: number, clicks: number) {
-  return cfg.applicationsCount === 'board' ? board : cfg.applicationsCount === 'clicks' ? clicks : board + clicks
+/** The goal's count. A confirmed click is one of the clicks, so it is never added to them (no double count). */
+export function applicationsCounted(cfg: Pick<GrantProgramConfig, 'applicationsCount'>, board: number, clicks: number, confirmed = 0) {
+  switch (cfg.applicationsCount) {
+    case 'board': return board
+    case 'clicks': return clicks
+    case 'confirmed': return board + confirmed
+    default: return board + clicks
+  }
+}
+
+/** "N of the Apply clicks (x%)": the confirmed share, only when both counts can be shown. */
+export function confirmedShareNote(confirmed: number, clicks: number, min = REPORT_MIN_CELL): string {
+  const share = clicks > 0 && confirmed >= min && clicks >= min ? ` That is ${Math.round((Math.min(confirmed, clicks) / clicks) * 100)}% of the Apply clicks.` : ''
+  return `People who clicked Apply from your board while signed in (or from their job alert email) and then told us “Yes, I applied” in their weekly email.${share} Already inside Apply clicks to employer sites, so never added to them.`
 }
 
 /**
@@ -158,13 +172,14 @@ export function buildGrantProgram(input: GrantProgramInput, cfg: GrantProgramCon
   const jobClicks = clicks.reduce((n, c) => n + c.clicks, 0)
   const applyClicks = clicks.reduce((n, c) => n + c.applyClicks, 0)
   const apps = input.applications.filter((a) => within(a.at))
+  const confirmed = input.confirmed.filter((c) => within(c.at)).length
   const leadsAll = qualifiedLeads(input.leads, cfg)
   const leads = leadsAll.filter((l) => within(l.at))
   const hires = input.hires.filter((h) => within(h.at))
   const filled = input.filledJobs.filter((f) => within(f.at))
 
   // Goals: grant to date.
-  const appsSoFar = applicationsCounted(cfg, input.applications.filter((a) => sofar(a.at)).length, input.clicks.filter((c) => sofar(c.day)).reduce((n, c) => n + c.applyClicks, 0))
+  const appsSoFar = applicationsCounted(cfg, input.applications.filter((a) => sofar(a.at)).length, input.clicks.filter((c) => sofar(c.day)).reduce((n, c) => n + c.applyClicks, 0), input.confirmed.filter((c) => sofar(c.at)).length)
   const leadsSoFar = leadsAll.filter((l) => sofar(l.at)).length
   const goal = (label: string, target: number, n: number, note: string): Goal => {
     const c = cellOf(n, min)
@@ -208,7 +223,8 @@ export function buildGrantProgram(input: GrantProgramInput, cfg: GrantProgramCon
     applications: [
       line('board_applications', 'Applications on the board', apps.length, 'Applications sent on NextChapter to jobs posted through your board.'),
       line('apply_clicks', 'Apply clicks to employer sites', applyClicks, 'Clicks that sent a visitor from your board to the employer’s own site to apply. Not confirmed applications: the employer’s site does not tell us whether they finished.'),
-      line('counted', 'Counted toward the goal', applicationsCounted(cfg, apps.length, applyClicks), APPLICATIONS_COUNT_LABEL[cfg.applicationsCount] + '.'),
+      line('confirmed', 'Confirmed by the applicant', confirmed, confirmedShareNote(confirmed, applyClicks, min)),
+      line('counted', 'Counted toward the goal', applicationsCounted(cfg, apps.length, applyClicks, confirmed), APPLICATIONS_COUNT_LABEL[cfg.applicationsCount] + '.'),
     ],
     leads: {
       total: cellOf(leads.length, min),
@@ -219,7 +235,7 @@ export function buildGrantProgram(input: GrantProgramInput, cfg: GrantProgramCon
       line('job_clicks', 'Job clicks', jobClicks, 'Clicks on a job from your board.'),
       line('form_fills', 'Form fills', signups + alerts + help, `Sign-ups ${reportCountText(signups, min).toLowerCase()}, job alert sign-ups ${reportCountText(alerts, min).toLowerCase()}, requests to follow up ${reportCountText(help, min).toLowerCase()}.`),
       line('hires', 'Confirmed hires', hires.length, 'Each person once: they reported the job and share their outcome, or their employer confirmed it.'),
-      line('filled_jobs', 'Jobs employers marked filled through the board', filled.length, 'Jobs posted through your board whose employer said the hire came through it. Not added to confirmed hires: no person is attached.'),
+      line('filled_jobs', 'Jobs employers marked filled through the board', filled.length, 'Jobs whose employer said the hire came through your board (asked on the job, or in the monthly note) without naming the person. Not added to confirmed hires: no person is attached.'),
     ],
     topMarkets: top(markets, 10, min),
     topTitles: top(titles, 10, min),
@@ -285,6 +301,7 @@ export function sampleGrantInput(region: Pick<RegionConfig, 'counties'>, from: D
       out.clicks.push({ day, title: pick(SAMPLE_TITLES, j), county: j % 9 === 8 ? null : pick(weighted, j + 50), clicks: 2 + (hash(`${k}c${j}`) % 3), applyClicks: hash(`${k}a${j}`) % 7 === 0 ? 1 : 0 })
     }
     if (h % 4 === 0) out.applications.push({ at: day, title: pick(SAMPLE_TITLES, 99), county: pick(weighted, 98) })
+    if (h % 9 === 0) out.confirmed.push({ at: day, county: pick(weighted, 97) })
     for (let j = 0; j < 4 + (h % 3); j++) {
       const m = hash(`${k}m${j}`) % SAMPLE_MARKETS.length
       const at = new Date(t + (j + 1) * 3_600_000)
