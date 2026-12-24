@@ -1,6 +1,6 @@
 import { GrantHomeView, GrantProgress } from '@/components/workforce/GrantHomeView'
 import { KY_TALENT_GRANT, grantRegion } from '@/lib/workforce/grant-config'
-import { buildGrantProgram, sampleGrantInput } from '@/lib/workforce/grant-program'
+import { buildGrantProgram, emptyGrantInput, sampleGrantInput } from '@/lib/workforce/grant-program'
 import { grantHomePrimary, nextGrantReport } from '@/lib/workforce/grant-home'
 
 // The grant Home (src/lib/workforce/grant-home.ts) with SAMPLE figures, for layout only.
@@ -12,7 +12,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   const region = grantRegion(cfg)!
   const next = nextGrantReport(cfg, now)
   const from = new Date(`${cfg.start}T00:00:00Z`)
-  const report = buildGrantProgram(v === 'empty' ? { clicks: [], applications: [], leads: [], signups: [], alerts: [], helpRequests: [], imported: [], hires: [], filledJobs: [] } : sampleGrantInput(region, from, next.period.to), cfg, region, next.period, { sample: v !== 'empty', now })
+  const report = buildGrantProgram(v === 'empty' ? emptyGrantInput() : sampleGrantInput(region, from, next.period.to), cfg, region, next.period, { sample: v !== 'empty', now })
   const needs = v === 'empty' ? [] : [
     { key: 'help_them', title: 'Sample: 2 people asked for help moving here', why: 'Sample data. On your own portal, people who join through your campaign links and tick “Let you see my name and follow up with me” show here.', href: '#', action: 'Help them' },
     { key: 'review_jobs', title: '3 jobs from employers waiting for your review', why: 'Employers you approved posted these. Approve or decline each.', href: '#', action: 'Review jobs' },
