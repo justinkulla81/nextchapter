@@ -32,7 +32,7 @@ export async function setMyConsent(slug: string, scope: string, granted: boolean
   if (!SCOPES.includes(scope as InstitutionConsentScope)) return { error: 'Unknown setting. Reload the page.' }
   const { ctx, member } = await me(slug)
   if (!member) return { error: PREVIEW }
-  // "Let <org> see my name and help me": the member row's anonymous flag, the history row, and on yes with a move a Relocator case.
+  // "Let <org> see my name and follow up with me": the member row's anonymous flag, the history row, and on yes with a move a Relocator case.
   if (scope === 'SHARE_NAME') {
     const r = await setNameChoice({ memberId: member.id, share: granted, source: 'privacy', distinctId: ctx.userId }).catch(() => null)
     if (!r?.ok) return { error: 'That setting isn’t available for your membership. Reload the page.' }

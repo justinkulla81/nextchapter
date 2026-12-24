@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { SubmitButton } from '@/components/ui/submit-button'
 import type { RegionAlertState } from '@/lib/regions/region-alert-actions'
+import { US_STATES } from '@/lib/constants/us-states'
 
 type Action = (prev: RegionAlertState, f: FormData) => Promise<RegionAlertState>
 
@@ -13,8 +14,10 @@ type Action = (prev: RegionAlertState, f: FormData) => Promise<RegionAlertState>
  * The region job alert sign-up: an email, an optional keyword and an optional industry, or, from the board's "Email me new jobs for
  * this search", the search the visitor had (shown in words, with a link back to change it). The page's one registration ask.
  */
-export function RegionAlertForm({ region, regionName, industries, action, search }: {
+export function RegionAlertForm({ region, regionName, industries, action, search, orgName = null }: {
   region: string
+  /** The region's organization: offers "Let <org> see my name and follow up with me" (off unless ticked). */
+  orgName?: string | null
   regionName: string
   industries: { slug: string; label: string }[]
   action: Action
@@ -22,7 +25,7 @@ export function RegionAlertForm({ region, regionName, industries, action, search
 }) {
   const [state, submit] = useActionState<RegionAlertState, FormData>(action, undefined)
   useEffect(() => {
-    if (state?.saved) posthog.capture('region_alert_subscribed', { region, industry: state.industry || null, hasKeyword: !!state.keyword, savedSearch: !!search, confirmEmailed: !!state.confirmEmailed })
+    if (state?.saved) posthog.capture('region_alert_subscribed', { region, industry: state.industry || null, hasKeyword: !!state.keyword, savedSearch: !!search, confirmEmailed: !!state.confirmEmailed, homeState: state.homeState || null, followUp: !!state.followUp })
   }, [state, region, search])
   if (state?.saved) {
     return (
@@ -72,6 +75,26 @@ export function RegionAlertForm({ region, regionName, industries, action, search
         <Label htmlFor="ra-email" className="text-white">Your email</Label>
         <Input id="ra-email" name="email" type="email" required defaultValue={state?.email ?? ''} placeholder="name@example.com" className="bg-white text-ink" />
       </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="ra-state" className="text-white">State you live in (optional)</Label>
+        <select id="ra-state" name="homeState" defaultValue={state?.homeState ?? ''} className="h-9 w-full rounded-md border border-input bg-white px-2 text-sm text-ink">
+          <option value="">Prefer not to say</option>
+          {US_STATES.map((s) => (
+            <option key={s.code} value={s.code}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      {orgName && (
+        <label className="flex items-start gap-3 text-sm">
+          <input type="checkbox" name="followUp" value="yes" defaultChecked={!!state?.followUp} className="mt-0.5 size-4" />
+          <span>
+            <span className="font-medium">Let {orgName} see my name and follow up with me</span>
+            <span className="block text-white/85">Off: only the job emails. On: {orgName} sees your email and can reach out about moving here and local employers that are hiring.</span>
+          </span>
+        </label>
+      )}
       {state?.error && (
         <p role="alert" className="text-sm font-medium text-tint-sun">
           {state.error}

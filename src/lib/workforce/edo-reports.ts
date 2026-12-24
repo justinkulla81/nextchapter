@@ -13,6 +13,7 @@ import { RECRUITED_RULES, moveLines, type MoveCounts, type MoveLine, type Recrui
 import { REPORT_MIN_CELL, reportCount, reportCountText, reportShare, suppressColumn } from '@/lib/privacy/reporting'
 import { SUGGESTED_NOTE, SUGGESTED_TITLE, suggestedLines, type SuggestedCounts, type SuggestedLine } from '@/lib/regions/relocation-prompt'
 import { BOARD_VISITS_FROM, boardVisitLabel } from '@/lib/regions/board-visits'
+import { grantProgramCsvRows, METRICS, type GrantProgramReport } from './grant-program'
 
 export type ReportKey = 'activity' | 'board' | 'attraction' | 'grant' | 'campaign' | 'market' | 'employer' | 'movers'
 
@@ -223,6 +224,8 @@ export interface GrantReport {
   moves: MoveSection | null
   /** Signed up, applied and hired, each split into movers, returners and locals. */
   split?: { key: string; label: string; split: OriginSplit }[]
+  /** The organization's state grant (grant-config.ts): goals, the two application lines, leads, and every count by county. */
+  program?: GrantProgramReport | null
 }
 
 /** The move and hire levels from mover check-ins (src/lib/workforce/move-verification.ts), never blended into one number. */
@@ -413,6 +416,8 @@ export interface ActivityReport {
    * jobs and employers hiring on the region board (null without a board) and views of the jobs posted through it.
    */
   glance?: { openJobs: number | null; employers: number | null; jobViews: number | null }
+  /** The state grant's figures for the month, by county (grant-program.ts), for an organization with a grant. */
+  program?: GrantProgramReport | null
 }
 
 export interface BoardVisitors { total: number; rows: { source: string; label: string; visits: number }[]; from: string }
@@ -711,6 +716,7 @@ export function csvRows(report: ActivityReport | GrantReport | BoardSummary | Ca
               { ...head, section: 'Board visitors', item: 'All board visitors', ...blank, visits: r.boardVisitors.total, note: `One per browser session. Collected from ${r.boardVisitors.from}. ${BOARD_VISITORS_NOTE}` },
             ]
           : []),
+        ...(r.program ? programCountyCsv(r.program, head.period) : []),
       ]
     }
     case 'movers':
@@ -725,6 +731,7 @@ export function csvRows(report: ActivityReport | GrantReport | BoardSummary | Ca
           { ...head, section: 'Signed up by market', item: m.name, value: m.signedUp.text, note: '' },
         ]),
         ...(r.moves ? moveCsvRows(r.moves, report.period.label) : []),
+        ...(r.program ? grantProgramCsvRows(r.program).map((x) => ({ ...x, section: `${r.program!.name}: ${x.section}` })) : []),
       ]
     }
     case 'board': {
@@ -785,5 +792,15 @@ export function moveCsvRows(m: MoveSection, period: string): Record<string, stri
   return [
     ...m.lines.map((l) => ({ period, section: 'Moves and hires', item: l.label, value: l.text, note: l.note })),
     { period, section: 'Moves and hires', item: 'People sent a check-in', value: m.asked, note: 'Lived outside the region at sign-up and planned to move.' },
+  ]
+}
+
+/** Monthly activity's grant lines and county table as CSV rows, in the activity CSV's columns. */
+function programCountyCsv(p: GrantProgramReport, period: string): Record<string, string | number | null>[] {
+  const blank = { movers: null, returners: null, locals: null, location_not_given: null, from_outside_the_region: null, visits: null }
+  return [
+    ...p.applications.map((l) => ({ period, section: 'State grant', item: l.label, ...blank, total: l.cell.text, note: l.note })),
+    { period, section: 'State grant', item: 'Qualified leads', ...blank, total: p.leads.total.text, note: p.leads.definition },
+    ...p.counties.rows.flatMap((c) => METRICS.map((m) => ({ period, section: `By county: ${m.label}`, item: c.name, ...blank, total: c.cells[m.key].text, note: c.kind === 'grant' ? 'Grant county' : c.kind === 'grant_subtotal' ? 'Subtotal of the grant counties' : '' }))),
   ]
 }

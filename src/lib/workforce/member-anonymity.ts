@@ -1,6 +1,6 @@
 // Anonymous by default (owner, 2026-12-23: "default has to be anonymous"). A person who joins a chamber or economic development
 // organization on their own, through one of its links (a campaign link, a layoff sign-up page, Suggested on NextChapter, a Come home
-// page, a household link), is in its counts but not on its lists by name until they tick "Let <org> see my name and help me"
+// page, a household link), is in its counts but not on its lists by name until they tick "Let <org> see my name and follow up with me"
 // (consent SHARE_NAME, at the welcome step or later on Privacy & sharing). People the organization added by name itself (a roster
 // upload, a staff add, an employer's layoff list, a college list it invited) keep their names, as before.
 //
@@ -17,7 +17,7 @@ export function selfJoinFields(orgType: string | null | undefined, via: JoinedVi
   return isRegionalProgramOrg(orgType) ? { joinedVia: via, anonymous: true } : {}
 }
 
-/** Whether the welcome step and Privacy & sharing offer the "see my name and help me" choice: only to people who joined through a link. */
+/** Whether the welcome step and Privacy & sharing offer the "see my name and follow up with me" choice: only to people who joined through a link. */
 export const offersNameChoice = (m: { joinedVia: string | null | undefined } | null | undefined, orgType: string | null | undefined): boolean => !!m?.joinedVia && isRegionalProgramOrg(orgType)
 
 /** The member row's fields after the person's choice. Ticking it names them; unticking makes them anonymous again. */
@@ -34,6 +34,6 @@ export function anonymousNote(n: number): string | null {
   return `${n.toLocaleString('en-US')} more ${n === 1 ? 'person' : 'people'} joined through your links and ${n === 1 ? 'has' : 'have'} not asked you to see ${n === 1 ? 'their name' : 'their names'}. They are in your counts; each one can choose to share their name and ask for help.`
 }
 
-export const NAME_CHOICE_LABEL = (org: string) => `Let ${org} see my name and help me`
+export const NAME_CHOICE_LABEL = (org: string) => `Let ${org} see my name and follow up with me`
 export const NAME_CHOICE_HELP = (org: string) =>
-  `Off: ${org} counts you without your name. On: ${org} sees your name and email and can reach out to help, like introductions to local employers that are hiring. You can change this any time.`
+  `Off: ${org} counts you without your name. On: ${org} sees your name and email and can follow up with you, like introductions to local employers that are hiring. You can change this any time.`

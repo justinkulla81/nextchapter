@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/privacy-policy' },
 }
 
-const EFFECTIVE_DATE = 'December 23, 2026'
+const EFFECTIVE_DATE = 'December 24, 2026'
 
 export default function PrivacyPolicyPage() {
   return (
@@ -289,11 +289,22 @@ export default function PrivacyPolicyPage() {
             <li>
               <strong>With a chamber of commerce or economic development organization you join through its link</strong> — a
               campaign link, a layoff sign-up page, a &quot;Come home&quot; page or a suggestion on NextChapter. You are anonymous to it
-              by default: it counts you without your name until you tick &quot;Let it see my name and help me&quot;, which is unticked.
-              When you tick it, it sees your name and email address and can reach out to help, and if you said you are moving to its
-              region it starts helping you with the move. You can turn it off at any time from that organization&apos;s Privacy &amp;
+              by default: it counts you without your name until you tick &quot;Let it see my name and follow up with me&quot;, which is
+              unticked. When you tick it, it sees your name and email address and can follow up with you, and if you said you are moving
+              to its region it starts helping you with the move. You can turn it off at any time from that organization&apos;s Privacy &amp;
               sharing page, and it stops seeing your name from then on. People an organization adds by name itself (for example from
-              its own list or an employer&apos;s list after a layoff) are not covered by this default.
+              its own list or an employer&apos;s list after a layoff) are not covered by this default. When you join, it may also ask two
+              optional questions: whether you have ties to its state (grew up, went to school or have family there) and whether you are a
+              transitioning service member or a military spouse. Your answers and the state you live in are used to count you in the
+              organization&apos;s reports to the public agencies that fund it (for example a state grant), only as totals, never a group
+              smaller than 10 and never by name. If you ticked the box above, the organization can also count you as someone who asked it
+              to follow up.
+            </li>
+            <li>
+              <strong>With the organization behind a regional job board&apos;s job alerts</strong> — only if you tick &quot;Let it see my
+              name and follow up with me&quot; when you sign up for the alert. It is unticked by default. When you tick it, that organization
+              may see your email address and the state you said you live in (optional), and may follow up with you. Without the tick, your
+              alert is only the job email. Clicks on the board&apos;s jobs are counted by day and job, with nothing stored about who clicked.
             </li>
             <li>
               <strong>With the workforce board of a place you are thinking of moving to</strong> — only if you

@@ -38,8 +38,11 @@ import { regionForOrg } from '@/lib/regions/region-org'
 import { AddCampaignLinkForm, AnnualReportLink, CampaignLinkActions, CampaignSpendForm, ReportCsvLink, ReportLink } from './ReportForms'
 import { checkinsEnough, gapEnough, gate, gateOpen, splitsEnough, type Gate } from '@/lib/regions/portal-thresholds'
 import { EnoughDataNote, FirstCheckinsLine } from '@/components/workforce/EnoughData'
+import { CountyTableView, GrantProgramView } from '@/components/workforce/GrantProgramView'
+import { GrantPeriodLinks, LeadImportForm } from '@/components/workforce/GrantProgramForms'
+import type { GrantProgramReport } from '@/lib/workforce/grant-program'
 
-type Props = { ctx: WorkspaceContext; searchParams: { r?: string; period?: string }; base: string }
+type Props = { ctx: WorkspaceContext; searchParams: { r?: string; period?: string; gp?: string }; base: string }
 
 const usd = (n: number | null) => (n === null ? '—' : n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }))
 const pct = (x: number | null, d = 0) => (x === null ? '—' : `${(x * 100).toFixed(d)}%`)
@@ -57,6 +60,8 @@ export async function WfReports(props: Props) {
   const partnerView = !!panelView
   const key: ReportKey = isReportKey(searchParams.r) ? searchParams.r : isEdo ? 'activity' : 'board'
   const previous = searchParams.period === 'previous'
+  // The state grant report's own period (grant-config.ts), for an organization with a grant.
+  const gp = typeof searchParams.gp === 'string' && /^[a-z0-9-]{1,20}$/.test(searchParams.gp) ? searchParams.gp : null
   const slug = ctx.institution.slug
   const here = `${base}/board`
   const meta = REPORTS.find((r) => r.key === key)!
@@ -66,7 +71,7 @@ export async function WfReports(props: Props) {
   const levelOf = (r: string): PlanItem | null => (mode === 'na' ? null : completeItemForReport(r))
   const shownItem = levelOf(panelView ?? key)
   const previewOnly = !!shownItem && !completeOpen(mode)
-  const loaded = partnerView || previewOnly ? null : await loadEdoReport(ctx.institution.id, key, previous).catch((e) => {
+  const loaded = partnerView || previewOnly ? null : await loadEdoReport(ctx.institution.id, key, previous, gp).catch((e) => {
     console.error('[reports]', key, e)
     return null
   })
@@ -78,6 +83,7 @@ export async function WfReports(props: Props) {
   const isDemo = ctx.institution.isDemo
   const gapGate = gap ? gate(gapEnough(gap.saying), isDemo) : 'hide'
   const r0 = loaded?.report
+  const grantProgram: GrantProgramReport | null = key === 'grant' && r0 ? (r0 as GrantReport).program ?? null : null
   const splitGate: Gate = !r0 ? 'hide'
     : key === 'activity' ? gate(splitsEnough((r0 as ActivityReport).rows.map((x) => x.split)), isDemo)
     : key === 'board' ? gate(!!(r0 as BoardSummary).split && splitsEnough([(r0 as BoardSummary).split!]), isDemo)
@@ -160,7 +166,8 @@ export async function WfReports(props: Props) {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 print:hidden">
-            {key !== 'movers' && (
+            {grantProgram && <GrantPeriodLinks periods={grantProgram.periods} base={`${here}?r=grant`} institutionId={ctx.institution.id} />}
+            {key !== 'movers' && !grantProgram && (
             <div role="group" aria-label="Period" className="inline-flex rounded-md border border-border">
               <Link href={qs(key)} aria-current={!previous ? 'page' : undefined} className={cn('px-3 py-1.5 text-sm', !previous ? 'bg-muted font-medium' : 'text-muted-foreground hover:bg-muted/60')}>
                 {key === 'grant' ? 'This half' : key === 'board' || key === 'employer' || key === 'attraction' ? 'Latest' : 'This month'}
@@ -177,7 +184,7 @@ export async function WfReports(props: Props) {
                 <ReportCsvLink href={`/i/${slug}/export/edo-report?r=activity&period=quarter-previous`} report="activity-quarter-previous" institutionId={ctx.institution.id} label="Last quarter (CSV)" />
               </>
             )}
-            <ReportCsvLink href={key === 'movers' ? `/i/${slug}/export/grant-outcomes` : `/i/${slug}/export/edo-report?r=${key}${previous ? '&period=previous' : ''}`} report={key} institutionId={ctx.institution.id} />
+            <ReportCsvLink href={key === 'movers' ? `/i/${slug}/export/grant-outcomes` : `/i/${slug}/export/edo-report?r=${key}${previous ? '&period=previous' : ''}${grantProgram ? `&gp=${grantProgram.period.key}` : ''}`} report={key} institutionId={ctx.institution.id} />
             <PrintButton />
           </div>
         </header>
@@ -199,6 +206,7 @@ export async function WfReports(props: Props) {
             ) : null}
             {key === 'activity' && <Activity r={loaded.report as ActivityReport} split={splitGate} />}
             {key === 'board' && <Board r={loaded.report as BoardSummary} split={splitGate} />}
+            {key === 'grant' && grantProgram && <GrantProgramView p={grantProgram} importForm={ctx.readOnly ? null : <LeadImportForm slug={slug} />} />}
             {key === 'grant' && <Grant r={loaded.report as GrantReport} split={splitGate} />}
             {key === 'campaign' && (
               <Campaign
@@ -333,6 +341,20 @@ export function Activity({ r, split = 'show' }: { r: ActivityReport; split?: Gat
       {split === 'hide' && r.glance && <Glance g={r.glance} />}
       <SplitOrTotals id="act-split" title="Sign-ups, applications and hires" rows={r.rows} split={split} />
       <p className="text-xs text-muted-foreground">Applications sent this period: <span className="font-medium text-foreground">{r.applications.text}</span> (a person can send several).</p>
+      {r.program && (
+        <section aria-labelledby="act-grant" className="space-y-3">
+          <h3 id="act-grant" className="text-base font-semibold">{r.program.name}: this month{r.program.sample ? ' (sample figures)' : ''}</h3>
+          <ul className="divide-y divide-border rounded-lg border border-border">
+            {[...r.program.applications, { key: 'leads', label: 'Qualified leads', cell: r.program.leads.total, note: 'Live outside the state, in a target job or audience, gave an email and permission to follow up. Each person once.' }].map((l) => (
+              <li key={l.key} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-2.5 text-sm">
+                <span><span className="font-medium">{l.label}</span><span className="block text-xs text-muted-foreground">{l.note}</span></span>
+                <span className={cn('tabular-nums', l.cell.value === null ? 'text-muted-foreground' : 'font-semibold')}>{l.cell.text}</span>
+              </li>
+            ))}
+          </ul>
+          <CountyTableView id="act-counties" t={r.program.counties} />
+        </section>
+      )}
       <section aria-labelledby="act-sources" className="space-y-2">
         <h3 id="act-sources" className="text-base font-semibold">Visitors and where they came from</h3>
         <Table
