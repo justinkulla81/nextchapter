@@ -47,7 +47,7 @@ export default async function RegionAlertsPage({ params, searchParams }: { param
           </p>
         )
       }
-      box={confirmed ? <span /> : <div className="mt-6"><RegionAlertForm region={region.slug} regionName={region.name} industries={region.industries.map((i) => ({ slug: i.slug, label: i.label }))} action={saveRegionAlert.bind(null, region.slug)} search={search} /></div>}
+      box={confirmed ? <span /> : <div className="mt-6"><RegionAlertForm region={region.slug} regionName={region.name} industries={region.industries.map((i) => ({ slug: i.slug, label: i.label }))} action={saveRegionAlert.bind(null, region.slug)} search={search} orgName={region.ownerSlug ? region.orgName : null} /></div>}
       boxFirst
     >
       <p className="mt-8 text-sm">

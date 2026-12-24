@@ -1,4 +1,4 @@
-// "Let <org> see my name and help me" (owner, 2026-12-23): the member's choice, at the welcome step or later on Privacy & sharing.
+// "Let <org> see my name and follow up with me" (owner, 2026-12-23): the member's choice, at the welcome step or later on Privacy & sharing.
 // It writes the consent history row (SHARE_NAME) and the member row's anonymous flag (src/lib/workforce/member-anonymity.ts). Ticking it
 // when they said they are moving here opens a Relocator case (source CAMPAIGN, the campaign link they came through), which puts it on
 // the organization's Home "Needs you" list and its feed. Fail-soft: a problem with the case never undoes the choice.
@@ -42,6 +42,8 @@ export async function setNameChoice(args: { memberId: string; share: boolean; so
   await prisma.institutionConsent.create({ data: { memberId: m.id, scope: 'SHARE_NAME', granted: args.share, source: args.source === 'welcome' ? 'CLAIM' : 'MEMBER' } })
   await prisma.institutionMember.update({ where: { id: m.id }, data: nameChoiceFields(args.share) })
   captureServerEvent(args.distinctId, 'member_help_consent_set', { institutionId: m.institutionId, memberId: m.id, on: args.share, source: args.source, joinedVia: m.joinedVia })
+  // The state grant's permission to follow up (grant-leads.ts): the same choice, under the name the lead count uses.
+  captureServerEvent(args.distinctId, 'follow_up_consent_set', { institutionId: m.institutionId, memberId: m.id, on: args.share, source: args.source })
   if (!args.share) return { ok: true, caseId: null }
   const moving = saysMoving({ intentNow: args.intentNow ?? null, journeyDetails: m.candidate?.journeyDetails ?? null, journey: m.candidate?.journey ?? null })
   if (!moving) return { ok: true, caseId: null }

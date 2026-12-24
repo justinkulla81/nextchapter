@@ -13728,6 +13728,9 @@ model InstitutionMember {
   /// Anonymous by default for those (owner, 2026-12-23): staff see them only as counts until they tick "Let <org> see my name and
   /// help me" (consent SHARE_NAME). Staff-facing reads of named members filter on it (src/lib/plans/visible-members.ts).
   anonymous       Boolean        @default(false)
+  /// The organization's campaign link (Reports › Campaign report key) they came through, set at the welcome step. The state grant
+  /// report's lead source (src/lib/workforce/grant-leads.ts). prisma/manual/2026-12-23-grant-report.sql
+  campaignLink    String?
   // Workforce orgs: the member company they were laid off from and the
   // layoff (rapid response) that gave them a seat.
   memberCompanyId String?
@@ -18768,6 +18771,12 @@ model HomepageLead {
   schoolUnitid     String    @default("")
   schoolName       String    @default("")
   joinCommunity    Boolean   @default(false)
+  /// Region job alert: the state they said they live in (postal code, optional). Empty = not asked or not given.
+  homeState        String    @default("")
+  /// Region job alert: the organization (Institution.id) they let see their name and follow up with them, and when they ticked it.
+  /// Off unless ticked (src/lib/workforce/grant-leads.ts). prisma/manual/2026-12-23-grant-report.sql
+  followUpOrg      String?
+  followUpAt       DateTime?
   createdAt        DateTime  @default(now())
 
   @@unique([email, kind, situation, searchQ, searchLoc, searchRemote])
@@ -21023,6 +21032,48 @@ model BoardJobStat {
   updatedAt     DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
 
   @@index([institutionId])
+}
+
+/// Clicks on a region board's jobs, one counter per organization, day and job (src/lib/regions/board-job-clicks-server.ts): a click
+/// on a job from the board, and an Apply click that sent the visitor to the employer's site. The job's title and county are kept on
+/// the row so the state grant report reads no posting. prisma/manual/2026-12-23-grant-report.sql
+model BoardJobDay {
+  institutionId String
+  day           DateTime @db.Date
+  postingId     String
+  title         String   @default("")
+  countyFips    String?
+  clicks        Int      @default(0)
+  applyClicks   Int      @default(0)
+  updatedAt     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([institutionId, day, postingId])
+}
+
+/// Leads an organization imports from its other sources (an ad agency's form), for the state grant report's lead count
+/// (src/lib/workforce/grant-leads.ts). One row per address and organization; rows without consent are kept as not-a-lead.
+/// prisma/manual/2026-12-23-grant-report.sql
+model GrantLeadImport {
+  id            String   @id @default(cuid())
+  institutionId String
+  /// Lower case.
+  email         String
+  name          String?
+  /// Postal code, or null when not given.
+  state         String?
+  /// The target job or audience as the file gave it.
+  target        String?
+  consent       Boolean  @default(false)
+  /// agency | other (the uploader's choice); sourceDetail is the file's own source column.
+  source        String   @default("agency")
+  sourceDetail  String?
+  /// Whether the row met the lead rules when it was uploaded; the report re-checks with the current rules.
+  isLead        Boolean  @default(false)
+  reason        String?
+  uploadedBy    String?
+  createdAt     DateTime @default(now())
+
+  @@unique([institutionId, email])
 }
 
 /// Visitors to a region job board, one counter per region, day and source (src/lib/regions/board-visits.ts). prisma/manual/2026-12-21-board-visit-day.sql

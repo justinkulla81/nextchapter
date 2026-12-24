@@ -14,11 +14,13 @@ import { cameHomeVia, notifyAlumSignedUp, saveComeHomeAnswers } from '@/lib/alum
 import { INTENTS, type Intent } from '@/lib/regions/relocation-intent'
 import { setNameChoice } from '@/lib/workforce/help-request'
 import { staffName } from '@/lib/workforce/member-anonymity'
+import { answeredAudience, audienceFromForm } from '@/lib/workforce/signup-audience'
+import { saveSignupAudience, tiesStateOf } from '@/lib/workforce/signup-audience-server'
 
 export async function completeWelcome(slug: string, token: string | null, _prev: { error?: string } | null, formData: FormData): Promise<{ error?: string }> {
   const user = await getCurrentUser()
   if (!user?.email) redirect(`/auth/login?next=${encodeURIComponent(`/i/${slug}/welcome`)}`)
-  const inst = await prisma.institution.findUnique({ where: { slug }, select: { id: true, orgType: true, name: true } })
+  const inst = await prisma.institution.findUnique({ where: { slug }, select: { id: true, slug: true, orgType: true, name: true, enabledFeatures: true } })
   if (!inst) return { error: 'This college isn’t on NextChapter.' }
 
   // The token's member must be this login; without a token, the login email
@@ -52,7 +54,7 @@ export async function completeWelcome(slug: string, token: string | null, _prev:
     captureServerEvent(candidateId, 'come_home_alum_joined', { institutionId: inst.id, partnerId: via.partnerId, campaignLink: via.key, counted: countForCollege, intent })
     if (countForCollege) await notifyAlumSignedUp(inst.id, via.partnerId, via.college).catch((err) => console.error('[welcome] alumni feed', err))
   }
-  // "Let <org> see my name and help me": offered only to people who joined a chamber or EDO through a link; off unless ticked. On, with
+  // "Let <org> see my name and follow up with me": offered only to people who joined a chamber or EDO through a link; off unless ticked. On, with
   // "moving here", it opens a Relocator case. Fail-soft: the join never fails over it.
   const row = await prisma.institutionMember.findUnique({ where: { id: member.id }, select: { joinedVia: true, anonymous: true } }).catch(() => null)
   let anonymous = !!row?.anonymous
@@ -65,6 +67,13 @@ export async function completeWelcome(slug: string, token: string | null, _prev:
       return null
     })
     if (r?.ok) anonymous = !share
+    // The two optional audience questions (signup-audience.ts) and the campaign link, for the state grant report's leads. Fail-soft.
+    const audience = audienceFromForm((k) => formData.get(k), tiesStateOf(inst)?.code ?? null)
+    if (answeredAudience(audience)) {
+      await saveSignupAudience(candidateId, audience).catch((err) => console.error('[welcome] audience', err))
+      captureServerEvent(candidateId, 'signup_audience_answered', { institutionId: inst.id, memberId: member.id, military: audience.military, ties: audience.ties, tiesState: audience.tiesState })
+    }
+    if (campaignLink) await prisma.institutionMember.update({ where: { id: member.id }, data: { campaignLink } }).catch((err) => console.error('[welcome] campaign link', err))
   }
   captureServerEvent(candidateId, 'he_member_joined', { institutionId: inst.id, slug, viaToken: !!byToken, ...choices, ...(campaignLink ? { campaignLink } : {}), ...(countForCollege ? { alumniOf: via!.partnerId } : {}) })
   // The organization's "What's happening" feed (and the campaign link's sign-up milestones).

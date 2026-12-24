@@ -1,4 +1,5 @@
 import 'server-only'
+import { recordPostedJobApply } from './board-job-clicks-server'
 import { prisma } from '@/lib/prisma'
 import { memoTtl } from '@/lib/db/heavy'
 import { getClientIp } from '@/lib/http/client-ip'
@@ -190,6 +191,8 @@ export async function recordBoardJobEvent(postingId: string, kind: 'view' | 'app
     await prisma.$executeRaw`
       INSERT INTO "BoardJobStat" ("postingId", "institutionId", views, "applyClicks") VALUES (${postingId}, ${inst}, ${v}, ${a})
       ON CONFLICT ("postingId") DO UPDATE SET views = "BoardJobStat".views + ${v}, "applyClicks" = "BoardJobStat"."applyClicks" + ${a}, "updatedAt" = now()`
+    // The same Apply click by day, title and county for the state grant report (board-job-clicks-server.ts).
+    if (a) await recordPostedJobApply(inst, postingId)
     return true
   } catch {
     return false

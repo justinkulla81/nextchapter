@@ -45,6 +45,8 @@ export function RegionBoardList({ region, jobs, total, filter, pages, basePath, 
         {jobs.map((j) => (
           <li key={j.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3 sm:px-5">
             <div className="min-w-0">
+              {/* data-board-job: the board's job click count for the state grant report (BoardVisitBeacon). */}
+              <span data-board-job={j.id} data-board-direct={j.external ? '1' : '0'}>
               <TrackedLink
                 prefetch={false}
                 href={link(j.href)}
@@ -54,6 +56,7 @@ export function RegionBoardList({ region, jobs, total, filter, pages, basePath, 
               >
                 {j.title}
               </TrackedLink>
+              </span>
               {j.pinned && <span className="ml-2 inline-block whitespace-nowrap rounded-full bg-tint-mint px-2 py-0.5 text-xs font-medium text-navy">Featured</span>}
               {j.fitLabel && <span className="ml-2 inline-block whitespace-nowrap rounded-full bg-tint-sky px-2 py-0.5 text-xs font-medium text-navy">{j.fitLabel}</span>}
               <p className="text-sm text-muted-foreground">

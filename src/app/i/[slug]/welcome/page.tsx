@@ -11,6 +11,7 @@ import { cookies } from 'next/headers'
 import { CAMPAIGN_COOKIE, campaignFromCookie } from '@/lib/workforce/edo-reports'
 import { cameHomeVia, regionNameOf } from '@/lib/alumni/come-home-server'
 import { offersNameChoice } from '@/lib/workforce/member-anonymity'
+import { tiesStateOf } from '@/lib/workforce/signup-audience-server'
 
 export const metadata: Metadata = { robots: { index: false, follow: false } }
 
@@ -34,9 +35,10 @@ export default async function WelcomePage({ params, searchParams }: { params: Pr
     ? await cameHomeVia(inst.id, member.id, campaignFromCookie((await cookies()).get(CAMPAIGN_COOKIE)?.value, slug)).catch(() => null)
     : null
   const comeHome = via ? { college: via.college, region: regionNameOf(inst) } : undefined
-  // Joined a chamber or EDO through one of its links: anonymous unless they tick "Let <org> see my name and help me" (member-anonymity.ts).
+  // Joined a chamber or EDO through one of its links: anonymous unless they tick "Let <org> see my name and follow up with me" (member-anonymity.ts).
   const row = member ? await prisma.institutionMember.findUnique({ where: { id: member.id }, select: { joinedVia: true } }).catch(() => null) : null
-  const nameChoice = offersNameChoice(row, inst.orgType) ? { org: inst.programBrandName ?? inst.name, region: regionNameOf(inst) } : undefined
+  // The state ties question names the region's main state (Kentucky for One Louisville; signup-audience.ts).
+  const nameChoice = offersNameChoice(row, inst.orgType) ? { org: inst.programBrandName ?? inst.name, region: regionNameOf(inst), tiesState: tiesStateOf(inst)?.name ?? null } : undefined
 
   return (
     <div className="min-h-screen bg-background" style={{ ['--primary' as string]: accent, ['--primary-foreground' as string]: readableTextOn(accent) }}>

@@ -25,6 +25,8 @@ import { moveSettingsFrom } from './move-verification'
 import { seenCounts } from '@/lib/get-noticed/server'
 import { loadBoardVisitors } from '@/lib/regions/board-visits-server'
 import { campaignEnough, checkinsEnough } from '@/lib/regions/portal-thresholds'
+import { grantProgramFor, pickGrantPeriod, priorGrantPeriod } from './grant-config'
+import { loadGrantProgram } from './grant-program-data'
 import {
   OTHER, REGION, UNKNOWN, buildActivityReport, buildBoardSummary, gapLine, originFrom, quarterPeriod, suggestedSection, moveSection, type MoversReport, buildCampaignReport, buildEmployerReport, buildGrantReport, buildMarketTracker, monthKey, periodsFor,
   readCampaignLinks, readCampaignSpend, noticedCells,
@@ -54,7 +56,7 @@ const figuresOf = (m: MetroStat): MetroFigures => ({
 })
 
 /** A "City, ST" as a metro (CBSA code), through its county; null when the place is not in any metro. */
-async function placeToMetro(metros: MetroStat[]) {
+export async function placeToMetro(metros: MetroStat[]) {
   const { placeCounty } = await loadCountyContext()
   const metroOfCounty = new Map<string, string>()
   for (const m of metros) for (const f of m.counties) metroOfCounty.set(f, m.cbsa)
@@ -268,6 +270,12 @@ async function activityFor(institutionId: string, current: Period, prior: Period
   ])
   const report = buildActivityReport({ people, period: current, prior, links: readCampaignLinks(inst.enabledFeatures), counts, suggested, boardViews: views, boardVisits: visits, trackingFrom: CAMPAIGN_TRACKING_FROM })
   report.glance = { openJobs: glance?.jobs ?? null, employers: glance?.employers ?? null, jobViews: views }
+  // An organization with a state grant (grant-config.ts): the month's application lines, leads and counts by county.
+  const cfg = grantProgramFor(inst)
+  report.program = cfg ? await loadGrantProgram(inst, cfg, { key: 'month', label: current.label, from: current.from, to: current.to }).catch((e) => {
+    console.error('[reports] grant program', e)
+    return null
+  }) : null
   return { key: 'activity' as const, report, regionName: own?.name ?? null }
 }
 
@@ -292,11 +300,18 @@ export const loadGapLine = memoTtl(
   },
 )
 
-async function build(institutionId: string, key: ReportKey, previous: boolean) {
+async function build(institutionId: string, key: ReportKey, previous: boolean, grantPeriodKey: string | null = null) {
   const now = new Date()
-  const { current, prior } = periodsFor(key, now, previous)
+  let { current, prior } = periodsFor(key, now, previous)
   if (key === 'activity') return activityFor(institutionId, current, prior)
   const { inst, metros, own, tracked, edition } = await orgBasics(institutionId)
+  // The state grant report of an organization with a grant runs on the grant's own reporting periods (grant-config.ts).
+  const grantCfg = key === 'grant' ? grantProgramFor(inst) : null
+  const grantPer = grantCfg ? pickGrantPeriod(grantCfg, grantPeriodKey, now) : null
+  if (grantCfg && grantPer) {
+    current = grantPer
+    prior = priorGrantPeriod(grantCfg, grantPer)
+  }
   const names = marketNames(tracked)
   switch (key) {
     case 'board': {
@@ -322,7 +337,12 @@ async function build(institutionId: string, key: ReportKey, previous: boolean) {
         suggestedFor(inst, current.from, current.to).catch(() => null),
       ])
       const alumni = counts ? alumniKeys.reduce((n, k) => n + (counts.get(k)?.signups ?? 0), 0) : null
-      return { key, report: buildGrantReport(people, names, current, prior, moves, noticed, alumni, suggested), regionName: own?.name ?? null }
+      const report = buildGrantReport(people, names, current, prior, moves, noticed, alumni, suggested)
+      report.program = grantCfg && grantPer ? await loadGrantProgram(inst, grantCfg, grantPer, now).catch((e) => {
+        console.error('[reports] grant program', e)
+        return null
+      }) : null
+      return { key, report, regionName: own?.name ?? null }
     }
     case 'campaign': {
       const links = readCampaignLinks(inst.enabledFeatures)
@@ -454,10 +474,13 @@ export const loadMoverMonth = memoTtl(
   },
 )
 
-const held = memoTtl(10 * 60_000, (institutionId: string, key: ReportKey, previous: boolean) => `${institutionId}|${key}|${previous ? 1 : 0}`, build)
+const held = memoTtl(10 * 60_000, (institutionId: string, key: ReportKey, previous: boolean, grantPeriodKey: string | null = null) => `${institutionId}|${key}|${previous ? 1 : 0}|${grantPeriodKey ?? ''}`, build)
 
-/** One report for one organization, held 10 minutes. The campaign report is read fresh (two grouped counts) so new spend shows at once. */
-export const loadEdoReport = (institutionId: string, key: ReportKey, previous: boolean) => (key === 'campaign' ? build(institutionId, key, previous) : held(institutionId, key, previous))
+/**
+ * One report for one organization, held 10 minutes. The campaign report is read fresh (two grouped counts) so new spend shows at once.
+ * `grantPeriodKey`: the state grant report's period (grant-config.ts periods), for an organization with a grant.
+ */
+export const loadEdoReport = (institutionId: string, key: ReportKey, previous: boolean, grantPeriodKey: string | null = null) => (key === 'campaign' ? build(institutionId, key, previous) : held(institutionId, key, previous, key === 'grant' ? grantPeriodKey : null))
 export type LoadedEdoReport = Awaited<ReturnType<typeof build>>
 
 // ── The year's report (annual-report.ts builds it, annual-report-pdf.tsx draws it) ─────────────────────────────────────────
