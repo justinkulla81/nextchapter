@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
 import { cityFromAddress } from '@/lib/workforce/places'
 import { cleanEmployer, readableType } from './public-tracker'
+import { withoutFilingStatus } from './filing-status'
 
 // Data for the public /layoffs pages: WARN notices as filed with state labor
 // departments. Reported layoffs (layoffs.fyi, press) are not WARN notices and
@@ -22,7 +23,7 @@ export const TWENTY_FOUR_MONTHS_MS = 2 * 365 * DAY_MS
  * are both /layoffs/company/grunt-style.
  */
 export function employerSlug(rawEmployer: string, matchedCompanyName: string | null): string {
-  const name = cleanEmployer(rawEmployer.replace(/\s*\([^)]*\)\s*$/, '').replace(/\s+-\s+.*$/, ''), matchedCompanyName)
+  const name = cleanEmployer(withoutFilingStatus(rawEmployer).replace(/\s*\([^)]*\)\s*$/, '').replace(/\s+-\s+.*$/, ''), matchedCompanyName && withoutFilingStatus(matchedCompanyName))
   return mergedSlug(stripSlugSuffixes(normalizeOrgName(name).replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')).slice(0, 80))
 }
 
@@ -133,7 +134,7 @@ let noticesVersion = 0
 export const forgetLayoffNotices = () => { noticesVersion++ }
 // Six hours in the shared cache since 2026-11-17 (egress: ~4k rows, re-read ~24 times an hour as instances refreshed it): a filing still
 // shows at once, because every path that files one (warn-sync, layoff-news, the admin actions) calls publishLayoffsNow, which clears it.
-const sharedNotices = memoTtl(60 * 60_000, () => `all:${noticesVersion}`, () => heavy(() => sharedLoad('public-notices', 6 * 3600, loadPublicNotices)))
+const sharedNotices = memoTtl(60 * 60_000, () => `all:${noticesVersion}`, () => heavy(() => sharedLoad('public-notices-v2', 6 * 3600, loadPublicNotices)))
 export const getPublicNotices = cache(() => sharedNotices())
 
 export interface StateSummary {
@@ -203,6 +204,9 @@ export async function getCompanies(): Promise<Map<string, CompanySummary>> {
 export function resolveCompanySlug(slug: string, known: Iterable<string>): string | null {
   const keys = new Set(known)
   if (keys.has(slug)) return slug
+  // A page from before the state's status word came off the name ("update-dfs-group-lp", "rescinded-hendall").
+  const plain = slug.replace(/^(?:updated?|rescinded)-(?:\d{1,2}-)?(?=[a-z0-9]{2})/, '')
+  if (plain !== slug) return resolveCompanySlug(plain, keys)
   const base = mergedSlug(stripSlugSuffixes(slug))
   if (keys.has(base)) return base
   const longer = [...keys].filter((k) => k.startsWith(`${base}-`))

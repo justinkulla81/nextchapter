@@ -14,6 +14,7 @@ import { cleanEmployer } from './public-tracker'
 import { sameEmployer } from './news-headline'
 import { noticeCounty, noticeTowns, townKeys } from './notice-county'
 import { noticeSector } from './industry-sector'
+import { readFilingStatus, retiredFilings, withoutFilingStatus } from './filing-status'
 
 /** Recorded as the "state" on sync runs so the tracker shows up in history. */
 export const LAYOFFS_FYI_SOURCE = 'layoffs.fyi'
@@ -142,6 +143,8 @@ async function syncWarnStateRun(stateCode: string, promote = true): Promise<Warn
       if (await promoteNotice(row, url)) result.promoted++
     }
 
+    if (result.created) await retireReplacedNotices(stateCode)
+
     await prisma.warnSyncRun.update({
       where: { id: run.id },
       data: { finishedAt: new Date(), fetched: result.fetched, created: result.created, promoted: result.promoted },
@@ -151,6 +154,27 @@ async function syncWarnStateRun(stateCode: string, promote = true): Promise<Warn
     const message = e instanceof Error ? e.message : String(e)
     await prisma.warnSyncRun.update({ where: { id: run.id }, data: { finishedAt: new Date(), error: message } })
     return { ...result, error: message }
+  }
+}
+
+/**
+ * Dismisses the state's filings that a later revision replaced or the employer withdrew (filing-status.ts), so one layoff counts once.
+ * A dismissed row stays on file, so the next sync does not add it again. Runs after new notices are filed; a failure costs the sync nothing.
+ */
+async function retireReplacedNotices(state: string): Promise<void> {
+  try {
+    const rows = await prisma.warnNotice.findMany({
+      where: { state, source: 'WARN_FILING', noticeDate: { gte: new Date(Date.now() - 2 * 366 * 86_400_000) } },
+      select: { id: true, state: true, employer: true, noticeDate: true, effectiveDate: true, employees: true, county: true, address: true, fetchedAt: true, dismissedAt: true },
+    })
+    const live = new Set(rows.filter((r) => !r.dismissedAt).map((r) => r.id))
+    // A withdrawn notice is dismissed as it is filed, and still has to retire the notice it withdrew; no other dismissed row counts.
+    const input = rows.filter((r) => !r.dismissedAt || readFilingStatus(r.employer).kind === 'rescinded')
+    for (const r of retiredFilings(input)) {
+      if (live.has(r.id)) await prisma.warnNotice.update({ where: { id: r.id }, data: { dismissedAt: new Date(), dismissReason: r.reason } })
+    }
+  } catch (e) {
+    console.error(`${state}: replaced notices were not retired: ${e instanceof Error ? e.message : String(e)}`)
   }
 }
 
@@ -247,7 +271,20 @@ async function stageNotice(row: WarnRow, sourceUrl: string, companies?: CompanyI
   // A layoffs.fyi row (no state) for a layoff the news check already filed is
   // the same layoff: keep the news row, fill its headcount if it had none.
   if (row.state == null && await coveredByNewsAnnouncement(row)) return false
-  const match = await matchOrCreateCompanyForEmployer(row.employer, companies)
+  // A withdrawn notice is kept on file, dismissed: it is not a layoff, so no company, no alert and no outreach.
+  if (row.state && readFilingStatus(row.employer).kind === 'rescinded') {
+    await prisma.warnNotice.create({
+      data: {
+        state: row.state, employer: clean(row.employer), normalizedEmployer: row.normalizedEmployer,
+        noticeDate: row.noticeDate, effectiveDate: row.effectiveDate, employees: row.employees,
+        layoffType: clean(row.layoffType), county: clean(row.county), address: clean(row.address), industry: clean(row.industry), sourceUrl,
+        dismissedAt: new Date(), dismissReason: 'Rescinded by the employer (state filing)',
+      },
+    })
+    if (known) known.set(key, new Set([...(known.get(key) ?? []), row.employees]))
+    return true
+  }
+  const match = await matchOrCreateCompanyForEmployer(withoutFilingStatus(row.employer), companies)
   const placed = await placeNewNotice(row, match.companyId)
   const created = await prisma.warnNotice.create({
     select: { id: true },
@@ -257,7 +294,7 @@ async function stageNotice(row: WarnRow, sourceUrl: string, companies?: CompanyI
       layoffType: clean(row.layoffType), county: placed.county, address: clean(row.address),
       industry: clean(row.industry), sourceUrl,
       ...placed.sector,
-      division: readDivision(row.employer),
+      division: readDivision(withoutFilingStatus(row.employer)),
       companyId: match.companyId,
       companyMatchStatus: match.status,
       ...(match.candidates ? { companyMatchCandidates: match.candidates } : {}),

@@ -130,9 +130,9 @@ const DANGLING_END = /\b(?:to|and|for|of|at|in|on|with|by|as|the|a)$/i
  */
 const HEDGE_END = /\s(?:threatens|telegraphs|warns|predicts)$/i
 const PLACE = /^(?:(?:north|south|east|west|northeast|northwest|southeast|southwest|central|northern|southern|eastern|western) )?(?:america|american|europe|european|asia|africa|china|india|japan|korea|north korea|south korea|iran|israel|russia|ukraine|germany|france|italy|spain|sweden|norway|denmark|finland|netherlands|the netherlands|holland|belgium|switzerland|austria|poland|hungary|ireland|uk|u\.k\.|britain|england|scotland|wales|canada|mexico|brazil|australia|singapore|hong kong|taiwan|frankfurt|london|paris|berlin|tokyo|n\.j\.|nj|n\.y\.|ny|silicon valley|wall street|greensboro|killeen|philadelphia|pittsburgh|detroit|chicago|seattle|atlanta|houston|dallas|boston|michigan|ohio|texas|california|florida|new jersey|new york|pennsylvania|illinois|virginia|washington|oregon|arizona|georgia|carolina|north carolina|south carolina)$/i
-const LONE_WORD = /^(?:nearly|no|none|remaining|pre-holiday|holiday|police|passenger|passengers|commercial|planemaking|super|records|data|federal workers|several|some|many|most|all|top|first|second|third|last|other|others|one|two|three|four|five|ten|half|massive|huge|sweeping|deep|steep|surprise|sudden|abrupt)$/i
+const LONE_WORD = /^(?:christmas|thanksgiving|easter|nearly|no|none|remaining|pre-holiday|holiday|police|passenger|passengers|commercial|planemaking|super|records|data|federal workers|several|some|many|most|all|top|first|second|third|last|other|others|one|two|three|four|five|ten|half|massive|huge|sweeping|deep|steep|surprise|sudden|abrupt)$/i
 const STATISTIC = /\b(?:lowest|highest|level since|since \d{4}|where did|stack of|proposed|labor rule|rule|records reveal|survey|poll|index|data shows?)\b|^(?:a|an|the) \w+ of\b|(?:^|\s)\d[\d,.]*(?=\s|$)/i
-const OFFICIAL = /^(?:rep|reps|sen|sens|gov|lt\.? gov|mayor|president|senator|governor|congressman|congresswoman|councilman|councilwoman|minister|secretary)\.?\s/i
+const OFFICIAL = /^(?:attorney general|(?:[a-z]+ )?(?:mogul|billionaire|tycoon)|rep|reps|sen|sens|gov|lt\.? gov|mayor|president|senator|governor|congressman|congresswoman|councilman|councilwoman|minister|secretary)\.?\s/i
 export function isPlausibleCompany(name: string): boolean {
   const n = name.trim()
   if (n.length < 2 || BARE_WORD.test(n) || DANGLING_END.test(n)) return false
@@ -141,6 +141,8 @@ export function isPlausibleCompany(name: string): boolean {
   // "Fred Meyer's corporate owner": the company is unnamed.
   if (/\b(?:owner|parent|parent company)$/i.test(n)) return false
   if (n.split(/\s+/).length > 5) return false
+  // "Frankfurt and Munich Airports": where the jobs are, not who cut them. One airport can be an employer.
+  if (/\band [\w.' -]+ airports$/i.test(n)) return false
   if (FRAGMENT.test(n) || PLACE_OR_THING.test(n)) return false
   // A tracker or list page, a superlative description, an industry group or an unnamed company ('Largest Australian airline', 'Restaurants and bars', 'Staffing co.').
   if (/\btrackers?\b/i.test(n) || /^(?:largest|biggest|top|leading|major)\b/i.test(n) || /\band (?:bars|restaurants|retailers|banks)$/i.test(n) || /^[A-Za-z]+ co\.$/i.test(n)) return false
@@ -170,7 +172,7 @@ const PLACE_POSSESSIVE = /^(?:burbank|oakland|austin|denver|portland|phoenix|mia
 export function cleanName(name: string): string {
   return name
     .replace(/^(.+?)['’]s\s+(?:[\w&-]+\s+){0,3}?(?:group|unit|division|team|arm|business|subsidiary|operations|segment|lab|labs)$/i, '$1')
-    .replace(/\s+(?:reportedly|again|now|also|abruptly|quietly|suddenly)$/i, '')
+    .replace(/\s+(?:reportedly|again|now|also|abruptly|quietly|suddenly|just)$/i, '')
     .replace(/\s+(?:reportedly\s+)?(?:weighs|considers|mulls|eyes|explores|ponders|targets|proposes)$/i, '')
     .replace(/\s+(?:simplifies|restructures|streamlines|trims|slashes|cuts|reorganizes|reorganises|reshuffles|shrinks|downsizes|eliminates|axes|sheds|lays|plans|unveils|ties|links|blames|counts|maps out|reveals?|flags|launches|faces|sees|halts|orders)$/i, '')
     // "British Gas owner Centrica", "Northeast Philadelphia distributor Acme Foods", "Italy's Pirelli": the description in front of the name
@@ -197,6 +199,7 @@ export function readLayoffHeadline(headline: string): HeadlineLayoff | null {
     .replace(/^([^,]{2,40}),\s*(?:valued at|backed by|which|once valued)[^,]*,\s*/i, '$1 ')
     // A section label in front of the headline is not part of the subject.
     .replace(/^(?:exclusive|breaking|update|report|reports|just in|developing|analysis|opinion)\s*[:|-]\s*/i, '')
+  if (NOT_A_LAYOFF.test(h)) return null
   // The owner shapes go first: "Airtable's new owner" is a name-shaped phrase the
   // others would take for the company itself.
   const strong = h.match(OWNER) ?? h.match(TARGET)
@@ -217,6 +220,8 @@ export function readLayoffHeadline(headline: string): HeadlineLayoff | null {
   if (relocation && !JOB_LOSS.test(h)) return null
   const weak = strong || buyout ? null : relocation ?? h.match(CLOSURE)
   if (weak && !PEOPLE_AFFECTED.test(h)) return null
+  // "Moves headquarters to High Point, bringing 354 jobs": jobs that come along or stay are not lost.
+  if (relocation && /\b(?:bringing|retaining|adding|creating|keeping) (?:[a-z]+ )?\d[\d,]*\b/i.test(h)) return null
   const m = strong ?? buyout ?? weak
   const raw = (m?.groups?.co ?? m?.groups?.tco?.replace(/\s+(?:teams?|staff|workforce|employees|workers)$/i, ''))?.trim()
   if (!raw) return null
@@ -229,6 +234,25 @@ export function readLayoffHeadline(headline: string): HeadlineLayoff | null {
 }
 
 
+
+/**
+ * Headlines shaped like a layoff that are not one employer's layoff (2026-12-24, each filed and published as one): a denial ("announces no
+ * new layoffs", "50% layoffs is a rumor"), a product ("layoffs as a service"), a national statistic ("Collective layoffs affect 2,542
+ * workers in October"), a stock index ("ASX 100 job cuts hit the giants"), an acquisition ("buyout of select assets"), and something
+ * other than a workplace shut down ("shuts down six discrimination claims", "shuts down fourth sham charity").
+ */
+const NOT_A_LAYOFF = new RegExp(
+  [
+    String.raw`\bno (?:new|further|more|additional|plans? for) (?:layoffs|job cuts)\b`,
+    String.raw`\b(?:layoffs?|job cuts)\W* (?:is|are) (?:just |only )?(?:a )?rumou?rs?\b`,
+    String.raw`\blayoffs as a service\b`,
+    String.raw`^collective (?:layoffs|dismissals|redundancies)\b`,
+    String.raw`^(?:ASX|FTSE|S&P|Nasdaq|Dow|Fortune|DAX|CAC) \d+\b`,
+    String.raw`\bbuy-?outs? of (?!(?:\d|(?:its |their |the )?(?:employees|workers|staff|contracts?)))`,
+    String.raw`\bshut(?:s|ting)? down (?:[\w'’-]+ ){0,4}?(?:claims?|lawsuits?|charit(?:y|ies)|rumou?rs?|critics|speculation)\b`,
+  ].join('|'),
+  'i',
+)
 
 /** Words that say people lose or change jobs, or a corporate workplace (not a road, a plant's output or a product) is affected. */
 const PEOPLE_AFFECTED = /\b(?:jobs?|workers?|employees?|staff(?:ers)?|workforce|layoffs?|laid off|redundan\w+|headcount|positions|roles|severance|job (?:losses|cuts)|offices?|headquarters|hq|head office|law firm)\b/i

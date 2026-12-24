@@ -1,3 +1,4 @@
+import { withoutFilingStatus } from './filing-status'
 import 'server-only'
 import { memoTtl, sharedLoad } from '@/lib/db/heavy'
 import { LAYOFF_TRACKER_TAG } from '@/lib/warn/layoff-cache-tags'
@@ -82,7 +83,7 @@ const day = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'n
  * is the name; otherwise the string is cut where a street number starts.
  */
 export function cleanEmployer(employer: string, companyName: string | null): string {
-  const raw = employer.replace(/\s+/g, ' ').trim()
+  const raw = withoutFilingStatus(employer)
   if (companyName && companyName.length >= 3 && companyName.length < raw.length
     && raw.toLowerCase().startsWith(companyName.toLowerCase())) {
     return companyName.trim()
@@ -231,7 +232,9 @@ export const TRACKER_KEPT_CTES = Prisma.sql`
                -- a backslash is dropped before the query is sent, which once
                -- made the pattern match nothing and listed 28 sites of one
                -- employer as 28 lines.
-               regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(lower(w.employer),
+               regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(lower(w.employer),
+                 -- A state's status word in front of the name ("UPDATE 2 - Acme", "*Updated* Acme"; src/lib/warn/filing-status.ts).
+                 '^(update( [0-9]+)?[[:space:]]*[-–][[:space:]]*|[*](updated|rescinded|amended|revised)[*][[:space:]]*)', ''),
                  '[[:space:]][0-9]{2,}[[:space:]].*$', ''),
                  '[[:space:]]*[(][^)]*[)][[:space:]]*$', ''),
                  '[[:space:]]+-[[:space:]]+.*$', ''),
@@ -289,7 +292,7 @@ export const TRACKER_KEPT_CTES = Prisma.sql`
  * rapid-response numbers). publishLayoffsNow clears it whenever a layoff is filed. A failed load is not kept.
  */
 export const getLayoffTracker = memoTtl(5 * 60_000, (limit: number = 40) => String(limit), (limit: number = 40): Promise<LayoffTrackerData | null> =>
-  sharedLoad(`layoff-tracker-v1:${limit}`, 6 * 3600, async () => {
+  sharedLoad(`layoff-tracker-v2:${limit}`, 6 * 3600, async () => {
     const data = await loadLayoffTracker(limit)
     if (!data) throw new Error('Layoff tracker unavailable')
     return data
