@@ -38,7 +38,7 @@ export const announcementKind = (summary: string | null): AnnouncementKind => (s
 // The rows are kept six hours in the shared data cache (2026-11-17 egress: each instance re-read them every five minutes, ~450 reads in
 // three hours). publishLayoffsNow clears it whenever an announcement is filed or published.
 async function load(): Promise<Map<string, CompanyAnnouncements>> {
-  const rows = await sharedLoad('company-announcements-v1', 6 * 3600, () => prisma.warnNotice.findMany({
+  const rows = await sharedLoad('company-announcements-v2', 6 * 3600, () => prisma.warnNotice.findMany({
     where: {
       dismissedAt: null,
       source: 'MANUAL_ANNOUNCEMENT',
