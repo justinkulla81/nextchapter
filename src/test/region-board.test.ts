@@ -83,9 +83,10 @@ describe('board filters', () => {
     expect(parseBoardFilter(lou, { county: '99999', industry: 'x', kind: 'y', page: '-2' })).toEqual(EMPTY_FILTER)
     expect(parseBoardFilter(lou, { page: '9999' }).page).toBe(800)
     expect(parseBoardFilter(lou, { page: '111' }).page).toBe(111)
-    // The retired food and beverage group's links land on manufacturing, which took its jobs.
-    expect(parseBoardFilter(lou, { industry: 'food-beverage' }).industry).toBe('advanced-manufacturing')
-    expect(alertFilter(lou, { searchQ: 'chemist', industry: 'food-beverage' }).industry).toBe('advanced-manufacturing')
+    // Food and beverage is its own choice again (One Louisville's target industries, 2026-12-23); the retired, split manufacturing
+    // group keeps its slug, so its old links and alerts still filter (region-board-industries.test.ts).
+    expect(parseBoardFilter(lou, { industry: 'food-beverage' }).industry).toBe('food-beverage')
+    expect(alertFilter(lou, { searchQ: 'chemist', industry: 'advanced-manufacturing' }).industry).toBe('advanced-manufacturing')
     expect(parseBoardFilter(lou, { q: '  senior   nurse ', level: 'senior', work: 'remote', posted: '7', minpay: '80000', paid: '1', reloc: '1', member: '1', featured: '1', sort: 'fit', from: '16980' })).toEqual({
       ...EMPTY_FILTER, q: 'senior nurse', level: 'senior', work: 'remote', posted: '7', minPay: 80000, paid: true, reloc: true, member: true, featured: true, sort: 'fit', from: '16980',
     })
@@ -191,7 +192,7 @@ describe('board filters', () => {
     expect(isSavedSearch('')).toBe(false)
     expect(alertFilter(lou, { searchQ: saved, industry: 'healthcare' })).toEqual({ ...EMPTY_FILTER, q: 'nurse', industry: 'healthcare', paid: true })
     expect(alertFilter(lou, { searchQ: 'accountant', industry: 'technology' })).toEqual({ ...EMPTY_FILTER, q: 'accountant', industry: 'technology' })
-    expect(savedSearchLabel(alertFilter(lou, { searchQ: saved, industry: '' }), lou)).toBe('nurse · Healthcare and life sciences · Pay stated')
+    expect(savedSearchLabel(alertFilter(lou, { searchQ: saved, industry: '' }), lou)).toBe('nurse · Healthcare · Pay stated')
     expect(savedSearchLabel(EMPTY_FILTER, lou)).toBe('All new jobs')
   })
 
@@ -316,10 +317,10 @@ describe('board fixes (2026-12-21)', () => {
 
   it('classifies a job with no industry from its employer, then its occupation', () => {
     expect(regionIndustryOf(lou, null, { company: 'Healthcare & Hospital Systems' })).toBe('healthcare')
-    expect(regionIndustryOf(lou, 'industrial', { company: 'Healthcare & Hospital Systems' })).toBe('advanced-manufacturing')
+    expect(regionIndustryOf(lou, 'industrial', { company: 'Healthcare & Hospital Systems' })).toBe('manufacturing')
     expect(regionIndustryOf(lou, null, { company: null, soc: '25-2031' })).toBe('education')
     expect(regionIndustryOf(lou, null, { soc: '13-2011' })).toBeNull()
-    expect(regionIndustryOf(lou, 'Consumer Packaged Goods')).toBe('advanced-manufacturing')
+    expect(regionIndustryOf(lou, 'Consumer Packaged Goods')).toBe('food-beverage')
     expect(industryFromSoc('29-1141')).toBe('Healthcare & Hospital Systems')
     expect(industryFromSoc('11-1021')).toBeNull()
   })

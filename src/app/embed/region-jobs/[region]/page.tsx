@@ -32,7 +32,7 @@ export default async function RegionJobsEmbed({ params, searchParams }: { params
       <div className="mt-3 space-y-4">
         {board ? (
           <>
-            <RegionBoardFilters region={region.slug} basePath={regionEmbedPath(region.slug)} filter={filter} facets={board.facets} counties={region.counties} industries={board.choices.industries} internships={board.choices.internships} metros={payCompareMetros()} alertsPath={`https://launchyournextchapter.com${regionBoardPath(region.slug)}/alerts`} embed />
+            <RegionBoardFilters region={region.slug} basePath={regionEmbedPath(region.slug)} filter={filter} facets={board.facets} counties={region.counties} industries={board.choices.industries} internships={board.choices.internships} roles={region.rolePicks} metros={payCompareMetros()} alertsPath={`https://launchyournextchapter.com${regionBoardPath(region.slug)}/alerts`} embed />
             <RegionBoardList region={region.slug} jobs={board.jobs} total={board.total} filter={filter} pages={board.pages} basePath={regionEmbedPath(region.slug)} countyName={countyName} fromName={board.fromName} embed />
           </>
         ) : (

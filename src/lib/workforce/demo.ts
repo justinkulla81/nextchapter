@@ -19,6 +19,8 @@ import { findCityHero } from './city-hero'
 import { localArea, placeAt, type LocalSettings } from './local'
 import { countyKey, STATE_NAMES } from './places'
 import { skillsForTitle } from '@/lib/learning/plan'
+import { readTrackedMarkets, shortMetroName } from './org-markets-rules'
+import metroCompare from './data/metro-compare.json'
 
 const DAY = 86_400_000
 export const PUBLIC_DEMO_DAYS = 30
@@ -75,13 +77,27 @@ const PROFILES: Record<string, { fn: string; level: string; industry: string; ye
   'IT Support Manager': { fn: 'Operations', level: 'Manager', industry: 'Insurance', years: 10, kw: ['IT service management', 'Help desk', 'People management', 'ServiceNow', 'Vendor management', 'ITIL', 'Microsoft 365'] },
   'Plant Controller': { fn: 'Finance', level: 'Director', industry: 'Manufacturing & Industrial', years: 18, kw: ['GAAP', 'CPA', 'SAP', 'Budgeting', 'Forecasting'] },
 }
-const ELSEWHERE = [
+const ELSEWHERE: readonly (readonly [string, string])[] = [
   ['Nashville', 'TN'],
   ['Chicago', 'IL'],
   ['Atlanta', 'GA'],
   ['Charlotte', 'NC'],
   ['Dallas', 'TX'],
-] as const
+]
+const METRO_NAMES = (metroCompare as { metros: { c: string; n: string }[] }).metros
+/**
+ * Where the sample people moving here live now (and the few hires who moved away): the markets the organization tracks
+ * (enabledFeatures.trackedMarkets, set before a reseed), so the people, the market tracker and the campaigns name the same places;
+ * else the sample list above.
+ */
+function elsewhereFor(enabledFeatures: unknown): readonly (readonly [string, string])[] {
+  const places = (readTrackedMarkets(enabledFeatures) ?? []).flatMap((c) => {
+    const m = METRO_NAMES.find((x) => x.c === c)
+    const st = m?.n.split(', ').pop()?.split('-')[0]
+    return m && st ? [[shortMetroName(m.n), st] as const] : []
+  })
+  return places.length ? places : ELSEWHERE
+}
 
 // Deterministic 0..1 per (seed, i, salt).
 const rand = (seed: string, i: number, salt: number) => createHash('sha256').update(`${seed}:${i}:${salt}`).digest().readUInt32BE(0) / 0xffffffff
@@ -211,6 +227,7 @@ export async function generateWorkforceDemo(input: WorkforceDemoInput, now = new
 
 async function seedWorkforceDemo(args: { institutionId: string; slug: string; seed: string; now: Date; localTowns: { city: string; state: string }[]; name: string }) {
   const { institutionId, slug, seed, now, localTowns } = args
+  const elsewhere = elsewhereFor((await prisma.institution.findUnique({ where: { id: institutionId }, select: { enabledFeatures: true } }))?.enabledFeatures)
   // Half the picks are the main city; the rest spread over nearby towns.
   const town = (i: number, salt: number) => (rand(seed, i, salt + 100) < 0.5 ? localTowns[0] : pick(localTowns, seed, i, salt))
 
@@ -513,8 +530,8 @@ async function seedWorkforceDemo(args: { institutionId: string; slug: string; se
         journeyStageChangedAt: p.joinedAt,
         currentJobStatus: p.extra ? p.extra.status : landed ? ('EMPLOYED_CONSIDERING_MOVE' as const) : ('LAID_OFF' as const),
         // People moving here still live elsewhere.
-        currentCity: p.extra?.kind === 'moving' ? pick(ELSEWHERE, seed, p.i, 23)[0] : town(p.i, 9).city,
-        currentState: p.extra?.kind === 'moving' ? pick(ELSEWHERE, seed, p.i, 23)[1] : town(p.i, 9).state,
+        currentCity: p.extra?.kind === 'moving' ? pick(elsewhere, seed, p.i, 23)[0] : town(p.i, 9).city,
+        currentState: p.extra?.kind === 'moving' ? pick(elsewhere, seed, p.i, 23)[1] : town(p.i, 9).state,
         // Two or so money pressures and a barrier each; most people name at least one.
         benefitsPressures: PRESSURES.filter((_, j) => rand(seed, p.i, 30 + j) < (p.extra?.kind === 'growing' ? 0.08 : 0.3)),
         biggestBarriers: BARRIERS.filter((_, j) => rand(seed, p.i, 40 + j) < 0.25),
@@ -603,7 +620,7 @@ async function seedWorkforceDemo(args: { institutionId: string; slug: string; se
     data: [...landedOf].map((i) => {
       const r = rand(seed, i, 12)
       const where = r < 0.68 ? { workCity: town(i, 13).city, workState: town(i, 13).state, workRemote: false } : r < 0.84 ? { workCity: null, workState: null, workRemote: true } : (() => {
-        const [c, s] = pick(ELSEWHERE, seed, i, 14)
+        const [c, s] = pick(elsewhere, seed, i, 14)
         return { workCity: c, workState: s, workRemote: false }
       })()
       return {

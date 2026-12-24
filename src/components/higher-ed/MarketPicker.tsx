@@ -73,7 +73,7 @@ export function MarketPicker({ slug, choices, suggested, tracked, trackerUrl, sa
       )}
       <div className="space-y-1.5">
         <Label htmlFor="market-q">{full ? `That’s ${MAX_TRACKED_MARKETS}, the most you can track` : 'Add a metro'}</Label>
-        <Input id="market-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nashville, Dallas, Cincinnati…" disabled={full} className="max-w-md" autoComplete="off" />
+        <Input id="market-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Dallas, Atlanta, Detroit…" disabled={full} className="max-w-md" autoComplete="off" />
         {matches.length > 0 && (
           <ul className="max-w-md divide-y divide-border rounded-lg border border-border bg-card" role="listbox" aria-label="Matching metros">
             {matches.map((m) => (

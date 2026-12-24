@@ -26,8 +26,8 @@ BEGIN
   IF (SELECT COALESCE(jsonb_array_length(CASE WHEN jsonb_typeof("enabledFeatures"->'campaignLinks') = 'array' THEN "enabledFeatures"->'campaignLinks' END), 0) FROM "Institution" WHERE id = org) = 0 THEN
     UPDATE "Institution" SET "enabledFeatures" = jsonb_set(COALESCE("enabledFeatures", '{}'::jsonb), '{campaignLinks}', jsonb_build_array(
       jsonb_build_object('key', 'dallas-linkedin-ad', 'label', 'Dallas LinkedIn ad', 'market', '19100', 'target', '/rankings/places/compare/louisville-ky-vs-dallas-tx'),
-      jsonb_build_object('key', 'nashville-linkedin-ad', 'label', 'Nashville LinkedIn ad', 'market', '34980', 'target', '/rankings/places/compare/louisville-ky-vs-nashville-tn'),
-      jsonb_build_object('key', 'chicago-linkedin-ad', 'label', 'Chicago LinkedIn ad', 'market', '16980', 'target', '/rankings/places/compare/louisville-ky-vs-chicago-il'),
+      jsonb_build_object('key', 'atlanta-linkedin-ad', 'label', 'Atlanta LinkedIn ad', 'market', '12060', 'target', '/rankings/places/compare/louisville-ky-vs-atlanta-ga'),
+      jsonb_build_object('key', 'detroit-linkedin-ad', 'label', 'Detroit LinkedIn ad', 'market', '19820', 'target', '/rankings/places/compare/louisville-ky-vs-detroit-mi'),
       jsonb_build_object('key', 'bourbon-night-dallas', 'label', 'Bourbon night, Dallas', 'market', '19100', 'target', '/events/e/demo-one-louisville-e8d04/bourbon-night-dallas', 'event', jsonb_build_object('date', '2027-01-21', 'place', 'Dallas, TX')),
       jsonb_build_object('key', 'lou-misses-you', 'label', 'Lou Misses You', 'market', NULL, 'target', '/jobs?loc=Louisville%2C%20KY')
     ), true) WHERE id = org;

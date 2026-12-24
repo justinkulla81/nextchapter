@@ -15,7 +15,9 @@ import { readLocal } from '@/lib/workforce/local'
 import { hubLayoffs, memberCompanies, small } from '@/lib/workforce/hub'
 import { employerKey } from '@/lib/regions/board-owner'
 import { marketJobs } from '@/lib/workforce/market-jobs'
-import { BENEFITS, DEMAND_SKILLS, FUNNEL, LANES, ORIGINS, RESPONSE_STEPS, rand01, randInt } from '@/lib/workforce/program-content'
+import { BENEFITS, DEMAND_SKILLS, FUNNEL, LANES, RESPONSE_STEPS, originsFor, rand01, randInt } from '@/lib/workforce/program-content'
+import { shortMetroName, trackedMarketCodes } from '@/lib/workforce/org-markets-rules'
+import metroCompare from '@/lib/workforce/data/metro-compare.json'
 import { StatTile } from './StatTile'
 import { EditLink } from './EditLink'
 import { NEED_CATEGORIES, peopleCrm } from '@/lib/workforce/people-crm'
@@ -504,6 +506,14 @@ export async function HubBenefits({ ctx, base }: Props) {
 export async function HubAttract({ ctx }: Props) {
   const seed = ctx.institution.slug
   const funnel = FUNNEL.map((label, i) => ({ label, n: Math.round(4200 * Math.pow(0.42, i) * (0.9 + rand01(seed, `f${i}`) * 0.2)) }))
+  // The markets she tracks, so this screen names the same places as the market tracker and the reports.
+  const inst = await prisma.institution.findUniqueOrThrow({ where: { id: ctx.institution.id }, select: { enabledFeatures: true, orgType: true } })
+  const metros = (metroCompare as { metros: { c: string; n: string }[] }).metros
+  const trackedNames = trackedMarketCodes(inst.enabledFeatures, inst.orgType).flatMap((c) => {
+    const m = metros.find((x) => x.c === c)
+    return m ? [`${shortMetroName(m.n)}, ${m.n.split(', ').pop()?.split('-')[0] ?? ''}`] : []
+  })
+  const origins = originsFor(trackedNames)
   return (
     <div className="space-y-8">
       <p className="max-w-2xl text-sm text-muted-foreground">
@@ -531,7 +541,7 @@ export async function HubAttract({ ctx }: Props) {
               </tr>
             </thead>
             <tbody>
-              {ORIGINS.map((o, i) => (
+              {origins.map((o, i) => (
                 <tr key={o.metro} className="border-t border-border">
                   <td className="px-3 py-2 font-medium">{o.metro}</td>
                   <td className="px-3 py-2 text-muted-foreground">{o.reason}</td>

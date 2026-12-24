@@ -1,6 +1,7 @@
 import { TrackedLink } from '@/components/marketing/TrackedLink'
 import { boardQuery, pagerPages, type BoardFilter } from '@/lib/regions/region-board'
 import type { RegionBoardJob } from '@/lib/regions/region-board-server'
+import { boardRoleLabel } from '@/lib/regions/board-roles'
 
 const SITE = 'https://launchyournextchapter.com'
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
@@ -25,11 +26,13 @@ export function RegionBoardList({ region, jobs, total, filter, pages, basePath, 
   if (jobs.length === 0) {
     return (
       <div className="rounded-xl border border-border bg-white p-5 text-sm">
-        <p className="font-semibold text-ink">No open jobs match these choices right now.</p>
+        <p className="font-semibold text-ink">{filter.role ? `No ${boardRoleLabel(filter.role).toLowerCase()} jobs match these choices right now.` : 'No open jobs match these choices right now.'}</p>
         <p className="mt-1 text-muted-foreground">
           {filter.kind === 'internships'
             ? 'Employers here list few internships on their career sites. Try All jobs, or another county.'
-            : 'Remove a filter above to see more; new jobs are added every day.'}
+            : filter.role
+              ? 'Roles are read from job titles. Remove another filter above, or the role, to see more; new jobs are added every day.'
+              : 'Remove a filter above to see more; new jobs are added every day.'}
         </p>
       </div>
     )
