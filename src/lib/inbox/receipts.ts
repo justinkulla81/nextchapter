@@ -10,7 +10,7 @@ import { unwrapFeedLink } from '@/lib/news/discover'
 import { LIST_EMAILS, nextToHandle, ownerMailQuery } from '@/lib/inbox/address-query'
 import { layoffReceiptText, replySubject, type LayoffReceiptArticle } from './receipt-text'
 
-// Receipts for what the owner emails to news@, layoffs@ (owner request, 2026-11-20) advice@ (2026-12-19) and research@ (2026-12-24). These addresses are aliases on the
+// Receipts for what the owner emails to news@, layoffs@ (owner request, 2026-11-20) advice@ (2026-12-19) and research@ and stories@ (2026-12-24). These addresses are aliases on the
 // connected Google mailboxes, not on the Resend inbound domain, so mail sent there is found by a Gmail search, not a webhook.
 //
 // One receipt per email and address (one email may go to several of them, and each says what it did), however many mailboxes hold a copy (the owner's Sent folder and the company inbox both do): the
@@ -43,7 +43,7 @@ async function whatArrived(token: string, id: string, subject: string | null): P
   return { articles, subject }
 }
 
-export type InboxAddress = 'news' | 'layoffs' | 'advice' | 'research'
+export type InboxAddress = 'news' | 'layoffs' | 'advice' | 'research' | 'stories'
 
 const receiptKey = (message: Pick<GmailHeaderMessage, 'id' | 'rfcMessageId'>, address: InboxAddress) =>
   `receipt:${address}:${(message.rfcMessageId ?? `gmail:${message.id}`).slice(0, 300)}`
