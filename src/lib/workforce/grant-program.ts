@@ -172,7 +172,8 @@ export function buildGrantProgram(input: GrantProgramInput, cfg: GrantProgramCon
     const c = cellOf(n, min)
     return { label, target, count: c, share: c.value === null ? null : Math.min(1, c.value / target), note }
   }
-  const through = `From ${iso(span.from)} through ${iso(new Date(goalTo.getTime() - 86_400_000))}.`
+  // Before the grant begins there is no day to count through yet ("From 2027-02-01 through 2027-01-31" read as a mistake).
+  const through = goalTo.getTime() <= span.from.getTime() ? `Counts start ${iso(span.from)}.` : `From ${iso(span.from)} through ${iso(new Date(goalTo.getTime() - 86_400_000))}.`
 
   const tally = <T,>(rows: T[], key: (r: T) => string | null, w: (r: T) => number = () => 1) => {
     const m = new Map<string | null, number>()

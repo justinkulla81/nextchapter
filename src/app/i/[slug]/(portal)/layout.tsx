@@ -7,6 +7,8 @@ import { notFound, redirect } from 'next/navigation'
 import { getInstitutionAccess } from '@/lib/higher-ed/access'
 import { demoPersonasFor, orgHostKindOf, labelFor, lockedWorkspacesFor, officeLabel, officeNamesOf, orgBasePath, orgKindOf, tabsFor, tabVisible, isWorkforceSection, regionSectionLabel, TIER_LABELS, workspaceFeaturesOf, WORKSPACES } from '@/lib/higher-ed/workspaces'
 import { portalFeaturesOf } from '@/lib/workforce/portal-features'
+import { NO_SIGNALS, navTabs, simpleViewOn } from '@/lib/workforce/simple-view'
+import { loadSimpleViewSignals } from '@/lib/workforce/simple-view-data'
 import { modulesFrom } from '@/lib/higher-ed/modules'
 import { signOutOrg } from './session-actions'
 import { CanonicalOrgUrl } from '@/components/higher-ed/CanonicalOrgUrl'
@@ -83,13 +85,18 @@ export default async function InstitutionPortalLayout({
   const kind = orgKindOf(institution.orgType)
   // The rules each tab shows by, shared with the page ([workspace]/[[...tab]]/page.tsx).
   const vis = { tokens: access.tokens, workspaces: access.workspaces, kind, orgType: institution.orgType, isDemo: institution.isDemo, inUnit: !!access.units?.length, modules, features: kind === 'workforce' ? portalFeaturesOf(enabledFeatures, institution.orgType) : undefined }
+  // Settings › Features › Simple view: the navigation leaves out pages with nothing of the organization's own on them. Only the
+  // navigation: the page route never reads it, so a hidden page's address still opens.
+  const simple = kind === 'workforce' && simpleViewOn(enabledFeatures)
+    ? { on: true, signals: await loadSimpleViewSignals(institution.id, enabledFeatures, institution.orgType), features: vis.features }
+    : { on: false, signals: NO_SIGNALS }
   const rail: RailItem[] = WORKSPACES.filter(
     (w) =>
       (access.workspaces.includes(w.key) || locked.has(w.key) || (w.release === 'V2' && institution.isDemo)) &&
       // A workforce organization's hubs are not places in the rail: their screens are in the 9 sections (owner, 2026-12-22).
       !(w.legacyFor && w.legacyFor === kind) &&
       // A section shows when at least one of its pages does.
-      (!isWorkforceSection(w.key) || tabsFor(access.tokens, w.key, modules, kind).some((t) => tabVisible(t, vis))),
+      (!isWorkforceSection(w.key) || navTabs(w.key, tabsFor(access.tokens, w.key, modules, kind).filter((t) => tabVisible(t, vis)), simple).length > 0),
   ).map((w) => ({
     key: w.key,
     label: w.key === 'region' ? regionSectionLabel(regionName) : officeLabel(w, kind, officeNames),
@@ -112,8 +119,11 @@ export default async function InstitutionPortalLayout({
   if (kind === 'workforce') {
     for (const item of railItems) {
       if (!isWorkforceSection(item.key)) continue
-      const tabs = tabsFor(access.tokens, item.key as never, modules, 'workforce').filter((t) => tabVisible(t, vis))
-      const href = (k: string) => (k === tabs[0]?.key ? item.href : `${item.href}/${k}`)
+      const all = tabsFor(access.tokens, item.key as never, modules, 'workforce').filter((t) => tabVisible(t, vis))
+      const tabs = navTabs(item.key, all, simple)
+      const href = (k: string) => (k === all[0]?.key ? item.href : `${item.href}/${k}`)
+      // The section opens on its first page the navigation shows.
+      if (tabs[0] && tabs[0].key !== all[0]?.key) item.openHref = href(tabs[0].key)
       const groups = [...new Set(tabs.map((t) => t.group).filter((g): g is string => !!g))]
       item.children = groups.length
         ? groups.map((g) => ({ label: g, pages: tabs.filter((t) => t.group === g).map((t) => ({ label: labelFor(t, 'workforce'), href: href(t.key) })) }))

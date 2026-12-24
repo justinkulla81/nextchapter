@@ -5,6 +5,8 @@ import { cn } from '@/lib/utils'
 import { requireWorkspace } from '@/lib/higher-ed/access'
 import { getWorkspace, getWorkspaceByPath, MOVED_TABS, SAME_SCREEN_HOME, labelFor, officeLabel, officeNamesOf, orgBasePath, orgKindOf, tabsFor, tabVisible, sourceChain, sectionHomeOf, isWorkforceSection, regionSectionLabel, type WorkspaceKey } from '@/lib/higher-ed/workspaces'
 import { portalFeaturesOf } from '@/lib/workforce/portal-features'
+import { NO_SIGNALS, navTabs, simpleViewOn } from '@/lib/workforce/simple-view'
+import { loadSimpleViewSignals } from '@/lib/workforce/simple-view-data'
 import { loadModules } from '@/components/higher-ed/screens-community'
 import { LockedFeature } from '@/components/plans/LockedFeature'
 import { PLAN_CONTACT_EMAIL, blockedScreen, trialForLock, trialState } from '@/lib/plans/entitlements'
@@ -117,6 +119,13 @@ export default async function WorkspacePage({
   // The Region section carries the organization's own region name ("Louisville").
   const title = config.key === 'region' ? regionSectionLabel(readProfile(instRow?.profile).region?.name) : officeLabel(config, kind, officeNames)
   const sectionPage = isWorkforceSection(config.key)
+  // Simple view (Settings › Features) trims the page rows the same way it trims the rail; the page itself is never refused, and
+  // the open page keeps its own pill.
+  const simple = kind === 'workforce' && sectionPage && simpleViewOn(instRow?.enabledFeatures)
+    ? { on: true, signals: await loadSimpleViewSignals(ctx.institution.id, instRow?.enabledFeatures, ctx.institution.orgType), features: vis.features }
+    : { on: false, signals: NO_SIGNALS }
+  const navShown = new Set(navTabs(config.key, tabs, simple).map((t) => t.key))
+  const navList = tabs.filter((t) => navShown.has(t.key) || t.key === active.key)
   const trial = trialState(ctx.institution.storedPlan ?? ctx.institution.plan, ctx.institution.trialStartedAt, ctx.institution.trialEndsAt)
   const header = (
     <div className="flex flex-wrap items-center gap-3">
@@ -178,10 +187,10 @@ export default async function WorkspacePage({
         </div>
       )}
 
-      {tabs.length > 1 && (() => {
-        const groups = [...new Set(tabs.map((t) => t.group).filter((g): g is string => !!g))]
+      {navList.length > 1 && (() => {
+        const groups = [...new Set(navList.map((t) => t.group).filter((g): g is string => !!g))]
         const hrefOf = (t: (typeof tabs)[number]) => (t.key === tabs[0].key ? base : `${base}/${t.key}`)
-        const shown = groups.length > 1 && active.group ? tabs.filter((t) => t.group === active.group) : tabs
+        const shown = groups.length > 1 && active.group ? navList.filter((t) => t.group === active.group) : navList
         const link = (isActive: boolean) =>
           cn('-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-medium transition-colors', isActive ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')
         return (
@@ -190,7 +199,7 @@ export default async function WorkspacePage({
             {groups.length > 1 && (
               <nav aria-label={`${officeLabel(config, kind, officeNames)} areas`} className="flex flex-wrap gap-2">
                 {groups.map((g) => {
-                  const first = tabs.find((t) => t.group === g)!
+                  const first = navList.find((t) => t.group === g)!
                   const isActive = g === active.group
                   return (
                     <Link
