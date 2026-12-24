@@ -140,6 +140,8 @@ route (paywalled pages, failed routing), which need a human read. Read each one,
 edition already makes. Never include one just because it was sent. Cite what is used (outlet and date); for the rest, one line in the
 edition log on why it was left out (restates our data, thin, opinion, weak source). Once the edition is drafted, run it again with `--mark-used` so the next
 edition does not list them again. Tell the owner in the reply which of their articles the edition used.
+The same list carries papers the owner sent to research@ that are academic, published in the last 12 months and judged worthy; the same
+bar applies. The rest of the research@ library is background, not report material.
 
 **Grants, policies, retraining money and initiatives we find go into the CRM, and the owner is told what was added.** Owner rule
 (2026-11-22). Whenever research for a report turns up a grant, policy, retraining program or funding initiative (a company or
