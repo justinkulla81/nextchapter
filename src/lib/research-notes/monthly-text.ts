@@ -1,5 +1,6 @@
 import { emailDocument, escapeHtml, buttonHtml } from '@/lib/help/email-layout'
 import { RESEARCH_ADMIN_URL, RESEARCH_SUBJECTS, SUBJECT_LABEL, noteLink, subjectOf } from './research-text'
+import { STORIES_ADMIN_URL, storiesCount, type Playbook } from '@/lib/stories/story-text'
 
 // Pure parts of the owner's monthly research@ summary: which month, and what the email says. The run is monthly-summary.ts.
 
@@ -47,8 +48,26 @@ function cites(notes: MonthlyNote[], indexes: number[]): string {
   return used.length ? ` <span style="${SMALL}">(${used.join(', ')})</span>` : ''
 }
 
+/** stories@ in the same email, so the owner gets one summary a month: how many came in, and the playbook across all of them. */
+export interface MonthlyStories { count: number; playbook: Playbook | null }
+
+function storiesHtml({ count, playbook }: MonthlyStories): string {
+  const parts = [`<h2 style="${H}">Career stories (${count} new)</h2>`]
+  if (playbook) {
+    parts.push(`<p style="${P}">${escapeHtml(playbook.overview)}</p>`)
+    for (const [label, points] of [['What to do', playbook.dos], ['What not to do', playbook.donts]] as const) {
+      if (!points.length) continue
+      parts.push(`<p style="margin:12px 0 4px;font-size:14px;font-weight:700">${label}</p><ul style="margin:0 0 8px;padding-left:20px">`)
+      for (const p of points.slice(0, 5)) parts.push(`<li style="margin:0 0 6px;font-size:15px;line-height:1.5">${label === 'What not to do' ? 'Don\'t ' : ''}${escapeHtml(p.point)} <span style="${SMALL}">(${storiesCount(p.stories)})</span></li>`)
+      parts.push('</ul>')
+    }
+  }
+  parts.push(buttonHtml('Open the career stories', STORIES_ADMIN_URL))
+  return parts.join('\n')
+}
+
 /** The email. Without a synthesis (the AI step failed to the last retry) it is the month's list on its own. */
-export function monthlyResearchEmail(monthLabel: string, notes: MonthlyNote[], total: number, synthesis: MonthlySynthesis | null): { subject: string; html: string } {
+export function monthlyResearchEmail(monthLabel: string, notes: MonthlyNote[], total: number, synthesis: MonthlySynthesis | null, stories: MonthlyStories | null = null): { subject: string; html: string } {
   const parts: string[] = []
   if (synthesis) {
     parts.push(`<p style="${P}">${escapeHtml(synthesis.overview)}</p>`)
@@ -61,10 +80,10 @@ export function monthlyResearchEmail(monthLabel: string, notes: MonthlyNote[], t
       for (const u of synthesis.uses) parts.push(`<li style="margin:0 0 10px;font-size:16px;line-height:1.55"><strong>${escapeHtml(u.action)}</strong> ${escapeHtml(u.why)}${cites(notes, u.notes)}</li>`)
       parts.push('</ul>')
     }
-  } else {
+  } else if (notes.length) {
     parts.push(`<p style="${P}">The written summary could not be produced this month, so here is everything you sent.</p>`)
   }
-  parts.push(`<h2 style="${H}">Everything you sent (${total})</h2>`)
+  if (notes.length) parts.push(`<h2 style="${H}">Everything you sent (${total})</h2>`)
   for (const group of [...RESEARCH_SUBJECTS, null]) {
     const rows = notes.filter((n) => subjectOf(n.discoveryTopic) === group)
     if (!rows.length) continue
@@ -77,15 +96,17 @@ export function monthlyResearchEmail(monthLabel: string, notes: MonthlyNote[], t
     parts.push('</ul>')
   }
   if (total > notes.length) parts.push(`<p style="${SMALL}">The newest ${notes.length} are listed; the rest are in the library.</p>`)
-  parts.push(buttonHtml('Open the research library', RESEARCH_ADMIN_URL))
-  const subject = `Your research for ${monthLabel}: ${total} ${total === 1 ? 'item' : 'items'}`
+  if (notes.length) parts.push(buttonHtml('Open the research library', RESEARCH_ADMIN_URL))
+  if (stories) parts.push(storiesHtml(stories))
+  const what = [notes.length && `${total} ${total === 1 ? 'item' : 'items'}`, stories && storiesCount(stories.count)].filter(Boolean).join(', ')
+  const subject = `Your research for ${monthLabel}: ${what}`
   return {
     subject,
     html: emailDocument({
       preheader: synthesis?.overview.slice(0, 140) ?? subject,
       label: 'Research summary',
       bodyHtml: parts.join('\n'),
-      footer: 'From what you emailed to research@. Sent only to you.',
+      footer: 'From what you emailed to research@ and stories@. Sent only to you.',
     }),
   }
 }

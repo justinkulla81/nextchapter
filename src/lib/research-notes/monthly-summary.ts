@@ -7,13 +7,16 @@ import { getResearchLibraryAlertEmail } from '@/lib/admin/auth'
 import { createResend } from '@/lib/email/resend-client'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { RESEARCH_TOPIC_PREFIX, subjectOf } from './research-text'
-import { LAST_RETRY_DAY, monthlyResearchEmail, previousMonth, type MonthlyNote, type MonthlySynthesis } from './monthly-text'
+import { buildStoryPlaybook } from '@/lib/stories/playbook'
+import { LAST_RETRY_DAY, monthlyResearchEmail, previousMonth, type MonthlyNote, type MonthlyStories, type MonthlySynthesis } from './monthly-text'
 
 // The 1st of the month: one email to the owner on what they sent to research@ last month (owner request, 2026-12-24): what it
 // adds up to, ways to use it, and the full list. Sent once a month (claimed in NewsletterMessage). A run that fails gives the
 // claim back and the 2nd and 3rd try again; on the last try the list goes out even without the written summary.
 //
-// Reads: at most MAX_NOTES narrow rows once a month. One AI call a month, over the stored summaries, not the sources.
+// Stories sent to stories@ last month go in the same email, with the playbook rebuilt across all of them (lib/stories/playbook.ts).
+//
+// Reads: at most MAX_NOTES narrow rows once a month. One AI call a month for the notes and one for the stories, over the stored summaries, not the sources.
 
 const MAX_NOTES = 60
 
@@ -53,7 +56,7 @@ async function synthesize(notes: MonthlyNote[]): Promise<MonthlySynthesis> {
   return message.parsed_output
 }
 
-export async function runMonthlyResearchSummary(now = new Date()): Promise<{ skipped?: string; month?: string; notes?: number; withSummary?: boolean }> {
+export async function runMonthlyResearchSummary(now = new Date()): Promise<{ skipped?: string; month?: string; notes?: number; stories?: number; withSummary?: boolean }> {
   const day = now.getUTCDate()
   if (day > LAST_RETRY_DAY) return { skipped: 'Not the start of the month.' }
   const month = previousMonth(now)
@@ -61,7 +64,7 @@ export async function runMonthlyResearchSummary(now = new Date()): Promise<{ ski
   if (await prisma.newsletterMessage.findUnique({ where: { messageId: key }, select: { messageId: true } })) return { skipped: 'Already sent.', month: month.key }
 
   const where = { discoveryTopic: { startsWith: RESEARCH_TOPIC_PREFIX }, status: { not: 'dismissed' }, createdAt: { gte: month.start, lt: month.end } }
-  const [notes, total] = await Promise.all([
+  const [notes, total, storyCount] = await Promise.all([
     prisma.researchLibraryItem.findMany({
       where,
       orderBy: { createdAt: 'desc' },
@@ -69,8 +72,9 @@ export async function runMonthlyResearchSummary(now = new Date()): Promise<{ ski
       select: { id: true, title: true, summary: true, url: true, discoveryTopic: true, newsSource: true, newsArticleDate: true, forReport: true },
     }),
     prisma.researchLibraryItem.count({ where }),
+    prisma.careerStory.count({ where: { status: { not: 'hidden' }, createdAt: { gte: month.start, lt: month.end } } }),
   ])
-  if (!notes.length) return { skipped: 'Nothing was sent to research@ last month.', month: month.key }
+  if (!notes.length && !storyCount) return { skipped: 'Nothing was sent to research@ or stories@ last month.', month: month.key }
 
   const to = getResearchLibraryAlertEmail()
   if (!to || !process.env.RESEND_API_KEY) throw new Error('No address or email key to send the research summary with.')
@@ -83,14 +87,24 @@ export async function runMonthlyResearchSummary(now = new Date()): Promise<{ ski
     console.error('research@ monthly: sending the list without the written summary', err)
   }
 
+  let stories: MonthlyStories | null = null
+  if (storyCount) {
+    // A failure here never holds up the email: it goes out with the count, and the page has a button to build the playbook.
+    const built = await buildStoryPlaybook('cron').catch((err) => {
+      console.error('stories@ monthly: playbook failed', err)
+      return null
+    })
+    stories = { count: storyCount, playbook: built?.playbook ?? null }
+  }
+
   const { count } = await prisma.newsletterMessage.createMany({ data: [{ messageId: key, events: notes.length }], skipDuplicates: true })
   if (count === 0) return { skipped: 'Already sent.', month: month.key }
-  const { subject, html } = monthlyResearchEmail(month.label, notes, total, synthesis)
+  const { subject, html } = monthlyResearchEmail(month.label, notes, total, synthesis, stories)
   const { error } = await createResend(process.env.RESEND_API_KEY, 'admin').emails.send({ from: 'NextChapter <support@launchyournextchapter.com>', to, subject, html })
   if (error) {
     await prisma.newsletterMessage.deleteMany({ where: { messageId: key } })
     throw new Error(`Research summary email failed: ${error.message}`)
   }
-  captureServerEvent('cron', 'research_monthly_summary_sent', { month: month.key, notes: total, themes: synthesis?.themes.length ?? 0, uses: synthesis?.uses.length ?? 0, withSummary: !!synthesis })
-  return { month: month.key, notes: total, withSummary: !!synthesis }
+  captureServerEvent('cron', 'research_monthly_summary_sent', { month: month.key, notes: total, stories: storyCount, themes: synthesis?.themes.length ?? 0, uses: synthesis?.uses.length ?? 0, withSummary: !!synthesis })
+  return { month: month.key, notes: total, stories: storyCount, withSummary: !!synthesis }
 }

@@ -383,6 +383,7 @@ function buildSections(badges: Record<string, number>): NavSection[] {
         // Weekly Market Digest (queue + send history) lives at the bottom of
         // this same page — see Market Pulse's own page.tsx comment.
         { href: `${A}/digest`, label: 'Market pulse' },
+        { href: `${A}/stories`, label: 'Career stories' },
         { href: `${A}/tracking-testers`, label: 'Gmail and calendar testers' },
         { href: `${A}/job-health`, label: 'Background job health' },
         { href: `${A}/senior-brief`, label: 'Monday message (senior members)' },

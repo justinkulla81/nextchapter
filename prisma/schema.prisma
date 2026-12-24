@@ -21183,3 +21183,41 @@ model EmployerProfileView {
   @@id([employerProfileId, candidateId, day])
   @@index([candidateId, day])
 }
+
+/// One person's public account of a layoff, a job search, landing or looking back, emailed by the owner to stories@ and kept without
+/// anyone's name (src/lib/stories). Never holds the source text, link or screenshot. SQL: prisma/manual/2026-12-24-career-story.sql
+model CareerStory {
+  id             String   @id @default(cuid())
+  /// The owner's email it came from, so the owner can find the original in their own mailbox.
+  gmailMessageId String
+  n              Int      @default(0)
+  /// STORY_STAGES in src/lib/stories/story-text.ts
+  stage          String
+  title          String
+  /// General description only: "A senior marketing leader, laid off after about ten years".
+  who            String
+  story          String   @db.Text
+  outcome        String?
+  /// Keys of STORY_THEMES
+  themes         String[] @default([])
+  dos            String[] @default([])
+  donts          String[] @default([])
+  sourceKind     String
+  reviewReason   String?
+  /// ready | review | hidden. Only "ready" stories count in themes and the playbook.
+  status         String   @default("ready")
+  createdAt      DateTime @default(now())
+
+  @@unique([gmailMessageId, n])
+  @@index([status, createdAt])
+}
+
+/// The written summary across CareerStory rows: themes, what to do, what not to do. The newest row is the current one.
+model CareerStoryPlaybook {
+  id         String   @id @default(cuid())
+  storyCount Int
+  data       Json
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}
