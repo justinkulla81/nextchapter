@@ -1,4 +1,4 @@
-// Lists the articles the owner sent to news@ that were judged useful for the
+// Lists the articles the owner sent to news@ (and the academic papers sent to research@) that were judged useful for the
 // monthly White Collar Employment Report, so the person drafting the edition
 // reads and cites them. Also lists news@ articles nobody could route (page
 // unreadable, routing failed): those need a human read before the edition ships.
@@ -53,11 +53,11 @@ async function main() {
   })
 
   const line = (r: (typeof forReport)[number]) => {
-    const why = (r.suggestedAction ?? '').replace(/^Sent to news@\.\s*/, '')
+    const why = (r.suggestedAction ?? '').replace(/^Sent to (news|research)@\.\s*/, '')
     return [
       `### ${r.newsTitle || r.title || r.url}`,
       `- Sent: ${r.createdAt.toISOString().slice(0, 10)}`,
-      `- Link: ${r.url}`,
+      `- Link: ${/^https?:/.test(r.url) ? r.url.replace(/#nc-research$/, '') : 'none (a PDF or note sent to research@; its text is on the row, fetchedContent)'}`,
       r.summary ? `- Summary: ${r.summary}` : null,
       why ? `- Why it was marked: ${why}` : null,
       '',

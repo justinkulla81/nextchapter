@@ -104,6 +104,17 @@ export interface GmailImagePart {
 
 const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp'])
 
+/** Every PDF attached to a message, in order. Some mail apps send one as a plain binary file, so the name counts too. */
+export function findPdfParts(part: GmailPart | undefined, depth = 0): (GmailImagePart & { filename: string })[] {
+  if (!part || depth > 8) return []
+  const isPdf = (part.mimeType ?? '').toLowerCase() === 'application/pdf' || /\.pdf$/i.test(part.filename ?? '')
+  const own =
+    isPdf && (part.body?.attachmentId || part.body?.data)
+      ? [{ filename: part.filename || 'attachment.pdf', mimeType: 'application/pdf', attachmentId: part.body?.attachmentId ?? null, data: part.body?.data ?? null, size: part.body?.size ?? 0 }]
+      : []
+  return own.concat((part.parts ?? []).flatMap((sub) => findPdfParts(sub, depth + 1)))
+}
+
 /** Every PNG, JPEG, GIF or WebP part of a message, in order. Unsupported types (HEIC, SVG) are left out. */
 export function findImageParts(part: GmailPart | undefined, depth = 0): GmailImagePart[] {
   if (!part || depth > 8) return []
