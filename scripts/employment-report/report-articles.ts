@@ -39,6 +39,9 @@ async function main() {
     take: 200,
     select,
   })
+  // The same story sent to both news@ and research@ is listed once (the news@ row); both are marked used.
+  const newsUrls = new Set(forReport.filter((r) => !r.url.endsWith('#nc-research')).map((r) => r.url))
+  const listed = forReport.filter((r) => !r.url.endsWith('#nc-research') || !newsUrls.has(r.url.replace(/#nc-research$/, '')))
   const unrouted = await prisma.researchLibraryItem.findMany({
     where: {
       discoveryTopic: 'Sent to news@',
@@ -74,9 +77,9 @@ async function main() {
     'one just because it was sent. Cite what is used (outlet and date); note in the edition log in one line why each other one',
     'was left out. Run with --mark-used once the edition is drafted.',
     '',
-    `## Marked for the report (${forReport.length})`,
+    `## Marked for the report (${listed.length})`,
     '',
-    forReport.length ? forReport.map(line).join('\n') : 'None.\n',
+    listed.length ? listed.map(line).join('\n') : 'None.\n',
     `## Sent to news@ but not routed: read these yourself (${unrouted.length})`,
     '',
     unrouted.length ? unrouted.map(line).join('\n') : 'None.\n',

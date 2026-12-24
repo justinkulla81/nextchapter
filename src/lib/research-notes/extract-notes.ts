@@ -37,7 +37,7 @@ For each note:
 - title: the study's or article's real title when it has one, otherwise a plain factual headline.
 - summary: 2-3 sentences: what it is, what it found, and any limit that matters (sample, country, period, who paid for it).
 - facts: up to 6 specific findings worth citing, each with its number, population and period as the source states them. [] when there are none. Never compute, round or infer a number.
-- subject: jobs (hiring, job search, layoffs, skills, pay, careers), market (the economy, employers, industries, policy), or ai (AI's effect on work, AI adoption, AI tools). Pick the closest.
+- subject: jobs (hiring, job search, layoffs, skills, pay, careers), market (the economy, employers, industries, and public policy: laws, rules, programs, funding; describe policy neutrally), or ai (AI's effect on work, AI adoption, AI tools). Pick the closest.
 - publisher and published: only as the material states them, otherwise "".
 - sourceKind: academic (a peer-reviewed study, a working paper such as NBER, or a paper by university or research-institute authors, read directly), official (government or central bank data), industry (a company, consultancy or vendor report), news, opinion, or other. A news story about a study is news, not academic.
 - credible: whether the publisher and method are ones we could cite.
