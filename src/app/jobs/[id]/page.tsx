@@ -23,6 +23,7 @@ import { RecruiterAsk } from '@/components/jobs/RecruiterAsk'
 import { showRecruiterAsk } from '@/lib/jobs/recruiter-ask'
 import { PublicJobViewTracker } from '@/components/home/PublicJobViewTracker'
 import { BoardJobBeacon } from '@/components/jobs/BoardJobBeacon'
+import { BoardApplyBeacon } from '@/components/jobs/BoardApplyBeacon'
 import { isExcerpt } from '@/lib/jobs/posting-text'
 import { testedTitle } from '@/lib/seo/title-test-state'
 import { jobTitleB } from '@/lib/seo/title-tests'
@@ -164,7 +165,7 @@ export default async function PublicJobPage({ params }: { params: Params }) {
     <div className="theme-redesign flex flex-1 flex-col bg-white text-ink">
       {!stale && <StructuredData data={jobPostingJsonLd(job)} />}
       <PublicJobViewTracker jobId={job.id} company={job.companyName} remote={remote} hasPay={!!pay} />
-      {postedThrough && <BoardJobBeacon jobId={job.id} applyUrl={job.url} />}
+      {postedThrough ? <BoardJobBeacon jobId={job.id} applyUrl={job.url} /> : job.url ? <BoardApplyBeacon jobId={job.id} applyUrl={job.url} /> : null}
       <header>
         <SiteNav />
       </header>

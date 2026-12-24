@@ -316,16 +316,29 @@ export async function isMover(candidateId: string): Promise<boolean> {
 /**
  * A member employer's live and recent job ids: jobs it posted itself, jobs staff posted under its name, and crawled jobs of its company.
  * `window`: posted in [from, to) instead of the last 120 days (the quarterly member value report).
+ *
+ * Every branch of the OR must carry an indexed column, or Postgres scans the whole ExclusiveJobPosting table. `addedBy` has no index
+ * (only a partial one for the crawler), so a bare `addedBy = 'employer:<id>'` branch turned this into a parallel sequential scan of
+ * ~570k rows, 16-20 s a call (pg_stat_statements, 2026-12-23), run once per member employer in a row: the Employers › Members page
+ * (OrgRelocationNetwork) hit the 300 s function limit. A job an employer posts carries the organization it went through
+ * (postedThroughInstitutionId, postEmployerRole in src/lib/higher-ed/employers.ts; institutionScopeId for a job for the group only, as
+ * the demo seeds it), both indexed, so the employer's branch is scoped to them. EXPLAIN: ~350,000 before, ~115 after.
  */
+export function companyPostingWhere(institutionId: string, c: { name: string; employerProfileId: string | null }, dirId: string | null, window?: { from: Date; to: Date }) {
+  const recent = window?.from ?? new Date(Date.now() - 120 * DAY)
+  return {
+    OR: [
+      ...(c.employerProfileId ? [{ addedBy: `${EMPLOYER_TAG}${c.employerProfileId}`, OR: [{ postedThroughInstitutionId: institutionId }, { institutionScopeId: institutionId }] }] : []),
+      { postedThroughInstitutionId: institutionId, companyName: { equals: c.name, mode: 'insensitive' as const } },
+      ...(dirId ? [{ companyId: dirId }] : []),
+    ],
+    createdAt: { gte: recent, ...(window ? { lt: window.to } : {}) },
+  }
+}
+
 export async function companyPostingIds(institutionId: string, c: { name: string; employerProfileId: string | null }, window?: { from: Date; to: Date }): Promise<string[]> {
   const dir = await prisma.company.findUnique({ where: { canonicalNameNormalized: normalizeOrgName(c.name) }, select: { id: true } }).catch(() => null)
-  const recent = window?.from ?? new Date(Date.now() - 120 * DAY)
-  const OR = [
-    ...(c.employerProfileId ? [{ addedBy: `${EMPLOYER_TAG}${c.employerProfileId}` }] : []),
-    { postedThroughInstitutionId: institutionId, companyName: { equals: c.name, mode: 'insensitive' as const } },
-    ...(dir ? [{ companyId: dir.id }] : []),
-  ]
-  const rows = await prisma.exclusiveJobPosting.findMany({ where: { OR, createdAt: { gte: recent, ...(window ? { lt: window.to } : {}) } }, orderBy: { createdAt: 'desc' }, take: 500, select: { id: true } })
+  const rows = await prisma.exclusiveJobPosting.findMany({ where: companyPostingWhere(institutionId, c, dir?.id ?? null, window), orderBy: { createdAt: 'desc' }, take: 500, select: { id: true } })
   return rows.map((r) => r.id)
 }
 
@@ -344,6 +357,8 @@ export async function moverInterest(
   if (!companies.length) return []
   const marketOf = new Map(movers.map((m) => [m.candidateId, m.market]))
   const ids = [...marketOf.keys()]
+  // No movers: every row is empty, so the employers' jobs need not be read.
+  if (!ids.length) return companies.map((c) => buildMoverInterestRow(c, [], marketName))
   const postingsBy = new Map<string, string[]>()
   for (const c of companies) postingsBy.set(c.id, await companyPostingIds(institutionId, c).catch(() => []))
   const all = [...new Set([...postingsBy.values()].flat())]
