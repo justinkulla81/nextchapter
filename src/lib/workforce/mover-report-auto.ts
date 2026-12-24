@@ -1,4 +1,5 @@
 import 'server-only'
+import type { InstitutionOrgType } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { sendOrgDraftEmail } from '@/lib/email/send-org-draft'
@@ -9,7 +10,10 @@ import { hiringPlan, planAllows, planFor } from '@/lib/employer/hiring-plans'
 import { defaultPlanRow, planRows } from '@/lib/employer/hiring-plan-server'
 import { talentCountLine } from '@/lib/employer/talent-count'
 import { orgSharedCounts } from '@/lib/employer/talent-count-server'
-import { orgCallbackOrigin } from '@/lib/org-hosts'
+import { orgAppUrl, orgCallbackOrigin } from '@/lib/org-hosts'
+import { orgHostKindOf } from '@/lib/higher-ed/workspaces'
+import { hireCheckQuestion } from '@/lib/regions/apply-confirm'
+import { hireCheckLinks } from '@/lib/regions/apply-confirm-server'
 import { valueSectionText } from './member-value-report'
 import { VIA_MONTHLY, markValueSectionsSent, valueSectionForCompany, type ValueReportReader } from './member-value-report-server'
 
@@ -34,6 +38,8 @@ export interface MoverSection {
   monthKey: string
   monthLabel: string
   row: MoverInterestRow
+  /** The month's "Did you hire anyone through the board?" (src/lib/regions/apply-confirm.ts). */
+  hireCheck: { question: string; yesUrl: string; noUrl: string } | null
 }
 
 type CompanyRow = {
@@ -44,12 +50,12 @@ type CompanyRow = {
   contactName: string | null
   contactEmail: string | null
   invitedEmail: string | null
-  institution: { name: string; programBrandName: string | null; isDemo: boolean; slug: string }
+  institution: { name: string; programBrandName: string | null; isDemo: boolean; slug: string; orgType: InstitutionOrgType | null }
 }
 
 const companySelect = {
   id: true, name: true, institutionId: true, employerProfileId: true, contactName: true, contactEmail: true, invitedEmail: true,
-  institution: { select: { name: true, programBrandName: true, isDemo: true, slug: true } },
+  institution: { select: { name: true, programBrandName: true, isDemo: true, slug: true, orgType: true } },
 } as const
 
 /** Which of these companies already have a report logged for the month. */
@@ -86,14 +92,17 @@ function monthReader(period: ReturnType<typeof moverReportMonth>) {
 }
 
 function sectionOf(c: CompanyRow, row: MoverInterestRow, areaLabel: string, period: ReturnType<typeof moverReportMonth>): MoverSection {
+  const orgName = c.institution.programBrandName ?? c.institution.name
+  const base = orgAppUrl(c.institution.slug, orgHostKindOf(c.institution.orgType))
   return {
     memberCompanyId: c.id,
     institutionId: c.institutionId,
-    orgName: c.institution.programBrandName ?? c.institution.name,
+    orgName,
     areaLabel,
     monthKey: period.key,
     monthLabel: period.label,
     row,
+    hireCheck: { question: hireCheckQuestion(orgName, period.label), ...hireCheckLinks(base, c.id, period.key) },
   }
 }
 
@@ -175,7 +184,7 @@ export async function sendMonthlyMoverReports(now = new Date(), reader = monthRe
     const t = await reader.talent(c.institutionId, s.areaLabel).catch(() => null)
     const free = !!t && !planAllows((t.plans.get(c.id) ?? defaultPlanRow(c.id, false)).plan, 'shared_people')
     const talent = free && t?.line ? { line: t.line, planLabel: hiringPlan(planFor('shared_people')).label, portalUrl: `${orgCallbackOrigin('workforce')}/i/${c.institution.slug}/employer/plan` } : null
-    const draft = moverReportDraft({ orgName: s.orgName, areaLabel: s.areaLabel, monthLabel: s.monthLabel, row, contactName: c.contactName, talent })
+    const draft = moverReportDraft({ orgName: s.orgName, areaLabel: s.areaLabel, monthLabel: s.monthLabel, row, contactName: c.contactName, talent, hireCheck: s.hireCheck })
     // The quarter's member value report goes on top of the same note (no second email).
     const body = val ? draft.body.replace(/\n\n/, `\n\n${valueSectionText(val).join('\n')}\n\n`) : draft.body
     const r = await sendOrgDraftEmail({ to, replyTo: null, orgName: s.orgName, subject: draft.subject, body })

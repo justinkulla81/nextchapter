@@ -77,6 +77,7 @@ export async function sendMarketDigestEmployerEmail(
             saved: m.row.saved.text,
             applied: m.row.applied.text,
             markets: m.row.markets.map((k) => ({ name: k.name, text: k.cell.text })),
+            hireCheck: m.hireCheck ?? null,
           }))
         : [],
       value: valueIncluded ? value : [],

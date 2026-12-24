@@ -21120,3 +21120,66 @@ model ApplicationFlag {
   @@index([memberCompanyId, digestSentAt])
   @@index([institutionId, seenAt])
 }
+
+/// A known person's Apply click from a board and their answer to "Did you apply?" (src/lib/regions/apply-confirm.ts): a signed-in
+/// member (candidateId) or a region job alert subscriber (leadId, a HomepageLead). One row per organization, job and person; `who` is
+/// "c:<candidateId>" or "l:<leadId>". prisma/manual/2026-12-24-confirm-and-views.sql
+model BoardApplyAsk {
+  id             String    @id
+  institutionId  String
+  postingId      String
+  who            String
+  candidateId    String?
+  leadId         String?
+  trackedJobId   String?
+  title          String    @default("")
+  companyName    String?
+  countyFips     String?
+  firstClickedAt DateTime  @default(now()) @db.Timestamptz(6)
+  lastClickedAt  DateTime  @default(now()) @db.Timestamptz(6)
+  askedAt        DateTime? @db.Timestamptz(6)
+  /// yes | no
+  answer         String?
+  answeredAt     DateTime? @db.Timestamptz(6)
+
+  @@unique([institutionId, postingId, who])
+  @@index([candidateId, lastClickedAt])
+  @@index([leadId, lastClickedAt])
+  @@index([institutionId, answeredAt])
+}
+
+/// A member employer's answer to the monthly note's "Did you hire anyone through the <org> board?" (src/lib/regions/apply-confirm.ts).
+/// prisma/manual/2026-12-24-confirm-and-views.sql
+model EmployerHireReport {
+  id              String   @id
+  institutionId   String
+  memberCompanyId String
+  /// The month asked about, YYYY-MM.
+  month           String
+  /// yes | no
+  answer          String
+  postingId       String?
+  jobTitle        String?
+  /// InstitutionMember id, from the people introduced to this employer.
+  memberId        String?
+  /// YYYY-MM
+  startMonth      String?
+  countyFips      String?
+  answeredAt      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([institutionId, answeredAt])
+  @@index([memberCompanyId, month])
+}
+
+/// A signed-in employer login viewed a person's shared Dossier, one row per employer, person and day (src/lib/regions/apply-confirm.ts).
+/// prisma/manual/2026-12-24-confirm-and-views.sql
+model EmployerProfileView {
+  employerProfileId String
+  candidateId       String
+  day               DateTime @db.Date
+  institutionId     String
+  createdAt         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([employerProfileId, candidateId, day])
+  @@index([candidateId, day])
+}

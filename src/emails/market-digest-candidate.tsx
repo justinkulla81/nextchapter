@@ -16,14 +16,19 @@ interface MarketDigestCandidateEmailProps {
   tip?: { headline: string; text: string; sourceLabel: string; url: string | null } | null
   /** Courses added this week that are tagged for the member's field; at most two. */
   courses?: { title: string; sponsor: string | null; level: string; free: boolean; field: string; url: string }[]
-  /** Get noticed (src/lib/get-noticed/): "Did you apply?", "viewed by" and the follow-up note. Each at most one line. */
+  /**
+   * Get noticed (src/lib/get-noticed/): "Did you apply?" (at most three jobs, src/lib/regions/apply-confirm.ts), "viewed by" and the
+   * follow-up note.
+   */
   noticed?: {
-    prompt: { job: string; yesUrl: string; notYetUrl: string } | null
+    prompts: { job: string; yesUrl: string; notYetUrl: string }[]
     seen: { companyName: string; jobTitle: string }[]
     nudge: { companyName: string; jobTitle: string; mailtoUrl: string; copyUrl: string } | null
   } | null
   /** "Suggested on NextChapter" (src/lib/regions/relocation-prompt.ts): one partner region hiring in the member's field, at most once a week. */
   relocation?: { title: string; text: string; url: string } | null
+  /** "Employers in <region> viewed your profile this week: N" (N ≥ 1; never names them). */
+  viewsLine?: string | null
   dashboardUrl: string
   unsubscribeUrl: string
 }
@@ -43,6 +48,7 @@ export default function MarketDigestCandidateEmail({
   courses = [],
   noticed = null,
   relocation = null,
+  viewsLine = null,
   dashboardUrl,
   unsubscribeUrl,
 }: MarketDigestCandidateEmailProps) {
@@ -64,11 +70,16 @@ export default function MarketDigestCandidateEmail({
             <strong>{s.companyName} opened the profile you shared</strong> ({s.jobTitle}).
           </Lead>
         ))}
-        {noticed?.prompt && (
+        {viewsLine && (
           <Lead>
-            <strong>Did you apply to {noticed.prompt.job}?</strong> <a href={noticed.prompt.yesUrl}>Yes</a> · <a href={noticed.prompt.notYetUrl}>Not yet</a>
+            <strong>{viewsLine}</strong>
           </Lead>
         )}
+        {noticed?.prompts.map((p) => (
+          <Lead key={p.yesUrl}>
+            <strong>Did you apply to {p.job}?</strong> <a href={p.yesUrl}>Yes</a> · <a href={p.notYetUrl}>Not yet</a>
+          </Lead>
+        ))}
         {noticed?.nudge && (
           <Lead>
             <strong>No word from {noticed.nudge.companyName} on {noticed.nudge.jobTitle} yet?</strong> A short follow-up to someone you know there helps. We wrote one for you:{' '}

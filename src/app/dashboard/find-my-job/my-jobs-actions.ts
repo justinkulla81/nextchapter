@@ -1,5 +1,6 @@
 'use server'
 
+import { syncMemberAnswer } from '@/lib/regions/apply-confirm-server'
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { createClient } from '@/lib/supabase/server'
@@ -149,6 +150,8 @@ export async function answerApplyPrompts(trackedJobIds: string[], answer: Prompt
     }
   }
   captureServerEvent(profile.id, 'apply_prompt_answered', { answer, count: tracked.length, jobIds: tracked.map((t) => t.sourceId) })
+  // A board Apply click asked about in the weekly email takes the same answer, for the board's grant report (src/lib/regions/apply-confirm.ts).
+  await syncMemberAnswer(profile.id, tracked.filter((t) => t.source === 'job_board').map((t) => t.sourceId), answer, now)
   revalidatePath('/dashboard')
   const progress = answer === 'applied' ? (await candidatePlusProgress(profile.id, 'applications')).line : null
   const offers = answer === 'applied' ? await offersFor(profile.id, tracked.map((t) => t.id)) : []

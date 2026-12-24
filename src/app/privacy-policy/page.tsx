@@ -307,7 +307,15 @@ export default function PrivacyPolicyPage() {
               page, saves that job. The box is unticked by default. When you tick it, that organization may see your email address, the
               state you said you live in and the role you picked, and may follow up with you. Without the tick, your sign-up is only the
               job email. Adding your résumé afterwards is optional and follows the rest of this policy. Clicks on the board&apos;s jobs
-              are counted by day and job, with nothing stored about who clicked.
+              are counted by day and job, with nothing stored about who clicked, with one exception: when you click Apply on a
+              board&apos;s job while signed in, or after arriving from your job alert email, we note the job and the time so your next
+              weekly email can ask whether you applied. Your answer is counted, in total and never by name, in the reports of the
+              organization behind the board.
+            </li>
+            <li>
+              <strong>Employers who view the profile you share</strong> — when you share your Dossier (your candidate profile) with hiring
+              employers, we record which employer logins opened it and on which day, and show you only the count (&quot;Employers viewed your
+              profile this week: 3&quot;), never their names.
             </li>
             <li>
               <strong>Share links (&quot;Know someone who&apos;d move back?&quot;)</strong> — a link you send a friend yourself carries a

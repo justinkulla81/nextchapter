@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import posthog from 'posthog-js'
-import { boardOfJob, jobEventUrl, sendJobEvent } from '@/lib/regions/board-job-marks'
+import { boardOfJob, jobEventUrl, rememberAlertToken, sendJobEvent } from '@/lib/regions/board-job-marks'
 
 /**
  * On a job page opened from a region board in the last day (src/lib/regions/board-job-marks.ts): counts an Apply click to the
@@ -10,6 +10,7 @@ import { boardOfJob, jobEventUrl, sendJobEvent } from '@/lib/regions/board-job-m
  */
 export function BoardApplyBeacon({ jobId, applyUrl }: { jobId: string; applyUrl: string }) {
   useEffect(() => {
+    rememberAlertToken(window.location.search)
     const region = boardOfJob(jobId)
     if (!region) return
     const onClick = (e: MouseEvent) => {
