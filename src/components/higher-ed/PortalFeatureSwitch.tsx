@@ -1,12 +1,13 @@
 'use client'
 
 // One feature switch in Settings › Features: two adjacent buttons (On, Off), the safe default kept, a busy cursor while it saves,
-// and the result in words. Fires org_feature_toggled when the change is saved.
+// and the result in words. Fires org_feature_toggled when the change is saved; the Simple view switch (feature "simpleView")
+// saves through setSimpleView and fires simple_view_toggled.
 
 import { useState, useTransition } from 'react'
 import posthog from 'posthog-js'
 import { cn } from '@/lib/utils'
-import { setPortalFeature } from '@/app/i/[slug]/(portal)/portal-feature-actions'
+import { setPortalFeature, setSimpleView } from '@/app/i/[slug]/(portal)/portal-feature-actions'
 
 export function PortalFeatureSwitch({ slug, institutionId, feature, label, on: initial, disabledWhy }: { slug: string; institutionId: string; feature: string; label: string; on: boolean; disabledWhy: string | null }) {
   const [on, setOn] = useState(initial)
@@ -15,11 +16,13 @@ export function PortalFeatureSwitch({ slug, institutionId, feature, label, on: i
   const choose = (next: boolean) => {
     if (next === on || disabledWhy) return
     start(async () => {
-      const r = await setPortalFeature(slug, feature, next)
+      const simple = feature === 'simpleView'
+      const r = simple ? await setSimpleView(slug, next) : await setPortalFeature(slug, feature, next)
       setMsg(r)
       if (!r.error) {
         setOn(next)
-        posthog.capture('org_feature_toggled', { institutionId, feature, on: next })
+        if (simple) posthog.capture('simple_view_toggled', { institutionId, on: next })
+        else posthog.capture('org_feature_toggled', { institutionId, feature, on: next })
       }
     })
   }

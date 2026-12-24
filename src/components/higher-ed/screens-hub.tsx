@@ -54,6 +54,9 @@ import { checkinsEnough, gate, gateOpen } from '@/lib/regions/portal-thresholds'
 import { latestOrgFeed } from '@/lib/notifications/org-notifications'
 import { ThisWeekBlock } from '@/components/org-feed/ThisWeekBlock'
 import { EnoughDataNote, FirstCheckinsLine } from '@/components/workforce/EnoughData'
+import { grantProgramFor } from '@/lib/workforce/grant-config'
+import { homeLayoutFor } from '@/lib/workforce/grant-home'
+import { GrantHome } from './screens-grant-home'
 
 type Props = { ctx: WorkspaceContext; searchParams: { q?: string; company?: string; step?: string; notice?: string; response?: string }; base: string }
 
@@ -178,35 +181,136 @@ export async function HubHome({ ctx, base }: Props) {
   // The standing setup to-do list (owner, 2026-12-21): one compact card at the top, for an admin, and read-only on a demo.
   const setupLive = ctx.tokens.has('INSTITUTION_ADMIN') && !ctx.readOnly && !isDemo
   const setupCard = setupLive || isDemo ? await setupTodosCard(id) : null
+  const inviteCard = !ctx.tokens.has('INSTITUTION_ADMIN') ? <InviteSetupCard ctx={ctx} where="hub" /> : null
+  const setupTodos = setupCard && (setupCard.open.length > 0 || setupCard.events.length > 0) ? (
+    <SetupTodos
+      orgId={id}
+      todos={setupCard.open}
+      events={setupCard.events}
+      dismissed={setupCard.dismissed}
+      progress={setupCard.progress}
+      demo={isDemo}
+      limit={3}
+      actions={setupLive ? { send: sendSetupDraft.bind(null, slug), done: markTodoDone.bind(null, slug), dismiss: setTodoDismissed.bind(null, slug) } : null}
+    />
+  ) : null
+  const intro = (
+    <>
+      {demo?.preparedFor && (
+        <p className="text-sm text-muted-foreground">
+          Prepared for <span className="font-medium text-foreground">{demo.preparedFor}</span>, {ctx.institution.name}. Sample people and companies; regional data is real.
+        </p>
+      )}
+      <p className="text-base text-muted-foreground">
+        {needs.length === 0 ? 'Nothing needs you this week.' : `${needs.length} ${needs.length === 1 ? 'thing needs' : 'things need'} you this week.`}{' '}
+        {d.participants > 0 && `${d.participants.toLocaleString()} people helped, ${small(d.landed)} landed.`}
+      </p>
+    </>
+  )
+  // The organization's region picture stays on the Home (owner decision, 2026-11-17), under the primary action.
+  const hero = (
+    <OrgHomeHero
+      name={ctx.institution.name}
+      line={profile?.region?.name ?? ctx.institution.name}
+      tagline={profile?.tagline ?? null}
+      imageUrl={profile?.heroImageUrl ?? null}
+      credit={profile?.heroCredit ?? null}
+      creditUrl={profile?.heroSourceUrl ?? null}
+      edit={{ brandingHref: sib('workforce-hub/branding'), regionHref: `${base}/local`, readOnly: ctx.readOnly }}
+      stats={[
+        { label: un ? `Unemployment, ${un.area}` : 'Unemployment', value: un ? `${un.rate}%` : '—', note: un ? `${periodLabel(un.period)}, U.S. Bureau of Labor Statistics` : 'Set your region to show it' },
+        { label: 'Labor force', value: un?.laborForce ? un.laborForce.toLocaleString() : '—', note: un?.laborForce ? un.area : undefined },
+        { label: 'Member companies', value: String(d.companies), note: `${d.layoffs} layoff${d.layoffs === 1 ? '' : 's'} with seats` },
+      ]}
+    />
+  )
+  const rankings = <HomeRankings enabledFeatures={inst.enabledFeatures} />
+  const thisWeek = <ThisWeekBlock institutionId={id} items={feed} feedHref={`${base}/happening`} now={now.getTime()} />
+  const numbers = (
+    <div className="space-y-2">
+      <PortalNumbers
+        items={[
+          { value: d.participants.toLocaleString(), label: 'People helped', source: activation === null ? 'Signed up through your pages and partners' : `${activation}% have joined NextChapter`, highlight: true },
+          { value: small(d.landed), label: 'Landed new roles', source: 'Of people who share their outcome' },
+          { value: pct(d.kept), label: `Kept in ${d.local?.label ?? 'region'}`, source: d.local ? 'Local or remote, of hires with a known place' : 'Set your region to count who stays' },
+        ]}
+      />
+      <p className="max-w-2xl text-xs text-muted-foreground">Counts only. Where someone is in their search shows only for people who chose to share it, and any group under five shows as &lt;5.</p>
+    </div>
+  )
+  const layoffTable = (
+    <PortalTable
+      title="Layoffs in your region"
+      link={{ href: `${base}/layoffs`, label: 'See all layoffs' }}
+      columns={['Employer', 'Jobs', 'Filed', 'Where', 'Response']}
+      rows={notices.slice(0, 6).map((n) => ({
+        key: n.id,
+        cells: [n.employer, n.employees ? n.employees.toLocaleString() : '—', periodDay(n.noticeDate), [n.county, n.state].filter(Boolean).join(', ') || '—', n.responseId ? 'Response planned' : 'Not started'],
+      }))}
+      empty={un ? 'No layoff filings in your region in the last 120 days.' : 'Set your region to see layoff filings there.'}
+    />
+  )
+  const regionNote = !d.local ? (
+    <p className="rounded-md border border-border bg-muted px-3 py-2 text-sm">
+      Set your region in <Link href={`/i/${slug}/settings/region`} className="font-medium text-primary hover:underline">Kept in region</Link> so local jobs rank first for your participants and we can count who stays.
+    </p>
+  ) : null
+  const moreInner = (
+    <>
+      <section aria-labelledby="verbs-h" className="space-y-3">
+        <h3 id="verbs-h" className="font-semibold text-ink">
+          What your team does
+        </h3>
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {verbs.map((v) => (
+            <li key={v.verb}>
+              <Link href={v.tab.includes('/') ? sib(v.tab) : `${base}/${v.tab}`} className="block h-full rounded-lg border border-border p-4 transition-colors hover:border-[var(--portal,var(--ink))]">
+                <p className="font-semibold text-[color:var(--accent-text,var(--primary))]">{v.verb}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{v.line}</p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <BriefCard institutionId={id} agent="workforce_dev" />
+      <section aria-labelledby="part-h" className="space-y-3">
+        <h3 id="part-h" className="font-semibold text-ink">
+          Participation
+        </h3>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatTile label="Joined NextChapter" value={small(d.joined)} note={activation === null ? undefined : `${activation}% activation`} />
+          <StatTile label="Active this week" value={small(d.activeThisWeek)} />
+          <StatTile label="Applying or interviewing" value={small(d.searching)} note={`${small(d.interviewing)} interviewing`} />
+          <StatTile label="Seats used" value={`${d.seats.used.toLocaleString()} of ${d.seats.pool.toLocaleString()}`} />
+        </div>
+      </section>
+    </>
+  )
+
+  // An organization that runs a state grant (One Louisville first) gets the grant Home: grant progress, what needs you and the next
+  // state report. Everything else this Home shows moves under its "More", in the same order. Other organizations keep this Home.
+  const grantCfg = grantProgramFor({ slug, orgType: ctx.institution.orgType, enabledFeatures: inst.enabledFeatures })
+  if (grantCfg && homeLayoutFor(grantCfg) === 'grant') {
+    return (
+      <GrantHome
+        ctx={ctx}
+        cfg={grantCfg}
+        needs={items}
+        now={now}
+        intro={intro}
+        more={<>{inviteCard}{setupTodos}{hero}{rankings}{thisWeek}{numbers}{layoffTable}{regionNote}{moreInner}</>}
+      />
+    )
+  }
+
   return (
     <div className="space-y-8">
       {/* An invited colleague's own short setup (invite-setup.ts); an administrator gets the program builder's to-dos instead. */}
-      {!ctx.tokens.has('INSTITUTION_ADMIN') && <InviteSetupCard ctx={ctx} where="hub" />}
+      {inviteCard}
       {/* The to-do list sits on Home and is hidden when there is nothing left to do (dismissed items alone do not bring it back). */}
-      {setupCard && (setupCard.open.length > 0 || setupCard.events.length > 0) && (
-        <SetupTodos
-          orgId={id}
-          todos={setupCard.open}
-          events={setupCard.events}
-          dismissed={setupCard.dismissed}
-          progress={setupCard.progress}
-          demo={isDemo}
-          limit={3}
-          actions={setupLive ? { send: sendSetupDraft.bind(null, slug), done: markTodoDone.bind(null, slug), dismiss: setTodoDismissed.bind(null, slug) } : null}
-        />
-      )}
+      {setupTodos}
       <div className="flex flex-wrap items-end justify-between gap-6">
-        <div className="max-w-2xl space-y-1">
-          {demo?.preparedFor && (
-            <p className="text-sm text-muted-foreground">
-              Prepared for <span className="font-medium text-foreground">{demo.preparedFor}</span>, {ctx.institution.name}. Sample people and companies; regional data is real.
-            </p>
-          )}
-          <p className="text-base text-muted-foreground">
-            {needs.length === 0 ? 'Nothing needs you this week.' : `${needs.length} ${needs.length === 1 ? 'thing needs' : 'things need'} you this week.`}{' '}
-            {d.participants > 0 && `${d.participants.toLocaleString()} people helped, ${small(d.landed)} landed.`}
-          </p>
-        </div>
+        <div className="max-w-2xl space-y-1">{intro}</div>
         <PortalHomeLink
           href={action.href}
           portal="workforce"
@@ -217,85 +321,21 @@ export async function HubHome({ ctx, base }: Props) {
         </PortalHomeLink>
       </div>
 
-      {/* The organization's region picture stays on the Home (owner decision, 2026-11-17), under the primary action. */}
-      <OrgHomeHero
-        name={ctx.institution.name}
-        line={profile?.region?.name ?? ctx.institution.name}
-        tagline={profile?.tagline ?? null}
-        imageUrl={profile?.heroImageUrl ?? null}
-        credit={profile?.heroCredit ?? null}
-        creditUrl={profile?.heroSourceUrl ?? null}
-        edit={{ brandingHref: sib('workforce-hub/branding'), regionHref: `${base}/local`, readOnly: ctx.readOnly }}
-        stats={[
-          { label: un ? `Unemployment, ${un.area}` : 'Unemployment', value: un ? `${un.rate}%` : '—', note: un ? `${periodLabel(un.period)}, U.S. Bureau of Labor Statistics` : 'Set your region to show it' },
-          { label: 'Labor force', value: un?.laborForce ? un.laborForce.toLocaleString() : '—', note: un?.laborForce ? un.area : undefined },
-          { label: 'Member companies', value: String(d.companies), note: `${d.layoffs} layoff${d.layoffs === 1 ? '' : 's'} with seats` },
-        ]}
-      />
+      {hero}
 
-      <HomeRankings enabledFeatures={inst.enabledFeatures} />
+      {rankings}
 
       <PortalNeeds portal="workforce" items={items} empty="Nothing needs you this week." />
 
-      <ThisWeekBlock institutionId={id} items={feed} feedHref={`${base}/happening`} now={now.getTime()} />
+      {thisWeek}
 
-      <div className="space-y-2">
-        <PortalNumbers
-          items={[
-            { value: d.participants.toLocaleString(), label: 'People helped', source: activation === null ? 'Signed up through your pages and partners' : `${activation}% have joined NextChapter`, highlight: true },
-            { value: small(d.landed), label: 'Landed new roles', source: 'Of people who share their outcome' },
-            { value: pct(d.kept), label: `Kept in ${d.local?.label ?? 'region'}`, source: d.local ? 'Local or remote, of hires with a known place' : 'Set your region to count who stays' },
-          ]}
-        />
-        <p className="max-w-2xl text-xs text-muted-foreground">Counts only. Where someone is in their search shows only for people who chose to share it, and any group under five shows as &lt;5.</p>
-      </div>
+      {numbers}
 
-      <PortalTable
-        title="Layoffs in your region"
-        link={{ href: `${base}/layoffs`, label: 'See all layoffs' }}
-        columns={['Employer', 'Jobs', 'Filed', 'Where', 'Response']}
-        rows={notices.slice(0, 6).map((n) => ({
-          key: n.id,
-          cells: [n.employer, n.employees ? n.employees.toLocaleString() : '—', periodDay(n.noticeDate), [n.county, n.state].filter(Boolean).join(', ') || '—', n.responseId ? 'Response planned' : 'Not started'],
-        }))}
-        empty={un ? 'No layoff filings in your region in the last 120 days.' : 'Set your region to see layoff filings there.'}
-      />
+      {layoffTable}
 
-      {!d.local && (
-        <p className="rounded-md border border-border bg-muted px-3 py-2 text-sm">
-          Set your region in <Link href={`/i/${slug}/settings/region`} className="font-medium text-primary hover:underline">Kept in region</Link> so local jobs rank first for your participants and we can count who stays.
-        </p>
-      )}
+      {regionNote}
 
-      <PortalHomeMore label="More: your team's work and participation">
-        <section aria-labelledby="verbs-h" className="space-y-3">
-          <h3 id="verbs-h" className="font-semibold text-ink">
-            What your team does
-          </h3>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {verbs.map((v) => (
-              <li key={v.verb}>
-                <Link href={v.tab.includes('/') ? sib(v.tab) : `${base}/${v.tab}`} className="block h-full rounded-lg border border-border p-4 transition-colors hover:border-[var(--portal,var(--ink))]">
-                  <p className="font-semibold text-[color:var(--accent-text,var(--primary))]">{v.verb}</p>
-                  <p className="mt-1 text-sm text-muted-foreground">{v.line}</p>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <BriefCard institutionId={id} agent="workforce_dev" />
-        <section aria-labelledby="part-h" className="space-y-3">
-          <h3 id="part-h" className="font-semibold text-ink">
-            Participation
-          </h3>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatTile label="Joined NextChapter" value={small(d.joined)} note={activation === null ? undefined : `${activation}% activation`} />
-            <StatTile label="Active this week" value={small(d.activeThisWeek)} />
-            <StatTile label="Applying or interviewing" value={small(d.searching)} note={`${small(d.interviewing)} interviewing`} />
-            <StatTile label="Seats used" value={`${d.seats.used.toLocaleString()} of ${d.seats.pool.toLocaleString()}`} />
-          </div>
-        </section>
-      </PortalHomeMore>
+      <PortalHomeMore label="More: your team's work and participation">{moreInner}</PortalHomeMore>
     </div>
   )
 }

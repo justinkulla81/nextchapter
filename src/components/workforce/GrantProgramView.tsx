@@ -5,7 +5,7 @@
 import { cn } from '@/lib/utils'
 import { METRICS, type CountyTable, type Goal, type GrantProgramReport, type ProgramLine } from '@/lib/workforce/grant-program'
 
-function GoalBar({ g }: { g: Goal }) {
+export function GoalBar({ g }: { g: Goal }) {
   return (
     <div className="rounded-lg border border-border bg-card p-5">
       <p className="text-sm font-medium text-muted-foreground">{g.label}</p>

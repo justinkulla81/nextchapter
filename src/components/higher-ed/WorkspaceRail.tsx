@@ -32,6 +32,9 @@ export type RailItem = {
   label: string
   icon: WorkspaceConfig['icon']
   href: string
+  // Where the item's link opens when that is not its home page (Simple view hid the section's first page); `href` stays the
+  // section's address, so the item still reads as active on any of its pages.
+  openHref?: string
   // V2 entries ("Coming", demo tenants only) and workspaces the license tier
   // doesn't include ("Institution tier", shown to admins only) are greyed out.
   badge: string | null
@@ -68,7 +71,7 @@ export function WorkspaceRail({ items }: { items: RailItem[] }) {
           <Fragment key={item.key}>
             {heading}
             <Link
-              href={item.href}
+              href={item.openHref ?? item.href}
               aria-current={active ? 'page' : undefined}
               className={cn(
                 'flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors',

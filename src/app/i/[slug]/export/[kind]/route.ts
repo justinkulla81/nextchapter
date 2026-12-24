@@ -19,6 +19,9 @@ import { loadActivityQuarter, loadAnnualReportInput, loadEdoReport } from '@/lib
 import { completeItemForReport, completeMode } from '@/lib/regions/plan-items'
 import { buildAnnualReport } from '@/lib/workforce/annual-report'
 import { renderAnnualReportPdf } from '@/lib/workforce/annual-report-pdf'
+import { grantProgramFor, pickGrantPeriod } from '@/lib/workforce/grant-config'
+import { loadGrantProgram } from '@/lib/workforce/grant-program-data'
+import { grantDraftReport, nextGrantReport } from '@/lib/workforce/grant-home'
 import { orgKindOf } from '@/lib/higher-ed/workspaces'
 import { BOARD_CSV_COLUMNS, boardCsvRows } from '@/lib/regions/board-owner'
 import { loadBoardResults } from '@/lib/regions/board-owner-server'
@@ -253,6 +256,28 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     captureServerEvent(ctx.userId, 'grant_outcomes_exported', { institutionId: ctx.institution.id, rule: settings.recruited, rows: rows.length, available: cur.available })
     await recordInstitutionAudit(ctx, 'export.grant_outcomes', { type: 'export', detail: { rows: rows.length } })
     return new NextResponse(rowsToCsv(rows.map((x) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, safe(v)])))), { headers: csvContentHeaders(`${slug}-grant-outcomes-${stamp}.csv`) })
+  }
+
+  // The state grant report for one of the grant's periods as a draft PDF (?gp=<period key>; the next report due by default), for the
+  // grant Home's "Download the draft (PDF)" and Reports. The same held read and the same words as the screen and the CSV: counts
+  // only, none under 10, no names. A demo's file carries its sample figures, marked as such.
+  if (kind === 'grant-report') {
+    const ctx = await requireWorkspace(slug, 'admin')
+    if (orgKindOf(ctx.institution.orgType) !== 'workforce') return NextResponse.json({ error: 'The state grant report is for workforce organizations.' }, { status: 404 })
+    const blocked = exportBlock(ctx, 'grant-report')
+    if (blocked) return blocked
+    const inst = await prisma.institution.findUniqueOrThrow({ where: { id: ctx.institution.id }, select: { slug: true, orgType: true, enabledFeatures: true } })
+    const cfg = grantProgramFor(inst)
+    if (!cfg) return NextResponse.json({ error: 'No state grant is set up for your organization. Ask us at support@launchyournextchapter.com.' }, { status: 404 })
+    const now = new Date()
+    const gp = _request.nextUrl.searchParams.get('gp')
+    const period = gp && /^[a-z0-9-]{1,20}$/.test(gp) ? pickGrantPeriod(cfg, gp, now) : nextGrantReport(cfg, now).period
+    const program = await loadGrantProgram(ctx.institution, cfg, period, now)
+    if (!program) return NextResponse.json({ error: 'The report could not be built just now. Try again in a minute.' }, { status: 503 })
+    const pdf = await renderAnnualReportPdf(grantDraftReport(program, ctx.institution.name, now))
+    captureServerEvent(ctx.userId, 'grant_report_pdf_downloaded', { institutionId: ctx.institution.id, period: period.key, sample: program.sample, bytes: pdf.length })
+    await recordInstitutionAudit(ctx, 'export.grant_report', { type: 'export', detail: { period: period.key } })
+    return new NextResponse(new Uint8Array(pdf), { headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${slug}-state-grant-report-${period.key}-draft.pdf"`, 'Cache-Control': 'no-store' } })
   }
 
   // The year's report for funders and the state, as a PDF: counts only (people under 10 withheld), no names, a source on every

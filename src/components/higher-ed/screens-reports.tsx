@@ -180,6 +180,7 @@ export async function WfReports(props: Props) {
               </Link>
             </div>
             )}
+            {grantProgram && <ReportCsvLink href={`/i/${slug}/export/grant-report?gp=${grantProgram.period.key}`} report="grant-pdf" institutionId={ctx.institution.id} label="Download the draft (PDF)" />}
             {key === 'grant' && <AnnualReportLink href={`/i/${slug}/export/annual-report?year=${(loaded?.report.period.from ?? new Date()).getUTCFullYear()}`} institutionId={ctx.institution.id} year={(loaded?.report.period.from ?? new Date()).getUTCFullYear()} />}
             {key === 'activity' && (
               <>
