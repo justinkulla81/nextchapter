@@ -126,6 +126,9 @@ export const RERUN_SAFE_JOBS: ReadonlySet<string> = new Set([
   // Evaluates open RFPs and grants with one AI call each, capped at 10 new a day counted across runs (src/app/api/cron/bid-evaluator), so a
   // second run spends nothing past the cap; emails no one.
   'bid-evaluator',
+  // Reads competitor job boards and their employers' own job systems: known jobs are skipped by url, the CRM filing updates in place, and
+  // it emails no one. A second run adds one more count row per board.
+  'competitor-boards',
 ])
 
 /** The rankings job builds three packs of lists by default; the admin "Run now" can rebuild one group on its own (src/app/api/cron/rankings). */

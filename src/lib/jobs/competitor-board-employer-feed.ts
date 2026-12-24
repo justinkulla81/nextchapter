@@ -317,6 +317,8 @@ export const icims = (boards: (Local & { host: string })[]): BoardAdapter<Local 
   prefix: (b) => `https://${b.host}/jobs/`,
   urlOf: (b, p) => `https://${b.host}/jobs/${p.key}/job`,
   list: async (b, deadline) => {
+    // Before robots.txt: past the deadline every remaining site would still cost a request (~2,200 career sites, 2026-12-23: 5 minutes over).
+    if (Date.now() > deadline) return { posts: [], complete: false }
     const robots = await robotsFor(b.host)
     if (!robotsAllows(robots, '/jobs/search') || (robots.crawlDelaySec ?? 0) > MAX_CRAWL_DELAY_SEC) return { posts: [], complete: false }
     const posts: { key: string; title: string; data: IcimsPost }[] = []
@@ -372,6 +374,8 @@ export const careerSite = (boards: (Local & { host: string })[]): BoardAdapter<L
   prefix: (b) => `https://${b.host}/`,
   urlOf: (_b, p) => p.key,
   list: async (b, deadline) => {
+    // Before robots.txt: past the deadline every remaining site would still cost a request (~2,200 career sites, 2026-12-23: 5 minutes over).
+    if (Date.now() > deadline) return { posts: [], complete: false }
     const robots = await robotsFor(b.host)
     if (robots.disallowAll || (robots.crawlDelaySec ?? 0) > MAX_CRAWL_DELAY_SEC) return { posts: [], complete: false }
     const delay = delayFor(robots)
@@ -479,7 +483,7 @@ export function groupEmployerBoards(rows: { name: string; system: string | null;
 export type CompetitorEmployerFeedResult = Record<Exclude<keyof EmployerBoardsBySystem, 'paylocity'>, BoardFeedResult>
 
 /** Reads every identified employer's own job system (about 6 minutes at most). */
-export async function runCompetitorBoardEmployerFeed(): Promise<CompetitorEmployerFeedResult> {
+export async function runCompetitorBoardEmployerFeed(onStage: (stage: string) => unknown = () => undefined): Promise<CompetitorEmployerFeedResult> {
   const rows = await prisma.competitorBoardEmployer.findMany({
     where: { jobCount: { gt: 0 }, system: { in: READABLE_SYSTEMS } },
     select: { name: true, system: true, systemKey: true, companyId: true, board: { select: { states: true } } },
@@ -499,11 +503,13 @@ export async function runCompetitorBoardEmployerFeed(): Promise<CompetitorEmploy
     runBoardFeed(bamboo(g.bamboohr), small),
     runBoardFeed(adp(g.adp), small),
   ])
+  await onStage('job systems with a list read')
   // Page-by-page sites next, side by side (each host is spaced by its own crawl delay), then Workday with the rest of the time.
   const [icimsR, careerSiteR] = await Promise.all([
     runBoardFeed(icims(g.icims), { listBudgetMs: 70_000, totalBudgetMs: 110_000, maxNew: 250 }),
     runBoardFeed(careerSite(g.careersite), { listBudgetMs: 60_000, totalBudgetMs: 110_000, maxNew: 300 }),
   ])
+  await onStage('iCIMS and career sites read')
   const workdayR = await runBoardFeed(workday(g.workday), { listBudgetMs: 70_000, totalBudgetMs: 120_000, maxNew: 400 })
   return { workday: workdayR, greenhouse: greenhouseR, lever: leverR, ashby: ashbyR, smartrecruiters: smartR, ukg: ukgR, oracle: oracleR, csod: csodR, icims: icimsR, careersite: careerSiteR, bamboohr: bambooR, adp: adpR }
 }

@@ -29,6 +29,7 @@ export async function runUpgradeOffer(now = new Date()) {
       const sentAt = history.map((h) => h.sentAt)
       if (!offerAllowed({ sentAt }, tenureDays, now)) continue
       const signals = await loadOfferSignals(c, now)
+      if (!signals) continue
       const trigger = pickTrigger(eligibleTriggers(signals), sentAt.length)
       if (!trigger) continue
       if ((await sendUpgradeOffer(c, trigger, signals)).sent) sent += 1
