@@ -151,7 +151,9 @@ export function buildGrantProgram(input: GrantProgramInput, cfg: GrantProgramCon
   const min = opts.min ?? REPORT_MIN_CELL
   const span = grantSpan(cfg)
   const within = (d: Date) => inWin(d, period.from, period.to)
-  const goalTo = new Date(Math.min(period.to.getTime(), Math.max(span.from.getTime(), (opts.now ?? new Date()).getTime() + 1)))
+  // Sample figures read as if the period had ended, so the goal bars agree with the period's own lines (a demo before the grant
+  // starts showed "0 of 500" above 284 applications, 2026-12-24).
+  const goalTo = opts.sample ? period.to : new Date(Math.min(period.to.getTime(), Math.max(span.from.getTime(), (opts.now ?? new Date()).getTime() + 1)))
   const sofar = (d: Date) => inWin(d, span.from, goalTo)
 
   const clicks = input.clicks.filter((c) => within(c.day))
