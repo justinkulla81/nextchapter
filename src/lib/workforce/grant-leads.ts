@@ -13,11 +13,12 @@ import { parseCsv } from '@/lib/warn/csv'
 import { US_STATES } from '@/lib/constants/us-states'
 import type { GrantProgramConfig } from './grant-config'
 
-export type LeadSource = 'board' | 'campaign' | 'agency' | 'other'
+export type LeadSource = 'board' | 'campaign' | 'referral' | 'agency' | 'other'
 
 export const LEAD_SOURCES: { key: LeadSource; label: string; note: string }[] = [
   { key: 'board', label: 'Job board', note: 'Signed up on the board or its job alerts' },
   { key: 'campaign', label: 'Campaign links', note: 'Signed up through one of your campaign links' },
+  { key: 'referral', label: 'Referrals', note: 'Signed up through a friend’s “Know someone who’d move back?” link' },
   { key: 'agency', label: 'Agency import', note: 'Imported from the ad agency’s form' },
   { key: 'other', label: 'Other', note: 'Other imports, Come home, Suggested on NextChapter and household links' },
 ]

@@ -2,7 +2,7 @@ import 'server-only'
 import { prisma } from '@/lib/prisma'
 import { memoTtl } from '@/lib/db/heavy'
 import { US_STATES } from '@/lib/constants/us-states'
-import { alertFilter, regionCountyOf } from '@/lib/regions/region-board'
+import { regionCountyOf } from '@/lib/regions/region-board'
 import { REGION_ALERT_KIND } from '@/lib/regions/board-owner'
 import type { RegionConfig } from '@/lib/regions/regions'
 import { getMetroStats } from '@/lib/workforce/peer-compare-data'
@@ -11,6 +11,7 @@ import { grantPeriod, grantRegion, grantSpan, type GrantPeriod, type GrantProgra
 import { importCandidate, isMidSenior, matchesTargetJob, normalizeState, type LeadSource } from './grant-leads'
 import { buildGrantProgram, emptyGrantInput, sampleGrantInput, type GrantProgramInput, type GrantProgramReport } from './grant-program'
 import { hasTies, isMilitary } from './signup-audience'
+import { regionAlertCandidate } from './grant-alert-lead'
 
 // Reads behind the state grant section (grant-program.ts builds it). Per organization and window, bounded and held 10 minutes:
 //   - board job clicks: BoardJobDay rows for the window by its primary key (≤ days × jobs clicked; a busy month ~3,000 × ~80 B)
@@ -19,7 +20,8 @@ import { hasTies, isMilitary } from './signup-audience'
 //   - its people: InstitutionMember with narrow candidate columns and two consents (≤ 20,000 × ~300 B; One Louisville: 210 rows,
 //     ~60 KB), five JSON paths of each profile (~80 B a row), and each person's applications with the job's title and place
 //     (≤ 50,000 × ~90 B)
-//   - region job alerts: HomepageLead by the (kind, createdAt) index, filtered to the region (≤ 20,000 × ~150 B)
+//   - region sign-ups (job alerts): HomepageLead by the (kind, createdAt) index, filtered to the region (≤ 20,000 × ~160 B); a row with
+//     referredBy (a friend's share link) is a "Referrals" lead, and a role pick in its saved search counts as its target job
 //   - imported leads (≤ 50,000 × ~100 B), mover check-ins that confirm a hire (≤ 10,000 × ~60 B), filled board jobs (≤ 1,000 rows)
 // One Louisville today: well under 1 MB a build. With a few dozen report views a day, under 0.05 GB a day.
 
@@ -49,7 +51,7 @@ async function readInput(inst: { id: string; isDemo: boolean }, cfg: GrantProgra
     prisma.homepageLead.findMany({
       where: { kind: REGION_ALERT_KIND, searchLoc: region.slug, createdAt: { gte: new Date(Math.min(from.getTime(), grantSpan(cfg).from.getTime())), lt: to } },
       take: 20_000,
-      select: { email: true, createdAt: true, homeState: true, followUpOrg: true, followUpAt: true, searchQ: true, situation: true, confirmedAt: true },
+      select: { email: true, createdAt: true, homeState: true, followUpOrg: true, followUpAt: true, searchQ: true, situation: true, confirmedAt: true, referredBy: true },
     }).catch(() => []),
     prisma.grantLeadImport.findMany({ where: { institutionId: inst.id, createdAt: { lt: to } }, take: 50_000, select: { email: true, state: true, target: true, consent: true, source: true, createdAt: true } }).catch(() => []),
     prisma.moverCheckIn.findMany({
@@ -125,14 +127,8 @@ async function readInput(inst: { id: string; isDemo: boolean }, cfg: GrantProgra
     })
   }
   for (const a of alerts) {
-    const f = alertFilter(region, { searchQ: a.searchQ, industry: a.situation })
-    const industry = region.industries.find((i) => i.slug === f.industry)
     if (a.createdAt >= from) input.alerts.push({ at: a.createdAt, market: stateName(a.homeState) })
-    input.leads.push({
-      email: cfg.alertNeedsConfirmedEmail && !a.confirmedAt ? null : a.email, source: 'board', at: a.followUpAt ?? a.createdAt,
-      state: normalizeState(a.homeState), anonymous: false, consent: a.followUpOrg === inst.id,
-      targetJob: matchesTargetJob([f.q], industry?.buckets ?? [], cfg), audience: { ties: false, military: false, midSenior: false }, county: null,
-    })
+    input.leads.push(regionAlertCandidate(a, region, inst.id, cfg))
   }
   for (const r of imports) {
     input.leads.push(importCandidate(r, cfg))

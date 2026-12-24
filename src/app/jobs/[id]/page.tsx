@@ -11,6 +11,7 @@ import { TrainingProvidedLine } from '@/components/jobs/TrainingProvidedLine'
 import { TrackedLink } from '@/components/marketing/TrackedLink'
 import { ApplyAndSave } from '@/components/jobs/ApplyAndSave'
 import { ExitIntentCapture } from '@/components/capture/ExitIntentCapture'
+import { RegionJobShare } from '@/components/regions/ShareRegionLink'
 import { ReturningMemberBanner } from '@/components/jobs/ReturningMemberBanner'
 import { ReadFullPostingLink } from '@/components/jobs/ReadFullPostingLink'
 import { applySaveEmailOn } from '@/lib/leads/apply-save-config'
@@ -206,6 +207,9 @@ export default async function PublicJobPage({ params }: { params: Params }) {
             <ApplyAndSave jobId={job.id} company={job.companyName} jobTitle={job.title} industry={industry} applyUrl={job.url} emailOn={applySaveEmailOn() || lifecycleEmailsOn()} reminderOn={lifecycleEmailsOn()} />
 
             {!stale && <ExitIntentCapture jobId={job.id} company={job.companyName} jobTitle={job.title} industry={industry} />}
+
+            {/* Reached from a region board: "Know someone who'd move back?" with this job's share link (renders nothing otherwise). */}
+            <RegionJobShare jobId={job.id} title={job.title} company={job.companyName} />
 
             <p className="mt-4 text-sm text-muted-foreground">
               Just laid off?{' '}
