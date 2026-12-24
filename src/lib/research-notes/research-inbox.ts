@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { getAllGoogleConnections, getValidAccessTokenFor } from '@/lib/google/connection'
 import { getMessageHeaders, getMessageWithImages, listMessagesForSearch } from '@/lib/google/gmail'
+import { LIST_EMAILS, nextToHandle, ownerMailQuery } from '@/lib/inbox/address-query'
 import { sendReceiptOnce } from '@/lib/inbox/receipts'
 import { fetchArticle } from '@/lib/research/fetch-article'
 import { pdfText } from '@/lib/research/pdf-text'
@@ -28,7 +29,7 @@ import {
 // market|ai") with digestAudiences [] and no newsKind, so it is never published or emailed. Only an academic, current and
 // worthy one is marked forReport, which `npm run report:articles` lists. Whatever cannot be read is still filed, flagged.
 //
-// Reads per run (every 5 minutes): one Gmail search per mailbox and a NewsletterMessage lookup of at most 10 ids when it finds
+// Reads per run (every 5 minutes): one Gmail search per mailbox and a NewsletterMessage lookup of at most 50 ids when it finds
 // mail. Well under 1 MB a day. The AI runs once per email, never on a retry loop.
 
 const LOOKBACK = '3d'
@@ -71,7 +72,7 @@ async function readLink(url: string): Promise<Source> {
 export async function sweepResearchInbox(accessToken: string): Promise<ResearchInboxResult> {
   const result = emptyResult()
   if (!process.env.ANTHROPIC_API_KEY) return result
-  const listed = await listMessagesForSearch(accessToken, `to:${RESEARCH_ADDRESS} from:(${newsInboxSenders().join(' OR ')}) newer_than:${LOOKBACK}`, MAX_EMAILS)
+  const listed = await listMessagesForSearch(accessToken, ownerMailQuery(RESEARCH_ADDRESS, newsInboxSenders(), LOOKBACK), LIST_EMAILS)
   if (!listed.length) return result
   const seen = new Set(
     (await prisma.newsletterMessage.findMany({ where: { messageId: { in: listed.map((m) => seenKey(m.id)) } }, select: { messageId: true } })).map((r) => r.messageId),
@@ -79,9 +80,8 @@ export async function sweepResearchInbox(accessToken: string): Promise<ResearchI
   const markSeen = (id: string) => prisma.newsletterMessage.createMany({ data: [{ messageId: seenKey(id), events: 0 }], skipDuplicates: true })
 
   const startedAt = Date.now()
-  for (const m of listed) {
+  for (const m of nextToHandle(listed, (x) => seen.has(seenKey(x.id)), MAX_EMAILS)) {
     if (Date.now() - startedAt > TIME_BUDGET_MS) break
-    if (seen.has(seenKey(m.id))) continue
     const headers = await getMessageHeaders(accessToken, m.id).catch(() => null)
     if (!headers) continue // a Gmail hiccup: the next run tries again
     // One filing per email, however many mailboxes hold a copy: claimed on the RFC Message-ID every copy shares.

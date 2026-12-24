@@ -40,7 +40,7 @@ export async function ResearchNotesPanel({ q, subject }: { q: string; subject: s
         <h2 className="text-lg font-semibold">Research library from research@</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Email {RESEARCH_ADDRESS} a link, PDF, screenshot or note about jobs, the market or AI. It is summarized and kept here within
-          five minutes. Nothing here is published or emailed; only current academic work worth citing is marked for the employment report.
+          five minutes. Nothing here goes to users. You get a summary of the month&apos;s items on the 1st; only current academic work worth citing is marked for the employment report.
         </p>
       </div>
 

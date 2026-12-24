@@ -8,7 +8,7 @@ export const RESEARCH_ADMIN_URL = 'https://launchyournextchapter.com/support/adm
 export const RESEARCH_TOPIC_PREFIX = 'Sent to research@'
 export const RESEARCH_SUBJECTS = ['jobs', 'market', 'ai'] as const
 export type ResearchSubject = (typeof RESEARCH_SUBJECTS)[number]
-export const SUBJECT_LABEL: Record<ResearchSubject, string> = { jobs: 'Jobs and hiring', market: 'Market and economy', ai: 'AI and work' }
+export const SUBJECT_LABEL: Record<ResearchSubject, string> = { jobs: 'Jobs and hiring', market: 'Market and policy', ai: 'AI and work' }
 
 export const researchTopic = (subject: ResearchSubject) => `${RESEARCH_TOPIC_PREFIX} · ${subject}`
 export function subjectOf(topic: string | null | undefined): ResearchSubject | null {
