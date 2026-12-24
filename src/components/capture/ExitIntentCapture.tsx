@@ -6,6 +6,7 @@ import { posthog } from '@/lib/posthog/client'
 import { cn } from '@/lib/utils'
 import { saveAppliedJob, type ApplySaveState } from '@/lib/leads/apply-save'
 import { RESUME_EMAIL_KEY } from '@/components/capture/ResumeMatchBox'
+import { cameFromRegionBoard } from '@/components/regions/region-arrival'
 
 // "Get jobs like this every morning" on a public job page (owner decision 2026-11-18): shown once per browser session, when the
 // pointer leaves the top of the window (going for the tab bar or the back button) or after 40 seconds without giving an email.
@@ -38,7 +39,7 @@ function recordView(job: Viewed): Viewed[] {
 
 function alreadyHandled(): boolean {
   try {
-    return !!localStorage.getItem(RESUME_EMAIL_KEY) || !!sessionStorage.getItem(DISMISSED_KEY)
+    return !!localStorage.getItem(RESUME_EMAIL_KEY) || !!sessionStorage.getItem(DISMISSED_KEY) || cameFromRegionBoard()
   } catch {
     return false
   }
