@@ -252,8 +252,15 @@ const SAMPLE_TITLES = [
   'Manufacturing Engineer', 'Logistics Manager', 'Distribution Center Manager', 'Quality Engineer', 'Laboratory Technician', 'Process Engineer',
   'Supply Chain Analyst', 'Research Scientist', 'Mechanical Engineer', 'Food Safety Manager', 'Transportation Manager', 'Chemist',
 ]
-const SAMPLE_MARKETS = ['Dallas-Fort Worth-Arlington, TX', 'Atlanta-Sandy Springs-Roswell, GA', 'Detroit-Warren-Dearborn, MI', 'Chicago-Naperville-Elgin, IL-IN', 'Cincinnati, OH-KY-IN', 'Nashville-Davidson--Murfreesboro--Franklin, TN', 'Indianapolis-Carmel-Greenwood, IN', 'Columbus, OH', 'St. Louis, MO-IL', 'Pittsburgh, PA', 'Charlotte-Concord-Gastonia, NC-SC']
-const SAMPLE_STATES = ['TX', 'GA', 'MI', 'IL', 'OH', 'TN', 'IN', 'OH', 'MO', 'PA', 'NC']
+// Kelly's three target markets carry most of the sample sign-ups. No Cincinnati or Indiana metro: recruiting there is against the
+// Kentucky grant's rules (One Louisville, 2026-12-23).
+const SAMPLE_MARKET_STATES: Array<[string, string, number]> = [
+  ['Dallas-Fort Worth-Arlington, TX', 'TX', 3], ['Atlanta-Sandy Springs-Roswell, GA', 'GA', 3], ['Detroit-Warren-Dearborn, MI', 'MI', 3],
+  ['Nashville-Davidson--Murfreesboro--Franklin, TN', 'TN', 1], ['Columbus, OH', 'OH', 1], ['St. Louis, MO-IL', 'MO', 1],
+  ['Pittsburgh, PA', 'PA', 1], ['Charlotte-Concord-Gastonia, NC-SC', 'NC', 1], ['Houston-Pasadena-The Woodlands, TX', 'TX', 1],
+]
+const SAMPLE_MARKETS = SAMPLE_MARKET_STATES.flatMap(([m, , w]) => Array.from({ length: w }, () => m))
+const SAMPLE_STATES = SAMPLE_MARKET_STATES.flatMap(([, st, w]) => Array.from({ length: w }, () => st))
 
 const hash = (s: string) => {
   let h = 2166136261
