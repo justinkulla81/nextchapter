@@ -82,3 +82,60 @@ export function pickDailyList(entries: SitemapEntry[], requested: Requested, n: 
     ...backfill.map((p) => ({ url: p.url, reason: 'backfill' as const })),
   ]
 }
+
+// The Search Console list (owner, 2026-12-24): the pages that can earn search traffic for months come before the long tail of layoff
+// pages. Only for the ten "Request indexing" clicks a day: Google's Indexing API takes job posting pages only, so it is not used here.
+export const MIX = { hub: 4, employer: 3, layoff: 3 } as const
+
+export interface MixedPick {
+  url: string
+  reason: 'hub' | 'employer' | DailyPick['reason']
+}
+
+/** Front pages of the sections people search, asked about before the pages under them. */
+const SECTION_PAGES = ['/jobs/title', '/salaries', '/places', '/roles', '/top-employers', '/rankings', '/jobs/industry', '/jobs/entry-level', '/layoffs/by-state', '/unemployment-benefits']
+
+/**
+ * Section front pages, then role-in-a-place pages ("marketing manager jobs in Denver") and the role pages above them in turn, each in
+ * the sitemap's own order (most openings first). "remote" is a way of working, not a role.
+ */
+export function hubPages(entries: SitemapEntry[]): string[] {
+  const roles: string[] = []
+  const rolePlaces: string[] = []
+  for (const { url } of entries) {
+    const m = /^\/jobs\/title\/([a-z0-9-]+)(\/[a-z0-9-]+)?$/.exec(url.slice(SITE.length))
+    if (!m || m[1] === 'remote') continue
+    if (m[2]) rolePlaces.push(url)
+    else roles.push(url)
+  }
+  const out = SECTION_PAGES.map((p) => SITE + p)
+  for (let i = 0; i < Math.max(roles.length, rolePlaces.length); i++) {
+    if (rolePlaces[i]) out.push(rolePlaces[i])
+    if (roles[i]) out.push(roles[i])
+  }
+  return [...new Set(out)]
+}
+
+/** The employers a page links to, in its order (/top-employers ranks them). */
+export function employerLinks(html: string): string[] {
+  return [...new Set([...html.matchAll(/href="(\/employers\/[a-z0-9-]+)"/g)].map((m) => SITE + m[1]))]
+}
+
+/**
+ * Today's mix: hub pages, top employers, then the latest layoffs, MIX of each. A group with nothing left gives its places to the latest
+ * layoffs, then hubs, then employers, then older layoff pages. Hubs and employers are asked about once.
+ */
+export function pickMixedList(
+  sources: { entries: SitemapEntry[]; hubs: string[]; employers: string[] }, requested: Requested, n: number = DAILY_LIST_SIZE, now: number = Date.now(),
+): MixedPick[] {
+  const fresh = (urls: string[], reason: 'hub' | 'employer'): MixedPick[] => urls.filter((u) => requested[u] === undefined).map((url) => ({ url, reason }))
+  const hubs = fresh(sources.hubs, 'hub')
+  const employers = fresh(sources.employers, 'employer')
+  const layoffs = pickDailyList(sources.entries, requested, n, now)
+  const latest = layoffs.filter((p) => p.reason === 'latest')
+  const first = [...hubs.slice(0, MIX.hub), ...employers.slice(0, MIX.employer), ...latest.slice(0, MIX.layoff)]
+  const seen = new Set<string>()
+  const chosen = [...first, ...latest, ...hubs, ...employers, ...layoffs].filter((p) => !seen.has(p.url) && !!seen.add(p.url)).slice(0, n)
+  const rank = { hub: 0, employer: 1, latest: 2, backfill: 3 }
+  return chosen.sort((a, b) => rank[a.reason] - rank[b.reason])
+}
