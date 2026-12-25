@@ -21185,7 +21185,7 @@ model EmployerProfileView {
 }
 
 /// One person's public account of a layoff, a job search, landing or looking back, emailed by the owner to stories@ and kept without
-/// anyone's name (src/lib/stories). Never holds the source text, link or screenshot. SQL: prisma/manual/2026-12-24-career-story.sql
+/// anyone's name (src/lib/stories). Who it was and the link are in CareerStorySource. SQL: prisma/manual/2026-12-24-career-story*.sql
 model CareerStory {
   id             String   @id @default(cuid())
   /// The owner's email it came from, so the owner can find the original in their own mailbox.
@@ -21198,6 +21198,9 @@ model CareerStory {
   who            String
   story          String   @db.Text
   outcome        String?
+  industry       String?
+  /// STORY_DETAILS key -> what the person said, only for what they said.
+  details        Json     @default("{}")
   /// Keys of STORY_THEMES
   themes         String[] @default([])
   dos            String[] @default([])
@@ -21208,8 +21211,24 @@ model CareerStory {
   status         String   @default("ready")
   createdAt      DateTime @default(now())
 
+  source CareerStorySource?
+
   @@unique([gmailMessageId, n])
   @@index([status, createdAt])
+}
+
+/// Who told a CareerStory and where. Names a person: shown only on the admin stories page, never in a deck, email, log or AI summary.
+model CareerStorySource {
+  storyId      String      @id
+  story        CareerStory @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  personName   String?
+  headline     String?
+  employer     String?
+  profileUrl   String?
+  sourceUrl    String?
+  /// Finds the owner's original email, with the screenshot.
+  rfcMessageId String?
+  createdAt    DateTime    @default(now())
 }
 
 /// The written summary across CareerStory rows: themes, what to do, what not to do. The newest row is the current one.

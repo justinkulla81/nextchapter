@@ -4,13 +4,13 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { prisma } from '@/lib/prisma'
 import { getAnthropicClient, logCacheUsage } from '@/lib/anthropic'
 import { captureServerEvent } from '@/lib/posthog/server'
-import { PLAYBOOK_MIN_STORIES, countCited, stageLabel, themeLabel, type Playbook } from './story-text'
+import { PLAYBOOK_MIN_STORIES, countCited, detailLines, stageLabel, themeLabel, type Playbook } from './story-text'
 
 // The playbook: what the stories@ stories say taken together (themes, what to do, what not to do), each point with the number of
 // stories behind it. Rebuilt on the 1st with the monthly research email when stories came in, or from the admin page.
-// Reads at most MAX_STORIES_READ rows (~2 KB each) per rebuild; one AI call over our own anonymized text.
+// Reads at most MAX_STORIES_READ rows (~4 KB each, never CareerStorySource) per rebuild; one AI call over our own anonymized text.
 
-const MAX_STORIES_READ = 200
+const MAX_STORIES_READ = 120
 
 const cited = { stories: z.array(z.number().int()) }
 const playbookSchema = z.object({
@@ -41,7 +41,7 @@ export async function buildStoryPlaybook(trigger: 'cron' | 'manual', actor = 'cr
     where: { status: 'ready' },
     orderBy: { createdAt: 'desc' },
     take: MAX_STORIES_READ,
-    select: { stage: true, title: true, who: true, story: true, outcome: true, themes: true, dos: true, donts: true },
+    select: { stage: true, title: true, who: true, story: true, outcome: true, industry: true, details: true, themes: true, dos: true, donts: true },
   })
   if (rows.length < PLAYBOOK_MIN_STORIES) return null
   const list = rows
@@ -49,6 +49,8 @@ export async function buildStoryPlaybook(trigger: 'cron' | 'manual', actor = 'cr
       [
         `Story ${i} [${stageLabel(r.stage)}; ${r.themes.map(themeLabel).join(', ')}] ${r.title}`,
         `${r.who}. ${r.story}${r.outcome ? ` Outcome: ${r.outcome}` : ''}`,
+        ...(r.industry ? [`Industry: ${r.industry}`] : []),
+        ...detailLines(r.details).map(([label, text]) => `${label}: ${text}`),
         ...r.dos.map((d) => `Do: ${d}`),
         ...r.donts.map((d) => `Don't: ${d}`),
       ].join('\n'),

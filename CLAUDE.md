@@ -274,8 +274,10 @@ each address files it and sends its own receipt (`src/lib/inbox/address-query.ts
 Owner request (2026-12-24). The owner emails `stories@launchyournextchapter.com` LinkedIn screenshots and articles in which people talk about
 being laid off, searching, finding a job or their reflections after. Like the others it is an alias on a connected Google mailbox, read only.
 The `inbox-receipts` cron (every 5 minutes) runs `src/lib/stories/stories-inbox.ts`: one `CareerStory` row per person (stage, themes from the
-fixed `STORY_THEMES` list, the story in our words, dos and donts) and a receipt. **Always anonymized:** the source text, link and screenshot are
-never stored or logged, `scrub` cuts out any name or employer the AI left in, and a story that could still identify someone waits for the owner
+fixed `STORY_THEMES` list, the story in our words, `industry`, `details` (role, pay, time out of work, day to day, challenges and more,
+only what the person said), dos and donts) and a receipt. **The story is always anonymized.** Who told it and the link are in
+`CareerStorySource` (the owner asked for links and profiles, 2026-12-24): never read that table for a deck, analysis, article, email or AI
+prompt, and never log it. `scrub` cuts out any name or employer the AI left in, and a story that could still identify someone waits for the owner
 (`status` "review"). `CareerStoryPlaybook` (newest row) holds the themes, what to do and what not to do across all stories, with the number of
 stories behind each; it is rebuilt on the 1st with the monthly research email, or from `https://launchyournextchapter.com/support/admin/stories`.
 When a deck, analysis, article or recommendation needs a real experience or advice from job seekers, search `status = 'ready'` rows first. Say

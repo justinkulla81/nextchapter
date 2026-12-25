@@ -40,6 +40,43 @@ export const THEME_KEYS = Object.keys(STORY_THEMES) as [StoryTheme, ...StoryThem
 export const themeLabel = (key: string): string => STORY_THEMES[key as StoryTheme] ?? key
 export const stageLabel = (key: string): string => STAGE_LABEL[key as StoryStage] ?? key
 
+/** The profile behind a story. Each is filled only from what the person said or showed. */
+export const STORY_DETAILS = {
+  role: 'Role',
+  level: 'Level and experience',
+  employerType: 'Kind of employer',
+  region: 'Region',
+  pay: 'Pay',
+  layoff: 'How the job ended',
+  severance: 'Severance and benefits',
+  timeOut: 'Time out of work',
+  search: 'Search so far',
+  dayToDay: 'What the days look like',
+  challenges: 'Challenges',
+  feelings: 'How they felt',
+  helped: 'What helped',
+  newJob: 'The new job',
+} as const
+export type StoryDetails = Partial<Record<keyof typeof STORY_DETAILS, string>>
+export const DETAIL_KEYS = Object.keys(STORY_DETAILS) as (keyof typeof STORY_DETAILS)[]
+/** The filled-in details as [label, text], in a fixed order. */
+export const detailLines = (details: unknown): [string, string][] =>
+  DETAIL_KEYS.flatMap((k) => {
+    const v = (details as StoryDetails | null)?.[k]
+    return v ? [[STORY_DETAILS[k], v] as [string, string]] : []
+  })
+
+/** A LinkedIn profile address exactly as the material shows it, made into a link; null for anything else. */
+export function linkedInProfile(value: string): string | null {
+  const m = value.trim().match(/^(?:https?:\/\/)?(?:[\w-]+\.)?linkedin\.com\/in\/([\w%-]+)/i)
+  return m ? `https://www.linkedin.com/in/${m[1]}` : null
+}
+/** A screenshot shows a name, not an address, so this opens LinkedIn's own search for the person. */
+export const linkedInSearch = (name: string, hint: string | null): string =>
+  `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent([name, hint].filter(Boolean).join(' ').slice(0, 120))}`
+/** Opens the original email in the owner's Gmail. */
+export const gmailLink = (rfcMessageId: string): string => `https://mail.google.com/mail/#search/${encodeURIComponent(`rfc822msgid:${rfcMessageId.replace(/^<|>$/g, '')}`)}`
+
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /**
@@ -67,6 +104,8 @@ export interface StoryReceiptItem {
   story: string
   stage: string
   themes: string[]
+  industry: string | null
+  details: StoryDetails
   dos: string[]
   donts: string[]
   reviewReason: string | null
@@ -75,9 +114,11 @@ export interface StoryReceiptItem {
 export function storiesReceiptText(items: StoryReceiptItem[], problems: string[] = []): string {
   const lines = ['Received your email to stories@.', '']
   if (items.length) {
-    lines.push(`Saved ${items.length === 1 ? 'one story' : `${items.length} stories`}, in our words and without names, employers or links:`, '')
+    lines.push(`Saved ${items.length === 1 ? 'one story' : `${items.length} stories`}, in our words and without names. Who it was and the link are kept privately on the page below:`, '')
     for (const i of items) {
       lines.push(`- ${i.title}`, `  ${i.who}. ${i.story}`)
+      if (i.industry) lines.push(`  Industry: ${i.industry}`)
+      for (const [label, text] of detailLines(i.details)) lines.push(`  ${label}: ${text}`)
       for (const d of i.dos) lines.push(`  Do: ${d}`)
       for (const d of i.donts) lines.push(`  Don't: ${d}`)
       lines.push(`  Filed under ${stageLabel(i.stage)}. Themes: ${i.themes.map(themeLabel).join(', ') || 'none'}.`)

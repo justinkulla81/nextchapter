@@ -10,9 +10,9 @@ export const metadata = { title: 'Career stories' }
 export const maxDuration = 300
 
 const SHOWN = 40
-const SELECT = { id: true, stage: true, title: true, who: true, story: true, outcome: true, themes: true, dos: true, donts: true, status: true, reviewReason: true, createdAt: true } as const
+const SELECT = { id: true, stage: true, title: true, who: true, story: true, outcome: true, industry: true, details: true, themes: true, dos: true, donts: true, status: true, reviewReason: true, createdAt: true, source: { select: { personName: true, headline: true, employer: true, profileUrl: true, sourceUrl: true, rfcMessageId: true } } } as const
 
-// Reads: at most 40 stories and 20 waiting ones (~2 KB each), one playbook row and two small counts, on an admin-only page.
+// Reads: at most 40 stories and 20 waiting ones (~4 KB each), one playbook row and two small counts, on an admin-only page.
 export default async function CareerStoriesPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await requireAdmin()
   const params = await searchParams
@@ -24,7 +24,7 @@ export default async function CareerStoriesPage({ searchParams }: { searchParams
     status: 'ready',
     ...(stage ? { stage } : {}),
     ...(theme ? { themes: { has: theme } } : {}),
-    ...(q ? { OR: [{ title: contains }, { who: contains }, { story: contains }, { outcome: contains }] } : {}),
+    ...(q ? { OR: [{ title: contains }, { who: contains }, { story: contains }, { outcome: contains }, { industry: contains }] } : {}),
   }
   const [stories, matching, total, waiting, themeCounts, playbook] = await Promise.all([
     prisma.careerStory.findMany({ where, orderBy: { createdAt: 'desc' }, take: SHOWN, select: SELECT }),

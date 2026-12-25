@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { RebuildPlaybookForm } from './RebuildPlaybookForm'
 import { setStoryStatus } from '@/app/support/admin/(portal)/stories/actions'
-import { PLAYBOOK_MIN_STORIES, STAGE_LABEL, STORIES_ADDRESS, STORY_STAGES, stageLabel, storiesCount, themeLabel, type Playbook, type PlaybookPoint } from '@/lib/stories/story-text'
+import { PLAYBOOK_MIN_STORIES, STAGE_LABEL, STORIES_ADDRESS, STORY_STAGES, stageLabel, storiesCount, themeLabel, detailLines, gmailLink, linkedInSearch, type Playbook, type PlaybookPoint } from '@/lib/stories/story-text'
 
 export interface StoryRow {
   id: string
@@ -11,6 +11,9 @@ export interface StoryRow {
   who: string
   story: string
   outcome: string | null
+  industry: string | null
+  details: unknown
+  source: { personName: string | null; headline: string | null; employer: string | null; profileUrl: string | null; sourceUrl: string | null; rfcMessageId: string | null } | null
   themes: string[]
   dos: string[]
   donts: string[]
@@ -38,19 +41,48 @@ function Points({ heading, points, prefix = '' }: { heading: string; points: Pla
   )
 }
 
+/** Who told it. Collapsed, so sharing the screen while showing a story does not show a name. */
+function Source({ source }: { source: NonNullable<StoryRow['source']> }) {
+  const links = [
+    source.sourceUrl && { href: source.sourceUrl, label: 'Open the post or article' },
+    source.profileUrl ? { href: source.profileUrl, label: 'LinkedIn profile' } : source.personName && { href: linkedInSearch(source.personName, source.employer), label: 'Search LinkedIn for them' },
+    source.rfcMessageId && { href: gmailLink(source.rfcMessageId), label: 'Your original email' },
+  ].filter((l): l is { href: string; label: string } => !!l)
+  return (
+    <details className="mt-3 text-sm">
+      <summary className="cursor-pointer text-muted-foreground underline underline-offset-4">Private: who and where</summary>
+      <p className="mt-2">{[source.personName, source.headline, source.employer].filter(Boolean).join(' · ') || 'No name was shown.'}</p>
+      <p className="mt-1 flex flex-wrap gap-4">
+        {links.map((l) => <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">{l.label}</a>)}
+      </p>
+    </details>
+  )
+}
+
 function Story({ row }: { row: StoryRow }) {
   return (
     <li className="rounded-md bg-background p-4">
       <p className="font-medium">{row.title}</p>
-      <p className="mt-1 text-xs text-muted-foreground">{[stageLabel(row.stage), ...row.themes.map(themeLabel), `saved ${row.createdAt.toLocaleDateString('en-US', { timeZone: 'UTC' })}`].join(' · ')}</p>
+      <p className="mt-1 text-xs text-muted-foreground">{[stageLabel(row.stage), row.industry, ...row.themes.map(themeLabel), `saved ${row.createdAt.toLocaleDateString('en-US', { timeZone: 'UTC' })}`].filter(Boolean).join(' · ')}</p>
       {row.reviewReason && <p className="mt-2 text-sm font-medium text-amber-900">{row.reviewReason}</p>}
       <p className="mt-2 text-sm">{row.who}. {row.story} {row.outcome}</p>
+      {detailLines(row.details).length > 0 && (
+        <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm md:grid-cols-2">
+          {detailLines(row.details).map(([label, text]) => (
+            <div key={label}>
+              <dt className="text-xs text-muted-foreground">{label}</dt>
+              <dd>{text}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       {row.dos.length + row.donts.length > 0 && (
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
           {row.dos.map((d) => <li key={`do-${d}`}>{d}</li>)}
           {row.donts.map((d) => <li key={`dont-${d}`}>Don&apos;t {d}</li>)}
         </ul>
       )}
+      {row.source && <Source source={row.source} />}
       <div className="mt-3 flex flex-wrap gap-2">
         {row.status === 'review' && (
           <form action={setStoryStatus.bind(null, row.id, 'ready')}>
@@ -83,7 +115,7 @@ export function StoriesView({ q, stage, theme, stories, matching, total, waiting
         <h1 className="text-2xl font-semibold tracking-tight">Career stories</h1>
         <p className="mt-1 text-muted-foreground">
           Email {STORIES_ADDRESS} a LinkedIn screenshot or an article where people talk about a layoff, a search, a new job or looking back.
-          It is saved here within five minutes, in our words, without names, employers or links.
+          It is saved here within five minutes, in our words and without names. Who it was and the link are kept privately under each story, for admins only.
         </p>
       </div>
 
