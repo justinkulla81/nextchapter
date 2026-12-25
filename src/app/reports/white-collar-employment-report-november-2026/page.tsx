@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { StructuredData } from '@/components/StructuredData'
 import { PublicSiteHeader, PublicSiteFooter } from '@/components/marketing/PublicSiteChrome'
 import { NextStepBox } from '@/components/capture/NextStepBox'
+import { EarlyWarningPanels, buildEarlyWarning } from '@/components/reports/EarlyWarningPanels'
 import { ReportNextSteps } from '@/components/reports/ReportNextSteps'
 import { NewerEditionNotice } from '@/components/reports/NewerEditionNotice'
 import { SITE_URL } from '@/lib/reports'
@@ -22,7 +23,8 @@ const OG_IMAGE = `${SITE_URL}/reports/white-collar-employment-report-2026-11-og.
 const CHART_URL = `${SITE_URL}/reports/november-2026-long-search-shares.png`
 const PDF_HREF = '/reports/white-collar-employment-report-2026-11.pdf'
 const PUBLISHED = '2026-12-04'
-const MODIFIED = '2026-12-04'
+const MODIFIED = '2026-12-21'
+const EARLY_WARNING_LEAD = buildEarlyWarning('2026-11').lead
 const TITLE = 'NextChapter White Collar Employment Report: November 2026'
 
 const FILES = [
@@ -97,12 +99,23 @@ export default function WhiteCollarEmploymentReportNovember2026() {
 
       <div className="border-b border-brand/30 bg-brand/5">
         <div className="mx-auto w-full max-w-5xl px-6 py-2.5 text-sm text-navy">
-          <span className="font-semibold">About this edition.</span> The report&apos;s Census CPS figures cover January to September 2026, plus October where stated. The November CPS file and the early-warning section on new graduates and early-career workers follow in mid-December.
+          <span className="font-semibold">About this edition.</span> The report&apos;s Census CPS figures cover January to September 2026, plus October where stated. The early-warning section on new graduates and early-career workers, added December 21, uses the November CPS file.
         </div>
       </div>
 
       <style dangerouslySetInnerHTML={{ __html: REPORT_CSS }} />
       <div className="ncr" dangerouslySetInnerHTML={{ __html: REPORT_BODY_HTML }} />
+
+      <section id="early-warning" className="scroll-mt-6 border-t border-light-gray bg-white">
+        <div className="mx-auto w-full max-w-4xl px-6 py-10">
+          <h2 className="text-2xl font-bold tracking-tight text-navy">Early warning: new graduates, early-career and senior white-collar workers</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {EARLY_WARNING_LEAD} Monthly Census CPS figures through November 2026, not seasonally adjusted, shown as three-month averages because single months are noisy.
+            Our calculation; no claim that AI caused any change.
+          </p>
+          <EarlyWarningPanels edition="2026-11" />
+        </div>
+      </section>
 
       <section className="border-t border-light-gray bg-white">
         <div className="mx-auto w-full max-w-3xl px-6 py-10">
