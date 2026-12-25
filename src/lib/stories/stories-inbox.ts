@@ -11,12 +11,13 @@ import { extractNewsLinks } from '@/lib/research/news-inbox-text'
 import { newsInboxSenders } from '@/lib/research/news-inbox'
 import { unwrapFeedLink } from '@/lib/news/discover'
 import { extractStories, type StoryExtraction } from './extract-stories'
-import { STORIES_ADDRESS, hasLinkedInLink, scrub, storiesReceiptText, type StoryReceiptItem } from './story-text'
+import { DETAIL_KEYS, STORIES_ADDRESS, type StoryDetails, hasLinkedInLink, linkedInProfile, scrub, storiesReceiptText, type StoryReceiptItem } from './story-text'
 
 // stories@launchyournextchapter.com (owner request, 2026-12-24): screenshots and articles of people talking about being laid off,
 // searching, finding a job or looking back. An alias on a connected Google mailbox like advice@ and research@, found by a Gmail
-// search (read-only). Each person's story becomes one CareerStory row in our words. The source text, link and screenshot are never
-// stored or logged, because any of them would identify the person; the original stays in the owner's own mailbox.
+// search (read-only). Each person's story becomes one CareerStory row in our words, with nobody identifiable. Who told it and
+// the link go in CareerStorySource (owner request, 2026-12-24), which only the admin page shows; they are never logged, sent to PostHog or
+// put in a receipt. The source text and screenshot are not stored: the original stays in the owner's own mailbox.
 //
 // Reads per run (every 5 minutes): one Gmail search per mailbox and a NewsletterMessage lookup of at most 50 ids when it finds
 // mail. Well under 1 MB a day. The AI runs once per email, never on a retry loop.
@@ -71,7 +72,7 @@ export async function sweepStoriesInbox(accessToken: string): Promise<StoriesInb
     const items: StoryReceiptItem[] = []
     let problems: string[]
     try {
-      problems = await fileEmail(m.id, headers.subject, content, result, items)
+      problems = await fileEmail(m.id, headers.rfcMessageId, headers.subject, content, result, items)
     } catch (err) {
       // The claim is kept: a retry would run the AI again every 5 minutes. The receipt says to resend it.
       console.error('stories@: could not file email', m.id, err instanceof Error ? err.message : 'unknown error')
@@ -89,6 +90,7 @@ export async function sweepStoriesInbox(accessToken: string): Promise<StoriesInb
 /** Files the stories in one email. Returns what could not be read, in plain words for the receipt. */
 async function fileEmail(
   messageId: string,
+  rfcMessageId: string | null,
   subject: string | null,
   content: Awaited<ReturnType<typeof getMessageWithImages>>,
   result: StoriesInboxResult,
@@ -107,7 +109,7 @@ async function fileEmail(
       if (r?.status === 'success' && r.text) return { title: r.title, text: r.text }
       problems.push(
         hasLinkedInLink(url)
-          ? 'LinkedIn pages need a login, so a link to a post cannot be read. Send a screenshot of the post.'
+          ? 'LinkedIn pages need a login, so this post could not be read. Send a screenshot with the link in the same email, and both are kept.'
           : `This page could not be read (paywall or blocked): ${url}. Send a screenshot or paste the text.`,
       )
       return null
@@ -128,11 +130,15 @@ async function fileEmail(
     return problems
   }
 
-  const extracted: StoryExtraction = await extractStories({ subject, text, images: content.images, articles })
+  const extracted: StoryExtraction = await extractStories({ subject, text, images: content.images, articles, links })
   for (const [n, s] of extracted.stories.entries()) {
     const lists = [s.dos, s.donts]
-    const { texts, found } = scrub([s.title, s.who, s.story, s.outcome, ...lists.flat()].map((t) => t.trim()), extracted.identifiers)
-    const [title, who, story, outcome, ...rest] = texts
+    // Whoever told it is checked for too, even if the model forgot to list them.
+    const ids = { people: [...extracted.identifiers.people, s.source.personName], other: [...extracted.identifiers.other, s.source.employer] }
+    const { texts, found } = scrub([s.title, s.who, s.story, s.outcome, s.industry, ...DETAIL_KEYS.map((k) => s.details[k] ?? ''), ...lists.flat()].map((t) => t.trim()), ids)
+    const [title, who, story, outcome, industry, ...tail] = texts
+    const details: StoryDetails = Object.fromEntries(DETAIL_KEYS.map((k, i) => [k, tail[i]]).filter(([, v]) => v))
+    const rest = tail.slice(DETAIL_KEYS.length)
     const dos = rest.slice(0, s.dos.length)
     const donts = rest.slice(s.dos.length)
     const reviewReason =
@@ -143,17 +149,35 @@ async function fileEmail(
       ].filter(Boolean).join(' ') || null
     const themes = [...new Set(s.themes)]
     // The concern is about the source, so it gets the same check as the story.
-    const safeReason = reviewReason && scrub([reviewReason], extracted.identifiers).texts[0]
+    const safeReason = reviewReason && scrub([reviewReason], ids).texts[0]
     const row = await prisma.careerStory.create({
-      data: { gmailMessageId: messageId, n, stage: s.stage, title, who: who.replace(/\.$/, ''), story, outcome: outcome || null, themes, dos, donts, sourceKind: s.sourceKind, reviewReason: safeReason, status: safeReason ? 'review' : 'ready' },
+      data: {
+        gmailMessageId: messageId, n, stage: s.stage, title, who: who.replace(/\.$/, ''), story, outcome: outcome || null, industry: industry || null, details, themes, dos, donts,
+        sourceKind: s.sourceKind, reviewReason: safeReason, status: safeReason ? 'review' : 'ready',
+        source: {
+          create: {
+            personName: s.source.personName.trim() || null,
+            headline: s.source.headline.trim() || null,
+            employer: s.source.employer.trim() || null,
+            profileUrl: linkedInProfile(s.source.profileUrl),
+            // One link and one story: it is that link, whatever the model said.
+            sourceUrl: links[s.source.linkIndex] ?? (links.length === 1 && extracted.stories.length === 1 ? links[0] : null),
+            rfcMessageId,
+          },
+        },
+      },
       select: { id: true },
     })
     result.stories++
     if (safeReason) result.needsReview++
-    items.push({ title, who: who.replace(/\.$/, ''), story, stage: s.stage, themes, dos, donts, reviewReason: safeReason })
+    items.push({ title, who: who.replace(/\.$/, ''), story, stage: s.stage, industry: industry || null, details, themes, dos, donts, reviewReason: safeReason })
     captureServerEvent('cron', 'career_story_filed', { storyId: row.id, stage: s.stage, themes, sourceKind: s.sourceKind, needsReview: !!safeReason, gmailMessageId: messageId })
   }
-  if (!extracted.stories.length) problems.push(extracted.summary.trim() || 'Nobody in it tells their own story.')
+  if (!extracted.stories.length) {
+    problems.push(extracted.summary.trim() || 'Nobody in it tells their own story.')
+    // LinkedIn often answers with a sign-in page, which reads fine and says nothing.
+    if (!content.images.length && links.some(hasLinkedInLink)) problems.push('LinkedIn may have shown only its sign-in page. Send a screenshot of the post along with the link.')
+  }
   return problems
 }
 
