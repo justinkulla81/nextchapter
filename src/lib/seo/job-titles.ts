@@ -201,11 +201,12 @@ export async function buildTitleFigures(): Promise<{ stats: TitleStat[]; types: 
 // The scan runs in the cron /api/cron/board-figures, which stores its results (BoardFigure); these read the stored rows. The
 // live scan only runs when no row exists yet, never on a normal request (it took 25-50 s and, run by many cold instances at
 // once, starved the database's connection pool).
-const cachedStats = unstable_cache(
+// Held on the instance ten minutes too: Vercel bills data cache reads per 8 KB from 2027-01-29, and every page render read the whole list.
+const cachedStats = memoTtl(10 * 60_000, () => 'all', unstable_cache(
   async () => (await readBoardFigure<TitleStat[]>('job-title-stats')) ?? (await sharedScan()).stats,
   ['job-title-stats-v5'],
   { revalidate: 600 },
-)
+))
 const cachedTypes = unstable_cache(
   async () => (await readBoardFigure<[string, TypeSummary][]>('job-type-summaries')) ?? [...(await sharedScan()).types],
   ['job-type-summaries-v4'],

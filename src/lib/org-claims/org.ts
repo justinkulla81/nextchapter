@@ -2,6 +2,7 @@ import 'server-only'
 import { prisma } from '@/lib/prisma'
 import { canonicalCandidates, claimSlug, isSlugOverride } from '@/lib/org-claims/urls'
 import { PROSPECTS } from '@/lib/prospects/config'
+import { STATE_NAMES } from '@/lib/workforce/places'
 
 export interface ClaimableOrg {
   id: string
@@ -28,6 +29,20 @@ export async function resolveClaimableOrg(slug: string): Promise<ClaimableOrg | 
   if (matches.length !== 1) return null
   const org = matches[0]
   return { id: org.id, name: org.name, slug, emailDomain: org.emailDomain, orgTypes: org.orgTypes }
+}
+
+/**
+ * An address with the organization's state on the end ('workforce1-career-center-bronx-hunts-point-ny', the way our public pages spell
+ * theirs) stands for the organization without it, when that one is in that state. Null otherwise (404 alert, 2026-12-24).
+ */
+export async function claimSlugWithoutState(slug: string): Promise<string | null> {
+  const m = /^(.+)-([a-z]{2})$/.exec(slug)
+  const state = m?.[2].toUpperCase()
+  if (!m || !state || !(state in STATE_NAMES)) return null
+  const org = await resolveClaimableOrg(m[1])
+  if (!org) return null
+  const row = await prisma.crmOrganization.findUnique({ where: { id: org.id }, select: { usState: true, hqRegion: true } })
+  return row && (row.usState === state || row.hqRegion === state) ? m[1] : null
 }
 
 /**

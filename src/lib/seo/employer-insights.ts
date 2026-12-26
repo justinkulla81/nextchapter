@@ -221,7 +221,8 @@ async function loadBenchmarks(): Promise<IndustryBenchmark[]> {
     GROUP BY 1 HAVING count(*) >= 10`)
   return rows.map((r) => ({ industry: r.industry, employers: r.employers, medianOpen: Math.round(r.median_open), medianPostedPayShare: r.pay_share, medianRemoteShare: r.remote_share }))
 }
-const cachedBenchmarks = unstable_cache(loadBenchmarks, ['employer-industry-benchmarks-v2'], { revalidate: 86_400 })
+// Held on the instance ten minutes too: Vercel bills data cache reads per 8 KB from 2027-01-29, and every page render read the whole list.
+const cachedBenchmarks = memoTtl(10 * 60_000, () => 'all', unstable_cache(loadBenchmarks, ['employer-industry-benchmarks-v2'], { revalidate: 86_400 }))
 
 interface Peer { id: string; name: string; canonical: string; open: number }
 

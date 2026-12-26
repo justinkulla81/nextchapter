@@ -7,7 +7,7 @@ import { HubTabs } from '@/components/prospects/HubTabs'
 import { ContactsPanel, EmployersPanel, EngagePanel, HomePanel, JobsPanel, LearnPanel, SkillsPanel } from '@/components/prospects/HubPanels'
 import { ClaimForm } from '@/components/prospects/ClaimForm'
 import { captureServerEvent } from '@/lib/posthog/server'
-import { claimSlugIsAmbiguous, resolveClaimableOrg } from '@/lib/org-claims/org'
+import { claimSlugIsAmbiguous, claimSlugWithoutState, resolveClaimableOrg } from '@/lib/org-claims/org'
 import { communityStatsFor } from '@/lib/org-claims/community-stats'
 import { OrgClaimPage } from '@/components/prospects/OrgClaimPage'
 import { boardConnectionCount } from '@/lib/affiliations/public-count'
@@ -34,6 +34,8 @@ export default async function ProspectPage({ params }: { params: Promise<{ slug:
     // Two records read to this address: the page cannot say which one it is, which is a data problem to fix, not a missing page.
     // Permanent by owner decision (2026-11-17).
     if (!org && await claimSlugIsAmbiguous(slug)) permanentRedirect('/for-organizations')
+    const withoutState = org ? null : await claimSlugWithoutState(slug)
+    if (withoutState) permanentRedirect(`/prepared/${withoutState}`)
     if (!org) notFound()
     const stats = await communityStatsFor({ crmOrgId: org.id })
     // For a workforce board: how many people have connected with it on NextChapter, held back under the floor.
