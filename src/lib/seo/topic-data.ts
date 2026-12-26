@@ -408,7 +408,8 @@ async function loadConferenceExtras(): Promise<[string, { employers: number; spe
   for (const r of spk) m.set(r.seriesId, { employers: m.get(r.seriesId)?.employers ?? 0, speakers: r._count._all })
   return [...m]
 }
-const cachedConferenceExtras = unstable_cache(loadConferenceExtras, ['conference-extras-v1'], { revalidate: 3600 })
+// Held on the instance ten minutes too: Vercel bills data cache reads per 8 KB from 2027-01-29, and every page render read the whole list.
+const cachedConferenceExtras = memoTtl(10 * 60_000, () => 'all', unstable_cache(loadConferenceExtras, ['conference-extras-v1'], { revalidate: 3600 }))
 
 /** id -> assessment for every published conference, from the rows alone (no per-page queries), so the sitemap and the page agree. */
 export const getConferenceAssessments = cache(async (): Promise<Map<string, Assessment>> => {

@@ -1,7 +1,7 @@
 import 'server-only'
 import { unstable_cache } from 'next/cache'
 import { prisma } from '@/lib/prisma'
-import { heavy } from '@/lib/db/heavy'
+import { heavy, memoTtl } from '@/lib/db/heavy'
 import { readBoardFigure } from '@/lib/jobs/stored-board-figures'
 import { BASE, PAY, PUBLIC, getTitleIndex, median, newestJobs, percentile, round, type TitleJob, type TitleStat } from '@/lib/seo/job-titles'
 import { jobIndustryBucket } from '@/lib/profile/industry-reading'
@@ -166,7 +166,8 @@ export async function buildRoleFigures(): Promise<{ index: RoleStat[]; parts: Ma
 
 // ── what a page reads ──
 
-const cachedIndex = unstable_cache(async () => (await readBoardFigure<RoleStat[]>('role-index')) ?? [], ['role-index-v1'], { revalidate: 600 })
+// Held on the instance ten minutes too: Vercel bills data cache reads per 8 KB from 2027-01-29, and every page render read the whole list.
+const cachedIndex = memoTtl(10 * 60_000, () => 'all', unstable_cache(async () => (await readBoardFigure<RoleStat[]>('role-index')) ?? [], ['role-index-v1'], { revalidate: 600 }))
 
 /** Every role with enough open listings for a page, most listings first. Empty until the board-figures cron has run. */
 export async function getRoleIndex(): Promise<RoleStat[]> {
