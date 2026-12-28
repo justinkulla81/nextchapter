@@ -9,7 +9,7 @@ import { strictOrgKey } from '@/lib/crm/normalize'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
 import { claimSlug } from '@/lib/org-claims/urls'
 import { uniqueClaimSlugs } from '@/lib/org-claims/org'
-import { getStateCityPlaces, getStateCounties, type County } from '@/lib/places/places'
+import { getStateCityPlaces, getStateCounties, storedAreaEmployers, storedAreaStats, type County } from '@/lib/places/places'
 import { employerSlug } from '@/lib/seo/employer-slug'
 import { ALL_STATE_CODES, stateName } from '@/lib/seo/states'
 
@@ -191,6 +191,10 @@ async function loadCountyJobRows(state: string, county: County): Promise<CountyJ
   const places = (await getStateCityPlaces(state)).filter((p) => p.county === county.name)
   const spellings = [...new Set(places.flatMap((p) => citySpellings(p.name, p.key)))]
   if (spellings.length === 0) return null
+  // The board-figures cron's city rows, added up in the database. The live scan below (11,806 runs, 6,829 s in the week to 2026-12-28)
+  // is only for a state that build has not covered lately.
+  const [stats, employers] = await Promise.all([storedAreaStats(state, spellings), storedAreaEmployers(state, spellings, 8, { namedOnly: true })])
+  if (stats && employers) return { ...stats, emps: employers }
   const where = Prisma.sql`WHERE ${PUBLIC_JOB_STATIC_SQL} AND ${PUBLIC_JOB_LIVE_SQL} AND "locationState" = ${state} AND lower("locationCity") = ANY(${spellings})`
   // One statement: the county's public jobs are read once (the few columns the figures need) and the totals, functions and employers all
   // come from that. They were three statements, each scanning the same jobs: ~310 ms on average and up to 25 s each (#23-#25 by database

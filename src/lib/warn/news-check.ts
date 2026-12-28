@@ -125,10 +125,19 @@ async function searchBoth(q: string): Promise<DiscoveredArticle[]> {
  * Generic searches return a short list per query, so a mid-size company
  * (Miro's 18% cut) is crowded out; a search for its own name is not.
  */
-export function sliceForRun<T>(all: T[], now = Date.now(), perRun = COMPANY_SEARCHES_PER_RUN, runMs = 3 * 3_600_000): T[] {
-  if (all.length <= perRun) return all
-  const start = (Math.floor(now / runMs) * perRun) % all.length
-  return Array.from({ length: perRun }, (_, i) => all[(start + i) % all.length])
+export function windowForRun(total: number, now = Date.now(), perRun = COMPANY_SEARCHES_PER_RUN, runMs = 3 * 3_600_000): { skip: number; take: number }[] {
+  if (total <= perRun) return total > 0 ? [{ skip: 0, take: total }] : []
+  const start = (Math.floor(now / runMs) * perRun) % total
+  const first = Math.min(perRun, total - start)
+  return [{ skip: start, take: first }, ...(first < perRun ? [{ skip: 0, take: perRun - first }] : [])]
+}
+
+/** This run's companies, in id order: a count and one read of 12 names (two when the turn wraps past the end of the list). */
+async function companiesForRun(): Promise<{ name: string; canonicalNameNormalized: string }[]> {
+  const where = { orgTypes: { hasSome: ['EMPLOYER' as const, 'OUTPLACEMENT_LEAD' as const] } }
+  const windows = windowForRun(await prisma.crmOrganization.count({ where }))
+  const parts = await Promise.all(windows.map((w) => prisma.crmOrganization.findMany({ where, select: { name: true, canonicalNameNormalized: true }, orderBy: { id: 'asc' }, ...w })))
+  return parts.flat()
 }
 
 /** One company's layoff coverage over the past year, kept only when the headline is about that company. */
@@ -193,12 +202,9 @@ async function newsCheck(opts: { fast?: boolean }): Promise<NewsCheckResult> {
     searched.push(...settled)
   }
   // Companies by name, so one the generic searches bury is still read. The fast lane skips this: it reads only the last hours.
-  const orgs = opts.fast ? [] : await prisma.crmOrganization.findMany({
-    where: { orgTypes: { hasSome: ['EMPLOYER', 'OUTPLACEMENT_LEAD'] } },
-    select: { name: true, canonicalNameNormalized: true },
-    orderBy: { id: 'asc' },
-  }).catch((e) => { console.error('Company list for news search failed', e); return [] })
-  for (const org of sliceForRun(orgs)) {
+  // Only this run's companies leave the database: the whole list (~111,000 names) was read each run to search a few of them.
+  const orgs = opts.fast ? [] : await companiesForRun().catch((e) => { console.error('Company list for news search failed', e); return [] })
+  for (const org of orgs) {
     if (Date.now() - started > SEARCH_BUDGET_MS * 1.5) break
     try {
       searched.push({ q: org.name, articles: await searchCompany(org.name, org.canonicalNameNormalized) })

@@ -10,6 +10,8 @@ import { readBoardFigure } from '@/lib/jobs/stored-board-figures'
 // County and city lists change rarely; kept on the instance so a crawl does not query them for every page (it once exhausted the connection pool).
 // A day: Census places do not change between yearly refreshes, and every instance re-read each state's list (~1,500 rows) four times a day.
 const PLACES_TTL = 24 * 3600_000
+/** Census places change once a year at most: a state's shared city list is kept a week (10M rows were read in the week to 2026-12-28). */
+const PLACES_SHARED_SEC = 7 * 24 * 3600
 import { PUBLIC_JOB_LIVE_SQL, PUBLIC_JOB_STATIC_SQL } from '@/lib/jobs/public-job-page-server'
 import { boardCountyKeys } from '@/lib/workforce/board-area'
 import { areaPlaces, countyKey, placeKey } from '@/lib/workforce/places'
@@ -167,7 +169,7 @@ export interface CityPlace {
 }
 
 /** Census places in a state (not county subdivisions), one per name key — the biggest wins a shared name. */
-export const getStateCityPlaces = memoTtl(PLACES_TTL, (state: string) => state, (state: string) => sharedLoad(`state-city-places:${state}`, PLACES_TTL / 1000, () => retryOnPoolTimeout(async (): Promise<CityPlace[]> => {
+export const getStateCityPlaces = memoTtl(PLACES_TTL, (state: string) => state, (state: string) => sharedLoad(`state-city-places:${state}`, PLACES_SHARED_SEC, () => retryOnPoolTimeout(async (): Promise<CityPlace[]> => {
   const rows = await prisma.geoPlace.findMany({
     where: { state, NOT: { name: { endsWith: 'CCD' } } },
     select: { id: true, state: true, name: true, nameKey: true, population: true, county: true, lat: true, lon: true },
@@ -493,6 +495,50 @@ export async function storedCityTop(state: string, cityNames: string[], limit: n
     return mergeCityTops(withJobs.map((c) => fig.tops![c]), limit).map((r) => ({ name: r.name, openRoles: r.n, href: r.linkable && r.cn && r.cid ? `/employers/${employerSlug(r.cn, r.cid)}` : null }))
   }
   return loadTopHiringEmployers(state, cityNames, limit)
+}
+
+/**
+ * Whether the board-figures build covered this state lately (the '*' marker row), so a city with no stored row had no open jobs.
+ * `stats` says the build also stored each city's counts (it does from 2026-12-28 on).
+ */
+async function areaBuild(state: string): Promise<{ fresh: boolean; stats: boolean }> {
+  const marker = await prisma.placeTopEmployers.findUnique({ where: { state_city: { state, city: '*' } }, select: { computedAt: true, stats: true } }).catch(() => null)
+  const fresh = !!marker && Date.now() - marker.computedAt.getTime() < PLACE_TOP_MAX_AGE_MS
+  return { fresh, stats: fresh && marker?.stats != null }
+}
+
+export type AreaEmployerRow = { name: string; n: number; cn: string | null; cid: string | null; linkable: boolean | null }
+
+/**
+ * The employers hiring most across several cities (a county, a board's area), added up inside the database from the stored city lists:
+ * `limit` rows leave it (~150 B each), not the lists. Each city keeps its top 30 (CITY_TOP_KEEP), so an employer below that in a city is
+ * not counted there; it cannot be near the area's top. Null when the state has not been built lately: the caller counts live.
+ */
+export async function storedAreaEmployers(state: string, cities: string[], limit: number, opts: { namedOnly?: boolean } = {}): Promise<AreaEmployerRow[] | null> {
+  if (!(await areaBuild(state)).fresh) return null
+  return prisma.$queryRaw<AreaEmployerRow[]>`
+    SELECT e->>'name' AS name, sum((e->>'n')::int)::int AS n, max(e->>'cn') AS cn, e->>'cid' AS cid, bool_or((e->>'linkable')::boolean) AS linkable
+    FROM "PlaceTopEmployers" p, jsonb_array_elements(p.employers) e
+    WHERE p.state = ${state} AND p.city = ANY(${cities}::text[])
+      ${opts.namedOnly ? Prisma.sql`AND e->>'name' !~* '^(confidential|undisclosed|stealth)'` : Prisma.empty}
+    GROUP BY e->>'name', e->>'cid'
+    ORDER BY 2 DESC, 1 LIMIT ${limit}`
+}
+
+export interface AreaStats { tot: { n: number; entry: number; noexp: number; ai: number }; fns: { f: string; n: number }[] }
+
+/** Open-job counts across several cities (total, entry level, no experience, AI skills, by function) from the stored city rows. Null when not built. */
+export async function storedAreaStats(state: string, cities: string[]): Promise<AreaStats | null> {
+  if (!(await areaBuild(state)).stats) return null
+  const [row] = await prisma.$queryRaw<{ n: number; entry: number; noexp: number; ai: number; fns: { f: string; n: number }[] | null }[]>`
+    WITH c AS MATERIALIZED (SELECT stats FROM "PlaceTopEmployers" WHERE state = ${state} AND city = ANY(${cities}::text[]) AND stats IS NOT NULL)
+    SELECT COALESCE(sum((stats->>'n')::int), 0)::int AS n, COALESCE(sum((stats->>'entry')::int), 0)::int AS entry,
+      COALESCE(sum((stats->>'noexp')::int), 0)::int AS noexp, COALESCE(sum((stats->>'ai')::int), 0)::int AS ai,
+      (SELECT json_agg(t ORDER BY t.n DESC, t.f) FROM (
+        SELECT x.key AS f, sum(x.value::int)::int AS n FROM c c2, jsonb_each_text(c2.stats->'fns') x GROUP BY 1
+      ) t) AS fns
+    FROM c`
+  return row ? { tot: { n: row.n, entry: row.entry, noexp: row.noexp, ai: row.ai }, fns: row.fns ?? [] } : null
 }
 
 /** Older than this, the stored city lists are not used (the board-figures build runs twice a day; this is two days of failures). */

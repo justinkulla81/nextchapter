@@ -455,8 +455,11 @@ export interface JobStats {
 
 async function loadJobStats(f: JobFilter): Promise<JobStats | null> {
   const where = Prisma.sql`${PUBLIC} AND ${filterSql(f)}`
+  // The newest 5,000 are picked first from the topic index alone (it holds the filter, date and id), then only those rows are read. Picking
+  // them with the wide columns in the same step read every matching posting: 96 s a run on average, up to the 2-minute limit
+  // (57 runs, 5,457 s in the week to 2026-12-28).
   const sample = Prisma.sql`SELECT level, "postingSignals", "aiSkillGroups", "aiExposed", "workArrangement", "locationState", "salaryMin", "salaryMax", "payPeriod", skills
-    FROM "ExclusiveJobPosting" WHERE ${where} ORDER BY "postedAt" DESC NULLS LAST LIMIT 5000`
+    FROM "ExclusiveJobPosting" JOIN pick USING (id)`
   const paidOk = Prisma.sql`"payPeriod" = 'year' AND "salaryMin" BETWEEN 20000 AND 2000000 AND "salaryMax" >= "salaryMin" AND "salaryMax" <= 2000000`
   // One statement: the sample is picked once and the figures, skills and states all read it. They were three statements, each picking
   // the same newest 5,000 again: three scans of ~40-47 s and ~176,000 buffers per filter (#23-#25 by database time in the 2026-11-17
@@ -466,7 +469,8 @@ async function loadJobStats(f: JobFilter): Promise<JobStats | null> {
     skills: { name: string; n: number }[] | null
     states: { name: string; n: number }[] | null
   }[]>`
-    WITH s AS MATERIALIZED (${sample})
+    WITH pick AS MATERIALIZED (SELECT id FROM "ExclusiveJobPosting" WHERE ${where} ORDER BY "postedAt" DESC NULLS LAST LIMIT 5000),
+    s AS MATERIALIZED (${sample})
     SELECT
       (SELECT json_build_object(
         'n', count(*)::int,

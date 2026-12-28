@@ -18903,6 +18903,8 @@ model PlaceTopEmployers {
   state      String
   city       String
   employers  Json
+  /// The city's open-job counts for the college pages: { n, entry, noexp, ai, fns: { <function>: n } }. '{}' on the '*' marker row.
+  stats      Json?
   computedAt DateTime @default(now())
 
   @@id([state, city])
