@@ -306,18 +306,30 @@ export const adpExternalId = (j: AdpJob) => j.customFieldGroup?.stringFields?.fi
 export const adpLocations = (j: AdpJob): string[] =>
   (j.requisitionLocations ?? []).map((l) => [l.address?.cityName, l.address?.countrySubdivisionLevel1?.codeValue].filter(Boolean).join(', ') || l.nameCode?.shortName || '').filter(Boolean)
 
+/**
+ * ADP serves at most about 20 jobs a page whatever `$top` asks for (probed 2026-12-28: Grade A Auto Parts, 36 jobs, came back
+ * as 19 and 17). The reader used to stop at the first page shorter than 100 and call the list complete, so a board with more
+ * than ~20 jobs lost the rest, and the feed archived our rows for them. Pages are now read 20 at a time until the board's
+ * own total is reached, each job kept once.
+ */
+const ADP_PAGE = 20
+export function adpListDone(skip: number, rows: number, total: number | undefined): boolean {
+  return rows === 0 || (total != null ? skip + ADP_PAGE >= total : rows < ADP_PAGE)
+}
+
 export async function listAdp(b: AdpBoard, deadline: number): Promise<{ posts: BoardPost[]; complete: boolean }> {
   const posts: BoardPost[] = []
-  for (let skip = 0; skip < 5000; skip += 100) {
+  const seen = new Set<string>()
+  for (let skip = 0; skip < 5000; skip += ADP_PAGE) {
     if (Date.now() > deadline) return { posts, complete: false }
-    const d = (await getJson(`${ADP_API}?${adpQuery(b)}&$top=100&$skip=${skip}`)) as { jobRequisitions?: AdpJob[]; meta?: { totalNumber?: number } } | null
+    const d = (await getJson(`${ADP_API}?${adpQuery(b)}&$top=${ADP_PAGE}&$skip=${skip}`)) as { jobRequisitions?: AdpJob[]; meta?: { totalNumber?: number } } | null
     if (!d) return { posts, complete: false }
     const rows = d.jobRequisitions ?? []
     for (const j of rows) {
       const id = adpExternalId(j)
-      if (id && j.requisitionTitle) posts.push({ key: id, title: j.requisitionTitle, data: j })
+      if (id && j.requisitionTitle && !seen.has(id)) { seen.add(id); posts.push({ key: id, title: j.requisitionTitle, data: j }) }
     }
-    if (rows.length < 100 || skip + 100 >= (d.meta?.totalNumber ?? 0)) return { posts, complete: true }
+    if (adpListDone(skip, rows.length, d.meta?.totalNumber)) return { posts, complete: true }
     await sleep(500)
   }
   return { posts, complete: false }
