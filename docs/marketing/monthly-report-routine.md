@@ -50,7 +50,11 @@ distribution and internal use made from it.
 7. **LinkedIn posts, news item:** `npm run report:news`, then the posts file.
 8. **Pitch rules:** if a saved override exists for a pitch type, reset the
    slide to default so the new figures show (overrides keep old text).
-9. **Business actions:** the scheduled task `nextchapter-report-to-business`
+9. **Edition emails ask for the link** (owner approved 2026-12-28, for Google: links from other sites are what earn the
+   site trust). The journalist, higher-ed and workforce-board texts each carry one line under the report link: "Free to
+   use with a link to the report." The warm and funder notes stay short and leave it out. The report page's
+   "Cite or link to this report" box (`src/components/reports/CiteThisReport.tsx`) has the line to paste.
+10. **Business actions:** the scheduled task `nextchapter-report-to-business`
    emails the actions and prepares a refresh branch (steps 2 to 4) without
    pushing it.
 

@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, permanentRedirect } from 'next/navigation'
-import { Chips, JobList, JoinBand, LINK, Section, TopicShell } from '@/components/topics/blocks'
+import { Chips, FactGrid, JobList, JoinBand, LINK, Section, TopicShell } from '@/components/topics/blocks'
+import { loadTitleInsights } from '@/lib/seo/title-insights'
 import { canonical } from '@/lib/seo/canonical'
 import { SITE_URL } from '@/lib/seo/facts'
 import { getTitlePlaceDetail } from '@/lib/seo/job-titles'
@@ -39,6 +40,11 @@ export default async function TitlePlaceJobsPage({ params }: { params: Promise<{
   const path = `/jobs/title/${slug}/${place}`
   const seo = titlePlaceJobsSeo(titleLabel(stat.name, slug), p.name, p.jobs, p.median)
   const lower = stat.name.toLowerCase()
+  // The same sourced market figures as the title page (title-insights.ts, shared caches), framed for this place, so each
+  // role × city page says something of its own: how pay and the share of openings here compare with the country.
+  const ins = await loadTitleInsights(stat.name, stat.fn)
+  const payGap = p.median != null && stat.median ? Math.round(((p.median - stat.median) / stat.median) * 100) : null
+  const share = stat.jobs > 0 ? (p.jobs / stat.jobs) * 100 : null
   return (
     <TopicShell
       trail={[{ name: 'Jobs', path: '/jobs' }, { name: 'Jobs by title', path: '/jobs/title' }, { name: stat.name, path: `/jobs/title/${slug}` }, { name: p.name, path }]}
@@ -58,6 +64,20 @@ export default async function TitlePlaceJobsPage({ params }: { params: Promise<{
           {' · '}
           <Link href={`/jobs/title/${slug}`} className={LINK}>All {lower} jobs</Link>
         </p>
+      </Section>
+      <Section id="market" title={`How ${p.name} compares`} note={`Every figure names its source.${ins.occupation ? ` Outlook and AI-use figures are for the government category “${ins.occupation.title}”, the closest occupation to this title.` : ''}`}>
+        <FactGrid
+          facts={[
+            ...(share != null && share >= 0.1 ? [{ key: 'share', label: `Share of all U.S. ${lower} openings that are in ${p.name}`, value: `${share < 10 ? share.toFixed(1) : Math.round(share)}%`, source: 'NextChapter verified openings', period: 'last 7 days' }] : []),
+            ...(payGap != null ? [{ key: 'paygap', label: `Listed pay here against the national median for the title (${usd(stat.median!)})`, value: payGap === 0 ? 'About the same' : `${Math.abs(payGap)}% ${payGap > 0 ? 'higher' : 'lower'}`, source: 'NextChapter verified openings' }] : []),
+            ...(ins.outlook ? [{ key: 'outlook', label: 'Employment outlook, nationally', value: ins.outlook.line, source: 'BLS Employment Projections', period: `${ins.outlook.data.baseYear}–${ins.outlook.data.projectedYear}` }] : []),
+            ...(ins.exposure ? [{ key: 'ai', label: 'AI use at work', value: ins.exposure.sentence, source: 'Anthropic Economic Index' }] : []),
+            ...(ins.stats && ins.fnLabel ? [{ key: 'remote', label: `${ins.fnLabel} openings that are remote, nationally`, value: `${ins.stats.remotePct}%`, source: 'NextChapter verified openings' }] : []),
+          ]}
+        />
+        {ins.pivots.length > 0 && (
+          <p className="mt-3 text-sm text-muted-foreground">Where this experience often goes next: {ins.pivots.slice(0, 3).map((x) => x.label).join(', ')}. <Link prefetch={false} href={`/jobs/title/${slug}#pivots`} className={LINK}>See the moves</Link></p>
+        )}
       </Section>
       <div className="mt-8">
         <SaveSearchForm q={stat.name} loc={p.name} remote={false} source="page:title-place" heading={`Get new ${lower} jobs in ${p.name} by email`} blurb="We’ll email you when new matches are posted. No account needed." cta="Email me new jobs" />
