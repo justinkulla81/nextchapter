@@ -377,10 +377,28 @@ export async function listJazz(b: SlugBoard): Promise<{ posts: BoardPost[]; comp
   return { posts: parseJazzList(b.slug, html).filter((j) => j.title).map((j) => ({ key: j.path, title: j.title, data: j })), complete: true }
 }
 
+/**
+ * The job's text from the page itself, for job pages that carry no schema.org JobPosting (only an Organization block): the
+ * #job-description block, up to the mobile apply buttons or the application form. Boys & Girls Haven's "Contract Therapist" and
+ * Akebono's "District Sales Manager" pages were like this on 2026-12-28, and the job was dropped as unreadable.
+ */
+export function jazzPageDescription(page: string): { html: string; employment: string | null } {
+  const start = page.search(/<div[^>]*id=["']job-description["'][^>]*>/)
+  if (start < 0) return { html: '', employment: null }
+  const body = page.slice(start)
+  const end = body.search(/resumator-mobile-apply-wrapper|id=["']job-application-form-container["']/)
+  const html = (end > 0 ? body.slice(0, end) : body.slice(0, 40_000)).replace(/<div[^>]*$/, '')
+  const employment = /id=['"]resumator-job-employment['"][^>]*>\s*<i[^>]*><\/i>([^<]*)</.exec(page)?.[1]?.trim() || null
+  return { html, employment }
+}
+
 export async function jazzDetail(b: SlugBoard, j: JazzJob): Promise<FeedPosting | null> {
   const page = await getText(jazzUrl(b, j.path))
-  const p = page ? parseJobPostingLd(page) : null
-  return p ? { ...p, employer: b.employer, location: j.location || p.location } : null
+  if (!page) return null
+  const p = parseJobPostingLd(page)
+  if (p) return { ...p, employer: b.employer, location: j.location || p.location }
+  const d = jazzPageDescription(page)
+  return d.html ? regionalPosting(b.employer, j.title, j.location || b.place, d.html, null, d.employment) : null
 }
 
 // isolved Hire, also sold as ApplicantPro (https://<slug>.applicantpro.com, https://<slug>.isolvedhire.com): the site's
