@@ -5448,12 +5448,10 @@ model ExclusiveJobPosting {
   aiBasis            String?
 
   @@index([archivedAt, createdAt])
-  @@index([createdAt])
   @@index([factsChangedAt])
-  // Covers the admin "new listings, not rejected, last 7 days" count as an index-only scan.
+  // Covers the admin "new listings, not rejected, last 7 days" count as an index-only scan. Also serves every createdAt-only read.
   @@index([createdAt, status])
   @@index([status, archivedAt])
-  @@index([audienceTier, distribution])
   @@index([institutionScopeId])
   @@index([postedThroughInstitutionId])
   @@index([orgScopeId])
