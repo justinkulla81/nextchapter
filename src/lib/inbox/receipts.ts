@@ -3,11 +3,12 @@ import { prisma } from '@/lib/prisma'
 import { createResend } from '@/lib/email/resend-client'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { getAllGoogleConnections, getValidAccessTokenFor } from '@/lib/google/connection'
-import { getMessageContent, getMessageHeaders, listMessagesForSearch, type GmailHeaderMessage } from '@/lib/google/gmail'
+import { getMessageHeaders, getMessageWithImages, listMessagesForSearch, type GmailHeaderMessage } from '@/lib/google/gmail'
 import { fetchArticle } from '@/lib/research/fetch-article'
 import { extractNewsLinks } from '@/lib/research/news-inbox-text'
 import { unwrapFeedLink } from '@/lib/news/discover'
 import { LIST_EMAILS, nextToHandle, ownerMailQuery } from '@/lib/inbox/address-query'
+import { findGatedLink, findScreenshotArticles } from './gated-article'
 import { layoffReceiptText, replySubject, type LayoffReceiptArticle } from './receipt-text'
 
 // Receipts for what the owner emails to news@, layoffs@ (owner request, 2026-11-20) advice@ (2026-12-19) and research@ and stories@ (2026-12-24). These addresses are aliases on the
@@ -28,16 +29,26 @@ const TITLE_WAIT_MS = 8_000
 
 /** What the receipt names: each story's title and link, or the subject and opening words when there is no link. Never throws. */
 async function whatArrived(token: string, id: string, subject: string | null): Promise<NonNullable<Parameters<typeof layoffReceiptText>[0]>> {
-  const body = (await getMessageContent(token, id, 30_000).catch(() => ({ body: null }))).body ?? ''
+  const content = await getMessageWithImages(token, id).catch(() => null)
+  const body = content?.body ?? ''
+  const images = content?.images ?? []
   const links = extractNewsLinks(body, unwrapFeedLink).slice(0, MAX_LAYOFF_LINKS)
-  if (!links.length) return { subject, excerpt: body }
+  if (!links.length) {
+    const found = await findScreenshotArticles(images, 'layoffs').catch(() => [])
+    return found.length
+      ? { subject, articles: found.map((a) => ({ url: a.url, title: a.title, known: a.full ? null : a.text })) }
+      : { subject, excerpt: body, screenshot: images.length > 0 }
+  }
   const articles: LayoffReceiptArticle[] = await Promise.all(
     links.map(async (url) => {
-      const title = await Promise.race([
-        fetchArticle(url).then((r) => r.title?.replace(/\s+/g, ' ').trim() || null).catch(() => null),
+      const page = await Promise.race([
+        fetchArticle(url).catch(() => null),
         new Promise<null>((resolve) => setTimeout(() => resolve(null), TITLE_WAIT_MS)),
       ])
-      return { url, title }
+      const title = page?.title?.replace(/\s+/g, ' ').trim() || null
+      if (page?.status === 'success') return { url, title }
+      const found = await findGatedLink(url, title, 'layoffs', links.length === 1 ? images : [])
+      return { url, title: found?.title ?? title, known: found && !found.full ? found.text : null }
     }),
   )
   return { articles, subject }
@@ -128,6 +139,11 @@ export async function sendLayoffReceipts(senders: string[]): Promise<{ checked: 
         const headers = await getMessageHeaders(token, m.id)
         result.checked++
         if (headers) {
+          // Another mailbox's copy of this email already got its receipt: do not look the story up twice.
+          if (await prisma.newsletterMessage.count({ where: { messageId: receiptKey(headers, 'layoffs') } })) {
+            await prisma.newsletterMessage.createMany({ data: [{ messageId: `receipt-seen:${m.id}`, events: 0 }], skipDuplicates: true })
+            continue
+          }
           const what = await whatArrived(token, m.id, headers.subject)
           const outcome = await sendReceiptOnce({ message: headers, address: 'layoffs', text: layoffReceiptText(what), extra: { articles: what.articles?.length ?? 0 } })
           if (outcome === 'failed') continue // not marked seen: the next run tries again

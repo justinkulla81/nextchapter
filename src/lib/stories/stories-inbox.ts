@@ -5,6 +5,7 @@ import { getAllGoogleConnections, getValidAccessTokenFor } from '@/lib/google/co
 import { getMessageHeaders, getMessageWithImages, listMessagesForSearch } from '@/lib/google/gmail'
 import { LIST_EMAILS, nextToHandle, ownerMailQuery } from '@/lib/inbox/address-query'
 import { sendReceiptOnce } from '@/lib/inbox/receipts'
+import { findGatedLink, findScreenshotArticles } from '@/lib/inbox/gated-article'
 import { fetchArticle } from '@/lib/research/fetch-article'
 import { pdfText } from '@/lib/research/pdf-text'
 import { extractNewsLinks } from '@/lib/research/news-inbox-text'
@@ -107,6 +108,8 @@ async function fileEmail(
         new Promise<null>((resolve) => setTimeout(() => resolve(null), FETCH_MS + 5_000)),
       ])
       if (r?.status === 'success' && r.text) return { title: r.title, text: r.text }
+      const found = await findGatedLink(url, r?.title ?? null, 'stories', links.length === 1 ? content.images : [])
+      if (found) return { title: found.title, text: found.text }
       problems.push(
         hasLinkedInLink(url)
           ? 'LinkedIn pages need a login, so this post could not be read. Send a screenshot with the link in the same email, and both are kept.'
@@ -122,7 +125,10 @@ async function fileEmail(
       return t ? { title: null, text: t } : null
     }),
   )
-  const articles = [...pages, ...pdfs].filter((a): a is NonNullable<typeof a> => !!a)
+  // A screenshot of a published article: find it, so more of the story and its link are kept. A social post is never looked up.
+  const shots = links.length || content.pdfs.length ? [] : await findScreenshotArticles(content.images, 'stories').catch(() => [])
+  links.push(...shots.flatMap((a) => (a.url ? [a.url] : [])))
+  const articles = [...pages, ...pdfs, ...shots].filter((a): a is NonNullable<typeof a> => !!a)
 
   const hasOwnText = text.replace(/https?:\/\/\S+/g, '').trim().length >= 40
   if (!content.images.length && !articles.length && !hasOwnText) {

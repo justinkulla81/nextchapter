@@ -3,9 +3,10 @@ import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { getAllGoogleConnections, getValidAccessTokenFor } from '@/lib/google/connection'
-import { getMessageHeaders, getMessageWithImages, listMessagesForSearch } from '@/lib/google/gmail'
+import { getMessageHeaders, getMessageWithImages, listMessagesForSearch, type GmailImage } from '@/lib/google/gmail'
 import { LIST_EMAILS, nextToHandle, ownerMailQuery } from '@/lib/inbox/address-query'
 import { sendReceiptOnce } from '@/lib/inbox/receipts'
+import { findGatedLink, findScreenshotArticles } from '@/lib/inbox/gated-article'
 import { fetchArticle } from '@/lib/research/fetch-article'
 import { extractNewsLinks } from '@/lib/research/news-inbox-text'
 import { newsInboxSenders } from '@/lib/research/news-inbox'
@@ -80,13 +81,21 @@ export async function getAdviceTipForDigest(): Promise<AdviceTip | null> {
 const claimKey = (rfc: string | null, id: string) => `advice-inbox:${(rfc ?? `gmail:${id}`).slice(0, 300)}`
 const seenKey = (id: string) => `advice-seen:${id}`
 
-async function readArticles(urls: string[]) {
+/** The linked articles, or with no link the ones the screenshots show. A gated one is looked up (lib/inbox/gated-article). */
+async function readArticles(urls: string[], images: GmailImage[]) {
+  if (!urls.length) {
+    return (await findScreenshotArticles(images, 'advice').catch(() => [])).map((a) => ({ url: a.url, title: a.title, text: a.text }))
+  }
   const read = await Promise.all(
     urls.map((url) =>
       Promise.race([
         fetchArticle(url).catch(() => null),
         new Promise<null>((resolve) => setTimeout(() => resolve(null), ARTICLE_WAIT_MS)),
-      ]).then((r) => (r?.status === 'success' && r.text ? { url, title: r.title, text: r.text } : null)),
+      ]).then(async (r) => {
+        if (r?.status === 'success' && r.text) return { url: url as string | null, title: r.title, text: r.text }
+        const found = await findGatedLink(url, r?.title ?? null, 'advice', urls.length === 1 ? images : [])
+        return found ? { url: url as string | null, title: found.title, text: found.text } : null
+      }),
     ),
   )
   return read.filter((a): a is NonNullable<typeof a> => !!a)
@@ -147,7 +156,7 @@ export async function sweepAdviceInbox(accessToken: string): Promise<AdviceInbox
       continue
     }
 
-    const articles = await readArticles(links)
+    const articles = await readArticles(links, content.images)
     const receiptTips: AdviceReceiptTip[] = []
     let summary: string | null = null
     try {
