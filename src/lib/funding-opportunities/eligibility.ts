@@ -234,3 +234,20 @@ export function nextCloseAmong(opps: { closesAt: Date | null }[], now: Date, wit
     .sort((a, b) => a.getTime() - b.getTime())
   return dates[0] ?? null
 }
+
+/**
+ * Whether a grant is in an economic development organization's line of work: economic and workforce development, talent, and
+ * regional, community, rural or industry funding (owner, 2026-12-21). Research grants, health research and K-12 or college-access
+ * programs are left out even when an EDO is eligible to apply: they were most of its grant alerts and none of its business. A
+ * leaving-out word wins over a keeping one ("Research Training in ... Workforce" is research).
+ */
+const EDO_LEAVE_OUT_AGENCY = /\b(national institutes of health|nih|national library of medicine|centers for disease control|cdc|food and drug|office of (elementary|postsecondary|special) education|institute of education sciences|national endowment for the (arts|humanities)|national science foundation)\b/i
+const EDO_LEAVE_OUT_TITLE = /\b(research|clinical|biomedical|cancer|disease|medical|health|k-?12|elementary|secondary|school|upward bound|trio|gear up|talent search|educational opportunity|student support services|college access|postsecondary|fellowships?|scholarships?|dissertation)\b/i
+const EDO_KEEP_AGENCY = /\b(economic development administration|employment and training administration|department of labor|appalachian regional commission|delta regional authority|northern border regional|southeast crescent regional|southwest border regional|denali commission|rural development|small business administration|community development financial institutions|minority business development|national institute of standards and technology|office of community services)\b/i
+const EDO_KEEP_TITLE = /\b(economic|workforce|work-?based|talent|regional|region|dislocated|apprentice(ship)?s?|job training|jobs?|employment|reemployment|employer|industry|industries|manufactur\w*|innovation|tech hubs?|build to scale|small business|entrepreneur\w*|community development|rural|revitaliz\w*|infrastructure|broadband|business)\b/i
+
+export function fitsEconomicDevelopment(opp: { title: string; agency: string }): boolean {
+  if (EDO_LEAVE_OUT_AGENCY.test(opp.agency) || EDO_LEAVE_OUT_TITLE.test(opp.title)) return false
+  return EDO_KEEP_AGENCY.test(opp.agency) || EDO_KEEP_TITLE.test(opp.title)
+}
+

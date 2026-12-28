@@ -6,6 +6,7 @@ import { getAnthropicClient } from '@/lib/anthropic'
 import { prisma } from '@/lib/prisma'
 import { VICTORIA_VOICE_PROMPT } from '@/lib/victoria'
 import { getCandidateLevelRank } from '@/lib/scoring/level-rank-service'
+import { withUserAi } from '@/lib/ai-spend/user-scope'
 
 // Venue-specific formatting instructions — the same underlying idea/angle
 // gets drafted very differently depending on where it's actually going.
@@ -42,7 +43,12 @@ export interface PostIdea {
   angle: string
 }
 
+/** Post ideas for the member, inside the monthly AI budget (throws AiUserCapError past it). */
 export async function generatePostIdeas(candidateId: string, venues: ContentVenue[] = []): Promise<PostIdea[]> {
+  return withUserAi({ userId: candidateId, feature: 'post_ideas' }, () => generatePostIdeasUncapped(candidateId, venues))
+}
+
+async function generatePostIdeasUncapped(candidateId: string, venues: ContentVenue[]): Promise<PostIdea[]> {
   const [candidate, levelRank] = await Promise.all([
     prisma.candidateProfile.findUniqueOrThrow({
       where: { id: candidateId },
@@ -88,7 +94,12 @@ ${summary}`
   return message.parsed_output?.ideas ?? []
 }
 
-export async function draftPost(
+/** One drafted post, inside the member's monthly AI budget (throws AiUserCapError past it). */
+export async function draftPost(candidateId: string, idea: PostIdea, venue: ContentVenue, reason?: string): Promise<string> {
+  return withUserAi({ userId: candidateId, feature: 'post_draft' }, () => draftPostUncapped(candidateId, idea, venue, reason))
+}
+
+async function draftPostUncapped(
   candidateId: string,
   idea: PostIdea,
   venue: ContentVenue,

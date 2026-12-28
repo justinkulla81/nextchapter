@@ -1,5 +1,7 @@
 import 'server-only'
 import { prisma } from '@/lib/prisma'
+import { recordReaderRead } from '@/lib/jobs/reader-health'
+import { lastFailureFor, noteAnswer } from '@/lib/jobs/reader-health-rules'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { linkPostingsToCompanies } from '@/lib/companies/posting-company'
 import { boardRow, judge, THIRTY_DAYS_MS, USER_AGENT, type KeptJob } from '@/lib/jobs/gov-feed-core'
@@ -39,6 +41,7 @@ export interface WorkdayNationalResult {
   revived: number
   candidates: number
   fetched: number
+  detailFailures?: Record<string, number>
   created: number
   skippedByScreen: number
   skippedNotUs: number
@@ -54,14 +57,18 @@ async function listPage(b: NationalWorkdayBoard, offset: number, appliedFacets: 
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 20_000)
     try {
-      const r = await fetch(`https://${b.host}.myworkdayjobs.com/wday/cxs/${tenant}/${b.site}/jobs`, {
+      const url = `https://${b.host}.myworkdayjobs.com/wday/cxs/${tenant}/${b.site}/jobs`
+      const r = await fetch(url, {
         method: 'POST',
         signal: controller.signal,
         headers: { 'User-Agent': USER_AGENT, Accept: 'application/json', 'Content-Type': 'application/json', 'Accept-Language': 'en-US' },
         body: JSON.stringify({ appliedFacets, limit: WORKDAY_PAGE, offset, searchText: '' }),
       })
+      noteAnswer(url, r.status, r.headers.get('cf-mitigated'))
       if (r.ok) return (await r.json()) as ListAnswer
+      await r.body?.cancel()
     } catch {
+      noteAnswer(`https://${b.host}.myworkdayjobs.com/`, 0)
       // retried once
     } finally {
       clearTimeout(timer)
@@ -136,7 +143,13 @@ export async function runWorkdayNationalFeed(now = new Date(), opts: { boards?: 
     while (nextBoard < boards.length) {
       const b = boards[nextBoard++]
       const listed = await listSite(b, started + WORKDAY_LIST_BUDGET_MS, res)
-      if (!listed) { res.failedSites.push(`${b.host}/${b.site}`); continue }
+      const siteUrl = `https://${b.host}.myworkdayjobs.com/${b.site}/`
+      if (!listed) {
+        res.failedSites.push(`${b.host}/${b.site}`)
+        await recordReaderRead({ url: siteUrl, employer: b.employer, ok: false, failure: lastFailureFor(siteUrl) ?? 'error' })
+        continue
+      }
+      await recordReaderRead({ url: siteUrl, employer: b.employer, ok: true })
       res.listed += listed.posts.length
       const board: WorkdayBoard = { ...b, place: 'United States' }
       const listedKeys = new Set(listed.posts.map((p) => workdayKey(p.externalPath.split('/').pop() ?? '')).filter(Boolean) as string[])
@@ -190,11 +203,13 @@ export async function runWorkdayNationalFeed(now = new Date(), opts: { boards?: 
   res.candidates = candidates.length
   const kept: KeptJob[] = []
   let next = 0
-  await Promise.all(Array.from({ length: 8 }, async () => {
+  // Four at a time (eight lost most reads on 2026-12-21); detailFailures says why the rest were not read.
+  const failures: Record<string, number> = {}
+  await Promise.all(Array.from({ length: 4 }, async () => {
     while (next < candidates.length) {
       if (Date.now() - started > WORKDAY_TOTAL_BUDGET_MS) { res.stoppedAtBudget = true; return }
       const { board, post } = candidates[next++]
-      const posting = await fetchDetail(board, post)
+      const posting = await fetchDetail(board, post, failures)
       if (!posting) continue
       res.fetched += 1
       // A job whose own place does not name a US state is kept only when its listing says outright it is in the US.
@@ -205,6 +220,7 @@ export async function runWorkdayNationalFeed(now = new Date(), opts: { boards?: 
     }
   }))
 
+  if (Object.keys(failures).length) res.detailFailures = failures
   if (kept.length) {
     const companyIds = await linkPostingsToCompanies([...new Set(kept.map((k) => k.posting.employer))])
     const r = await prisma.exclusiveJobPosting.createMany({

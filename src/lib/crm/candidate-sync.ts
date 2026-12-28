@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { normalizeEmail } from '@/lib/crm/sync-matching'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { findCrmInviteMatches } from '@/lib/candidates/lead-source'
+import { findEmailOwner } from '@/lib/crm/email-owner'
 
 const MEMBERSHIP_PIPELINE_KEY = 'candidate_membership'
 
@@ -58,7 +59,8 @@ export async function syncCandidateToCrm(candidateId: string): Promise<Candidate
 
   let person = await prisma.crmPerson.findFirst({ where: { candidateId: candidate.id, deletedAt: null } })
   if (!person && email) {
-    person = await prisma.crmPerson.findFirst({ where: { email, deletedAt: null } })
+    const owner = await findEmailOwner(email)
+    if (owner) person = await prisma.crmPerson.findUnique({ where: { id: owner.id } })
   }
 
   // An exact email match to someone the admin invited is the referral itself —

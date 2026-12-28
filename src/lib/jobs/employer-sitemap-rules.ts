@@ -1,16 +1,22 @@
 // The employer sitemap feed's pure rules (no database, no network). The job is src/lib/jobs/employer-sitemap-feed.ts.
+import { regionPlace } from '@/lib/jobs/regional-employer-boards'
 
-/** Boards are split into this many groups; a run (every 2 hours) reads one, so each board is read every 8 hours. */
-export const SITEMAP_GROUPS = 4
+/** Boards are split into this many groups; a run (every 2 hours) reads one, so each board is read once a day (2026-12-20: ~420 boards). */
+export const SITEMAP_GROUPS = 12
 export const SITEMAP_MAX_FILES = 60
-export const SITEMAP_MAX_NEW_PER_BOARD = 80
+export const SITEMAP_MAX_NEW_PER_BOARD = 40
+/** Avature search pages read per board per run (6-12 jobs a page). */
+export const AVATURE_MAX_PAGES = 120
 export const SITEMAP_BUDGET_MS = 250_000
 /** A sitemap with fewer job links than this, or under half the jobs we hold from it, is a broken read: nothing is archived. */
 export const SITEMAP_MIN_JOBS = 5
 export const SKIP_RETRY_DAYS = 30
 
+/** A sitemap's <loc> links. A space inside a link (UofL Health's "...-ref-JR 2026-115924") is kept, written as %20. */
 export function locsOf(xml: string): string[] {
-  return [...xml.matchAll(/<loc>\s*(?:<!\[CDATA\[)?\s*([^<\s\]]+)/gi)].map((m) => m[1].replace(/&amp;/g, '&'))
+  return [...xml.matchAll(/<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]]+?)\s*(?:\]\]>)?\s*<\/loc>/gi)]
+    .map((m) => m[1].replace(/&amp;/g, '&').replace(/\s+/g, '%20'))
+    .filter(Boolean)
 }
 
 export function isSitemapIndex(xml: string): boolean {
@@ -30,7 +36,11 @@ const LOCALE = /^\/([a-z]{2}(?:-[a-z]{2})?)\//i
 /** The job's id in its link: the last path segment that holds a digit, else the whole path. */
 export function jobIdOf(url: string): string {
   try {
-    const segs = new URL(url).pathname.split('/').filter(Boolean)
+    const u = new URL(url)
+    // Taleo and similar put the id in the query (jobdetail.ftl?job=184935&lang=en).
+    const q = u.searchParams.get('job') ?? u.searchParams.get('jobId') ?? u.searchParams.get('rid')
+    if (q) return q.toLowerCase()
+    const segs = u.pathname.split('/').filter(Boolean)
     for (let i = segs.length - 1; i >= 0; i--) if (/\d/.test(segs[i])) return segs[i].toLowerCase()
     return segs.join('/').toLowerCase()
   } catch {
@@ -67,4 +77,20 @@ export const normTitle = (t: string) => t.toLowerCase().replace(/&/g, ' and ').r
 export function boardsForSitemapRun<B>(boards: readonly B[], now: Date): B[] {
   const g = Math.floor(now.getTime() / 7_200_000) % SITEMAP_GROUPS
   return boards.filter((_, i) => i % SITEMAP_GROUPS === g)
+}
+
+/** True when a job link's path names a Louisville-region town ("/job/louisville/...", "...-us-ky-louisville-2002-papa-johns-blvd/"). */
+export function linkInRegion(url: string): boolean {
+  try {
+    return regionPlace(decodeURIComponent(new URL(url).pathname).replace(/[-_/+]+/g, ' ')) !== null
+  } catch {
+    return false
+  }
+}
+
+/** The new links a run fetches: the region's first (or only), then the rest, up to the board's cap. */
+export function sitemapCandidates(fresh: string[], opts: { region?: 'first' | 'only'; max: number }): string[] {
+  if (!opts.region) return fresh.slice(0, opts.max)
+  const near = fresh.filter(linkInRegion)
+  return (opts.region === 'only' ? near : [...near, ...fresh.filter((u) => !linkInRegion(u))]).slice(0, opts.max)
 }

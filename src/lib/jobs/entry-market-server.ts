@@ -1,41 +1,40 @@
 import 'server-only'
-import { prisma } from '@/lib/prisma'
+import type { prisma } from '@/lib/prisma'
 import type { EntryMarket, EntryMarketRow } from './entry-market'
 
 // Entry-level numbers from the live board (entry-filters.ts), for the daily AiMarketSnapshot (cron
 // /api/cron/ai-market) and the admin AI market page. Same open-job rule and per-role dedupe as the workforce
 // page's counts (src/lib/marketing/workforce-numbers.ts); US only.
+//
+// Reads the run's temp table ai_post (built once by computeAiMarket in ai-market-live.ts, the same live rule; the
+// us, role_key, verified_at, created_at, sec, ent and sig_* columns are there for this). Its own scan of the board took
+// 43 s on 2026-12-21, most of the ai-market run's 125 s; off ai_post it takes about 2.5 s with the same counts.
 
-const LIVE = `"status" = 'approved' AND "archivedAt" IS NULL AND "institutionScopeId" IS NULL AND COALESCE("distribution", '') <> 'EXCLUDED'
-  AND ("expiresAt" IS NULL OR "expiresAt" > now()) AND COALESCE("employmentType", '') NOT IN ('internship', 'co_op', 'coop')
-  AND COALESCE(upper("locationCountry"), 'US') = 'US'`
+type Tx = Pick<typeof prisma, '$queryRawUnsafe'>
 
 type Row = { g: string | null; dim: string; n: number; entry: number; no_exp: number; training: number; training_no_exp: number; entry_ai: number; entry_ai_pref: number }
 
-export async function computeEntryMarket(): Promise<EntryMarket> {
-  const rows = await prisma.$transaction(async (tx) => {
-    await tx.$executeRawUnsafe(`SET LOCAL statement_timeout = '120s'`)
-    return tx.$queryRawUnsafe<Row[]>(`WITH roles AS (
-        SELECT DISTINCT ON (COALESCE("crawlerFingerprint", "id"))
-          "level" IN ('ENTRY_IC', 'EARLY_IC') AS entry, "postingSignals" AS s,
-          COALESCE("targetFunction", 'Unknown') AS fn, COALESCE("industry", 'unknown') AS ind, COALESCE("employerSector", 'private') AS sec
-        FROM "ExclusiveJobPosting" WHERE ${LIVE}
-        ORDER BY COALESCE("crawlerFingerprint", "id"), "lastVerifiedAt" DESC NULLS LAST, "createdAt" DESC
-      ), t AS (
-        SELECT fn, ind, sec, entry,
-          entry AND 'no_experience_ok' = ANY(s) AS no_exp,
-          entry AND 'training_provided' = ANY(s) AS training,
-          entry AND 'entry_ai' = ANY(s) AS entry_ai,
-          entry AND 'entry_ai_preferred' = ANY(s) AS entry_ai_pref
-        FROM roles
-      )
-      SELECT CASE WHEN GROUPING(fn) = 0 THEN fn WHEN GROUPING(ind) = 0 THEN ind WHEN GROUPING(sec) = 0 THEN sec END AS g,
-        CASE WHEN GROUPING(fn) = 0 THEN 'fn' WHEN GROUPING(ind) = 0 THEN 'ind' WHEN GROUPING(sec) = 0 THEN 'sec' ELSE 'all' END AS dim,
-        count(*)::int AS n, count(*) FILTER (WHERE entry)::int AS entry, count(*) FILTER (WHERE no_exp)::int AS no_exp,
-        count(*) FILTER (WHERE training)::int AS training, count(*) FILTER (WHERE training AND no_exp)::int AS training_no_exp,
-        count(*) FILTER (WHERE entry_ai)::int AS entry_ai, count(*) FILTER (WHERE entry_ai_pref)::int AS entry_ai_pref
-      FROM t GROUP BY GROUPING SETS ((), (fn), (ind), (sec))`)
-  }, { timeout: 150_000 })
+/** Call inside computeAiMarket's transaction, after ai_post is built. */
+export async function computeEntryMarket(tx: Tx): Promise<EntryMarket> {
+  const rows = await tx.$queryRawUnsafe<Row[]>(`WITH roles AS (
+      SELECT DISTINCT ON (role_key) ent AS entry, sig_no_exp, sig_training, sig_entry_ai, sig_entry_ai_pref,
+        COALESCE(fn, 'Unknown') AS fn, ind, sec
+      FROM ai_post WHERE us
+      ORDER BY role_key, verified_at DESC NULLS LAST, created_at DESC
+    ), t AS (
+      SELECT fn, ind, sec, entry,
+        entry AND sig_no_exp AS no_exp,
+        entry AND sig_training AS training,
+        entry AND sig_entry_ai AS entry_ai,
+        entry AND sig_entry_ai_pref AS entry_ai_pref
+      FROM roles
+    )
+    SELECT CASE WHEN GROUPING(fn) = 0 THEN fn WHEN GROUPING(ind) = 0 THEN ind WHEN GROUPING(sec) = 0 THEN sec END AS g,
+      CASE WHEN GROUPING(fn) = 0 THEN 'fn' WHEN GROUPING(ind) = 0 THEN 'ind' WHEN GROUPING(sec) = 0 THEN 'sec' ELSE 'all' END AS dim,
+      count(*)::int AS n, count(*) FILTER (WHERE entry)::int AS entry, count(*) FILTER (WHERE no_exp)::int AS no_exp,
+      count(*) FILTER (WHERE training)::int AS training, count(*) FILTER (WHERE training AND no_exp)::int AS training_no_exp,
+      count(*) FILTER (WHERE entry_ai)::int AS entry_ai, count(*) FILTER (WHERE entry_ai_pref)::int AS entry_ai_pref
+    FROM t GROUP BY GROUPING SETS ((), (fn), (ind), (sec))`)
   const all = rows.find((r) => r.dim === 'all')
   if (!all) throw new Error('entry market returned no total')
   const top = (dim: string, k: number): EntryMarketRow[] =>

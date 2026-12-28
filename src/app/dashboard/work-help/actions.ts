@@ -25,6 +25,8 @@ import {
   type WorkAnalysis,
   type WorkKind,
 } from '@/lib/work-help/constants'
+import { withUserAi } from '@/lib/ai-spend/user-scope'
+import { aiBudgetMessage } from '@/lib/ai-spend/user-budget'
 
 const PATH = '/dashboard/work-help'
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -66,10 +68,12 @@ export async function analyzeSituationAction(input: { kind: string; text: string
   const v = checkSituation(input.kind, input.text)
   if ('error' in v) return { ok: false, error: v.error }
   try {
-    const analysis = await analyzeSituation(v.kind, v.text)
+    const analysis = await withUserAi({ userId: profile.id, feature: 'work_help_analysis' }, () => analyzeSituation(v.kind, v.text))
     captureServerEvent(profile.id, 'work_issue_started', { kind: v.kind, optionKeys: analysis.options.map((o) => o.key), needsLegalPointer: analysis.needsLegalPointer, generic: analysis.generic })
     return { ok: true, analysis }
-  } catch {
+  } catch (error) {
+    const capped = aiBudgetMessage(error)
+    if (capped) return { ok: false, error: capped }
     return GENERIC_ERROR
   }
 }
@@ -82,11 +86,13 @@ export async function prepareQuestionAction(input: { kind: string; text: string 
   if ('error' in v) return { ok: false, error: v.error }
   try {
     const ids = await knownIdentifiers(profile)
-    const r = await prepareAnonymousQuestion(v.kind, v.text, ids)
+    const r = await withUserAi({ userId: profile.id, feature: 'work_help_question' }, () => prepareAnonymousQuestion(v.kind, v.text, ids))
     if (!r.ok) return { ok: false, error: r.error }
     captureServerEvent(profile.id, 'work_issue_question_prepared', { kind: v.kind, removedKinds: r.question.removed.length })
     return { ok: true, question: r.question }
-  } catch {
+  } catch (error) {
+    const capped = aiBudgetMessage(error)
+    if (capped) return { ok: false, error: capped }
     return GENERIC_ERROR
   }
 }

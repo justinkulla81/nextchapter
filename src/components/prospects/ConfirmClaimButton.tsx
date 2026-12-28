@@ -2,7 +2,8 @@
 
 import Link from 'next/link'
 import { useActionState } from 'react'
-import { confirmClaimAction, type ConfirmState } from '@/app/prepared/[slug]/org-actions'
+import { claimJobSourceAction, confirmClaimAction, type ConfirmState } from '@/app/prepared/[slug]/org-actions'
+import { JobSourceAsk } from '@/components/employer/JobSourceAsk'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { employerSection } from '@/lib/employer/sections'
 
@@ -23,6 +24,9 @@ export function ConfirmClaimButton({ token, slug, orgName }: { token: string; sl
                 ? `Thanks. We check every claim before we open the free ${orgName} workspace. Once we approve it, you will get an email with your link to sign in as its administrator.`
                 : `We have recorded you as the contact for ${orgName}. A person on our team will follow up with you.`}
         </p>
+        {state.status === 'verified' && state.jobSource && (
+          <JobSourceAsk via="org_claim" submit={claimJobSourceAction.bind(null, state.jobSource.claimId, state.jobSource.sig)} />
+        )}
         <Link href={`/prepared/${slug}`} className="text-sm underline underline-offset-4">Back to the {orgName} page</Link>
       </div>
     )

@@ -140,6 +140,8 @@ export async function participants(institutionId: string, opts: { companyId?: st
   const rows = await prisma.institutionMember.findMany({
     where: {
       ...participantWhere(institutionId),
+      // Named list: people who joined a chamber or EDO through a link and kept their name private are counts only (member-anonymity.ts).
+      anonymous: false,
       ...(opts.companyId ? { memberCompanyId: opts.companyId } : {}),
       ...(opts.q ? { OR: [{ email: { contains: opts.q, mode: 'insensitive' as const } }, { lastName: { contains: opts.q, mode: 'insensitive' as const } }, { firstName: { contains: opts.q, mode: 'insensitive' as const } }] } : {}),
     },

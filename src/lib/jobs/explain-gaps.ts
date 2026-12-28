@@ -2,6 +2,8 @@ import 'server-only'
 import { prisma } from '@/lib/prisma'
 import { getAnthropicClient } from '@/lib/anthropic'
 import { MATCH_DIMENSION_LABEL, MATCH_DIMENSION_ORDER, MATCH_STATUS_LABEL, type JobMatch } from '@/lib/jobs/job-match-types'
+import { withUserAi } from '@/lib/ai-spend/user-scope'
+import { aiBudgetMessage } from '@/lib/ai-spend/user-budget'
 
 /**
  * "Explain my gaps": a short write-up of one job's match and gaps, drafted on a
@@ -80,26 +82,30 @@ export async function explainGaps(
   }
 
   try {
-    const message = await getAnthropicClient().messages.create({
-      model: MODEL,
-      max_tokens: 2000,
-      output_config: { effort: 'low' },
-      messages: [{ role: 'user', content: buildExplainGapsPrompt(input) }],
+    return await withUserAi({ userId: candidateId, feature: 'explain_gaps' }, async () => {
+      const message = await getAnthropicClient().messages.create({
+        model: MODEL,
+        max_tokens: 2000,
+        output_config: { effort: 'low' },
+        messages: [{ role: 'user', content: buildExplainGapsPrompt(input) }],
+      })
+      if (message.stop_reason === 'refusal') return { ok: false, error: "We couldn't write this one. Try another job." }
+      const body = message.content
+        .map((b) => (b.type === 'text' ? b.text : ''))
+        .join('')
+        .trim()
+      if (!body) return { ok: false, error: 'The explanation came back empty. Try again in a moment.' }
+      // Two quick clicks can race; the unique key keeps one row either way.
+      await prisma.jobGapExplanation.upsert({
+        where: { candidateId_postingId: { candidateId, postingId } },
+        create: { candidateId, postingId, body },
+        update: {},
+      })
+      return { ok: true, body, reused: false }
     })
-    if (message.stop_reason === 'refusal') return { ok: false, error: "We couldn't write this one. Try another job." }
-    const body = message.content
-      .map((b) => (b.type === 'text' ? b.text : ''))
-      .join('')
-      .trim()
-    if (!body) return { ok: false, error: 'The explanation came back empty. Try again in a moment.' }
-    // Two quick clicks can race; the unique key keeps one row either way.
-    await prisma.jobGapExplanation.upsert({
-      where: { candidateId_postingId: { candidateId, postingId } },
-      create: { candidateId, postingId, body },
-      update: {},
-    })
-    return { ok: true, body, reused: false }
-  } catch {
+  } catch (error) {
+    const capped = aiBudgetMessage(error)
+    if (capped) return { ok: false, error: capped }
     return { ok: false, error: "We couldn't write an explanation right now. Try again in a moment." }
   }
 }

@@ -152,24 +152,34 @@ export async function findLightRowsPage(
 /** The closed postings are grouped in this many slices (by company), one statement and one progress note each. */
 export const CLOSED_GROUP_SLICES = 8
 
-export type ClosedPostingGroup = { companyName: string; title: string; location: string | null; count: number }
+export type ClosedPostingGroup = {
+  companyName: string
+  title: string
+  location: string | null
+  count: number
+  /** A posting not yet closed has the same key (ghost-risk-data.ts keeps single closures only for those). */
+  live?: boolean
+}
 
-// One slice: the companies whose normalised name hashes to `slice`. Normalised the way repostKey is (trimmed, lower case, runs of
-// spaces made one), so every spelling that folds into one key lands in the same slice and keeps the same order as one big grouping.
+// One slice: the companies whose normalised name hashes to `slice`. Grouped on the key normalised the way repostKey is (trimmed, lower
+// case, runs of spaces made one), so every spelling of one key is counted together. Only the groups a reader can use come back: two or
+// more closures, or one closure whose key a live posting shares (a closed job's own count is less one, so a single closure says nothing
+// about it). That is about a quarter of the ~1.26M groups (slice 0 on 2026-12-20: 37k of 157k), so the nightly read and the snapshot
+// every server instance loads (18 MB on 2026-12-20) shrink about four-fold.
+const NORM = (col: string) => `lower(regexp_replace(btrim(${col}), '\\s+', ' ', 'g'))`
 const closedSliceSql = (table: 'BoardLightRow' | 'ExclusiveJobPosting') => `
-  SELECT "companyName", title, location, count(*)::int AS count
+  SELECT ${NORM('"companyName"')} AS "companyName", ${NORM('title')} AS title, ${NORM("coalesce(location, '')")} AS location,
+    (count(*) FILTER (WHERE "archivedAt" IS NOT NULL))::int AS count, bool_or("archivedAt" IS NULL) AS live
   FROM "${table}"
-  WHERE "archivedAt" IS NOT NULL
-    AND (hashtext(lower(regexp_replace(btrim("companyName"), '\\s+', ' ', 'g'))) & ${CLOSED_GROUP_SLICES - 1}) = $1
+  WHERE (hashtext(${NORM('"companyName"')}) & ${CLOSED_GROUP_SLICES - 1}) = $1
   GROUP BY 1, 2, 3
-  ORDER BY 1, 2, 3`
+  HAVING count(*) FILTER (WHERE "archivedAt" IS NOT NULL) >= 2
+    OR (count(*) FILTER (WHERE "archivedAt" IS NOT NULL) = 1 AND bool_or("archivedAt" IS NULL))`
 
 /**
- * Closed (archived) postings per company + title + location, the input to
- * ghost risk, handed over one slice of companies at a time. Ordered within a
- * slice, and every spelling of one company is in the same slice, so callers
- * that fold groups differing only in case or spacing into one key always keep
- * the same one.
+ * Closed (archived) postings per company + title + location (normalised), the
+ * input to ghost risk, handed over one slice of companies at a time: only the
+ * groups with two or more closures or a live posting of the same key.
  *
  * In slices since 2026-11-15: the nightly snapshot job stalled twice without
  * finishing its one ~740k-row grouping (and without a trace of where). A slice

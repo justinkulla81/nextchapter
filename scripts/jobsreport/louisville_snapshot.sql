@@ -1,4 +1,6 @@
 -- Louisville snapshot queries against the app's ExclusiveJobPosting feed.
+-- Internships are out of every count (employmentType internship, co_op or coop, any case; NULL kept), the same rule as
+-- notInternshipWhere (src/lib/internships/exclude.ts): since #2086 the national import stores professional internships here.
 -- Excludes Louisville CO/NE and archived rows. Re-run as the feed grows.
 -- Frame: mid-level and above only (the feed has no entry-level postings).
 
@@ -7,7 +9,7 @@ with l as (
   select *, case when level = 'MID_IC' then 'Mid-level IC' when level is null then 'Unknown' else 'Manager and above' end lg,
          lower(coalesce(description,'')) d
   from "ExclusiveJobPosting"
-  where location ilike '%louisville%' and location !~* 'louisville,?\s*(co|colorado|ne)\M' and "archivedAt" is null)
+  where location ilike '%louisville%' and location !~* 'louisville,?\s*(co|colorado|ne)\M' and "archivedAt" is null and coalesce(lower("employmentType"),'') not in ('internship','co_op','coop'))
 select lg, count(*) n, count(distinct "companyName") employers,
   count(*) filter (where url ilike '%jooble%') jooble,
   count(*) filter (where "salaryMin" > 20000) with_pay,
@@ -29,7 +31,7 @@ from l group by rollup(lg) order by 1;
 
 -- 2) Employers by number of postings
 with l as (select "companyName" c from "ExclusiveJobPosting"
-           where location ilike '%louisville%' and location !~* 'louisville,?\s*(co|colorado|ne)\M' and "archivedAt" is null),
+           where location ilike '%louisville%' and location !~* 'louisville,?\s*(co|colorado|ne)\M' and "archivedAt" is null and coalesce(lower("employmentType"),'') not in ('internship','co_op','coop')),
      e as (select c, count(*) n from l group by c)
 select case when n=1 then '1 posting' when n<=5 then '2-5' when n<=20 then '6-20' else '21+' end band,
        count(*) employers, sum(n) postings
@@ -37,7 +39,7 @@ from e group by 1 order by 1;
 
 -- 3) Gap check on the largest employers
 with l as (select "companyName" c from "ExclusiveJobPosting"
-           where location ilike '%louisville%' and location !~* 'louisville,?\s*(co|colorado|ne)\M' and "archivedAt" is null)
+           where location ilike '%louisville%' and location !~* 'louisville,?\s*(co|colorado|ne)\M' and "archivedAt" is null and coalesce(lower("employmentType"),'') not in ('internship','co_op','coop'))
 select count(*) total,
   count(*) filter (where c ~* 'united parcel|^ups\M') ups, count(*) filter (where c ~* 'ford motor') ford,
   count(*) filter (where c ~* 'kroger') kroger, count(*) filter (where c ~* 'jefferson county public|jcps') jcps,

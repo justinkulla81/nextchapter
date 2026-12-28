@@ -16,6 +16,19 @@ interface MarketDigestCandidateEmailProps {
   tip?: { headline: string; text: string; sourceLabel: string; url: string | null } | null
   /** Courses added this week that are tagged for the member's field; at most two. */
   courses?: { title: string; sponsor: string | null; level: string; free: boolean; field: string; url: string }[]
+  /**
+   * Get noticed (src/lib/get-noticed/): "Did you apply?" (at most three jobs, src/lib/regions/apply-confirm.ts), "viewed by" and the
+   * follow-up note.
+   */
+  noticed?: {
+    prompts: { job: string; yesUrl: string; notYetUrl: string }[]
+    seen: { companyName: string; jobTitle: string }[]
+    nudge: { companyName: string; jobTitle: string; mailtoUrl: string; copyUrl: string } | null
+  } | null
+  /** "Suggested on NextChapter" (src/lib/regions/relocation-prompt.ts): one partner region hiring in the member's field, at most once a week. */
+  relocation?: { title: string; text: string; url: string } | null
+  /** "Employers in <region> viewed your profile this week: N" (N ≥ 1; never names them). */
+  viewsLine?: string | null
   dashboardUrl: string
   unsubscribeUrl: string
 }
@@ -33,6 +46,9 @@ export default function MarketDigestCandidateEmail({
   aiMarketText,
   tip = null,
   courses = [],
+  noticed = null,
+  relocation = null,
+  viewsLine = null,
   dashboardUrl,
   unsubscribeUrl,
 }: MarketDigestCandidateEmailProps) {
@@ -49,6 +65,27 @@ export default function MarketDigestCandidateEmail({
       <Card pad="28px 32px 36px">
         <Wordmark label="Market digest candidate" />
         <Headline>Hi {firstName || 'there'}, here&apos;s this week&apos;s market update for your target role.</Headline>
+        {noticed?.seen.map((s) => (
+          <Lead key={`${s.companyName}-${s.jobTitle}`}>
+            <strong>{s.companyName} opened the profile you shared</strong> ({s.jobTitle}).
+          </Lead>
+        ))}
+        {viewsLine && (
+          <Lead>
+            <strong>{viewsLine}</strong>
+          </Lead>
+        )}
+        {noticed?.prompts.map((p) => (
+          <Lead key={p.yesUrl}>
+            <strong>Did you apply to {p.job}?</strong> <a href={p.yesUrl}>Yes</a> · <a href={p.notYetUrl}>Not yet</a>
+          </Lead>
+        ))}
+        {noticed?.nudge && (
+          <Lead>
+            <strong>No word from {noticed.nudge.companyName} on {noticed.nudge.jobTitle} yet?</strong> A short follow-up to someone you know there helps. We wrote one for you:{' '}
+            <a href={noticed.nudge.mailtoUrl}>open it in your email</a> or <a href={noticed.nudge.copyUrl}>copy it from Home</a>.
+          </Lead>
+        )}
         {adzunaIdealCount !== null && (
           <Hero
             value={adzunaIdealCount.toLocaleString()}
@@ -100,6 +137,11 @@ export default function MarketDigestCandidateEmail({
             {` (${[c.sponsor, c.level, c.free ? 'free' : null].filter(Boolean).join(', ')})`}
           </Lead>
         ))}
+        {relocation && (
+          <Lead>
+            <strong>{relocation.title}.</strong> {relocation.text} <a href={relocation.url}>See the jobs and the help</a>
+          </Lead>
+        )}
         <Button campaign="market_digest" href={dashboardUrl}>Go to your dashboard</Button>
       </Card>
     </CardEmail>

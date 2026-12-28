@@ -340,6 +340,14 @@ export async function checkAdviceInboxNow(_prev: NewsFormState | undefined): Pro
   }
 }
 
+/** Puts a research@ note on the monthly employment report's reading list, or takes it off. */
+export async function setResearchNoteForReport(id: string, forReport: boolean) {
+  const admin = await requireAdmin()
+  await prisma.researchLibraryItem.update({ where: { id }, data: { forReport } })
+  captureServerEvent(admin?.email ?? 'admin', 'research_note_report_changed', { itemId: id, forReport })
+  revalidatePath('/support/admin/digest')
+}
+
 /** Approves a flagged tip (status reviewed lets it go out) or dismisses one, so it never goes out. */
 export async function setAdviceTipStatus(id: string, status: 'reviewed' | 'dismissed') {
   const admin = await requireAdmin()

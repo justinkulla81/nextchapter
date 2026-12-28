@@ -6,6 +6,8 @@ import { SubmitButton } from '@/components/ui/submit-button'
 import { runJobNow } from './actions'
 import { ConfirmSendNow } from './ConfirmSendNow'
 import { pct, readJobSearchHealth } from '@/lib/syndication/job-search-health'
+import { adminLink, latestReaderDay, loadReaderFlags, type FlaggedReader } from '@/lib/jobs/reader-health'
+import { FLAG_LABEL } from '@/lib/jobs/reader-health-rules'
 
 export const maxDuration = 300
 export const dynamic = 'force-dynamic'
@@ -56,6 +58,8 @@ export default async function JobHealthPage() {
   }
 
   const searchHealth = await readJobSearchHealth().catch(() => [])
+  const readerDay = await latestReaderDay().catch(() => null)
+  const readerFlags: FlaggedReader[] | null = readerDay ? await loadReaderFlags(readerDay).catch(() => null) : []
   const today = searchHealth[searchHealth.length - 1]
   const needAttention = statuses.filter((s) => UNHEALTHY.has(s.health))
   const rank = (h: JobHealth) => (UNHEALTHY.has(h) ? 0 : h === 'waiting' ? 1 : 2)
@@ -103,6 +107,59 @@ export default async function JobHealthPage() {
                 Last {Math.min(searchHealth.length, 7)} days, in a sitemap: {searchHealth.slice(-7).map((h) => `${h.day.slice(5)} ${pct(h.inSitemap, h.liveJobs)}%`).join(' · ')}
               </p>
             )}
+          </>
+        )}
+      </section>
+
+      <section className="space-y-2" aria-labelledby="job-readers-heading" id="job-readers">
+        <h2 id="job-readers-heading" className="text-lg font-semibold">Employer job readers</h2>
+        {readerFlags === null ? (
+          <p className="text-sm">The reader check could not be loaded. Reload the page; if it stays, the ReaderSourceDay table may be missing.</p>
+        ) : !readerDay ? (
+          <p className="text-sm">No count yet. The open jobs of every job source are counted once a day by the <code>job-health</code> job, from 11:00 UTC.</p>
+        ) : readerFlags.length === 0 ? (
+          <p className="text-sm" role="status">As of {readerDay}, no job source lost half its jobs in a week, failed three reads in a row or was turned away.</p>
+        ) : (
+          <>
+            <p className="text-sm" role="status">
+              As of {readerDay}, {readerFlags.length} job source{readerFlags.length === 1 ? ' needs' : 's need'} attention. A source turned away (a bot
+              challenge or 403) is blocking our servers: we do not get around it; read the employer from another source or leave it out.
+            </p>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <caption className="sr-only">Job sources flagged today</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" className="py-2 pr-4">Employer</th>
+                    <th scope="col" className="py-2 pr-4">Source</th>
+                    <th scope="col" className="py-2 pr-4">Open jobs, a week ago → now</th>
+                    <th scope="col" className="py-2 pr-4">Problem</th>
+                    <th scope="col" className="py-2 pr-4">Last read</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {readerFlags.slice(0, 200).map((f) => (
+                    <tr key={f.key} className="align-top">
+                      <th scope="row" className="py-2 pr-4 font-medium">
+                        {f.companyId ? (
+                          <a href={adminLink(f)} className="text-primary underline underline-offset-4">{f.employer ?? f.key}</a>
+                        ) : (
+                          f.employer ?? f.key
+                        )}
+                      </th>
+                      <td className="py-2 pr-4 break-all">{f.key}</td>
+                      <td className="py-2 pr-4 whitespace-nowrap">{f.before == null ? '?' : f.before.toLocaleString()} → {f.now.toLocaleString()}</td>
+                      <td className="py-2 pr-4">
+                        {FLAG_LABEL[f.kind]}
+                        {f.kind !== 'drop' ? ` (${f.failure ?? 'error'}${f.failStreak > 1 ? `, ${f.failStreak} reads in a row` : ''})` : ''}
+                      </td>
+                      <td className="py-2 pr-4 whitespace-nowrap">{ago(f.lastReadAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {readerFlags.length > 200 && <p className="text-xs text-muted-foreground">Showing the 200 largest of {readerFlags.length}.</p>}
           </>
         )}
       </section>

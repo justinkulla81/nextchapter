@@ -40,7 +40,18 @@ describe('planGoogle', () => {
   it('closed jobs first, then newest, within quota', () => {
     expect(planGoogle(live, new Set(['x', 'a']), 2)).toEqual({ deleted: ['x'], updated: ['b'] })
   })
-  it('deletes alone can use the whole quota', () => expect(planGoogle(live, new Set(['x', 'y', 'z']), 2)).toEqual({ deleted: ['x', 'y'], updated: [] }))
+  it('closed jobs get at most half the quota while new jobs wait', () => expect(planGoogle(live, new Set(['x', 'y', 'z']), 2)).toEqual({ deleted: ['x'], updated: ['b'] }))
+  it('closed jobs use the slots new jobs leave', () => {
+    expect(planGoogle(live, new Set(['a', 'b', 'c', 'x', 'y', 'z']), 2)).toEqual({ deleted: ['x', 'y'], updated: [] })
+    expect(planGoogle(live, new Set(['a', 'b', 'x', 'y', 'z']), 3)).toEqual({ deleted: ['x', 'y'], updated: ['c'] })
+  })
+  it('caps removals at 100 of 200 when both are waiting', () => {
+    const many = Array.from({ length: 300 }, (_, i) => ({ id: `n${i}`, at: i }))
+    const gone = new Set(Array.from({ length: 300 }, (_, i) => `g${i}`))
+    const plan = planGoogle(many, gone, 200)
+    expect(plan.deleted).toHaveLength(100)
+    expect(plan.updated).toHaveLength(100)
+  })
   it('is off by default', () => {
     expect(googleIndexingEnabled({})).toBe(false)
     expect(googleIndexingEnabled({ GOOGLE_INDEXING_ENABLED: 'true' })).toBe(false)

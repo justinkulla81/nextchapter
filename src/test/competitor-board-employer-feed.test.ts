@@ -63,3 +63,16 @@ describe('groupEmployerBoards: BambooHR and ADP', () => {
     expect(g.adp[1].ccId).toBeUndefined()
   })
 })
+
+describe('sites read page by page', () => {
+  it('sends no request, not even for robots.txt, once the listing time is up', async () => {
+    const { careerSite, icims } = await import('@/lib/jobs/competitor-board-employer-feed')
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('no request expected'))
+    const board = { host: 'careers.example.com', employer: 'Example', place: 'United States', states: ['OH'] }
+    for (const adapter of [careerSite([board]), icims([board])]) {
+      expect(await adapter.list(board, Date.now() - 1)).toEqual({ posts: [], complete: false })
+    }
+    expect(fetchSpy).not.toHaveBeenCalled()
+    fetchSpy.mockRestore()
+  })
+})

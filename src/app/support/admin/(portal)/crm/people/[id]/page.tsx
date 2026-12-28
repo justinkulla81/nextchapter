@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { LeadScoreBadge } from '@/components/admin/CrmLeadScore'
 import { CrmEmailRiskFlag, CrmEmailSourceFlag, isUnsendable } from '@/components/admin/CrmEmailRiskFlag'
 import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
@@ -51,7 +52,7 @@ export default async function CrmPersonPage({ params }: { params: Promise<{ id: 
   const person = await prisma.crmPerson.findUnique({
     where: { id },
     include: {
-      affiliations: { include: { org: { select: { id: true, name: true } } }, orderBy: [{ isPrimary: 'desc' }, { isCurrent: 'desc' }] },
+      affiliations: { include: { org: { select: { id: true, name: true, leadScore: true, leadDealType: true } } }, orderBy: [{ isPrimary: 'desc' }, { isCurrent: 'desc' }] },
       mandates: { include: { org: { select: { id: true, name: true } } }, orderBy: { createdAt: 'desc' } },
       backgrounds: { include: { org: { select: { id: true, name: true } } }, orderBy: [{ kind: 'asc' }, { createdAt: 'asc' }] },
       // Only what happened since the CRM began — see CRM_ACTIVITY_CUTOFF.
@@ -271,6 +272,12 @@ export default async function CrmPersonPage({ params }: { params: Promise<{ id: 
             Rank <span className="font-semibold tabular-nums text-foreground">{person.priorityOverride ?? Math.round(person.priorityScore)}</span>
             {person.priorityOverride !== null ? ' (set by hand)' : person.priorityWhy ? ` · ${person.priorityWhy}` : ' · scored tonight'}
           </p>
+          {person.affiliations[0]?.org && (
+            <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              Lead score of <Link href={`/support/admin/crm/organizations/${person.affiliations[0].org.id}`} className="underline">{person.affiliations[0].org.name}</Link>
+              <LeadScoreBadge score={person.affiliations[0].org.leadScore} dealType={person.affiliations[0].org.leadDealType} />
+            </p>
+          )}
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             {person.email && <span><a href={`mailto:${person.email}`} className="underline">{person.email}</a><CrmEmailRiskFlag status={person.emailVerifiedStatus} /><CrmEmailSourceFlag source={person.emailSource} /></span>}
             {!person.email && person.guessedEmail && (

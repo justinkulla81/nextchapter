@@ -31,6 +31,9 @@ import { CandidatePlusUnlock, WeeklyEmail, OnboardingSituation, FirstWeek, Empty
 import { MoneyRunway, MoneyDeadlines, MoneyEntrepreneur } from './money'
 import { CareerStoryShortMock, CareerStoryShortEmpty } from './career-story'
 import { PeopleNew, PeopleFull, MoveWithPlaces, MoveEmpty } from './people-move-short'
+import { RelocationPlannerSolo, RelocationPlannerPartner, RelocationPlannerNoHome } from './relocation-planner'
+import { RelocationStandOut, JobFromAway } from './relocation-standout'
+import { RelocationPlannerLiveSolo, RelocationPlannerLivePartner, RelocationPlannerLiveNoRole, JobFromAwayLive } from './relocation-planner-live'
 import { StatsTabsMock } from './stats-tabs'
 import { SearchStrategySimple } from './strategy'
 import { WidenStrategyPreview } from './widen-strategy'
@@ -54,6 +57,10 @@ import { PortalLookEmployer, PortalLookHigherEd, PortalLookWorkforce, PortalLook
 import { PublicNavPreview } from './public-nav'
 import { BoardBidsLive, CompetitorWinsLive } from './bids-live'
 import { WorkforcePeerCompare } from './workforce-peer-compare'
+import { TalentDemandPreview } from './talent-demand'
+import { ApplicantTrackerPreview, CareersPublicPreview, CareersSetupPreview, EmployerPlanPreview, MarketPreview, MemberDirectoryPreview, OrgEmployerPlansPreview, TalentSearchPreview, TeamPreview } from './employer-plans'
+import { MemberValueEmailPreview, MemberValuePortalPreview } from './member-value-report'
+import { ApplyCheckOfferPreview, ApplyCheckPreview, CandidateWeeklyNoticedPreview, EmployerApplicantsNoticedPreview, EmployerWeeklyNoticedPreview, FlaggedDossierPreview, HomeNoticedPreview, OrgWebhooksPreview } from './get-noticed'
 import { PartnerInvite, PartnerYourPeople, PartnerMoving, PartnerMovingAsk, PartnerMovingWorth } from './partner'
 import { CoachSessionPrep, CoachSessionNotes } from './coach-session'
 import { CoachWhatCandidateSees } from './coach-candidate'
@@ -263,6 +270,15 @@ export const MOCKUPS: Mockup[] = [
   { path: 'network/circles/people-new', place: 'Network', title: 'Your people, nobody yet: one Invite someone with a supporter / partner choice (sample data)', replaces: '/dashboard/supporters: two open invite forms stacked (Invite your partner, then Invite someone), the intro, and the weekly-note promise written twice', Component: PeopleNew },
   { path: 'network/circles/people-full', place: 'Network', title: 'Your people, with supporters, a partner and cheers: Invite someone is one button (sample data)', replaces: '/dashboard/supporters: the invite form at the bottom below the lists', Component: PeopleFull },
   { path: 'network/circles/move-places', place: 'Network', title: 'Your move plan: places as rows, Add a place on a button (sample data)', replaces: '/dashboard/move-plan: the always-open add form, and the 8-line place cards', Component: MoveWithPlaces },
+  { path: 'network/circles/relocation-planner', place: 'Network', title: 'Relocation planner: places ranked for you, with a partner invite (sample data)', replaces: '/dashboard/move-plan: the empty Add the places intro, the Invite your partner line under the places, and the market page Open to a move switch (now a link here)', Component: RelocationPlannerSolo },
+  { path: 'network/circles/relocation-planner-partner', place: 'Network', title: 'Relocation planner with a partner: how each place fits you both (sample data)', replaces: '/dashboard/move-plan with a partner: places the two of you add by hand', Component: RelocationPlannerPartner },
+  { path: 'network/circles/relocation-planner-no-home', place: 'Network', title: 'Relocation planner, no home city yet (sample data)', replaces: '/dashboard/move-plan with no city: costs compared with the United States', Component: RelocationPlannerNoHome },
+  { path: 'jobs/market/relocation-planner-live', place: 'Jobs', title: 'Relocation planner, the built page: real metros, costs and programs, made-up job counts', replaces: '/dashboard/move-plan Places and costs as the first tab', Component: RelocationPlannerLiveSolo },
+  { path: 'jobs/market/relocation-planner-live-partner', place: 'Jobs', title: 'Relocation planner, the built page, with a partner who shares their work', replaces: '/dashboard/move-plan with a partner', Component: RelocationPlannerLivePartner },
+  { path: 'jobs/market/relocation-planner-live-no-role', place: 'Jobs', title: 'Relocation planner, the built page, role not known yet', replaces: 'none (new state)', Component: RelocationPlannerLiveNoRole },
+  { path: 'jobs/market/relocation-standout', place: 'Jobs', title: 'Relocation planner: where you would stand out, the cities in your search, and applying from out of town (sample data)', replaces: 'the Most jobs for you button (folded into Best for you)', Component: RelocationStandOut },
+  { path: 'jobs/find/job-from-away-live', place: 'Jobs', title: 'A job in another city, the built help: applying from out of town (sample contact and help)', replaces: 'none: one collapsed line under What to do next', Component: JobFromAwayLive },
+  { path: 'jobs/find/job-from-away', place: 'Jobs', title: 'A job in another city: applying from out of town (sample data)', replaces: 'the generic Are you willing to relocate? answer in the apply kit, for jobs outside the member area', Component: JobFromAway },
   { path: 'network/circles/move-empty', place: 'Network', title: 'Your move plan, no places yet (sample data)', replaces: '/dashboard/move-plan with no places: the form is open', Component: MoveEmpty },
   { path: 'learn/path/story-short', place: 'Learn', title: 'Career story: the story and one action, where it could go, one fold (the built page, sample data)', replaces: '/dashboard/my-career: the outline Add a chapter button, the privacy badge, the phase bar and list shown together on every door, the always-open pause calculator and People like you (now one fold), and the doors, pause and peers cards under an empty story', Component: CareerStoryShortMock },
   { path: 'learn/path/story-short-empty', place: 'Learn', title: 'Career story, shortened: no history yet (sample data)', replaces: 'the empty card plus the doors, pause and peers cards below it', Component: CareerStoryShortEmpty },
@@ -355,6 +371,26 @@ export const MOCKUPS: Mockup[] = [
   { path: 'portals/headers', place: 'Portals', title: 'Portal top bars: employer, higher education, workforce, recruiter, coach', replaces: 'the one navy top bar on every non-candidate portal (PartnerTopBar)', Component: PortalHeaders },
   { path: 'jobs/simple', place: 'Jobs', title: 'Find a job, simplified: one next move, then the jobs', replaces: '/dashboard/find-my-job (Jobs view)', Component: FindSimple },
   { path: 'jobs/looking-for', place: 'Jobs', title: 'Find a job: full-time or fractional choice', replaces: '/dashboard/find-my-job (Jobs view)', Component: FindLookingFor },
+  { path: 'workforce/employer-plan', place: 'Workforce portal', title: 'Employer view › Your plan (Free, member rate 20%)', replaces: 'new tab; adds Your plan, removes nothing', Component: EmployerPlanPreview },
+  { path: 'workforce/talent-demand', place: 'Workforce portal', title: 'Employer view › Shared profiles on Free: the region\'s demand instead of “Fewer than 10”', replaces: 'the “Fewer than 10 people match your open jobs” line; adds nothing', Component: TalentDemandPreview },
+  { path: 'workforce/applicants', place: 'Workforce portal', title: 'Employer view › Applicants (sample people)', replaces: 'new tab; adds Applicants, removes nothing', Component: ApplicantTrackerPreview },
+  { path: 'workforce/org-employer-plans', place: 'Workforce portal', title: 'Talent Hub › Employer plans (sample companies)', replaces: 'new tab; adds Employer plans, removes nothing', Component: OrgEmployerPlansPreview },
+  { path: 'workforce/talent-search', place: 'Workforce portal', title: 'Employer view › Talent search (Hiring, sample people)', replaces: 'new tab; adds Talent search, removes nothing', Component: TalentSearchPreview },
+  { path: 'workforce/careers-setup', place: 'Workforce portal', title: 'Employer view › Careers page and job system (Hiring)', replaces: 'new tab; adds Careers page, removes nothing', Component: CareersSetupPreview },
+  { path: 'workforce/careers-page', place: 'Public pages', title: 'A member company careers page on the organization site (sample)', replaces: 'new page', Component: CareersPublicPreview },
+  { path: 'workforce/pay-and-new-hires', place: 'Workforce portal', title: 'Employer view › Pay and new hires (Hiring, sample)', replaces: 'new tab; adds Pay and new hires, removes nothing', Component: MarketPreview },
+  { path: 'workforce/colleagues', place: 'Workforce portal', title: 'Employer view › Colleagues and sites (Hiring, sample)', replaces: 'new tab; adds Colleagues and sites, removes nothing', Component: TeamPreview },
+  { path: 'get-noticed/home', place: 'Home', title: 'Get noticed: "Did you apply?" box with Share profile, profile opened, follow-up note', replaces: 'adds lines inside the existing Did you apply? box; no new card. The "Logged in My jobs" confirmation shrinks to one line when an offer shows', Component: HomeNoticedPreview },
+  { path: 'get-noticed/apply-check', place: 'Jobs', title: 'Get noticed: "Did you apply?" opened from the weekly email', replaces: 'new page (one headline, one primary action); removes nothing', Component: ApplyCheckPreview },
+  { path: 'get-noticed/apply-check-offer', place: 'Jobs', title: 'Get noticed: after Yes, Share profile with the employer', replaces: 'new page state', Component: ApplyCheckOfferPreview },
+  { path: 'get-noticed/dossier', place: 'Workforce portal', title: 'Get noticed: the employer opens a shared Dossier (signed link)', replaces: 'new page', Component: FlaggedDossierPreview },
+  { path: 'get-noticed/applicants', place: 'Workforce portal', title: 'Get noticed: Employer view › Applicants with flagged people and the setting', replaces: 'adds a collapsed-webhook section under the tracker; removes nothing', Component: EmployerApplicantsNoticedPreview },
+  { path: 'get-noticed/org-webhooks', place: 'Workforce portal', title: 'Get noticed: Admin › Layoff data feed › Webhooks with event types', replaces: 'the layoff-only webhook form', Component: OrgWebhooksPreview },
+  { path: 'get-noticed/email-candidate', place: 'Email', title: 'Get noticed: Tuesday Market Update lines', replaces: 'adds up to three lines to the existing email', Component: CandidateWeeklyNoticedPreview },
+  { path: 'workforce/member-value-email', place: 'Email', title: 'Member value report: the January employer email section (sample member)', replaces: 'adds a section to the existing employer email once a quarter; no new email', Component: MemberValueEmailPreview },
+  { path: 'workforce/member-value-portal', place: 'Workforce portal', title: 'Talent Hub › Member value report (sample)', replaces: 'new tab under Employers; removes nothing', Component: MemberValuePortalPreview },
+  { path: 'get-noticed/email-employer', place: 'Email', title: 'Get noticed: Tuesday employer email with flagged applicants', replaces: 'adds a section to the existing email', Component: EmployerWeeklyNoticedPreview },
+  { path: 'workforce/member-directory', place: 'Public pages', title: 'Organization member directory (sample members)', replaces: 'new page', Component: MemberDirectoryPreview },
   { path: 'workforce/peer-compare', place: 'Workforce portal', title: 'Talent Hub › Compare with peers (sample metro figures)', replaces: 'new tab; adds a Market tab, removes nothing', Component: WorkforcePeerCompare },
   { path: 'admin/board-bids-live', place: 'Admin', title: 'CRM funding: workforce board bids (live rows)', replaces: 'new', Component: BoardBidsLive as unknown as ComponentType },
   { path: 'admin/competitor-wins-live', place: 'Admin', title: 'CRM funding: competitor federal wins (live rows)', replaces: 'new', Component: CompetitorWinsLive as unknown as ComponentType },

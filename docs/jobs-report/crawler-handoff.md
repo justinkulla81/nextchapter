@@ -46,3 +46,20 @@ Report back when sources are in and the data is readable, and flag anything that
 ## Update 2026-10-15: all jobs reports need all white-collar levels (standing rule)
 
 Every jobs report, local and national, must cover all white-collar jobs at every level, entry-level included, not only mid-level and above. White-collar = Census major occupation groups 1 and 2 (management, business and financial; professional and related). Stop screening out entry-level white-collar postings (analysts, associates, coordinators, trainees, junior roles) for the Louisville metro and for any metro crawled for a local report. Store the level (add an `ENTRY` level) and an occupation group tag (SOC major group, or a `white_collar` flag with the rule that set it) on every posting. Keep the non-white-collar postings too, flagged, for the all-jobs frame.
+
+## Update 2026-12-21: finalize per source
+
+`finalizeSync` takes an optional `sourceNames` list, so a crawl split over several days can finalize each day's sources as soon as they are
+crawled, instead of waiting for the whole run:
+
+    POST https://launchyournextchapter.com/api/admin/jobs/import
+    {"finalizeSync": {"startedAt": "<when this slice's crawl started, ISO>", "sourceNames": ["<sourceName>", ...]}}
+
+- `sourceNames` are the exact `sourceName` values sent with the jobs; 1 to 1,000 per call (split longer lists over several calls).
+- It archives the live ncrawl postings of those sources not confirmed since `startedAt`, as `removed` or `aged_out`, like the full finalize.
+  Nothing outside the named sources is touched.
+- The over-half check applies to the named sources together, once they hold at least 200 live postings; a smaller slice is not held to it.
+  `force: true` still overrides it, and `dryRun: true` reports `wouldArchive` and `live` without archiving.
+- `done: false` means it ran out of time: call again with the same body.
+- Every call is recorded (job `ncrawl-finalize` on the Job health page), and the owner is emailed when one is refused or none has run for 7 days.
+- Leave out `sourceNames` for a full-sync finalize, which still works as before.

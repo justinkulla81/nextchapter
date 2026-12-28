@@ -1,7 +1,8 @@
 'use server'
 
 import { getClientIp } from '@/lib/http/client-ip'
-import { confirmOrgClaim, requestOrgClaim, requestQuickClaim, type ConfirmResult } from '@/lib/org-claims/claim'
+import { answerClaimJobSource, confirmOrgClaim, requestOrgClaim, requestQuickClaim, type ConfirmResult } from '@/lib/org-claims/claim'
+import type { JobSourceResult } from '@/lib/employer/job-source-ask-server'
 
 export type OrgClaimState = { sent?: { email: string; needsReview: boolean }; error?: string; values?: { name: string; title: string; email: string; section?: string; unitSchool?: string; unitDepartment?: string } } | undefined
 
@@ -50,5 +51,15 @@ export async function quickClaimAction(slug: string, _prev: QuickClaimState, for
   } catch (e) {
     console.error('Quick organization claim failed', slug, e)
     return { error: 'Something went wrong on our side. Try again in a few minutes.', email }
+  }
+}
+
+/** "Where do you post jobs?" on the confirmed-claim page (src/lib/employer/job-source-ask.ts). */
+export async function claimJobSourceAction(claimId: string, sig: string, link: string): Promise<JobSourceResult> {
+  try {
+    return await answerClaimJobSource(claimId, sig, link)
+  } catch (e) {
+    console.error('Claim job source failed', claimId, e)
+    return { ok: false, error: 'We could not save that just now. Try again in a few minutes.' }
   }
 }

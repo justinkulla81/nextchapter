@@ -1,6 +1,7 @@
 import 'server-only'
 import { unstable_cache } from 'next/cache'
 import { prisma } from '@/lib/prisma'
+import { memoTtl } from '@/lib/db/heavy'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
 import { EMPLOYER_MIN_OPEN_ROLES } from '@/lib/seo/employer-pages'
 import { employerSlug } from '@/lib/seo/employer-slug'
@@ -64,13 +65,14 @@ async function loadByEmployer(): Promise<[string, { id: string; role: string }[]
 }
 
 const cachedByEmployer = unstable_cache(loadByEmployer, ['conference-by-employer-v2'], { revalidate: 3600 })
+// Held on the instance ten minutes too: Vercel bills data cache reads per 8 KB from 2027-01-29, and every page render read the whole list.
+const byEmployer = memoTtl(10 * 60_000, () => 'all', async () => new Map(await cachedByEmployer()))
 
 /** Conferences (ids) where the employer is known to exhibit, sponsor or speak. */
 export async function conferencesForEmployer(name: string): Promise<{ id: string; role: string }[]> {
   const key = normalizeOrgName(name)
   try {
-    const hit = (await cachedByEmployer()).find(([k]) => k === key)
-    return hit?.[1] ?? []
+    return (await byEmployer()).get(key) ?? []
   } catch {
     return Object.entries(FILE).flatMap(([id, rows]) => rows.filter((r) => normalizeOrgName(r.name) === key).slice(0, 1).map((r) => ({ id, role: r.role })))
   }

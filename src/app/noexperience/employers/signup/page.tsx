@@ -13,7 +13,7 @@ export default function CrucibleEmployerSignupPage() {
         <p className="text-sm font-medium text-muted-foreground">noexperienceneeded.ai for Employers</p>
         <h1 className="text-2xl font-semibold tracking-tight">Create your free account</h1>
         <p className="text-muted-foreground">
-          Browse every candidate who passed the assessment and chose to share their resume — free,
+          Browse every candidate who finished the challenge and chose to share their resume — free,
           no credit card.
         </p>
       </div>

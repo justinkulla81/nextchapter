@@ -30,7 +30,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const now = new Date()
   if (result.status === 'dead') {
     await archiveDeadPostings({ ids: [posting.id] }, now)
-    after(closeOpeningsQuietly)
+    after(() => closeOpeningsQuietly([posting.url!]))
     const supabase = await createClient()
     const {
       data: { user },

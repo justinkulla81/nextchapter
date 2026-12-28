@@ -10,6 +10,10 @@ export interface RelocateArea {
   /** "Tulsa, OK metro area" or "Randolph County, WV". */
   areaName: string
   areaKind: 'metro' | 'county'
+  /** The metro's CBSA code (metro areas only; missing in snapshots built before 2026-12-20). */
+  cbsa?: string | null
+  /** The area's county FIPS codes (the metro's counties, or the one county); missing in snapshots built before 2026-12-20. */
+  counties?: string[]
   population: number | null
   /** Population change 2020 to 2024, percent. */
   populationChangePct: number | null
@@ -42,7 +46,7 @@ export interface RelocateArea {
 /** Each place's newest openings (up to 60), for the list page's résumé check: stored as BoardFigure "relocate-titles". */
 export interface RelocateTitles { builtAt: string; bySlug: Record<string, { id: string; title: string; company: string; city: string | null }[]> }
 
-export const RELOCATE_METHOD = '2026-12-10d'
+export const RELOCATE_METHOD = '2026-12-20b'
 
 export interface RelocateSnapshot { builtAt: string; method?: string; areas: RelocateArea[] }
 

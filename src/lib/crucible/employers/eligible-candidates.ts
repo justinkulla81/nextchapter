@@ -12,11 +12,11 @@ export interface EligibleSession {
 
 // Same base filter as the candidate directory, optionally narrowed to the
 // contest's targetFunction — a null targetFunction means open to everyone
-// in the PASS + resume-share-consented pool.
+// in the finished + resume-share-consented pool (no score cutoff).
 export async function getEligibleCandidatesForContest(contest: CrucibleContest): Promise<EligibleSession[]> {
   return prisma.crucibleSession.findMany({
     where: {
-      branch: 'PASS',
+      score: { not: null },
       resumeFilePath: { not: null },
       resumeShareConsent: true,
       ...(contest.targetFunction

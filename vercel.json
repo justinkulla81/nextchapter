@@ -8,6 +8,12 @@
     },
     "src/app/api/cron/bundle-hourly-light/route.ts": {
       "memory": 4096
+    },
+    "src/app/api/cron/bundle-market-data/route.ts": {
+      "memory": 4096
+    },
+    "src/app/api/cron/pivot-market/route.ts": {
+      "memory": 4096
     }
   },
   "ignoreCommand": "sh scripts/vercel-ignore-build.sh",
@@ -181,6 +187,10 @@
       "schedule": "37 4 * * 3"
     },
     {
+      "path": "/api/cron/chamber-prospects",
+      "schedule": "13 5 * * 4"
+    },
+    {
       "path": "/api/cron/bundle-sunday",
       "schedule": "0 5 * * 0"
     },
@@ -203,6 +213,14 @@
     {
       "path": "/api/cron/bundle-market-data",
       "schedule": "20 8 * * *"
+    },
+    {
+      "path": "/api/cron/pivot-market",
+      "schedule": "35 8 * * *"
+    },
+    {
+      "path": "/api/cron/company-hiring-pricing",
+      "schedule": "40 8 * * *"
     },
     {
       "path": "/api/cron/bundle-contracts",
@@ -247,6 +265,38 @@
     {
       "path": "/api/cron/interfolio-feed",
       "schedule": "23 */12 * * *"
+    },
+    {
+      "path": "/api/cron/applitrack-feed",
+      "schedule": "41 */4 * * *"
+    },
+    {
+      "path": "/api/cron/board-revive",
+      "schedule": "26 * * * *"
+    },
+    {
+      "path": "/api/cron/workable-feed",
+      "schedule": "13 * * * *"
+    },
+    {
+      "path": "/api/cron/usajobs-board-feed",
+      "schedule": "19 6 * * *"
+    },
+    {
+      "path": "/api/cron/board-discovery",
+      "schedule": "47 */6 * * *"
+    },
+    {
+      "path": "/api/cron/discovered-board-feed",
+      "schedule": "17 * * * *"
+    },
+    {
+      "path": "/api/cron/workday-site-check",
+      "schedule": "51 * * * *"
+    },
+    {
+      "path": "/api/cron/discovered-workday-feed",
+      "schedule": "33 * * * *"
     },
     {
       "path": "/api/cron/schoolspring-feed",

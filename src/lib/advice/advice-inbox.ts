@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { getAllGoogleConnections, getValidAccessTokenFor } from '@/lib/google/connection'
 import { getMessageHeaders, getMessageWithImages, listMessagesForSearch } from '@/lib/google/gmail'
+import { LIST_EMAILS, nextToHandle, ownerMailQuery } from '@/lib/inbox/address-query'
 import { sendReceiptOnce } from '@/lib/inbox/receipts'
 import { fetchArticle } from '@/lib/research/fetch-article'
 import { extractNewsLinks } from '@/lib/research/news-inbox-text'
@@ -28,7 +29,7 @@ import {
 // "Sent to advice@ · tip|trend", digestAudiences [] so they never take the news slot). One tip goes out in each Tuesday
 // candidate Market Update; a tip the AI flags waits for the owner on the digest admin page. A receipt goes back each time.
 //
-// Reads per run (every 5 minutes): one Gmail search per mailbox and a NewsletterMessage lookup of at most 10 ids when it finds
+// Reads per run (every 5 minutes): one Gmail search per mailbox and a NewsletterMessage lookup of at most 50 ids when it finds
 // mail; a handful of small rows written per email. Well under 1 MB a day. The AI runs once per email, never on a retry loop.
 
 const LOOKBACK = '3d'
@@ -95,7 +96,7 @@ async function readArticles(urls: string[]) {
 export async function sweepAdviceInbox(accessToken: string): Promise<AdviceInboxResult> {
   const result = emptyResult()
   if (!process.env.ANTHROPIC_API_KEY) return result
-  const listed = await listMessagesForSearch(accessToken, `to:${ADVICE_ADDRESS} from:(${newsInboxSenders().join(' OR ')}) newer_than:${LOOKBACK}`, MAX_EMAILS)
+  const listed = await listMessagesForSearch(accessToken, ownerMailQuery(ADVICE_ADDRESS, newsInboxSenders(), LOOKBACK), LIST_EMAILS)
   if (!listed.length) return result
   const seen = new Set(
     (await prisma.newsletterMessage.findMany({ where: { messageId: { in: listed.map((m) => seenKey(m.id)) } }, select: { messageId: true } })).map((r) => r.messageId),
@@ -103,9 +104,8 @@ export async function sweepAdviceInbox(accessToken: string): Promise<AdviceInbox
   const markSeen = (id: string) => prisma.newsletterMessage.createMany({ data: [{ messageId: seenKey(id), events: 0 }], skipDuplicates: true })
 
   const startedAt = Date.now()
-  for (const m of listed) {
+  for (const m of nextToHandle(listed, (x) => seen.has(seenKey(x.id)), MAX_EMAILS)) {
     if (Date.now() - startedAt > TIME_BUDGET_MS) break
-    if (seen.has(seenKey(m.id))) continue
     const headers = await getMessageHeaders(accessToken, m.id).catch(() => null)
     if (!headers) continue // a Gmail hiccup: the next run tries again
     // One filing per email, however many mailboxes hold a copy: claimed on the RFC Message-ID every copy shares.

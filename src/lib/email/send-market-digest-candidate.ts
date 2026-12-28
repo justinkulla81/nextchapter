@@ -12,6 +12,12 @@ import { aiMarketLine } from '@/lib/skills/ai-skill-market'
 import type { NewCourseMatch } from '@/lib/learning/new-course-matches'
 import type { AdviceTip } from '@/lib/advice/advice-inbox'
 import { sourceLabel, tipHasLink } from '@/lib/advice/advice-text'
+import type { WeeklyNoticedInput } from '@/lib/get-noticed/rules'
+import { followUpMailto } from '@/lib/get-noticed/rules'
+import { payLine, promptTitle, suggestedHref, type RegionMatch } from '@/lib/regions/relocation-prompt'
+import { mergeApplyLines } from '@/lib/regions/apply-confirm'
+import type { MemberAsk } from '@/lib/regions/apply-confirm-server'
+import { mayEmail } from '@/lib/workforce/relocation-network-server'
 
 export async function sendMarketDigestCandidateEmail(
   candidate: { id: string; userId: string; firstName: string | null },
@@ -19,7 +25,11 @@ export async function sendMarketDigestCandidateEmail(
   nugget: { id: string; title: string | null; url: string; summary: string | null } | null,
   introCopy?: string | null,
   newCourses: NewCourseMatch[] = [],
-  tip: AdviceTip | null = null
+  tip: AdviceTip | null = null,
+  noticed: WeeklyNoticedInput | null = null,
+  relocation: RegionMatch | null = null,
+  /** "Did you apply?" for board Apply clicks (src/lib/regions/apply-confirm.ts) and "Employers viewed your profile this week". */
+  confirm: { asks: MemberAsk[]; viewsLine: string | null } | null = null
 ) {
   if (!process.env.RESEND_API_KEY) {
     console.warn('RESEND_API_KEY is not set — skipping candidate market digest email.')
@@ -47,6 +57,27 @@ export async function sendMarketDigestCandidateEmail(
     url: buildEmailClickUrl(appUrl, candidate.id, 'MARKET_UPDATE_COURSE', m.course.url),
   }))
   const unsubscribeUrl = audienceUnsubscribeUrl(appUrl, 'candidate', candidate.id)
+  // Get noticed lines: the answer is saved on the page's button, never on the link (mail scanners follow links).
+  const track = (url: string) => buildEmailClickUrl(appUrl, candidate.id, 'MARKET_UPDATE_NOTICED', url)
+  const check = (id: string, a: string) => track(`${appUrl}/dashboard/apply-check?job=${encodeURIComponent(id)}&a=${a}`)
+  // Board asks first, then the existing prompt when it is another job; at most three. None to an address that asked not to get
+  // email or that we could not confirm receives it (the mailing rules, mayEmail).
+  const boardAsks = confirm?.asks.length && (await mayEmail(email).catch(() => ({ ok: false as const }))).ok ? confirm.asks : []
+  const lines = mergeApplyLines(boardAsks, noticed?.prompt ?? null)
+  const applyChecks = lines.map((l) => ({ job: l.job, yesUrl: check(l.trackedJobId, 'applied'), notYetUrl: check(l.trackedJobId, 'not_yet') }))
+  const askedIds = boardAsks.filter((a) => lines.some((l) => l.trackedJobId === a.trackedJobId)).map((a) => a.askId)
+  const noticedLines = noticed || applyChecks.length
+    ? {
+        prompts: applyChecks,
+        seen: (noticed?.seen ?? []).map((x) => ({ companyName: x.companyName, jobTitle: x.jobTitle })),
+        nudge: noticed?.nudge ? { companyName: noticed.nudge.companyName, jobTitle: noticed.nudge.jobTitle, mailtoUrl: followUpMailto(noticed.nudge.note), copyUrl: track(`${appUrl}/dashboard`) } : null,
+      }
+    : null
+
+  // "Suggested on NextChapter": the member's page for the region, through the click route under its own key.
+  const relocationLine = relocation
+    ? { title: promptTitle(relocation), text: `${payLine(relocation)} ${relocation.orgName} helps people who move there.`, url: buildEmailClickUrl(appUrl, candidate.id, 'MARKET_UPDATE_RELOCATION', `${appUrl}${suggestedHref(relocation.region, 'email')}`) }
+    : null
 
   const resend = createResend(process.env.RESEND_API_KEY)
   const { error } = await resend.emails.send({
@@ -75,6 +106,9 @@ export async function sendMarketDigestCandidateEmail(
           }
         : null,
       courses,
+      noticed: noticedLines,
+      viewsLine: confirm?.viewsLine ?? null,
+      relocation: relocationLine,
       dashboardUrl,
       unsubscribeUrl,
     }),
@@ -88,5 +122,5 @@ export async function sendMarketDigestCandidateEmail(
   await recordCandidateEmailSent(candidate.id, 'MARKET_UPDATE')
   trackEmailSent(candidate.id, 'MARKET_UPDATE')
 
-  return { sent: true as const }
+  return { sent: true as const, askedIds, viewsLine: !!confirm?.viewsLine }
 }

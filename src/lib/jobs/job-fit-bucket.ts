@@ -912,47 +912,45 @@ function scorePercent(matched: number, total: number): number {
   return total === 0 ? 0 : Math.round((matched / total) * 100)
 }
 
+/** The member's side of the fit score (FitCandidate), as a CandidateProfile select. */
+export const FIT_CANDIDATE_SELECT = {
+  primaryFunction: true,
+  secondaryFunction: true,
+  highestLevelReached: true,
+  levelRankScore: true,
+  remotePreference: true,
+  currentCity: true,
+  currentState: true,
+  openToRelocation: true,
+  targetCompMin: true,
+  compFlexible: true,
+  targetRoleType: true,
+  targetFunction: true,
+  resumeKeywords: true,
+  confirmedSkillsHave: true,
+  certifications: true,
+  skillLevels: true,
+  searchExpansion: true,
+  yearsExperience: true,
+  industryContext: true,
+  secondaryIndustryContext: true,
+  targetIndustries: true,
+  hasJD: true,
+  hasMD: true,
+  hasDO: true,
+  targetCompanySize: true,
+  priorityMaxComp: true,
+  priorityWorkLife: true,
+  priorityBrandName: true,
+  priorityMission: true,
+} as const
+
 // Shared select shape for the admin fit-matching candidate pool — used by
 // both the Job Board review queue (page.tsx) and the manual-add form's
 // live fit preview, so the two never drift out of sync with each other.
 export function loadAdminFitCandidates(): Promise<AdminFitCandidate[]> {
   return prisma.candidateProfile.findMany({
-    select: {
-      id: true,
-      firstName: true,
-      lastName: true,
-      email: true,
-      primaryFunction: true,
-      secondaryFunction: true,
-      highestLevelReached: true,
-      levelRankScore: true,
-      remotePreference: true,
-      currentCity: true,
-      currentState: true,
-      openToRelocation: true,
-      targetCompMin: true,
-      compFlexible: true,
-      targetRoleType: true,
-      targetFunction: true,
-      resumeKeywords: true,
-      confirmedSkillsHave: true,
-      certifications: true,
-      skillLevels: true,
-      searchExpansion: true,
-      yearsExperience: true,
-      industryContext: true,
-      secondaryIndustryContext: true,
-      targetIndustries: true,
-      isPeopleManager: true,
-      hasJD: true,
-      hasMD: true,
-      hasDO: true,
-      targetCompanySize: true,
-      priorityMaxComp: true,
-      priorityWorkLife: true,
-      priorityBrandName: true,
-      priorityMission: true,
-    },
+    select: { id: true, firstName: true, lastName: true, email: true, isPeopleManager: true, ...FIT_CANDIDATE_SELECT },
   })
 }
 

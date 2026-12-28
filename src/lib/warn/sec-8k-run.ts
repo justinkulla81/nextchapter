@@ -1,6 +1,7 @@
 import 'server-only'
 import { prisma } from '@/lib/prisma'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
+import { oneLine } from '@/lib/text/one-line'
 import { readDivision } from './division'
 import { pageText } from '@/lib/workforce/college-pages'
 import { fetchItem205, readLayoffFiling, sameEmployer, SEC_USER_AGENT } from './sec-8k'
@@ -38,7 +39,8 @@ async function sec8kCheck(): Promise<Sec8kResult> {
   })
 
   let read = 0
-  for (const f of filings) {
+  for (const filing of filings) {
+    const f = { ...filing, company: oneLine(filing.company) }
     if (recent.some((n) => n.sourceUrl === f.url)) { result.covered++; continue }
     const key = normalizeOrgName(f.company)
     const when = new Date(`${f.fileDate}T00:00:00Z`)

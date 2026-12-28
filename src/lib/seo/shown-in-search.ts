@@ -2,6 +2,7 @@ import 'server-only'
 import { unstable_cache } from 'next/cache'
 import { getAllGoogleConnections, getValidAccessTokenFor } from '@/lib/google/connection'
 import { pickSite } from '@/lib/google/search-console'
+import { memoTtl } from '@/lib/db/heavy'
 
 // The pages Google is already showing in search: any page with an impression in the last 28 days (Search Console, by page). A page
 // Google shows is never hidden by one of our quality bars (noindex, out of a sitemap): on 2026-11-13 the conference bar had set
@@ -50,10 +51,12 @@ async function load(): Promise<string[]> {
 }
 
 const cached = unstable_cache(load, ['shown-in-search-v1'], { revalidate: 6 * 3600 })
+// Held on the instance ten minutes too: Vercel bills data cache reads per 8 KB from 2027-01-29, and every page render read the whole list.
+const shownPaths = memoTtl(10 * 60_000, () => 'all', async (): Promise<ReadonlySet<string>> => new Set(await cached()))
 
 /** Paths Google showed in search in the last 28 days. Empty when Search Console cannot be read. */
-export async function pagesShownInSearch(): Promise<Set<string>> {
-  return new Set(await cached().catch(() => [] as string[]))
+export async function pagesShownInSearch(): Promise<ReadonlySet<string>> {
+  return shownPaths().catch(() => new Set<string>())
 }
 
 /** Whether Google showed this path in search in the last 28 days. A quality bar never sets noindex on one that it did. */

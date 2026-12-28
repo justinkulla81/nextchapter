@@ -3,6 +3,7 @@ import { loadReflectionSummaries } from '@/lib/strengths-interview/load'
 import { getAnthropicClient } from '@/lib/anthropic'
 import { prisma } from '@/lib/prisma'
 import { getCandidateLevelRank } from '@/lib/scoring/level-rank-service'
+import { withUserAi } from '@/lib/ai-spend/user-scope'
 
 const PROMPT_PREFIX = `Write a "Core Narrative Statement" for this candidate — 2-3 sentences they can say or write anywhere (LinkedIn, a resume summary, out loud in an interview) that captures who they are professionally and what they're looking for next. Ground every claim in their real background below — never invent achievements, employers, or skills that aren't there. First person, confident, specific (not generic buzzwords like "results-driven" or "team player"). Plain prose only, no markdown, no labels — just the statement itself.
 
@@ -38,25 +39,27 @@ ${scenarioContext ? `\nThis particular narrative should be framed specifically a
 `.trim()
 
   try {
-    const client = getAnthropicClient()
-    const stream = client.messages.stream({
-      model: 'claude-sonnet-5',
-      // max_tokens is a shared budget covering both adaptive-thinking tokens
-      // and the final text — 500 left too little room after thinking, so
-      // the 2-3 sentence statement was getting cut off mid-word before the
-      // model finished (see narrative regeneration bug, Batch 25).
-      max_tokens: 1500,
-      thinking: { type: 'adaptive' },
-      messages: [{ role: 'user', content: `${PROMPT_PREFIX}${summary}` }],
-    })
-    const message = await stream.finalMessage()
-    const text = message.content
-      .filter((block) => block.type === 'text')
-      .map((block) => block.text)
-      .join('')
-      .trim()
+    return await withUserAi({ userId: candidateId, feature: 'core_narrative' }, async () => {
+      const client = getAnthropicClient()
+      const stream = client.messages.stream({
+        model: 'claude-sonnet-5',
+        // max_tokens is a shared budget covering both adaptive-thinking tokens
+        // and the final text — 500 left too little room after thinking, so
+        // the 2-3 sentence statement was getting cut off mid-word before the
+        // model finished (see narrative regeneration bug, Batch 25).
+        max_tokens: 1500,
+        thinking: { type: 'adaptive' },
+        messages: [{ role: 'user', content: `${PROMPT_PREFIX}${summary}` }],
+      })
+      const message = await stream.finalMessage()
+      const text = message.content
+        .filter((block) => block.type === 'text')
+        .map((block) => block.text)
+        .join('')
+        .trim()
 
-    return text || null
+      return text || null
+    })
   } catch (error) {
     console.error('Failed to draft core narrative statement for candidate', candidateId, error)
     return null

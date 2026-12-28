@@ -11,6 +11,7 @@ import { getWeeklyOutcomes } from '@/lib/weekly/outcomes'
 import { getNamedReasonActionLink } from '@/lib/scoring/named-reason-ids'
 import type { NamedReason } from '@/lib/scoring/named-reasons'
 import { computeGradeMovement, type MarketRealitySnapshotLike } from '@/lib/scoring/market-reality-history'
+import { withUserAi } from '@/lib/ai-spend/user-scope'
 
 export interface WeeklyFocusSection {
   text: string
@@ -175,30 +176,32 @@ Candidate data:
 ${summary}`
 
   try {
-    const client = getAnthropicClient()
-    const stream = client.messages.stream({
-      model: 'claude-sonnet-5',
-      max_tokens: 600,
-      thinking: { type: 'disabled' },
-      messages: [{ role: 'user', content: prompt }],
-    })
-    const message = await stream.finalMessage()
-    const text = message.content
-      .filter((block) => block.type === 'text')
-      .map((block) => block.text)
-      .join('')
+    return await withUserAi({ userId: candidateId, feature: 'weekly_focus', mode: 'background' }, async () => {
+      const client = getAnthropicClient()
+      const stream = client.messages.stream({
+        model: 'claude-sonnet-5',
+        max_tokens: 600,
+        thinking: { type: 'disabled' },
+        messages: [{ role: 'user', content: prompt }],
+      })
+      const message = await stream.finalMessage()
+      const text = message.content
+        .filter((block) => block.type === 'text')
+        .map((block) => block.text)
+        .join('')
 
-    const match = text.match(/\{[\s\S]*\}/)
-    if (!match) return null
-    const parsed = JSON.parse(match[0]) as Partial<Record<keyof WeeklyFocus, Partial<WeeklyFocusSection>>>
-    const focus = normalizeWeeklyFocus(parsed)
-    if (!focus) return null
+      const match = text.match(/\{[\s\S]*\}/)
+      if (!match) return null
+      const parsed = JSON.parse(match[0]) as Partial<Record<keyof WeeklyFocus, Partial<WeeklyFocusSection>>>
+      const focus = normalizeWeeklyFocus(parsed)
+      if (!focus) return null
 
-    await prisma.candidateProfile.update({
-      where: { id: candidateId },
-      data: { weeklyFocusGuidance: JSON.stringify(focus), weeklyFocusWeekStartDate: weekStartDate },
+      await prisma.candidateProfile.update({
+        where: { id: candidateId },
+        data: { weeklyFocusGuidance: JSON.stringify(focus), weeklyFocusWeekStartDate: weekStartDate },
+      })
+      return focus
     })
-    return focus
   } catch (error) {
     console.error('Failed to draft weekly focus for candidate', candidateId, error)
     return null

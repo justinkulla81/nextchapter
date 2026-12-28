@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const db = vi.hoisted(() => ({ institutionMember: { findMany: vi.fn(), count: vi.fn() }, institution: { findUnique: vi.fn() } }))
+const db = vi.hoisted(() => ({ institutionMember: { findMany: vi.fn(), count: vi.fn(), findFirst: vi.fn() }, institution: { findUnique: vi.fn() } }))
 vi.mock('server-only', () => ({}))
 vi.mock('react', async (orig) => ({ ...(await orig<typeof import('react')>()), cache: <T,>(fn: T) => fn }))
 vi.mock('@/lib/prisma', () => ({ prisma: db }))

@@ -1004,6 +1004,19 @@ export const KEYWORD_CLUSTERS: KeywordCluster[] = [
     },
   },
   {
+    id: 'internships-board',
+    intent: 'Find an internship or co-op',
+    owner: '/jobs/internships',
+    kind: 'page',
+    primary: 'internships',
+    secondary: ['summer internships', 'paid internships', 'internships for college students', 'co-op jobs', 'finance internships', 'engineering internships', 'internships near me'],
+    seo: {
+      title: 'Internships for Students and New Grads, by Deadline',
+      description: 'Paid, professional internships and co-ops at US employers: finance, engineering, software, data, marketing and more. Soonest deadline first, with term and pay.',
+      h1: 'Internships for students and new grads, soonest deadline first',
+    },
+  },
+  {
     id: 'job-page',
     intent: 'One specific opening',
     owner: '/jobs/:id',
@@ -3000,7 +3013,7 @@ export const KEYWORD_CLUSTERS: KeywordCluster[] = [
     owner: '/for-colleges/integrations',
     kind: 'page',
     primary: 'alumni CRM integration',
-    secondary: ['Raiser’s Edge NXT integration', 'Slate integration', 'Ellucian Banner integration', 'Workday Student integration', 'Anthology Encompass integration', 'Anthology Reach integration', 'Ellucian Recruit integration', 'Ellucian CRM Advance integration', 'Salesforce Education Cloud integration', 'Anthology Student integration', 'PeopleSoft Campus Solutions integration', 'Populi integration', 'HubSpot alumni integration'],
+    secondary: ['Raiser’s Edge NXT integration', 'Slate integration', 'Ellucian Banner integration', 'Workday Student integration', 'Anthology Encompass integration', 'Anthology Reach integration', 'Ellucian Recruit integration', 'Ellucian CRM Advance integration', 'Salesforce Education Cloud integration', 'Anthology Student integration', 'PeopleSoft Campus Solutions integration', 'Populi integration', 'HubSpot alumni integration', 'Canvas LMS integration', 'Moodle integration', 'D2L Brightspace integration', 'Blackboard Learn integration', 'Microsoft 365 alumni group sync', 'Google Workspace alumni group sync', 'Okta alumni group sync', 'Hivebrite integration', 'Mailchimp alumni list sync', 'Constant Contact alumni list sync', 'Emma alumni list sync'],
     seo: {
       title: 'Alumni Roster Integrations for College CRMs and SIS',
       description: 'Sync your roster nightly from Raiser’s Edge NXT, Slate, Salesforce Education Cloud, Ellucian Banner, Colleague and Recruit, Workday Student and Anthology Reach.',
@@ -3036,6 +3049,30 @@ export const KEYWORD_CLUSTERS: KeywordCluster[] = [
     seo: {
       title: 'Layoff Response for Workforce Boards and Rapid Response Teams',
       description: 'One sign-up page for the workers in a layoff: local jobs ranked at the top, career support and AI skills, with counts of who stayed in your region.',
+    },
+  },
+  {
+    id: 'chambers-landing',
+    intent: 'Chamber of commerce looks for a job board and member benefits for employers',
+    owner: '/for-chambers',
+    kind: 'page',
+    primary: 'chamber of commerce job board',
+    secondary: ['job board for chamber members', 'member benefits for employers'],
+    seo: {
+      title: 'Chamber of Commerce Job Board for Member Employers',
+      description: 'A job board for chamber members on your site: member employers post jobs free, get candidate Dossiers and a quarterly report from your chamber.',
+    },
+  },
+  {
+    id: 'economic-development-landing',
+    intent: 'Economic development organization looks for talent attraction and grant reporting',
+    owner: '/for-economic-development',
+    kind: 'page',
+    primary: 'talent attraction platform',
+    secondary: ['regional job board for economic development', 'talent recruitment grant reporting'],
+    seo: {
+      title: 'Talent Attraction Platform for Economic Development',
+      description: 'A regional job board on your site, movers, returners and locals counted for your talent recruitment grant, and the markets you recruit from tracked.',
     },
   },
   {

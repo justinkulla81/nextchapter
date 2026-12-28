@@ -23,7 +23,7 @@ async function context(slug: string) {
   const fig = await getMetroStats()
   if (!fig?.metros.length) return { error: 'The metro figures are being rebuilt. Try again in an hour.' } as const
   const own = await ownMetroFor(inst, fig.metros)
-  if (!own) return { error: 'Set your city on Talent Hub › Kept in region first, so we know which metro is yours.' } as const
+  if (!own) return { error: 'Set your city in Home › Setup checklist first, so we know which metro is yours.' } as const
   const profile = readProfile(inst.profile)
   const known = new Set(fig.metros.map((m) => m.cbsa))
   const chosen = validPeers(profile.metroPeers, known, own.cbsa)

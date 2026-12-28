@@ -12,7 +12,7 @@ import { boardCountyKeys } from '@/lib/workforce/board-area'
 import { countyKey, placeKey } from '@/lib/workforce/places'
 import { boardLabor, type BoardLabor } from '@/lib/workforce/labor'
 import { getStateBoards } from '@/lib/seo/workforce-pages'
-import { getStateCityPlaces, getStateCounties, type CityPlace, type County } from '@/lib/places/places'
+import { getStateCityPlaces, getStateCounties, storedAreaEmployers, type CityPlace, type County } from '@/lib/places/places'
 import { employerSlug } from '@/lib/seo/employer-slug'
 import { ALL_STATE_CODES, stateName, stateSlug } from '@/lib/seo/states'
 import { loadMetros } from '@/lib/workforce/metro-compare-data'
@@ -187,7 +187,7 @@ export async function buildOrgJobStats(): Promise<Map<string, StateFigure & { ci
     await tx.$executeRaw`
       CREATE TEMP TABLE org_jobs ON COMMIT DROP AS
       SELECT id, title, "companyName", "companyId", location, "locationState" AS st, lower("locationCity") AS city,
-        level, "postingSignals", "createdAt", "lastVerifiedAt"
+        level, "postingSignals", "createdAt", "lastVerifiedAt", "targetFunction" AS fn, cardinality("aiSkillItems") > 0 AS ai
       ${jobsFrom} AND "locationState" IS NOT NULL`
     const rows = await tx.$queryRaw<(JobStatRow & { st: string; city: string | null; by_state: number })[]>`
       SELECT st, city, GROUPING(city)::int AS by_state,
@@ -248,10 +248,26 @@ export async function buildOrgJobStats(): Promise<Map<string, StateFigure & { ci
       WHERE g.rk <= ${CITY_TOP_KEEP}
       GROUP BY g.st, g.city
       ON CONFLICT (state, city) DO UPDATE SET employers = EXCLUDED.employers, "computedAt" = EXCLUDED."computedAt"`
+    // Each city's counts for the college pages (places.ts storedAreaStats), the same rules as the live count in college-pages.ts.
     await tx.$executeRaw`
-      INSERT INTO "PlaceTopEmployers" (state, city, employers, "computedAt")
-      SELECT s, '*', '[]'::jsonb, now() FROM unnest(${[...ALL_STATE_CODES]}::text[]) AS s
-      ON CONFLICT (state, city) DO UPDATE SET "computedAt" = EXCLUDED."computedAt"`
+      UPDATE "PlaceTopEmployers" p SET stats = s.stats
+      FROM (
+        SELECT t.st, t.city, jsonb_build_object('n', t.n, 'entry', t.entry, 'noexp', t.noexp, 'ai', t.ai, 'fns', COALESCE(f.fns, '{}'::jsonb)) AS stats
+        FROM (
+          SELECT st, city, count(*)::int AS n, count(*) FILTER (WHERE level = 'ENTRY_IC')::int AS entry,
+            count(*) FILTER (WHERE 'no_experience_ok' = ANY("postingSignals"))::int AS noexp, count(*) FILTER (WHERE ai)::int AS ai
+          FROM org_jobs WHERE city IS NOT NULL GROUP BY 1, 2
+        ) t
+        LEFT JOIN (
+          SELECT st, city, jsonb_object_agg(fn, n) AS fns
+          FROM (SELECT st, city, fn, count(*)::int AS n FROM org_jobs WHERE city IS NOT NULL AND fn IS NOT NULL GROUP BY 1, 2, 3) x GROUP BY 1, 2
+        ) f ON f.st = t.st AND f.city = t.city
+      ) s
+      WHERE p.state = s.st AND p.city = s.city`
+    await tx.$executeRaw`
+      INSERT INTO "PlaceTopEmployers" (state, city, employers, stats, "computedAt")
+      SELECT s, '*', '[]'::jsonb, '{}'::jsonb, now() FROM unnest(${[...ALL_STATE_CODES]}::text[]) AS s
+      ON CONFLICT (state, city) DO UPDATE SET stats = EXCLUDED.stats, "computedAt" = EXCLUDED."computedAt"`
     // A second's margin: computedAt keeps milliseconds and now() microseconds, so a row written just now can read as slightly earlier.
     await tx.$executeRaw`DELETE FROM "PlaceTopEmployers" WHERE "computedAt" < now() - interval '1 second'`
     return { rows, employers, newest, cityTops }
@@ -446,8 +462,11 @@ async function loadAreaHiring(state: string, area: Area): Promise<{ employers: H
   }
   const spellings = area.statewide ? null : [...new Set(area.places.flatMap(citySpellings))]
   const where = Prisma.sql`AND "locationState" = ${state} ${spellings ? Prisma.sql`AND lower("locationCity") = ANY(${spellings})` : Prisma.empty}`
+  // The area's employers come from the board-figures cron's city lists. Counting them live here was the heaviest statement on the
+  // database: 32,400 runs, 20,057 s and 260 GB from disk in the week to 2026-12-28.
+  const stored = spellings ? await storedAreaEmployers(state, spellings, 10) : null
   const [emp, jobs] = await Promise.all([
-    prisma.$queryRaw<StoredEmployer[]>`
+    stored ?? prisma.$queryRaw<StoredEmployer[]>`
       SELECT g.name, g.n, c."canonicalNameNormalized" AS cn, c.id AS cid, (p."openNow" >= 3) AS linkable
       FROM (SELECT "companyName" AS name, "companyId" AS cid, count(*)::int AS n ${jobsFrom} ${where} GROUP BY 1, 2 ORDER BY n DESC, name LIMIT 10) g
       LEFT JOIN "Company" c ON c.id = g.cid

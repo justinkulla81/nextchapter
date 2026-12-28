@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { Highlight } from '@/components/ui/highlight'
-import { PortalHomeLink } from '@/components/partners/PortalHomeLink'
+import { PortalHomeLink, type HomeLinkEvent } from '@/components/partners/PortalHomeLink'
 import { cn } from '@/lib/utils'
 
 // The portal Home (owner decision, 2026-11-17; preview src/app/dev-preview/_mockups/portal-look.tsx). Every portal's Home
@@ -43,7 +43,7 @@ export interface NeedsItem {
   action: string
 }
 
-export function PortalNeeds({ title = 'Needs you this week', items, empty, portal }: { title?: string; items: NeedsItem[]; empty: string; portal: PortalKey }) {
+export function PortalNeeds({ title = 'Needs you this week', items, empty, portal, also }: { title?: string; items: NeedsItem[]; empty: string; portal: PortalKey; also?: HomeLinkEvent }) {
   return (
     <section aria-labelledby="portal-needs" className="rounded-3xl bg-[var(--portal-tint,var(--muted))] p-5 sm:p-6">
       <h2 id="portal-needs" className="flex items-center gap-2 font-display text-xl font-semibold text-ink">
@@ -64,6 +64,7 @@ export function PortalNeeds({ title = 'Needs you this week', items, empty, porta
                 href={n.href}
                 portal={portal}
                 item={n.key}
+                also={also}
                 className="shrink-0 rounded-lg border border-ink/15 px-3 py-1.5 text-sm font-semibold text-ink transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
                 {n.action}

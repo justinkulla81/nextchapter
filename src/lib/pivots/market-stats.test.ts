@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aggregateMarketRows, bandForRow, rolesForTitle, MIN_PAY_SAMPLE, type MarketInputRow } from './market-stats'
+import { aggregateMarketRows, bandForRow, rolesForTitle, MIN_PAY_SAMPLE, metroGeo, type MarketInputRow } from './market-stats'
 
 const NOW = new Date('2026-10-14T12:00:00Z')
 const daysAgo = (d: number) => new Date(NOW.getTime() - d * 86_400_000)
@@ -59,6 +59,13 @@ describe('aggregateMarketRows', () => {
     expect(find(out, 'account_executive', 'IL', 'IC')).toBeUndefined()
   })
 
+  it('counts a job toward the metro area its town is in, and a remote job toward none', () => {
+    const out = aggregateMarketRows([row(), row({ location: 'Remote, US' }), row({ title: 'Line Cook', location: 'Chicago, IL' })], NOW)
+    expect(find(out, 'account_executive', metroGeo('31140'), 'IC')!.openNow).toBe(1) // Louisville
+    expect(find(out, '*', metroGeo('16980'), 'IC')!.openNow).toBe(1) // Chicago
+    expect(out.filter((r) => r.geo.startsWith('M:')).reduce((n, r) => n + (r.roleKey === '*' ? r.openNow : 0), 0)).toBe(2)
+  })
+
   it('puts postings in the 30/90-day windows by posted date, including archived ones', () => {
     const out = aggregateMarketRows(
       [
@@ -95,5 +102,17 @@ describe('aggregateMarketRows', () => {
 
   it('handles an empty board', () => {
     expect(aggregateMarketRows([], NOW)).toEqual([])
+  })
+
+  it('reads dates held as epoch ms the same as Date objects (the nightly pass keeps ~2M rows as numbers)', () => {
+    const asDates = [
+      row({ salaryMin: 90_000, salaryMax: 110_000 }),
+      row({ sourceCategory: 'search_firm', postedAt: daysAgo(40), createdAt: daysAgo(41) }),
+      row({ archivedAt: daysAgo(2), postedAt: daysAgo(20), createdAt: daysAgo(20), companyName: null }),
+      row({ archivedAt: daysAgo(70), postedAt: null, createdAt: daysAgo(100), location: 'Remote' }),
+    ]
+    const ms = (d: Date | number | null) => (d instanceof Date ? d.getTime() : d)
+    const asNumbers = asDates.map((r) => ({ ...r, postedAt: ms(r.postedAt), createdAt: ms(r.createdAt)!, archivedAt: ms(r.archivedAt) }))
+    expect(aggregateMarketRows(asNumbers, NOW)).toEqual(aggregateMarketRows(asDates, NOW))
   })
 })

@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import { openDemo } from '@/lib/higher-ed/open-demo'
 import { getInstitutionAccess } from '@/lib/higher-ed/access'
-import { getWorkspace, lockedWorkspacesFor, orgBasePath, orgKindOf, TIER_LABELS, workspaceFeaturesOf } from '@/lib/higher-ed/workspaces'
+import { getWorkspace, isWorkforceSection, lockedWorkspacesFor, orgBasePath, orgKindOf, tabsFor, tabVisible, TIER_LABELS, workspaceFeaturesOf, type WorkspaceKey } from '@/lib/higher-ed/workspaces'
 import { prisma } from '@/lib/prisma'
 import { ViewAsForm } from '@/components/higher-ed/ViewAsForm'
 
@@ -23,7 +23,15 @@ export default async function InstitutionRootPage({
 
   // A workforce organization lands on the first place staff work (the Workforce Hub); the participant and company previews are not where it starts.
   const PREVIEW_ONLY = ['candidate', 'employer', 'execed', 'workforce']
-  const first = (orgKindOf(access.institution.orgType) === 'workforce' && access.workspaces.includes('hub') ? access.workspaces.find((w) => !PREVIEW_ONLY.includes(w)) : undefined) ?? access.workspaces[0]
+  // Its staff land on Home, the first of its 9 sections (owner, 2026-12-22); someone who opens only part of it lands on the first
+  // section with a page for them. A hub is never a landing place: its addresses redirect into the sections.
+  const kind = orgKindOf(access.institution.orgType)
+  const vis = { tokens: access.tokens, workspaces: access.workspaces, kind, orgType: access.institution.orgType, isDemo: access.institution.isDemo, inUnit: !!access.units?.length }
+  const workforceFirst = kind === 'workforce'
+    ? access.workspaces.find((w) => isWorkforceSection(w) && tabsFor(access.tokens, w as WorkspaceKey, undefined, kind).some((t) => tabVisible(t, vis))) ??
+      (access.workspaces.includes('hub') ? access.workspaces.find((w) => !PREVIEW_ONLY.includes(w)) : undefined)
+    : undefined
+  const first = workforceFirst ?? access.workspaces[0]
   const deniedLabel = denied ? (getWorkspace(denied)?.label ?? denied) : null
   if (first && !denied) redirect(`${orgBasePath(slug, access.institution.orgType)}/${getWorkspace(first)!.homePath}`)
   // A staff role whose workspaces the college's license doesn't include.

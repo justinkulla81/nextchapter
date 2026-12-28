@@ -9,10 +9,12 @@ import { alertNewLayoff, withAlertRun } from './layoff-alert'
 import { layoffTypeLabel } from './layoff-alert-rules'
 import { findLayoffContacts } from './layoff-contacts-run'
 import { getOrCreateCompany } from '@/lib/companies/company-lookup'
+import { isLinkableCompanyName } from '@/lib/companies/posting-company'
 import { discoverAtsBoards } from '@/lib/market/ats-discovery'
 import { isTrustedPublisher, newsOutgrowsFiling, singleSourceQualifies } from './news-trust'
 import { articleDate, findRepeat, isStaleArticle, readRumorOrDenial } from './news-vetting'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
+import { oneLine } from '@/lib/text/one-line'
 
 /**
  * The searches are Bing News RSS: free, no key. What they cost is cron time,
@@ -124,10 +126,19 @@ async function searchBoth(q: string): Promise<DiscoveredArticle[]> {
  * Generic searches return a short list per query, so a mid-size company
  * (Miro's 18% cut) is crowded out; a search for its own name is not.
  */
-export function sliceForRun<T>(all: T[], now = Date.now(), perRun = COMPANY_SEARCHES_PER_RUN, runMs = 3 * 3_600_000): T[] {
-  if (all.length <= perRun) return all
-  const start = (Math.floor(now / runMs) * perRun) % all.length
-  return Array.from({ length: perRun }, (_, i) => all[(start + i) % all.length])
+export function windowForRun(total: number, now = Date.now(), perRun = COMPANY_SEARCHES_PER_RUN, runMs = 3 * 3_600_000): { skip: number; take: number }[] {
+  if (total <= perRun) return total > 0 ? [{ skip: 0, take: total }] : []
+  const start = (Math.floor(now / runMs) * perRun) % total
+  const first = Math.min(perRun, total - start)
+  return [{ skip: start, take: first }, ...(first < perRun ? [{ skip: 0, take: perRun - first }] : [])]
+}
+
+/** This run's companies, in id order: a count and one read of 12 names (two when the turn wraps past the end of the list). */
+async function companiesForRun(): Promise<{ name: string; canonicalNameNormalized: string }[]> {
+  const where = { orgTypes: { hasSome: ['EMPLOYER' as const, 'OUTPLACEMENT_LEAD' as const] } }
+  const windows = windowForRun(await prisma.crmOrganization.count({ where }))
+  const parts = await Promise.all(windows.map((w) => prisma.crmOrganization.findMany({ where, select: { name: true, canonicalNameNormalized: true }, orderBy: { id: 'asc' }, ...w })))
+  return parts.flat()
 }
 
 /** One company's layoff coverage over the past year, kept only when the headline is about that company. */
@@ -159,6 +170,7 @@ async function lookUpContacts(
 
 /** A company in a confirmed layoff story: make sure it has a Company row and look for its job board. */
 async function trackJobBoard(company: string): Promise<void> {
+  if (!isLinkableCompanyName(company)) return
   try {
     const row = await getOrCreateCompany(company)
     await discoverAtsBoards([row.id])
@@ -191,12 +203,9 @@ async function newsCheck(opts: { fast?: boolean }): Promise<NewsCheckResult> {
     searched.push(...settled)
   }
   // Companies by name, so one the generic searches bury is still read. The fast lane skips this: it reads only the last hours.
-  const orgs = opts.fast ? [] : await prisma.crmOrganization.findMany({
-    where: { orgTypes: { hasSome: ['EMPLOYER', 'OUTPLACEMENT_LEAD'] } },
-    select: { name: true, canonicalNameNormalized: true },
-    orderBy: { id: 'asc' },
-  }).catch((e) => { console.error('Company list for news search failed', e); return [] })
-  for (const org of sliceForRun(orgs)) {
+  // Only this run's companies leave the database: the whole list (~111,000 names) was read each run to search a few of them.
+  const orgs = opts.fast ? [] : await companiesForRun().catch((e) => { console.error('Company list for news search failed', e); return [] })
+  for (const org of orgs) {
     if (Date.now() - started > SEARCH_BUDGET_MS * 1.5) break
     try {
       searched.push({ q: org.name, articles: await searchCompany(org.name, org.canonicalNameNormalized) })
@@ -280,7 +289,7 @@ async function newsCheck(opts: { fast?: boolean }): Promise<NewsCheckResult> {
     // employer is filed; a story with none stays open, so a later headline that names the company can still file it.
     const names = new Map<string, number>()
     for (const m of mentions) if (looksLikeEmployer(m.company)) names.set(m.company, (names.get(m.company) ?? 0) + 1)
-    const company = [...names.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+    const company = oneLine([...names.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]) || null
     // The group's key can be a headline's stray words ("is amazon" from "Is Amazon cutting...?", "amazon has decided"); the
     // chosen name's key is the employer, so a notice filed under either is found, and a new one is filed under the name's.
     const companyKey = company ? normalizeOrgName(company) || key : key

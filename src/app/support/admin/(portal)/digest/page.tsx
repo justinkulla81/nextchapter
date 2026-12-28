@@ -15,6 +15,7 @@ import {
 } from '@/lib/admin/digest-composer'
 import { NewsAdminPanel } from '@/components/admin/NewsAdminPanel'
 import { AdviceTipsPanel } from '@/components/admin/AdviceTipsPanel'
+import { ResearchNotesPanel } from '@/components/admin/ResearchNotesPanel'
 import { AddLinkForm, CheckNewsInboxForm, FindArticlesForm } from '@/components/admin/NewsAdminForms'
 import { DISCOVERY_TOPIC_LABELS } from '@/lib/news/discovery-topics'
 import { markResearchItemStatus, removeFromDigestQueue, flagProductPositioning, disconnectGoogleInbox, addExistingItemToNews } from './actions'
@@ -307,7 +308,7 @@ export default async function AdminDigestPage({
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Market Pulse</h1>
         <p className="mt-1 text-muted-foreground">
-          Every article ingested via the research inbox or manual add — fetched, summarized, and triaged.
+          Every article ingested via the alerts inbox or manual add — fetched, summarized, and triaged.
         </p>
       </div>
 
@@ -328,7 +329,7 @@ export default async function AdminDigestPage({
           </>
         ) : (
           <>
-            <p className="text-sm text-muted-foreground">No research inbox connected — inbox ingestion is paused.</p>
+            <p className="text-sm text-muted-foreground">No Gmail inbox connected — inbox ingestion is paused.</p>
             <a
               href="/api/google/oauth/start"
               className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted"
@@ -347,6 +348,8 @@ export default async function AdminDigestPage({
       <CheckNewsInboxForm />
 
       <AdviceTipsPanel />
+
+      <ResearchNotesPanel q={params.rq ?? ''} subject={params.rs ?? ''} />
 
       {contradicting.length > 0 && (
         <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-4">

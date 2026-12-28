@@ -126,7 +126,7 @@ describe('X-NextChapter-Audience header', () => {
 describe('every email template carries an audience tag', () => {
   const dir = join(process.cwd(), 'src', 'emails')
   // Partials that are included in other templates, or whose layout tags for them.
-  const EXEMPT = new Set(['engagement-block.tsx', 'intake-emails.tsx'])
+  const EXEMPT = new Set(['engagement-block.tsx', 'intake-emails.tsx', 'member-value-section.tsx'])
   for (const file of readdirSync(dir).filter((f) => f.endsWith('.tsx') && !EXEMPT.has(f))) {
     it(file, () => {
       const src = readFileSync(join(dir, file), 'utf8')

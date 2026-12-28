@@ -11,6 +11,7 @@ import {
   CHANGE_PACE_OPTIONS,
   CHANGE_READINESS_OPTIONS,
 } from '@/lib/constants/onboarding'
+import { withUserAi } from '@/lib/ai-spend/user-scope'
 
 function labelsFor(options: readonly { value: string; label: string }[], values: string[]) {
   return values.map((v) => options.find((o) => o.value === v)?.label ?? v).join(', ') || 'not specified'
@@ -193,45 +194,47 @@ Candidate data:
 ${summary}`
 
   try {
-    const client = getAnthropicClient()
-    const stream = client.messages.stream({
-      model: 'claude-sonnet-5',
-      max_tokens: 600,
-      thinking: { type: 'disabled' },
-      messages: [{ role: 'user', content: prompt }],
+    return await withUserAi({ userId: candidateId, feature: 'search_strategy_guidance', mode: 'background' }, async () => {
+      const client = getAnthropicClient()
+      const stream = client.messages.stream({
+        model: 'claude-sonnet-5',
+        max_tokens: 600,
+        thinking: { type: 'disabled' },
+        messages: [{ role: 'user', content: prompt }],
+      })
+      const message = await stream.finalMessage()
+      const text = message.content
+        .filter((block) => block.type === 'text')
+        .map((block) => block.text)
+        .join('')
+
+      const match = text.match(/\{[\s\S]*\}/)
+      if (!match) return null
+      const parsed = JSON.parse(match[0]) as Partial<SearchStrategyGuidance>
+      if (!isNonEmptyStringArray(parsed.pros) || !isNonEmptyStringArray(parsed.cons) || !isNonEmptyStringArray(parsed.suggestedChanges)) {
+        return null
+      }
+
+      const guidance: SearchStrategyGuidance = {
+        pros: parsed.pros,
+        cons: parsed.cons,
+        suggestedChanges: parsed.suggestedChanges,
+      }
+
+      await prisma.candidateProfile.update({
+        where: { id: candidateId },
+        data: {
+          searchStrategyGuidance: JSON.stringify(guidance),
+          searchStrategyGuidanceGeneratedAt: new Date(),
+          // Only ever set, never cleared — see the field's schema comment.
+          // updateSearchStrategy nulls searchStrategyGuidance/GeneratedAt on
+          // every save so this cache regenerates, but never touches this
+          // field, so it survives every future regeneration.
+          ...(!candidate.searchStrategyFirstAnsweredAt && { searchStrategyFirstAnsweredAt: new Date() }),
+        },
+      })
+      return guidance
     })
-    const message = await stream.finalMessage()
-    const text = message.content
-      .filter((block) => block.type === 'text')
-      .map((block) => block.text)
-      .join('')
-
-    const match = text.match(/\{[\s\S]*\}/)
-    if (!match) return null
-    const parsed = JSON.parse(match[0]) as Partial<SearchStrategyGuidance>
-    if (!isNonEmptyStringArray(parsed.pros) || !isNonEmptyStringArray(parsed.cons) || !isNonEmptyStringArray(parsed.suggestedChanges)) {
-      return null
-    }
-
-    const guidance: SearchStrategyGuidance = {
-      pros: parsed.pros,
-      cons: parsed.cons,
-      suggestedChanges: parsed.suggestedChanges,
-    }
-
-    await prisma.candidateProfile.update({
-      where: { id: candidateId },
-      data: {
-        searchStrategyGuidance: JSON.stringify(guidance),
-        searchStrategyGuidanceGeneratedAt: new Date(),
-        // Only ever set, never cleared — see the field's schema comment.
-        // updateSearchStrategy nulls searchStrategyGuidance/GeneratedAt on
-        // every save so this cache regenerates, but never touches this
-        // field, so it survives every future regeneration.
-        ...(!candidate.searchStrategyFirstAnsweredAt && { searchStrategyFirstAnsweredAt: new Date() }),
-      },
-    })
-    return guidance
   } catch (error) {
     console.error('Failed to draft search strategy guidance for candidate', candidateId, error)
     return null

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { GroupedLinkIndex } from '@/components/seo/LinkIndex'
+import { EdoOfferLink } from '@/components/seo/EdoOfferLink'
 import { emptyStateOrNotFound } from '@/lib/seo/empty-state'
 import { statePhrase } from '@/lib/branding/state-colors'
 import { SeoPage, H2 } from '@/components/seo/SeoPage'
@@ -36,6 +37,7 @@ export default async function Page({ params }: { params: Promise<{ state: string
       lede={<>{d.rows.length.toLocaleString('en-US')} listed in {d.name}. Each page shows the counties it serves, the jobs open there and how to reach it.</>}
     >
       <p className="mt-3 text-xs text-muted-foreground">Independent page. Not from or affiliated with {statePhrase(d.code)}.</p>
+      <EdoOfferLink from="directory_state" />
       <section aria-labelledby="list" className="mt-10">
         <h2 id="list" className={H2}>All in {d.name}</h2>
         <GroupedLinkIndex label="All in {d.name}" groups={[...byCity.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([city, rows]) => ({ heading: city, items: rows.map((r) => ({ href: orgPagePath('ECON_DEV', stateSlug(d.code), r.slug), label: r.name })) }))} />

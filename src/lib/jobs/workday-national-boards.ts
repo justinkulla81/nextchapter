@@ -251,7 +251,7 @@ export const NATIONAL_WORKDAY_BOARDS: readonly NationalWorkdayBoard[] = [
   { host: 'unum.wd1', site: 'External', employer: 'Unum' }, // 69
   { host: 'corteva.wd5', site: 'Corteva', employer: 'Corteva' }, // 39
   // Defense, health systems and utilities found for the function gaps, 2026-12-19 (Phase 5).
-  { host: 'globalhr.wd5', site: 'REC_RTX_Ext_Gateway', employer: 'RTX' }, // 3500 (Raytheon, Pratt & Whitney, Collins Aerospace)
+  // RTX (globalhr.wd5/REC_RTX_Ext_Gateway) moved to the Phenom feed 2026-12-21: its Workday list answers a Cloudflare challenge on every run.
   { host: 'aah.wd115', site: 'External', employer: 'Advocate Health' }, // 2000+ (Atrium Health, Aurora, Advocate)
   { host: 'bannerhealth.wd108', site: 'Careers', employer: 'Banner Health' }, // 1435
   { host: 'imh.wd108', site: 'IntermountainCareers', employer: 'Intermountain Health' }, // 1518

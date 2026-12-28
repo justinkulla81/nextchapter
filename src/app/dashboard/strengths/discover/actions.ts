@@ -7,6 +7,7 @@ import { getOrCreateCandidateProfile } from '@/lib/profile'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { answersOf, areaOf, MAX_ANSWER, withAnswer, type AreaSummary, type SavedAnswer } from '@/lib/strengths-interview/areas'
 import { followUpFor, summarizeArea } from '@/lib/strengths-interview/ai'
+import { withUserAiOr } from '@/lib/ai-spend/user-scope'
 
 // Find your strengths: save one answer (and get the follow-up that drills into it), or finish an area (and get its
 // summary). Each call reads and writes one small row.
@@ -43,7 +44,8 @@ export async function saveStrengthAnswer(input: { area: string; questionKey: str
       if (!prev) return { ok: false, error: 'We lost the question this answers. Reload the page and try again.' }
       answers = withAnswer(existing, { ...prev, followUpAnswer: text })
     } else {
-      const followUp = await followUpFor(area, q, text, existing.filter((a) => a.questionKey !== q.key))
+      // Past the monthly AI budget the answer is still saved, just without a follow-up question.
+      const followUp = await withUserAiOr({ userId: candidateId, feature: 'strengths_follow_up' }, () => followUpFor(area, q, text, existing.filter((a) => a.questionKey !== q.key)), () => null)
       answers = withAnswer(existing, { questionKey: q.key, question: q.text, answer: text, followUp, followUpAnswer: null })
     }
     await prisma.strengthReflection.upsert({
@@ -81,7 +83,12 @@ export async function finishStrengthArea(areaKey: string): Promise<FinishResult>
   if (!area) return { ok: false, error: 'That area does not exist. Go back and pick one.' }
   const answers = answersOf((await rowOf(candidateId, area.key))?.answers)
   if (answers.length === 0) return { ok: false, error: 'Answer at least one question in this area first.' }
-  const summary = await summarizeArea(area, answers)
+  let capped: string | null = null
+  const summary = await withUserAiOr({ userId: candidateId, feature: 'strengths_summary' }, () => summarizeArea(area, answers), (message) => {
+    capped = message
+    return null
+  })
+  if (capped) return { ok: false, error: capped }
   if (!summary) return { ok: false, error: 'We could not write your summary just now. Your answers are saved: try again in a minute.' }
   await prisma.strengthReflection.update({
     where: { candidateId_area: { candidateId, area: area.key } },

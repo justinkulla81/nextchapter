@@ -8,6 +8,9 @@ const CHUNK = 5000
 export interface GradeRunResult { considered: number; changed: number; toA: number; toB: number; toC: number }
 
 /**
+ * NOT SCHEDULED since 2026-12-22: leadQuality is the owner's own grade, and the layoff and open-jobs signals now feed the employer
+ * deal types of the one lead score (src/lib/crm/lead-score/). Do not call this again without the owner's OK.
+ *
  * Grades employer organizations that are still ungraded and raises the ones this job
  * graded earlier when a layoff notice or enough open jobs now exist. Nightly, set-based
  * reads and chunked writes; rules live in grade-rules.ts.

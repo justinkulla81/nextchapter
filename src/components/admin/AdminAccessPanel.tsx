@@ -17,7 +17,7 @@ export type AdminGrantRow = {
   createdBy: string
 }
 
-const SOURCE: Record<string, string> = { outplacement_seat: 'Employer seat', coach_code: 'Coach code', coach: 'Coach', admin: 'NextChapter admin' }
+const SOURCE: Record<string, string> = { outplacement_seat: 'Employer seat', coach_code: 'Coach code', coach: 'Coach', admin: 'NextChapter admin', org_award: 'Organization' }
 const FEATURE: Record<string, string> = { coaching: 'Coaching', recruiters: 'Recruiter network' }
 
 // NextChapter's own override of what someone can use, whatever gave it.

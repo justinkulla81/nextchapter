@@ -45,6 +45,7 @@ import type { DimensionKey, Finding } from '@/lib/scoring/resume-analysis/types'
 import { loadMemberSkillGap } from '@/lib/jobs/skill-gap-data'
 import { addSkillGapActionItem, applicationGapPromptSection, mergeApplicationGapsIntoGapAnalysis, mergeSkillGapIntoGapAnalysis, skillGapPromptSection } from '@/lib/jobs/skill-gap-report'
 import { loadApplicationGapSummary } from '@/lib/applications/skill-snapshot-data'
+import { withUserAi } from '@/lib/ai-spend/user-scope'
 
 export const actionPlanItemTypes = [
   'NETWORKING_LIST',
@@ -521,38 +522,32 @@ ${applicationGapPromptSection(applicationGaps)}
   const prompt = PROMPT_PREFIX + summary
   const shadowModel = process.env.MARKET_REALITY_SHADOW_MODEL?.trim()
   const shadow = shadowModel ? runShadow(shadowModel, shadowEffort(), prompt) : null
-  let opusCost: { inputTokens: number; outputTokens: number; costUsd: number | null; durationMs: number } | null = null
+  // Set inside the model scope below; `as` keeps TypeScript from narrowing it to null across the callback.
+  let opusCost = null as { inputTokens: number; outputTokens: number; costUsd: number | null; durationMs: number } | null
   try {
-    const client = getAnthropicClient()
-    const stream = client.messages.stream({
-      // Opus 5 (was the older opus-4-8) — the one place the premium model
-      // earns its cost: this is the flagship artifact, generated once per
-      // candidate rather than per interaction, and its quality sets the
-      // first impression of the whole product.
-      model: 'claude-opus-5',
-      max_tokens: 8000,
-      thinking: { type: 'adaptive' },
-      output_config: { format: zodOutputFormat(marketRealityReportSchema), effort: 'medium' },
-      messages: [{ role: 'user', content: prompt }],
-    })
-    const message = await stream.finalMessage()
-    data = message.parsed_output
-    // What this report cost: the figure behind "can it be cheaper", measured rather than guessed.
-    opusCost = {
-      inputTokens: message.usage.input_tokens,
-      outputTokens: message.usage.output_tokens,
-      costUsd: estimateCallCostUsd('claude-opus-5', message.usage),
-      durationMs: Date.now() - modelStarted,
-    }
-    captureServerEvent(candidateId, 'model_call_cost', {
-      feature: 'market_reality_report',
-      model: 'claude-opus-5',
-      inputTokens: message.usage.input_tokens,
-      outputTokens: message.usage.output_tokens,
-      cacheReadTokens: message.usage.cache_read_input_tokens ?? 0,
-      costUsd: estimateCallCostUsd('claude-opus-5', message.usage),
-      durationMs: Date.now() - modelStarted,
-      stopReason: message.stop_reason,
+    await withUserAi({ userId: candidateId, feature: 'market_reality_report', mode: 'never_block' }, async () => {
+      const client = getAnthropicClient()
+      const stream = client.messages.stream({
+        // Opus 5 (was the older opus-4-8) — the one place the premium model
+        // earns its cost: this is the flagship artifact, generated once per
+        // candidate rather than per interaction, and its quality sets the
+        // first impression of the whole product.
+        model: 'claude-opus-5',
+        max_tokens: 8000,
+        thinking: { type: 'adaptive' },
+        output_config: { format: zodOutputFormat(marketRealityReportSchema), effort: 'medium' },
+        messages: [{ role: 'user', content: prompt }],
+      })
+      const message = await stream.finalMessage()
+      data = message.parsed_output
+      // What this report cost: the figure behind "can it be cheaper", measured rather than guessed.
+      opusCost = {
+        inputTokens: message.usage.input_tokens,
+        outputTokens: message.usage.output_tokens,
+        costUsd: estimateCallCostUsd('claude-opus-5', message.usage),
+        durationMs: Date.now() - modelStarted,
+      }
+      // The model_call_cost event for this call is sent by the instrumented client (src/lib/anthropic.ts), inside the scope below.
     })
   } catch (error) {
     console.error('Failed to generate market reality report for candidate', candidateId, error)

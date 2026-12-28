@@ -16,6 +16,8 @@ import { stateFromSlug, stateName } from '@/lib/seo/states'
 import { getPlaceLinker, getStatePage, placeUrl } from '@/lib/places/places'
 import { placeJsonLd } from '@/lib/places/jsonld'
 import { PlaceSignals } from '@/components/places/PlaceSignals'
+import { AreaPlaceStandings } from '@/components/seo/PlaceStandings'
+import { RemoteWorkerPrograms } from '@/components/seo/RemoteWorkerPrograms'
 import { titleMeta } from '@/lib/seo/title'
 import { stateImage } from '@/lib/places/place-image'
 
@@ -55,7 +57,8 @@ export default async function StatePlacePage({ params }: { params: Promise<{ sta
   const s = await load(state)
   if (!s) {
     await redirectFromBareSlug(state)
-    emptyStateOrNotFound(state, '/places')
+    // Not a state, a state's start or a city we know (/places/pr, 404 alert 2026-12-22): the places index, not a 404.
+    emptyStateOrNotFound(state, '/places', '/places')
   }
   const { code, name, d } = s
   const linkPlace = await getPlaceLinker(code)
@@ -80,6 +83,8 @@ export default async function StatePlacePage({ params }: { params: Promise<{ sta
       <YourState label="jobs" current={code} />
       {d.area && <EconomySection id="economy" title={`${name} economy`} labor={d.area} scope={name} />}
       <PlaceSignals scope={name} fips={d.counties.map((c) => c.fips)} boardIds={d.boards.map((b) => b.id)} workforceHref="#workforce" />
+      <AreaPlaceStandings state={code} fips={[]} statewide stateLabel={name} />
+      <RemoteWorkerPrograms state={code} stateLabel={name} fips={null} scope={name} surface="state_page" statewide />
 
       <LayoffsSection id="layoffs" title={`${name} layoffs`} scope={name} stats={d.layoffs} notices={d.recentNotices}
         trackerHref={d.layoffs.notices > 0 ? `/layoffs/${state}` : null} placeHref={linkPlace} />

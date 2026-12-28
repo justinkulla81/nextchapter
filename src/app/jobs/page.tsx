@@ -22,7 +22,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>
 
 export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
   const sp = await searchParams
-  const searched = ['q', 'loc', 'remote'].some((k) => sp[k] !== undefined && sp[k] !== '')
+  const searched = ['q', 'loc', 'remote', 'reloc'].some((k) => sp[k] !== undefined && sp[k] !== '')
   return {
     ...pageSeoMeta('/jobs'),
     robots: { index: !searched, follow: true },
@@ -41,11 +41,11 @@ function salary(min: number | null, max: number | null): string | null {
 export default async function JobsPage({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
-  const query = cleanPublicQuery({ q: one(sp.q), loc: one(sp.loc), remote: one(sp.remote) })
+  const query = cleanPublicQuery({ q: one(sp.q), loc: one(sp.loc), remote: one(sp.remote), reloc: one(sp.reloc) })
 
   let result: PublicBoardResult | null = null
   let problem: string | null = null
-  const searched = query.q !== '' || query.loc !== '' || query.remote
+  const searched = query.q !== '' || query.loc !== '' || query.remote || !!query.relocators
   // Only typed searches count toward the limit, so crawlers can always read the bare page.
   if (searched && !(await allowByIp('public-jobs', 60, HOUR_MS))) {
     problem = 'You have searched a lot this hour. Join free to keep searching.'
@@ -59,7 +59,9 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
   }
 
   const jobs = result?.jobs ?? []
-  const what = [query.q, query.loc, query.remote ? 'remote' : ''].filter(Boolean).join(' · ')
+  const what = [query.q, query.loc, query.remote ? 'remote' : '', query.relocators ? 'open to relocators' : ''].filter(Boolean).join(' · ')
+  // The "Open to relocators" filter: the same search with reloc=1 added or taken off.
+  const relocHref = `/jobs?${new URLSearchParams({ ...(query.q ? { q: query.q } : {}), ...(query.loc ? { loc: query.loc } : {}), ...(query.remote ? { remote: '1' } : {}), ...(query.relocators ? {} : { reloc: '1' }) })}`
 
   return (
     <div className="theme-redesign flex flex-1 flex-col bg-white text-ink">
@@ -78,6 +80,16 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
         <Squiggle className="mt-2" />
         <div className="mt-6">
           <JobSearchForm source="results" initialQ={query.q} initialLoc={query.loc} initialRemote={query.remote} />
+          <TrackedLink
+            href={relocHref}
+            event="relocators_filter_used"
+            properties={{ on: !query.relocators, q: query.q, loc: query.loc, remote: query.remote }}
+            prefetch={false}
+            ariaLabel={query.relocators ? 'Open to relocators filter is on. Turn it off.' : 'Show only jobs open to relocators: the employer said it considers candidates relocating, or the posting mentions relocation assistance.'}
+            className={`mt-3 inline-flex h-8 items-center rounded-full border px-3 text-sm ${query.relocators ? 'border-ink bg-muted font-semibold' : 'border-border text-muted-foreground'}`}
+          >
+            {query.relocators ? 'Open to relocators: on' : 'Open to relocators'}
+          </TrackedLink>
         </div>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_21rem]">
@@ -130,6 +142,11 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
                               {job.location ? ` · ${job.location}` : ''}
                               {pay ? ` · ${pay}` : ''}
                             </p>
+                            {job.relocation && (
+                              <p className="mt-0.5 text-xs font-medium text-emerald-800" title={job.relocation.why}>
+                                {job.relocation.label}
+                              </p>
+                            )}
                           </div>
                           {job.postedAt && <span className="shrink-0 text-xs text-muted-foreground">{formatRelativeTime(new Date(job.postedAt))}</span>}
                         </div>

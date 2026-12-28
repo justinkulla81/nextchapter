@@ -6,6 +6,7 @@ import { getAnthropicClient } from '@/lib/anthropic'
 import { prisma } from '@/lib/prisma'
 import { getMechanicalBatchFindings } from '@/lib/walkthrough/mechanical-findings'
 import { captureServerEvent } from '@/lib/posthog/server'
+import { withUserAiOr } from '@/lib/ai-spend/user-scope'
 
 const SuggestionSchema = z.object({
   suggestions: z.array(
@@ -80,7 +81,7 @@ export async function getOrGenerateRewriteSuggestions(candidateId: string): Prom
   if (!analysis) return {}
   if (analysis.rewriteSuggestions) return analysis.rewriteSuggestions as Record<string, string>
 
-  const suggestions = await generateRewriteSuggestions(candidateId)
+  const suggestions = await withUserAiOr({ userId: candidateId, feature: 'resume_rewrite_suggestions' }, () => generateRewriteSuggestions(candidateId), () => ({}))
   if (Object.keys(suggestions).length === 0) return suggestions
 
   captureServerEvent(candidateId, 'resume_rewrite_suggestions_generated', { count: Object.keys(suggestions).length })

@@ -18,11 +18,15 @@ import { periodLabel, rateText } from '@/lib/seo/workforce-pages'
 import type { AreaJob, HiringEmployer, OrgPage } from '@/lib/seo/org-pages'
 import { AreaNotices } from '@/components/seo/AreaNotices'
 import { BoardWageHistory } from '@/components/seo/BoardWageHistory'
+import { PlaceStandings } from '@/components/seo/PlaceStandings'
+import { RemoteWorkerPrograms } from '@/components/seo/RemoteWorkerPrograms'
+import type { PlaceStanding } from '@/lib/rankings/place-standing'
 import type { BoardWageHistory as WageHistory } from '@/lib/workforce/board-wage-history'
 import { OrgCandidateBand } from '@/components/seo/OrgCandidateBand'
 import { OrgOwnSection } from '@/components/public-page/OrgOwnSection'
 import type { PublicPageContentData } from '@/lib/public-page/content'
 import { CompanyEvents } from '@/components/seo/CompanyEvents'
+import { EdoOfferLink } from '@/components/seo/EdoOfferLink'
 import type { eventsForCompanyIds } from '@/lib/events/sec-events'
 import type { PageNotices } from '@/lib/seo/org-notices'
 
@@ -36,7 +40,9 @@ function addressLine(row: { street: string | null; city: string | null; state: s
 const ROOT_NAME = { JOB_CENTER: 'American Job Centers', ECON_DEV: 'Economic development', WORKFORCE_BOARD: 'Workforce boards' } as const
 
 /** The page for an American Job Center or an economic development organization. */
-export function OrgPageView({ page, path, hiring, claimSlug, h1, notices, events, brand = null, peopleCount = null, own = null, wageHistory = null }: {
+export function OrgPageView({ page, path, hiring, claimSlug, h1, notices, events, brand = null, peopleCount = null, own = null, wageHistory = null, placeStandings = null }: {
+  /** Where the area's metro or state stands on the place rankings (workforce boards, job centers and economic development pages). */
+  placeStandings?: { metro: string | null; standings: PlaceStanding[] } | null
   /** BLS QCEW jobs and pay history for the area (workforce boards only). */
   wageHistory?: WageHistory | null
   h1?: string
@@ -96,6 +102,7 @@ export function OrgPageView({ page, path, hiring, claimSlug, h1, notices, events
           {peopleCount != null && <> {peopleCount.toLocaleString('en-US')} {peopleWord(peopleCount)} {peopleCount === 1 ? 'has' : 'have'} connected with {row.name} on NextChapter.</>}
         </p>
       )}
+      {row.kind === 'ECON_DEV' && <EdoOfferLink from="org_page" />}
       {(row.kind === 'JOB_CENTER' || row.kind === 'WORKFORCE_BOARD') && <StateFilingLink name={st} slug={ss} className="mt-6" />}
       {own && <OrgOwnSection orgName={row.name} kind="WORKFORCE" content={own} />}
       <section aria-labelledby="market" className="mt-10">
@@ -110,6 +117,17 @@ export function OrgPageView({ page, path, hiring, claimSlug, h1, notices, events
       </section>
 
       {row.kind === 'WORKFORCE_BOARD' && <BoardWageHistory history={wageHistory} areaName={area.statewide ? st : where} />}
+      {placeStandings && <PlaceStandings standings={placeStandings.standings} areaName={placeStandings.metro ? `the ${placeStandings.metro} area` : st} />}
+      {(area.statewide || area.counties.length > 0) && (
+        <RemoteWorkerPrograms
+          state={row.state}
+          stateLabel={st}
+          fips={area.statewide ? null : area.counties.map((c) => c.fips).filter((f): f is string => !!f)}
+          scope={placeStandings?.metro ?? (area.counties.length === 1 ? area.counties[0].name : row.name)}
+          surface={`${row.kind.toLowerCase()}_page`}
+          statewide={area.statewide}
+        />
+      )}
 
       {hiring.employers.length > 0 && (
         <section aria-labelledby="hiring" className="mt-12">

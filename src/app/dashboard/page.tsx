@@ -66,10 +66,15 @@ import { getLearningPaths } from '@/lib/journey/learning-paths-data'
 import { nextStep } from '@/lib/journey/learning-paths'
 import { ApplyPrompts } from '@/components/dashboard/one-board/ApplyPrompts'
 import { loadApplyPrompts } from '@/lib/jobs/my-jobs-data'
+import { homeNoticed } from '@/lib/get-noticed/server'
 import { getResumeFixes } from '@/lib/reports/market-reality-sections'
 import { earlyCareerAudience } from '@/lib/early-career/audience'
 import { EarlyCareerHomeModule } from '@/components/dashboard/early-career/EarlyCareerHomeModule'
 import { pickHomeNote, simpleNote, withinDaysOf } from '@/lib/redesign/home-note'
+import { loadMemberNextStep, nextStepEntry } from '@/lib/workforce/ai-retraining-data'
+import { commitShown, loadRelocationPrompt, mightMove } from '@/lib/regions/relocation-prompt-server'
+import { promptCopy } from '@/lib/regions/relocation-prompt'
+import { notInterestedInRegion, snoozeRelocationPrompt } from './relocate/actions'
 import { getUnviewedCoachUpdate } from '@/lib/coach/session-notes-service'
 import { withBlockerStep } from '@/lib/personalization/blocker-step'
 import { HomeNote } from '@/components/candidate/HomeNote'
@@ -179,11 +184,13 @@ async function HomeNetworkSection({ candidateId }: { candidateId: string }) {
 }
 
 // "Did you apply?" for employer applications opened from the board in the last 7 days.
+// Get noticed (src/lib/get-noticed/) adds its lines to the same box: "Let <company> know", "viewed by" and the follow-up note.
 async function HomeApplyPrompts({ candidateId }: { candidateId: string }) {
-  const prompts = await loadApplyPrompts(candidateId).catch(() => [])
-  if (prompts.length === 0) return null
+  const [prompts, noticed] = await Promise.all([loadApplyPrompts(candidateId).catch(() => []), homeNoticed(candidateId)])
+  if (prompts.length === 0 && !noticed.offers.length && !noticed.seen.length && !noticed.nudges.length) return null
   return (
     <ApplyPrompts
+      noticed={noticed}
       prompts={prompts.map((p) => ({
         trackedJobId: p.trackedJobId,
         title: p.title,
@@ -448,6 +455,17 @@ export default async function DashboardPage() {
   const findStrengths = inFirstTwoWeeks
     ? (await prisma.strengthReflection.count({ where: { candidateId: profile.id, completedAt: { not: null } } }).catch(() => 1)) === 0
     : false
+  // "Your next step" for members who came in through rapid response or a layoff sign-up in a region (src/lib/workforce/ai-retraining.ts):
+  // the closest local role with open jobs, and a retraining seat when their role is highly AI-exposed. Read only for those members,
+  // from stored figures, within the badge deadline; nothing for everyone else.
+  const memberNext = nextStepEntry(profile.journeyDetails)
+    ? await timedWithin('home', 'nextStep', profile.id, loadMemberNextStep(profile.id, profile.journeyDetails).catch(() => null), null)
+    : null
+  // "Suggested on NextChapter" (src/lib/regions/relocation-prompt.ts): a partner region hiring in the member's field, only for members
+  // who said they would move (a check on the profile already read). From the region board's shared snapshot, within the badge deadline.
+  const relocPrompt = mightMove(profile)
+    ? await timedWithin('home', 'relocationPrompt', profile.id, loadRelocationPrompt(profile, 'home').catch(() => null), null)
+    : null
   const note = pickHomeNote({
     needsCoachingForm,
     hireabilityScore: hireabilityFirst(profile.journeyDetails) && !isSearchStrategyGateComplete(profile),
@@ -461,7 +479,9 @@ export default async function DashboardPage() {
     stalledReask: !!stalledReask,
     stalledSearch: !!stalledSearchPrompt,
     passiveToActive: !!passiveToActivePrompt,
+    nextStep: !!memberNext,
     firstWeek,
+    relocationPrompt: !!relocPrompt,
     gotHired: showGotHiredCTA,
     searchPlaybook: !!searchPlaybook,
   })
@@ -470,7 +490,26 @@ export default async function DashboardPage() {
     after(() => captureServerEvent(profile.id, 'coach_offer_shown', { reason: offer.reason, senior: offer.facts.senior, daysSearching: offer.facts.daysSearching, journey: journeyNow, stage: stageNow }))
   }
   after(() => captureServerEvent(profile.id, 'home_note_shown', { kind: note, journey: journeyNow, stage: stageNow, weekNumber, audience, redesign: true }))
-  const plain = simpleNote(note, { firstName, firstWeek, motivations: profile.motivations, coachFirstName: coachUpdate?.coachFirstName })
+  if (note === 'next_step' && memberNext) {
+    const m = memberNext
+    after(() => {
+      const props = { institutionId: m.institutionId, rapidResponseId: m.rapidResponseId, targetSoc: m.note.targetSoc, retrainingId: m.note.retrainingId, aiExposed: m.aiExposed }
+      captureServerEvent(profile.id, 'next_step_shown', props)
+      if (m.note.retrainingId) captureServerEvent(profile.id, 'retraining_seat_offered', props)
+    })
+  }
+  const nextStepNote = note === 'next_step' && memberNext ? { title: memberNext.note.title, why: memberNext.note.why, startLabel: memberNext.note.startLabel, startHref: memberNext.note.startHref, whyDetail: memberNext.note.whyDetail } : null
+  const relocPick = note === 'relocation_prompt' && relocPrompt ? relocPrompt : null
+  const reloc = relocPick?.match ?? null
+  const relocCopy = reloc ? promptCopy(reloc, 'home') : null
+  // Shown: its week counts toward going quiet (4 weeks with no response), or the check-in is recorded (relocation-prompt.ts).
+  if (relocPick) after(() => commitShown(profile.id, relocPick, 'home').catch(() => null))
+  const relocNote = relocCopy ? { title: relocCopy.title, why: relocCopy.why, startLabel: relocCopy.startLabel, startHref: relocCopy.startHref, whyDetail: relocCopy.whyDetail } : null
+  // "Not now" waits a week on the server too; "Not interested in <region>" is for good.
+  const noteExtras = reloc && relocCopy
+    ? { onNotNow: snoozeRelocationPrompt.bind(null, reloc.region, 'home'), alsoDismiss: { label: relocCopy.notInterestedLabel, action: notInterestedInRegion.bind(null, reloc.region, 'home') } }
+    : {}
+  const plain = nextStepNote ?? relocNote ?? simpleNote(note, { firstName, firstWeek, motivations: profile.motivations, coachFirstName: coachUpdate?.coachFirstName })
   const toneSet = profile.coachingStylePreference !== null
   // The week's minutes box sits under the headline for members who search and see points (the senior overlay hides them). It carries
   // the week of the search, so the eyebrow drops " · Week N of your search" when the box is there.
@@ -506,6 +545,7 @@ export default async function DashboardPage() {
           variant="paper"
           asideSlot={showWeekBox ? <Suspense fallback={null}><HomeNoteAside {...weekProps} /></Suspense> : undefined}
           {...plain}
+          {...noteExtras}
         />
       ) : (
         <>

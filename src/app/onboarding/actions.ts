@@ -1,6 +1,7 @@
 'use server'
 
 import { redirect } from 'next/navigation'
+import { noteRapidOnboardingCompleted } from '@/lib/workforce/rapid-onboarding'
 import { normalizeFunctionValue, normalizeLevelValue, normalizeRemotePreferenceValue } from '@/lib/constants/candidate-profile-normalize'
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
@@ -424,6 +425,8 @@ export async function submitIntroCommitment(): Promise<void> {
   }
 
   captureServerEvent(candidateId, 'onboarding_intro_committed', { firstSprintPopulated })
+  // A rapid response member's onboarding is done: rapid_onboarding_completed and the organization's feed milestones.
+  await noteRapidOnboardingCompleted(candidateId).catch((error) => console.error('Failed to note rapid onboarding:', error))
 
   revalidatePath('/onboarding', 'layout')
   revalidatePath('/dashboard')

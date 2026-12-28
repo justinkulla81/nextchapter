@@ -1,6 +1,7 @@
 import { cronBundle } from '@/lib/cron/bundle'
 import { GET as help_feedback_digest } from '../help-feedback-digest/route'
 import { GET as research_inbox_sweep } from '../research-inbox-sweep/route'
+import { GET as research_monthly } from '../research-monthly/route'
 import { GET as board_warm } from '../board-warm/route'
 import { GET as job_search_daily } from '../job-search-daily/route'
 import { GET as saved_job_closures } from '../saved-job-closures/route'
@@ -19,6 +20,7 @@ export const GET = cronBundle({
   'job-search-daily': job_search_daily,
   'help-feedback-digest': help_feedback_digest,
   'research-inbox-sweep': research_inbox_sweep,
+  'research-monthly': research_monthly,
   'saved-job-closures': saved_job_closures,
   'firm-joined-notices': firm_joined_notices,
   'employer-brand-scan': employer_brand_scan,

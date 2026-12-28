@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { CRUCIBLE_JOB_INTENT_LABEL, type CrucibleJobIntentKey } from '@/lib/crucible/variants'
+import { CRUCIBLE_JOB_INTENT_LABEL, type CrucibleJobIntentKey } from '@/lib/crucible/labels'
 
 const TRACKS = Object.keys(CRUCIBLE_JOB_INTENT_LABEL) as CrucibleJobIntentKey[]
 

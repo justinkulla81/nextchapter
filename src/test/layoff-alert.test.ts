@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { alertBody, alertSubject, mergeSources, groupSummary, layoffTypeLabel, shouldAlert, sizeLabel, type AlertInput } from '@/lib/warn/layoff-alert-rules'
+import { digestSubject, officialSubject } from '@/lib/warn/layoff-alert-rules'
 import { readPercent } from '@/lib/warn/news-headline'
 
 const base: AlertInput = {
@@ -27,6 +28,14 @@ describe('the email', () => {
     expect(alertSubject({ ...base, inCrm: true, confirmed: false })).toBe('Layoff alert: Acme (300 jobs) — in your CRM — unconfirmed')
     expect(alertSubject({ ...base, employees: null, percent: 30 })).toContain('30% of staff')
     expect(sizeLabel(null, null)).toBe('size unknown')
+  })
+
+  it('keeps every subject on one line when the filing wraps the employer name', () => {
+    const employer = 'AHS Sherman Medical\r\nCenter'
+    expect(alertSubject({ ...base, employer, employees: 473 })).toBe('Layoff alert: AHS Sherman Medical Center (473 jobs)')
+    expect(digestSubject([{ employer }])).toBe('1 more layoff alert: AHS Sherman Medical Center')
+    expect(officialSubject([{ employer, kind: 'warn' }])).toBe('Now official: AHS Sherman Medical Center — state layoff filing')
+    expect(officialSubject([{ employer, kind: 'warn' }, { employer: 'Beta\nInc', kind: 'warn' }])).not.toMatch(/[\r\n]/)
   })
 
   it('says how warm the relationship is, and escapes the company name', () => {

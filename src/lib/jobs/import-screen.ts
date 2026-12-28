@@ -8,7 +8,8 @@ import { isUsLocation, namesNonUsPlace } from '@/lib/jobs/us-location'
 // with the level taken from our own reading of the title (and, for early and
 // mid-level professional titles and allowlisted IC-style managers, the posting's
 // years-of-experience requirement).
-// Internships, students, temporary, hourly, clerical and frontline work stay out.
+// Students, temporary, hourly, clerical and frontline work stay out. Internships are not screened here: the ncrawl import
+// keeps professional ones on their own rule (src/lib/internships/professional.ts) and drops the rest.
 
 /** Lowest rank an imported job may have: entry-level professional roles (ENTRY_IC, 0-2 years) and up. */
 export const IMPORT_SENIORITY_FLOOR = ENTRY_IC_FLOOR

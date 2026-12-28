@@ -15,6 +15,7 @@ import { markerDomain, memberStatus, MEMBER_MARKER_COOKIE, MEMBER_MARKER_MAX_AGE
 import { FIT_JOB_COOKIE, FIT_JOB_MAX_AGE_SECONDS, fitJobFromSearch } from '@/lib/jobs/fit-job-cookie'
 import { SERVER_COOKIES_SECURE } from '@/lib/supabase/cookie-options'
 import { MAIN_SITE_SEGMENTS, ORG_SUBDOMAINS_ON, mainOrigin, orgKindForHost, orgOrigin } from '@/lib/org-hosts'
+import { bareHost, isBoardHost } from '@/lib/regions/board-domain'
 
 export const ADMIN_HOST = 'admin.launchyournextchapter.com'
 const MAIN_HOSTS = new Set(['launchyournextchapter.com', 'www.launchyournextchapter.com'])
@@ -27,6 +28,22 @@ const MAIN_HOSTS = new Set(['launchyournextchapter.com', 'www.launchyournextchap
 export async function proxy(request: NextRequest, event: NextFetchEvent) {
   const host = request.headers.get('host') ?? ''
   const { pathname } = request.nextUrl
+
+  // An organization's job board on its own address (jobs.liveinlou.com; src/lib/regions/board-domain.ts): "/" is the board, in the
+  // organization's branding; any other page address goes back to "/". Assets, API routes and analytics pass through. Every host that
+  // is ours is excluded by isBoardHost, so nothing changes for the main site, the portals or the customer subdomains.
+  if (isBoardHost(host)) {
+    if (/^\/(_next|api|ingest|monitoring)(\/|$)/.test(pathname) || /\.[a-z0-9]+$/i.test(pathname)) return NextResponse.next()
+    if (pathname !== '/') {
+      const url = request.nextUrl.clone()
+      url.pathname = '/'
+      url.search = ''
+      return NextResponse.redirect(url, 307)
+    }
+    const url = request.nextUrl.clone()
+    url.pathname = `/org-board/${encodeURIComponent(bareHost(host))}`
+    return NextResponse.rewrite(url, { headers: { 'Vercel-CDN-Cache-Control': 'max-age=3600, stale-while-revalidate=86400' } })
+  }
 
   // AI visibility: note which named AI crawlers read which pages (src/lib/http/ai-crawlers.ts). Fire and forget, main
   // site only, and never on the tracking route itself.
@@ -209,6 +226,9 @@ async function serveHomepageTest(request: NextRequest): Promise<NextResponse> {
 }
 
 // College and workforce portals on their own hosts (src/lib/org-hosts.ts).
+/** Demo pages that live on the main site (src/app/demo/<name>), not on the workforce host. */
+const MAIN_SITE_DEMOS: ReadonlySet<string> = new Set(['/demo/louisville-talent'])
+
 function routeOrgHosts(request: NextRequest, host: string, pathname: string): Promise<NextResponse> | NextResponse | null {
   const kind = orgKindForHost(host)
   const search = request.nextUrl.search
@@ -218,7 +238,11 @@ function routeOrgHosts(request: NextRequest, host: string, pathname: string): Pr
     const m = pathname.match(/^\/(workforce|highered)(\/.*)?$/)
     if (m) return NextResponse.redirect(`${orgOrigin(m[1] as 'workforce' | 'highered')}${m[2] ?? '/'}${search}`, 308)
     // /demo on the main site has no page of its own (404 alerts 2026-11-19): it is the workforce demo, like /demo/workforce.
-    if (pathname === '/demo' || pathname === '/demo/workforce') return NextResponse.redirect(`${orgOrigin('workforce')}/demo${search}`, 308)
+    // Any other /demo/<name> (a typed guess) lands on the same page rather than a 404: the demo picker, where a prospect builds or
+    // opens their region's demo. The main site's own demo pages (MAIN_SITE_DEMOS) are served here: /demo/louisville-talent was a 404
+    // on 2026-12-19 only because it was not deployed yet, and the redirect then sent the shipped page away too (2026-12-20).
+    if (MAIN_SITE_DEMOS.has(pathname)) return null
+    if (pathname === '/demo' || pathname.startsWith('/demo/')) return NextResponse.redirect(`${orgOrigin('workforce')}/demo${search}`, 308)
     return null // /i/<slug>/... moves in its layout, which knows the org's kind
   }
 

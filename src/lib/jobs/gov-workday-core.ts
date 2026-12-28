@@ -5,6 +5,7 @@ import { decodeEntities, htmlToText, USER_AGENT, type FeedPosting } from '@/lib/
 import { isRelevantTitle } from '@/lib/jobs/gov-titles'
 import type { BoardAdapter } from '@/lib/jobs/gov-board-core'
 import { GOV_WORKDAY_BOARDS } from '@/lib/jobs/gov-workday-boards'
+import { lastFailureFor, noteAnswer } from '@/lib/jobs/reader-health-rules'
 
 // Government employers on Workday: the public job-list and job-detail JSON that each Workday career site itself uses
 // (https://<tenant>.<server>.myworkdayjobs.com/wday/cxs/<tenant>/<site>/jobs). Their robots.txt allows the career site.
@@ -32,26 +33,46 @@ async function request(url: string, init: RequestInit, timeoutMs: number): Promi
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
     const res = await fetch(url, { ...init, signal: controller.signal, headers: { 'User-Agent': USER_AGENT, Accept: 'application/json', 'Accept-Language': 'en-US', ...(init.headers ?? {}) } })
-    return res.ok ? await res.json() : null
+    noteAnswer(url, res.status, res.headers.get('cf-mitigated'))
+    return res.ok ? await res.json() : (await res.body?.cancel(), null)
   } catch {
+    noteAnswer(url, 0)
     return null
   } finally {
     clearTimeout(timer)
   }
 }
 
-/** Every open job of a board, 20 at a time; `complete` is false when the list could not be read to the end. */
-export async function listBoard(b: WorkdayBoard, deadline: number): Promise<{ posts: WorkdayListing[]; complete: boolean }> {
+async function requestWithStatus(url: string, timeoutMs: number): Promise<{ status: number; challenge: boolean; body: unknown | null }> {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), headers: { 'User-Agent': USER_AGENT, Accept: 'application/json', 'Accept-Language': 'en-US' } })
+    const challenge = /challenge/i.test(res.headers.get('cf-mitigated') ?? '')
+    return { status: res.status, challenge, body: res.ok ? await res.json().catch(() => null) : (await res.body?.cancel(), null) }
+  } catch {
+    return { status: 0, challenge: false, body: null }
+  }
+}
+
+/**
+ * Every open job of a board, 20 at a time; `complete` is false when the list could not be read to the end, and `failure` then says
+ * why when the site refused (a bot challenge, an HTTP status, no answer) rather than the time budget running out.
+ */
+export async function listBoard(b: WorkdayBoard, deadline: number): Promise<{ posts: WorkdayListing[]; complete: boolean; failure?: string | null }> {
   const api = `${boardOrigin(b)}/wday/cxs/${tenantOf(b)}/${b.site}/jobs`
   const posts: WorkdayListing[] = []
   let total: number | null = null
   for (let offset = 0; total === null || offset < total; offset += 20) {
     if (Date.now() > deadline) return { posts, complete: false }
     let page = null as { total?: number; jobPostings?: WorkdayListing[] } | null
-    for (let attempt = 0; attempt < 2 && !page; attempt++) {
+    // A refused page (Workday answers 429 when several boards are read at once) is retried after a pause, not taken as the end.
+    for (let attempt = 0; attempt < 3 && !page; attempt++) {
+      if (attempt > 0) {
+        if (Date.now() + 2_000 * attempt > deadline) break
+        await new Promise((r) => setTimeout(r, 2_000 * attempt))
+      }
       page = (await request(api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ appliedFacets: {}, limit: 20, offset, searchText: b.searchText ?? '' }) }, 20_000)) as typeof page
     }
-    if (!page) return { posts, complete: false }
+    if (!page) return { posts, complete: false, failure: lastFailureFor(api) }
     if (total === null) total = page.total ?? 0 // Workday reports the total on the first page only
     const got = page.jobPostings ?? []
     if (got.length === 0) break
@@ -77,10 +98,20 @@ export function yearlyPayFrom(text: string): { min: number; max: number } | null
 }
 
 /** A job's detail as a posting, or null when the page could not be read. */
-export async function fetchDetail(b: WorkdayBoard, post: WorkdayListing): Promise<FeedPosting | null> {
-  const body = (await request(`${boardOrigin(b)}/wday/cxs/${tenantOf(b)}/${b.site}${post.externalPath}`, { method: 'GET' }, 20_000)) as
-    | { jobPostingInfo?: { title?: string; jobDescription?: string; location?: string; startDate?: string; timeType?: string } }
-    | null
+/**
+ * A job's own page. `failures`, when given, counts each failed read by its answer ("429", "429-challenge", "404", "error", "no-title"),
+ * so a feed's result says why jobs were not read. A plain 429 or 503 (a rate limit, not a bot challenge) is asked once more after a pause.
+ */
+export async function fetchDetail(b: WorkdayBoard, post: WorkdayListing, failures?: Record<string, number>): Promise<FeedPosting | null> {
+  const url = `${boardOrigin(b)}/wday/cxs/${tenantOf(b)}/${b.site}${post.externalPath}`
+  let got = await requestWithStatus(url, 20_000)
+  if ((got.status === 429 || got.status === 503) && !got.challenge) {
+    await new Promise((r) => setTimeout(r, 2_000 + Math.random() * 2_000))
+    got = await requestWithStatus(url, 20_000)
+  }
+  const body = got.body as { jobPostingInfo?: { title?: string; jobDescription?: string; location?: string; startDate?: string; timeType?: string } } | null
+  const failure = got.status === 0 ? 'error' : got.status !== 200 ? `${got.status}${got.challenge ? '-challenge' : ''}` : !body?.jobPostingInfo?.title ? 'no-title' : null
+  if (failure && failures) failures[failure] = (failures[failure] ?? 0) + 1
   const info = body?.jobPostingInfo
   if (!info?.title) return null
   const rawLocation = (info.location || post.locationsText || '').trim()

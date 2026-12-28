@@ -1,6 +1,7 @@
 import 'server-only'
 import { prisma } from '@/lib/prisma'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
+import { oneLine } from '@/lib/text/one-line'
 import { pageText } from '@/lib/workforce/college-pages'
 import { matchOrCreateCompanyForEmployer } from './company-match'
 import { sameEmployer, SEC_USER_AGENT } from './sec-8k'
@@ -42,7 +43,8 @@ export interface AnnounceResult {
  * from the filing, contact lookup, then the one full alert email (who to contact, local picture,
  * "Write email" buttons). The task sends no email of its own, so every alert looks the same.
  */
-export async function announceLayoff(l: AnnouncedLayoff): Promise<AnnounceResult> {
+export async function announceLayoff(announced: AnnouncedLayoff): Promise<AnnounceResult> {
+  const l = { ...announced, company: oneLine(announced.company) }
   const key = normalizeOrgName(l.company)
   // A news story's own address can carry the date it ran; when that is earlier than the date given, the story is older
   // than the caller thought, and its date is the notice date (a re-indexed April story was filed as November, 2026-12-01).

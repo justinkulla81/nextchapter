@@ -67,7 +67,7 @@ export async function BusinessHome({ ctx, base }: Props) {
   return (
     <div className="space-y-6">
       <p className="max-w-3xl text-sm text-muted-foreground">
-        Bring employers to {city} and help the ones already here grow. Talent Hub is the people; Business Hub is the companies.
+        Bring employers to {city} and help the ones already here grow. Talent is the people; Employers is the companies.
       </p>
       {!pitch.incentives.length && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm">
@@ -179,7 +179,7 @@ export async function BusinessPitch({ ctx, searchParams, base }: Props) {
   const company = (searchParams.company ?? '').trim().slice(0, 80)
   const { local, pitch, profile } = await settingsOf(ctx.institution.id)
   if (!local) {
-    return <EmptyState icon={Building2} title="Set your region first" description="The pitch is built from your region's data. Set the city and radius in Talent Hub › Kept in region." />
+    return <EmptyState icon={Building2} title="Set your region first" description="The pitch is built from your region's data. Set the city and radius in Home › Setup checklist." />
   }
   const [market, people, colleges, programs, awards, index] = await Promise.all([
     marketJobs(local.anchorCity, local.anchorState).catch(() => null),
@@ -329,12 +329,12 @@ export async function BusinessEmployers({ ctx, base }: Props) {
           <p className="text-sm text-muted-foreground">No current postings found for the region.</p>
         )}
       </Section>
-      <Section title="Your member companies" intro="The companies you serve. Their layoffs, seats and hiring are in Talent Hub › Employers.">
+      <Section title="Your member companies" intro="The companies you serve. Their layoffs, seats and hiring are in Employers.">
         {members.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             No member companies yet.{' '}
             <Link href={`${hubBase}/companies`} className="font-medium text-primary hover:underline">
-              Add them in Talent Hub
+              Add them in Employers › Members
             </Link>
           </p>
         ) : (

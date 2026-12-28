@@ -7,6 +7,8 @@ import { topicSlug } from '@/lib/rankings/topics'
 import { RELOCATE_PROGRAMS } from '@/lib/relocate/programs'
 import { LIST_PATH, placePath } from '@/lib/relocate/score'
 import { PLACE_LISTS, PLACES_PATH, placeListPath } from '@/lib/rankings/place-lists'
+import { COMPARE_PATH } from '@/lib/places/compare-cities'
+import { publishedPairs } from '@/lib/places/compare-cities-data'
 import { FRACTIONAL_PLATFORMS } from '@/lib/fractional/platforms'
 import { PROFESSION_KEYS } from '@/lib/fractional/professions'
 import { LIST_PATH as FRACTIONAL_PATH, forProfession, platformPath, professionPath } from '@/lib/fractional/rank'
@@ -34,6 +36,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // The place rankings (src/lib/rankings/place-lists.ts).
   urls.push({ url: `${SITE_URL}${PLACES_PATH}`, changeFrequency: 'monthly', priority: 0.7 })
   for (const l of PLACE_LISTS) urls.push({ url: `${SITE_URL}${placeListPath(l.slug)}`, changeFrequency: 'monthly', priority: 0.7 })
+  // City against city (src/lib/places/compare-cities.ts): the published pairs only.
+  urls.push({ url: `${SITE_URL}${COMPARE_PATH}`, changeFrequency: 'monthly', priority: 0.6 })
+  for (const p of await publishedPairs().catch(() => [])) urls.push({ url: `${SITE_URL}${COMPARE_PATH}/${p.slug}`, changeFrequency: 'monthly', priority: 0.6 })
   // The fractional-work platforms list, its profession pages and its platform pages (src/lib/fractional).
   urls.push({ url: `${SITE_URL}${FRACTIONAL_PATH}`, changeFrequency: 'monthly', priority: 0.8 })
   for (const k of PROFESSION_KEYS) if (forProfession(k).length) urls.push({ url: `${SITE_URL}${professionPath(k)}`, changeFrequency: 'monthly', priority: 0.7 })

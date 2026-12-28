@@ -7,6 +7,7 @@ import { getOrCreateCandidateProfile } from '@/lib/profile'
 import { polishAiProjectDescription } from '@/lib/learning/polish-ai-project'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { applyLearningClosesBarrierRewrite } from '@/lib/scoring/rewrite-actions'
+import { withUserAiOr } from '@/lib/ai-spend/user-scope'
 
 export type LogAiProjectFormState = { error?: string } | undefined
 
@@ -33,7 +34,8 @@ export async function logAiProject(
 
   const profile = await getOrCreateCandidateProfile(user.id)
 
-  const polishedDescription = await polishAiProjectDescription({ title, toolUsed, rawDescription })
+  // Past the member's monthly AI budget the project is saved in their own words.
+  const polishedDescription = await withUserAiOr({ userId: profile.id, feature: 'ai_project_polish' }, () => polishAiProjectDescription({ title, toolUsed, rawDescription }), () => rawDescription)
 
   await prisma.learningBadge.create({
     data: {

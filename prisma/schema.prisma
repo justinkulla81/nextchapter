@@ -5237,6 +5237,8 @@ model ExclusiveJobPosting {
   // is real evidence. Cards say "Last checked N days ago" past 3 days; a click re-checks it
   // past 24 hours. prisma/manual/2026-10-17-job-liveness.sql.
   lastVerifiedAt  DateTime?
+  /// Set by a trigger when a column the nightly whole-table readers use changes (prisma/manual/2026-12-20_job_facts_changed_at.sql, src/lib/jobs/facts-changes.ts).
+  factsChangedAt  DateTime? @db.Timestamptz(6)
   // Taken straight from the employer's own careers site / ATS (ncrawl config.is_direct):
   // exempt from the 30 / 60-day posted-date windows while the employer still lists it
   // (only a 365-day backstop applies); cards add "still listed by the employer".
@@ -5290,6 +5292,10 @@ model ExclusiveJobPosting {
   // ncrawl/industry_map.py. Null for jobs posted directly on NextChapter.
   industry           String?
   institutionScope   Institution?             @relation(fields: [institutionScopeId], references: [id], onDelete: SetNull)
+  // The organization a job was posted through (its staff, or a member employer from the Employer view). Set on group-only jobs and on
+  // jobs it sent to the public board (no institutionScopeId), so its own lists and the "Posted through" badge find both
+  // (src/lib/workforce/public-org-jobs.ts). prisma/manual/2026-12-21_posted_through_institution.sql.
+  postedThroughInstitutionId String?
 
   // The directory company this posting is for. Set when the posting is added (see
   // linkPostingToCompany) and backfilled for older rows; null only when the
@@ -5367,6 +5373,9 @@ model ExclusiveJobPosting {
   // Investment Analysts". Null = not placed. prisma/manual/2026-10-15-job-soc.sql.
   socCode            String?
   socTitle           String?
+  // When the SOC fill (src/lib/jobs/soc-fill.ts) tried this title and could not place it. Null = not tried.
+  // prisma/manual/2026-12-21_job_soc_checked_at.sql.
+  socCheckedAt       DateTime? @db.Timestamptz(6)
   // Sub-function (src/lib/jobs/sub-functions.ts, e.g. 'ops_facilities'): allowlisted title
   // patterns and O*NET codes within the job's function, set at import and backfilled
   // (scripts/careers/backfill-sub-functions.ts). Null = not split / not on the lists.
@@ -5440,11 +5449,13 @@ model ExclusiveJobPosting {
 
   @@index([archivedAt, createdAt])
   @@index([createdAt])
+  @@index([factsChangedAt])
   // Covers the admin "new listings, not rejected, last 7 days" count as an index-only scan.
   @@index([createdAt, status])
   @@index([status, archivedAt])
   @@index([audienceTier, distribution])
   @@index([institutionScopeId])
+  @@index([postedThroughInstitutionId])
   @@index([orgScopeId])
   @@index([companyId])
   @@index([postedAt])
@@ -10071,6 +10082,42 @@ enum CrucibleBranch {
   GROWTH
 }
 
+// Built-in AI workspace conversation, one row per message (see
+// sendCrucibleAiMessage). Saved with the attempt; employers will see it.
+model CrucibleAiMessage {
+  id        String          @id @default(cuid())
+  sessionId String
+  session   CrucibleSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  // 'prompt' | 'dataset' | 'results'
+  task      String
+  // 'user' | 'assistant'
+  role      String
+  content   String          @db.Text
+  createdAt DateTime        @default(now())
+
+  @@index([sessionId, task, createdAt])
+}
+
+// One answer to a weekly challenge (src/lib/crucible/weekly.ts). Scored the
+// same deterministic way as the test's judgment task.
+model CrucibleWeeklyAttempt {
+  id                String          @id @default(cuid())
+  sessionId         String
+  session           CrucibleSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  // ISO week, e.g. '2026-W52'
+  weekKey           String
+  scenarioId        String
+  selectedOptionIds Json
+  verdict           CrucibleVerdict
+  reason            String?         @db.Text
+  caughtDefect      Boolean
+  passed            Boolean
+  createdAt         DateTime        @default(now())
+
+  @@unique([sessionId, weekKey])
+  @@index([weekKey])
+}
+
 model CrucibleSession {
   id          String               @id @default(cuid())
   candidateId String?
@@ -10101,6 +10148,17 @@ model CrucibleSession {
   selectedOptionIds Json?
   verdict           CrucibleVerdict?
   qaTier            CrucibleTier     @default(EASY)
+  // Which scenario of the tier's pool this session got (see CRUCIBLE_QA_POOL
+  // in src/lib/crucible/variants.ts) — re-picked on each tier advance, read
+  // back when the QA part is re-scored. null = the tier's original scenario.
+  qaScenarioId      String?
+  // The candidate's optional one-line "why" for their verdict. Not scored
+  // (scoring stays deterministic); shown to employers as a reasoning sample.
+  qaReason          String?          @db.Text
+  // Task 1's first take: the problem in the candidate's own words, written before the checklist appears, and whether it
+  // named the real problem (null: not collected, or the check could not run).
+  qaFirstTake       String?          @db.Text
+  qaFirstTakeMatch  Boolean?
 
   // Prompt-authoring activity — candidate writes a prompt to get an AI to
   // analyze/improve a fixed demo webpage. AI-graded (real per-attempt LLM
@@ -10147,6 +10205,32 @@ model CrucibleSession {
   // themselves, since one session clearing all 3 tiers of an activity now
   // makes 3 real calls, not 1.
   aiGradeCallCount Int @default(0)
+  // How many AI-graded parts fell back to the neutral 50 (grader error or
+  // rate limit) — a score with fallbacks in it is partly estimated.
+  aiGradeFallbackCount Int @default(0)
+  // AI-graded parts that could not be graded yet ('prompt' | 'dataset' | 'results' | 'fluency'): left out of the score and
+  // graded again in the background after the test.
+  ungradedTasks String[] @default([])
+  // Built-in AI workspace: messages the candidate sent to the in-test AI
+  // (CrucibleAiMessage holds the conversation). Rate-limited per IP.
+  aiChatCount Int @default(0)
+  // Clarity of the candidate's own writing on the AI-graded tasks, 0-100,
+  // from the same grading call: { prompt?, dataset?, results? }.
+  clarityScores Json?
+
+  // Public proof page (opt-in): /noexperience/p/<proofSlug>. Unpublishing
+  // clears proofPublishedAt (the slug is kept so a republish reuses it).
+  proofSlug        String?   @unique
+  proofPublishedAt DateTime?
+
+  // The lesson, built on this attempt's own answers. Finishing it unlocks
+  // a retry before the usual 24-hour wait.
+  lessonStartedAt   DateTime?
+  lessonCompletedAt DateTime?
+
+  // Opt-in to the weekly challenge email (default off).
+  weeklyOptInAt  DateTime?
+  weeklyOptOutAt DateTime?
 
   // { tools: string[], bestMove: string }
   aiTools        Json?
@@ -10159,6 +10243,28 @@ model CrucibleSession {
   // branch=PASS AND resumeFilePath IS NOT NULL AND resumeShareConsent=true.
   resumeShareConsent   Boolean   @default(false)
   resumeShareConsentAt DateTime?
+
+  // Phase 2: a separate yes to employers seeing the work itself (answers,
+  // feedback, the AI conversation). Rows that only agreed to the resume
+  // show scores but never the work.
+  workShareConsentAt DateTime?
+  // Optional, asked with the share consent; employers filter on them.
+  locationCity  String?
+  locationState String? // two-letter US state code
+  gradYear      Int?
+  availability  String? // NOW | SOON (within 3 months) | LATER
+
+  // Phase 3: the partner group (a workforce board's or college's invite
+  // link) this attempt came through. Retries keep it.
+  cohortId String?
+  cohort   CrucibleCohort? @relation(fields: [cohortId], references: [id], onDelete: SetNull)
+  // The candidate's own one-click "I got a job" (results page or the weekly
+  // email). Employers' hiring outcomes are counted separately.
+  employedReportedAt DateTime?
+  // Phase 4: the industry the participant picked (src/lib/crucible/scenarios/industries.ts), and which dataset the standard
+  // level served (null = the Stubs dataset; 'nc-layoffs-2026' = the real layoff data).
+  industry      String?
+  datasetTaskId String?
 
   // Auto-entry leaderboard (per direct instruction — no opt-in, unlike the
   // main app's CandidateProfile.leaderboardOptIn). If a resume was
@@ -10187,8 +10293,11 @@ model CrucibleSession {
   retries   CrucibleSession[] @relation("CrucibleRetry")
 
   interests           CrucibleInterest[]
+  aiMessages          CrucibleAiMessage[]
+  weeklyAttempts      CrucibleWeeklyAttempt[]
   contestEntries      CrucibleContestEntry[]
   employerResumeViews CrucibleEmployerResumeView[]
+  hiringOutcomes      CrucibleHiringOutcome[]
 
   @@index([email])
   @@index([source])
@@ -10197,6 +10306,51 @@ model CrucibleSession {
   // Leaderboard ranking query: WHERE jobIntent = ? AND completedAt IS NOT
   // NULL ORDER BY score DESC — see src/lib/crucible/leaderboard.ts.
   @@index([jobIntent, score])
+  @@index([cohortId])
+}
+
+// A partner's invite group: one link per program or class. The
+// organization's staff see the group's results in their portal.
+// One judged answer to one scenario (the test or the weekly challenge): the library's difficulty and leak measures read these.
+model CrucibleScenarioAnswer {
+  id           String   @id @default(cuid())
+  scenarioId   String
+  sessionId    String?
+  source       String // 'test' | 'weekly'
+  tier         CrucibleTier
+  caughtDefect Boolean
+  passed       Boolean
+  createdAt    DateTime @default(now())
+
+  @@index([scenarioId, createdAt])
+  @@index([createdAt])
+}
+
+// The library's measured state per scenario, refreshed by the Monday nen-weekly cron. A retired scenario is no longer served.
+model CrucibleScenarioStatus {
+  scenarioId       String    @id
+  answers          Int       @default(0)
+  solveRate        Int?
+  recentAnswers    Int       @default(0)
+  recentSolveRate  Int?
+  retiredAt        DateTime?
+  retiredReason    String?
+  measuredAt       DateTime  @default(now())
+}
+
+model CrucibleCohort {
+  id            String      @id @default(cuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  name          String
+  code          String      @unique
+  createdBy     String? // staff user id
+  createdAt     DateTime    @default(now())
+  archivedAt    DateTime?
+
+  sessions CrucibleSession[]
+
+  @@index([institutionId])
 }
 
 enum CrucibleInterestKind {
@@ -10260,8 +10414,9 @@ model CrucibleEmployerProfile {
   suspendedAt DateTime?
   suspendedBy String? // admin's email, for audit purposes
 
-  contests    CrucibleContest[]
-  resumeViews CrucibleEmployerResumeView[]
+  contests       CrucibleContest[]
+  resumeViews    CrucibleEmployerResumeView[]
+  hiringOutcomes CrucibleHiringOutcome[]
 
   @@index([functionInterest])
 }
@@ -10288,6 +10443,13 @@ model CrucibleContest {
 
   targetFunction CrucibleFunctionInterest? // null = open to every PASS + resume-share-consented candidate, regardless of function
   state          CrucibleContestState      @default(DRAFT)
+
+  // Phase 2 contest builder: AI turns the pasted problem into a candidate
+  // brief and a scoring rubric ({ brief, deliverable, criteria[], strongAnswer[] }).
+  // Entries are AI-graded only once the employer approves it.
+  brief           Json?
+  briefApprovedAt DateTime?
+  briefDraftCount Int       @default(0)
 
   createdAt   DateTime  @default(now())
   publishedAt DateTime?
@@ -10331,6 +10493,12 @@ model CrucibleContestEntry {
   shortlisted   Boolean   @default(false) // employer's own manual flag for their review list — no AI ranking in v1
   shortlistedAt DateTime?
 
+  // Phase 2: graded against the contest's approved rubric.
+  aiScore    Int?
+  aiGrade    Json? // { feedback, criteria: [{ name, score, note }], fallback }
+  gradedAt   DateTime?
+  gradeCount Int       @default(0)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -10342,6 +10510,29 @@ model CrucibleContestEntry {
 // scraping the directory: one row per (employerId, sessionId), so
 // re-viewing an already-seen candidate never counts twice against the
 // rolling 24h view cap enforced in application code.
+enum CrucibleHiringOutcomeStatus {
+  INTERVIEWED
+  HIRED
+  PERFORMING
+}
+
+// What happened after an employer met a candidate. The proof that scores
+// predict hiring success is built from these rows.
+model CrucibleHiringOutcome {
+  id         String                      @id @default(cuid())
+  employerId String
+  employer   CrucibleEmployerProfile     @relation(fields: [employerId], references: [id], onDelete: Cascade)
+  sessionId  String
+  session    CrucibleSession             @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  status     CrucibleHiringOutcomeStatus
+  contestId  String?
+  createdAt  DateTime                    @default(now())
+  updatedAt  DateTime                    @updatedAt
+
+  @@unique([employerId, sessionId])
+  @@index([status])
+}
+
 model CrucibleEmployerResumeView {
   id         String                  @id @default(cuid())
   employerId String
@@ -10628,6 +10819,9 @@ model CrmOrganization {
   /// (or backfilled from real employer accounts); never inferred from postings.
   hiringClient   Boolean      @default(false)
   hiringClientAt DateTime?
+  /// A bare copy of an employer-directory Company (no person, opportunity, activity or lead-source link): kept, but left out of
+  /// the Organizations list. Refreshed nightly (src/lib/crm/directory-only.ts). prisma/manual/2026-12-22-crm-directory-only.sql
+  directoryOnly  Boolean      @default(false)
   goals          CrmGoal[]    @default([])
   website        String?
   hqCity         String?
@@ -10651,6 +10845,13 @@ model CrmOrganization {
   priorityScore      Float          @default(0)
   priorityOverride   Int? // 0-100; wins over the computed score when set
   priorityComputedAt DateTime?
+
+  /// The one lead score (src/lib/crm/lead-score/): the best deal type's score, 0-100, and that type. leadScores keeps every
+  /// type that applies ([{type, score, band, parts, why, source}]). Written nightly by the crm-scores cron; null until scored.
+  leadScore    Float?
+  leadDealType String?
+  leadScores   Json?
+  leadScoreAt  DateTime?
 
   /// Where a deal with this organization stands, and when it was last set.
   dealStatus   CrmDealStatus?
@@ -10710,8 +10911,10 @@ model CrmOrganization {
   orgClaims        OrgClaim[]
 
   @@index([priorityScore(sort: Desc)])
+  @@index([leadScore(sort: Desc)])
   @@index([leadQuality])
   @@index([companyId])
+  @@index([directoryOnly])
   @@index([usState])
 }
 
@@ -11159,6 +11362,9 @@ model CrmOpportunity {
   pitchConstraints   String[]       @default([])
   /// AUTO: worked out nightly. HAND: edited on the leads page, never overwritten.
   pitchSetBy         String?
+  /// Its organization's lead score for the deal type this opportunity's pipeline sets (src/lib/crm/lead-score/).
+  leadScore          Float?
+  leadDealType       String?
   probability        Float? // 0-1
 
   amountUsdMin Int?
@@ -12528,6 +12734,12 @@ model WarnNotice {
   /// NAICS sector text as published — this is what makes it filterable to
   /// the industries our candidates actually work in.
   industry         String?
+  /// The NAICS sector ("52", "31-33"), worked out once from the filing's industry code, else the Company's industry
+  /// (src/lib/warn/industry-sector.ts); null when neither places it, never guessed. sectorSource: 'filing' or 'company'.
+  /// sectorCheckedAt is set when it was looked at, found or not. SQL: prisma/manual/2026-12-21_warn-notice-sector.sql.
+  naicsSector      String?
+  sectorSource     String?
+  sectorCheckedAt  DateTime?
   /// Country the job cuts are in, ISO 3166-1 alpha-2 ("US", "GB"). Null for a state filing (its state says it: always US) and for
   /// a reported layoff whose country is not stated or spans several. countryCheckedAt is set once it has been looked up, found or
   /// not, so it is asked once.
@@ -12601,6 +12813,8 @@ model WarnNotice {
   @@index([workforceBoardId, noticeDate])
   @@index([companyId])
   @@index([companyMatchStatus])
+  /// The industry tracker reads a sector's notices by date (src/lib/workforce/industries-data.ts).
+  @@index([naicsSector, noticeDate])
   /// The WARN webhooks read notices fetched since each subscription's cursor (src/lib/warn/webhooks.ts).
   @@index([fetchedAt])
 }
@@ -12618,6 +12832,13 @@ model WarnWebhookSubscription {
   active        Boolean               @default(true)
   /// Notices fetched after this are new to this webhook; moved forward as they are queued.
   cursorAt      DateTime              @default(now())
+  /// What it sends (src/lib/warn/webhook-events.ts): layoff, member_signed_up, intro_requested, move_confirmed for an organization;
+  /// applicant_flagged for a member employer. prisma/manual/2026-12-21-get-noticed.sql.
+  events          String[]            @default(["layoff"])
+  /// Set: a member employer's own webhook (its applicant_flagged events). Null: the organization's.
+  memberCompanyId String?
+  /// The organization events (sign-ups, intro requests, confirmed moves) after this are new to this webhook.
+  eventsCursorAt  DateTime            @default(now())
   createdBy     String?
   createdAt     DateTime              @default(now())
   updatedAt     DateTime              @updatedAt
@@ -12625,6 +12846,7 @@ model WarnWebhookSubscription {
 
   @@index([institutionId])
   @@index([active])
+  @@index([memberCompanyId])
 }
 
 /// One POST to a WarnWebhookSubscription: the new notices (or a test), tried up to 5 times with backoff by the hourly
@@ -12845,6 +13067,31 @@ model WorkforceBoardNews {
 
 /// A college from the Department of Education's IPEDS directory, placed by
 /// county so each workforce board can list the colleges in its area.
+/// A sourced prospect signal for a college (collegeId = LocalCollege.id, the IPEDS UNITID): AI_GRANT,
+/// AI_PARTNERSHIP, LIFETIME_CAREER, CAREER_GUARANTEE, ENROLLMENT_CHANGE (value = fractional change),
+/// OPERATING_DEFICIT (value = deficit / expenses), PROGRAM_CUTS, LEADERSHIP_CHANGE. One row per source item;
+/// sourceKey makes a re-run update instead of adding. scripts/colleges/load-prospect-signals.ts; read by the
+/// weekly college ranking. Applied by hand: prisma/manual/2026-12-19-college-signal.sql.
+model CollegeSignal {
+  id         String    @id @default(cuid())
+  collegeId  String
+  kind       String
+  sourceKey  String
+  label      String
+  amount     Float?
+  value      Float?
+  signalDate DateTime?
+  sourceUrl  String?
+  detail     Json?
+  verified   Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @default(now()) @updatedAt
+
+  @@unique([collegeId, kind, sourceKey])
+  @@index([collegeId])
+  @@index([kind])
+}
+
 model LocalCollege {
   /// IPEDS UNITID.
   id                String    @id
@@ -13106,6 +13353,8 @@ enum InstitutionConsentScope {
   LIST_IN_DIRECTORY // default off: appear in the alumni directory
   SHARE_NEEDS // default off: workforce programs see the help a member said they need (childcare, housing...), to match benefits
   SHARE_VENTURE // default off: the college's entrepreneurship center sees that the member is building or buying a business, and its name and stage
+  SHARE_NAME // default off: a chamber or EDO member who joined through a link lets the organization see their name and help them (src/lib/workforce/member-anonymity.ts). prisma/manual/2026-12-23-portal-flows.sql
+  TALENT_EXCHANGE // default off: a workforce org's participant laid off by a member company is shown, without their name, to the other member companies hiring in their field (src/lib/workforce/talent-exchange.ts). prisma/manual/2026-12-21-member-loops.sql
 }
 
 enum TransitionFlagState {
@@ -13333,6 +13582,19 @@ model Institution {
   peopleSoftConnection InstitutionPeopleSoftConnection?
   populiConnection InstitutionPopuliConnection?
   hubSpotConnection InstitutionHubSpotConnection?
+  canvasConnection  InstitutionCanvasConnection?
+  moodleConnection  InstitutionMoodleConnection?
+  brightspaceConnection InstitutionBrightspaceConnection?
+  entraConnection   InstitutionEntraConnection?
+  googleGroupConnection InstitutionGoogleGroupConnection?
+  blackboardConnection  InstitutionBlackboardConnection?
+  oktaConnection        InstitutionOktaConnection?
+  hivebriteConnection   InstitutionHivebriteConnection?
+  mailchimpConnection   InstitutionMailchimpConnection?
+  constantContactConnection InstitutionConstantContactConnection?
+  emmaConnection        InstitutionEmmaConnection?
+  newcomerResources     NewcomerResource[]
+  newcomerIntroRequests NewcomerIntroRequest[]
   prospectFlags     ProspectFlag[]
   resilienceFunds   ResilienceFund[]
   caseloads         CaseloadAssignment[]
@@ -13372,6 +13634,9 @@ model Institution {
   classNotes           ClassNote[]
   jobSearchCircles     JobSearchCircle[]
   warnWebhooks         WarnWebhookSubscription[]
+  orgNotifications     OrgNotification[]
+  orgFeedCounters      OrgFeedCounter[]
+  crucibleCohorts CrucibleCohort[]
 }
 
 // Same shape as OutplacementOrgUser, but one row per (person, role): a
@@ -13457,6 +13722,15 @@ model InstitutionMember {
   seatActivatedAt DateTime?
 
   isSampleData    Boolean        @default(false)
+  /// A chamber or EDO member who joined on their own through a link (a campaign, a layoff sign-up page, Suggested on NextChapter,
+  /// a household link): 'campaign' | 'seat' | 'suggested' | 'come_home' | 'household'. Null for people the organization added by name.
+  joinedVia       String?
+  /// Anonymous by default for those (owner, 2026-12-23): staff see them only as counts until they tick "Let <org> see my name and
+  /// help me" (consent SHARE_NAME). Staff-facing reads of named members filter on it (src/lib/plans/visible-members.ts).
+  anonymous       Boolean        @default(false)
+  /// The organization's campaign link (Reports › Campaign report key) they came through, set at the welcome step. The state grant
+  /// report's lead source (src/lib/workforce/grant-leads.ts). prisma/manual/2026-12-23-grant-report.sql
+  campaignLink    String?
   // Workforce orgs: the member company they were laid off from and the
   // layoff (rapid response) that gave them a seat.
   memberCompanyId String?
@@ -13500,6 +13774,7 @@ model InstitutionMember {
   classNotes           ClassNote[]
   circleMemberships    JobSearchCircleMember[]
   fairVisits           FairBoothVisit[]
+  moverCheckIns        MoverCheckIn[]
 
   @@unique([institutionId, externalId])
   @@unique([institutionId, email])
@@ -14160,6 +14435,57 @@ model CaseloadAssignment {
 
 // Scheduled from classYear (graduation assumed May unless known). Unique on
 // (member, kind, dueAt) so the scheduler can rerun.
+/// A talent-attraction organization's check-in with a person who lived outside its region at sign-up and planned to move
+/// (src/lib/workforce/move-verification.ts): one row per step (30, 90, 180 days after sign-up), with the answers, the consent
+/// flags and the employer's confirmation. SQL: prisma/manual/2026-12-21_mover_checkin.sql.
+model MoverCheckIn {
+  id                  String            @id @default(cuid())
+  institutionId       String
+  memberId            String
+  member              InstitutionMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  /// Days after sign-up: 30 | 90 | 180.
+  step                Int
+  dueAt               DateTime
+  /// SCHEDULED | SENT | ANSWERED | STOPPED | SKIPPED
+  status              String            @default("SCHEDULED")
+  /// The market they lived in at sign-up (a CBSA code, or OTHER).
+  fromMarket          String?
+  sentAt              DateTime?
+  answeredAt          DateTime?
+  /// yes | not_yet | not_moving
+  moved               String?
+  /// region | elsewhere | not_yet
+  job                 String?
+  employer            String?
+  memberCompanyId     String?
+  /// YYYY-MM
+  startMonth          String?
+  newZip              String?
+  newState            String?
+  /// countyKey form ("jefferson")
+  newCounty           String?
+  addressInRegion     Boolean?
+  /// When they answered under the statement that the organization counts answers, in total, in its report to the state.
+  countConsentAt      DateTime?
+  /// "<Org> may confirm this with my employer"
+  employerConsent     Boolean           @default(false)
+  /// REQUESTED | YES | NO | NOT_SURE
+  employerStatus      String?
+  employerEmail       String?
+  employerRequestedAt DateTime?
+  employerRequestedBy String?
+  employerAnsweredAt  DateTime?
+  /// Earlier answers, oldest first, when an answer is changed.
+  history             Json?
+  isSampleData        Boolean           @default(false)
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  @@unique([memberId, step])
+  @@index([status, dueAt])
+  @@index([institutionId, status])
+}
+
 model CheckIn {
   id           String            @id @default(cuid())
   memberId     String
@@ -14996,6 +15322,86 @@ model LocalPartnerOrg {
   @@index([kind, state])
 }
 
+/// A local US chamber of commerce, from the IRS Exempt Organizations Business Master File (plus chambers already in the CRM or
+/// filed as a local EDO that the IRS file names differently), with its metro, the economic development orgs there and a 0-100
+/// lead score. Kept by the chamber-prospects cron (src/lib/chambers/refresh.ts); prisma/manual/2026-12-21-chamber-prospects.sql.
+model ChamberProspect {
+  id                String    @id
+  /// IRS | CRM | LOCAL_EDO
+  source            String
+  ein               String?   @unique
+  name              String
+  nameKey           String
+  city              String?
+  state             String
+  zip               String?
+  /// LOCAL | STATE
+  scope             String    @default("LOCAL")
+  ntee              String?
+  subsection        String?
+  revenue           Float?
+  income            Float?
+  assets            Float?
+  rulingDate        String?
+  taxPeriod         String?
+  countyFips        String?
+  cbsa              String?
+  regionName        String?
+  website           String?
+  geoOrgLeadId      String?
+  crmOrganizationId String?
+  competitorBoardId String?
+  /// COMBINED | LINKED | STANDALONE
+  relation          String?
+  combinedEdoId     String?
+  relatedEdoIds     String[]  @default([])
+  relatedEdoName    String?
+  leadScore         Float?
+  leadBreakdown     Json?
+  scoredAt          DateTime?
+  leaderName        String?
+  leaderTitle       String?
+  leaderSource      String?
+  contactSearchedAt DateTime?
+  contactDomain     String?
+  /// deliverable | risky | none | no-domain
+  contactOutcome    String?
+  contactPersonId   String?
+  hunterCalls       Int       @default(0)
+  irsSeenAt         DateTime?
+  dismissedAt       DateTime?
+  /// Score v2 (prisma/manual/2026-12-22-chamber-score-v2.sql, src/lib/chambers/sites.ts): the DBA name and website on its latest
+  /// Form 990, what its own website says (SiteSignals in site-read.ts) and the federal grants it won (USAspending.gov).
+  dbaName           String?
+  form990ReadAt     DateTime?
+  siteReadAt        DateTime?
+  /// ok | blocked | robots | error | no-site
+  siteStatus        String?
+  siteDomain        String?
+  siteSignals       Json?
+  awards            Json?
+  awardsReadAt      DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @default(now())
+
+  @@index([leadScore(sort: Desc)])
+  @@index([state])
+  @@index([crmOrganizationId])
+  @@index([cbsa])
+}
+
+/// A county's migration from the Census Bureau's Population Estimates (co-est<year>-alldata.csv), read yearly by the
+/// chamber-prospects cron.
+model CountyMigration {
+  fips             String   @id
+  state            String
+  year             Int
+  population       Int?
+  domesticMig      Int?
+  internationalMig Int?
+  updatedAt        DateTime @default(now())
+}
+
 // A company an institution's career or advancement team has flagged as a target:
 // somewhere to place alumni, or to build a relationship with. Private to that
 // institution — never shown to members, candidates, or other institutions.
@@ -15109,6 +15515,43 @@ model MemberNotification {
 
   @@unique([candidateId, dedupeKey])
   @@index([candidateId, readAt, createdAt])
+}
+
+// The org portal's "What's happening" feed and bell (src/lib/notifications/org-notifications.ts). One row per event for an
+// organization; the same dedupeKey never lands twice. Read and dismissed state is shared by the organization's staff (v1).
+// SQL: prisma/manual/2026-12-21_org_notification.sql.
+model OrgNotification {
+  id            String      @id @default(cuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  kind          String
+  title         String
+  body          String      @default("")
+  href          String
+  dedupeKey     String
+  /// 'normal' or 'action' (something for staff to do: approve a post, a layoff, an intro request, a budget limit).
+  priority      String      @default("normal")
+  meta          Json?
+  createdAt     DateTime    @default(now())
+  readAt        DateTime?
+  dismissedAt   DateTime?
+
+  @@unique([institutionId, dedupeKey])
+  @@index([institutionId, createdAt(sort: Desc)])
+}
+
+// Running counts behind the feed's milestones (a campaign link's visits and sign-ups) and the daily region job count.
+// One row per (institutionId, key); bumped with one upsert that returns the new value.
+model OrgFeedCounter {
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  key           String
+  n             Int         @default(0)
+  /// When the counter was first bumped: for a campaign link's visits, the first counted visit ("Live since", Campaign report).
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @default(now()) @updatedAt
+
+  @@id([institutionId, key])
 }
 
 model FreshJobAlertSend {
@@ -16000,6 +16443,20 @@ model WorkforceBoardConnection {
 // never a raw address. Counted over a sliding window by
 // src/lib/security/rate-limit.ts, which fails OPEN if this table is missing so
 // a deploy can precede the DDL. Rows older than two days are swept at random.
+/// A 404 alert held until the next batch deploy: main has an undeployed change that may add the page
+/// (src/lib/not-found/pending-deploy.ts). Released, and emailed only if still missing, by the not-found-held job.
+model NotFoundAlertHold {
+  key       String   @id
+  host      String
+  path      String
+  referrer  String?
+  deploySha String
+  reason    String
+  heldAt    DateTime @default(now())
+
+  @@index([heldAt])
+}
+
 model RateLimitHit {
   id        String   @id @default(cuid())
   bucket    String
@@ -16569,6 +17026,8 @@ model PartnerView {
   isSampleData       Boolean           @default(false)
   ecosystemPartnerId String?
   ecosystemPartner   EcosystemPartner? @relation(fields: [ecosystemPartnerId], references: [id], onDelete: SetNull)
+  /// A no-names skills summary made for one member employer (Talent › Skills, "Share with an employer"); no foreign key.
+  memberCompanyId    String?
   createdAt          DateTime          @default(now())
 
   @@index([institutionId, createdAt])
@@ -16690,8 +17149,179 @@ model MemberCompany {
   people   InstitutionMember[]
   contacts MemberCompanyContact[]
   requests MemberCompanyRequest[]
+  profile  MemberCompanyProfile?
 
   @@unique([institutionId, name])
+}
+
+// The employer relocation network (src/lib/workforce/relocation-network.ts). Applied by hand:
+// prisma/manual/2026-12-21_employer_relocation_network.sql. Plain ids, no relations, so ExclusiveJobPosting and Institution are untouched.
+// A job's relocation tag: open_to_relocators | remote_then_move (employer or staff) | assistance_mentioned (the import's text detector).
+model JobRelocationTag {
+  postingId        String
+  tag              String
+  source           String // employer | staff | detected
+  moveWithinMonths Int?
+  phrase           String?
+  institutionId    String?
+  setBy            String?
+  createdAt        DateTime @default(now())
+
+  @@id([postingId, tag])
+  @@index([tag, createdAt(sort: Desc)])
+}
+
+// A member employer's pledge: "We consider candidates relocating to <areaLabel>", for all its jobs. pledgedAt null = invited only.
+model EmployerRelocationPledge {
+  id              String    @id @default(cuid())
+  institutionId   String
+  memberCompanyId String
+  companyId       String?
+  areaLabel       String
+  pledgedAt       DateTime?
+  recordedBy      String?
+  recordedByRole  String? // employer | staff
+  withdrawnAt     DateTime?
+  withdrawnBy     String?
+  invitedAt       DateTime?
+  invitedBy       String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([institutionId, memberCompanyId])
+  @@index([companyId])
+}
+
+// Each monthly mover-interest report an organization reviewed and sent to a member employer.
+model EmployerMoverReportSend {
+  id              String   @id @default(cuid())
+  institutionId   String
+  memberCompanyId String
+  month           String // YYYY-MM
+  sentTo          String
+  sentBy          String
+  sentAt          DateTime @default(now())
+
+  @@index([institutionId, month])
+}
+
+// The quarterly member value report (src/lib/workforce/member-value-report-server.ts): one row per member company and quarter sent,
+// so a rerun never sends twice and the organization's portal lists who got it. boardViewsTotal and applyClicksTotal are the board's
+// running counters at send time; next quarter's figures start from them. Applied by hand: prisma/manual/2026-12-22-member-value-report.sql.
+model MemberValueReportSend {
+  id               String   @id @default(cuid())
+  institutionId    String
+  memberCompanyId  String
+  quarter          String // 2026-Q4
+  sentTo           String
+  via              String // digest | monthly_email
+  jobs             Int      @default(0)
+  views            Int      @default(0)
+  applications     Int      @default(0)
+  relocatorPeople  Int      @default(0)
+  boardViewsTotal  Int      @default(0)
+  applyClicksTotal Int      @default(0)
+  sentAt           DateTime @default(now())
+
+  @@unique([memberCompanyId, quarter])
+  @@index([institutionId, quarter])
+}
+
+// A workforce org's household (owner, 2026-12-21): a participant moving with a partner who also needs a job shares this
+// link themselves (copy or their own email; NextChapter never sends it). The partner's sign-up through it joins the
+// household, and the organization counts households, not people, as relocation grants do. One link per inviter.
+// src/lib/workforce/household.ts. Applied by hand: prisma/manual/2026-12-21-member-loops.sql.
+model HouseholdLink {
+  id              String    @id @default(cuid())
+  institutionId   String
+  inviterMemberId String    @unique
+  token           String    @unique
+  partnerMemberId String?   @unique
+  joinedAt        DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([institutionId])
+}
+
+// A member company's public profile (2026-12-21), shown on its employer page (/employers/<slug>) when published: what it
+// does, why work here, benefits, and whether it considers relocating candidates. Edited by the company or its organization in
+// the portal. companyId is the Company the page belongs to (matched by name on save). Read and written with raw SQL, fail-soft.
+// Applied by hand: prisma/manual/2026-12-21-member-company-profiles.sql.
+model MemberCompanyProfile {
+  memberCompanyId     String        @id
+  memberCompany       MemberCompany @relation(fields: [memberCompanyId], references: [id], onDelete: Cascade)
+  institutionId       String
+  companyId           String?
+  logoUrl             String?
+  about               String?
+  whyWorkHere         String?
+  benefits            String[]      @default([])
+  considersRelocation Boolean       @default(false)
+  published           Boolean       @default(false)
+  updatedBy           String?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @default(now())
+
+  @@index([institutionId])
+}
+
+// A member company's hiring plan (owner, 2026-12-21): FREE | HIRING | OUTPLACEMENT | LEARNING | ENTERPRISE; HIRING_PRO reads as HIRING (src/lib/employer/hiring-plans.ts), set by
+// NextChapter staff or the organization's admin; no row = Free. chamberMember false = on the list but not a member (no member
+// rate). requested* records an "Upgrade" request. Plain ids, no relations: read and written with raw SQL, fail-soft.
+// Applied by hand: prisma/manual/2026-12-21-employer-plans.sql.
+model EmployerPlanSetting {
+  memberCompanyId  String    @id
+  institutionId    String
+  plan             String    @default("FREE")
+  billing          String    @default("MONTH")
+  chamberMember    Boolean   @default(true)
+  requestedPlan    String?
+  requestedBilling String?
+  requestedAt      DateTime?
+  /// "Tell me when someone from the board applies". Null: the plan default (on for Hiring and up). prisma/manual/2026-12-21-get-noticed.sql.
+  flagDigest       Boolean?
+  setBy            String?
+  // Hiring tools, formerly Hiring Pro (prisma/manual/2026-12-22-employer-pro-tools.sql; read with raw SQL, fail-soft).
+  brandColor       String?
+  careersIntro     String?
+  careersPublished Boolean   @default(false)
+  careersUrl       String?
+  jobSystem        String?
+  jobBoardId       String?
+  groupJobFeedId   String?
+  locations        String[]  @default([])
+  contactLocations Json      @default("{}")
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @default(now())
+
+  @@index([institutionId])
+}
+
+// The light applicant tracker (Hiring and up): one row per applicant to an employer's job, with the employer's own stage and
+// note. applicationId = a NativeJobApplication sent on NextChapter; null = added by hand (name and email typed by the employer).
+// HIRED rows are the organization's "filled through the board" counts. Never shown to the applicant. Raw SQL, fail-soft.
+// Applied by hand: prisma/manual/2026-12-21-employer-plans.sql.
+model EmployerApplicant {
+  id                String    @id
+  applicationId     String?   @unique
+  postingId         String
+  employerProfileId String
+  memberCompanyId   String?
+  institutionId     String?
+  name              String?
+  email             String?
+  stage             String    @default("NEW")
+  note              String?   @db.Text
+  /// Null: applied on NextChapter or added by hand. FLAGGED: from the board, applied in the employer's own system (src/lib/get-noticed/).
+  source            String?
+  hiredAt           DateTime?
+  updatedBy         String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @default(now())
+
+  @@index([postingId])
+  @@index([employerProfileId])
 }
 
 // What a member company asks its workforce org for, outside layoff seats (owner, 2026-11-17): TRAINING (an L&D contact
@@ -17922,6 +18552,10 @@ model InternshipPosting {
   companyId       String?
   location        String?
   locationState   String? // US 2-letter
+  // The town and covered metro (CBSA) the location names (src/lib/internships/geocode.ts), so a metro filter works.
+  // Null when the text names no known town. prisma/manual/internship-posting-geocode.sql.
+  locationCity    String?
+  cbsaCode        String?
   remote          Boolean   @default(false)
   // Field of study it suits (src/lib/internships/fields.ts): business, engineering, software, data, finance, ...
   field           String?
@@ -17946,6 +18580,7 @@ model InternshipPosting {
   @@index([archivedAt, field])
   @@index([institutionId])
   @@index([addedBy, lastConfirmedAt])
+  @@index([cbsaCode])
 }
 
 // Who did what in a partner portal: exports, brand and team changes, demo access.
@@ -18136,9 +18771,19 @@ model HomepageLead {
   schoolUnitid     String    @default("")
   schoolName       String    @default("")
   joinCommunity    Boolean   @default(false)
+  /// Region job alert: the state they said they live in (postal code, optional). Empty = not asked or not given.
+  homeState        String    @default("")
+  /// Region job alert: the organization (Institution.id) they let see their name and follow up with them, and when they ticked it.
+  /// Off unless ticked (src/lib/workforce/grant-leads.ts). prisma/manual/2026-12-23-grant-report.sql
+  followUpOrg      String?
+  followUpAt       DateTime?
+  /// Region sign-up: the referral tag of the person whose "Know someone who'd move back?" link they came through (an HMAC of the
+  /// sharer's email, src/lib/regions/referral.ts). Set when the sign-up is created, never rewritten. prisma/manual/2026-12-24-region-signup-referrals.sql
+  referredBy       String?
   createdAt        DateTime  @default(now())
 
   @@unique([email, kind, situation, searchQ, searchLoc, searchRemote])
+  @@index([referredBy])
   @@index([ip, createdAt])
   @@index([kind, createdAt])
   @@index([kind, confirmedAt])
@@ -18258,6 +18903,8 @@ model PlaceTopEmployers {
   state      String
   city       String
   employers  Json
+  /// The city's open-job counts for the college pages: { n, entry, noexp, ai, fns: { <function>: n } }. '{}' on the '*' marker row.
+  stats      Json?
   computedAt DateTime @default(now())
 
   @@id([state, city])
@@ -19896,4 +20543,702 @@ model EmployerCoverage {
   siteJobs   Int
   heldOpen   Int
   measuredAt DateTime @default(now())
+  /// A regional feed's measure (2026-12-21, prisma/manual/2026-12-21-employer-coverage-region.sql): the region's CBSA code ("31140"
+  /// Louisville), the jobs the site lists in the region, and our open rows from the site located in the region. Null on national rows.
+  region         String?
+  regionSiteJobs Int?
+  regionHeld     Int?
+
+  @@index([region])
+}
+
+/// Job reader health (src/lib/jobs/reader-health.ts): one row per job source (readerKey: the url host, plus the board slug on shared
+/// hosts such as boards.greenhouse.io) per day, the open jobs we show from it. Written inside the database once a day by the
+/// job-health watchdog; kept 21 days. prisma/manual/2026-12-21-reader-health.sql
+model ReaderSourceDay {
+  day       DateTime @db.Date
+  key       String
+  employer  String?
+  companyId String?
+  openJobs  Int
+
+  @@id([day, key])
+}
+
+/// Each employer reader's last outcome (recorded by the feeds, fail-soft) and its current flag (drop | failing | blocked).
+model ReaderSourceHealth {
+  key         String    @id
+  employer    String?
+  lastReadAt  DateTime?
+  lastOkAt    DateTime?
+  lastFailAt  DateTime?
+  lastFailure String?
+  failStreak  Int       @default(0)
+  flagKind    String?
+  flaggedAt   DateTime?
+  updatedAt   DateTime  @default(now()) @updatedAt
+}
+
+/// An employer job board found in Common Crawl's public index (src/lib/jobs/board-discovery.ts): Greenhouse, Lever, Ashby,
+/// SmartRecruiters and Workday boards. The discovered-board feed reads the live ones in turn (nextReadAt).
+/// prisma/manual/2026-12-20-discovered-board.sql
+model DiscoveredBoard {
+  id          String    @id // "<system>:<key>"
+  system      String
+  key         String // board slug; Workday "<tenant>|<wdN>|<site>"
+  employer    String?
+  status      String    @default("new") // new | live | empty | dead; Workday also known (a Workday feed reads it) | duplicate | blocked (bot challenge)
+  jobs        Int?
+  usJobs      Int?
+  failures    Int       @default(0)
+  foundIn     String // the Common Crawl crawl it was first seen in
+  firstSeenAt DateTime  @default(now())
+  checkedAt   DateTime?
+  nextReadAt  DateTime  @default(now())
+
+  @@index([system, nextReadAt])
+  @@index([status])
+}
+
+/// One Common Crawl crawl whose index board discovery has read (src/lib/jobs/board-discovery.ts).
+model BoardDiscoveryCrawl {
+  crawl     String   @id
+  boards    Int
+  readAt    DateTime @default(now())
+}
+
+/// Canvas LMS connection (src/lib/higher-ed/canvas/): the college's own API developer key and a Canvas admin's
+/// OAuth refresh token. Read only: the account's users with a student enrollment come in as students each night.
+model InstitutionCanvasConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// school.instructure.com or the college's own Canvas domain.
+  host          String
+  /// The developer key's Client ID.
+  clientId      String
+  /// Encrypted developer key secret ("Key").
+  clientSecret  String
+  /// Encrypted OAuth refresh token; null until a Canvas admin signs in.
+  refreshToken  String?
+  /// The Canvas user who signed in.
+  canvasUser    String?
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// PENDING (waiting for the sign-in), CONNECTED or NEEDS_RECONNECT.
+  status        String      @default("PENDING")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+/// Moodle connection (src/lib/higher-ed/moodle/): a web service token the college's Moodle admin creates, and the
+/// cohort to bring in. Read only.
+model InstitutionMoodleConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// The site address, possibly with a path (https://school.edu/moodle).
+  baseUrl       String
+  /// Encrypted web service token.
+  token         String
+  cohortId      String
+  cohortName    String
+  /// ALUM or STUDENT: what the cohort holds.
+  affiliation   String      @default("ALUM")
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED or NEEDS_RECONNECT.
+  status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+/// D2L Brightspace connection (src/lib/higher-ed/brightspace/): the college's own registered OAuth 2.0 app and an
+/// admin's refresh token (single use: replaced on every refresh). Read only.
+model InstitutionBrightspaceConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// school.brightspace.com or the college's own Brightspace domain.
+  host          String
+  clientId      String
+  /// Encrypted client secret.
+  clientSecret  String
+  /// Encrypted OAuth refresh token; null until an admin signs in.
+  refreshToken  String?
+  /// The organization-level role to bring in (Student, Learner, Alumni).
+  roleName      String      @default("Student")
+  /// ALUM or STUDENT: what the role holds.
+  affiliation   String      @default("STUDENT")
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// PENDING (waiting for the sign-in), CONNECTED or NEEDS_RECONNECT.
+  status        String      @default("PENDING")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+/// Microsoft 365 group connection (src/lib/higher-ed/entra/): the college's own Entra ID app (client credentials) and
+/// the group to bring in. Read only.
+model InstitutionEntraConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// Directory (tenant) ID or the tenant's domain.
+  tenantId      String
+  clientId      String
+  /// Encrypted client secret.
+  clientSecret  String
+  groupId       String
+  groupName     String
+  /// ALUM or STUDENT: what the group holds.
+  affiliation   String      @default("ALUM")
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED or NEEDS_RECONNECT (the secret expired or the app was removed).
+  status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+/// A college's Google Workspace group, read through a service account with domain-wide delegation (src/lib/higher-ed/google-groups/).
+model InstitutionGoogleGroupConnection {
+  id             String      @id @default(cuid())
+  institutionId  String      @unique
+  institution    Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// Encrypted service account JSON key.
+  serviceKey     String
+  serviceAccount String
+  /// The admin the service account reads as (read-only scopes).
+  adminEmail     String
+  groupKey       String
+  groupName      String
+  /// ALUM or STUDENT: what the group holds.
+  affiliation    String      @default("ALUM")
+  connectedBy    String
+  connectedAt    DateTime    @default(now())
+  /// CONNECTED or NEEDS_RECONNECT (the key was deleted or the delegation removed).
+  status         String      @default("CONNECTED")
+  lastError      String?
+  lastSyncAt     DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+}
+
+/// A college's Blackboard Learn, read with its own Anthology Developer Portal application (src/lib/higher-ed/blackboard/).
+model InstitutionBlackboardConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// The Learn address (school.blackboard.com).
+  host          String
+  appKey        String
+  /// Encrypted application secret.
+  appSecret     String
+  /// The institution role key (ALUMNI, STUDENT, a custom one).
+  roleId        String
+  roleName      String
+  /// ALUM or STUDENT: what the role holds.
+  affiliation   String      @default("ALUM")
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED or NEEDS_RECONNECT (the integration was turned off or the secret changed).
+  status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+/// A college's Okta group, read with its own read-only API token (src/lib/higher-ed/okta/).
+model InstitutionOktaConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// The Okta org address (northfield.okta.com).
+  host          String
+  /// Encrypted API token (SSWS).
+  apiToken      String
+  groupId       String
+  groupName     String
+  /// ALUM or STUDENT: what the group holds.
+  affiliation   String      @default("ALUM")
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED or NEEDS_RECONNECT (the token went unused, was revoked, or its admin was deactivated).
+  status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+/// A college's Hivebrite community, read with its own Service App (src/lib/higher-ed/hivebrite/).
+model InstitutionHivebriteConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// us, eu, apac or ch: the hosting region (auth.<zone>.hivebrite.com, api.<zone>.hivebrite.com).
+  zone          String
+  clientId      String
+  /// Encrypted client secret.
+  clientSecret  String
+  /// The community's member count when it was connected.
+  members       Int?
+  /// ALUM or STUDENT: what the community holds.
+  affiliation   String      @default("ALUM")
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED or NEEDS_RECONNECT (the Service App was deleted or its secret changed).
+  status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
+  /// When the last complete pass began: the next pass reads profiles updated since then.
+  syncedThrough DateTime?
+  /// The next page of an unfinished pass (null between passes), with that pass's updated_since and start.
+  cursorPage    Int?
+  cursorSince   DateTime?
+  passStartedAt DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+/// A college's Mailchimp audience, read with its own API key (src/lib/higher-ed/mailchimp/).
+model InstitutionMailchimpConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// Encrypted API key (its suffix is the data center).
+  apiKey        String
+  /// us6 and the like: the API host is <dataCenter>.api.mailchimp.com.
+  dataCenter    String
+  listId        String
+  listName      String
+  /// ALUM or STUDENT: what the audience holds.
+  affiliation   String      @default("ALUM")
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED or NEEDS_RECONNECT (the key was disabled or deleted).
+  status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model InstitutionConstantContactConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// The college's own Constant Contact app: its API key (client ID) and encrypted secret.
+  clientId      String
+  clientSecret  String
+  /// Encrypted refresh token from the sign-in. Constant Contact can rotate it on every use; the new one is saved at once.
+  refreshToken  String?
+  /// The contact list to bring in, chosen after the sign-in.
+  listId        String?
+  listName      String?
+  /// ALUM or STUDENT: what the list holds.
+  affiliation   String      @default("ALUM")
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// PENDING (sign-in not finished), CONNECTED or NEEDS_RECONNECT (the sign-in was revoked).
+  status        String      @default("PENDING")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model InstitutionEmmaConnection {
+  id            String      @id @default(cuid())
+  institutionId String      @unique
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// The Emma account ID (the first part of every API path).
+  accountId     String
+  publicKey     String
+  /// Encrypted private API key.
+  privateKey    String
+  /// The member group to bring in.
+  groupId       String
+  groupName     String
+  /// ALUM or STUDENT: what the group holds.
+  affiliation   String      @default("ALUM")
+  connectedBy   String
+  connectedAt   DateTime    @default(now())
+  /// CONNECTED or NEEDS_RECONNECT (the keys were replaced or deleted).
+  status        String      @default("CONNECTED")
+  lastError     String?
+  lastSyncAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+/// Newcomer welcome (owner, 2026-12-21): an organization's list of incentives and resources for people moving to its region,
+/// shown on its public welcome page (/i/<slug>/newcomers) once staff turn an item on. Suggested rows (seeded from our relocation
+/// programs, benefits catalog and workforce boards) start off and say "check before publishing". Talent Hub › Newcomer welcome.
+model NewcomerResource {
+  id            String      @id @default(cuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  /// incentive (money or perks, grouped by level) or link (a newcomer resource the org points people to: Live in Lou, the workforce board).
+  kind          String      @default("incentive")
+  /// state, county, city, employer, college or other.
+  level         String      @default("other")
+  title         String
+  whoQualifies  String?
+  /// As the source says it ("Up to $25,000"); never a figure we made up.
+  amount        String?
+  url           String?
+  /// The day staff last checked the item on its own page.
+  verifiedOn    DateTime?   @db.Date
+  /// Published on the welcome page. Off by default, and always off for suggested rows until staff turn them on.
+  active        Boolean     @default(false)
+  position      Int         @default(0)
+  /// Where a suggested row came from ("relocate:louisville-ky", "catalog:<id>", "board:<id>"); null for rows staff typed or imported.
+  source        String?
+  suggested     Boolean     @default(false)
+  /// Movers can apply through the organization ("Apply through One Louisville"); the application lands as a request.
+  acceptsApplications Boolean @default(false)
+  /// Who it is for, for "Am I eligible?". Null or empty means anyone: remote (keeps their job) or local_job; buy or rent; fields.
+  workTrack     String?
+  housing       String?
+  fields        String[]    @default([])
+  createdBy     String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([institutionId, source])
+  @@index([institutionId, position])
+}
+
+/// A mover's "Talk to <org>" request from the welcome page: a to-do for the organization's staff until someone answers it.
+model NewcomerIntroRequest {
+  id            String      @id @default(cuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  name          String
+  email         String
+  /// The metro area they are moving from (CBSA code) and its name, when they picked one.
+  fromCbsa      String?
+  fromName      String?
+  note          String?
+  userId        String?
+  /// intro ("Talk to <org>") or application ("Apply through <org>" for one incentive).
+  kind          String      @default("intro")
+  resourceId    String?
+  resourceTitle String?
+  /// The mover's "Am I eligible?" answers (work, housing, field, household), as they gave them.
+  answers       Json?
+  /// remote: moving and keeping their job (counts as a recruited household when they move); local_job; null when not said.
+  track         String?
+  /// One business day after the request: the team's reply target.
+  replyBy       DateTime?
+  /// OPEN until a staff member marks it answered.
+  status        String      @default("OPEN")
+  answeredBy    String?
+  answeredAt    DateTime?
+  createdAt     DateTime    @default(now())
+
+  @@index([institutionId, status, createdAt])
+}
+
+// Someone moving to the region, flagged by a partner (county, college, employer, workforce board, a neighboring chamber), a member
+// employer or the organization's own staff, and worked by the organization: matched to open jobs, introduced to a member employer
+// (an email the organization sends itself), or handed to a partner. What the flagger typed is held as typed until the person joins
+// (memberId set once the organization invites them); an intro or a handoff names them only when they joined and shared their profile
+// with employers. source: PARTNER | EMPLOYER | STAFF. status: NEW | MATCHED | INTRODUCED | INTERVIEWING | HIRED | MOVED | CLOSED
+// (src/lib/workforce/relocators-core.ts). Applied by hand: prisma/manual/2026-12-21-relocator-handoffs-layoff-outreach.sql.
+model RelocatorHandoff {
+  id                String    @id @default(cuid())
+  institutionId     String
+  source            String
+  sourcePartnerId   String?
+  sourceCompanyId   String?
+  /// Who flagged them, as a name the organization reads ("KentuckianaWorks", "Humana").
+  sourceName        String?
+  flaggedBy         String
+  name              String
+  email             String?
+  profileUrl        String?
+  field             String?
+  movingFrom        String?
+  timing            String?
+  note              String?   @db.Text
+  status            String    @default("NEW")
+  /// The organization's roster row, once it invited them (or they were already on it).
+  memberId          String?
+  invitedAt         DateTime?
+  /// The open jobs that fit, saved when the organization matched them: [{id, title, companyName, url, location, score, member}].
+  matchedJobs       Json?
+  matchedAt         DateTime?
+  handedToPartnerId String?
+  handedAt          DateTime?
+  handoffNote       String?   @db.Text
+  partnerAnswer     String?   @db.Text
+  partnerAnsweredAt DateTime?
+  /// What happened, newest last: [{at, by, kind, text}], at most 50.
+  log               Json      @default("[]")
+  isSampleData      Boolean   @default(false)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([institutionId, status])
+  @@index([handedToPartnerId])
+  @@index([sourcePartnerId])
+  @@index([sourceCompanyId])
+}
+
+// The organization's rapid response work on one layoff notice in its region: a contact it added at the company (kind CONTACT; kept
+// on its side, never written to NextChapter's CRM; shareWithNc says it is willing for NextChapter to have it) or an offer of rapid
+// response it drafted and sent from its own mail (kind OFFER, with a follow-up date that shows as a to-do until doneAt).
+// Applied by hand: prisma/manual/2026-12-21-relocator-handoffs-layoff-outreach.sql.
+model LayoffOutreach {
+  id            String    @id @default(cuid())
+  institutionId String
+  warnNoticeId  String
+  kind          String
+  contactName   String?
+  contactTitle  String?
+  contactEmail  String?
+  contactPhone  String?
+  note          String?   @db.Text
+  shareWithNc   Boolean   @default(false)
+  followUpOn    DateTime?
+  doneAt        DateTime?
+  createdBy     String
+  createdAt     DateTime  @default(now())
+
+  @@index([institutionId, warnNoticeId])
+  @@index([institutionId, kind, doneAt])
+}
+
+// A job posted through an organization's region board (ExclusiveJobPosting.postedThroughInstitutionId), counted for the board
+// owner's results (src/lib/regions/board-owner-server.ts): views and Apply clicks from the job page's beacon, and the employer's one
+// answer to "Filled? Through this board?" (yes | no | unsure). One row per posting; no foreign key, so a removed posting keeps its
+// counts. prisma/manual/2026-12-21-board-job-stat.sql.
+model BoardJobStat {
+  postingId     String    @id
+  institutionId String
+  views         Int       @default(0)
+  applyClicks   Int       @default(0)
+  filledAskedAt DateTime? @db.Timestamptz(6)
+  filled        String?
+  viaBoard      String?
+  answeredAt    DateTime? @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@index([institutionId])
+}
+
+/// Clicks on a region board's jobs, one counter per organization, day and job (src/lib/regions/board-job-clicks-server.ts): a click
+/// on a job from the board, and an Apply click that sent the visitor to the employer's site. The job's title and county are kept on
+/// the row so the state grant report reads no posting. prisma/manual/2026-12-23-grant-report.sql
+model BoardJobDay {
+  institutionId String
+  day           DateTime @db.Date
+  postingId     String
+  title         String   @default("")
+  countyFips    String?
+  clicks        Int      @default(0)
+  applyClicks   Int      @default(0)
+  updatedAt     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([institutionId, day, postingId])
+}
+
+/// Leads an organization imports from its other sources (an ad agency's form), for the state grant report's lead count
+/// (src/lib/workforce/grant-leads.ts). One row per address and organization; rows without consent are kept as not-a-lead.
+/// prisma/manual/2026-12-23-grant-report.sql
+model GrantLeadImport {
+  id            String   @id @default(cuid())
+  institutionId String
+  /// Lower case.
+  email         String
+  name          String?
+  /// Postal code, or null when not given.
+  state         String?
+  /// The target job or audience as the file gave it.
+  target        String?
+  consent       Boolean  @default(false)
+  /// agency | other (the uploader's choice); sourceDetail is the file's own source column.
+  source        String   @default("agency")
+  sourceDetail  String?
+  /// Whether the row met the lead rules when it was uploaded; the report re-checks with the current rules.
+  isLead        Boolean  @default(false)
+  reason        String?
+  uploadedBy    String?
+  createdAt     DateTime @default(now())
+
+  @@unique([institutionId, email])
+}
+
+/// Visitors to a region job board, one counter per region, day and source (src/lib/regions/board-visits.ts). prisma/manual/2026-12-21-board-visit-day.sql
+model BoardVisitDay {
+  regionSlug String
+  day        DateTime @db.Date
+  source     String
+  visits     Int      @default(0)
+
+  @@id([regionSlug, day, source])
+}
+
+/// Get noticed (src/lib/get-noticed/): a job seeker who applied in a member employer's own system tells that one company and shares
+/// their Dossier with it. consentAt set = the flag; declinedAt = "No thanks"; withdrawnAt = stopped sharing. Read and written by
+/// src/lib/get-noticed/server.ts only, fail-soft. No relations on purpose (keeps the big models' relation lists unchanged).
+/// prisma/manual/2026-12-21-get-noticed.sql.
+model ApplicationFlag {
+  id                  String    @id @default(cuid())
+  candidateId         String
+  trackedJobId        String    @unique
+  postingId           String
+  memberCompanyId     String
+  institutionId       String
+  employerProfileId   String?
+  jobTitle            String
+  companyName         String
+  appliedAt           DateTime
+  consentAt           DateTime?
+  declinedAt          DateTime?
+  withdrawnAt         DateTime?
+  employerApplicantId String?
+  digestSentAt        DateTime?
+  seenAt              DateTime?
+  seenToldAt          DateTime?
+  nudgeSentAt         DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([candidateId])
+  @@index([memberCompanyId, digestSentAt])
+  @@index([institutionId, seenAt])
+}
+
+/// A known person's Apply click from a board and their answer to "Did you apply?" (src/lib/regions/apply-confirm.ts): a signed-in
+/// member (candidateId) or a region job alert subscriber (leadId, a HomepageLead). One row per organization, job and person; `who` is
+/// "c:<candidateId>" or "l:<leadId>". prisma/manual/2026-12-24-confirm-and-views.sql
+model BoardApplyAsk {
+  id             String    @id
+  institutionId  String
+  postingId      String
+  who            String
+  candidateId    String?
+  leadId         String?
+  trackedJobId   String?
+  title          String    @default("")
+  companyName    String?
+  countyFips     String?
+  firstClickedAt DateTime  @default(now()) @db.Timestamptz(6)
+  lastClickedAt  DateTime  @default(now()) @db.Timestamptz(6)
+  askedAt        DateTime? @db.Timestamptz(6)
+  /// yes | no
+  answer         String?
+  answeredAt     DateTime? @db.Timestamptz(6)
+
+  @@unique([institutionId, postingId, who])
+  @@index([candidateId, lastClickedAt])
+  @@index([leadId, lastClickedAt])
+  @@index([institutionId, answeredAt])
+}
+
+/// A member employer's answer to the monthly note's "Did you hire anyone through the <org> board?" (src/lib/regions/apply-confirm.ts).
+/// prisma/manual/2026-12-24-confirm-and-views.sql
+model EmployerHireReport {
+  id              String   @id
+  institutionId   String
+  memberCompanyId String
+  /// The month asked about, YYYY-MM.
+  month           String
+  /// yes | no
+  answer          String
+  postingId       String?
+  jobTitle        String?
+  /// InstitutionMember id, from the people introduced to this employer.
+  memberId        String?
+  /// YYYY-MM
+  startMonth      String?
+  countyFips      String?
+  answeredAt      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([institutionId, answeredAt])
+  @@index([memberCompanyId, month])
+}
+
+/// A signed-in employer login viewed a person's shared Dossier, one row per employer, person and day (src/lib/regions/apply-confirm.ts).
+/// prisma/manual/2026-12-24-confirm-and-views.sql
+model EmployerProfileView {
+  employerProfileId String
+  candidateId       String
+  day               DateTime @db.Date
+  institutionId     String
+  createdAt         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([employerProfileId, candidateId, day])
+  @@index([candidateId, day])
+}
+
+/// One person's public account of a layoff, a job search, landing or looking back, emailed by the owner to stories@ and kept without
+/// anyone's name (src/lib/stories). Who it was and the link are in CareerStorySource. SQL: prisma/manual/2026-12-24-career-story*.sql
+model CareerStory {
+  id             String   @id @default(cuid())
+  /// The owner's email it came from, so the owner can find the original in their own mailbox.
+  gmailMessageId String
+  n              Int      @default(0)
+  /// STORY_STAGES in src/lib/stories/story-text.ts
+  stage          String
+  title          String
+  /// General description only: "A senior marketing leader, laid off after about ten years".
+  who            String
+  story          String   @db.Text
+  outcome        String?
+  industry       String?
+  /// STORY_DETAILS key -> what the person said, only for what they said.
+  details        Json     @default("{}")
+  /// Keys of STORY_THEMES
+  themes         String[] @default([])
+  dos            String[] @default([])
+  donts          String[] @default([])
+  sourceKind     String
+  reviewReason   String?
+  /// ready | review | hidden. Only "ready" stories count in themes and the playbook.
+  status         String   @default("ready")
+  createdAt      DateTime @default(now())
+
+  source CareerStorySource?
+
+  @@unique([gmailMessageId, n])
+  @@index([status, createdAt])
+}
+
+/// Who told a CareerStory and where. Names a person: shown only on the admin stories page, never in a deck, email, log or AI summary.
+model CareerStorySource {
+  storyId      String      @id
+  story        CareerStory @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  personName   String?
+  headline     String?
+  employer     String?
+  profileUrl   String?
+  sourceUrl    String?
+  /// Finds the owner's original email, with the screenshot.
+  rfcMessageId String?
+  createdAt    DateTime    @default(now())
+}
+
+/// The written summary across CareerStory rows: themes, what to do, what not to do. The newest row is the current one.
+model CareerStoryPlaybook {
+  id         String   @id @default(cuid())
+  storyCount Int
+  data       Json
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
 }

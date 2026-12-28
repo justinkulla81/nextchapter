@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import { prisma } from '@/lib/prisma'
 import { getOrCreateCandidateProfile } from '@/lib/profile'
 import { captureServerEvent } from '@/lib/posthog/server'
-import { readSearchExpansion } from '@/lib/profile/search-expansion'
+import { MOVE_BY_RE, readSearchExpansion } from '@/lib/profile/search-expansion'
 import { ROLES } from '@/lib/pivots/pivot-map'
 import { placeAt } from '@/lib/workforce/local'
 import { metroTowns } from '@/lib/constants/metro-areas'
@@ -65,5 +65,23 @@ export async function setSearchExpansion(kind: Kind, value: string, on: boolean)
   await prisma.candidateProfile.update({ where: { id: profile.id }, data: { ...data, searchExpansion: exp as unknown as Prisma.InputJsonValue } })
   captureServerEvent(profile.id, on ? 'search_expansion_added' : 'search_expansion_removed', { kind, value })
   revalidatePath('/dashboard', 'layout')
+  return { ok: true }
+}
+
+/** The month the member plans to move by ("2027-03"), or null to clear it. Used in the drafts for applying from out of town. */
+export async function setMoveBy(value: string | null, source: string): Promise<{ error?: string; ok?: boolean }> {
+  if (value !== null && !MOVE_BY_RE.test(value)) return { error: 'Pick a month and year for your move.' }
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return { error: 'You need to be logged in to do this.' }
+  const profile = await getOrCreateCandidateProfile(user.id)
+  const row = await prisma.candidateProfile.findUniqueOrThrow({ where: { id: profile.id }, select: { searchExpansion: true } })
+  const exp = readSearchExpansion(row.searchExpansion)
+  if (value) exp.moveBy = value
+  else delete exp.moveBy
+  await prisma.candidateProfile.update({ where: { id: profile.id }, data: { searchExpansion: exp as unknown as Prisma.InputJsonValue } })
+  captureServerEvent(profile.id, value ? 'relocation_move_date_set' : 'relocation_move_date_cleared', { moveBy: value, source })
   return { ok: true }
 }

@@ -14,6 +14,8 @@ const CONSENT_DEFAULT: Record<InstitutionConsentScope, boolean> = {
   LIST_IN_DIRECTORY: false,
   SHARE_NEEDS: false,
   SHARE_VENTURE: false,
+  TALENT_EXCHANGE: false,
+  SHARE_NAME: false,
 }
 const COLLEGE_NEEDS: Record<InstitutionConsentScope, string> = {
   SHARE_ENGAGEMENT: 'you share engagement with the college',
@@ -23,6 +25,8 @@ const COLLEGE_NEEDS: Record<InstitutionConsentScope, string> = {
   LIST_IN_DIRECTORY: 'you list yourself in the alumni directory',
   SHARE_NEEDS: 'you share the help you need with the program',
   SHARE_VENTURE: 'you share your venture with the entrepreneurship center',
+  TALENT_EXCHANGE: 'you let hiring member companies see you first, without your name',
+  SHARE_NAME: 'you let the organization see your name and help you',
 }
 
 // The member's real connections and, for each, exactly what it can see right now.

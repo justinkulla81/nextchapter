@@ -38,6 +38,7 @@ export async function AdminLayoffData({ ctx }: Props) {
     id: w.id,
     url: displayUrl(w.url),
     region: describeRegion(w.areas),
+    events: w.events,
     active: w.active,
     createdAt: w.createdAt.toISOString(),
     deliveries: w.deliveries.map((d) => ({ ...d, createdAt: d.createdAt.toISOString(), nextAttemptAt: d.nextAttemptAt?.toISOString() ?? null })),
@@ -57,9 +58,9 @@ export async function AdminLayoffData({ ctx }: Props) {
 
       <section className="space-y-3">
         <div>
-          <h2 className="text-lg font-semibold">Webhooks for new notices</h2>
+          <h2 className="text-lg font-semibold">Webhooks</h2>
           <p className="text-sm text-muted-foreground">
-            Send each new layoff notice in your region to your own system (a CRM, a case-management tool, Zapier or Make) as a signed JSON POST, within the hour after we add it.
+            Send each new layoff notice in your region, and if you pick them your sign-ups, introduction requests and confirmed moves, to your own system (a CRM, a case-management tool, Zapier or Make) as a signed JSON POST, within the hour. No names or emails are sent.
           </p>
         </div>
         {webhooks === null ? (

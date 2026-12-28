@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anonymizeCandidates, countBy, gapRows, seniorityBand, skillsOf, weeksBand, type Person } from '@/lib/workforce/skills-intel'
+import { anonymizeCandidates, countBy, gapRows, hideWithheldGaps, seniorityBand, skillsOf, weeksBand, type Person } from '@/lib/workforce/skills-intel'
 import { countSkills } from '@/lib/workforce/skills-dictionary'
 
 const person = (o: Partial<Person> = {}): Person => ({ function: 'Finance', industry: 'Insurance', level: 'Manager', years: 10, weeksOut: 30, keywords: ['SQL', 'financial modeling', 'Excel'], dossier: true, ...o })
@@ -45,6 +45,28 @@ describe('skills intelligence', () => {
     expect(profiles.map((p) => p.label)[0]).toMatch(/^Candidate [A-Z]/)
     expect(JSON.stringify(profiles)).not.toMatch(/@|\d{4}/)
     expect(anonymizeCandidates(group, 'seed2').profiles.map((p) => p.skills.join()).join()).toBe(anonymizeCandidates(group, 'seed1').profiles.map((p) => p.skills.join()).join())
+  })
+})
+
+describe('shared views (outside staff): the report threshold of 10', () => {
+  it('countBy, gapRows and anonymizeCandidates take a minimum; the default stays 5 for staff screens', () => {
+    const seven = Array.from({ length: 7 }, () => person())
+    expect(countBy(seven, (p) => p.function)).toEqual([{ label: 'Finance', n: 7 }])
+    expect(countBy(seven, (p) => p.function, 10)).toEqual([{ label: 'Finance', n: null }])
+    const demand = countSkills(['SQL analyst', 'SQL and Excel'])
+    expect(gapRows(demand, seven).find((r) => r.skill === 'SQL')!.supplyPeople).toBe(7)
+    const shared = gapRows(demand, seven, 14, 10)
+    expect(shared.every((r) => r.supplyPeople === null && r.supplyShare === null && r.gap === null)).toBe(true)
+    expect(anonymizeCandidates(seven, 's').profiles).toHaveLength(7)
+    expect(anonymizeCandidates(seven, 's', 12, 10)).toEqual({ profiles: [], hidden: 7 })
+  })
+  it('hides a gap whose supply is withheld, keeps one whose supply is zero or shown', () => {
+    const rows = hideWithheldGaps([
+      { skill: 'A', demandPostings: 5, demandShare: 0.5, supplyPeople: null, supplyShare: 0.2, gap: 0.3 },
+      { skill: 'B', demandPostings: 5, demandShare: 0.5, supplyPeople: null, supplyShare: 0, gap: 0.5 },
+      { skill: 'C', demandPostings: 5, demandShare: 0.5, supplyPeople: 12, supplyShare: 0.4, gap: 0.1 },
+    ])
+    expect(rows.map((r) => r.gap)).toEqual([null, 0.5, 0.1])
   })
 })
 

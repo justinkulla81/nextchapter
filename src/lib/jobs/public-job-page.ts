@@ -11,7 +11,7 @@
 //   no institution or organization scope (Higher Ed / Growth internal roles)
 //   source on PUBLIC_JOB_SOURCES — never 'candidate_check' (a member's private
 //     job-fit check) or 'candidate_referral'
-//   not an internship (type or title) — internships only live in Higher Ed portals
+//   not an internship (type or title) — internships have their own list (/jobs/internships, docs/internship-journey.md)
 //   in the US: locationCountry 'US', or no country but a US state
 //   not a ghost job by the member board's rule (ghost-risk.ts): closed and came back
 //     fewer than 2 times, and first seen within 90 days unless it is a direct

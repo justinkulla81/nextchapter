@@ -6,15 +6,16 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { signUpRapid } from '@/app/i/[slug]/rapid/[id]/actions'
+import { RapidSignedUp } from './RapidSignedUp'
 
 // Pick a program, leave a name and email. Inputs stay filled if anything fails.
-export function RapidSignUpForm({ slug, id, cohorts }: { slug: string; id: string; cohorts: { id: string; label: string }[] }) {
+export function RapidSignUpForm({ slug, id, cohorts, orgName }: { slug: string; id: string; cohorts: { id: string; label: string }[]; orgName: string }) {
   const [v, setV] = useState({ cohortId: cohorts[0]?.id ?? '', firstName: '', lastName: '', email: '', note: '' })
   const [pending, start] = useTransition()
-  const [done, setDone] = useState(false)
+  const [done, setDone] = useState<{ emailed?: boolean; joined?: boolean } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setV({ ...v, [k]: e.target.value })
-  if (done) return <p role="status" className="text-lg">Thank you. Someone from the program team will reach out within two business days about funding and next steps.</p>
+  if (done) return <RapidSignedUp slug={slug} email={v.email.trim()} orgName={orgName} emailed={done.emailed} joined={done.joined} lead="Thank you. Someone from the program team will reach out within two business days about funding and next steps." />
   return (
     <div className={cn('space-y-4', pending && 'cursor-wait')}>
       <fieldset className="space-y-2">
@@ -52,7 +53,7 @@ export function RapidSignUpForm({ slug, id, cohorts }: { slug: string; id: strin
             setError(null)
             const r = await signUpRapid(slug, id, v)
             if (r.error) setError(r.error)
-            else setDone(true)
+            else setDone({ emailed: r.emailed, joined: r.joined })
           })
         }
       >

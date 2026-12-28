@@ -84,6 +84,15 @@ export const ORIGINS: { metro: string; reason: string }[] = [
   { metro: 'Alumni of local colleges now elsewhere', reason: 'Already know the place.' },
 ]
 
+/**
+ * The places to show: the markets the organization tracks (trackedMarketCodes, by name) when it has any, then the two that are not
+ * places (remote workers, alumni), so the screen names the same markets as the tracker and the reports; else the sample list.
+ */
+export function originsFor(trackedNames: string[]): { metro: string; reason: string }[] {
+  if (!trackedNames.length) return ORIGINS
+  return [...trackedNames.map((metro) => ({ metro, reason: 'One of the markets you track.' })), ...ORIGINS.filter((o) => !/, [A-Z]{2}$/.test(o.metro))]
+}
+
 export const FUNNEL = ['Saw a campaign', 'Checked local jobs', 'Made a profile', 'Interviewed here', 'Moved here'] as const
 
 // ---------------------------------------------------------------------------

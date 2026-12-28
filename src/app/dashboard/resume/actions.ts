@@ -19,6 +19,7 @@ import { computeStructuralFlags } from '@/lib/resume/compute-structural-flags'
 import { recomputeCandidateLevelRank } from '@/lib/scoring/level-rank-service'
 import { captureMatchBaseline } from '@/lib/personalization/match-snapshot'
 import { runPostUploadAnalysis } from '@/lib/resume/post-upload-analysis'
+import { withUserAi } from '@/lib/ai-spend/user-scope'
 
 export type FormState =
   | { error?: string; existingAccountFound?: boolean; existingAccountEmail?: string; existingAccountNeedsPassword?: boolean }
@@ -74,7 +75,7 @@ export async function uploadResume(_prevState: FormState, formData: FormData): P
   // be written in the same insert, and so a rejected document never
   // triggers the profile-field extraction/ATS/results/experience pipeline
   // below on content that was never a resume to begin with.
-  const classification = await classifyResumeDocument(text)
+  const classification = await withUserAi({ userId: profile.id, feature: 'resume_parse', mode: 'never_block' }, () => classifyResumeDocument(text))
 
   // Captured before creating the new row — the baseline to compare the
   // freshly analyzed resume against for the rewrite-action below.
@@ -162,7 +163,7 @@ export async function uploadResume(_prevState: FormState, formData: FormData): P
   // spinner for it.
   // What matching read before this résumé, for the read-back's retune (personalization/retune.ts).
   await captureMatchBaseline(profile)
-  await extractProfileFieldsFromResume(resume.id)
+  await withUserAi({ userId: profile.id, feature: 'resume_parse', mode: 'never_block' }, () => extractProfileFieldsFromResume(resume.id))
 
   // Real gap this closes: a resume that passes the "is this a resume at
   // all" check above can still be missing the one thing a new candidate

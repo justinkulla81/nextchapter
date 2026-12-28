@@ -115,6 +115,7 @@ function ecosystemSections(badges: Record<string, number>): NavSection[] {
         { href: '/support/admin/crm/colleges', label: 'Higher education' },
         { href: '/support/admin/crm/workforce-boards', label: 'Workforce boards' },
         { href: '/support/admin/crm/economic-development', label: 'Economic development' },
+        { href: '/support/admin/crm/chambers', label: 'Chambers' },
       ],
     },
     {
@@ -367,6 +368,7 @@ function buildSections(badges: Record<string, number>): NavSection[] {
         { href: `${A}/education-outcomes`, label: 'Outcomes by college' },
         { href: `${A}/weekly-recognition`, label: 'Weekly recognition archive' },
         { href: `${A}/margin-dashboard`, label: 'Margin dashboard' },
+        { href: `${A}/ai-spend`, label: 'AI spend and budgets' },
         { href: `${A}/issues`, label: 'Resume issue analytics' },
         { href: `${A}/pedigree-signals`, label: 'Pedigree signals' },
         { href: `${A}/adzuna`, label: 'Adzuna market data' },
@@ -381,6 +383,7 @@ function buildSections(badges: Record<string, number>): NavSection[] {
         // Weekly Market Digest (queue + send history) lives at the bottom of
         // this same page — see Market Pulse's own page.tsx comment.
         { href: `${A}/digest`, label: 'Market pulse' },
+        { href: `${A}/stories`, label: 'Career stories' },
         { href: `${A}/tracking-testers`, label: 'Gmail and calendar testers' },
         { href: `${A}/job-health`, label: 'Background job health' },
         { href: `${A}/senior-brief`, label: 'Monday message (senior members)' },

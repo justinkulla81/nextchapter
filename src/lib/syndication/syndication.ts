@@ -100,15 +100,19 @@ export function googleJobPriority(j: LiveJob, now: number): number {
   return (j.value ?? 0) + (age <= 3 * DAY_MS ? 3 : age <= 14 * DAY_MS ? 1 : 0)
 }
 
-/** Closed jobs first (URL_DELETED), then the not-yet-sent offered jobs worth the most (URL_UPDATED), within `quota`. */
+/**
+ * Closed jobs (URL_DELETED) and the not-yet-sent offered jobs worth the most (URL_UPDATED), within `quota`. Closed jobs get at most
+ * half the quota, so new jobs always get the other half: on 7 of 21 days in December 2026 removals took all 200 requests and no new
+ * job was sent. Slots one side does not use go to the other; removals over the cap wait for the next day (about 90 a day on average).
+ */
 export function planGoogle(live: LiveJob[], sent: ReadonlySet<string>, quota: number, now: number = Date.now()): { deleted: string[]; updated: string[] } {
   const { removed } = planChanges(live, sent, 0)
-  const deleted = removed.slice(0, quota)
-  const updated = live
+  const fresh = live
     .filter((j) => !sent.has(j.id) && j.offered !== false)
     .sort((a, b) => googleJobPriority(b, now) - googleJobPriority(a, now) || b.at - a.at || (a.id < b.id ? -1 : 1))
-    .slice(0, Math.max(0, quota - deleted.length))
-    .map((j) => j.id)
+  const deleteCap = Math.max(Math.floor(quota / 2), quota - fresh.length)
+  const deleted = removed.slice(0, Math.min(quota, deleteCap))
+  const updated = fresh.slice(0, Math.max(0, quota - deleted.length)).map((j) => j.id)
   return { deleted, updated }
 }
 

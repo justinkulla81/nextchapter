@@ -1,4 +1,4 @@
-import { judge, YEAR_MS, type FeedPosting, type SkipReason } from '@/lib/jobs/gov-feed-core'
+import { judge, YEAR_MS, type FeedPosting, type Verdict } from '@/lib/jobs/gov-feed-core'
 import { worthFetching } from '@/lib/jobs/gov-workday-core'
 import { cleanJobLocation, screenImportedJob } from '@/lib/jobs/import-screen'
 import { isUsLocation } from '@/lib/jobs/us-location'
@@ -19,31 +19,49 @@ import { regionPlace } from '@/lib/jobs/regional-employer-boards'
 export { professionalTitleLevel as regionalTitleLevel } from '@/lib/jobs/professional-title-lift'
 import { professionalTitleLevel as regionalTitleLevel } from '@/lib/jobs/professional-title-lift'
 
+// ---- Professional internships and co-ops ----
+// The rule moved to src/lib/internships/professional.ts on 2026-12-21, when the owner made internships a journey of the core
+// product: every feed keeps a professional internship now (the national import too), not only this region.
+export { professionalInternship as regionalInternship, INTERNSHIP_LEVEL } from '@/lib/internships/professional'
+import { professionalInternship as regionalInternship, INTERNSHIP_LEVEL } from '@/lib/internships/professional'
+
 /** Titles worth fetching for a private employer's board: the import screen's, plus the titles this screen lets in. */
-export const regionalWorthPrivate = (title: string): boolean => screenImportedJob(title, 'United States').keep || regionalTitleLevel(title) !== null
+export const regionalWorthPrivate = (title: string): boolean => screenImportedJob(title, 'United States').keep || regionalTitleLevel(title) !== null || regionalInternship(title)
 
 /** For a public body's board: the government feeds' title list (worthFetching), plus the titles this screen lets in. */
-export const regionalWorthPublic = (title: string): boolean => worthFetching(title) || regionalTitleLevel(title) !== null
+export const regionalWorthPublic = (title: string): boolean => worthFetching(title) || regionalTitleLevel(title) !== null || regionalInternship(title)
 
-/** The feeds' judge, then this screen for a job the import screen left out: full-time (not part-time by type) only. */
-export function regionalJudge(posting: FeedPosting, now: Date): { keep: true; level: string; location: string | null } | { keep: false; reason: SkipReason } {
+/** The same, without internships (another metro reusing these adapters). */
+export const regionalWorthPrivateNoInterns = (title: string): boolean => screenImportedJob(title, 'United States').keep || regionalTitleLevel(title) !== null
+export const regionalWorthPublicNoInterns = (title: string): boolean => worthFetching(title) || regionalTitleLevel(title) !== null
+
+/**
+ * The feeds' judge, then this screen for a job the import screen left out: a full-time (not part-time by type) clinical,
+ * teaching or misread professional title, or (unless opts.internships is false) a professional internship or co-op,
+ * which is kept with employmentType 'internship'.
+ */
+export function regionalJudge(posting: FeedPosting, now: Date, opts: { internships?: boolean } = {}): Verdict {
   const v = judge(posting, now)
   if (v.keep || v.reason !== 'screen') return v
-  const level = regionalTitleLevel(posting.title)
-  if (!level || posting.employmentType === 'part_time') return v
+  const intern = opts.internships !== false && regionalInternship(posting.title)
+  const level = intern ? INTERNSHIP_LEVEL : regionalTitleLevel(posting.title)
+  if (!level || (!intern && posting.employmentType === 'part_time')) return v
   // judge's other screen rule: the employer field names the job (an unknown employer).
   const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
   if (norm(posting.employer).includes(norm(posting.title)) || norm(posting.title).includes(norm(posting.employer))) return v
   if (posting.postedAt && now.getTime() - posting.postedAt.getTime() > YEAR_MS) return { keep: false, reason: 'old' }
   const location = cleanJobLocation(posting.location)
   if (!isUsLocation(location)) return v
-  return { keep: true, level, location }
+  return intern ? { keep: true, level, location, employmentType: 'internship' } : { keep: true, level, location }
 }
+
+/** The regional judge without internships (another metro reusing these adapters). */
+export const regionalJudgeNoInterns = (posting: FeedPosting, now: Date): Verdict => regionalJudge(posting, now, { internships: false })
 
 /**
  * For a statewide or national feed (KEPS, USAJOBS, NEOGOV): this screen for a job located in a region town, the feeds'
  * judge everywhere else. The region is decided from the fetched posting's own location, never from the list alone.
  */
-export function judgeInRegion(posting: FeedPosting, now: Date): ReturnType<typeof regionalJudge> {
+export function judgeInRegion(posting: FeedPosting, now: Date): Verdict {
   return regionPlace(posting.location) ? regionalJudge(posting, now) : judge(posting, now)
 }

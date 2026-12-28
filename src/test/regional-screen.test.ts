@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { regionalJudge, regionalTitleLevel, regionalWorthPrivate, regionalWorthPublic } from '@/lib/jobs/regional-screen'
+import { regionalInternship, regionalJudge, regionalJudgeNoInterns, regionalTitleLevel, regionalWorthPrivate, regionalWorthPrivateNoInterns, regionalWorthPublic } from '@/lib/jobs/regional-screen'
+import { isInternshipJob } from '@/lib/jobs/work-type'
 import { judge, type FeedPosting } from '@/lib/jobs/gov-feed-core'
 import { screenImportedJob } from '@/lib/jobs/import-screen'
 
@@ -61,7 +62,6 @@ describe('regional screen: part-time, PRN, support and frontline jobs stay out',
     'Pharmacy Technician',
     'Nuclear Med Tech Team Lead',
     'Student Nurse Extern',
-    'Engineer Co-Op',
     'Maintenance Technician',
     'Sr Production Supervisor',
     'Restaurant Manager - Guy Fieri\'s Smokehouse',
@@ -96,5 +96,77 @@ describe('regional worth: the government title list only on public boards', () =
   it('lets the clinical titles in on both', () => {
     expect(regionalWorthPublic('Registered Nurse')).toBe(true)
     expect(regionalWorthPrivate('Registered Nurse')).toBe(true)
+  })
+})
+
+describe('regional screen: professional internships and co-ops come in, typed as internships', () => {
+  it.each([
+    'Finance Intern',
+    'Summer 2027 Accounting Internship',
+    'Software Engineering Intern',
+    'IT Intern - Louisville',
+    'Data Analytics Intern',
+    'Marketing Internship (Summer)',
+    'Human Resources Intern',
+    'Engineer Co-Op',
+    'Mechanical Engineering Co-op (Spring 2027)',
+    'Supply Chain Intern',
+    'Pharmacy Intern',
+    'Cybersecurity Intern',
+    'Intern, Corporate Communications',
+    'Technology Internship – Summer 2027',
+    'Property & Casualty Intern',
+    'Respiratory Therapy Intern, Jewish Hospital, PRN',
+  ])('%s', (title) => {
+    expect(screenImportedJob(title, 'Louisville, KY').keep).toBe(false) // the national import screen still drops it
+    expect(regionalInternship(title)).toBe(true)
+    expect(regionalWorthPrivate(title)).toBe(true)
+    expect(regionalWorthPublic(title)).toBe(true)
+    const v = regionalJudge(job(title, { employer: 'Humana' }), now)
+    expect(v).toEqual({ keep: true, level: 'ENTRY_IC', location: 'Louisville, KY', employmentType: 'internship' })
+    // Stored with that type, every member surface drops it.
+    expect(isInternshipJob({ title, employmentType: 'internship' })).toBe(true)
+  })
+
+  it('keeps a part-time internship (internships are often part-time by type)', () => {
+    expect(regionalJudge(job('Finance Intern', { employer: 'Humana', employmentType: 'part_time' }), now)).toMatchObject({ keep: true, employmentType: 'internship' })
+  })
+
+  it('still drops an old listing, an unknown employer and a non-US one', () => {
+    expect(regionalJudge(job('Finance Intern', { employer: 'Humana', postedAt: new Date('2025-06-01') }), now)).toEqual({ keep: false, reason: 'old' })
+    expect(regionalJudge(job('Finance Intern', { employer: 'Finance Intern' }), now)).toEqual({ keep: false, reason: 'screen' })
+    expect(regionalJudge(job('Finance Intern', { employer: 'Humana', location: 'Toronto, ON, Canada' }), now)).toMatchObject({ keep: false })
+  })
+
+  it('leaves other metros without internships', () => {
+    expect(regionalJudgeNoInterns(job('Finance Intern', { employer: 'Humana' }), now)).toEqual({ keep: false, reason: 'screen' })
+    expect(regionalWorthPrivateNoInterns('Finance Intern')).toBe(false)
+  })
+})
+
+describe('regional screen: hourly, frontline, clerical and student-worker internships stay out', () => {
+  it.each([
+    'Intern',
+    'Summer Intern',
+    'Retail Store Intern',
+    'Warehouse Intern',
+    'Administrative Assistant Intern',
+    'Office Clerk Intern',
+    'Front Desk Intern',
+    'Camp Counselor Intern',
+    'Recreation Intern',
+    'Maintenance Intern',
+    'Food Service Intern',
+    'Student Worker - Library',
+    'Student Nurse Extern',
+    'Patient Care Technician Intern',
+    'Seasonal Grounds Intern',
+    'Part-Time Marketing Intern',
+    'STR MGMT/LEADERSHIP ESSENTALS INTERN',
+    'Internship Program Manager',
+    'Co-op Marketing Manager',
+  ])('%s', (title) => {
+    expect(regionalInternship(title)).toBe(false)
+    expect(regionalJudge(job(title, { employer: 'Humana' }), now)).toEqual(judge(job(title, { employer: 'Humana' }), now))
   })
 })

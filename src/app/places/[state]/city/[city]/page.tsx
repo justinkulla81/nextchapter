@@ -19,6 +19,8 @@ import { getCityPage, placeUrl } from '@/lib/places/places'
 import { placeJsonLd } from '@/lib/places/jsonld'
 import { PlaceSignals } from '@/components/places/PlaceSignals'
 import { PlaceRanks } from '@/components/rankings/PlaceRanks'
+import { AreaPlaceStandings } from '@/components/seo/PlaceStandings'
+import { RemoteWorkerPrograms } from '@/components/seo/RemoteWorkerPrograms'
 import { titleMeta } from '@/lib/seo/title'
 import { settingImage } from '@/lib/places/place-image'
 
@@ -99,6 +101,8 @@ export default async function CityPlacePage({ params }: { params: Promise<{ stat
         source={`place:city:${code}:${p.slug}`} load={() => conferencesAtPlace('city', code, p.slug, 12)} more={{ href: '/conferences', label: 'All conferences' }} />
 
       <PlaceRanks placeKey={`${code}|${p.key}`} scope={p.name} />
+      <AreaPlaceStandings state={code} fips={d.county ? [d.county.fips] : []} stateLabel={name} />
+      <RemoteWorkerPrograms state={code} stateLabel={name} fips={d.county?.fips ?? null} scope={p.name} surface="city_page" />
       <PlaceSignals scope={p.name} outlookScope={d.county?.name} fips={d.county ? [d.county.fips] : []} boardIds={d.boards.map((b) => b.id)} workforceHref="#workforce" />
 
       <WorkforceSection id="workforce" state={name} stateSlugValue={state} boards={d.boards} centers={d.centers} scope={p.name} across={await acrossStateForCounties((d.county?.fips ? [d.county.fips] : []), code).catch(() => [])} community={await communityForCounties((d.county?.fips ? [d.county.fips] : []), code).catch(() => [])} />

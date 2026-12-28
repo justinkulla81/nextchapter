@@ -40,3 +40,29 @@ describe('headline fragments are not employers (2026-12-19)', () => {
     for (const n of ['Virgin Media O2', '3M', '7-Eleven', 'Monday.com', 'Bank of America', 'Deutsche Bank AG']) expect(isPlausibleCompany(n), n).toBe(true)
   })
 })
+
+describe('headlines that are not one employer’s layoff (2026-12-24)', () => {
+  it('skips them', () => {
+    for (const h of [
+      'Christmas layoff wave hits Estonia, with over 1,200 jobs cut since November',
+      'Christmas closing dates for council offices in Bude, Liskeard and St Ives',
+      'Collective layoffs affect 2,542 workers in October, 29.5% less',
+      'Attorney General Ellison shuts down fourth sham charity that misclassified stadium concession workers as volunteers',
+      'Hollywood mogul David Ellison plans February layoffs to save $6 billion a year',
+      'ASX 100 job cuts hit the giants while smaller listed firms keep hiring',
+      "Standard Chartered Bank shuts down ex-worker's six discrimination claims",
+      'Labcorp announces buyout of ‘select assets’ owned by Mako Medical',
+      "Deel launches 'layoffs as a service,' raising questions about who it really protects",
+      'Volvo Cars announces no new layoffs despite critical situation, Di reports',
+      'IOA Healthcare Furniture moves headquarters to High Point, bringing 354 jobs',
+      'Oppenheimer relocating headquarters in $66M investment, retaining 1,001 NYC jobs',
+    ]) expect(company(h), h).toBeUndefined()
+    expect(isPlausibleCompany('Frankfurt and Munich Airports')).toBe(false)
+  })
+  it('still reads the real ones', () => {
+    expect(company('The Guggenheim Just Cut 14% of Its Staff')).toBe('Guggenheim')
+    expect(company('Vevo Is Shutting Down After 17 Years, Leaving Employees Behind')).toBe('Vevo')
+    expect(company('Ford offers buyouts to 5,000 workers')).toBe('Ford')
+    expect(company('Just Eat is cutting 373 jobs in Switzerland')).toBe('Just Eat')
+  })
+})

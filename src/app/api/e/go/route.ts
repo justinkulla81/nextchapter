@@ -4,6 +4,7 @@ import { readEmailClickUrl } from '@/lib/email/click-link'
 import { withEmailUtm } from '@/lib/email/utm'
 import { readComposeKey } from '@/lib/warn/layoff-alert-drafts'
 import { recordComposeClick } from '@/lib/warn/layoff-alert-click'
+import { readWeeklyEmailKey } from '@/lib/workforce/weekly-email'
 
 // A tracked link in a weekly lifecycle email. Records `email_clicked` against
 // the member and redirects. A bad signature goes to the homepage; a tracking
@@ -15,7 +16,10 @@ export async function GET(request: NextRequest) {
   try {
     // A Write email button in a layoff alert: count it by role and subject arm, and leave the recipient's address and the note out of the event.
     const compose = readComposeKey(parsed.emailKey)
-    if (compose) {
+    // The button in an organization's Monday "what changed" email (src/lib/workforce/weekly-email.ts).
+    const weekly = readWeeklyEmailKey(parsed.emailKey)
+    if (weekly) captureServerEvent(parsed.candidateId, 'org_weekly_email_clicked', { orgId: weekly.orgId, decision: weekly.decision, destination: parsed.url })
+    else if (compose) {
       captureServerEvent(parsed.candidateId, 'layoff_alert_compose_clicked', { group: compose.group, variant: compose.variant, notice_id: compose.noticeId, person_id: compose.personId })
       await recordComposeClick(compose)
     }

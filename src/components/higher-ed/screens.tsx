@@ -12,19 +12,36 @@ import { MIN_CELL_SIZE } from '@/lib/admin/cell-suppression'
 import { getJourney, getStage, type JourneyStage, type JourneyType } from '@/lib/journey/journey'
 import Link from 'next/link'
 import { listOrgKeys } from '@/lib/census/api-keys'
-import { HubCompanies, HubHome, HubLayoffs, HubLocal, WorkforceOverview } from './screens-hub'
+import { HubCompanies, HubHome, HubLayoffs, HubLocal, HubRegionSetting, WorkforceOverview } from './screens-hub'
+import { MemberValueReport } from './screens-member-value'
 import { HubAttract, HubBenefits, HubGrants, HubJobs, HubLearning, HubPipeline, HubRapid, HubSkills, HubFunding, HubPublic, HubSystem, HubUpskill } from './screens-hub-program'
 import { HubApplications, HubReport } from './screens-hub-flow'
+import { WfReports } from './screens-reports'
+import { WfPlan } from './screens-plan'
 import { HubSkillsGaps, HubTalent } from './screens-hub-skills'
 import { HubNetwork } from './screens-hub-network'
 import { HubCompare } from './screens-hub-compare'
+import { HubIndustries } from './screens-hub-industries'
+import { HubAiWorkforce } from './screens-hub-ai'
+import { HubNewcomers } from './screens-newcomers'
+import { CareerNen, HubNen } from './screens-nen'
 import { PartnerOverview, PartnerShared } from './screens-partner'
 import { HubEmployerJobs, HubGroupJobs, HubRegionJobs } from './screens-hub-jobs'
+import { HubHiringTrends } from './screens-hub-hiring'
+import { BoardDomainSection } from '@/components/regions/BoardDomainSection'
+import { readBoardDomain } from '@/lib/regions/board-domain'
+import { heldFeatureOn } from '@/lib/workforce/held-features'
+import { HubHappening } from './screens-happening'
+import { HubBoardCuration, HubBoardNews, HubBoardResults } from './screens-board-owner'
 import { HubPartnerViews } from './screens-hub-partners'
 import { HubEcosystem } from './screens-hub-ecosystem'
+import { EmployerIntroductions } from './screens-introductions'
+import { PortalFeatureSwitches } from './screens-portal-features'
 import { AcademicPeers, AcademicPrograms, AcademicState } from './screens-academic'
 import { AcademicAtRisk, AcademicEmployers, AcademicRetraining, AcademicSkills } from './screens-academic-insights'
 import { CompanyOverview, CompanySupport, CompanyGrants, CompanyTraining, CompanyColleges, CompanyWorkforce } from './screens-company'
+import { CompanyApplicants, CompanyPlan, HubEmployerPlans } from './screens-employer-plans'
+import { CompanyCareers, CompanyMarket, CompanyTalent, CompanyTeam } from './screens-employer-pro'
 import { readComms } from '@/lib/census/comms-settings'
 import { CommsToggles, OrgKeysPanel } from '@/components/census/OrgKeysPanel'
 import { makeCollegeKey, saveCollegeComms, turnOffCollegeKey } from '@/app/i/[slug]/(portal)/census-actions'
@@ -65,6 +82,39 @@ import { populiView } from '@/lib/higher-ed/populi/view'
 import { connectHubSpot, disconnectHubSpot, syncHubSpotNow } from '@/app/i/[slug]/(portal)/hubspot-actions'
 import { HubSpotPanel } from '@/components/higher-ed/HubSpotPanel'
 import { hubSpotView } from '@/lib/higher-ed/hubspot/view'
+import { disconnectCanvas, startCanvasConnect, syncCanvasNow } from '@/app/i/[slug]/(portal)/canvas-actions'
+import { CanvasPanel } from '@/components/higher-ed/CanvasPanel'
+import { canvasView } from '@/lib/higher-ed/canvas/view'
+import { connectMoodle, disconnectMoodle, syncMoodleNow } from '@/app/i/[slug]/(portal)/moodle-actions'
+import { MoodlePanel } from '@/components/higher-ed/MoodlePanel'
+import { moodleView } from '@/lib/higher-ed/moodle/view'
+import { disconnectBrightspace, startBrightspaceConnect, syncBrightspaceNow } from '@/app/i/[slug]/(portal)/brightspace-actions'
+import { BrightspacePanel } from '@/components/higher-ed/BrightspacePanel'
+import { brightspaceView } from '@/lib/higher-ed/brightspace/view'
+import { connectEntra, disconnectEntra, syncEntraNow } from '@/app/i/[slug]/(portal)/entra-actions'
+import { EntraPanel } from '@/components/higher-ed/EntraPanel'
+import { entraView } from '@/lib/higher-ed/entra/view'
+import { connectGoogleGroup, disconnectGoogleGroup, syncGoogleGroupNow } from '@/app/i/[slug]/(portal)/google-groups-actions'
+import { GoogleGroupsPanel } from '@/components/higher-ed/GoogleGroupsPanel'
+import { googleGroupsView } from '@/lib/higher-ed/google-groups/view'
+import { connectBlackboard, disconnectBlackboard, syncBlackboardNow } from '@/app/i/[slug]/(portal)/blackboard-actions'
+import { BlackboardPanel } from '@/components/higher-ed/BlackboardPanel'
+import { blackboardView } from '@/lib/higher-ed/blackboard/view'
+import { connectOkta, disconnectOkta, syncOktaNow } from '@/app/i/[slug]/(portal)/okta-actions'
+import { OktaPanel } from '@/components/higher-ed/OktaPanel'
+import { oktaView } from '@/lib/higher-ed/okta/view'
+import { connectHivebrite, disconnectHivebrite, syncHivebriteNow } from '@/app/i/[slug]/(portal)/hivebrite-actions'
+import { HivebritePanel } from '@/components/higher-ed/HivebritePanel'
+import { hivebriteView } from '@/lib/higher-ed/hivebrite/view'
+import { connectMailchimp, disconnectMailchimp, syncMailchimpNow } from '@/app/i/[slug]/(portal)/mailchimp-actions'
+import { MailchimpPanel } from '@/components/higher-ed/MailchimpPanel'
+import { mailchimpView } from '@/lib/higher-ed/mailchimp/view'
+import { chooseConstantContactList, disconnectConstantContact, startConstantContactConnect, syncConstantContactNow } from '@/app/i/[slug]/(portal)/constant-contact-actions'
+import { ConstantContactPanel } from '@/components/higher-ed/ConstantContactPanel'
+import { constantContactView } from '@/lib/higher-ed/constant-contact/view'
+import { connectEmma, disconnectEmma, syncEmmaNow } from '@/app/i/[slug]/(portal)/emma-actions'
+import { EmmaPanel } from '@/components/higher-ed/EmmaPanel'
+import { emmaView } from '@/lib/higher-ed/emma/view'
 import type { ComponentType } from 'react'
 import { ArrowRight, Lock, Users } from 'lucide-react'
 import type { InstitutionMemberStatus, InstitutionUserRole } from '@prisma/client'
@@ -89,6 +139,7 @@ import { memberJourney } from '@/lib/higher-ed/member-journey'
 import { FirstFiveYearsCard, isRecentGrad } from './FirstFiveYearsCard'
 import { AdminConnections } from './screens-connections'
 import { AdminLayoffData } from './screens-layoff-data'
+import { AdminExports } from './screens-exports'
 import { AdminPublicPage } from '@/components/public-page/screens-public-page'
 import { listPartnerAudit } from '@/lib/partners/audit'
 import { PartnerActivity } from '@/components/partners/PartnerActivity'
@@ -114,13 +165,20 @@ import { TargetCompanyForm } from '@/components/institution/TargetCompanyForm'
 import { CoreRecruiterForm, RecruitingDateForm, EarlyCareerRoleForm } from '@/components/institution/RecruitingForms'
 import { listRecruitingDates, listEarlyCareerRoles } from '@/lib/higher-ed/recruiting'
 import { RECRUITING_DATE_LABELS, EARLY_CAREER_LABELS, splitUpcoming, deadlinePassed, safeHttpUrl } from '@/lib/higher-ed/recruiting-rules'
+import { BulkInviteForm } from './BulkInviteForm'
+import { StaffMfaSetting } from './StaffMfaSetting'
+import { bulkInviteStaff, setStaffMfaRequired } from '@/app/i/[slug]/(portal)/setup-actions'
+import { getSessionAal } from '@/lib/supabase/get-current-user'
 import { StaffInviteForm } from './StaffInviteForm'
+import { DemoDisabled } from './DemoDisabled'
 import { LockedFeature } from '@/components/plans/LockedFeature'
 import { EducationAssign, EducationCatalog, EducationGaps } from './screens-education'
 import { HubCohorts } from './screens-cohorts'
 import { PartnerReferrals, WfReferrals } from './screens-referrals'
+import { HubRelocators } from './screens-relocators'
 import { PartnerFeed, PartnerGroups, WfFeed, WfGroups, WfPartners } from './screens-wfhub'
 import { WfHome } from './screens-wfhome'
+import { NAME_CHOICE_HELP, NAME_CHOICE_LABEL, offersNameChoice } from '@/lib/workforce/member-anonymity'
 import { institutionEntitlements, trialForLock } from '@/lib/plans/entitlements'
 import { AlumniEngagement, AlumniLayoffs, AlumniOutreach, CareerCheckIns, WaitingForYou } from './screens-outreach'
 import { AlumniData } from './screens-alumni-data'
@@ -174,6 +232,9 @@ import { emailSettingsFrom } from '@/lib/higher-ed/outreach'
 import { wioaOn } from '@/lib/higher-ed/programs'
 import { collegeTimeZone } from '@/lib/higher-ed/time-zone'
 import { activeFund, memberAward } from '@/lib/higher-ed/fund'
+import { myOrgCoaching } from '@/lib/workforce/mover-coaching'
+import { exchangeChoice } from '@/lib/workforce/talent-exchange'
+import { MemberLoopsHome } from './screens-member-loops'
 import { CheckCircle2, Circle } from 'lucide-react'
 import { listTargetCompanies } from '@/lib/companies/institution-targets'
 import { canAny } from '@/lib/institution/permissions'
@@ -181,7 +242,7 @@ import { removeStaff, resendStaffInvite } from '@/app/i/[slug]/(portal)/staff-ac
 import { ActionButton } from './CommunityForms'
 import { addEarlyCareerRoleAction, addRecruitingDateAction, archiveEarlyCareerRoleAction, removeRecruitingDateAction, saveCoreRecruiter, archiveAlumniJob, addTargetCompany, inviteStaff, postAlumniJob, removeTargetCompany, saveBranding, saveCollegeSettings, saveOfficeNames, uploadCrmFile } from '@/app/i/[slug]/(portal)/staff-actions'
 
-export type ScreenSearchParams = { bb?: string; field?: string; purpose?: string; q?: string; page?: string; status?: string; transition?: string; member?: string; industry?: string; fn?: string; edit?: string; group?: string; company?: string; track?: string; need?: string } & CommunityParams
+export type ScreenSearchParams = { response?: string; bb?: string; canvas?: string; cc?: string; brightspace?: string; field?: string; purpose?: string; q?: string; page?: string; status?: string; transition?: string; member?: string; industry?: string; fn?: string; edit?: string; group?: string; company?: string; track?: string; need?: string; r?: string; period?: string; notice?: string; event?: string; show?: string } & CommunityParams
 type ScreenProps = { ctx: WorkspaceContext; searchParams: ScreenSearchParams; base: string }
 
 const dateFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
@@ -368,6 +429,7 @@ async function CandidateHome({ ctx, base }: ScreenProps) {
       </div>
       <CareerStatusCard slug={ctx.institution.slug} collegeName={ctx.institution.name} flag={openFlag?.state === 'CLEARED' ? null : (openFlag?.state ?? null)} />
       <IntroRequestsCard ctx={ctx} />
+      {kind === 'workforce' && <MemberLoopsHome ctx={ctx} />}
       {kind === 'college' && <VentureShareCard ctx={ctx} base={base} />}
       {kind === 'college' && <YourVentureCard ctx={ctx} base={base} />}
       <MyProgramCard ctx={ctx} />
@@ -1113,6 +1175,8 @@ async function CandidateCoaching({ ctx }: ScreenProps) {
   // A workforce demo's featured participant already has a coach: show the relationship, not the chooser (owner, 2026-12-07).
   if (isChris(ctx)) return <ChrisCoachPanel slug={ctx.institution.slug} />
   const award = ctx.memberId ? await memberAward(ctx.memberId) : null
+  // A workforce org's coaching for movers: sessions on the person's account (src/lib/workforce/mover-coaching.ts).
+  const orgCoaching = ctx.memberId && orgKindOf(ctx.institution.orgType) === 'workforce' ? await myOrgCoaching(ctx.institution.id, ctx.memberId) : null
   const coaches = await prisma.coach.findMany({
     where: { institutionId: ctx.institution.id },
     orderBy: { fullName: 'asc' },
@@ -1124,7 +1188,12 @@ async function CandidateCoaching({ ctx }: ScreenProps) {
         One-to-one coaching from {ctx.institution.name}&apos;s own coaches and NextChapter&apos;s. Answer a few questions and we&apos;ll suggest
         the best fit, with {ctx.institution.name}&apos;s coaches first.
       </p>
-      {award?.status === 'AWARDED' && (
+      {orgCoaching ? (
+        <p className="rounded-lg border border-primary/40 bg-primary/5 p-3 text-sm" role="status">
+          {ctx.institution.programBrandName ?? ctx.institution.name} covers {orgCoaching.given === 1 ? 'one coaching session' : `${orgCoaching.given} coaching sessions`} for you
+          {orgCoaching.left < orgCoaching.given ? `; ${orgCoaching.left} left` : ''}. Choose a coach, then book a time.
+        </p>
+      ) : award?.status === 'AWARDED' && (
         <p className="rounded-lg border border-primary/40 bg-primary/5 p-3 text-sm" role="status">
           Prepaid: your {award.awardType === 'COACHING_PACKAGE' ? 'coaching package' : 'premium seat'} is covered by {award.fund.name}, from{' '}
           {ctx.institution.name} donors.
@@ -1192,6 +1261,10 @@ async function CandidatePrivacy({ ctx }: ScreenProps) {
   if (workforce) {
     const needs = await prisma.institutionConsent.findFirst({ where: { memberId: ctx.memberId, scope: 'SHARE_NEEDS' }, orderBy: { changedAt: 'desc' }, select: { granted: true } })
     granted.SHARE_NEEDS = needs?.granted ?? false
+    // The talent exchange, for people a member company laid off (src/lib/workforce/talent-exchange.ts). Null until the setting exists.
+    const laidOff = await prisma.institutionMember.findUnique({ where: { id: ctx.memberId }, select: { memberCompanyId: true } })
+    const exchange = laidOff?.memberCompanyId ? await exchangeChoice(ctx.memberId) : null
+    if (exchange !== null) granted.TALENT_EXCHANGE = exchange
   } else {
     const venture = await prisma.institutionConsent.findFirst({ where: { memberId: ctx.memberId, scope: 'SHARE_VENTURE' }, orderBy: { changedAt: 'desc' }, select: { granted: true } })
     granted.SHARE_VENTURE = venture?.granted ?? false
@@ -1201,6 +1274,19 @@ async function CandidatePrivacy({ ctx }: ScreenProps) {
     .filter(([scope]) => (workforce ? scope !== 'SHARE_VENTURE' : scope !== 'SHARE_NEEDS'))
     .map(([scope, c]) => (workforce && WORKFORCE_CONSENT_COPY[scope] ? [scope, WORKFORCE_CONSENT_COPY[scope]] as const : [scope, c] as const))
     .map(([scope, c]) => ({ scope, label: c.label(ctx.institution.name), help: c.help, granted: granted[scope] }))
+  // Joined a chamber or EDO through one of its links: anonymous unless they turn this on (src/lib/workforce/member-anonymity.ts).
+  const own = workforce ? await prisma.institutionMember.findUnique({ where: { id: ctx.memberId }, select: { joinedVia: true, anonymous: true } }).catch(() => null) : null
+  if (own && offersNameChoice(own, ctx.institution.orgType)) {
+    rows.unshift({ scope: 'SHARE_NAME', label: NAME_CHOICE_LABEL(ctx.institution.name), help: NAME_CHOICE_HELP(ctx.institution.name), granted: !own.anonymous })
+  }
+  if (workforce && granted.TALENT_EXCHANGE !== undefined) {
+    rows.push({
+      scope: 'TALENT_EXCHANGE',
+      label: `Let other ${ctx.institution.name} companies that are hiring see me first`,
+      help: 'Your skills, kind of work and years of experience, never your name, and never to your former employer. If a company is interested, you say yes or no; only on yes do you each see contact details.',
+      granted: granted.TALENT_EXCHANGE,
+    })
+  }
   return (
     <div className="max-w-2xl space-y-6">
       <p className="text-sm text-muted-foreground">
@@ -1238,7 +1324,10 @@ async function AdminRoster({ ctx, searchParams }: ScreenProps) {
   const slug = ctx.institution.slug
   const workforce = orgKindOf(ctx.institution.orgType) === 'workforce'
   const bbNotice = typeof searchParams.bb === 'string' ? searchParams.bb : null
-  const [members, joined, invitable, runs, outbox, keys, inst, bb, slate, ellucian, workday, encompass, dataverse, recruit, advance, salesforce, anthologyStudent, peopleSoft, populi, hubSpot] = await Promise.all([
+  const canvasNotice = typeof searchParams.canvas === 'string' ? searchParams.canvas : null
+  const brightspaceNotice = typeof searchParams.brightspace === 'string' ? searchParams.brightspace : null
+  const ccNotice = typeof searchParams.cc === 'string' ? searchParams.cc : null
+  const [members, joined, invitable, runs, outbox, keys, inst, bb, slate, ellucian, workday, encompass, dataverse, recruit, advance, salesforce, anthologyStudent, peopleSoft, populi, hubSpot, canvas, moodle, brightspace, entra, googleGroups, blackboard, okta, hivebrite, mailchimp, constantContact, emma] = await Promise.all([
     prisma.institutionMember.count({ where: { institutionId: ctx.institution.id } }),
     prisma.institutionMember.count({ where: { institutionId: ctx.institution.id, status: { in: ['CLAIMED', 'ACTIVE'] } } }),
     countInvitable(ctx.institution.id),
@@ -1272,13 +1361,24 @@ async function AdminRoster({ ctx, searchParams }: ScreenProps) {
     workforce ? Promise.resolve({ state: 'off' as const }) : peopleSoftView(ctx),
     workforce ? Promise.resolve({ state: 'off' as const }) : populiView(ctx),
     workforce ? Promise.resolve({ state: 'off' as const }) : hubSpotView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : canvasView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : moodleView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : brightspaceView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : entraView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : googleGroupsView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : blackboardView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : oktaView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : hivebriteView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : mailchimpView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : constantContactView(ctx),
+    workforce ? Promise.resolve({ state: 'off' as const }) : emmaView(ctx),
   ])
   const base = process.env.NEXT_PUBLIC_APP_URL ?? 'https://launchyournextchapter.com'
   const example = `curl -X POST ${base}/api/v1/census \\
   -H "Authorization: Bearer nck_…" \\
   -H "Content-Type: application/json" \\
-  -d '{ "people": [ { "external_id": "100234", "email": "pat@example.edu", "first_name": "Pat", "last_name": "Lee",
-                     "affiliation": "${workforce ? 'PARTICIPANT' : 'ALUM'}", "class_year": 2012 } ] }'
+  -d '{ "people": [ { "external_id": "100234", "email": "${workforce ? 'pat@example.com' : 'pat@example.edu'}", "first_name": "Pat", "last_name": "Lee",
+                     "affiliation": "${workforce ? 'PARTICIPANT' : 'ALUM'}"${workforce ? '' : ', "class_year": 2012'} } ] }'
 
 The same columns as the roster file. Matched on external_id, then email. To put learners in a program cohort:
   -d '{ "cohortId": "<cohort id>", "learners": [ { "email": "…", "first_name": "…", "last_name": "…", "payer": "WIOA_VOUCHER" } ] }'
@@ -1324,12 +1424,13 @@ GET the same address to read your roster back (join status only).`
           Upload from your CRM
         </h2>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Export from Raiser&apos;s Edge, Salesforce or a spreadsheet. Uploading the same file again changes nothing; an updated file updates the people in it.
+          {workforce ? 'Export from your CRM or a spreadsheet' : <>Export from Raiser&apos;s Edge, Salesforce or a spreadsheet</>}. Uploading the same file again changes nothing; an updated file updates the people in it.
           Or send the file to NextChapter and we&apos;ll load it.
         </p>
         <div className="grid gap-3 lg:grid-cols-2">
-          <CrmUploadForm id="roster" title={workforce ? 'Participant roster (affiliation PARTICIPANT)' : 'Alumni roster'} columns={ROSTER_COLUMNS} action={uploadCrmFile.bind(null, slug, 'roster')} />
-          <CrmUploadForm id="gifts" title="Gifts" columns={GIFT_COLUMNS} action={uploadCrmFile.bind(null, slug, 'gifts')} />
+          <CrmUploadForm id="roster" title={workforce ? 'People list' : 'Alumni roster'} columns={ROSTER_COLUMNS} action={uploadCrmFile.bind(null, slug, 'roster')} />
+          {/* Gifts are the college fundraising product's; a workforce organization has none to upload. */}
+          {!workforce && <CrmUploadForm id="gifts" title="Gifts" columns={GIFT_COLUMNS} action={uploadCrmFile.bind(null, slug, 'gifts')} />}
         </div>
       </section>
       <section aria-labelledby="connect" className="space-y-3">
@@ -1418,6 +1519,76 @@ GET the same address to read your roster back (join status only).`
           connect={connectHubSpot.bind(null, slug)}
           syncNow={syncHubSpotNow.bind(null, slug)}
           disconnect={disconnectHubSpot.bind(null, slug)}
+        />
+        <CanvasPanel
+          view={canvas}
+          notice={canvasNotice}
+          connect={startCanvasConnect.bind(null, slug)}
+          syncNow={syncCanvasNow.bind(null, slug)}
+          disconnect={disconnectCanvas.bind(null, slug)}
+        />
+        <MoodlePanel
+          view={moodle}
+          connect={connectMoodle.bind(null, slug)}
+          syncNow={syncMoodleNow.bind(null, slug)}
+          disconnect={disconnectMoodle.bind(null, slug)}
+        />
+        <BrightspacePanel
+          view={brightspace}
+          notice={brightspaceNotice}
+          connect={startBrightspaceConnect.bind(null, slug)}
+          syncNow={syncBrightspaceNow.bind(null, slug)}
+          disconnect={disconnectBrightspace.bind(null, slug)}
+        />
+        <EntraPanel
+          view={entra}
+          connect={connectEntra.bind(null, slug)}
+          syncNow={syncEntraNow.bind(null, slug)}
+          disconnect={disconnectEntra.bind(null, slug)}
+        />
+        <GoogleGroupsPanel
+          view={googleGroups}
+          connect={connectGoogleGroup.bind(null, slug)}
+          syncNow={syncGoogleGroupNow.bind(null, slug)}
+          disconnect={disconnectGoogleGroup.bind(null, slug)}
+        />
+        <BlackboardPanel
+          view={blackboard}
+          connect={connectBlackboard.bind(null, slug)}
+          syncNow={syncBlackboardNow.bind(null, slug)}
+          disconnect={disconnectBlackboard.bind(null, slug)}
+        />
+        <OktaPanel
+          view={okta}
+          connect={connectOkta.bind(null, slug)}
+          syncNow={syncOktaNow.bind(null, slug)}
+          disconnect={disconnectOkta.bind(null, slug)}
+        />
+        <HivebritePanel
+          view={hivebrite}
+          connect={connectHivebrite.bind(null, slug)}
+          syncNow={syncHivebriteNow.bind(null, slug)}
+          disconnect={disconnectHivebrite.bind(null, slug)}
+        />
+        <MailchimpPanel
+          view={mailchimp}
+          connect={connectMailchimp.bind(null, slug)}
+          syncNow={syncMailchimpNow.bind(null, slug)}
+          disconnect={disconnectMailchimp.bind(null, slug)}
+        />
+        <ConstantContactPanel
+          view={constantContact}
+          notice={ccNotice}
+          connect={startConstantContactConnect.bind(null, slug)}
+          chooseList={chooseConstantContactList.bind(null, slug)}
+          syncNow={syncConstantContactNow.bind(null, slug)}
+          disconnect={disconnectConstantContact.bind(null, slug)}
+        />
+        <EmmaPanel
+          view={emma}
+          connect={connectEmma.bind(null, slug)}
+          syncNow={syncEmmaNow.bind(null, slug)}
+          disconnect={disconnectEmma.bind(null, slug)}
         />
         <OrgKeysPanel
           keys={keys.map((k) => ({ ...k, createdAt: k.createdAt.toISOString(), lastUsedAt: k.lastUsedAt?.toISOString() ?? null, revokedAt: k.revokedAt?.toISOString() ?? null }))}
@@ -1564,6 +1735,8 @@ async function AdminBranding({ ctx }: ScreenProps) {
       }}
     />
     {ctx.tokens.has('INSTITUTION_ADMIN') && !ctx.readOnly && <OfficeNamesForm saveAction={saveOfficeNames.bind(null, ctx.institution.slug)} offices={offices} max={OFFICE_NAME_MAX} />}
+    {/* Her own web address is on hold (src/lib/workforce/held-features.ts): shown when the organization turned it on, or once NextChapter set one up for it. */}
+    {kind === 'workforce' && (heldFeatureOn(i?.enabledFeatures, 'boardDomainSelfServe') || !!readBoardDomain(i?.enabledFeatures)) && <BoardDomainSection ctx={ctx} enabledFeatures={i?.enabledFeatures} />}
     </div>
   )
 }
@@ -1814,13 +1987,28 @@ async function SettingsStaff({ ctx }: ScreenProps) {
       </Table>
       <p className="text-xs text-muted-foreground">To change someone’s role, invite them with the new role, then remove the old one.</p>
       {ctx.institution.isDemo ? (
-        <p className="text-xs text-muted-foreground">Invites are off on demo colleges: their staff are fictional.</p>
+        // A demo shows the form it would use, switched off, with what it does (design principle: never disable without saying why).
+        <DemoDisabled what="Invite a colleague by email and choose what they can open. The invitation is sent from NextChapter.">
+          <StaffInviteForm inviteAction={inviteStaff.bind(null, ctx.institution.slug)} lockedRoles={lockedRoles} adminOnly={false} kind={orgKindOf(ctx.institution.orgType)} units={ctx.units?.length ? ctx.units.map((u) => ({ id: u.id, name: u.name })) : units} unitRequired={!!ctx.units?.length} />
+        </DemoDisabled>
       ) : adminSeatTaken ? (
         <p className="text-sm text-muted-foreground">The free plan has one administrator, and that place is taken.</p>
       ) : (
         <StaffInviteForm inviteAction={inviteStaff.bind(null, ctx.institution.slug)} lockedRoles={lockedRoles} adminOnly={!institutionEntitlements({ plan: ctx.institution.plan }).staffRoles} kind={orgKindOf(ctx.institution.orgType)} units={ctx.units?.length ? ctx.units.map((u) => ({ id: u.id, name: u.name })) : units} unitRequired={!!ctx.units?.length} />
       )}
       {!institutionEntitlements({ plan: ctx.institution.plan }).staffRoles && <LockedFeature feature="staffRoles" slug={ctx.institution.slug} plan={ctx.institution.plan} trial={trialForLock(ctx.institution)} compact />}
+      {/* Several at once, with access presets (workforce organizations; owner brief 2026-12-21). Folded so the one-person form stays the primary action. */}
+      {canManage && orgKindOf(ctx.institution.orgType) === 'workforce' && institutionEntitlements({ plan: ctx.institution.plan }).staffRoles && (
+        <details className="rounded-lg border border-border bg-card p-4">
+          <summary className="cursor-pointer text-sm font-semibold">Invite a list (paste or CSV)</summary>
+          <div className="pt-4">
+            <BulkInviteForm kind="staff" slug={ctx.institution.slug} run={bulkInviteStaff.bind(null, ctx.institution.slug)} />
+          </div>
+        </details>
+      )}
+      {canManage && !ctx.units?.length && (
+        <StaffMfaSetting required={!!ctx.staffMfaRequired} selfVerified={(await getSessionAal('org')) === 'aal2'} mfaHref={`/i/mfa?next=${encodeURIComponent(`/i/${ctx.institution.slug}/admin/users`)}`} save={setStaffMfaRequired.bind(null, ctx.institution.slug)} />
+      )}
     </div>
   )
 }
@@ -1937,7 +2125,41 @@ async function StaffConnectScreen(props: ScreenProps) {
   return <StaffConnect ctx={props.ctx} />
 }
 
+// A workforce organization's section pages that are not one hub screen as it is (owner, 2026-12-22): a part of one (the campaign
+// report, one partner type of the directory), or a new view of data the hubs already hold.
+const ECO_UNIVERSITIES = ['COLLEGE', 'PROVIDER'] as const
+const ECO_WORKFORCE = ['WORKFORCE_BOARD', 'JOB_CENTER'] as const
+const ECO_OTHER = ['EMPLOYER', 'ECON_DEV', 'CHAMBER', 'NONPROFIT', 'FUNDER', 'COMMUNITY', 'OTHER'] as const
+async function TalentCampaigns(props: ScreenProps) {
+  return <WfReports {...props} searchParams={{ ...props.searchParams, r: 'campaign' }} />
+}
+async function PartnersUniversities(props: ScreenProps) {
+  return <HubEcosystem {...props} kinds={ECO_UNIVERSITIES} />
+}
+async function PartnersWorkforce(props: ScreenProps) {
+  return <HubEcosystem {...props} kinds={ECO_WORKFORCE} />
+}
+async function PartnersOther(props: ScreenProps) {
+  return <HubEcosystem {...props} kinds={ECO_OTHER} />
+}
+async function SettingsFeatures(props: ScreenProps) {
+  return (
+    <div className="space-y-10">
+      <PortalFeatureSwitches {...props} />
+      <SettingsServices {...props} />
+    </div>
+  )
+}
+
 export const WORKSPACE_SCREENS: Record<string, ComponentType<ScreenProps>> = {
+  'talent:campaigns': TalentCampaigns,
+  'talent:internships': InternshipsScreen,
+  'partners:universities': PartnersUniversities,
+  'partners:workforce': PartnersWorkforce,
+  'partners:other': PartnersOther,
+  'employers:introductions': EmployerIntroductions,
+  'settings:features': SettingsFeatures,
+  'settings:region': HubRegionSetting,
   'candidate:home': CandidateHome,
   'academic:home': AcademicAtRisk,
   'academic:skills': AcademicSkills,
@@ -1966,6 +2188,7 @@ export const WORKSPACE_SCREENS: Record<string, ComponentType<ScreenProps>> = {
   'development:transition': DevelopmentTransition,
   'career:home': CareerCaseload,
   'career:outcomes': OutcomesScreen,
+  'career:nen': CareerNen,
   'employer:home': EmployerDossiersWithIntros,
   'employer:page': EmployerPage,
   'candidate:jobs': CandidateWork,
@@ -2024,10 +2247,12 @@ export const WORKSPACE_SCREENS: Record<string, ComponentType<ScreenProps>> = {
   'admin:connections': AdminConnections,
   'admin:publicpage': AdminPublicPage,
   'admin:layoffdata': AdminLayoffData,
+  'admin:exports': AdminExports,
   // A workforce organization's Admin pages that moved (owner, 2026-11-18); a college keeps them in Admin.
   'wfhub:publicpage': AdminPublicPage,
   'wfhub:branding': AdminBranding,
-  'wfhub:board': AdminBoard,
+  'wfhub:board': WfReports,
+  'wfhub:plan': WfPlan,
   'wfhub:layoffdata': AdminLayoffData,
   'partnerhub:related': AdminRelatedOrgs,
   'execed:bridge': StaffSkillsBridge,
@@ -2035,9 +2260,12 @@ export const WORKSPACE_SCREENS: Record<string, ComponentType<ScreenProps>> = {
   'career:checkins': CareerCheckIns,
   'hub:home': HubHome,
   'hub:companies': HubCompanies,
+  'hub:membervalue': MemberValueReport,
   'hub:layoffs': HubLayoffs,
   'hub:participants': HubPeople,
   'hub:cohorts': HubCohorts,
+  'hub:nen': HubNen,
+  'hub:relocators': HubRelocators,
   'hub:local': HubLocal,
   'hub:pipeline': HubPipeline,
   'hub:jobs': HubJobs,
@@ -2079,8 +2307,13 @@ export const WORKSPACE_SCREENS: Record<string, ComponentType<ScreenProps>> = {
   'wfhub:grantlist': DevelopmentGrants,
   'hub:talent': HubTalent,
   'hub:regionjobs': HubRegionJobs,
+  'hub:hiring': HubHiringTrends,
+  'hub:happening': HubHappening,
   'hub:groupjobs': HubGroupJobs,
   'hub:employerjobs': HubEmployerJobs,
+  'hub:boardcuration': HubBoardCuration,
+  'hub:boardresults': HubBoardResults,
+  'hub:boardnews': HubBoardNews,
   'partnerhub:views': HubPartnerViews,
   'partnerhub:ecosystem': HubEcosystem,
   'partnerhub:network': HubNetwork,
@@ -2088,7 +2321,17 @@ export const WORKSPACE_SCREENS: Record<string, ComponentType<ScreenProps>> = {
   'partnerview:shared': PartnerShared,
   'hub:region': Region,
   'hub:compare': HubCompare,
+  'hub:industries': HubIndustries,
+  'hub:aiwork': HubAiWorkforce,
+  'hub:newcomers': HubNewcomers,
   'employer:overview': CompanyOverview,
+  'employer:applicants': CompanyApplicants,
+  'employer:talent': CompanyTalent,
+  'employer:careers': CompanyCareers,
+  'employer:market': CompanyMarket,
+  'employer:team': CompanyTeam,
+  'employer:plan': CompanyPlan,
+  'hub:plans': HubEmployerPlans,
   'employer:support': CompanySupport,
   'employer:training': CompanyTraining,
   'employer:grants': CompanyGrants,

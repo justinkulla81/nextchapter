@@ -6,6 +6,7 @@
 // is added as a program learner, never as an alum.
 
 import 'server-only'
+import { selfJoinFields } from '@/lib/workforce/member-anonymity'
 import { prisma } from '@/lib/prisma'
 import { readProfile, regionAreas } from './profile'
 import { openCohorts } from './programs'
@@ -21,7 +22,7 @@ export async function regionNotices(institutionId: string, now = new Date()) {
     where: { state: { in: areas.map((a) => a.state) }, dismissedAt: null, noticeDate: { gte: new Date(now.getTime() - 120 * DAY) } },
     orderBy: { noticeDate: 'desc' },
     take: 60,
-    select: { id: true, employer: true, state: true, county: true, noticeDate: true, effectiveDate: true, employees: true, sourceUrl: true, rapidResponses: { where: { institutionId }, select: { id: true } } },
+    select: { id: true, employer: true, state: true, county: true, noticeDate: true, effectiveDate: true, employees: true, sourceUrl: true, companyId: true, promotedOrgId: true, naicsSector: true, workforceBoardId: true, rapidResponses: { where: { institutionId }, select: { id: true } } },
   })
   const inArea = (n: { state: string | null; county: string | null }) => {
     const a = areas.find((x) => x.state === n.state)
@@ -72,14 +73,17 @@ export async function signUpForRapidResponse(args: { slug: string; id: string; c
   if (!r) return { error: 'This offer has closed.' }
   if (!r.cohorts.some((c) => c.id === args.cohortId)) return { error: 'That program is full or closed. Pick another.' }
   const email = args.email.trim().toLowerCase()
+  const found = await prisma.institutionMember.findFirst({ where: { institutionId: r.institutionId, email }, select: { id: true, rapidResponseId: true } })
+  // On the offer's list too, so the staff progress view and the onboarding pre-fill find them (rapid-onboarding.ts).
+  if (found && !found.rapidResponseId) await prisma.institutionMember.update({ where: { id: found.id }, data: { rapidResponseId: r.id } })
   const member =
-    (await prisma.institutionMember.findFirst({ where: { institutionId: r.institutionId, email }, select: { id: true } })) ??
+    found ??
     (await prisma.institutionMember.create({
-      data: { institutionId: r.institutionId, email, firstName: args.firstName || null, lastName: args.lastName || null, affiliation: 'LEARNER', matchMethod: 'MANUAL', lastKnownEmployer: r.employerName },
+      data: { institutionId: r.institutionId, email, firstName: args.firstName || null, lastName: args.lastName || null, affiliation: 'LEARNER', matchMethod: 'MANUAL', lastKnownEmployer: r.employerName, rapidResponseId: r.id },
       select: { id: true },
     }))
   const existing = await prisma.enrollment.findUnique({ where: { cohortId_memberId: { cohortId: args.cohortId, memberId: member.id } }, select: { id: true } })
-  if (existing) return { ok: true, already: true }
+  if (existing) return { ok: true, already: true, institutionId: r.institutionId }
   await prisma.enrollment.create({
     data: {
       cohortId: args.cohortId,
@@ -89,7 +93,7 @@ export async function signUpForRapidResponse(args: { slug: string; id: string; c
       note: [`Rapid response: ${r.employerName}.`, args.note.trim().slice(0, 500)].filter(Boolean).join(' '),
     },
   })
-  return { ok: true, already: false }
+  return { ok: true, already: false, institutionId: r.institutionId }
 }
 
 // A workforce org's layoff seats: sign up with a name and email, take one
@@ -100,12 +104,14 @@ export async function signUpForSeat(args: { slug: string; id: string; firstName:
   if (!r || !r.seats) return { error: 'Sign-ups for this offer have closed.' }
   const email = args.email.trim().toLowerCase()
   const existing = await prisma.institutionMember.findFirst({ where: { institutionId: r.institutionId, email }, select: { id: true, rapidResponseId: true } })
-  if (existing?.rapidResponseId === r.id) return { ok: true, already: true }
+  if (existing?.rapidResponseId === r.id) return { ok: true, already: true, institutionId: r.institutionId }
   if (r._count.participants >= r.seats) return { error: 'All the seats for this offer are taken. Contact your local career center for other options.' }
   const now = new Date()
   if (existing) {
     await prisma.institutionMember.update({ where: { id: existing.id }, data: { rapidResponseId: r.id, memberCompanyId: r.memberCompanyId, isActiveSeat: true, seatActivatedAt: now } })
   } else {
+    // Signed up on the layoff's page: anonymous to a chamber or EDO until they ask for help (member-anonymity.ts).
+    const org = await prisma.institution.findUnique({ where: { id: r.institutionId }, select: { orgType: true } })
     await prisma.institutionMember.create({
       data: {
         institutionId: r.institutionId,
@@ -119,8 +125,9 @@ export async function signUpForSeat(args: { slug: string; id: string; firstName:
         rapidResponseId: r.id,
         isActiveSeat: true,
         seatActivatedAt: now,
+        ...selfJoinFields(org?.orgType, 'seat'),
       },
     })
   }
-  return { ok: true, already: false }
+  return { ok: true, already: false, institutionId: r.institutionId }
 }

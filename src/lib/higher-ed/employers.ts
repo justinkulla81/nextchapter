@@ -10,6 +10,9 @@ import { prisma } from '@/lib/prisma'
 import { linkPostingToCompany } from '@/lib/companies/posting-company'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
 import { ORG_PENDING } from '@/lib/workforce/employer-jobs'
+import { jobApprovalFrom, skipsOrgReview } from '@/lib/workforce/job-approval'
+import { planOf } from '@/lib/employer/hiring-plan-server'
+import { notifyJobWaiting } from '@/lib/notifications/org-feed-sources'
 import { orgKindOf } from './workspaces'
 import type { InstitutionAccess } from './resolve'
 import { sendCampaign } from './outreach'
@@ -85,14 +88,27 @@ export async function postEmployerRole(args: {
   location: string | null
   url: string
   description: string | null
+  /** A workforce organization's member employer chose "Show on the public board" (src/lib/workforce/public-org-jobs.ts). */
+  publicBoard?: { city: string | null; state: string }
 }) {
   const [p, inst] = await Promise.all([
     prisma.employerProfile.findUniqueOrThrow({ where: { id: args.employerProfileId }, select: { companyName: true } }),
-    prisma.institution.findUniqueOrThrow({ where: { id: args.institutionId }, select: { orgType: true } }),
+    prisma.institution.findUniqueOrThrow({ where: { id: args.institutionId }, select: { orgType: true, enabledFeatures: true, isDemo: true } }),
   ])
   // A workforce organization reviews each job first (Talent Hub › Jobs › Employer jobs); a college's goes straight to NextChapter.
-  const status = orgKindOf(inst.orgType) === 'workforce' ? ORG_PENDING : 'pending'
-  return prisma.exclusiveJobPosting.create({
+  // An organization can let its current member companies' jobs skip its review (src/lib/workforce/job-approval.ts): one indexed
+  // read of the member company and its plan row, only when the setting is on.
+  const workforce = orgKindOf(inst.orgType) === 'workforce'
+  const approval = jobApprovalFrom(inst.enabledFeatures)
+  let skipReview = false
+  if (workforce && approval.autoApproveMembers) {
+    const mc = await prisma.memberCompany.findFirst({ where: { institutionId: args.institutionId, employerProfileId: args.employerProfileId }, select: { id: true } })
+    const currentMember = mc ? (await planOf(mc.id, inst.isDemo)).chamberMember : false
+    skipReview = skipsOrgReview(approval, { memberCompanyId: mc?.id ?? null, currentMember })
+  }
+  const status = workforce && !skipReview ? ORG_PENDING : 'pending'
+  const pub = workforce ? args.publicBoard : undefined
+  const created = await prisma.exclusiveJobPosting.create({
     data: {
       title: args.title,
       companyName: p.companyName,
@@ -107,20 +123,25 @@ export async function postEmployerRole(args: {
       disclosure: 'OPEN',
       // Always reviewed by a NextChapter admin like every employer posting; a workforce organization looks first.
       status,
-      source: 'institution_employer',
       addedBy: `${EMPLOYER_TAG}${args.employerProfileId}`,
-      institutionScopeId: args.institutionId,
-      expiresAt: new Date(Date.now() + 60 * 86_400_000),
+      postedThroughInstitutionId: args.institutionId,
+      // Public: no scope and an allowlisted source, so the public board takes it once approved; confirmed every 30 days.
+      ...(pub
+        ? { source: 'employer', sourceCategory: 'employer', institutionScopeId: null, locationCity: pub.city, locationState: pub.state, locationCountry: 'US', expiresAt: new Date(Date.now() + 30 * 86_400_000) }
+        : { source: 'institution_employer', institutionScopeId: args.institutionId, expiresAt: new Date(Date.now() + 60 * 86_400_000) }),
     },
-    select: { id: true, status: true },
+    select: { id: true, status: true, institutionScopeId: true },
   })
+  // The organization's feed: a job waits for its review (src/lib/notifications/org-feed-sources.ts).
+  if (created.status === ORG_PENDING) await notifyJobWaiting(args.institutionId, { id: created.id, title: args.title, companyName: p.companyName, isPublic: !!pub })
+  return { ...created, skippedOrgReview: workforce && skipReview }
 }
 
 export async function employerRoles(institutionId: string, employerProfileId: string) {
   return prisma.exclusiveJobPosting.findMany({
-    where: { institutionScopeId: institutionId, addedBy: `${EMPLOYER_TAG}${employerProfileId}`, archivedAt: null },
+    where: { addedBy: `${EMPLOYER_TAG}${employerProfileId}`, archivedAt: null, OR: [{ institutionScopeId: institutionId }, { postedThroughInstitutionId: institutionId }] },
     orderBy: { createdAt: 'desc' },
-    select: { id: true, title: true, location: true, status: true, createdAt: true, rejectionReason: true },
+    select: { id: true, title: true, location: true, status: true, createdAt: true, rejectionReason: true, institutionScopeId: true },
   })
 }
 

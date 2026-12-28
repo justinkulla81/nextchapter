@@ -2,6 +2,7 @@
 // and tests can run it. The request-facing gate is requireWorkspace() in
 // ./access.ts, which calls this on every request.
 
+import { staffMfaRequiredIn } from './staff-mfa'
 import { effectivePlan } from '@/lib/plans/entitlements'
 import 'server-only'
 import type { InstitutionOrgType, InstitutionTier, InstitutionUserRole, Prisma, PrismaClient } from '@prisma/client'
@@ -71,12 +72,18 @@ export type InstitutionAccess = {
   memberCompanyIds?: string[]
   // The ecosystem partner(s) a person at a partner works for. On a demo, the preview acts as its first confirmed partner.
   partnerIds?: string[]
+  // The organization asks everyone with a staff seat for two-step login (enabledFeatures.requireStaffMfa, Admin › Staff).
+  staffMfaRequired?: boolean
 }
 
 // A demo preview as a partner acts as the demo's first confirmed partner. Never used for a real tenant: only a demo's seeded partners.
 async function demoConfirmedPartners(db: Db, institution: { id: string; isDemo: boolean }): Promise<string[]> {
   if (!institution.isDemo) return []
-  const p = await db.ecosystemPartner.findFirst({ where: { institutionId: institution.id, status: 'CONFIRMED' }, orderBy: { createdAt: 'asc' }, select: { id: true } })
+  // Demo only: a confirmed college partner linked to a college workspace comes first, so the demo's "Your partnership" shows the
+  // college's Come home campaign (src/lib/alumni/); otherwise the first confirmed partner. Real partners still come from the person's
+  // own partner contact, invited and accepted.
+  const confirmed = await db.ecosystemPartner.findMany({ where: { institutionId: institution.id, status: 'CONFIRMED' }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], select: { id: true, kind: true, linkedInstitutionId: true }, take: 50 })
+  const p = confirmed.find((c) => c.kind === 'COLLEGE' && c.linkedInstitutionId) ?? confirmed[0]
   return p ? [p.id] : []
 }
 
@@ -246,6 +253,7 @@ export async function resolveInstitutionAccess(
     employerProfileIds: [...new Set([...employerLinks.map((l) => l.employerProfileId), ...contactProfiles])],
     memberCompanyIds: contacts.map((c) => c.memberCompanyId),
     partnerIds: tokens.has('PARTNER') && partnerContacts.length === 0 ? await demoConfirmedPartners(db, institution) : partnerContacts.map((c) => c.partnerId),
+    staffMfaRequired: staffMfaRequiredIn(enabledFeatures),
   }
 }
 

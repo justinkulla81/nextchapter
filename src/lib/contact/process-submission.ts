@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma'
 import { isRealOrgName } from '@/lib/crm/normalize'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
 import { CONTACT_AUDIENCE_SHORT } from '@/lib/contact/constants'
+import { findEmailOwner, isEmailTaken } from '@/lib/crm/email-owner'
 
 /** Where /contact messages are emailed. Override with CONTACT_FORWARD_TO. */
 const FORWARD_TO = process.env.CONTACT_FORWARD_TO || 'justin@launchyournextchapter.com'
@@ -26,25 +27,34 @@ const ROLE_FOR: Record<ContactAudience, CrmPersonRole | null> = {
 export async function fileContactInCrm(sub: ContactSubmission): Promise<string | null> {
   try {
     const email = sub.email.trim().toLowerCase()
-    let person = await prisma.crmPerson.findFirst({
-      where: { deletedAt: null, OR: [{ email }, { emails: { has: email } }] },
-      select: { id: true, roles: true, affiliations: { select: { id: true }, take: 1 } },
-    })
+    const owner = await findEmailOwner(email)
+    const select = { id: true, roles: true, affiliations: { select: { id: true }, take: 1 } } as const
+    let person = !owner ? null : await prisma.crmPerson.findUnique({ where: { id: owner.id }, select })
     const role = ROLE_FOR[sub.audience]
+    let created = false
     if (!person) {
-      person = await prisma.crmPerson.create({
-        data: {
-          fullName: sub.fullName,
-          email,
-          emails: [email],
-          roles: role ? [role] : [],
-          linkedinUrl: sub.linkedinUrl,
-          // No organization and no role to go on: a human should look.
-          needsCompletion: !(sub.organization && isRealOrgName(sub.organization)),
-        },
-        select: { id: true, roles: true, affiliations: { select: { id: true }, take: 1 } },
-      })
-    } else if (role && !person.roles.includes(role)) {
+      try {
+        person = await prisma.crmPerson.create({
+          data: {
+            fullName: sub.fullName,
+            email,
+            emails: [email],
+            roles: role ? [role] : [],
+            linkedinUrl: sub.linkedinUrl,
+            // No organization and no role to go on: a human should look.
+            needsCompletion: !(sub.organization && isRealOrgName(sub.organization)),
+          },
+          select,
+        })
+        created = true
+      } catch (error) {
+        // The same address was filed a moment ago (a double submit): use that person.
+        const racer = isEmailTaken(error) ? await findEmailOwner(email) : null
+        if (!racer) throw error
+        person = await prisma.crmPerson.findUniqueOrThrow({ where: { id: racer.id }, select })
+      }
+    }
+    if (!created && role && !person.roles.includes(role)) {
       await prisma.crmPerson.update({ where: { id: person.id }, data: { roles: { push: role } } })
     }
 

@@ -3,6 +3,7 @@ import type { Company } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { normalizeOrgName, fixAllCapsCompanyName } from '@/lib/text/org-name-match'
 import { aliasCompanyId } from '@/lib/companies/company-alias'
+import { stripFilerTail } from '@/lib/companies/junk-company-name'
 import { squashKey, MIN_SQUASHED_LENGTH } from '@/lib/companies/company-duplicates'
 import { resolveCompanySizeBand } from '@/lib/market/company-size'
 import { resolveCompanyIndustry } from '@/lib/market/company-industry'
@@ -22,7 +23,7 @@ import { resolveCompanyDescription } from '@/lib/market/company-description'
 // a separate, lazy, on-demand step rather than something every cron run or
 // every upsert call triggers.
 export async function getOrCreateCompany(rawName: string): Promise<Company> {
-  const name = fixAllCapsCompanyName(rawName.trim())
+  const name = fixAllCapsCompanyName(stripFilerTail(rawName.trim()))
   const canonicalNameNormalized = normalizeOrgName(name)
 
   // An abbreviation an admin has confirmed ("AWS") is the company it stands for,

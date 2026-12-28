@@ -4,7 +4,7 @@ const findUnique = vi.fn()
 vi.mock('@/lib/prisma', () => ({ prisma: { exclusiveJobPosting: { findUnique: (a: unknown) => findUnique(a) } } }))
 vi.mock('@/lib/jobs/job-dismiss-server', () => ({ getConfirmedGhostIds: async () => new Set<string>() }))
 vi.mock('@/lib/seo/job-titles', () => ({ getTitleDetail: vi.fn() }))
-import { getPublicJob } from '@/lib/jobs/public-job-page-server'
+import { getJobPageTags, getPublicJob } from '@/lib/jobs/public-job-page-server'
 
 const DAY = 86_400_000
 const row = (over: Record<string, unknown> = {}) => ({
@@ -43,5 +43,22 @@ describe('getPublicJob keeps the posting text in the shared data cache', () => {
     findUnique.mockReset().mockResolvedValueOnce(row()).mockResolvedValueOnce({ description: 'x'.repeat(300) })
     await getPublicJob('job1234567890')
     expect(spy.mock.calls.some((c) => (c[1] as string[]).includes('job-text:job1234567890'))).toBe(true)
+  })
+})
+
+describe('the job page keeps its row and tags in the shared data cache', () => {
+  it('reads the row through job-row:<id> only when asked (the page), and the tags through job-tags:<id>', async () => {
+    const nextCache = await import('next/cache')
+    const spy = vi.spyOn(nextCache, 'unstable_cache')
+    spy.mockClear()
+    findUnique.mockReset().mockResolvedValueOnce(row()).mockResolvedValueOnce({ description: 'x'.repeat(300) })
+    await getPublicJob('job1234567890')
+    expect(spy.mock.calls.some((c) => (c[1] as string[]).includes('job-row:job1234567890'))).toBe(false)
+    findUnique.mockReset().mockResolvedValueOnce(row()).mockResolvedValueOnce({ description: 'x'.repeat(300) })
+    await getPublicJob('job1234567890', { sharedRow: true })
+    expect(spy.mock.calls.some((c) => (c[1] as string[]).includes('job-row:job1234567890'))).toBe(true)
+    findUnique.mockReset().mockResolvedValueOnce({ industry: 'Finance', targetFunction: null, socCode: null, level: null, skills: [], company: null })
+    expect((await getJobPageTags('job1234567890'))?.industry).toBe('Finance')
+    expect(spy.mock.calls.some((c) => (c[1] as string[]).includes('job-tags:job1234567890'))).toBe(true)
   })
 })

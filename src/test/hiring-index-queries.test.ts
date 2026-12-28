@@ -6,8 +6,8 @@ vi.mock('server-only', () => ({}))
 vi.mock('@/lib/prisma', () => ({ prisma: { $queryRawUnsafe: db.queryRaw, exclusiveJobPosting: { count: vi.fn(), findMany: vi.fn() } } }))
 vi.mock('@/lib/companies/posting-company', () => ({ linkPostingsToCompanies: vi.fn() }))
 
-import { closeArchivedOpenings, sweepOpenOpenings, SWEEP_WINDOW } from '@/lib/companies/job-openings'
-import { openingIdsToPrice, sweepAfterFrom } from '@/lib/companies/hiring-index'
+import { CLOSE_PAGE, closeArchivedOpenings, closeArchivedSince, sweepOpenOpenings, SWEEP_WINDOW } from '@/lib/companies/job-openings'
+import { closeFromFrom, openingIdsToPrice, sweepAfterFrom } from '@/lib/companies/hiring-index'
 
 beforeEach(() => db.queryRaw.mockReset())
 
@@ -20,13 +20,12 @@ describe('closeArchivedOpenings', () => {
     expect(db.queryRaw.mock.calls[1].slice(1)).toEqual(['https://a/5000'])
   })
 
-  it('looks only at postings archived since a day before the last good run when given one', async () => {
-    db.queryRaw.mockResolvedValueOnce([{ n: 3, last: 'https://a/1' }])
+  it('hands a run with `since` to the paged close, from a day before the last good run', async () => {
+    db.queryRaw.mockResolvedValueOnce([{ seen: 3, n: 3, at: new Date(), created: new Date(), id: 'x' }])
     const since = new Date('2026-11-07T08:24:00Z')
     expect(await closeArchivedOpenings({ since })).toBe(3)
-    const [sql, last, from] = db.queryRaw.mock.calls[0]
-    expect(sql).toContain('"archivedAt" >= $2')
-    expect(last).toBe('')
+    const [sql, from] = db.queryRaw.mock.calls[0]
+    expect(sql).toContain('p."archivedAt" >= $1')
     expect((from as Date).toISOString()).toBe('2026-11-06T08:24:00.000Z')
   })
 
@@ -40,8 +39,42 @@ describe('closeArchivedOpenings', () => {
 describe('closeArchivedOpenings keyset', () => {
   it('carries the url bound to the posting side too, so a batch does not walk its url index from the top', async () => {
     db.queryRaw.mockResolvedValueOnce([{ n: 0, last: null }])
-    await closeArchivedOpenings({ since: new Date() })
+    await closeArchivedOpenings()
     expect(db.queryRaw.mock.calls[0][0]).toContain('p.url > $1')
+  })
+})
+
+describe('closeArchivedSince', () => {
+  const at = new Date('2026-12-19T10:00:00.123Z')
+  const created = new Date('2026-12-01T00:00:00Z')
+
+  it('walks a fixed page of archived postings at a time, after the last one of the page before, and stops on a short page', async () => {
+    db.queryRaw
+      .mockResolvedValueOnce([{ seen: CLOSE_PAGE, n: 1700, at, created, id: 'p1' }])
+      .mockResolvedValueOnce([{ seen: 12, n: 4, at, created, id: 'p2' }])
+    const from = new Date('2026-12-18T08:24:00Z')
+    expect(await closeArchivedSince({ from, deadline: Date.now() + 60_000 })).toEqual({ closed: 1704, pages: 2, resumeAt: null })
+    const [first, ...firstArgs] = db.queryRaw.mock.calls[0]
+    expect(first).toContain(`LIMIT ${CLOSE_PAGE}`)
+    expect(first).not.toContain('$2')
+    expect(firstArgs).toEqual([from])
+    const [second, ...secondArgs] = db.queryRaw.mock.calls[1]
+    expect(second).toContain('(p."archivedAt", p."createdAt", p.id) > ($2::timestamp, $3::timestamp, $4::text)')
+    expect(secondArgs).toEqual([from, at, created, 'p1'])
+  })
+
+  it('stops at its deadline and returns the archive time it reached, so the next run carries on from there', async () => {
+    db.queryRaw.mockResolvedValue([{ seen: CLOSE_PAGE, n: 5, at, created, id: 'p1' }])
+    expect(await closeArchivedSince({ from: new Date(0), deadline: Date.now() - 1 })).toEqual({ closed: 5, pages: 1, resumeAt: at })
+    expect(db.queryRaw).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('closeFromFrom', () => {
+  it('reads where the close stopped from a ledger note, and null when it finished or the note has none', () => {
+    expect(closeFromFrom(JSON.stringify({ sweepAfter: 'https://a/1', closeFrom: '2026-12-19T10:00:00.123Z', step: 'close', ms: 1 }))?.toISOString()).toBe('2026-12-19T10:00:00.123Z')
+    expect(closeFromFrom(JSON.stringify({ sweepAfter: null, closeFrom: null }))).toBeNull()
+    expect(closeFromFrom(null)).toBeNull()
   })
 })
 

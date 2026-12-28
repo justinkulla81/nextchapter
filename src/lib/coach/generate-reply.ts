@@ -12,6 +12,8 @@ import { computeMarketRealityCompositeGrade } from '@/lib/scoring/market-reality
 import { getMondayOfWeek, getCandidateWeekNumber } from '@/lib/weekly/sprint'
 import { isCasuallySearching } from '@/lib/scoring/search-intensity'
 import { computeDirectnessLevel, DIRECTNESS_INSTRUCTION } from '@/lib/scoring/directness-level'
+import { withUserAi } from '@/lib/ai-spend/user-scope'
+import { aiBudgetMessage } from '@/lib/ai-spend/user-budget'
 
 const SYSTEM_PROMPT_PREFIX = `${VICTORIA_VOICE_PROMPT}
 
@@ -70,34 +72,38 @@ Asked someone for help: ${candidate.askedForHelpAt ? 'yes' : 'no'}
   const orderedHistory = [...history].reverse()
 
   try {
-    const client = getAnthropicClient()
-    const stream = client.messages.stream({
-      // Sonnet 5, not Opus — this fires on EVERY chat turn, making it the
-      // highest-frequency model call in the app. Conversational coaching is
-      // well within Sonnet's range, and chat quality depends more on
-      // responsiveness than on marginal reasoning depth; adaptive thinking
-      // still covers the turns that genuinely need to reason. Opus stays
-      // reserved for the once-per-candidate Market Reality Report.
-      model: 'claude-sonnet-5',
-      max_tokens: 1000,
-      thinking: { type: 'adaptive' },
-      system: `${SYSTEM_PROMPT_PREFIX}\n${DIRECTNESS_INSTRUCTION[directnessLevel]}\n\nCandidate context:\n${contextBlock}`,
-      messages: [
-        ...orderedHistory.map((m) => ({
-          role: m.role === 'user' ? ('user' as const) : ('assistant' as const),
-          content: m.content,
-        })),
-        { role: 'user' as const, content: userMessage },
-      ],
-    })
-    const message = await stream.finalMessage()
-    const text = message.content
-      .filter((block) => block.type === 'text')
-      .map((block) => block.text)
-      .join('')
+    return await withUserAi({ userId: candidateId, feature: 'coach_reply' }, async () => {
+      const client = getAnthropicClient()
+      const stream = client.messages.stream({
+        // Sonnet 5, not Opus — this fires on EVERY chat turn, making it the
+        // highest-frequency model call in the app. Conversational coaching is
+        // well within Sonnet's range, and chat quality depends more on
+        // responsiveness than on marginal reasoning depth; adaptive thinking
+        // still covers the turns that genuinely need to reason. Opus stays
+        // reserved for the once-per-candidate Market Reality Report.
+        model: 'claude-sonnet-5',
+        max_tokens: 1000,
+        thinking: { type: 'adaptive' },
+        system: `${SYSTEM_PROMPT_PREFIX}\n${DIRECTNESS_INSTRUCTION[directnessLevel]}\n\nCandidate context:\n${contextBlock}`,
+        messages: [
+          ...orderedHistory.map((m) => ({
+            role: m.role === 'user' ? ('user' as const) : ('assistant' as const),
+            content: m.content,
+          })),
+          { role: 'user' as const, content: userMessage },
+        ],
+      })
+      const message = await stream.finalMessage()
+      const text = message.content
+        .filter((block) => block.type === 'text')
+        .map((block) => block.text)
+        .join('')
 
-    return text || "I'm here — tell me a bit more about how today's going?"
-  } catch {
+      return text || "I'm here — tell me a bit more about how today's going?"
+    })
+  } catch (error) {
+    const capped = aiBudgetMessage(error)
+    if (capped) return capped
     return "I'm having trouble responding right now, but I'm here. Tell me what's on your mind and we'll pick this up again in a moment."
   }
 }

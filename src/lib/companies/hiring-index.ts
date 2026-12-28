@@ -1,7 +1,7 @@
 import 'server-only'
 import { prisma } from '@/lib/prisma'
 import { linkPostingsToCompanies } from '@/lib/companies/posting-company'
-import { buildOpeningRow, closeArchivedOpenings, sweepOpenOpenings, upsertOpenings, type OpeningRow } from '@/lib/companies/job-openings'
+import { buildOpeningRow, closeArchivedSince, sweepOpenOpenings, upsertOpenings, type OpeningRow } from '@/lib/companies/job-openings'
 import {
   AREA_SHRINK_K,
   BENCHMARK_WINDOW_DAYS,
@@ -465,6 +465,13 @@ export async function rebuildHiringProfilesPaged(ids: string[], opts: PagingOpti
 
 const PROFILE_PAGE = 1_000
 
+/** The archive time the last finished run's close stopped at, from its ledger note; null when it finished (or left none). */
+export function closeFromFrom(detail: string | null | undefined): Date | null {
+  const m = detail ? /"closeFrom":"([^"]+)"/.exec(detail) : null
+  const at = m ? new Date(m[1]) : null
+  return at && !Number.isNaN(at.getTime()) ? at : null
+}
+
 /** Where the last finished run's sweep of open openings stopped, from its ledger note; null (start at the top) when it left none. */
 export function sweepAfterFrom(detail: string | null | undefined): string | null {
   if (!detail) return null
@@ -495,10 +502,21 @@ export async function rebuildHiringIndex(opts: {
   sweepAfter?: string | null
   /** Hears where the sweep stopped as soon as it does, before the later phases run. */
   onSweep?: (after: string | null) => void
+  /** The archive time the last run's close stopped at (closeArchivedSince), when it ran out of time; null closes from `since` less a day. */
+  closeFrom?: Date | null
+  /** Hears where the close stopped (null: it reached the newest archived posting). */
+  onClose?: (resumeAt: Date | null) => void
   now?: Date
   budgetMs?: number
   onStep?: (step: string, ms: number) => void | Promise<void>
+  /**
+   * upkeep: link, sync, close, sweep and (Sundays) benchmarks, the nightly `company-hiring-index` in bundle-market-data.
+   * pricing: market and profiles, its own cron `company-hiring-pricing` with its own 300 s. Split 2026-12-20: together they ran
+   * 247-299 s and sat inside the bundle's 800 s with three other jobs. `all` (the default) runs both, as before, for scripts.
+   */
+  part?: 'all' | 'upkeep' | 'pricing'
 }) {
+  const part = opts.part ?? 'all'
   const now = opts.now ?? new Date()
   const started = Date.now()
   const deadline = started + (opts.budgetMs ?? 230_000)
@@ -526,30 +544,54 @@ export async function rebuildHiringIndex(opts: {
   })
   if (importing > 0) return { skipped: 'ncrawl import in progress', importing }
 
-  const linked = await timed('link', () => linkUnlinkedPostings(1000), 0)
-  const synced = await timed('sync', () => syncBoardOpenings(5000), 0)
+  const upkeep = part !== 'pricing'
+  const pricing = part !== 'upkeep'
+  const linked = upkeep ? await timed('link', () => linkUnlinkedPostings(1000), 0) : 0
+  const synced = upkeep ? await timed('sync', () => syncBoardOpenings(5000), 0) : 0
   // Every night closes only the openings whose postings were archived since the last good run (less a day). Sundays used to sweep every
   // archived posting, but with ~900k of them the sweep's statements ran past the 2-minute statement timeout and failed the run (2026-11-08,
   // 11-09, 11-15); a sweep in bounded windows measured ~13 min, far past the budget. A failed run does not move `since`, so nothing is skipped.
-  const closed = await timed('close', () => closeArchivedOpenings({ deadline: started + 60_000, since: opts.since }), 0)
+  // The close walks the postings archived since then in pages of a fixed size and, when it runs out of time, hands on the archive time
+  // it reached, so a backlog (a mass archive, ~50k a day from 2026-12-18) is worked off over runs, never skipped.
+  // On its own (part 'upkeep') the run has all of its 300 s: link ~1 s, sync ~35 s, close until 150 s, sweep until 200 s, benchmarks ~12 s.
+  const closeDeadline = part === 'upkeep' ? started + 150_000 : started + 60_000
+  const sweepDeadline = part === 'upkeep' ? started + 200_000 : started + 110_000
+  let closeFrom: Date | null = opts.closeFrom ?? null
+  const closed = upkeep
+    ? await timed('close', async () => {
+        const from = opts.closeFrom ?? new Date((opts.since ?? new Date(0)).getTime() - 86_400_000)
+        const r = await closeArchivedSince({ from, deadline: closeDeadline })
+        closeFrom = r.resumeAt
+        opts.onClose?.(r.resumeAt)
+        return r.closed
+      }, 0)
+    : 0
   // The catch-all for what that misses (a posting archived before its opening was copied, nights the close failed): a slice of a sweep of
   // every open opening in bounded windows, resumed where the last run stopped. A whole pass takes ~13 min, so it is spread over the nights.
   let sweep: { closed: number; windows: number; after: string | null } = { closed: 0, windows: 0, after: opts.sweepAfter ?? null }
-  sweep = await timed('sweep', async () => {
-    const r = await sweepOpenOpenings({ after: opts.sweepAfter ?? null, deadline: started + 110_000 })
-    opts.onSweep?.(r.after)
-    return r
-  }, sweep)
-  const bench = shard === 0 ? await timed('benchmarks', () => rebuildPayBenchmarks(), null) : null
+  if (upkeep) {
+    sweep = await timed('sweep', async () => {
+      const r = await sweepOpenOpenings({ after: opts.sweepAfter ?? null, deadline: sweepDeadline })
+      opts.onSweep?.(r.after)
+      return r
+    }, sweep)
+  }
+  const bench = upkeep && shard === 0 ? await timed('benchmarks', () => rebuildPayBenchmarks(), null) : null
   const since = opts.since ?? new Date(0)
   // A phase only checks its deadline before starting a page, and a page runs up to ~35 s (market) or ~50 s (profiles), so the last page
   // ends well after the deadline. Profiles could start a page at 270 s and ran to 293.6 s of the 300 s limit (2026-11-16). Market now
   // stops starting pages 40 s before the budget and profiles at the budget, so the run ends by about 280 s.
-  const market = await timed('market', async () => priceOpeningsPaged(await openingIdsToPrice({ since, shard }), { deadline: deadline - 40_000, pauseMs: 500 }), null)
-  const profiles = await timed('profiles', async () =>
-    rebuildHiringProfilesPaged(await companyIdsToProfile({ since, shard }), { deadline, pauseMs: 500 }), null
-  )
+  // On its own (part 'pricing') the run has all of its 300 s: market starts pages until 120 s (a page runs ~35 s) and profiles until
+  // 190 s (a page ran up to 89 s, 2026-12-17), so the last page ends by about 280 s.
+  const marketDeadline = part === 'pricing' ? started + 120_000 : deadline - 40_000
+  const profileDeadline = part === 'pricing' ? started + 190_000 : deadline
+  const market = pricing
+    ? await timed('market', async () => priceOpeningsPaged(await openingIdsToPrice({ since, shard }), { deadline: marketDeadline, pauseMs: 500 }), null)
+    : null
+  const profiles = pricing
+    ? await timed('profiles', async () => rebuildHiringProfilesPaged(await companyIdsToProfile({ since, shard }), { deadline: profileDeadline, pauseMs: 500 }), null)
+    : null
   const failed = Object.entries(errors)
   if (failed.length > 0) throw new Error(`company hiring index: ${failed.map(([phase, message]) => `${phase} failed after ${Math.round(ms[phase] / 1000)}s (${message})`).join('; ')}`)
-  return { sweepAfter: sweep.after, shard, since: since.toISOString(), linked, synced, closed, sweep: { closed: sweep.closed, windows: sweep.windows }, bench, market, profiles, ms }
+  return { sweepAfter: sweep.after, closeFrom: closeFrom ? (closeFrom as Date).toISOString() : null, part, shard, since: since.toISOString(), linked, synced, closed, sweep: { closed: sweep.closed, windows: sweep.windows }, bench, market, profiles, ms }
 }

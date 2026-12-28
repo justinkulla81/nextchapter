@@ -12,6 +12,7 @@ import { isVagueTargetRole } from '@/lib/constants/onboarding'
 import { fixAllCapsCompanyName } from '@/lib/text/org-name-match'
 import { computeSurfacedJobFitBucket } from '@/lib/jobs/job-fit-bucket'
 import { isWeakFit } from '@/lib/jobs/fit-bucket-types'
+import { withUserAi } from '@/lib/ai-spend/user-scope'
 
 const SURFACE_LIMIT = 10
 // Same gate for both "is there enough signal to write a real pattern" and
@@ -170,19 +171,21 @@ ${summaryInput}
 Write 2-4 sentences identifying the real pattern in what they're rejecting vs. showing interest in vs. actually applying to, and one concrete, specific recommendation for adjusting their target based on it. Reference actual reasons/roles/companies from the data above — never invent a pattern that isn't there. If there's genuinely no clear pattern yet, say so honestly instead of forcing one.`
 
   try {
-    const client = getAnthropicClient()
-    const stream = client.messages.stream({
-      model: 'claude-sonnet-5',
-      max_tokens: 800,
-      thinking: { type: 'disabled' },
-      messages: [{ role: 'user', content: prompt }],
+    return await withUserAi({ userId: candidateId, feature: 'job_pattern' }, async () => {
+      const client = getAnthropicClient()
+      const stream = client.messages.stream({
+        model: 'claude-sonnet-5',
+        max_tokens: 800,
+        thinking: { type: 'disabled' },
+        messages: [{ role: 'user', content: prompt }],
+      })
+      const message = await stream.finalMessage()
+      const text = message.content
+        .filter((block) => block.type === 'text')
+        .map((block) => block.text)
+        .join('')
+      return { summary: text || null, signalCount }
     })
-    const message = await stream.finalMessage()
-    const text = message.content
-      .filter((block) => block.type === 'text')
-      .map((block) => block.text)
-      .join('')
-    return { summary: text || null, signalCount }
   } catch (error) {
     console.error('Failed to generate job-search pattern summary for candidate', candidateId, error)
     return { summary: null, signalCount }

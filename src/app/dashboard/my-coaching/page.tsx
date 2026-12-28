@@ -24,6 +24,7 @@ const VIA: Record<string, string> = {
   coach_code: 'your coach',
   coach: 'your coach',
   admin: 'NextChapter',
+  org_award: 'a program you joined',
   membership: 'your Alumni plan',
 }
 

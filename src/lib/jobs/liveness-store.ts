@@ -1,7 +1,6 @@
 import 'server-only'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
-import { closeArchivedOpenings } from '@/lib/companies/job-openings'
 
 // Writes for the liveness system (liveness.ts, ncrawl/liveness.py): archive postings
 // found dead (closeReason 'expired_checked'), stamp lastVerifiedAt on ones found live,
@@ -21,29 +20,63 @@ export async function archiveDeadPostings(where: { ids?: string[]; urls?: string
   return r.count
 }
 
-/** Company job history follows the board (best-effort; the nightly index repairs it too). */
-export async function closeOpeningsQuietly() {
+/**
+ * Company job history follows the board for the postings just archived (best-effort; the nightly hiring index closes the rest and its
+ * sweep catches anything missed). Keyed by their urls, in chunks, so it touches only those openings. It used to run
+ * closeArchivedOpenings() with no `since`, which walks every archived posting (~900k): 40 s a statement on average, up to the 2-minute
+ * statement timeout, batch after batch, after every re-verify run that archived anything (direct-reverify ran 240-316 s of a 150 s
+ * budget and once to its bundle's 800 s limit, 2026-12-18).
+ */
+export async function closeOpeningsQuietly(urls: string[]): Promise<number> {
+  let closed = 0
   try {
-    await closeArchivedOpenings()
+    for (let i = 0; i < urls.length; i += 1000) {
+      closed += await prisma.$executeRaw`
+        UPDATE "CompanyJobOpening" o
+        SET "closedAt" = p."archivedAt", "closeReason" = p."closeReason", "updatedAt" = now()
+        FROM "ExclusiveJobPosting" p
+        WHERE o.url = ANY(${urls.slice(i, i + 1000)}::text[]) AND p.url = o.url
+          AND p."archivedAt" IS NOT NULL AND o."closedAt" IS NULL AND o."lastSeenAt" <= p."archivedAt"`
+    }
   } catch (error) {
     console.error('liveness: could not close archived openings', error)
   }
+  return closed
 }
 
 /** lastVerifiedAt = the later of what we hold and `at`, per url. */
 export async function stampVerified(rows: { url: string; at: Date }[]): Promise<number> {
-  const clean = rows.filter((r) => r.url && !Number.isNaN(r.at.getTime()))
+  // Sorted, and retried on a deadlock: two feeds stamping overlapping rows at once deadlocked (usajobs-board-feed, 2026-12-21).
+  const clean = rows.filter((r) => r.url && !Number.isNaN(r.at.getTime())).sort((x, y) => (x.url < y.url ? -1 : x.url > y.url ? 1 : 0))
   let n = 0
   for (let i = 0; i < clean.length; i += 1000) {
     const chunk = clean.slice(i, i + 1000)
-    n += await prisma.$executeRaw`
+    n += await retryOnDeadlock(() => prisma.$executeRaw`
       UPDATE "ExclusiveJobPosting" p
-      SET "lastVerifiedAt" = v.at
-      FROM unnest(${chunk.map((r) => r.url)}::text[], ${chunk.map((r) => r.at.toISOString())}::timestamptz[]) AS v(url, at)
-      WHERE p.url = v.url AND (p."lastVerifiedAt" IS NULL OR p."lastVerifiedAt" < v.at)
-    `
+      SET "lastVerifiedAt" = s.at
+      FROM (
+        SELECT q.id, v.at FROM unnest(${chunk.map((r) => r.url)}::text[], ${chunk.map((r) => r.at.toISOString())}::timestamptz[]) AS v(url, at)
+        JOIN "ExclusiveJobPosting" q ON q.url = v.url AND (q."lastVerifiedAt" IS NULL OR q."lastVerifiedAt" < v.at)
+        ORDER BY q.id
+        FOR UPDATE OF q
+      ) s
+      WHERE p.id = s.id
+    `)
   }
   return n
+}
+
+/** Runs a write again (up to 3 tries, a short random wait between) when Postgres picked it as a deadlock's victim. */
+export async function retryOnDeadlock<T>(fn: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fn()
+    } catch (e) {
+      const deadlock = /40P01|deadlock detected/.test(e instanceof Error ? e.message : String(e))
+      if (!deadlock || attempt >= 3) throw e
+      await new Promise((r) => setTimeout(r, 200 + Math.random() * 800 * attempt))
+    }
+  }
 }
 
 /** A live job re-listed under a new aggregator link (Jooble re-issues ids): move the row. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { layoffKind, parseSitemapEntries, pickDailyList, type SitemapEntry } from '@/lib/seo/daily-index-list'
+import { employerLinks, hubPages, layoffKind, parseSitemapEntries, pickDailyList, pickMixedList, type SitemapEntry } from '@/lib/seo/daily-index-list'
 
 const S = 'https://launchyournextchapter.com'
 const NOW = Date.parse('2026-10-29T12:00:00Z')
@@ -52,5 +52,26 @@ describe('pickDailyList', () => {
   it('returns fewer than the list size when every page was asked about', () => {
     const all = Object.fromEntries(entries.map((x) => [x.url, '2026-10-29T08:00:00Z']))
     expect(pickDailyList(entries, all, 10, NOW)).toEqual([])
+  })
+})
+
+describe('pickMixedList', () => {
+  const day = '2026-10-28T00:00:00.000Z'
+  const entries = ['a', 'b', 'c', 'd', 'e'].map((x) => e(`/layoffs/company/${x}`, day))
+  const hubs = hubPages([e('/jobs/title/nurse', null), e('/jobs/title/remote', null), e('/jobs/title/nurse/texas', null), e('/jobs/title/chef', null), e('/jobs/title/chef/ohio', null), e('/jobs/abc', null)])
+  const employers = employerLinks('<a href="/employers/amazon"></a><a href="/employers/apple"></a><a href="/employers/amazon"></a><a href="/employers/ibm"></a><a href="/employers/hp"></a>')
+  const paths = (p: { url: string }[]) => p.map((x) => x.url.replace(S, ''))
+
+  it('orders hubs: section pages, then role-in-a-place and role pages in turn', () => {
+    expect(hubs.map((u) => u.replace(S, '')).slice(0, 3)).toEqual(['/jobs/title', '/salaries', '/places'])
+    expect(hubs.map((u) => u.replace(S, '')).slice(-4)).toEqual(['/jobs/title/nurse/texas', '/jobs/title/nurse', '/jobs/title/chef/ohio', '/jobs/title/chef'])
+  })
+  it('puts hubs and employers ahead of the latest layoffs', () => {
+    expect(pickMixedList({ entries, hubs, employers }, {}, 10, NOW).map((p) => p.reason)).toEqual(['hub', 'hub', 'hub', 'hub', 'employer', 'employer', 'employer', 'latest', 'latest', 'latest'])
+  })
+  it('gives empty places to the latest layoffs, and asks about a hub once', () => {
+    const requested = Object.fromEntries([...hubs, ...employers.slice(0, 3)].map((u) => [u, '2026-10-01T00:00:00Z']))
+    expect(paths(pickMixedList({ entries, hubs, employers }, requested, 10, NOW))).toEqual(['/employers/hp', '/layoffs/company/a', '/layoffs/company/b', '/layoffs/company/c', '/layoffs/company/d', '/layoffs/company/e'])
+    expect(pickMixedList({ entries, hubs: [], employers: [] }, {}, 3, NOW).map((p) => p.reason)).toEqual(['latest', 'latest', 'latest'])
   })
 })

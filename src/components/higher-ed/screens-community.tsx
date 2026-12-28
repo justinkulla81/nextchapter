@@ -952,10 +952,15 @@ export async function AdminPrivacy({ ctx, searchParams, base }: Props) {
   const q = searchParams?.lookup?.trim() ?? ''
   const [requests, found] = await Promise.all([listRequests(ctx.institution.id), q ? findMembers(ctx.institution.id, q) : Promise.resolve([])])
   const write = !ctx.readOnly
+  // A college's members are alumni under FERPA; a workforce organization's are the people on its list.
+  const wf = orgKindOf(ctx.institution.orgType) === 'workforce'
+  const holder = wf ? 'the organization' : 'the college'
   return (
     <div className="space-y-8">
       <p className="max-w-2xl text-sm text-muted-foreground">
-        FERPA and privacy requests. Alumni send these from their Privacy tab, or you log one for a request that came by phone or mail. Export gives everything the college holds about the person; delete removes the college’s record and keeps only a log line with the email.
+        {wf
+          ? `Privacy requests. People send these from their own account's privacy settings, or you log one for a request that came by phone or mail. Export gives everything ${ctx.institution.name} holds about the person; delete removes your record and keeps only a log line with the email.`
+          : 'FERPA and privacy requests. Alumni send these from their Privacy tab, or you log one for a request that came by phone or mail. Export gives everything the college holds about the person; delete removes the college’s record and keeps only a log line with the email.'}
       </p>
       <Section id="pr-open" title="Requests">
         {requests.length ? (
@@ -975,7 +980,7 @@ export async function AdminPrivacy({ ctx, searchParams, base }: Props) {
                         </a>
                       )}
                       {r.kind === 'DELETE' && r.memberId ? (
-                        <ConfirmActionButton variant="outline" label="Delete record" confirm={`Delete the college’s record of ${r.email}? This can’t be undone.`} confirmLabel="Delete permanently" run={A.deleteMemberAction.bind(null, slug, r.memberId, r.id)} />
+                        <ConfirmActionButton variant="outline" label="Delete record" confirm={`Delete ${holder}’s record of ${r.email}? This can’t be undone.`} confirmLabel="Delete permanently" run={A.deleteMemberAction.bind(null, slug, r.memberId, r.id)} />
                       ) : (
                         <ActionButton label="Mark done" done="Marked done." run={A.completeDataRequest.bind(null, slug, r.id)} />
                       )}
@@ -987,12 +992,12 @@ export async function AdminPrivacy({ ctx, searchParams, base }: Props) {
             ))}
           </ul>
         ) : (
-          <EmptyState icon={ShieldCheck} title="No requests" description="When an alum asks for their data, a correction or deletion, it shows here." />
+          <EmptyState icon={ShieldCheck} title="No requests" description={wf ? 'When someone asks for their data, a correction or deletion, it shows here.' : 'When an alum asks for their data, a correction or deletion, it shows here.'} />
         )}
       </Section>
-      <Section id="pr-lookup" title="Look someone up" intro="By email, last name or student ID. For a request that didn’t come through the portal.">
+      <Section id="pr-lookup" title="Look someone up" intro={wf ? 'By email or last name. For a request that didn’t come through the portal.' : 'By email, last name or student ID. For a request that didn’t come through the portal.'}>
         <form method="get" action={`${base}/privacy`} className="flex flex-wrap gap-2">
-          <Input name="lookup" defaultValue={q} placeholder="Email, last name or ID (3+ characters)" aria-label="Look up a person" className="w-72" />
+          <Input name="lookup" defaultValue={q} placeholder={wf ? 'Email or last name (3+ characters)' : 'Email, last name or ID (3+ characters)'} aria-label="Look up a person" className="w-72" />
           <Button type="submit" variant="outline">
             Look up
           </Button>
@@ -1011,7 +1016,7 @@ export async function AdminPrivacy({ ctx, searchParams, base }: Props) {
                     <a className="inline-flex h-8 items-center rounded-md border border-input px-3 text-sm hover:bg-muted" href={`/i/${slug}/export/member-data?memberId=${m.id}`}>
                       Download their data
                     </a>
-                    <ConfirmActionButton variant="outline" label="Delete record" confirm={`Delete the college’s record of ${m.email}? This can’t be undone.`} confirmLabel="Delete permanently" run={A.deleteMemberAction.bind(null, slug, m.id, null)} />
+                    <ConfirmActionButton variant="outline" label="Delete record" confirm={`Delete ${holder}’s record of ${m.email}? This can’t be undone.`} confirmLabel="Delete permanently" run={A.deleteMemberAction.bind(null, slug, m.id, null)} />
                   </span>
                 )}
               </li>

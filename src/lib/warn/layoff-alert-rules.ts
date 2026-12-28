@@ -3,6 +3,7 @@
  * morning digest, and what that email and the notice's label say. Pure, so
  * the rules are testable without a database or a mail server.
  */
+import { oneLine } from '@/lib/text/one-line'
 import { costLines, type CostFields } from './layoff-cost'
 
 export const ALERT_MIN_EMPLOYEES = 250
@@ -111,7 +112,7 @@ export const sizeLabel = (employees: number | null, percent: number | null): str
   employees ? `${employees.toLocaleString('en-US')} jobs` : percent ? `${percent}% of staff` : 'size unknown'
 
 export function alertSubject(a: AlertInput): string {
-  return `Layoff alert: ${a.employer}${a.division ? ` — ${a.division} division` : ''} (${sizeLabel(a.employees, a.percent)})${a.inCrm ? ' — in your CRM' : ''}${a.confirmed ? '' : ' — unconfirmed'}`
+  return oneLine(`Layoff alert: ${a.employer}${a.division ? ` — ${a.division} division` : ''} (${sizeLabel(a.employees, a.percent)})${a.inCrm ? ' — in your CRM' : ''}${a.confirmed ? '' : ' — unconfirmed'}`)
 }
 
 const KIND_LABEL: Record<LayoffKind, string> = {
@@ -308,7 +309,7 @@ export interface DigestItem {
 export function digestSubject(items: Pick<DigestItem, 'employer'>[]): string {
   const names = items.slice(0, 3).map((i) => i.employer).join(', ')
   const rest = items.length - 3
-  return `${items.length} more layoff ${items.length === 1 ? 'alert' : 'alerts'}: ${names}${rest > 0 ? ` and ${rest} more` : ''}`
+  return oneLine(`${items.length} more layoff ${items.length === 1 ? 'alert' : 'alerts'}: ${names}${rest > 0 ? ` and ${rest} more` : ''}`)
 }
 
 export function digestBody(items: DigestItem[], links: { notices: string }): string {
@@ -345,8 +346,8 @@ export interface OfficialItem {
 export const officialLabel = (kind: 'warn' | 'sec') => (kind === 'sec' ? 'SEC 8-K filing' : 'state layoff filing')
 
 export function officialSubject(items: Pick<OfficialItem, 'employer' | 'kind'>[]): string {
-  if (items.length === 1) return `Now official: ${items[0].employer} — ${officialLabel(items[0].kind)}`
-  return `Now official: ${items.length} layoffs confirmed by filings — ${items.slice(0, 3).map((i) => i.employer).join(', ')}${items.length > 3 ? ` and ${items.length - 3} more` : ''}`
+  if (items.length === 1) return oneLine(`Now official: ${items[0].employer} — ${officialLabel(items[0].kind)}`)
+  return oneLine(`Now official: ${items.length} layoffs confirmed by filings — ${items.slice(0, 3).map((i) => i.employer).join(', ')}${items.length > 3 ? ` and ${items.length - 3} more` : ''}`)
 }
 
 export function officialBody(items: OfficialItem[], links: { notices: string }): string {

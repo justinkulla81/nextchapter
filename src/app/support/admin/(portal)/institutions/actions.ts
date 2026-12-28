@@ -6,7 +6,8 @@ import { prisma } from '@/lib/prisma'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { createInstitution, seedDemoContent, updateInstitutionBranding, uploadInstitutionImage as uploadImage } from '@/lib/institution/admin'
 import { inviteInstitutionUser } from '@/lib/institution/invite'
-import type { InstitutionUserRole } from '@prisma/client'
+import type { InstitutionUserRole, Prisma } from '@prisma/client'
+import { isHeldFeature, withHeldFeature } from '@/lib/workforce/held-features'
 import { DEMO_TENANTS } from '@/lib/higher-ed/demo-tenants'
 import { resetDemoInstitution } from '@/lib/higher-ed/demo-seed'
 import { isInstitutionPlan } from '@/lib/plans/entitlements'
@@ -227,4 +228,44 @@ export async function saveCollegeRegion(institutionId: string, input: { name: st
   captureServerEvent(admin?.email ?? 'admin', 'institution_region_saved', { institutionId, states: areas.map((a) => a.state), counties: areas.reduce((n, a) => n + a.counties.length, 0) })
   revalidatePath('/support/admin/institutions')
   return { message: 'Region saved.' }
+}
+
+/** A NextChapter admin turns a held feature on or off for one organization (src/lib/workforce/held-features.ts). */
+export async function setHeldFeature(institutionId: string, key: string, on: boolean): Promise<{ error?: string; message?: string; ok?: boolean }> {
+  const admin = await requireAdmin()
+  if (!isHeldFeature(key)) return { error: 'That feature is not on the held list.' }
+  const inst = await prisma.institution.findUnique({ where: { id: institutionId }, select: { enabledFeatures: true } })
+  if (!inst) return { error: 'That organization is gone.' }
+  await prisma.institution.update({ where: { id: institutionId }, data: { enabledFeatures: withHeldFeature(inst.enabledFeatures, key, on) as Prisma.InputJsonValue } })
+  captureServerEvent(admin?.email ?? 'admin', 'held_feature_set', { institutionId, feature: key, on })
+  revalidatePath('/support/admin/institutions')
+  return { ok: true, message: on ? 'Turned on.' : 'Turned off.' }
+}
+
+/**
+ * The Complete package and the growth path for a chamber or economic development organization (src/lib/regions/growth-path.ts):
+ * Complete on or off (enabledFeatures.partnerPackage) and the growth path threshold (enabledFeatures.growthPath.threshold; empty:
+ * the default, 5% of member companies and never fewer than 25). Written with jsonb_set so nothing else in enabledFeatures moves.
+ */
+export async function saveCompletePackage(institutionId: string, _prev: InstitutionFormState, formData: FormData): Promise<InstitutionFormState> {
+  const admin = await requireAdmin()
+  const pkg = String(formData.get('package') ?? '')
+  if (!['complete', 'essentials'].includes(pkg)) return { error: 'Pick Essentials or Complete.' }
+  const raw = String(formData.get('threshold') ?? '').trim()
+  const threshold = raw === '' ? null : Number(raw)
+  if (threshold !== null && (!Number.isInteger(threshold) || threshold < 1 || threshold > 100000)) return { error: 'The threshold is a whole number of member employers, or empty for the default.' }
+  const before = await prisma.institution.findUnique({ where: { id: institutionId }, select: { enabledFeatures: true } })
+  if (!before) return { error: 'That organization is gone.' }
+  const prevPkg = (before.enabledFeatures as { partnerPackage?: unknown } | null)?.partnerPackage ?? null
+  await prisma.$executeRaw`
+    UPDATE "Institution" SET "enabledFeatures" = jsonb_set(
+      jsonb_set(COALESCE("enabledFeatures", '{}'::jsonb), '{partnerPackage}', to_jsonb(${pkg}::text), true),
+      '{growthPath}',
+      CASE WHEN ${threshold}::int IS NULL THEN COALESCE("enabledFeatures"->'growthPath', '{}'::jsonb) - 'threshold'
+           ELSE COALESCE("enabledFeatures"->'growthPath', '{}'::jsonb) || jsonb_build_object('threshold', ${threshold}::int) END,
+      true)
+    WHERE "id" = ${institutionId}`
+  captureServerEvent(admin?.email ?? 'admin', 'complete_package_saved', { institutionId, package: pkg, previousPackage: prevPkg, threshold })
+  revalidatePath('/support/admin/institutions')
+  return { ok: pkg === 'complete' ? 'Saved. Complete is on; the organization sees it on its next page load.' : 'Saved.' }
 }

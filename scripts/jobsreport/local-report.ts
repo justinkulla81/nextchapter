@@ -40,7 +40,7 @@ const CTE = `with l0 as (
          when p.level='MID_IC' then '1 Mid-level IC' when p.level in ('SENIOR_IC','PRINCIPAL') then '2 Senior IC'
          when p.level in ('MANAGER','SR_MANAGER') then '3 Manager' when p.level is null then '9 Unknown' else '4 Director and above' end lg,
     ${FAMILY_CASE.replace(/title/g, 'p.title')} fam
-  from "ExclusiveJobPosting" p where p."archivedAt" is null and p.location ~* $1 and p.location !~* $2),
+  from "ExclusiveJobPosting" p where p."archivedAt" is null and coalesce(lower(p."employmentType"),'') not in ('internship','co_op','coop') and p.location ~* $1 and p.location !~* $2),
 l as (select *, d ~ '\\m(ai|artificial intelligence|machine learning|generative|llm|copilot)\\M' is_ai from l0)`
 
 function loadQueries(): Record<string, string> {

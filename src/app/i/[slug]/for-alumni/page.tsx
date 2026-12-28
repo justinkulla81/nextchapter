@@ -5,7 +5,7 @@ import { prisma } from '@/lib/prisma'
 import { readProfile } from '@/lib/higher-ed/profile'
 import { readableTextOn } from '@/lib/higher-ed/branding'
 import { memberCards, serviceSettingsFrom } from '@/lib/higher-ed/services'
-import { MIN_CELL_SIZE } from '@/lib/admin/cell-suppression'
+import { REPORT_MIN_CELL } from '@/lib/privacy/reporting'
 import { InstitutionMark } from '@/components/higher-ed/InstitutionMark'
 import { buttonVariants } from '@/components/ui/button'
 import { CollegeSignIn } from '@/components/higher-ed/CollegeSignIn'
@@ -30,7 +30,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 // The public page a college links from its website and alumni magazine:
 // what every alum gets, for any career move, and how to join. Numbers are
-// counts, shown only once they're big enough to say nothing about anyone.
+// counts, shown only once they're big enough to say nothing about anyone
+// (REPORT_MIN_CELL, docs/privacy-reporting.md).
 export default async function ForAlumniPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const inst = await load(slug)
@@ -98,15 +99,15 @@ export default async function ForAlumniPage({ params }: { params: Promise<{ slug
             </ul>
           </section>
         )}
-        {(joined >= MIN_CELL_SIZE || landed >= MIN_CELL_SIZE) && (
+        {(joined >= REPORT_MIN_CELL || landed >= REPORT_MIN_CELL) && (
           <section aria-label="So far" className="grid gap-3 sm:grid-cols-2">
-            {joined >= MIN_CELL_SIZE && (
+            {joined >= REPORT_MIN_CELL && (
               <div className="rounded-lg border border-border bg-card p-4">
                 <p className="text-3xl font-semibold tabular-nums">{joined.toLocaleString()}</p>
                 <p className="text-sm text-muted-foreground">{inst.name} alumni have joined</p>
               </div>
             )}
-            {landed >= MIN_CELL_SIZE && (
+            {landed >= REPORT_MIN_CELL && (
               <div className="rounded-lg border border-border bg-card p-4">
                 <p className="text-3xl font-semibold tabular-nums">{landed.toLocaleString()}</p>
                 <p className="text-sm text-muted-foreground">shared that they landed their next role</p>

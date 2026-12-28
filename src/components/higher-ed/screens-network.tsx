@@ -3,6 +3,9 @@
 // Career Services: Employers. Employer: Shared Dossiers with intro
 // requests, and their page and roles.
 
+import { after } from 'next/server'
+import { recordDossierViews } from '@/lib/regions/apply-confirm-server'
+import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { Briefcase, Building2, Star, Users } from 'lucide-react'
 import { prisma } from '@/lib/prisma'
@@ -12,6 +15,8 @@ import { alumniAtCompanies, countMentorInvitable } from '@/lib/higher-ed/mentor-
 import { MentorStatsScreen } from './MentorStatsScreen'
 import { EmployerCapstones } from './screens-programs'
 import { employerRoleStatusLabel } from '@/lib/workforce/employer-jobs'
+import { publicJobsDefault } from '@/lib/workforce/public-org-jobs'
+import { orgBasePath, orgKindOf } from '@/lib/higher-ed/workspaces'
 import { collegeJobs, employerProfileFor, employerRoles, introStatusFor, listCollegeEmployers, pendingIntros } from '@/lib/higher-ed/employers'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
 import { inviteStudents, sendMentorInvites } from '@/app/i/[slug]/(portal)/network-actions'
@@ -23,6 +28,16 @@ import { campusJobs } from '@/lib/higher-ed/campus-jobs'
 import { StatTile } from './StatTile'
 import { ConfirmActionButton } from './ConfirmActionButton'
 import { EmployerDecision, EmployerRoleForm, IntroAnswerButtons, IntroAskButton } from './NetworkControls'
+import { JobRelocationTagControl } from './RelocationControls'
+import { isCommittedMover, moversFirst, settableTagOf, type JobTagRow } from '@/lib/workforce/relocation-network'
+import { moveIntentsByMember, tagsForPostings } from '@/lib/workforce/relocation-network-server'
+import { TalentExchangeSection } from './screens-member-loops'
+import { TalentCountPanel } from '@/components/employer-plans/TalentCountPanel'
+import { hiringPlan, planAllows, planFor } from '@/lib/employer/hiring-plans'
+import { planOf } from '@/lib/employer/hiring-plan-server'
+import { showsDemand, talentCountLine } from '@/lib/employer/talent-count'
+import { employerTalentCounts } from '@/lib/employer/talent-count-server'
+import { areaLabelFor } from '@/lib/workforce/relocation-network-server'
 
 type Props = { ctx: WorkspaceContext; base: string; searchParams?: { q?: string } }
 
@@ -120,7 +135,8 @@ export async function IntroRequestsCard({ ctx }: { ctx: WorkspaceContext }) {
         {intros.map((i) => (
           <li key={i.id} className="space-y-2">
             <p className="text-sm">
-              <span className="font-medium">{i.employerProfile.companyName}</span> saw the Dossier you share with employers.
+              <span className="font-medium">{i.employerProfile.companyName}</span>{' '}
+              {ctx.institution.orgType === 'COLLEGE' ? 'saw the Dossier you share with employers.' : 'is hiring and saw your profile. Say yes and you each see the other’s contact details.'}
               {i.note && <span className="block text-muted-foreground">&ldquo;{i.note}&rdquo;</span>}
             </p>
             {!ctx.readOnly && <IntroAnswerButtons slug={ctx.institution.slug} requestId={i.id} />}
@@ -213,8 +229,9 @@ export async function CareerEmployers({ ctx }: Props) {
 
 export async function EmployerDossiersWithIntros({ ctx }: Props) {
   // A workforce org's member company sees shared Dossiers only while hiring.
+  let company: Awaited<ReturnType<typeof memberCompanyFor>> = null
   if (ctx.institution.orgType !== 'COLLEGE') {
-    const c = await memberCompanyFor(ctx)
+    const c = (company = await memberCompanyFor(ctx))
     if (!c?.hiring) {
       return (
         <EmptyState
@@ -225,21 +242,83 @@ export async function EmployerDossiersWithIntros({ ctx }: Props) {
       )
     }
   }
+  const workforce = ctx.institution.orgType !== 'COLLEGE'
+  // A member employer on Free sees counts only; who the people are unlocks on Hiring (owner decision 2026-12-21, planAllows).
+  if (workforce && company) {
+    const plan = await planOf(company.id, ctx.institution.isDemo)
+    const names = planAllows(plan.plan, 'shared_people')
+    if (!names || ctx.institution.isDemo) {
+      const employerProfileId = await employerProfileFor(ctx)
+      const [counts, areaLabel] = await Promise.all([employerTalentCounts(ctx, employerProfileId), areaLabelFor(ctx.institution.id)])
+      const need = hiringPlan(planFor('shared_people'))
+      const panel = (
+        <TalentCountPanel
+          line={talentCountLine(counts, areaLabel)}
+          planHref={`${orgBasePath(ctx.institution.slug, ctx.institution.orgType)}/employer/plan`}
+          companyId={company.id}
+          orgId={ctx.institution.id}
+          count={counts.matching}
+          planLabel={need.label}
+          demand={showsDemand(counts)}
+          previewNote={ctx.institution.isDemo ? (names ? `Demo preview: an employer on Free sees only this count. On ${hiringPlan(plan.plan).label}, the people are listed below.` : 'Demo preview: this is what an employer on Free sees.') : null}
+        />
+      )
+      if (!names) {
+        const exchange = <TalentExchangeSection ctx={ctx} companyId={company.id} employerProfileId={employerProfileId} namedMemberIds={[]} />
+        return (
+          <div className="space-y-6">
+            {exchange}
+            {panel}
+          </div>
+        )
+      }
+      return <DossierList ctx={ctx} company={company} lead={panel} />
+    }
+  }
+  return <DossierList ctx={ctx} company={company} lead={null} />
+}
+
+async function DossierList({ ctx, company, lead }: { ctx: WorkspaceContext; company: Awaited<ReturnType<typeof memberCompanyFor>>; lead: ReactNode }) {
   const [rows, employerProfileId] = await Promise.all([listEmployerDossiers(ctx), employerProfileFor(ctx)])
+  const workforce = ctx.institution.orgType !== 'COLLEGE'
+  // The talent exchange first: people other member companies laid off, without their names (src/lib/workforce/talent-exchange.ts).
+  const exchange = workforce ? (
+    <TalentExchangeSection ctx={ctx} companyId={company?.id ?? null} employerProfileId={employerProfileId} namedMemberIds={rows.map((r) => r.memberId)} />
+  ) : null
   if (!rows.length) {
-    return <EmptyState icon={Users} title="No shared Dossiers yet" description="Members appear here only after they choose to share their Dossier with employers." />
+    return (
+      <div className="space-y-6">
+        {lead}
+        {exchange}
+        <EmptyState icon={Users} title="No shared Dossiers yet" description={workforce ? 'People appear here only after they choose to share their Dossier (their candidate profile) with employers.' : 'Members appear here only after they choose to share their Dossier with employers.'} />
+      </div>
+    )
   }
   const status = employerProfileId ? await introStatusFor(employerProfileId, rows.map((r) => r.memberId)) : new Map()
-  const workforce = ctx.institution.orgType !== 'COLLEGE'
+  // "Employers viewed your profile this week" in each person's weekly email (src/lib/regions/apply-confirm.ts): one row per employer,
+  // person and day, after the page is sent; real employer logins only (no admin, View-as, demo or staff seat).
+  if (employerProfileId && !ctx.readOnly) {
+    const viewer = { mode: ctx.mode, isNcAdmin: ctx.isNcAdmin, userId: ctx.userId, staffSeats: ctx.staffUsers.length, employerProfileId, institution: { id: ctx.institution.id, isDemo: ctx.institution.isDemo } }
+    const ids = rows.map((r) => r.memberId)
+    after(() => recordDossierViews(viewer, ids))
+  }
+  // Movers first, among the people who chose to share their profile only (rows come from the consent view).
+  const intents = workforce ? await moveIntentsByMember(ctx.institution.id, rows.map((r) => r.memberId)).catch(() => new Map()) : new Map<string, import('@/lib/workforce/edo-attraction').MoveIntent | null>()
+  const ordered = moversFirst(rows, intents)
   return (
     <div className="space-y-4">
+      {lead}
+      {exchange}
       <p className="max-w-2xl text-sm text-muted-foreground">
-        {rows.length.toLocaleString()} {workforce ? `people in ${ctx.institution.programBrandName ?? ctx.institution.name}` : 'members'} chose to share their profile
+        {rows.length.toLocaleString()} {workforce ? `people in ${ctx.institution.programBrandName ?? ctx.institution.name}` : 'members'} chose to share their {workforce ? 'Dossier (their candidate profile)' : 'Dossier'}{' '}
         with hiring employers. Ask for an introduction; each person says yes or no, and you see their email only if they say yes.
         {ctx.readOnly && employerProfileId && ' This is a read-only preview, so the button to ask is hidden.'}
       </p>
+      {ordered.some((r) => isCommittedMover(intents.get(r.memberId))) && (
+        <p className="text-sm text-muted-foreground">People who said at sign-up that they plan to move to the area come first.</p>
+      )}
       <ul className="grid gap-3 sm:grid-cols-2">
-      {rows.map((r) => {
+      {ordered.map((r) => {
         const s = status.get(r.memberId)
         return (
           <li key={r.memberId} className="space-y-3 rounded-lg border border-border bg-card p-4">
@@ -278,9 +357,13 @@ export async function EmployerPage({ ctx }: Props) {
     }),
     employerRoles(ctx.institution.id, employerProfileId),
   ])
+  const workforce = orgKindOf(ctx.institution.orgType) === 'workforce'
+  const orgSettings = workforce ? await prisma.institution.findUnique({ where: { id: ctx.institution.id }, select: { orgType: true, enabledFeatures: true } }) : null
   const counts = await alumniAtCompanies(ctx.institution.id, [{ companyId: null, normalized: normalizeOrgName(profile.companyName) }])
   const alumni = [...counts.values()][0] ?? 0
   const featured = link?.packageTier === 'FEATURED' && link.featuredUntil && link.featuredUntil > new Date()
+  // A workforce organization's member employer marks its own jobs open to relocators (relocation-network.ts).
+  const relocTags = workforce ? await tagsForPostings(roles.map((r) => r.id)) : new Map<string, JobTagRow[]>()
   return (
     <div className="space-y-6">
       <section aria-label="Your page" className="flex items-center gap-4 rounded-lg border border-border bg-card p-4">
@@ -302,7 +385,7 @@ export async function EmployerPage({ ctx }: Props) {
           <h2 id="post-role" className="text-base font-semibold">
             Post a role for {ctx.institution.name} alumni
           </h2>
-          <EmployerRoleForm slug={ctx.institution.slug} />
+          <EmployerRoleForm slug={ctx.institution.slug} publicBoard={orgSettings ? { orgName: ctx.institution.name, on: publicJobsDefault(orgSettings) } : undefined} />
         </section>
       )}
       <section aria-labelledby="roles" className="space-y-2">
@@ -312,13 +395,18 @@ export async function EmployerPage({ ctx }: Props) {
         {roles.length ? (
           <ul className="divide-y divide-border rounded-lg border border-border bg-card text-sm">
             {roles.map((r) => (
-              <li key={r.id} className="flex justify-between gap-2 p-3">
-                <span>
-                  {r.title}
-                  {r.location ? ` · ${r.location}` : ''}
+              <li key={r.id} className="flex flex-wrap justify-between gap-2 p-3">
+                <span className="space-y-1">
+                  <span className="block">
+                    {r.title}
+                    {r.location ? ` · ${r.location}` : ''}
+                  </span>
+                  {workforce && !ctx.readOnly && r.status !== 'rejected' && (
+                    <JobRelocationTagControl slug={ctx.institution.slug} postingId={r.id} title={r.title} by="employer" current={settableTagOf(relocTags.get(r.id))?.tag ?? null} months={settableTagOf(relocTags.get(r.id))?.months ?? null} />
+                  )}
                 </span>
                 <span className="text-muted-foreground">
-                  {employerRoleStatusLabel(r.status, ctx.institution.name)} · {fmt(r.createdAt)}
+                  {r.status === 'approved' && !r.institutionScopeId ? 'Live on the public board' : employerRoleStatusLabel(r.status, ctx.institution.name)} · {fmt(r.createdAt)}
                   {r.status === 'rejected' && r.rejectionReason && <span className="block text-xs">{r.rejectionReason}</span>}
                 </span>
               </li>

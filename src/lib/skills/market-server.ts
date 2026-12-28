@@ -40,34 +40,83 @@ const DIM_G: Record<string, number> = { all: 15, ind: 7, fn: 11, st: 13, lvl: 14
 const DIM_OF_GROUP: Record<number, SkillDimension | 'all'> = { 15: 'all', 7: 'industry', 11: 'function', 13: 'state', 14: 'level' }
 
 export async function computeSkillsMarket(now = new Date()): Promise<SkillMarket> {
-  // One statement per grouping, so none runs long enough to meet a statement timeout on the pooled connection.
-  const GROUPINGS = ['', 'ind', 'fn', 'st', 'lvl']
-  const cells: CellRow[] = []
-  for (const by of GROUPINGS) {
-    const rows = await prisma.$queryRawUnsafe<CellRow[]>(`WITH b AS (
-        SELECT t.term, ${INDUSTRY} AS ind, NULLIF(btrim(p."targetFunction"), '') AS fn, ${STATE} AS st, ${LEVEL} AS lvl,
-          ${FRESH} AS fresh, e."observedExposure" AS expo, (cardinality(p."aiSkillGroups") > 0) AS ai
+  // The live board is read once: one scan into sm_post (the postings that name skills, narrow columns), exploded once into
+  // sm_skill (one row per posting and skill, ~1.2M in Dec 2026). Every grouping below reads those temp tables, not the board.
+  // Re-scanning and re-exploding the board in each of eight statements took 30+ s apiece and ran the job past its time limit
+  // on 2026-12-19. Nothing leaves the database but the grouped cells.
+  return prisma.$transaction(
+    async (tx) => {
+      await tx.$executeRawUnsafe(`SET LOCAL statement_timeout = 240000`)
+      await tx.$executeRawUnsafe(`CREATE TEMP TABLE sm_post ON COMMIT DROP AS
+        SELECT ${INDUSTRY} AS ind, NULLIF(btrim(p."targetFunction"), '') AS fn, ${STATE} AS st, ${LEVEL} AS lvl, ${FRESH} AS fresh,
+          e."observedExposure" AS expo, (cardinality(p."aiSkillGroups") > 0) AS ai, p."socCode" AS soc, ${MID} AS mid, p."skills" AS skills
         FROM "ExclusiveJobPosting" p
-        CROSS JOIN LATERAL (SELECT DISTINCT lower(btrim(x)) AS term FROM unnest(p."skills") AS x) t
         LEFT JOIN "OccupationAiExposure" e ON e.soc6 = left(p."socCode", 7)
-        WHERE ${LIVE} AND cardinality(p."skills") > 0)
-      SELECT term, ${by ? by : 'NULL::text'} AS ${by || 'ind'}, ${['ind', 'fn', 'st', 'lvl'].filter((c) => c !== (by || 'ind')).map((c) => `NULL::text AS ${c}`).join(', ')},
-        ${DIM_G[by || 'all']}::int AS g, count(*)::int AS n,
-        count(*) FILTER (WHERE fresh)::int AS fresh, avg(expo)::float8 AS expo, count(expo)::int AS expo_n,
-        count(*) FILTER (WHERE ai)::int AS ai
-      FROM b WHERE term <> ''
-      GROUP BY term${by ? `, ${by}` : ''}
-      HAVING count(*) >= ${MIN_CELL}${by ? ` AND ${by} IS NOT NULL` : ''}`)
-    cells.push(...rows)
-  }
+        WHERE ${LIVE} AND cardinality(p."skills") > 0`)
+      await tx.$executeRawUnsafe(`CREATE TEMP TABLE sm_skill ON COMMIT DROP AS
+        SELECT t.term, b.ind, b.fn, b.st, b.lvl, b.fresh, b.expo, b.ai, b.soc, b.mid
+        FROM sm_post b CROSS JOIN LATERAL (SELECT DISTINCT lower(btrim(x)) AS term FROM unnest(b.skills) AS x) t
+        WHERE t.term <> ''`)
+      await tx.$executeRawUnsafe(`ANALYZE sm_skill`)
 
-  const totalRows = await prisma.$queryRawUnsafe<Omit<CellRow, 'term' | 'expo' | 'expo_n' | 'ai'>[]>(`WITH b AS (
-      SELECT ${INDUSTRY} AS ind, NULLIF(btrim(p."targetFunction"), '') AS fn, ${STATE} AS st, ${LEVEL} AS lvl, ${FRESH} AS fresh
-      FROM "ExclusiveJobPosting" p WHERE ${LIVE} AND cardinality(p."skills") > 0)
-    SELECT ind, fn, st, lvl, GROUPING(ind, fn, st, lvl)::int AS g, count(*)::int AS n, count(*) FILTER (WHERE fresh)::int AS fresh
-    FROM b GROUP BY GROUPING SETS ((), (ind), (fn), (st), (lvl))`)
-  const [{ live }] = await prisma.$queryRawUnsafe<{ live: number }[]>(`SELECT count(*)::int AS live FROM "ExclusiveJobPosting" p WHERE ${LIVE}`)
+      const GROUPINGS = ['', 'ind', 'fn', 'st', 'lvl']
+      const cells: CellRow[] = []
+      for (const by of GROUPINGS) {
+        const rows = await tx.$queryRawUnsafe<CellRow[]>(`
+          SELECT term, ${by ? by : 'NULL::text'} AS ${by || 'ind'}, ${['ind', 'fn', 'st', 'lvl'].filter((c) => c !== (by || 'ind')).map((c) => `NULL::text AS ${c}`).join(', ')},
+            ${DIM_G[by || 'all']}::int AS g, count(*)::int AS n,
+            count(*) FILTER (WHERE fresh)::int AS fresh, avg(expo)::float8 AS expo, count(expo)::int AS expo_n,
+            count(*) FILTER (WHERE ai)::int AS ai
+          FROM sm_skill
+          GROUP BY term${by ? `, ${by}` : ''}
+          HAVING count(*) >= ${MIN_CELL}${by ? ` AND ${by} IS NOT NULL` : ''}`)
+        cells.push(...rows)
+      }
 
+      const totalRows = await tx.$queryRawUnsafe<Omit<CellRow, 'term' | 'expo' | 'expo_n' | 'ai'>[]>(`
+        SELECT ind, fn, st, lvl, GROUPING(ind, fn, st, lvl)::int AS g, count(*)::int AS n, count(*) FILTER (WHERE fresh)::int AS fresh
+        FROM sm_post GROUP BY GROUPING SETS ((), (ind), (fn), (st), (lvl))`)
+      const [{ live }] = await tx.$queryRawUnsafe<{ live: number }[]>(`SELECT count(*)::int AS live FROM "ExclusiveJobPosting" p WHERE ${LIVE}`)
+
+      // Pay and the jobs that name each skill. A failure here leaves these two out of the snapshot (the pages hide the sections).
+      // Inside a transaction a failed statement aborts the rest, so these run behind a savepoint.
+      let pay: { term: string; n: number; median: number }[] = []
+      let jobCells: (JobCell & { term: string })[] = []
+      let base: { n: number; median: number | null } | undefined
+      await tx.$executeRawUnsafe(`SAVEPOINT sm_pay`)
+      try {
+        ;[base] = await tx.$queryRawUnsafe<{ n: number; median: number | null }[]>(`SELECT count(*)::int AS n,
+          percentile_cont(0.5) WITHIN GROUP (ORDER BY mid)::float8 AS median FROM sm_post WHERE mid IS NOT NULL`)
+        pay = await tx.$queryRawUnsafe<{ term: string; n: number; median: number }[]>(`
+          SELECT term, count(*)::int AS n, percentile_cont(0.5) WITHIN GROUP (ORDER BY mid)::float8 AS median
+          FROM sm_skill WHERE mid IS NOT NULL GROUP BY term HAVING count(*) >= ${MIN_PAY_POSTINGS}`)
+        jobCells = await tx.$queryRawUnsafe<(JobCell & { term: string })[]>(`
+          SELECT term, soc, count(*)::int AS n, count(mid)::int AS "payN",
+            percentile_cont(0.5) WITHIN GROUP (ORDER BY mid) FILTER (WHERE mid IS NOT NULL)::float8 AS median
+          FROM sm_skill WHERE soc IS NOT NULL GROUP BY term, soc HAVING count(*) >= ${MIN_CELL}`)
+        await tx.$executeRawUnsafe(`RELEASE SAVEPOINT sm_pay`)
+      } catch (error) {
+        await tx.$executeRawUnsafe(`ROLLBACK TO SAVEPOINT sm_pay`)
+        console.error('Skills market: pay and jobs left out of this snapshot', error)
+        base = undefined
+        pay = []
+        jobCells = []
+      }
+      return assemble(now, cells, totalRows, live, base, pay, jobCells)
+    },
+    { timeout: 280_000, maxWait: 20_000 }
+  )
+}
+
+async function assemble(
+  now: Date,
+  cells: CellRow[],
+  totalRows: Omit<CellRow, 'term' | 'expo' | 'expo_n' | 'ai'>[],
+  live: number,
+  base: { n: number; median: number | null } | undefined,
+  pay: { term: string; n: number; median: number }[],
+  jobCells: (JobCell & { term: string })[]
+): Promise<SkillMarket> {
   const labels: SkillMarket['labels'] = { industry: {}, function: {}, state: {}, level: { ...LEVEL_LABEL } }
   const totals: SkillMarket['totals'] = { industry: {}, function: {}, state: {}, level: {} }
   const stateName = new Map(US_STATES.map((s) => [s.code.toLowerCase(), s.name]))
@@ -131,31 +180,12 @@ export async function computeSkillsMarket(now = new Date()): Promise<SkillMarket
     }
   }
 
-  // Pay and the jobs that name each skill, from the postings themselves. One statement each, so none runs long enough to meet a
-  // statement timeout. A failure here leaves these two out of the snapshot (the pages hide the sections); it never loses the rest.
-  let payBaseline: SkillMarket['payBaseline'] = null
-  try {
-    const [base] = await prisma.$queryRawUnsafe<{ n: number; median: number | null }[]>(`SELECT count(*)::int AS n, percentile_cont(0.5) WITHIN GROUP (ORDER BY ${MID})::float8 AS median
-      FROM "ExclusiveJobPosting" p WHERE ${LIVE} AND cardinality(p."skills") > 0 AND ${MID} IS NOT NULL`)
-    if (base?.median) payBaseline = { n: base.n, median: Math.round(base.median) }
-    const pay = await prisma.$queryRawUnsafe<{ term: string; n: number; median: number }[]>(`WITH b AS (
-        SELECT t.term, ${MID} AS mid FROM "ExclusiveJobPosting" p
-        CROSS JOIN LATERAL (SELECT DISTINCT lower(btrim(x)) AS term FROM unnest(p."skills") AS x) t
-        WHERE ${LIVE} AND cardinality(p."skills") > 0 AND ${MID} IS NOT NULL)
-      SELECT term, count(*)::int AS n, percentile_cont(0.5) WITHIN GROUP (ORDER BY mid)::float8 AS median
-      FROM b WHERE term <> '' GROUP BY term HAVING count(*) >= ${MIN_PAY_POSTINGS}`)
-    for (const r of pay) {
-      const s = bySkill.get(r.term)
-      if (s) s.pay = { n: r.n, median: Math.round(r.median) }
-    }
-
-    const jobCells = await prisma.$queryRawUnsafe<(JobCell & { term: string })[]>(`WITH b AS (
-        SELECT t.term, p."socCode" AS soc, ${MID} AS mid FROM "ExclusiveJobPosting" p
-        CROSS JOIN LATERAL (SELECT DISTINCT lower(btrim(x)) AS term FROM unnest(p."skills") AS x) t
-        WHERE ${LIVE} AND cardinality(p."skills") > 0 AND p."socCode" IS NOT NULL)
-      SELECT term, soc, count(*)::int AS n, count(mid)::int AS "payN",
-        percentile_cont(0.5) WITHIN GROUP (ORDER BY mid) FILTER (WHERE mid IS NOT NULL)::float8 AS median
-      FROM b WHERE term <> '' GROUP BY term, soc HAVING count(*) >= ${MIN_CELL}`)
+  const payBaseline: SkillMarket['payBaseline'] = base?.median ? { n: base.n, median: Math.round(base.median) } : null
+  for (const r of pay) {
+    const s = bySkill.get(r.term)
+    if (s) s.pay = { n: r.n, median: Math.round(r.median) }
+  }
+  if (jobCells.length) {
     const occupations = await prisma.occupation.findMany({ select: { socCode: true, title: true } })
     const exact = new Map(occupations.map((o) => [o.socCode, o.title]))
     const byPrefix = new Map<string, string>()
@@ -167,8 +197,6 @@ export async function computeSkillsMarket(now = new Date()): Promise<SkillMarket
       const s = bySkill.get(term)
       if (s) s.jobs = assembleJobs(cellsOfTerm, titleOf)
     }
-  } catch (error) {
-    console.error('Skills market: pay and jobs left out of this snapshot', error)
   }
 
   const skills = [...bySkill.values()].filter((s) => s.n >= MIN_SKILL_POSTINGS).sort((a, b) => b.n - a.n)

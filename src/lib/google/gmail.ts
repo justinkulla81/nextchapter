@@ -1,6 +1,6 @@
 import 'server-only'
 import * as cheerio from 'cheerio'
-import { extractEmailBody, findImageParts, getAttachmentFilenames, type GmailMessage as GmailFullMessage } from './gmail-body'
+import { extractEmailBody, findImageParts, findPdfParts, getAttachmentFilenames, type GmailMessage as GmailFullMessage } from './gmail-body'
 import { googleErrorReason } from './error-reason'
 
 const GMAIL_API_BASE = 'https://gmail.googleapis.com/gmail/v1/users/me'
@@ -418,39 +418,53 @@ export async function getMessageContent(
 /** A screenshot from a message, as standard base64 ready for the AI. */
 export interface GmailImage { mediaType: 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp'; base64: string }
 
+export interface GmailPdf { filename: string; bytes: Uint8Array }
+
+const MAX_PDF_BYTES = 15_000_000
+
 /**
- * The body and the images of one message (attached or pasted-in screenshots), for advice@.
+ * The body and the images of one message (attached or pasted-in screenshots), for advice@ and research@.
+ * PDFs are read only when asked for (maxPdfs). `failed` is true when Gmail did not return the message at all.
  * Images under minBytes (signature logos, tracking pixels) and over maxBytes are skipped; at most maxImages are read.
  * Needs only gmail.readonly. Never throws for an image: one that cannot be read is left out.
  */
 export async function getMessageWithImages(
   accessToken: string,
   id: string,
-  opts: { maxChars?: number; maxImages?: number; minBytes?: number; maxBytes?: number } = {},
-): Promise<{ body: string | null; images: GmailImage[] }> {
-  const { maxChars = 30_000, maxImages = 4, minBytes = 8_000, maxBytes = 4_500_000 } = opts
+  opts: { maxChars?: number; maxImages?: number; minBytes?: number; maxBytes?: number; maxPdfs?: number } = {},
+): Promise<{ body: string | null; images: GmailImage[]; pdfs: GmailPdf[]; failed: boolean }> {
+  const { maxChars = 30_000, maxImages = 4, minBytes = 8_000, maxBytes = 4_500_000, maxPdfs = 0 } = opts
   const url = new URL(`${GMAIL_API_BASE}/messages/${id}`)
   url.searchParams.set('format', 'full')
   const res = await fetchWithRetry(url, accessToken)
-  if (!res.ok) return { body: null, images: [] }
+  if (!res.ok) return { body: null, images: [], pdfs: [], failed: true }
   const data = (await res.json()) as GmailFullMessage
   const body = extractEmailBody(data.payload, maxChars) || null
+  const fetchPart = async (part: { data: string | null; attachmentId: string | null }): Promise<Buffer | null> => {
+    let b64url = part.data
+    if (!b64url && part.attachmentId) {
+      const a = await fetchWithRetry(new URL(`${GMAIL_API_BASE}/messages/${id}/attachments/${part.attachmentId}`), accessToken).catch(() => null)
+      if (!a?.ok) return null
+      b64url = ((await a.json().catch(() => ({}))) as { data?: string }).data ?? null
+    }
+    return b64url ? Buffer.from(b64url, 'base64url') : null
+  }
   const images: GmailImage[] = []
   for (const part of findImageParts(data.payload)) {
     if (images.length >= maxImages) break
     if (part.size && (part.size < minBytes || part.size > maxBytes)) continue
-    let b64url = part.data
-    if (!b64url && part.attachmentId) {
-      const a = await fetchWithRetry(new URL(`${GMAIL_API_BASE}/messages/${id}/attachments/${part.attachmentId}`), accessToken).catch(() => null)
-      if (!a?.ok) continue
-      b64url = ((await a.json().catch(() => ({}))) as { data?: string }).data ?? null
-    }
-    if (!b64url) continue
-    const bytes = Buffer.from(b64url, 'base64url')
+    const bytes = await fetchPart(part)
+    if (!bytes) continue
     if (bytes.length < minBytes || bytes.length > maxBytes) continue
     images.push({ mediaType: part.mimeType as GmailImage['mediaType'], base64: bytes.toString('base64') })
   }
-  return { body, images }
+  const pdfs: GmailPdf[] = []
+  for (const part of maxPdfs > 0 ? findPdfParts(data.payload).slice(0, maxPdfs) : []) {
+    // One that is too large or cannot be fetched still comes back, empty, so the caller can say it was not read.
+    const bytes = part.size > MAX_PDF_BYTES ? null : await fetchPart(part)
+    pdfs.push({ filename: part.filename, bytes: bytes ?? new Uint8Array() })
+  }
+  return { body, images, pdfs, failed: false }
 }
 
 function toBase64Url(input: string): string {

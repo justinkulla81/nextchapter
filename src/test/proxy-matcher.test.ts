@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { unstable_doesMiddlewareMatch } from 'next/experimental/testing/server'
 import { AI_CRAWLERS } from '@/lib/http/ai-crawlers'
 import { PAUSED_HEAVY_PREFIXES } from '@/lib/paused-pages'
@@ -74,5 +74,16 @@ describe('proxy matcher', () => {
     for (const p of PAUSED_HEAVY_PREFIXES) expect(skip).not.toContain(p.slice(1))
     const ci = (s: string) => s.replace(/[a-z]/g, (ch) => `[${ch}${ch.toUpperCase()}]`)
     for (const c of AI_CRAWLERS) expect(src, c.bot).toContain(ci(c.match))
+  })
+
+  it('runs for any /demo/<name> on the main site, so a typed guess is sent to the demo page instead of a 404', () => {
+    for (const path of ['/demo', '/demo/workforce', '/demo/louisville-talent']) expect(runs(`${MAIN}${path}`), path).toBe(true)
+  })
+
+  it('serves every main-site demo page (src/app/demo/<name>, other than workforce) instead of redirecting it to the demo picker', () => {
+    const src = readFileSync('src/proxy.ts', 'utf8')
+    const listed = src.match(/MAIN_SITE_DEMOS[^=]*= new Set\(\[([^\]]*)\]/)?.[1] ?? ''
+    const pages = readdirSync('src/app/demo', { withFileTypes: true }).filter((d) => d.isDirectory() && d.name !== 'workforce').map((d) => d.name)
+    for (const name of pages) expect(listed, name).toContain(`'/demo/${name}'`)
   })
 })

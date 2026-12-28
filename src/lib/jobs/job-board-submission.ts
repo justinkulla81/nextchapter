@@ -131,10 +131,15 @@ export async function createPendingJobBoardPosting(
 }
 
 // The only path that pushes expiresAt forward — genuine re-confirmation,
-// never a bare "bump" that resets the clock without it.
-export async function reconfirmJobBoardPosting(id: string) {
+// never a bare "bump" that resets the clock without it. `verified`: the poster
+// confirmed the job is still open, which the public board counts like a crawl
+// confirmation (lastVerifiedAt); used for jobs an organization posted to the
+// public board (src/lib/workforce/public-org-jobs-server.ts).
+export async function reconfirmJobBoardPosting(id: string, opts: { verified?: boolean } = {}) {
+  const now = new Date()
   return prisma.exclusiveJobPosting.update({
     where: { id },
-    data: { expiresAt: new Date(Date.now() + THIRTY_DAYS_MS), lastConfirmedAt: new Date() },
+    data: { expiresAt: new Date(now.getTime() + THIRTY_DAYS_MS), lastConfirmedAt: now, ...(opts.verified ? { lastVerifiedAt: now } : {}) },
+    select: { id: true, expiresAt: true },
   })
 }

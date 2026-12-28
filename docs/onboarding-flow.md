@@ -36,6 +36,25 @@ board situation choices, the laid-off starts, the laid-off, runway, deadline, un
 emails with a situation. Events: `resume_upload_accepted {flow}`, `hireability_email_confirmed`, `account_confirmation_sent`,
 `hireability_score_shown`, `hireability_fix_clicked`, `hireability_questions_clicked`.
 
+## Rapid response: a layoff's people come in with the layoff answered (owner brief, 2026-12-21)
+
+A worker who signs up on a rapid response page (`/i/<org>/rapid/<id>`), or whom staff invite from the employer's roster, is emailed a
+personal join link from the organization. The link signs them in as that address (`/i/<org>/join`), they make the organization's
+privacy choices (`/i/<org>/welcome`), and `startRapidOnboarding` (`src/lib/workforce/rapid-onboarding.ts`) answers step 1 for them
+with the same writes the first step makes: "I was laid off", the last day worked from the WARN notice, and the notice's place for
+the Where step (`arrivedFrom`). The layoff itself is kept in `journeyDetails.rapidResponse`. The account is marked a light account,
+so registration waits for the remaining questions as above. They land on step 2, the résumé, and go on in the order above; no
+step is added. Events: `rapid_invite_opened`, `rapid_onboarding_started`, `rapid_onboarding_completed {rapidResponseId, hasResume}`.
+
+## Come home: a college's alumni join an economic development organization (owner brief, 2026-12-21)
+
+An alum who signs up on a college's Come home page (`/i/<org>/come-home?c=<key>`, "Send me my link"), or whom the college invites
+from its alumni list, is emailed a personal join link (`/i/<org>/join`) and makes the organization's privacy choices
+(`/i/<org>/welcome`). The welcome step adds two questions for them only: "Thinking about moving back?" (the region's relocation
+answer, so the mover check-ins follow up; a yes is saved as having lived in the region, so the region's anonymous split counts them as returners) and "Let <college> count you as an alum who came home" (off until they say yes; the
+college sees counts only). Then the order above runs unchanged; no step is added. `src/lib/alumni/come-home.ts`. Events:
+`come_home_signup`, `come_home_alum_joined {partnerId, counted, intent}`.
+
 ## Light accounts: an account before the questions (owner decision, 2026-11-18)
 
 Most people who give us an email on a public page (the Apply box on a job, a saved job, a job alert, the newsletter) never start

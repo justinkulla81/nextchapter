@@ -13,8 +13,11 @@ import { prisma } from '@/lib/prisma'
 import { regionNotices } from '@/lib/higher-ed/rapid-response'
 import { readLocal } from '@/lib/workforce/local'
 import { hubLayoffs, memberCompanies, small } from '@/lib/workforce/hub'
+import { employerKey } from '@/lib/regions/board-owner'
 import { marketJobs } from '@/lib/workforce/market-jobs'
-import { BENEFITS, DEMAND_SKILLS, FUNNEL, LANES, ORIGINS, RESPONSE_STEPS, rand01, randInt } from '@/lib/workforce/program-content'
+import { BENEFITS, DEMAND_SKILLS, FUNNEL, LANES, RESPONSE_STEPS, originsFor, rand01, randInt } from '@/lib/workforce/program-content'
+import { shortMetroName, trackedMarketCodes } from '@/lib/workforce/org-markets-rules'
+import metroCompare from '@/lib/workforce/data/metro-compare.json'
 import { StatTile } from './StatTile'
 import { EditLink } from './EditLink'
 import { NEED_CATEGORIES, peopleCrm } from '@/lib/workforce/people-crm'
@@ -398,13 +401,16 @@ export async function HubRapid({ ctx }: Props) {
             {layoffs.filter((l) => l.isActive).map((l) => {
               const affected = l.seats ?? 0
               const consented = Math.round(affected * (0.3 + rand01(seed, `pc${l.id}`) * 0.25))
+              // Never the laid-off employer itself, by its member company or by name.
+              const laidOff = new Set([l.memberCompany?.name, l.employerName, l.warnNotice?.employer].filter((n): n is string => !!n).map(employerKey))
+              const matches = hiring.filter((h) => h.id !== l.memberCompany?.id && !laidOff.has(employerKey(h.name)))
               return (
                 <li key={l.id} className="rounded-lg border border-border bg-card p-4 text-sm">
                   <p className="font-medium">
                     {l.memberCompany?.name ?? l.employerName}: {affected.toLocaleString()} affected, {small(consented)} agreed to be introduced
                   </p>
                   <p className="mt-1 text-muted-foreground">
-                    {hiring.map((h, i) => `${h.name} (${randInt(seed, `h${l.id}${i}`, 2, 9)} open roles match)`).join(' · ')}
+                    {matches.length ? matches.map((h, i) => `${h.name} (${randInt(seed, `h${l.id}${i}`, 2, 9)} open roles match)`).join(' · ') : 'No other member company is hiring yet.'}
                   </p>
                 </li>
               )
@@ -500,6 +506,14 @@ export async function HubBenefits({ ctx, base }: Props) {
 export async function HubAttract({ ctx }: Props) {
   const seed = ctx.institution.slug
   const funnel = FUNNEL.map((label, i) => ({ label, n: Math.round(4200 * Math.pow(0.42, i) * (0.9 + rand01(seed, `f${i}`) * 0.2)) }))
+  // The markets she tracks, so this screen names the same places as the market tracker and the reports.
+  const inst = await prisma.institution.findUniqueOrThrow({ where: { id: ctx.institution.id }, select: { enabledFeatures: true, orgType: true } })
+  const metros = (metroCompare as { metros: { c: string; n: string }[] }).metros
+  const trackedNames = trackedMarketCodes(inst.enabledFeatures, inst.orgType).flatMap((c) => {
+    const m = metros.find((x) => x.c === c)
+    return m ? [`${shortMetroName(m.n)}, ${m.n.split(', ').pop()?.split('-')[0] ?? ''}`] : []
+  })
+  const origins = originsFor(trackedNames)
   return (
     <div className="space-y-8">
       <p className="max-w-2xl text-sm text-muted-foreground">
@@ -527,7 +541,7 @@ export async function HubAttract({ ctx }: Props) {
               </tr>
             </thead>
             <tbody>
-              {ORIGINS.map((o, i) => (
+              {origins.map((o, i) => (
                 <tr key={o.metro} className="border-t border-border">
                   <td className="px-3 py-2 font-medium">{o.metro}</td>
                   <td className="px-3 py-2 text-muted-foreground">{o.reason}</td>
@@ -607,7 +621,7 @@ export async function HubGrants({ ctx }: Props) {
               {[
                 ['Employer confirms a start date', 'Employer portal attestation'],
                 ['Lease or utility agreement', 'Uploaded by the household, kept private'],
-                ['Survey: intent to stay', 'Sent to students and new residents'],
+                ['Survey: intent to stay', 'Sent to students and newcomers'],
                 ['Verified in-state placement', 'Graduate or employer confirms'],
               ].map(([t, how], i) => (
                 <tr key={t} className="border-t border-border">

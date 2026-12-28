@@ -9,3 +9,7 @@ CREATE TABLE IF NOT EXISTS "PlaceTopEmployers" (
   "computedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY ("state", "city")
 );
+
+-- The city's open-job counts (total, entry level, no experience needed, AI skills, by function), so a college page's county figures are
+-- added up from here instead of scanning the county's jobs. Applied to production 2026-12-28. Additive; safe to re-run.
+ALTER TABLE "PlaceTopEmployers" ADD COLUMN IF NOT EXISTS "stats" JSONB;

@@ -9,7 +9,7 @@ Page families (one page per state, employer, job and so on) get their title, des
 
 Pages with no target phrase (legal, security, editorial, per-item pages): `/privacy-policy`, `/terms`, `/security`, `/editorial-standards`, `/authors/:slug`, `/reports/replication`, `/news/:slug`, `/reports/:edition`, `/insights/:slug`, `/start`, `/network`.
 
-265 clusters, 1633 phrases.
+268 clusters, 1658 phrases.
 
 | Owner page | Kind | Primary phrase | Searcher wants | Other phrases it owns |
 | --- | --- | --- | --- | --- |
@@ -107,6 +107,7 @@ Pages with no target phrase (legal, security, editorial, per-item pages): `/priv
 | `/ai-training` | page | AI training for workforce programs | Organizations buying AI upskilling | AI upskilling; AI reskilling; AI courses for laid off workers; AI training for colleges; AI training for employers; AI skills gap |
 | `/ai-retraining` | page | best AI retraining programs | Job seekers looking for AI retraining | AI retraining; AI reskilling programs; online AI courses for career changers; in person AI training; AI upskilling for professionals |
 | `/jobs` | page | job search | Find open jobs | find jobs; job board; white collar jobs; professional jobs; executive jobs; senior level jobs; remote professional jobs; jobs with salary; manager jobs; director jobs |
+| `/jobs/internships` | page | internships | Find an internship or co-op | summer internships; paid internships; internships for college students; co-op jobs; finance internships; engineering internships; internships near me |
 | `/jobs/:id` | family | {job title} jobs at {company} | One specific opening | {job title} {city}; {company} {job title} salary; {job title} remote |
 | `/employers/:slug` | family | {company} jobs | Jobs and pay at one employer | {company} salaries; {company} open roles; {company} hiring; {company} careers openings |
 | `/topics/job-search-strategy` | page | job search strategy | How to run a job search | career search; how to search for a job; job search tips; job search plan; job search tracker; job hunting |
@@ -269,10 +270,12 @@ Pages with no target phrase (legal, security, editorial, per-item pages): `/priv
 | `/for-colleges/alumni-outcomes` | page | alumni outcomes data | College wants to know where alumni work | where do our alumni work; alumni employment data; track alumni careers; alumni career outcomes |
 | `/for-colleges/alumni-giving` | page | alumni giving signals | College development office looks for alumni giving signals | alumni fundraising; major gift prospect signals; matching gift prospects; alumni giving rate |
 | `/for-colleges/alumni-career-services` | page | lifelong alumni career services | College wants lifelong career help for alumni | career services for alumni; alumni career coaching; alumni mentoring program; alumni job search help |
-| `/for-colleges/integrations` | page | alumni CRM integration | College wants alumni career services connected to its CRM or student system | Raiser’s Edge NXT integration; Slate integration; Ellucian Banner integration; Workday Student integration; Anthology Encompass integration; Anthology Reach integration; Ellucian Recruit integration; Ellucian CRM Advance integration; Salesforce Education Cloud integration; Anthology Student integration; PeopleSoft Campus Solutions integration; Populi integration; HubSpot alumni integration |
+| `/for-colleges/integrations` | page | alumni CRM integration | College wants alumni career services connected to its CRM or student system | Raiser’s Edge NXT integration; Slate integration; Ellucian Banner integration; Workday Student integration; Anthology Encompass integration; Anthology Reach integration; Ellucian Recruit integration; Ellucian CRM Advance integration; Salesforce Education Cloud integration; Anthology Student integration; PeopleSoft Campus Solutions integration; Populi integration; HubSpot alumni integration; Canvas LMS integration; Moodle integration; D2L Brightspace integration; Blackboard Learn integration; Microsoft 365 alumni group sync; Google Workspace alumni group sync; Okta alumni group sync; Hivebrite integration; Mailchimp alumni list sync; Constant Contact alumni list sync; Emma alumni list sync |
 | `/higher-education/:state` | family | {state} college career services | Colleges in one state | {state} colleges alumni support; {state} colleges career services; {state} university alumni career help |
 | `/government-workforce` | page | workforce board software | Workforce agency buys job seeker support | workforce development software; job seeker services; WIOA career services; economic development job seekers; chamber of commerce workforce |
 | `/for-rapid-response` | page | layoff response for workforce boards | Rapid Response team or workforce board looks for layoff response support | rapid response team software; dislocated worker services software; laid-off worker sign-up page |
+| `/for-chambers` | page | chamber of commerce job board | Chamber of commerce looks for a job board and member benefits for employers | job board for chamber members; member benefits for employers |
+| `/for-economic-development` | page | talent attraction platform | Economic development organization looks for talent attraction and grant reporting | regional job board for economic development; talent recruitment grant reporting |
 | `/workforce-boards` | page | workforce development boards | Find a local workforce board or job center | american job centers; local workforce board near me; workforce board directory; workforce investment board; job center near me; one-stop career center |
 | `/workforce-boards/:state` | family | {state} workforce development boards | Workforce boards in one state | {state} american job centers; {state} workforce boards; {state} job centers near me |
 | `/workforce-boards/:state/:board` | family | {board} workforce board | One workforce board | {board} american job center; {board} counties served; {board} contact |
@@ -735,6 +738,12 @@ Title is shown before the site suffix " | NextChapter".
 - Title: Job Search: Live Professional Jobs, Checked Open
 - Description: Search live professional and executive jobs taken from employers’ own career sites and checked to still be open. Filter by location and remote.
 - H1: Job search: live professional jobs
+
+### `/jobs/internships`
+
+- Title: Internships for Students and New Grads, by Deadline
+- Description: Paid, professional internships and co-ops at US employers: finance, engineering, software, data, marketing and more. Soonest deadline first, with term and pay.
+- H1: Internships for students and new grads, soonest deadline first
 
 ### `/topics/job-search-strategy`
 
@@ -1535,6 +1544,16 @@ Title is shown before the site suffix " | NextChapter".
 
 - Title: Layoff Response for Workforce Boards and Rapid Response Teams
 - Description: One sign-up page for the workers in a layoff: local jobs ranked at the top, career support and AI skills, with counts of who stayed in your region.
+
+### `/for-chambers`
+
+- Title: Chamber of Commerce Job Board for Member Employers
+- Description: A job board for chamber members on your site: member employers post jobs free, get candidate Dossiers and a quarterly report from your chamber.
+
+### `/for-economic-development`
+
+- Title: Talent Attraction Platform for Economic Development
+- Description: A regional job board on your site, movers, returners and locals counted for your talent recruitment grant, and the markets you recruit from tracked.
 
 ### `/workforce-boards`
 

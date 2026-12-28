@@ -78,7 +78,7 @@ export function StaffInviteForm({ inviteAction, lockedRoles = {}, adminOnly = fa
         <div className="space-y-1.5">
           <Label htmlFor="invite-ws">Can see (read-only)</Label>
           <select id="invite-ws" name="workspace" value={workspace} onChange={(e) => setWorkspace(e.target.value)} className="h-9 rounded-md border border-input bg-background px-2 text-sm">
-            {(kind === 'workforce' ? [{ key: 'hub', label: 'Talent Hub' }] : VIEWER_WORKSPACES).map((w) => (
+            {(kind === 'workforce' ? [{ key: 'hub', label: 'Every section (read-only)' }] : VIEWER_WORKSPACES).map((w) => (
               <option key={w.key} value={w.key}>
                 {w.label}
               </option>

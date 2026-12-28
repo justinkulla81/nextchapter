@@ -12,6 +12,10 @@ import { sendWeeklyNewsletter } from '@/lib/newsletter/send-weekly'
 import { matchNewCourses, type NewCourse } from '@/lib/learning/new-course-matches'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { getAdviceTipForDigest } from '@/lib/advice/advice-inbox'
+import { markWeeklySent, weeklyNoticedFor } from '@/lib/get-noticed/server'
+import { markEmailed, relocationPromptsForEmail, type EmailPrompt } from '@/lib/regions/relocation-prompt-server'
+import { markAsked, memberAsks, profileViewsFor } from '@/lib/regions/apply-confirm-server'
+import { profileViewsLine } from '@/lib/regions/apply-confirm'
 
 /** Courses added to the catalog in the week since the last Tuesday send. One narrow read a run (~10 rows, ~6 KB). */
 async function loadNewCourses(): Promise<NewCourse[]> {
@@ -63,8 +67,17 @@ export async function runMarketUpdate(introCopy: string | null, eligiblePrivacyT
 
   // Members who have stopped using the product get less email (see engagement-state.ts).
   const engagement = await loadEngagementStates(eligible.map((c) => c.id))
+  // "Suggested on NextChapter" (src/lib/regions/relocation-prompt.ts): a partner region hiring in the member's field, for members who
+  // said they would move, at most once a week. No read at all while no partner organization has it on. Never a reason to send alone.
+  const relocation = await relocationPromptsForEmail(eligible.map((c) => c.id)).catch((error) => {
+    console.error('Market Update: relocation prompts failed', error)
+    return new Map<string, EmailPrompt>()
+  })
 
   let sentCount = 0
+  // "Employers viewed your profile this week" lines sent this run, and the people they went to (one aggregate event at the end).
+  let viewsLines = 0
+  let viewsTotal = 0
   for (const candidate of eligible) {
     try {
       if (!shouldSendRotationEmail(candidate.notificationTier, 'MARKET_UPDATE')) continue
@@ -79,13 +92,40 @@ export async function runMarketUpdate(introCopy: string | null, eligiblePrivacyT
         targetIndustries: candidate.targetIndustries,
       })
 
-      if (!marketConditions.dataAvailable && !nugget && !tip) continue
+      // Get noticed (src/lib/get-noticed/): "Did you apply?", "Your Dossier was viewed" and the follow-up note ride on this email.
+      const noticed = await weeklyNoticedFor(candidate.id, candidate.firstName)
+
+      if (!marketConditions.dataAvailable && !nugget && !tip && !noticed) continue
+
+      // "Did you apply?" for board Apply clicks and "Employers viewed your profile" (src/lib/regions/apply-confirm.ts). Ride along only.
+      const [asks, views] = await Promise.all([memberAsks(candidate.id), profileViewsFor(candidate.id)])
+      const viewsLine = profileViewsLine(views.count, views.regionName)
 
       // Only courses tagged for this member's field (src/lib/learning/new-course-matches.ts).
       const courses = matchNewCourses(newCourses, candidate)
-      const result = await sendMarketDigestCandidateEmail(candidate, marketConditions, nugget, introCopy, courses, tip)
+      const reloc = relocation.get(candidate.id) ?? null
+      const result = await sendMarketDigestCandidateEmail(candidate, marketConditions, nugget, introCopy, courses, tip, noticed?.lines ?? null, reloc?.match ?? null, { asks, viewsLine })
       if (result.sent) {
         sentCount += 1
+        if (result.askedIds.length) {
+          await markAsked(result.askedIds)
+          captureServerEvent(candidate.userId, 'apply_confirmation_asked', { who: 'member', candidateId: candidate.id, count: result.askedIds.length })
+        }
+        if (result.viewsLine) {
+          viewsLines += 1
+          viewsTotal += views.count
+        }
+        if (reloc) await markEmailed(candidate.id, reloc).catch((error) => console.error('Market Update: relocation prompt mark failed', candidate.id, error))
+        if (noticed) {
+          await markWeeklySent(noticed.seenIds, noticed.nudgeId)
+          captureServerEvent(candidate.userId, 'market_update_noticed_included', {
+            candidateId: candidate.id,
+            prompt: !!noticed.lines.prompt,
+            trackedJobId: noticed.lines.prompt?.trackedJobId ?? null,
+            seenFlagIds: noticed.seenIds,
+            nudgeFlagId: noticed.nudgeId,
+          })
+        }
         if (courses.length > 0) {
           captureServerEvent(candidate.userId, 'market_update_course_included', {
             candidateId: candidate.id,
@@ -116,6 +156,7 @@ export async function runMarketUpdate(introCopy: string | null, eligiblePrivacyT
     if (sentCount > 0) await recordDigestSend('candidate', sentCount, [nugget?.id, tip?.id].filter((id): id is string => !!id))
     if (nugget) await markItemsSent([nugget.id], 'CANDIDATE')
   }
+  if (viewsLines > 0) captureServerEvent('cron', 'profile_views_line_sent', { count: viewsLines, views: viewsTotal })
   // The tip goes to candidates only (not the account-less newsletter), so it is marked sent only when a candidate got it.
   if (tip && sentCount > 0) {
     await markItemsSent([tip.id], 'CANDIDATE')

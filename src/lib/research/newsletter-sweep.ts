@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { getAnthropicClient } from '@/lib/anthropic'
 import { getMessageHtml, listNewsletterMessages } from '@/lib/google/gmail'
 import { getOrCreateCompany } from '@/lib/companies/company-lookup'
+import { isLinkableCompanyName } from '@/lib/companies/posting-company'
 import { discoverAtsBoards } from '@/lib/market/ats-discovery'
 import { sourceFromUrl } from '@/lib/news/kind'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
@@ -103,7 +104,7 @@ export async function sweepNewsletters(accessToken: string): Promise<NewsletterS
               }
             }
           }
-          companyIds.add((await getOrCreateCompany(e.company)).id)
+          if (isLinkableCompanyName(e.company)) companyIds.add((await getOrCreateCompany(e.company)).id)
         }
       }
       await prisma.newsletterMessage.createMany({ data: [{ messageId: message.id, events: result.events - before }], skipDuplicates: true })

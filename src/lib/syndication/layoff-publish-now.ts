@@ -13,7 +13,7 @@ import { runLayoffIndexNow } from './indexnow-layoffs'
 export function refreshLayoffRecord(): void {
   forgetLayoffNotices()
   forgetAnnouncements()
-  revalidateTag('shared-load:public-notices', { expire: 0 })
+  revalidateTag('shared-load:public-notices-v2', { expire: 0 })
   revalidateTag(ANNOUNCEMENTS_TAG, { expire: 0 })
   revalidateTag(TOPIC_NOTICES_TAG, { expire: 0 })
   revalidateTag(LAYOFF_TRACKER_TAG, { expire: 0 })

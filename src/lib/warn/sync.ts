@@ -4,6 +4,7 @@ import { confirmNewsRecord } from './layoff-official'
 import { readDivision } from './division'
 import { prisma } from '@/lib/prisma'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
+import { oneLine } from '@/lib/text/one-line'
 import { findOrgByStrictKey } from '@/lib/crm/org-lookup'
 import { strictOrgKey } from '@/lib/crm/normalize'
 import { matchOrCreateCompanyForEmployer, loadCompanyIndex, type CompanyIndex } from './company-match'
@@ -12,6 +13,9 @@ import { toWarnRows, type LayoffsFyiRow } from './layoffs'
 import { TABLE_SPECS, makeTableParser, enrichGeorgia, parseGeorgiaGrid } from './states'
 import { cleanEmployer } from './public-tracker'
 import { sameEmployer } from './news-headline'
+import { noticeCounty, noticeTowns, townKeys } from './notice-county'
+import { noticeSector } from './industry-sector'
+import { readFilingStatus, retiredFilings, withoutFilingStatus } from './filing-status'
 
 /** Recorded as the "state" on sync runs so the tracker shows up in history. */
 export const LAYOFFS_FYI_SOURCE = 'layoffs.fyi'
@@ -140,6 +144,8 @@ async function syncWarnStateRun(stateCode: string, promote = true): Promise<Warn
       if (await promoteNotice(row, url)) result.promoted++
     }
 
+    if (result.created) await retireReplacedNotices(stateCode)
+
     await prisma.warnSyncRun.update({
       where: { id: run.id },
       data: { finishedAt: new Date(), fetched: result.fetched, created: result.created, promoted: result.promoted },
@@ -149,6 +155,27 @@ async function syncWarnStateRun(stateCode: string, promote = true): Promise<Warn
     const message = e instanceof Error ? e.message : String(e)
     await prisma.warnSyncRun.update({ where: { id: run.id }, data: { finishedAt: new Date(), error: message } })
     return { ...result, error: message }
+  }
+}
+
+/**
+ * Dismisses the state's filings that a later revision replaced or the employer withdrew (filing-status.ts), so one layoff counts once.
+ * A dismissed row stays on file, so the next sync does not add it again. Runs after new notices are filed; a failure costs the sync nothing.
+ */
+async function retireReplacedNotices(state: string): Promise<void> {
+  try {
+    const rows = await prisma.warnNotice.findMany({
+      where: { state, source: 'WARN_FILING', noticeDate: { gte: new Date(Date.now() - 2 * 366 * 86_400_000) } },
+      select: { id: true, state: true, employer: true, noticeDate: true, effectiveDate: true, employees: true, county: true, address: true, fetchedAt: true, dismissedAt: true },
+    })
+    const live = new Set(rows.filter((r) => !r.dismissedAt).map((r) => r.id))
+    // A withdrawn notice is dismissed as it is filed, and still has to retire the notice it withdrew; no other dismissed row counts.
+    const input = rows.filter((r) => !r.dismissedAt || readFilingStatus(r.employer).kind === 'rescinded')
+    for (const r of retiredFilings(input)) {
+      if (live.has(r.id)) await prisma.warnNotice.update({ where: { id: r.id }, data: { dismissedAt: new Date(), dismissReason: r.reason } })
+    }
+  } catch (e) {
+    console.error(`${state}: replaced notices were not retired: ${e instanceof Error ? e.message : String(e)}`)
   }
 }
 
@@ -212,7 +239,9 @@ async function coveredByNewsAnnouncement(row: WarnRow): Promise<boolean> {
 }
 
 /** Records the filing. Returns true when it is new. */
-async function stageNotice(row: WarnRow, sourceUrl: string, companies?: CompanyIndex, known?: NoticeIndex): Promise<boolean> {
+async function stageNotice(filed: WarnRow, sourceUrl: string, companies?: CompanyIndex, known?: NoticeIndex): Promise<boolean> {
+  // A spreadsheet cell can wrap the name over two lines (Texas, 2026-12-15).
+  const row = { ...filed, employer: oneLine(filed.employer) }
   const key = noticeKey(row)
   const onFile = known?.get(key)
   if (onFile) {
@@ -245,15 +274,30 @@ async function stageNotice(row: WarnRow, sourceUrl: string, companies?: CompanyI
   // A layoffs.fyi row (no state) for a layoff the news check already filed is
   // the same layoff: keep the news row, fill its headcount if it had none.
   if (row.state == null && await coveredByNewsAnnouncement(row)) return false
-  const match = await matchOrCreateCompanyForEmployer(row.employer, companies)
+  // A withdrawn notice is kept on file, dismissed: it is not a layoff, so no company, no alert and no outreach.
+  if (row.state && readFilingStatus(row.employer).kind === 'rescinded') {
+    await prisma.warnNotice.create({
+      data: {
+        state: row.state, employer: clean(row.employer), normalizedEmployer: row.normalizedEmployer,
+        noticeDate: row.noticeDate, effectiveDate: row.effectiveDate, employees: row.employees,
+        layoffType: clean(row.layoffType), county: clean(row.county), address: clean(row.address), industry: clean(row.industry), sourceUrl,
+        dismissedAt: new Date(), dismissReason: 'Rescinded by the employer (state filing)',
+      },
+    })
+    if (known) known.set(key, new Set([...(known.get(key) ?? []), row.employees]))
+    return true
+  }
+  const match = await matchOrCreateCompanyForEmployer(withoutFilingStatus(row.employer), companies)
+  const placed = await placeNewNotice(row, match.companyId)
   const created = await prisma.warnNotice.create({
     select: { id: true },
     data: {
       state: row.state, employer: clean(row.employer), normalizedEmployer: row.normalizedEmployer,
       noticeDate: row.noticeDate, effectiveDate: row.effectiveDate, employees: row.employees,
-      layoffType: clean(row.layoffType), county: clean(row.county), address: clean(row.address),
+      layoffType: clean(row.layoffType), county: placed.county, address: clean(row.address),
       industry: clean(row.industry), sourceUrl,
-      division: readDivision(row.employer),
+      ...placed.sector,
+      division: readDivision(withoutFilingStatus(row.employer)),
       companyId: match.companyId,
       companyMatchStatus: match.status,
       ...(match.candidates ? { companyMatchCandidates: match.candidates } : {}),
@@ -282,7 +326,8 @@ async function stageNotice(row: WarnRow, sourceUrl: string, companies?: CompanyI
 type OrgIndex = { id: string; name: string; orgTypes: string[]; goals?: string[] }[]
 
 /** Turns a staged notice into an organization, a profile and an opportunity. */
-async function promoteNotice(row: WarnRow, sourceUrl: string, orgs?: OrgIndex): Promise<boolean> {
+async function promoteNotice(filed: WarnRow, sourceUrl: string, orgs?: OrgIndex): Promise<boolean> {
+  const row = { ...filed, employer: oneLine(filed.employer) }
   const notice = await prisma.warnNotice.findFirst({
     where: {
       state: row.state, normalizedEmployer: row.normalizedEmployer,
@@ -422,6 +467,32 @@ async function syncAllWarnStatesRun(promote = true): Promise<WarnSyncResult[]> {
   return out
 }
 
+
+/**
+ * A new notice's county and sector, set as it is filed. County: the filing's own, else the county its place text names when every
+ * town in it is in one county (Indiana gives only a city; src/lib/warn/notice-county.ts), from the Census places with those names (one
+ * indexed GeoPlace read, a few short rows). Sector: the filing's NAICS code, else the matched Company's industry (industry-sector.ts), so the industry tracker does
+ * not wait for its daily pass. Each read only when needed; a failed one leaves the field empty.
+ */
+async function placeNewNotice(row: WarnRow, companyId: string | null): Promise<{ county: string | null; sector: { naicsSector?: string | null; sectorSource?: string | null; sectorCheckedAt?: Date } }> {
+  let county = clean(row.county)
+  const towns = county ? null : noticeTowns(row.state, row.address)
+  if (towns && row.state) {
+    const rows = await prisma.geoPlace
+      .findMany({ where: { state: row.state.toUpperCase(), nameKey: { in: townKeys(towns) } }, select: { nameKey: true, name: true, county: true }, take: 60 })
+      .catch(() => [])
+    county = noticeCounty(row.state, row.address, rows)
+  }
+  let sector: { naicsSector?: string | null; sectorSource?: string | null; sectorCheckedAt?: Date } = {}
+  try {
+    const companyIndustry = companyId ? (await prisma.company.findUnique({ where: { id: companyId }, select: { industry: true } }))?.industry ?? null : null
+    const s = noticeSector({ industry: row.industry, companyIndustry })
+    if (s) sector = { naicsSector: s.sector, sectorSource: s.source, sectorCheckedAt: new Date() }
+  } catch {
+    // The daily industry pass (industry-sector-run.ts) fills it.
+  }
+  return { county, sector }
+}
 
 /** Promotes one staged notice by id, from the review page. */
 export async function promoteWarnNoticeById(noticeId: string): Promise<boolean> {

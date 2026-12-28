@@ -53,3 +53,17 @@ export async function findEmailOwner(
   const r = rows[0]
   return r ? { id: r.id, fullName: r.fullName, deleted: r.deletedAt !== null } : null
 }
+
+/**
+ * True when a create or update failed because another live person already holds this address: the
+ * "CrmPerson_email_lower_live_key" unique index (prisma/manual/2026-12-20-crm-person-unique-email.sql). Two sign-up calls for one
+ * address can both find no one and both try to create; the second lands here and should reuse the person the first made.
+ */
+export function isEmailTaken(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const e = error as { code?: string; meta?: { target?: unknown } }
+  if (e.code !== 'P2002') return false
+  const target = e.meta?.target
+  const text = Array.isArray(target) ? target.join(',') : String(target ?? '')
+  return text === '' || /email/i.test(text)
+}

@@ -5,6 +5,7 @@ import { pitchConstraints, pitchOffers, PITCH_PIPELINES } from '@/lib/crm/pitch'
 import { inStateScope, kindsForOrg, matchesOrgKinds, nextCloseAmong, type ApplicantKind, type Eligibility } from '@/lib/funding-opportunities/eligibility'
 import { loadOutplacementInputs } from '@/lib/crm/outplacement-inputs'
 import { scoreOutplacementLead } from '@/lib/crm/outplacement-score'
+import { recomputeLeadScores, type LeadScoreRun } from '@/lib/crm/lead-score/load'
 
 // Recomputes every CRM priority score, nightly (the crm-scores cron). Owner, 2026-12-03: "rankings are accurate". Until now this
 // lived only in scripts/crm/recompute-scores.ts, which nothing ran: on Dec 3, 83% of people and 88% of opportunities had never been
@@ -44,7 +45,7 @@ export async function writePitches(rows: { id: string; offers: string[]; constra
   }
 }
 
-export interface ScoresResult { opportunities: number; people: number; organizations: number; ms: number }
+export interface ScoresResult { opportunities: number; people: number; organizations: number; ms: number; lead: LeadScoreRun | null }
 
 const earliest = (...ds: (Date | null | undefined)[]) => ds.filter((d): d is Date => !!d).sort((a, b) => a.getTime() - b.getTime())[0] ?? null
 
@@ -122,7 +123,7 @@ export async function recomputeCrmScores(opts: { now?: Date; commit?: boolean } 
     }
     const pitch = o.pitchSetBy === 'HAND' || !(PITCH_PIPELINES as readonly string[]).includes(o.pipeline.key)
       ? null : { offers: pitchOffers(pitchIn) as string[], constraints: pitchConstraints(pitchIn) }
-    return { id: o.id, orgId: o.orgId, title: o.title, score: out?.score ?? b.score, why: out?.why ?? priorityWhy(b, input), pitch }
+    return { id: o.id, orgId: o.orgId, title: o.title, score: out?.score ?? b.score, why: out?.why ?? priorityWhy(b, input), pitch, outplacement: out ? { score: out.score, why: out.why } : null }
   })
 
   // ── organizations: the best open opportunity, or a college's pilot-partner score at 60% ──
@@ -132,6 +133,11 @@ export async function recomputeCrmScores(opts: { now?: Date; commit?: boolean } 
   const colleges = await prisma.$queryRaw<{ orgId: string; score: number }[]>`
     select "crmOrgId" as "orgId", score from "LocalCollege" where "crmOrgId" is not null and score is not null`
   for (const c of colleges) bump(c.orgId, Math.round(c.score * COLLEGE_WEIGHT * 10) / 10, 'works at a ranked college partner')
+  // A chamber of commerce ranks by its chamber lead score (src/lib/chambers/score.ts); ~6.5k narrow rows, only those linked to the CRM.
+  const chambers = await prisma.$queryRaw<{ orgId: string; score: number }[]>`
+    select "crmOrganizationId" as "orgId", max("leadScore") score from "ChamberProspect"
+    where "crmOrganizationId" is not null and "leadScore" is not null and "dismissedAt" is null group by 1`.catch(() => [])
+  for (const c of chambers) bump(c.orgId, c.score, 'works at a chamber of commerce on the ranked chamber list')
 
   // ── people ──
   const replies = await prisma.crmActivity.groupBy({
@@ -190,7 +196,22 @@ export async function recomputeCrmScores(opts: { now?: Date; commit?: boolean } 
     }
   }
 
+  // ── the one lead score (src/lib/crm/lead-score/): a score per deal type, the best one is the org's lead score. Separate from
+  // priority above, which says how urgent the next step is. ──
+  const outplacement = new Map<string, { score: number; why: string; title: string }>()
+  for (const u of oppUpdates) {
+    if (u.orgId && u.outplacement && u.outplacement.score > (outplacement.get(u.orgId)?.score ?? -1)) outplacement.set(u.orgId, { ...u.outplacement, title: u.title })
+  }
+  let lead: LeadScoreRun | null = null
+  try {
+    const { sample: _sample, ...run } = await recomputeLeadScores({ now, commit, outplacement })
+    lead = run
+  } catch (error) {
+    console.error('crm-scores: lead score failed', error)
+  }
+
   return {
+    lead,
     opportunities: oppUpdates.length, people: personUpdates.length, organizations: byOrg.size, ms: Date.now() - started,
     top: [...oppUpdates].sort((a, b) => b.score - a.score).slice(0, 10).map(({ title, score, why }) => ({ title, score, why })),
   }

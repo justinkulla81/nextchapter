@@ -10,6 +10,8 @@ import { captureServerEvent } from '@/lib/posthog/server'
 import { importDocumentFromText } from '@/lib/resume/studio/import'
 import type { StudioActionState } from '@/app/dashboard/resume/studio/actions'
 import { RESUME_NOT_REJECTED } from '@/lib/resume/not-rejected'
+import { withUserAi } from '@/lib/ai-spend/user-scope'
+import { aiBudgetMessage } from '@/lib/ai-spend/user-budget'
 
 const MAX_DRAFTS = 20
 // Anything shorter than this is not a resume the import can usefully read.
@@ -48,8 +50,10 @@ export async function importFromUpload(_prev: StudioActionState, formData: FormD
   const started = Date.now()
   let result
   try {
-    result = await importDocumentFromText(text)
+    result = await withUserAi({ userId: profile.id, feature: 'resume_studio_import' }, () => importDocumentFromText(text))
   } catch (err) {
+    const capped = aiBudgetMessage(err)
+    if (capped) return { error: capped }
     captureServerEvent(profile.id, 'resume_import_failed', { candidateId: profile.id, resumeId: resume.id, error: err instanceof Error ? err.message.slice(0, 200) : 'unknown' })
     return { error: 'We could not read that resume just now. Nothing was changed. Try again in a minute.' }
   }

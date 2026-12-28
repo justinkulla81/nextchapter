@@ -2,6 +2,7 @@ import 'server-only'
 import { prisma } from '@/lib/prisma'
 import { getAllGoogleConnections, getValidAccessTokenFor } from '@/lib/google/connection'
 import { getMessageContent, getMessageHeaders, listMessagesForSearch } from '@/lib/google/gmail'
+import { LIST_EMAILS, nextToHandle, ownerMailQuery } from '@/lib/inbox/address-query'
 import { sendReceiptOnce } from '@/lib/inbox/receipts'
 import { newsReceiptText, type NewsReceiptItem } from '@/lib/inbox/receipt-text'
 import { fetchArticle } from './fetch-article'
@@ -64,18 +65,16 @@ export async function sweepNewsInbox(accessToken: string): Promise<NewsInboxResu
   const result: NewsInboxResult = { emails: 0, articles: 0, forReport: 0, forWebsite: 0, forWeekly: 0, published: 0, newsletters: 0, political: 0, notRelevant: 0, failed: 0, receipts: 0 }
   if (!process.env.ANTHROPIC_API_KEY) return result
 
-  const senders = newsInboxSenders().join(' OR ')
-  const listed = await listMessagesForSearch(accessToken, `to:${NEWS_ADDRESS} from:(${senders}) newer_than:7d`, MAX_EMAILS)
+  const listed = await listMessagesForSearch(accessToken, ownerMailQuery(NEWS_ADDRESS, newsInboxSenders(), '7d'), LIST_EMAILS)
   const ids = listed.map((m) => `news-inbox:${m.id}`)
   const done = new Set(
     (await prisma.newsletterMessage.findMany({ where: { messageId: { in: ids } }, select: { messageId: true } })).map((m) => m.messageId)
   )
 
   const startedAt = Date.now()
-  for (const message of listed) {
+  for (const message of nextToHandle(listed, (x) => done.has(`news-inbox:${x.id}`), MAX_EMAILS)) {
     if (Date.now() - startedAt > TIME_BUDGET_MS) break
     const key = `news-inbox:${message.id}`
-    if (done.has(key)) continue
     try {
       const headers = await getMessageHeaders(accessToken, message.id).catch(() => null)
       const receipt = async (items: NewsReceiptItem[], kind: 'articles' | 'newsletter' | 'empty') => {

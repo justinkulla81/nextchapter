@@ -81,7 +81,7 @@ describe('read-only and tabs', () => {
 
   it('Career Services tabs follow the role', () => {
     expect(tabsFor(set('EMPLOYER_RELATIONS'), 'career').map((t) => t.key)).toEqual(['jobs', 'companies', 'recruiting', 'region', 'employers'])
-    expect(tabsFor(set('CAREER_SERVICES'), 'career').map((t) => t.key)).toEqual(['home', 'coaching', 'jobs', 'companies', 'recruiting', 'outcomes', 'bridge', 'checkins', 'students', 'internships', 'circles', 'region', 'employers'])
+    expect(tabsFor(set('CAREER_SERVICES'), 'career').map((t) => t.key)).toEqual(['home', 'coaching', 'jobs', 'companies', 'recruiting', 'outcomes', 'nen', 'bridge', 'checkins', 'students', 'internships', 'circles', 'region', 'employers'])
     // A college's coach sees the caseload, coaching and circles, not jobs or companies.
     expect(tabsFor(set('COACH'), 'career').map((t) => t.key)).toEqual(['home', 'coaching', 'internships', 'circles', 'region', 'employers'])
     // Alumni Relations can post alumni jobs but not manage target companies (permissions.ts).
@@ -98,7 +98,7 @@ describe('demo personas', () => {
   })
   it('a workforce portal offers workforce roles, not college ones', () => {
     const keys = demoPersonasFor('workforce', 'INSTITUTION').map((p) => p.key)
-    expect(keys).toEqual(['all', 'INSTITUTION_ADMIN', 'CAREER_SERVICES', 'EMPLOYER_RELATIONS', 'WORKFORCE_PARTNER', 'MEMBER', 'EMPLOYER', 'EMPLOYER:hiring', 'EMPLOYER:outplacement', 'EMPLOYER:learning', 'EMPLOYER:grants', 'EMPLOYER:workforce', 'EMPLOYER:colleges'])
+    expect(keys).toEqual(['all', 'INSTITUTION_ADMIN', 'CAREER_SERVICES', 'EMPLOYER_RELATIONS', 'WORKFORCE_PARTNER', 'MEMBER', 'EMPLOYER', 'EMPLOYER:hiring', 'EMPLOYER:outplacement', 'EMPLOYER:learning', 'EMPLOYER:grants', 'EMPLOYER:workforce', 'EMPLOYER:colleges', 'PARTNER'])
     expect(keys).not.toContain('EXEC_ED')
     expect(keys).not.toContain('FACULTY')
     expect(demoPersonasFor('college', 'INSTITUTION').map((p) => p.key)).toContain('EXEC_ED')
@@ -114,12 +114,12 @@ describe('demo personas', () => {
   })
   it('a member company contact sees only the tabs for their role', () => {
     const tabs = (t: AccessToken[]) => tabsFor(new Set<AccessToken>(t), 'employer', undefined, 'workforce').map((x) => x.key)
-    expect(tabs(['EMPLOYER'])).toEqual(['overview', 'home', 'page', 'support', 'training', 'grants', 'workforce', 'colleges'])
+    expect(tabs(['EMPLOYER'])).toEqual(['overview', 'home', 'page', 'applicants', 'talent', 'careers', 'market', 'team', 'plan', 'support', 'training', 'grants', 'workforce', 'colleges'])
     expect(tabs(['EMPLOYER:workforce'])).toEqual(['overview', 'workforce'])
     expect(tabs(['EMPLOYER:colleges'])).toEqual(['overview', 'colleges'])
     expect(tabs(['EMPLOYER:learning'])).toEqual(['overview', 'training'])
     expect(tabs(['EMPLOYER:grants'])).toEqual(['overview', 'grants'])
-    expect(tabs(['EMPLOYER:hiring'])).toEqual(['overview', 'home', 'page'])
+    expect(tabs(['EMPLOYER:hiring'])).toEqual(['overview', 'home', 'page', 'applicants', 'talent', 'careers', 'market', 'team', 'plan'])
     expect(tabs(['EMPLOYER:outplacement'])).toEqual(['overview', 'support'])
     expect(workspacesFor(new Set<AccessToken>(['EMPLOYER:outplacement']), undefined, {}, 'workforce')).toEqual(['employer'])
     expect(employerCan(new Set<AccessToken>(['EMPLOYER:outplacement']), 'hiring')).toBe(false)

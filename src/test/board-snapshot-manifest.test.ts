@@ -10,7 +10,7 @@ const MIN = 60_000
 const NOW = Date.UTC(2026, 10, 9, 18, 0)
 
 function manifest(over: Partial<SnapshotManifest> = {}): SnapshotManifest {
-  return { v: 2, build: 'build-old', kind: 'occupations', fingerprint: 'fp1', at: NOW - 5 * MIN, parts: ['x'], rows: 10, shape: 'occupations-1', ...over }
+  return { v: 2, build: 'build-old', kind: 'occupations', fingerprint: 'fp1', at: NOW - 5 * MIN, parts: ['x'], rows: 10, shape: 'occupations-2', ...over }
 }
 
 /** A storage bucket in memory: GET returns an object, POST stores it, DELETE and the listing do nothing. */
@@ -72,7 +72,7 @@ describe('readManifest across builds', () => {
   })
 
   it('serves the search facts the same way', async () => {
-    const { fetchMock } = fakeStorage({ 'production/search-facts/manifest.json': manifest({ kind: 'search-facts', shape: 'search-facts-1' }) })
+    const { fetchMock } = fakeStorage({ 'production/search-facts/manifest.json': manifest({ kind: 'search-facts', shape: 'search-facts-2' }) })
     vi.stubGlobal('fetch', fetchMock)
     expect((await readManifest('search-facts'))?.kind).toBe('search-facts')
   })

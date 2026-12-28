@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { PageHeader } from '@/components/candidate/PageHeader'
 import { Section, Meter } from '@/components/candidate/ui'
 import { ActionLink } from '@/components/candidate/ActionLink'
@@ -22,6 +23,7 @@ export function ProfileHubRedesign({
   firstIncompleteTitle,
   next,
   publicProfileHref,
+  footer = null,
 }: {
   parts: ProfilePart[]
   resume: { uploadedAt: Date } | null
@@ -31,6 +33,8 @@ export function ProfileHubRedesign({
   firstIncompleteTitle: string | null
   next: { href: string; label: string; key: string } | null
   publicProfileHref: string
+  /** Below everything: a member of a regional organization's share link (src/components/regions/ShareRegionLink.tsx). */
+  footer?: ReactNode
 }) {
   return (
     <div className="space-y-8">
@@ -82,6 +86,7 @@ export function ProfileHubRedesign({
       <p className="text-sm">
         <ActionLink href={publicProfileHref} variant="text" event="public_profile_opened" props={{ source: 'profile' }}>View my public profile</ActionLink>
       </p>
+      {footer}
     </div>
   )
 }

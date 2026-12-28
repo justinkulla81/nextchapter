@@ -1,5 +1,6 @@
 import 'server-only'
-import Anthropic from '@anthropic-ai/sdk'
+import type Anthropic from '@anthropic-ai/sdk'
+import { getAnthropicClient } from '@/lib/anthropic'
 import { prisma } from '@/lib/prisma'
 import { getPage, pageText } from '@/lib/workforce/college-pages'
 import { addContactToCrm, ensureOrg } from '@/lib/crm/add-contact'
@@ -63,7 +64,7 @@ async function readArticles(urls: string[]): Promise<ArticleRead[]> {
  * Keyed on the coverage, not a notice: a layoff a WARN filing already covers
  * has no notice of its own, and is the more common case for a big employer.
  */
-export async function findLayoffContacts(layoff: LayoffCoverage, claude: Anthropic = new Anthropic()): Promise<LayoffContactResult> {
+export async function findLayoffContacts(layoff: LayoffCoverage, claude: Anthropic = getAnthropicClient()): Promise<LayoffContactResult> {
   const result: LayoffContactResult = { articlesRead: 0, found: 0, added: 0, matched: 0, review: 0, removed: 0 }
   const urls = [...new Set(layoff.urls)]
   if (!urls.length) return result

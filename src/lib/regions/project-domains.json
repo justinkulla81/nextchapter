@@ -1,0 +1,18 @@
+{
+  "_note": "Every domain the NextChapter Vercel project serves for itself (not an organization's board address). src/test/project-domains.test.ts fails if one is missing from OUR_HOSTS (src/lib/regions/board-domain.ts); the weekly project-domain-watch cron emails the owner when Vercel lists one that is not covered. Add a new domain here and to OUR_HOSTS in the same change.",
+  "domains": [
+    "launchyournextchapter.com",
+    "www.launchyournextchapter.com",
+    "employer.launchyournextchapter.com",
+    "candidate.launchyournextchapter.com",
+    "coach.launchyournextchapter.com",
+    "recruiter.launchyournextchapter.com",
+    "organization.launchyournextchapter.com",
+    "highered.launchyournextchapter.com",
+    "workforce.launchyournextchapter.com",
+    "admin.launchyournextchapter.com",
+    "noexperienceneeded.ai",
+    "www.noexperienceneeded.ai",
+    "nextchapter-drab.vercel.app"
+  ]
+}

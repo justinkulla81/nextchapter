@@ -78,7 +78,7 @@ describe('first-seen markers', () => {
     vi.doMock('@/lib/posthog/server', () => ({ captureServerEvent: vi.fn() }))
     vi.doMock('@/lib/cron/invoke', () => ({ invokeCron: vi.fn() }))
     const sched = [{ job: 'social-posts', path: '/api/cron/social-posts', schedule: '0 13 * * *', maxGapMinutes: 2940 }]
-    vi.doMock('@/lib/cron/schedule', () => ({ cronSchedules: () => sched, RERUN_SAFE_JOBS: new Set() }))
+    vi.doMock('@/lib/cron/schedule', () => ({ cronSchedules: () => sched, watchedSchedules: () => sched, RERUN_SAFE_JOBS: new Set() }))
     const upsert = vi.fn(async () => ({}))
     const old = new Date('2026-10-26T00:00:00Z')
     vi.doMock('@/lib/prisma', () => ({

@@ -8,6 +8,11 @@ import { cn } from '@/lib/utils'
 import { SaveJourneyStep } from '@/components/jobs/SaveJourneyStep'
 import { OPEN_APPLY_GATE_EVENT } from '@/components/jobs/ReadFullPostingLink'
 import { ResumeMatchBox } from '@/components/capture/ResumeMatchBox'
+import { useRegionArrival } from '@/components/regions/region-arrival'
+import { RegionSignupForm } from '@/components/regions/RegionSignupForm'
+import { saveRegionSignup } from '@/lib/regions/region-signup-actions'
+import { regionBySlug } from '@/lib/regions/regions'
+import { boardRoleLabel } from '@/lib/regions/board-roles'
 
 // The Apply button on a public job page plus the one-field "save this job" box under it.
 // Control: Apply opens the employer's page in a new tab; this page stays open behind it and the
@@ -15,6 +20,8 @@ import { ResumeMatchBox } from '@/components/capture/ResumeMatchBox'
 // Gate (everyone, owner decision 2026-11-02): Apply first opens a prompt that asks for an email, with alert boxes for new jobs at this
 // employer, with this title and in this industry. Saving opens the employer's page the same way, then the fit and account steps follow.
 // The skip link stays but is small and muted (owner decision 2026-11-02: ask hard, say why, keep an exit). Someone who already gave an email on this browser (kept in localStorage) goes straight to the employer ('returning').
+// Reached from a region board (src/components/regions/region-arrival.ts): Apply goes straight to the employer, and the board's one
+// sign-up (RegionSignupForm, which saves this job too) takes the place of the save box, the résumé box and the Apply prompt.
 // Every apply_* event carries `variant` ('gate' or 'returning') so PostHog can compare Apply-through rate and emails captured per job-page view.
 type Variant = 'returning' | 'gate'
 const EMAIL_KEY = 'nc_apply_email_given_v1'
@@ -57,6 +64,7 @@ export function ApplyAndSave({ jobId, company, industry, applyUrl, emailOn, remi
   const employerLinkRef = useRef<HTMLAnchorElement>(null)
   const [state, action, pending] = useActionState<ApplySaveState, FormData>(saveAppliedJob, undefined)
   const emailRef = useRef<HTMLInputElement>(null)
+  const arrival = useRegionArrival()
 
   // The "Read the full posting" link lower on the page opens the same prompt.
   useEffect(() => {
@@ -100,6 +108,34 @@ export function ApplyAndSave({ jobId, company, industry, applyUrl, emailOn, remi
     setTrigger(next)
     if (!open) posthog.capture('job_save_box_shown', { jobId, company, trigger: next })
     setOpen(true)
+  }
+
+  const fromRegion = regionBySlug(arrival?.region)
+  if (fromRegion && arrival) {
+    return (
+      <div className="mt-6">
+        <a
+          href={applyUrl}
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+          onClick={() => posthog.capture('public_job_apply_clicked', { jobId, company, placement: 'top', variant: 'region', region: fromRegion.slug })}
+          className={cn(buttonVariants({ size: 'lg' }), 'h-12 rounded-full bg-action px-6 text-action-foreground hover:brightness-95')}
+        >
+          Apply on employer site
+        </a>
+        <div className="mt-4 max-w-2xl">
+          <RegionSignupForm
+            region={fromRegion.slug}
+            regionName={fromRegion.name}
+            orgName={fromRegion.ownerSlug ? fromRegion.orgName : null}
+            roles={(fromRegion.rolePicks ?? []).map((r) => ({ key: r, label: boardRoleLabel(r) }))}
+            action={saveRegionSignup.bind(null, fromRegion.slug)}
+            search={arrival.query ? { query: arrival.query, label: arrival.label || 'your board search' } : undefined}
+            jobId={jobId}
+          />
+        </div>
+      </div>
+    )
   }
 
   return (

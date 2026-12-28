@@ -9,6 +9,7 @@ import {
   saveCollegeBranding,
   inviteCollegeStaff,
   saveCollegeLicense,
+  saveCompletePackage,
   saveCollegeRegion,
   countiesInState,
   searchCrmColleges,
@@ -279,6 +280,43 @@ export function LicenseForm({ institutionId, defaults }: { institutionId: string
         </div>
         <SubmitButton size="sm" pendingLabel="Saving…">Save license</SubmitButton>
       </div>
+      <Status state={state} />
+    </form>
+  )
+}
+
+// The Complete package and the growth path threshold for a chamber or economic development organization.
+export function CompletePackageForm({ institutionId, defaults }: { institutionId: string; defaults: { package: 'complete' | 'essentials'; threshold: number | null; defaultThreshold: number } }) {
+  const [state, action] = useActionState(saveCompletePackage.bind(null, institutionId), undefined)
+  const [pkg, setPkg] = useState(defaults.package)
+  const [threshold, setThreshold] = useState(defaults.threshold === null ? '' : String(defaults.threshold))
+  return (
+    <form action={action} className="space-y-3">
+      <input type="hidden" name="package" value={pkg} />
+      <fieldset className="space-y-1">
+        <legend className="text-sm font-medium">Package</legend>
+        <div className="flex flex-wrap gap-2">
+          {([['essentials', 'Essentials'], ['complete', 'Complete']] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={pkg === key}
+              onClick={() => setPkg(key)}
+              className={`rounded-md border px-3 py-1.5 text-sm font-medium ${pkg === key ? 'border-primary bg-primary text-primary-foreground' : 'border-border'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="space-y-1">
+          <Label htmlFor={`growth-${institutionId}`}>Growth path threshold (active member employers)</Label>
+          <Input id={`growth-${institutionId}`} name="threshold" inputMode="numeric" placeholder={`Default: ${defaults.defaultThreshold}`} value={threshold} onChange={(e) => setThreshold(e.target.value)} className="w-40" />
+        </div>
+        <SubmitButton size="sm" pendingLabel="Saving…">Save package</SubmitButton>
+      </div>
+      <p className="text-xs text-muted-foreground">Empty uses the default: 5% of member companies, never fewer than 25. Set an exact number when a contract names one.</p>
       <Status state={state} />
     </form>
   )

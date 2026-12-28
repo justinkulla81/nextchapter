@@ -4,8 +4,9 @@ import { prisma } from '@/lib/prisma'
 import { INTERNSHIP_FIELDS, INTERNSHIP_TERMS, type InternshipField, type InternshipTerm } from './fields'
 
 // Internships for one college's Higher Ed portal (Candidate › Internships, and
-// Career Services' view of the same list). The only reader of InternshipPosting:
-// internships never appear on a member's board, emails or counts.
+// Career Services' view of the same list). The student internship board
+// (./board.ts, /jobs/internships) also reads InternshipPosting; the mid-career
+// member board, emails and counts never do.
 //
 // A row with no institutionId is listed for every partner college; one with an
 // institutionId only for that college. Access (members and staff of the college,

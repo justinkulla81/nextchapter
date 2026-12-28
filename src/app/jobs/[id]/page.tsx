@@ -11,6 +11,7 @@ import { TrainingProvidedLine } from '@/components/jobs/TrainingProvidedLine'
 import { TrackedLink } from '@/components/marketing/TrackedLink'
 import { ApplyAndSave } from '@/components/jobs/ApplyAndSave'
 import { ExitIntentCapture } from '@/components/capture/ExitIntentCapture'
+import { RegionJobShare } from '@/components/regions/ShareRegionLink'
 import { ReturningMemberBanner } from '@/components/jobs/ReturningMemberBanner'
 import { ReadFullPostingLink } from '@/components/jobs/ReadFullPostingLink'
 import { applySaveEmailOn } from '@/lib/leads/apply-save-config'
@@ -22,6 +23,8 @@ import { EmployerLayoffLine } from '@/components/jobs/EmployerLayoffLine'
 import { RecruiterAsk } from '@/components/jobs/RecruiterAsk'
 import { showRecruiterAsk } from '@/lib/jobs/recruiter-ask'
 import { PublicJobViewTracker } from '@/components/home/PublicJobViewTracker'
+import { BoardJobBeacon } from '@/components/jobs/BoardJobBeacon'
+import { BoardApplyBeacon } from '@/components/jobs/BoardApplyBeacon'
 import { isExcerpt } from '@/lib/jobs/posting-text'
 import { testedTitle } from '@/lib/seo/title-test-state'
 import { jobTitleB } from '@/lib/seo/title-tests'
@@ -29,15 +32,20 @@ import { isFractionalJob } from '@/lib/jobs/work-type'
 import { datePostedOf, descriptionParagraphs, isDirectJob, isIndexableJob, isRemoteJob, isStaleJob, jobPageIndexable, jobPostingJsonLd, payLabel, placeLabel } from '@/lib/jobs/public-job-page'
 import { pagesShownInSearch } from '@/lib/seo/shown-in-search'
 import { ClosedJobView } from '@/components/jobs/ClosedJobView'
-import { getClosedJobContext, getPublicJob, similarJobsAtCompany, similarJobsLike } from '@/lib/jobs/public-job-page-server'
+import { postedThroughFor } from '@/lib/workforce/public-org-jobs-server'
+import { postedThroughLabel } from '@/lib/workforce/public-org-jobs'
+import { jobRelocation } from '@/lib/workforce/relocation-network-server'
+import { pledgeBadge, primaryTag, tagLabel, tagWhy } from '@/lib/workforce/relocation-network'
+import { getClosedJobContext, getJobPageTags, getPublicJob, similarJobsAtCompany, similarJobsLike } from '@/lib/jobs/public-job-page-server'
 import { employerPath, isCompanyOfferedToSearch } from '@/lib/seo/employer-pages'
-import { prisma } from '@/lib/prisma'
 import { getTitleIndex, titlePlaceKeys } from '@/lib/seo/job-titles'
 import { baseTitle, titleSlug } from '@/lib/seo/job-title-rules'
 import { placeKey, type TitlePlace } from '@/lib/seo/job-title-places'
 import { readBoardFigure } from '@/lib/jobs/stored-board-figures'
 import { BrowseTheSite } from '@/components/marketing/BrowseTheSite'
 import { RankingContext } from '@/components/rankings/RankingContext'
+import { JobPlaceStandings } from '@/components/seo/PlaceStandings'
+import { JobRemoteWorkerPrograms } from '@/components/seo/RemoteWorkerPrograms'
 import { cityAwardKeys } from '@/lib/rankings/place-keys'
 import { ALL_STATE_CODES, stateName, stateSlug } from '@/lib/seo/states'
 import { bucketFromIndustryText, functionByName, functionPath, industryPath } from '@/lib/seo/topics'
@@ -60,7 +68,7 @@ export const dynamic = 'force-dynamic'
 
 type Params = Promise<{ id: string }>
 
-const loadJob = cache((id: string) => getPublicJob(id))
+const loadJob = cache((id: string) => getPublicJob(id, { sharedRow: true }))
 
 async function indexTagFor(job: NonNullable<Awaited<ReturnType<typeof loadJob>>>): Promise<boolean> {
   if (isStaleJob(job)) return false
@@ -124,9 +132,7 @@ export default async function PublicJobPage({ params }: { params: Params }) {
   const excerpt = isExcerpt(job.description)
   const remote = isRemoteJob(job)
   // Where the job sits on the industry and function pages. A failed read just leaves the links out.
-  const tags = await prisma.exclusiveJobPosting
-    .findUnique({ where: { id: job.id }, select: { industry: true, targetFunction: true, socCode: true, level: true, skills: true, company: { select: { id: true, canonicalNameNormalized: true, sizeBand: true } } } })
-    .catch(() => null)
+  const tags = await getJobPageTags(job.id).catch(() => null)
   // The employer's own page lists every open role it has; link to it when that page is offered to search engines.
   const employerHref =
     tags?.company && (await isCompanyOfferedToSearch(tags.company.id).catch(() => false)) ? employerPath(tags.company.canonicalNameNormalized, tags.company.id) : null
@@ -148,6 +154,11 @@ export default async function PublicJobPage({ params }: { params: Params }) {
   const brand = brandOrFallback(realBrand, employerBrandKey(job.companyName))
   // Director and up at a big company, VP and up at a small one: ask whether they want recruiters in this space (src/lib/jobs/recruiter-ask.ts).
   const recruiterSpace = fn?.name ?? industry ?? baseTitle(job.title)
+  // A job an organization posted to the public board (One Louisville and the like) says so, with the employer named above it.
+  const postedThrough = await postedThroughFor(job)
+  // Relocation (src/lib/workforce/relocation-network.ts): a tag on the job and its employer's pledge. Two keyed reads of tiny tables; empty on failure.
+  const relocation = await jobRelocation({ id: job.id, companyId: tags?.company?.id ?? null }).catch(() => ({ tags: [], pledge: null }))
+  const relocTag = primaryTag(relocation.tags)
   const askRecruiters = showRecruiterAsk({ title: job.title, description: job.description, companyName: job.companyName, level: tags?.level }, tags?.company?.sizeBand)
 
   return (
@@ -155,6 +166,7 @@ export default async function PublicJobPage({ params }: { params: Params }) {
     <div className="theme-redesign flex flex-1 flex-col bg-white text-ink">
       {!stale && <StructuredData data={jobPostingJsonLd(job)} />}
       <PublicJobViewTracker jobId={job.id} company={job.companyName} remote={remote} hasPay={!!pay} />
+      {postedThrough ? <BoardJobBeacon jobId={job.id} applyUrl={job.url} /> : job.url ? <BoardApplyBeacon jobId={job.id} applyUrl={job.url} /> : null}
       <header>
         <SiteNav />
       </header>
@@ -170,7 +182,17 @@ export default async function PublicJobPage({ params }: { params: Params }) {
             <h1 className="font-display text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{job.title}</h1>
             <Squiggle className="mt-2" />
             <p className="mt-2 text-lg" style={brand ? { color: 'var(--org-1-text)' } : undefined}>{job.companyName}</p>
-            {realBrand && <p className="mt-0.5 text-xs text-muted-foreground">Listing collected from {job.companyName}&apos;s career site. NextChapter is independent of {job.companyName}.</p>}
+            {postedThrough ? (
+              <p className="mt-0.5 text-sm font-medium text-muted-foreground">{postedThroughLabel(postedThrough.name)}</p>
+            ) : (
+              realBrand && <p className="mt-0.5 text-xs text-muted-foreground">Listing collected from {job.companyName}&apos;s career site. NextChapter is independent of {job.companyName}.</p>
+            )}
+            {(relocTag || relocation.pledge) && (
+              <p className="mt-1 flex flex-wrap gap-2 text-sm">
+                {relocTag && <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-900" title={tagWhy(relocTag, postedThrough?.name)}>{tagLabel(relocTag)}{relocTag.tag === 'assistance_mentioned' ? ' (found in the posting)' : ''}</span>}
+                {relocation.pledge && <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-900" title="The employer said so through its workforce organization.">{pledgeBadge(relocation.pledge.areaLabel)}</span>}
+              </p>
+            )}
             <p className="mt-1 text-sm text-muted-foreground">
               {[place, pay, isFractionalJob(job) ? 'Fractional, part-time' : null, `Posted ${dateFmt.format(datePostedOf(job))}`].filter(Boolean).join(' · ')}
             </p>
@@ -185,6 +207,9 @@ export default async function PublicJobPage({ params }: { params: Params }) {
             <ApplyAndSave jobId={job.id} company={job.companyName} jobTitle={job.title} industry={industry} applyUrl={job.url} emailOn={applySaveEmailOn() || lifecycleEmailsOn()} reminderOn={lifecycleEmailsOn()} />
 
             {!stale && <ExitIntentCapture jobId={job.id} company={job.companyName} jobTitle={job.title} industry={industry} />}
+
+            {/* Reached from a region board: "Know someone who'd move back?" with this job's share link (renders nothing otherwise). */}
+            <RegionJobShare jobId={job.id} title={job.title} company={job.companyName} />
 
             <p className="mt-4 text-sm text-muted-foreground">
               Just laid off?{' '}
@@ -283,6 +308,9 @@ export default async function PublicJobPage({ params }: { params: Params }) {
               fn={tags?.targetFunction}
               compact
             />
+
+            {!remote && job.locationState && ALL_STATE_CODES.includes(job.locationState) && <JobPlaceStandings city={job.locationCity} state={job.locationState} />}
+            {!remote && job.locationState && ALL_STATE_CODES.includes(job.locationState) && <JobRemoteWorkerPrograms city={job.locationCity} state={job.locationState} />}
 
             <PayVsMarket jobId={job.id} title={job.title} salaryMin={job.salaryMin} salaryMax={job.salaryMax} payPeriod={job.payPeriod} />
 

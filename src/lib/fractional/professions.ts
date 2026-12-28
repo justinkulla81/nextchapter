@@ -20,6 +20,8 @@ export const PROFESSIONS = {
   hr: { label: 'HR and people', people: 'HR professionals', hero: 'function-human-resources', industries: ['staffing-and-human-capital'] },
   sales: { label: 'Sales', people: 'sales professionals', hero: 'function-sales', industries: [] },
   general: { label: 'Any background', people: 'people with any background', hero: 'function-administration', industries: [] },
+  engineering: { label: 'Engineering', people: 'engineers', hero: 'industry-manufacturing-and-industrial', industries: ['manufacturing-and-industrial', 'aerospace-and-defense', 'automotive-and-mobility', 'energy-and-utilities', 'construction-and-real-estate'] },
+  'real-estate': { label: 'Real estate', people: 'real estate professionals', hero: 'industry-construction-and-real-estate', industries: ['construction-and-real-estate'] },
   languages: { label: 'Languages', people: 'bilingual professionals and translators', hero: 'function-programs', industries: [] },
 } as const
 

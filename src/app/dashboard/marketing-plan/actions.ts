@@ -13,6 +13,7 @@ import { generateHardQuestions, shouldRouteHardQuestionsToCoach } from '@/lib/na
 import { isLinkedInPostingConfigured, publishLinkedInPost } from '@/lib/linkedin/oauth'
 import { canParticipateInCommunity } from '@/lib/community/access'
 import { createModeratedCommunityPost } from '@/lib/community/create-post'
+import { aiBudgetMessage } from '@/lib/ai-spend/user-budget'
 
 async function getAuthedProfile() {
   const supabase = await createClient()
@@ -80,7 +81,14 @@ export async function generateIdeasAction(_prevState: IdeasFormState): Promise<I
   const profile = await getAuthedProfile()
   if (!profile) return { error: 'You need to be logged in to do this.' }
 
-  const ideas = await generatePostIdeas(profile.id, profile.contentVenues)
+  let ideas: PostIdea[]
+  try {
+    ideas = await generatePostIdeas(profile.id, profile.contentVenues)
+  } catch (error) {
+    const capped = aiBudgetMessage(error)
+    if (capped) return { error: capped }
+    throw error
+  }
   if (ideas.length === 0) return { error: 'Could not generate ideas right now — try again in a moment.' }
   if (profile.contentVenues.includes('LINKEDIN')) {
     captureServerEvent(profile.id, 'linkedin_ideas_generated')
@@ -104,7 +112,14 @@ export async function draftPostAction(
   if (!title || !angle) return { error: 'Missing idea details.' }
   if (!venue) return { error: 'Pick a venue to draft for.' }
 
-  const draft = await draftPost(profile.id, { title, angle }, venue, reason)
+  let draft: string
+  try {
+    draft = await draftPost(profile.id, { title, angle }, venue, reason)
+  } catch (error) {
+    const capped = aiBudgetMessage(error)
+    if (capped) return { error: capped }
+    throw error
+  }
   captureServerEvent(profile.id, 'content_draft_generated', { venue, hasReason: !!reason })
   return { draft }
 }
@@ -119,7 +134,14 @@ export async function generateArticleAction(
   const topic = (formData.get('topic') as string | null)?.trim()
   if (!topic) return { error: 'Give it a topic or angle first.' }
 
-  const draft = await draftPost(profile.id, { title: topic, angle: topic }, 'SUBSTACK')
+  let draft: string
+  try {
+    draft = await draftPost(profile.id, { title: topic, angle: topic }, 'SUBSTACK')
+  } catch (error) {
+    const capped = aiBudgetMessage(error)
+    if (capped) return { error: capped }
+    throw error
+  }
   return { draft }
 }
 

@@ -45,7 +45,7 @@ export const REDESIGN_PLACES: RedesignPlace[] = [
       tab('Your market report', '/dashboard/market-reality', { alsoMatches: ['/dashboard/market', '/dashboard/market-intelligence'] }),
       tab('Know your worth', '/dashboard/pay'),
       tab('Local market', '/dashboard/local-market', { menuKeys: ['local'] }),
-      tab('Move plan', '/dashboard/move-plan', { alsoMatches: ['/dashboard/compare-places'] }),
+      tab('Relocation planner', '/dashboard/move-plan', { alsoMatches: ['/dashboard/compare-places'] }),
       tab('Interview prep', '/dashboard/interview-prep', { menuKeys: ['interviewPrep', 'growConversation'] }),
       tab('Build your case', '/dashboard/review-prep', { menuKeys: ['growCase'] }),
       tab('From my groups', '/dashboard/alumni-jobs'),

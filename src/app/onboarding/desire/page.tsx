@@ -19,6 +19,7 @@ import { posthogCookieName, posthogDistinctId } from '@/lib/posthog/visitor-id'
 import { LEAD_COOKIE, emailFromLeadCookie } from '@/lib/leads/lifecycle/prefill'
 import { prisma } from '@/lib/prisma'
 import { arrivedHiddenFields, parseArrivedFrom } from '@/lib/onboarding/arrived-from'
+import { regionFromCampaign } from '@/lib/regions/regions'
 
 export default async function SituationPickerPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   // A Market Reality link (/onboarding/desire?goal=market-reality) makes the résumé step required later.
@@ -27,7 +28,10 @@ export default async function SituationPickerPage({ searchParams }: { searchPara
   const from = typeof sp.from === 'string' ? sp.from : undefined
   // Arrived from a place or workforce-board page with a situation picked there (src/lib/onboarding/arrived-from.ts). A board id
   // that is not a real board is dropped, so the Where step never offers a board that does not exist.
-  let arrived = parseArrivedFrom(sp)
+  // A region's campaign link (utm_campaign=onelouisville...) with no place on it counts as an arrival in that region, so the Where
+  // step asks about moving there (src/lib/regions/regions.ts).
+  const campaign = sp.rg ? null : regionFromCampaign(sp)
+  let arrived = parseArrivedFrom(campaign ? { ...sp, rg: campaign.slug, rgv: 'campaign' } : sp)
   if (arrived?.boardId) {
     const board = await prisma.workforceBoard.findUnique({ where: { id: arrived.boardId }, select: { id: true } }).catch(() => null)
     if (!board) arrived = { ...arrived, boardId: null }

@@ -40,18 +40,18 @@ export async function WfHome({ ctx, base }: Props) {
 
   const needs: { text: string; href: string; label: string }[] = [
     ...dueSoon.slice(0, 3).map((a) => ({ text: `${a.name} is due ${when(a.dueDate)}${a.funder ? `, from ${a.funder}` : ''}`, href: `${base}/applications`, label: 'Open applications' })),
-    ...(unanswered.length ? [{ text: `${unanswered.length} ${unanswered.length === 1 ? 'layoff' : 'layoffs'} in your region ${unanswered.length === 1 ? 'has' : 'have'} no rapid response yet`, href: `${orgBase}/hub/rapid`, label: 'Plan the response' }] : []),
-    ...referrals.slice(0, 2).map((r) => ({ text: `Waiting on a partner: ${r.title}${r.dueDate ? `, answer due ${when(r.dueDate)}` : ''}`, href: `${orgBase}/partner-hub/referrals`, label: 'Open referrals' })),
+    ...(unanswered.length ? [{ text: `${unanswered.length} ${unanswered.length === 1 ? 'layoff' : 'layoffs'} in your region ${unanswered.length === 1 ? 'has' : 'have'} no rapid response yet`, href: `${orgBase}/employers/layoffs`, label: 'Plan the response' }] : []),
+    ...referrals.slice(0, 2).map((r) => ({ text: `Waiting on a partner: ${r.title}${r.dueDate ? `, answer due ${when(r.dueDate)}` : ''}`, href: `${orgBase}/partners/referrals`, label: 'Open referrals' })),
   ]
   const tiles = [
     { label: 'Funding applications open', value: apps.length, href: `${base}/applications` },
-    { label: 'Layoffs in your region', value: notices.length, href: `${orgBase}/hub/layoffs` },
+    { label: 'Layoffs in your region', value: notices.length, href: `${orgBase}/employers/layoffs` },
     { label: 'Trainings on offer', value: trainingCount, href: `${orgBase}/education` },
-    { label: 'Referrals waiting on a partner', value: referrals.length, href: `${orgBase}/partner-hub/referrals` },
+    { label: 'Referrals waiting on a partner', value: referrals.length, href: `${orgBase}/partners/referrals` },
   ].filter((t) => t.value > 0)
 
   if (!needs.length && !tiles.length && !news.length) {
-    return <p className="max-w-3xl text-sm text-muted-foreground">Nothing is moving yet. Set your region under Talent Hub so the layoffs, funding and news for it show up here.</p>
+    return <p className="max-w-3xl text-sm text-muted-foreground">Nothing is moving yet. Set your region in Settings › Your region so the layoffs, funding and news for it show up here.</p>
   }
   return (
     <div className="space-y-8">

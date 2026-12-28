@@ -23,6 +23,8 @@ import { suppressionTarget } from '@/lib/network/suppressed-senders'
 import { getAnthropicClient } from '@/lib/anthropic'
 import { allowRequest, HOUR_MS } from '@/lib/security/rate-limit'
 import { SUPPRESSED_SENDER_REASONS } from '@/lib/network/suppressed-sender-reasons'
+import { withUserAi } from '@/lib/ai-spend/user-scope'
+import { aiBudgetMessage } from '@/lib/ai-spend/user-budget'
 
 const NETWORKING_LIST_TARGET = 25
 // Soft cap on SupportNetworkContact.emails — enforced here, not in the DB,
@@ -756,16 +758,20 @@ Draft:
 ${text}`
 
   try {
-    const res = await getAnthropicClient().messages.create({
-      model: 'claude-haiku-4-5-20251001',
-      max_tokens: 600,
-      messages: [{ role: 'user', content: prompt }],
-    })
+    const res = await withUserAi({ userId: profile.id, feature: 'outreach_polish' }, () =>
+      getAnthropicClient().messages.create({
+        model: 'claude-haiku-4-5-20251001',
+        max_tokens: 600,
+        messages: [{ role: 'user', content: prompt }],
+      }),
+    )
     const out = res.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('').trim()
     if (!out) return { error: "The AI polish came back empty. Your draft is unchanged; try again." }
     captureServerEvent(profile.id, 'outreach_draft_ai_personalized', { contactId, purpose })
     return { draft: out }
   } catch (error) {
+    const capped = aiBudgetMessage(error)
+    if (capped) return { error: capped }
     console.error('personalizeOutreachDraft failed:', error)
     return { error: "We couldn't reach the AI polish just now. Your draft is unchanged; try again in a moment." }
   }

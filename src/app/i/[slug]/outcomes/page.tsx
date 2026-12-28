@@ -4,7 +4,7 @@ import { institutionEntitlements } from '@/lib/plans/entitlements'
 import { prisma } from '@/lib/prisma'
 import { readableTextOn } from '@/lib/higher-ed/branding'
 import { outcomesByMajor, outcomesReport } from '@/lib/higher-ed/outcomes-report'
-import { MIN_CELL_SIZE } from '@/lib/admin/cell-suppression'
+import { REPORT_MIN_CELL } from '@/lib/privacy/reporting'
 import { InstitutionMark } from '@/components/higher-ed/InstitutionMark'
 import { PrintButton } from '@/components/higher-ed/PrintButton'
 
@@ -22,7 +22,7 @@ const pct = (x: number | null) => (x === null ? null : `${Math.round(x * 100)}%`
 const money = (v: number | null) => (v === null ? '—' : v.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }))
 
 // The public Career Outcomes report: a page for the college's website and
-// admissions, printable as a PDF. Counts only; anything under MIN_CELL_SIZE
+// admissions, printable as a PDF. Counts only; anything under REPORT_MIN_CELL (10)
 // is withheld rather than shown.
 export default async function OutcomesPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
@@ -55,7 +55,7 @@ export default async function OutcomesPage({ params }: { params: Promise<{ slug:
           <h1 className="text-3xl font-semibold tracking-tight">Career outcomes</h1>
           <p className="text-muted-foreground">
             {fmt(r.from)} to {fmt(r.to)}. Every {inst.name} alum can use {inst.programBrandName ?? 'the program'} for any career move: a new job, a promotion, a career change, a layoff. These are counts from
-            alumni who chose to share; numbers under {MIN_CELL_SIZE} are left out.
+            alumni who chose to share; numbers under {REPORT_MIN_CELL} are left out.
           </p>
         </section>
         {stats.length ? (
@@ -73,7 +73,7 @@ export default async function OutcomesPage({ params }: { params: Promise<{ slug:
         {r.topEmployers.length > 0 && (
           <section className="space-y-2">
             <h2 className="text-xl font-semibold">Where alumni landed</h2>
-            <p className="text-sm text-muted-foreground">Employers that hired at least {MIN_CELL_SIZE} alumni who share where they work.</p>
+            <p className="text-sm text-muted-foreground">Employers that hired at least {REPORT_MIN_CELL} alumni who share where they work.</p>
             <ul className="grid gap-1 sm:grid-cols-2">
               {r.topEmployers.map((e) => (
                 <li key={e.employer} className="flex justify-between rounded-md border border-border px-3 py-2 text-sm">

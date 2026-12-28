@@ -1,0 +1,141 @@
+question_id,question,firm_size_employees,answer,latest_period,latest_collection_end,latest_pct,year_earlier_period,year_earlier_pct,change_pts,change_moe90_pts
+4,"Revenue, last two weeks",1-4,Increased,202625,2026-12-13,9.1,202525,10.2,-1.1,0.8
+4,"Revenue, last two weeks",1-4,Decreased,202625,2026-12-13,33.5,202525,35.3,-1.8,1.3
+4,"Revenue, last two weeks",1-4,No change,202625,2026-12-13,57.5,202525,54.5,3.0,1.3
+5,"Number of paid employees, last two weeks",1-4,Increased,202625,2026-12-13,1.8,202525,1.9,-0.1,0.4
+5,"Number of paid employees, last two weeks",1-4,Decreased,202625,2026-12-13,8.0,202525,8.2,-0.2,1.0
+5,"Number of paid employees, last two weeks",1-4,No change,202625,2026-12-13,90.2,202525,89.9,0.3,1.2
+7,"Used AI, last two weeks",1-4,Yes,202625,2026-12-13,23.1,202525,16.9,6.2,0.9
+7,"Used AI, last two weeks",1-4,No,202625,2026-12-13,62.4,202525,72.6,-10.2,1.0
+7,"Used AI, last two weeks",1-4,Do not know,202625,2026-12-13,14.4,202525,10.6,3.8,1.0
+9,"AI effect on total headcount, last six months",1-4,Increased,202625,2026-12-13,6.9,202525,,,
+9,"AI effect on total headcount, last six months",1-4,Decreased,202625,2026-12-13,2.5,202525,,,
+9,"AI effect on total headcount, last six months",1-4,No change,202625,2026-12-13,88.5,202525,,,
+9,"AI effect on total headcount, last six months",1-4,Do not know,202625,2026-12-13,2.1,202525,,,
+10,"AI effect on new hires, last six months",1-4,Increased,202625,2026-12-13,1.9,202525,,,
+10,"AI effect on new hires, last six months",1-4,Decreased,202625,2026-12-13,3.1,202525,,,
+10,"AI effect on new hires, last six months",1-4,No change,202625,2026-12-13,91.5,202525,,,
+10,"AI effect on new hires, last six months",1-4,Do not know,202625,2026-12-13,3.5,202525,,,
+21,"Expected paid employees, six months ahead",1-4,Increased,202625,2026-12-13,7.0,202525,7.9,-0.9,0.7
+21,"Expected paid employees, six months ahead",1-4,Decreased,202625,2026-12-13,7.5,202525,7.8,-0.3,0.6
+21,"Expected paid employees, six months ahead",1-4,No change,202625,2026-12-13,85.5,202525,84.3,1.2,1.1
+4,"Revenue, last two weeks",5-9,Increased,202625,2026-12-13,13.3,202525,13.4,-0.1,1.1
+4,"Revenue, last two weeks",5-9,Decreased,202625,2026-12-13,34.5,202525,38.4,-3.9,2.1
+4,"Revenue, last two weeks",5-9,No change,202625,2026-12-13,52.2,202525,48.2,4.0,1.7
+5,"Number of paid employees, last two weeks",5-9,Increased,202625,2026-12-13,4.0,202525,4.1,-0.1,0.8
+5,"Number of paid employees, last two weeks",5-9,Decreased,202625,2026-12-13,10.1,202525,11.5,-1.4,1.3
+5,"Number of paid employees, last two weeks",5-9,No change,202625,2026-12-13,85.9,202525,84.3,1.6,1.1
+7,"Used AI, last two weeks",5-9,Yes,202625,2026-12-13,24.2,202525,16.3,7.9,1.6
+7,"Used AI, last two weeks",5-9,No,202625,2026-12-13,61.9,202525,74.1,-12.2,2.0
+7,"Used AI, last two weeks",5-9,Do not know,202625,2026-12-13,13.9,202525,9.5,4.4,1.7
+9,"AI effect on total headcount, last six months",5-9,Increased,202625,2026-12-13,7.1,202525,,,
+9,"AI effect on total headcount, last six months",5-9,Decreased,202625,2026-12-13,2.8,202525,,,
+9,"AI effect on total headcount, last six months",5-9,No change,202625,2026-12-13,87.9,202525,,,
+9,"AI effect on total headcount, last six months",5-9,Do not know,202625,2026-12-13,2.1,202525,,,
+10,"AI effect on new hires, last six months",5-9,Increased,202625,2026-12-13,1.7,202525,,,
+10,"AI effect on new hires, last six months",5-9,Decreased,202625,2026-12-13,3.9,202525,,,
+10,"AI effect on new hires, last six months",5-9,No change,202625,2026-12-13,91.0,202525,,,
+10,"AI effect on new hires, last six months",5-9,Do not know,202625,2026-12-13,3.4,202525,,,
+21,"Expected paid employees, six months ahead",5-9,Increased,202625,2026-12-13,13.7,202525,15.7,-2.0,1.1
+21,"Expected paid employees, six months ahead",5-9,Decreased,202625,2026-12-13,10.9,202525,11.7,-0.8,1.4
+21,"Expected paid employees, six months ahead",5-9,No change,202625,2026-12-13,75.4,202525,72.6,2.8,1.7
+4,"Revenue, last two weeks",10-19,Increased,202625,2026-12-13,14.5,202525,14.3,0.2,1.7
+4,"Revenue, last two weeks",10-19,Decreased,202625,2026-12-13,33.8,202525,38.1,-4.3,2.1
+4,"Revenue, last two weeks",10-19,No change,202625,2026-12-13,51.7,202525,47.7,4.0,2.6
+5,"Number of paid employees, last two weeks",10-19,Increased,202625,2026-12-13,5.3,202525,5.2,0.1,0.8
+5,"Number of paid employees, last two weeks",10-19,Decreased,202625,2026-12-13,12.3,202525,12.7,-0.4,1.5
+5,"Number of paid employees, last two weeks",10-19,No change,202625,2026-12-13,82.4,202525,82.1,0.3,1.1
+7,"Used AI, last two weeks",10-19,Yes,202625,2026-12-13,26.6,202525,17.9,8.7,1.5
+7,"Used AI, last two weeks",10-19,No,202625,2026-12-13,59.2,202525,71.9,-12.7,2.0
+7,"Used AI, last two weeks",10-19,Do not know,202625,2026-12-13,14.2,202525,10.3,3.9,1.5
+9,"AI effect on total headcount, last six months",10-19,Increased,202625,2026-12-13,6.7,202525,,,
+9,"AI effect on total headcount, last six months",10-19,Decreased,202625,2026-12-13,1.7,202525,,,
+9,"AI effect on total headcount, last six months",10-19,No change,202625,2026-12-13,88.3,202525,,,
+9,"AI effect on total headcount, last six months",10-19,Do not know,202625,2026-12-13,3.2,202525,,,
+10,"AI effect on new hires, last six months",10-19,Increased,202625,2026-12-13,2.2,202525,,,
+10,"AI effect on new hires, last six months",10-19,Decreased,202625,2026-12-13,2.2,202525,,,
+10,"AI effect on new hires, last six months",10-19,No change,202625,2026-12-13,92.5,202525,,,
+10,"AI effect on new hires, last six months",10-19,Do not know,202625,2026-12-13,3.1,202525,,,
+21,"Expected paid employees, six months ahead",10-19,Increased,202625,2026-12-13,17.8,202525,18.4,-0.6,1.7
+21,"Expected paid employees, six months ahead",10-19,Decreased,202625,2026-12-13,10.9,202525,13.8,-2.9,1.0
+21,"Expected paid employees, six months ahead",10-19,No change,202625,2026-12-13,71.3,202525,67.8,3.5,2.0
+4,"Revenue, last two weeks",20-49,Increased,202625,2026-12-13,17.3,202525,16.0,1.3,1.5
+4,"Revenue, last two weeks",20-49,Decreased,202625,2026-12-13,31.5,202525,34.1,-2.6,1.9
+4,"Revenue, last two weeks",20-49,No change,202625,2026-12-13,51.1,202525,49.8,1.3,1.9
+5,"Number of paid employees, last two weeks",20-49,Increased,202625,2026-12-13,7.9,202525,7.8,0.1,1.2
+5,"Number of paid employees, last two weeks",20-49,Decreased,202625,2026-12-13,13.5,202525,12.9,0.6,1.4
+5,"Number of paid employees, last two weeks",20-49,No change,202625,2026-12-13,78.6,202525,79.3,-0.7,1.7
+7,"Used AI, last two weeks",20-49,Yes,202625,2026-12-13,28.7,202525,18.1,10.6,1.5
+7,"Used AI, last two weeks",20-49,No,202625,2026-12-13,55.4,202525,70.0,-14.6,2.6
+7,"Used AI, last two weeks",20-49,Do not know,202625,2026-12-13,15.9,202525,11.9,4.0,2.0
+9,"AI effect on total headcount, last six months",20-49,Increased,202625,2026-12-13,5.8,202525,,,
+9,"AI effect on total headcount, last six months",20-49,Decreased,202625,2026-12-13,2.7,202525,,,
+9,"AI effect on total headcount, last six months",20-49,No change,202625,2026-12-13,87.6,202525,,,
+9,"AI effect on total headcount, last six months",20-49,Do not know,202625,2026-12-13,3.9,202525,,,
+10,"AI effect on new hires, last six months",20-49,Increased,202625,2026-12-13,1.8,202525,,,
+10,"AI effect on new hires, last six months",20-49,Decreased,202625,2026-12-13,3.1,202525,,,
+10,"AI effect on new hires, last six months",20-49,No change,202625,2026-12-13,90.3,202525,,,
+10,"AI effect on new hires, last six months",20-49,Do not know,202625,2026-12-13,4.8,202525,,,
+21,"Expected paid employees, six months ahead",20-49,Increased,202625,2026-12-13,22.2,202525,23.2,-1.0,2.0
+21,"Expected paid employees, six months ahead",20-49,Decreased,202625,2026-12-13,12.1,202525,12.6,-0.5,1.7
+21,"Expected paid employees, six months ahead",20-49,No change,202625,2026-12-13,65.7,202525,64.2,1.5,2.6
+4,"Revenue, last two weeks",50-99,Increased,202625,2026-12-13,17.7,202525,19.8,-2.1,2.6
+4,"Revenue, last two weeks",50-99,Decreased,202625,2026-12-13,27.1,202525,29.7,-2.6,2.9
+4,"Revenue, last two weeks",50-99,No change,202625,2026-12-13,55.2,202525,50.5,4.7,2.9
+5,"Number of paid employees, last two weeks",50-99,Increased,202625,2026-12-13,11.6,202525,11.1,0.5,3.0
+5,"Number of paid employees, last two weeks",50-99,Decreased,202625,2026-12-13,12.9,202525,16.5,-3.6,2.9
+5,"Number of paid employees, last two weeks",50-99,No change,202625,2026-12-13,75.5,202525,72.4,3.1,4.4
+7,"Used AI, last two weeks",50-99,Yes,202625,2026-12-13,32.8,202525,20.1,12.7,4.1
+7,"Used AI, last two weeks",50-99,No,202625,2026-12-13,51.7,202525,66.6,-14.9,4.5
+7,"Used AI, last two weeks",50-99,Do not know,202625,2026-12-13,15.6,202525,13.3,2.3,2.7
+9,"AI effect on total headcount, last six months",50-99,Increased,202625,2026-12-13,7.7,202525,,,
+9,"AI effect on total headcount, last six months",50-99,Decreased,202625,2026-12-13,3.1,202525,,,
+9,"AI effect on total headcount, last six months",50-99,No change,202625,2026-12-13,85.1,202525,,,
+9,"AI effect on total headcount, last six months",50-99,Do not know,202625,2026-12-13,4.1,202525,,,
+10,"AI effect on new hires, last six months",50-99,Increased,202625,2026-12-13,2.9,202525,,,
+10,"AI effect on new hires, last six months",50-99,Decreased,202625,2026-12-13,2.9,202525,,,
+10,"AI effect on new hires, last six months",50-99,No change,202625,2026-12-13,90.4,202525,,,
+10,"AI effect on new hires, last six months",50-99,Do not know,202625,2026-12-13,3.8,202525,,,
+21,"Expected paid employees, six months ahead",50-99,Increased,202625,2026-12-13,27.5,202525,30.8,-3.3,4.1
+21,"Expected paid employees, six months ahead",50-99,Decreased,202625,2026-12-13,11.8,202525,13.3,-1.5,1.7
+21,"Expected paid employees, six months ahead",50-99,No change,202625,2026-12-13,60.7,202525,55.9,4.8,3.5
+4,"Revenue, last two weeks",100-249,Increased,202625,2026-12-13,18.2,202525,19.9,-1.7,3.7
+4,"Revenue, last two weeks",100-249,Decreased,202625,2026-12-13,23.1,202525,24.9,-1.8,3.1
+4,"Revenue, last two weeks",100-249,No change,202625,2026-12-13,58.8,202525,55.1,3.7,4.5
+5,"Number of paid employees, last two weeks",100-249,Increased,202625,2026-12-13,11.9,202525,15.4,-3.5,3.5
+5,"Number of paid employees, last two weeks",100-249,Decreased,202625,2026-12-13,13.1,202525,13.7,-0.6,3.2
+5,"Number of paid employees, last two weeks",100-249,No change,202625,2026-12-13,75.0,202525,70.9,4.1,4.7
+7,"Used AI, last two weeks",100-249,Yes,202625,2026-12-13,38.7,202525,24.7,14.0,3.8
+7,"Used AI, last two weeks",100-249,No,202625,2026-12-13,43.5,202525,56.3,-12.8,4.0
+7,"Used AI, last two weeks",100-249,Do not know,202625,2026-12-13,17.8,202525,19.0,-1.2,3.5
+9,"AI effect on total headcount, last six months",100-249,Increased,202625,2026-12-13,6.2,202525,,,
+9,"AI effect on total headcount, last six months",100-249,Decreased,202625,2026-12-13,4.1,202525,,,
+9,"AI effect on total headcount, last six months",100-249,No change,202625,2026-12-13,84.0,202525,,,
+9,"AI effect on total headcount, last six months",100-249,Do not know,202625,2026-12-13,5.7,202525,,,
+10,"AI effect on new hires, last six months",100-249,Increased,202625,2026-12-13,3.9,202525,,,
+10,"AI effect on new hires, last six months",100-249,Decreased,202625,2026-12-13,4.7,202525,,,
+10,"AI effect on new hires, last six months",100-249,No change,202625,2026-12-13,84.2,202525,,,
+10,"AI effect on new hires, last six months",100-249,Do not know,202625,2026-12-13,7.3,202525,,,
+21,"Expected paid employees, six months ahead",100-249,Increased,202625,2026-12-13,33.3,202525,35.1,-1.8,3.7
+21,"Expected paid employees, six months ahead",100-249,Decreased,202625,2026-12-13,8.7,202525,13.6,-4.9,2.6
+21,"Expected paid employees, six months ahead",100-249,No change,202625,2026-12-13,58.0,202525,51.2,6.8,3.9
+4,"Revenue, last two weeks",250+,Increased,202625,2026-12-13,21.6,202525,21.9,-0.3,3.7
+4,"Revenue, last two weeks",250+,Decreased,202625,2026-12-13,18.2,202525,19.5,-1.3,5.3
+4,"Revenue, last two weeks",250+,No change,202625,2026-12-13,60.2,202525,58.6,1.6,6.0
+5,"Number of paid employees, last two weeks",250+,Increased,202625,2026-12-13,16.6,202525,14.2,2.4,3.5
+5,"Number of paid employees, last two weeks",250+,Decreased,202625,2026-12-13,8.2,202525,12.1,-3.9,3.9
+5,"Number of paid employees, last two weeks",250+,No change,202625,2026-12-13,75.2,202525,73.7,1.5,4.9
+7,"Used AI, last two weeks",250+,Yes,202625,2026-12-13,48.1,202525,25.6,22.5,5.5
+7,"Used AI, last two weeks",250+,No,202625,2026-12-13,31.1,202525,49.7,-18.6,4.3
+7,"Used AI, last two weeks",250+,Do not know,202625,2026-12-13,20.8,202525,24.7,-3.9,4.6
+9,"AI effect on total headcount, last six months",250+,Increased,202625,2026-12-13,4.7,202525,,,
+9,"AI effect on total headcount, last six months",250+,Decreased,202625,2026-12-13,4.4,202525,,,
+9,"AI effect on total headcount, last six months",250+,No change,202625,2026-12-13,75.1,202525,,,
+9,"AI effect on total headcount, last six months",250+,Do not know,202625,2026-12-13,15.7,202525,,,
+10,"AI effect on new hires, last six months",250+,Increased,202625,2026-12-13,2.3,202525,,,
+10,"AI effect on new hires, last six months",250+,Decreased,202625,2026-12-13,4.0,202525,,,
+10,"AI effect on new hires, last six months",250+,No change,202625,2026-12-13,73.2,202525,,,
+10,"AI effect on new hires, last six months",250+,Do not know,202625,2026-12-13,20.5,202525,,,
+21,"Expected paid employees, six months ahead",250+,Increased,202625,2026-12-13,37.6,202525,38.1,-0.5,4.6
+21,"Expected paid employees, six months ahead",250+,Decreased,202625,2026-12-13,8.4,202525,8.5,-0.1,3.8
+21,"Expected paid employees, six months ahead",250+,No change,202625,2026-12-13,53.9,202525,53.4,0.5,4.1

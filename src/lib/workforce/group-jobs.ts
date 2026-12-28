@@ -99,6 +99,7 @@ export function groupPostingData(institutionId: string, addedBy: string, p: { ti
     source: 'institution',
     addedBy,
     institutionScopeId: institutionId,
+    postedThroughInstitutionId: institutionId,
     expiresAt: new Date(Date.now() + GROUP_JOB_DAYS * 86_400_000),
   }
 }

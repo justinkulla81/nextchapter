@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/privacy-policy' },
 }
 
-const EFFECTIVE_DATE = 'December 10, 2026'
+const EFFECTIVE_DATE = 'December 24, 2026'
 
 export default function PrivacyPolicyPage() {
   return (
@@ -46,7 +46,11 @@ export default function PrivacyPolicyPage() {
               IP address, browser type, and device information, collected via our hosting
               infrastructure, a session cookie used to keep you signed in, and, once you have an
               account, a one-year cookie that tells our public pages you are a member, and another that holds
-              your first name, so we can take you to your account and greet you by name. We do not use advertising or third-party tracking cookies.
+              your first name, so we can take you to your account and greet you by name. When you open a campaign link an
+              organization (such as a chamber of commerce or an economic development organization) shared, we set a 30-day first-party
+              cookie that records which of its links you came through, so that if you later sign up, the sign-up is credited to that
+              link in the organization&apos;s counts. It holds only the organization and the link, is read only by us, and is not used
+              for advertising. We do not use advertising or third-party tracking cookies.
             </li>
           </ul>
         </section>
@@ -281,6 +285,44 @@ export default function PrivacyPolicyPage() {
               We never share your résumé, your activity or your grade. You can turn it off at any
               time, and we stop sharing from then on. While Confidential Search Mode is on, we do not
               share your name with any board.
+            </li>
+            <li>
+              <strong>With a chamber of commerce or economic development organization you join through its link</strong> — a
+              campaign link, a layoff sign-up page, a &quot;Come home&quot; page or a suggestion on NextChapter. You are anonymous to it
+              by default: it counts you without your name until you tick &quot;Let it see my name and follow up with me&quot;, which is
+              unticked. When you tick it, it sees your name and email address and can follow up with you, and if you said you are moving
+              to its region it starts helping you with the move. You can turn it off at any time from that organization&apos;s Privacy &amp;
+              sharing page, and it stops seeing your name from then on. People an organization adds by name itself (for example from
+              its own list or an employer&apos;s list after a layoff) are not covered by this default. When you join, it may also ask two
+              optional questions: whether you have ties to its state (grew up, went to school or have family there) and whether you are a
+              transitioning service member or a military spouse. Your answers and the state you live in are used to count you in the
+              organization&apos;s reports to the public agencies that fund it (for example a state grant), only as totals, never a group
+              smaller than 10 and never by name. If you ticked the box above, the organization can also count you as someone who asked it
+              to follow up.
+            </li>
+            <li>
+              <strong>With the organization behind a regional job board</strong> — only if you tick &quot;[organization] may follow up
+              with me&quot; when you sign up on the board. The sign-up is one form: your email, the state you live in (optional) and the
+              kind of role you want (optional). It starts a weekly email of new jobs for the search you had on the board and, on a job
+              page, saves that job. The box is unticked by default. When you tick it, that organization may see your email address, the
+              state you said you live in and the role you picked, and may follow up with you. Without the tick, your sign-up is only the
+              job email. Adding your résumé afterwards is optional and follows the rest of this policy. Clicks on the board&apos;s jobs
+              are counted by day and job, with nothing stored about who clicked, with one exception: when you click Apply on a
+              board&apos;s job while signed in, or after arriving from your job alert email, we note the job and the time so your next
+              weekly email can ask whether you applied. Your answer is counted, in total and never by name, in the reports of the
+              organization behind the board.
+            </li>
+            <li>
+              <strong>Employers who view the profile you share</strong> — when you share your Dossier (your candidate profile) with hiring
+              employers, we record which employer logins opened it and on which day, and show you only the count (&quot;Employers viewed your
+              profile this week: 3&quot;), never their names.
+            </li>
+            <li>
+              <strong>Share links (&quot;Know someone who&apos;d move back?&quot;)</strong> — a link you send a friend yourself carries a
+              code made from your email address that does not show it. If your friend signs up on the board within 30 days of opening
+              the link, we note the code on their sign-up so you can see how many friends joined (a number, never their names) and so
+              the organization behind the board can count them in its totals. We never send anything to your friend for you, and we
+              store nothing about them beyond their own sign-up.
             </li>
             <li>
               <strong>With the workforce board of a place you are thinking of moving to</strong> — only if you

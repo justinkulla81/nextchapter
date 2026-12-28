@@ -1,4 +1,5 @@
 import { normalizeOrgName } from '@/lib/text/org-name-match'
+import { oneLine } from '@/lib/text/one-line'
 import { readTables, columnOf, parseDate, parseCount, stripTags } from './html'
 import { parseCsv } from './csv'
 import { excelSerialToDate, type XlsxSheet } from './xlsx'
@@ -799,8 +800,6 @@ const LA_COLUMNS: ColumnSpec[] = [
 ]
 // The 2025 file has no Address column: the address sits under the company name in the same column.
 const LA_COLUMNS_NO_ADDRESS = LA_COLUMNS.filter((c) => c.key !== 'address')
-
-const oneLine = (v: string | undefined) => (v ?? '').replace(/\s+/g, ' ').trim()
 
 export function parseLouisianaItems(pages: PdfItem[][]): WarnRow[] {
   const out: WarnRow[] = []

@@ -11,8 +11,19 @@ import { extractPostingFields, type ExtractedPostingFields } from '@/lib/jobs/ex
 import { countPendingJobMatches, loadAdminFitCandidates, type PendingJobMatchCount } from '@/lib/jobs/job-fit-bucket'
 import { fixAllCapsCompanyName } from '@/lib/text/org-name-match'
 import { linkPostingToCompany } from '@/lib/companies/posting-company'
+import { notifyJobsLive } from '@/lib/notifications/org-feed-sources'
 
 export type FormState = { error?: string } | undefined
+
+/** Jobs an organization sent to the public board are confirmed open as of NextChapter's approval (see approveJobPosting). */
+async function stampPublicOrgJobsConfirmed(ids: string[]) {
+  if (!ids.length) return
+  const now = new Date()
+  await prisma.exclusiveJobPosting.updateMany({
+    where: { id: { in: ids }, postedThroughInstitutionId: { not: null }, institutionScopeId: null, lastVerifiedAt: null },
+    data: { lastVerifiedAt: now, lastConfirmedAt: now },
+  })
+}
 
 export async function createExclusiveJobPosting(_prevState: FormState, formData: FormData): Promise<FormState> {
   const admin = await requireAdmin()
@@ -84,10 +95,17 @@ export async function approveJobPosting(postingId: string) {
     where: { id: postingId },
     data: { status: 'approved' },
   })
+  // A job an organization sent to the public board is confirmed open as of this review (the public board needs a confirmation in
+  // the last 14 days; the organization re-confirms it from its Jobs screen after that). src/lib/workforce/public-org-jobs.ts.
+  await stampPublicOrgJobsConfirmed([postingId])
+  // A job posted through or for an organization tells it that it is live (its "What's happening" feed).
+  await notifyJobsLive([postingId])
   captureServerEvent(postingId, 'job_board_posting_approved', {
     postingId,
     source: posting.source,
     companyName: posting.companyName,
+    postedThroughInstitutionId: posting.postedThroughInstitutionId,
+    publicBoard: !!posting.postedThroughInstitutionId && !posting.institutionScopeId,
   })
   invalidateActiveByLevel()
   revalidatePath('/support/admin/exclusive-jobs')
@@ -187,6 +205,8 @@ export async function approveAllPendingJobPostings() {
     where: { id: { in: pending.map((p) => p.id) } },
     data: { status: 'approved' },
   })
+  await stampPublicOrgJobsConfirmed(pending.map((p) => p.id))
+  await notifyJobsLive(pending.map((p) => p.id))
   for (const posting of pending) {
     captureServerEvent(posting.id, 'job_board_posting_approved', {
       postingId: posting.id,
@@ -212,6 +232,8 @@ export async function approveAllPendingForCompany(companyName: string) {
     where: { id: { in: pending.map((p) => p.id) } },
     data: { status: 'approved' },
   })
+  await stampPublicOrgJobsConfirmed(pending.map((p) => p.id))
+  await notifyJobsLive(pending.map((p) => p.id))
   for (const posting of pending) {
     captureServerEvent(posting.id, 'job_board_posting_approved', {
       postingId: posting.id,

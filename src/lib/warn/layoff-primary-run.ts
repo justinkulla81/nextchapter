@@ -1,5 +1,6 @@
 import 'server-only'
-import Anthropic from '@anthropic-ai/sdk'
+import type Anthropic from '@anthropic-ai/sdk'
+import { getAnthropicClient } from '@/lib/anthropic'
 import { prisma } from '@/lib/prisma'
 import { addContactToCrm, ensureOrg } from '@/lib/crm/add-contact'
 import { goalsForRoles } from '@/lib/crm/goals'
@@ -112,7 +113,7 @@ export interface LayoffForPrimary {
  * why on the organization. When no one qualifies, the P0 import leaves a
  * "Find a contact" task.
  */
-export async function ensureLayoffPrimaryContact(l: LayoffForPrimary, claude: Anthropic = new Anthropic()): Promise<PrimaryResult> {
+export async function ensureLayoffPrimaryContact(l: LayoffForPrimary, claude: Anthropic = getAnthropicClient()): Promise<PrimaryResult> {
   const org = await prisma.crmOrganization.findUniqueOrThrow({ where: { id: l.orgId }, select: { id: true, name: true, website: true } })
 
   let people = await orgPeople(org.id)
@@ -168,7 +169,7 @@ export async function runLayoffPrimarySweep(max = MAX_PER_RUN): Promise<SweepRes
     select: { sourceRef: true },
   })
   const done = new Set(marks.map((m) => m.sourceRef))
-  const claude = new Anthropic()
+  const claude = getAnthropicClient()
 
   for (const n of notices) {
     if (result.handled.length >= max) break
