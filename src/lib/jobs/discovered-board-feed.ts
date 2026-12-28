@@ -8,7 +8,7 @@ import { BOARD_REVIVE_REASONS } from '@/lib/jobs/board-revive-rules'
 import { parseJobPostingLd } from '@/lib/jobs/gov-feed-core'
 import {
   ashbyJobs, bambooDetail, bambooJobs, BOARD_OPEN_JOBS_CAP_DEFAULT, breezyJobs, FEED_SYSTEMS, greenhouseJobs, leverJobs, nameFromTitle, nextReadDelayMs,
-  paylocityJobs, recruiteeJobs, ripplingDetail, ripplingJobs, smartRecruitersJobs, smartRecruitersText, teamtailorJobs,
+  paylocityJobs, recruiteeJobs, ripplingCompanyName, ripplingDetail, ripplingJobs, smartRecruitersJobs, smartRecruitersText, teamtailorJobs,
   newRowsAllowed, type BoardJob, type BoardSystem,
 } from '@/lib/jobs/board-discovery-rules'
 
@@ -54,6 +54,7 @@ export interface DiscoveredFeedResult {
   boardsRead: number
   boardsLive: number
   boardsDead: number
+  boardsThrottled: number
   listed: number
   confirmed: number
   archived: number
@@ -67,11 +68,38 @@ export interface DiscoveredFeedResult {
   stoppedAtBudget: boolean
 }
 
-async function getJson(url: string): Promise<{ ok: boolean; data: unknown }> {
+// Paylocity answers HTTP 429 to Vercel's shared addresses when its pages are read by 8 workers at once (probed 2026-12-28 from iad1: 6 of
+// the first 25 requests in one second), and the reader took each 429 for a dead board: 8,328 of 8,674 boards were marked dead. Its
+// host is now read one request at a time, a second apart, and a 429 from any host ends that host's reads for the run without marking
+// a board dead: the board stays due for the next run.
+const PACED_HOSTS: Record<string, number> = { 'recruiting.paylocity.com': 1000 }
+const nextSlot = new Map<string, number>()
+const throttled = new Set<string>()
+
+function hostOf(url: string): string {
+  try { return new URL(url).host } catch { return '' }
+}
+
+/** Waits for the host's next slot. False when the host answered 429 earlier in this run. */
+async function pace(url: string): Promise<boolean> {
+  const host = hostOf(url)
+  if (throttled.has(host)) return false
+  const gap = PACED_HOSTS[host]
+  if (!gap) return true
+  const now = Date.now()
+  const at = Math.max(now, nextSlot.get(host) ?? 0)
+  nextSlot.set(host, at + gap)
+  if (at > now) await new Promise((r) => setTimeout(r, at - now))
+  return !throttled.has(host)
+}
+
+async function getJson(url: string): Promise<{ ok: boolean; data: unknown; throttled?: boolean }> {
   for (let attempt = 0; attempt < 2; attempt++) {
+    if (!await pace(url)) return { ok: false, data: null, throttled: true }
     try {
       const r = await fetch(url, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' }, signal: AbortSignal.timeout(30_000) })
       if (r.ok) return { ok: true, data: await r.json() }
+      if (r.status === 429) { throttled.add(hostOf(url)); return { ok: false, data: null, throttled: true } }
       if (r.status === 404 || r.status === 410 || r.status === 400) return { ok: false, data: null }
     } catch {
       // retried once
@@ -80,13 +108,19 @@ async function getJson(url: string): Promise<{ ok: boolean; data: unknown }> {
   return { ok: false, data: null }
 }
 
-async function getText(url: string): Promise<string | null> {
+async function getPage(url: string): Promise<{ text: string | null; throttled: boolean }> {
+  if (!await pace(url)) return { text: null, throttled: true }
   try {
     const r = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(20_000) })
-    return r.ok ? await r.text() : null
+    if (r.status === 429) { throttled.add(hostOf(url)); return { text: null, throttled: true } }
+    return { text: r.ok ? await r.text() : null, throttled: false }
   } catch {
-    return null
+    return { text: null, throttled: false }
   }
+}
+
+async function getText(url: string): Promise<string | null> {
+  return (await getPage(url)).text
 }
 
 async function pageTitleName(url: string): Promise<string | null> {
@@ -136,7 +170,7 @@ function reopenable(r: { addedBy: string | null; closeReason: string | null }): 
 }
 
 type Board = { id: string; system: string; key: string; employer: string | null }
-type Read = { ok: boolean; complete: boolean; jobs: BoardJob[]; total: number; employer: string | null; ownPrefix: string }
+type Read = { ok: boolean; complete: boolean; jobs: BoardJob[]; total: number; employer: string | null; ownPrefix: string; throttled?: boolean }
 
 /** One board's US jobs, read through its system's public API. */
 async function readBoard(b: Board, deadline: number): Promise<Read> {
@@ -223,19 +257,27 @@ async function readBoard(b: Board, deadline: number): Promise<Read> {
     case 'rippling': {
       const own = `https://ats.rippling.com/${b.key}/jobs/`
       const r = await getJson(`https://api.rippling.com/platform/api/ats/v1/board/${b.key}/jobs`)
+      if (r.throttled) return { ...fail(own), throttled: true }
       if (!r.ok || !Array.isArray(r.data)) return fail(own)
-      const name = b.employer ?? (r.data.length ? await pageTitleName(`https://ats.rippling.com/${b.key}/jobs`) : null)
+      const list = r.data as { uuid?: string }[]
+      // The board page (ats.rippling.com) answers Cloudflare's 403 challenge, so its <title> never gave a name and every board read
+      // empty (1,453 of 1,554 on 2026-12-28). The job's own record names the company.
+      const first = list.find((j) => j.uuid)?.uuid
+      const name = b.employer
+        ?? (first ? ripplingCompanyName((await getJson(`https://api.rippling.com/platform/api/ats/v1/board/${b.key}/jobs/${first}`)).data as Parameters<typeof ripplingCompanyName>[0]) : null)
       const jobs = name ? ripplingJobs(b.key, r.data as Parameters<typeof ripplingJobs>[1], name) : []
-      return { ok: true, complete: true, jobs, total: r.data.length, employer: name, ownPrefix: own }
+      return { ok: true, complete: true, jobs, total: new Set(list.map((j) => j.uuid)).size, employer: name, ownPrefix: own }
     }
     case 'paylocity': {
       // The job pages share one prefix across companies, so a board has no address of its own: nothing is archived by prefix.
-      const html = await getText(`https://recruiting.paylocity.com/Recruiting/Jobs/All/${b.key}`)
+      const page = await getPage(`https://recruiting.paylocity.com/Recruiting/Jobs/All/${b.key}`)
+      if (page.throttled) return { ...fail(''), throttled: true }
+      const html = page.text
       if (html == null || !/pageData\s*=/.test(html)) return fail('')
       const p = paylocityJobs(html)
       const employer = b.employer ?? p.employer
       if (employer) p.jobs.forEach((j) => { j.posting.employer = employer })
-      return { ok: true, complete: true, jobs: p.jobs, total: p.jobs.length, employer, ownPrefix: '' }
+      return { ok: true, complete: true, jobs: p.jobs, total: p.total, employer, ownPrefix: '' }
     }
     default:
       return fail('')
@@ -244,6 +286,8 @@ async function readBoard(b: Board, deadline: number): Promise<Read> {
 
 export async function runDiscoveredBoardFeed(now = new Date(), opts: { boards?: Board[] } = {}): Promise<DiscoveredFeedResult> {
   const started = Date.now()
+  throttled.clear()
+  nextSlot.clear()
   const boards = opts.boards ?? await prisma.discoveredBoard.findMany({
     where: { system: { in: [...FEED_SYSTEMS] }, status: { in: ['new', 'live', 'empty', 'dead'] }, failures: { lt: 4 }, nextReadAt: { lte: now } },
     select: { id: true, system: true, key: true, employer: true },
@@ -251,7 +295,7 @@ export async function runDiscoveredBoardFeed(now = new Date(), opts: { boards?: 
     take: BOARDS_PER_RUN,
   })
   const res: DiscoveredFeedResult = {
-    boards: boards.length, boardsRead: 0, boardsLive: 0, boardsDead: 0, listed: 0, confirmed: 0, archived: 0, revived: 0, candidates: 0, openJobsEstimate: null,
+    boards: boards.length, boardsRead: 0, boardsLive: 0, boardsDead: 0, boardsThrottled: 0, listed: 0, confirmed: 0, archived: 0, revived: 0, candidates: 0, openJobsEstimate: null,
     created: 0, skippedByScreen: 0, skippedHeldElsewhere: 0, skippedNoName: 0, stoppedAtBudget: false,
   }
   const at = new Date()
@@ -271,6 +315,7 @@ export async function runDiscoveredBoardFeed(now = new Date(), opts: { boards?: 
       if (Date.now() - started > BUDGET_MS) { res.stoppedAtBudget = true; return }
       const b = boards[next++]
       const read = await readBoard(b, started + BUDGET_MS)
+      if (read.throttled) { res.boardsThrottled += 1; continue }
       res.boardsRead += 1
       const checked = new Date()
       if (!read.ok) {

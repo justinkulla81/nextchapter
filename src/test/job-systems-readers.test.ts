@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  bambooDetail, bambooJobs, breezyJobs, DISCOVERY, paylocityJobs, recruiteeJobs, ripplingDetail, ripplingJobs, teamtailorJobs,
+  bambooDetail, bambooJobs, breezyJobs, DISCOVERY, paylocityJobs, recruiteeJobs, ripplingCompanyName, ripplingDetail, ripplingJobs, teamtailorJobs,
 } from '@/lib/jobs/board-discovery-rules'
 import { workableBlockedUntil, workableJobs, workableResume, workableViewId } from '@/lib/jobs/workable-feed-rules'
 import { BOARD_REVIVE_PREDICATE_SQL, reviveKey } from '@/lib/jobs/board-revive-rules'
@@ -16,6 +16,9 @@ describe('discovery keys for the systems added 2026-12-21', () => {
     expect(DISCOVERY.teamtailor.key('https://kpmgglobalservices.teamtailor.com/jobs')).toBe('kpmgglobalservices')
     expect(DISCOVERY.rippling.key('https://ats.rippling.com/15-lightyears-careers/jobs/1025384c')).toBe('15-lightyears-careers')
     expect(DISCOVERY.rippling.key('https://ats.rippling.com/en-GB/acme/jobs')).toBe('acme')
+    expect(DISCOVERY.rippling.key('https://ats.rippling.com/ab-cd/jobs')).toBe('ab-cd')
+    expect(DISCOVERY.rippling.key('https://ats.rippling.com/jobs')).toBeNull()
+    expect(DISCOVERY.paylocity.key('https://recruiting.paylocity.com/recruiting/jobs/all/6b7b63e7-e5c2-4af8-823c-65814077e31d')).toBe('6b7b63e7-e5c2-4af8-823c-65814077e31d')
     expect(DISCOVERY.paylocity.key('https://recruiting.paylocity.com/Recruiting/Jobs/All/BF3AA729-51a1-4115-9406-df9edbecd04a/Emmanuel-Faith')).toBe('bf3aa729-51a1-4115-9406-df9edbecd04a')
     expect(DISCOVERY.paylocity.key('https://recruiting.paylocity.com/Recruiting/Jobs/Details/4722364')).toBeNull()
   })
@@ -78,6 +81,42 @@ describe('readers', () => {
     expect(jobs[0].posting.state).toBe('FL')
     expect(ripplingDetail({ description: { role: '<p>Run projects.</p>', company: '<p>We build.</p>' }, createdOn: '2026-09-29T08:28:51-07:00', employmentType: { id: 'Salaried, full-time' } }))
       .toEqual({ text: 'Run projects.\n\nWe build.', postedAt: new Date('2026-09-29T15:28:51Z'), employmentType: 'full_time' })
+  })
+
+  // The list, as api.rippling.com/platform/api/ats/v1/board/<slug>/jobs returned it on 2026-12-28: one row per place, the same uuid.
+  it('Rippling lists a job open in several places once, and names the employer from the job record', () => {
+    const jobs = ripplingJobs('solidus-resources', [
+      { uuid: '7ce1', name: 'Chief Chemist', url: 'https://ats.rippling.com/solidus-resources/jobs/7ce1', workLocation: { label: 'Imlay, NV' } },
+      { uuid: '7ce1', name: 'Chief Chemist', url: 'https://ats.rippling.com/solidus-resources/jobs/7ce1', workLocation: { label: 'Winnemucca, NV' } },
+      { uuid: 'a16f', name: 'Analyst', workLocation: { label: 'London, United Kingdom' } },
+      { uuid: 'a16f', name: 'Analyst', workLocation: { label: 'Remote (United States)' } },
+    ], 'Solidus Resources, LLC')
+    expect(jobs.map((j) => [j.id, j.posting.location])).toEqual([['7ce1', 'Imlay, NV'], ['a16f', 'Remote (United States)']])
+    expect(ripplingCompanyName({ companyName: ' Solidus Resources, LLC ' })).toBe('Solidus Resources, LLC')
+    expect(ripplingCompanyName({})).toBeNull()
+    expect(ripplingCompanyName(null)).toBeNull()
+  })
+
+  // Shapes from live boards, 2026-12-28: State empty, the place in LocationName, Metro or the title; CRLF line ends.
+  it('Paylocity reads the state from LocationName, Metro or the title when JobLocation.State is empty', () => {
+    const jobs = [
+      { JobId: 1, JobTitle: 'Associate Director, Quality', LocationName: 'Branchburg, NJ', IsInternal: false, IsRemote: false, JobLocation: { Name: 'Branchburg, NJ', City: null, State: null, Country: 'USA' } },
+      { JobId: 2, JobTitle: 'Per Diem LPN', LocationName: 'Boston, MA', IsRemote: false, JobLocation: { Metro: 'Boston, MA', City: null, State: null, Country: 'USA' } },
+      { JobId: 3, JobTitle: 'Partner Success Director - Massachusetts', LocationName: 'Massachussets', IsRemote: false, JobLocation: { Name: 'Massachussets', Metro: 'Boston', State: null, Country: 'USA' } },
+      { JobId: 4, JobTitle: 'Controller-Remote (Pacific time)', LocationName: '', IsRemote: true, JobLocation: { State: null, Country: 'USA' } },
+      { JobId: 5, JobTitle: 'Call Center Representative', LocationName: 'Rhinelander', IsRemote: false, JobLocation: { City: 'Rhinelander', State: null, Country: 'USA' } },
+      { JobId: 6, JobTitle: 'Engineer', LocationName: 'Hyderabad', IsRemote: false, JobLocation: { State: 'Telangana', Country: 'India' } },
+    ]
+    const html = `<html>\r\n<head><title>Century Therapeutics, Inc. - Job Opportunities</title></head><script>\r\n    window.pageData = ${JSON.stringify({ Jobs: jobs })};\r\n</script></html>`
+    const p = paylocityJobs(html)
+    expect(p.employer).toBe('Century Therapeutics, Inc.')
+    expect(p.total).toBe(6)
+    expect(p.jobs.map((j) => [j.id, j.posting.state, j.posting.location])).toEqual([
+      ['1', 'NJ', 'Branchburg, NJ'],
+      ['2', 'MA', 'Boston, MA'],
+      ['3', 'MA', 'MA'],
+      ['4', null, 'Remote, United States'],
+    ])
   })
 
   it('Paylocity reads pageData and the company name from the title', () => {

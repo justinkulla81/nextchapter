@@ -304,12 +304,18 @@ export function teamtailorJobs(xml: string | null): { employer: string | null; j
 
 type RipplingJob = { uuid?: string; name?: string; url?: string; workLocation?: { label?: string } | null }
 
-/** Rippling: the list names the job and its place; the text is on the job's own record. No employer name: the feed reads it. */
+/**
+ * Rippling: the list names the job and its place; the text is on the job's own record. No employer name: the feed reads it from the
+ * job's record (`ripplingCompanyName`). A job open in several places is listed once per place under the same uuid: it is one job, at its
+ * first US place.
+ */
 export function ripplingJobs(slug: string, data: RipplingJob[] | null, name: string): BoardJob[] {
+  const seen = new Set<string>()
   return (Array.isArray(data) ? data : []).flatMap((j) => {
-    if (!j.uuid || !j.name) return []
+    if (!j.uuid || !j.name || seen.has(j.uuid)) return []
     const location = j.workLocation?.label?.trim() || null
     if (!isUsJob(location)) return []
+    seen.add(j.uuid)
     const url = j.url || `https://ats.rippling.com/${slug}/jobs/${j.uuid}`
     return [{
       id: j.uuid,
@@ -321,6 +327,11 @@ export function ripplingJobs(slug: string, data: RipplingJob[] | null, name: str
   })
 }
 
+/** The employer's name on a Rippling job's own record. The board page is behind a Cloudflare challenge, so its <title> cannot be read. */
+export function ripplingCompanyName(d: { companyName?: string | null } | null): string | null {
+  return d?.companyName?.trim() || null
+}
+
 /** A Rippling job's own record: its text, posting date and kind of work. */
 export function ripplingDetail(d: { description?: { company?: string; role?: string }; createdOn?: string; employmentType?: { id?: string; label?: string } } | null): { text: string; postedAt: Date | null; employmentType: string | null } {
   return {
@@ -330,32 +341,43 @@ export function ripplingDetail(d: { description?: { company?: string; role?: str
   }
 }
 
-type PaylocityJob = { JobId?: number; JobTitle?: string; PublishedDate?: string; IsInternal?: boolean; IsRemote?: boolean; JobLocation?: { City?: string | null; State?: string | null; Country?: string | null } | null }
+type PaylocityJob = {
+  JobId?: number; JobTitle?: string; LocationName?: string | null; PublishedDate?: string; IsInternal?: boolean; IsRemote?: boolean
+  JobLocation?: { Name?: string | null; Metro?: string | null; City?: string | null; State?: string | null; Country?: string | null } | null
+}
 
-/** Paylocity: the company's job page (/Recruiting/Jobs/All/<id>) holds its jobs as `pageData`; the text is on each job's page. */
-export function paylocityJobs(html: string | null): { employer: string | null; jobs: BoardJob[] } {
+/**
+ * Paylocity: the company's job page (/Recruiting/Jobs/All/<id>) holds its jobs as `pageData`; the text is on each job's page. Many
+ * jobs leave JobLocation.State empty and name the place only in LocationName ("Branchburg, NJ"), the location's Name or Metro
+ * ("Boston, MA") or the title ("Partner Success Director - Massachusetts"): the state is read from those in that order.
+ */
+export function paylocityJobs(html: string | null): { employer: string | null; jobs: BoardJob[]; total: number } {
   const m = /pageData\s*=\s*(\{[\s\S]*?\});\s*\n/.exec(html ?? '')
   let data: { Jobs?: PaylocityJob[] } = {}
   try { data = m ? JSON.parse(m[1]) : {} } catch { data = {} }
   const title = /<title>\s*([^<]{1,160}?)\s*<\/title>/i.exec(html ?? '')?.[1]
   const employer = title ? decodeEntities(title).replace(/\s*-\s*Job Opportunities\s*$/i, '').trim() || null : null
-  const jobs = (data.Jobs ?? []).flatMap((j) => {
+  const all = data.Jobs ?? []
+  const jobs = all.flatMap((j) => {
     if (!j.JobId || !j.JobTitle || j.IsInternal) return []
     const loc = j.JobLocation ?? {}
     if (loc.Country && !/^(us|usa|united states)$/i.test(loc.Country)) return []
-    const state = loc.State && STATE_CODES.has(loc.State.toUpperCase()) ? loc.State.toUpperCase() : null
+    const named = [j.LocationName, loc.Name, loc.Metro].map((x) => x?.trim() || null)
+    const fromText = named.find((x) => stateIn(x))
+    const state = loc.State && STATE_CODES.has(loc.State.toUpperCase()) ? loc.State.toUpperCase() : stateIn(fromText) ?? stateIn(j.JobTitle)
     if (!state && !j.IsRemote) return []
-    const location = [loc.City, state].filter(Boolean).join(', ') || (j.IsRemote ? 'Remote, United States' : null)
+    const city = loc.City?.trim() || (fromText ? fromText.split(',')[0].trim() : null)
+    const location = [city, state].filter(Boolean).join(', ') || (j.IsRemote ? 'Remote, United States' : null)
     const url = `https://recruiting.paylocity.com/Recruiting/Jobs/Details/${j.JobId}`
     return [{
       id: String(j.JobId),
       url,
       urls: [url],
       needsDetail: true,
-      posting: posting({ title: j.JobTitle, employer: employer ?? '', location, state, city: loc.City ?? null, description: '', postedAt: dateOf(j.PublishedDate), employmentType: null }),
+      posting: posting({ title: j.JobTitle, employer: employer ?? '', location, state, city, description: '', postedAt: dateOf(j.PublishedDate), employmentType: null }),
     }]
   })
-  return { employer, jobs }
+  return { employer, jobs, total: all.length }
 }
 
 export function smartRecruitersText(detail: { jobAd?: { sections?: Record<string, { title?: string; text?: string }> } } | null): string {
