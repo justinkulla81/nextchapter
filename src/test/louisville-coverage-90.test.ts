@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 vi.mock('server-only', () => ({}))
 vi.mock('@/lib/prisma', () => ({ prisma: {} }))
-import { jobviteMetaTowns, jobviteTotal, parseIsolvedSitemap, parseJazzList, parseJobviteList, workableLocations, workableUrl } from '@/lib/jobs/regional-ats-core'
+import { jazzPageDescription, jobviteMetaTowns, jobviteTotal, parseIsolvedSitemap, parseJazzList, parseJobviteList, workableLocations, workableUrl } from '@/lib/jobs/regional-ats-core'
 import {
   REGION_TOWN_NAMES, regionPlace, REGIONAL_ISOLVED_BOARDS, REGIONAL_JAZZHR_BOARDS, REGIONAL_JOBVITE_BOARDS, REGIONAL_SMARTRECRUITERS_BOARDS,
   REGIONAL_WORKABLE_BOARDS, REGIONAL_WORKDAY_BOARDS,
@@ -17,6 +17,26 @@ describe('small-employer readers', () => {
     expect(parseJazzList('boyshaven', html)).toEqual([
       { id: 'yssCPm6kFH', path: 'yssCPm6kFH/Case-Manager-Independent-Living-Program', title: 'Case Manager – Independent Living Program', location: 'Louisville, KY' },
     ])
+  })
+
+  // A JazzHR job page with no schema.org JobPosting (only an Organization block), as boyshaven.applytojob.com served it on 2026-12-28.
+  it('reads a JazzHR job page that has no JobPosting data from its description block', () => {
+    const page = `<script type="application/ld+json">{"@type": "Organization", "name": "Boys & Girls Haven"}</script>
+      <div class="job-attributes-container"><div title="Location"><i class='fa fa-map-marker'></i>Louisville, KY</div>
+      <div id='resumator-job-employment' title="Type">
+                    <i class='fa fa-clock-o'></i>Contracted                </div></div>
+      <div class='page-body job-details'><div class='container'><div class='row'>
+      <div class='col col-xs-7 description' id="job-description">
+        <p>Position Overview:<br>Haven Family Counseling is seeking contract therapists.</p><p>Licensure required.</p>
+        <div class="resumator-mobile-apply-wrapper mobile"><a class="btn">Share</a></div>
+      <div id="job-application-form-container" class='col col-xs-5 job-application-form'><form>Name</form></div>`
+    const d = jazzPageDescription(page)
+    expect(d.employment).toBe('Contracted')
+    expect(d.html).toContain('Haven Family Counseling is seeking contract therapists.')
+    expect(d.html).toContain('Licensure required.')
+    expect(d.html).not.toContain('Share')
+    expect(d.html).not.toContain('<form>')
+    expect(jazzPageDescription('<html><body>No description here</body></html>')).toEqual({ html: '', employment: null })
   })
 
   it('reads job ids from an isolved Hire sitemap in either form', () => {
