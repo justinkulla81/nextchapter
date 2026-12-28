@@ -35,7 +35,7 @@ export const DIRECTORY_LISTINGS: { name: string; where: string; status: 'not_sub
   { name: 'Claude connectors directory', where: 'https://claude.ai/directory/manage', status: 'submitted' }, // Approved as a community connector 2026-12-28; publish from https://claude.ai/admin-settings/directory/submissions/nextchapter
   { name: 'ChatGPT plugin directory', where: 'https://platform.openai.com/plugins', status: 'not_submitted' },
   // Google's Connected Apps Platform (Gemini app and Search), a preview you apply to (opened 2026-10-28).
-  { name: 'Google Connected Apps (Gemini)', where: 'https://connected.google.com/console/help/?apply', status: 'submitted' },
+  { name: 'Google Connected Apps (Gemini)', where: 'https://connected.google.com/console/help/?apply', status: 'not_submitted' },
 ]
 
 const SITE_ORIGIN = 'https://launchyournextchapter.com'
