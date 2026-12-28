@@ -42,6 +42,8 @@ export interface WorkdayNationalResult {
   candidates: number
   fetched: number
   detailFailures?: Record<string, number>
+  skippedChallenged?: number
+  challengedSites?: number
   created: number
   skippedByScreen: number
   skippedNotUs: number
@@ -196,20 +198,29 @@ export async function runWorkdayNationalFeed(now = new Date(), opts: { boards?: 
   const bySite = new Map<string, { board: WorkdayBoard; post: WorkdayListing }[]>()
   for (const t of todo) { const k = `${t.board.host}/${t.board.site}`; bySite.set(k, [...(bySite.get(k) ?? []), t]) }
   const queues = [...bySite.values()]
+  // Every new job, in turn across sites; at most WORKDAY_MAX_NEW_PER_RUN of them are asked for.
   const candidates: { board: WorkdayBoard; post: WorkdayListing }[] = []
-  for (let i = 0; candidates.length < WORKDAY_MAX_NEW_PER_RUN && queues.some((q) => q.length > i); i++) {
-    for (const q of queues) if (q[i] && candidates.length < WORKDAY_MAX_NEW_PER_RUN) candidates.push(q[i])
+  for (let i = 0; queues.some((q) => q.length > i); i++) {
+    for (const q of queues) if (q[i]) candidates.push(q[i])
   }
-  res.candidates = candidates.length
   const kept: KeptJob[] = []
   let next = 0
+  let asked = 0
   // Four at a time (eight lost most reads on 2026-12-21); detailFailures says why the rest were not read.
   const failures: Record<string, number> = {}
+  // A site whose job pages answer with a bot challenge is not asked again this run: on 2026-12-28, 379 of 450 slots a run went to
+  // challenged job pages. Its jobs are passed over and the slots go to sites that answer.
+  const challenged = new Set<string>()
   await Promise.all(Array.from({ length: 4 }, async () => {
-    while (next < candidates.length) {
+    while (next < candidates.length && asked < WORKDAY_MAX_NEW_PER_RUN) {
       if (Date.now() - started > WORKDAY_TOTAL_BUDGET_MS) { res.stoppedAtBudget = true; return }
       const { board, post } = candidates[next++]
+      const site = `${board.host}/${board.site}`
+      if (challenged.has(site)) { res.skippedChallenged = (res.skippedChallenged ?? 0) + 1; continue }
+      asked += 1
+      const before = failures['429-challenge'] ?? 0
       const posting = await fetchDetail(board, post, failures)
+      if ((failures['429-challenge'] ?? 0) > before) challenged.add(site)
       if (!posting) continue
       res.fetched += 1
       // A job whose own place does not name a US state is kept only when its listing says outright it is in the US.
@@ -220,7 +231,9 @@ export async function runWorkdayNationalFeed(now = new Date(), opts: { boards?: 
     }
   }))
 
+  res.candidates = asked
   if (Object.keys(failures).length) res.detailFailures = failures
+  if (challenged.size) res.challengedSites = challenged.size
   if (kept.length) {
     const companyIds = await linkPostingsToCompanies([...new Set(kept.map((k) => k.posting.employer))])
     const r = await prisma.exclusiveJobPosting.createMany({
