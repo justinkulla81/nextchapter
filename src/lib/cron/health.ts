@@ -69,3 +69,21 @@ export function forgiveOneOff(
   if (previousStatus !== 'OK') return assessed
   return { health: 'healthy', detail: `One run did not finish (${assessed.health.replace('_', ' ')}); the run before it was fine and the next will retry.` }
 }
+
+/** A job that stays broken is mentioned again after this long, not every run. */
+export const REALERT_MS = 24 * 3_600_000
+
+/**
+ * Whether a broken job goes in this email. A new kind of trouble always does. The same trouble is repeated after a day, and for a failed or
+ * cut-off run only when the job has run again since: a weekly job's one bad run was emailed every day until the next week's
+ * (upgrade-offer, Dec 22-28 2026), with nothing new to say.
+ */
+export function shouldAlert(
+  s: { health: JobHealth; lastStartedAt: Date | null },
+  prior: { reason: string; alertedAt: Date } | undefined,
+  now: Date,
+): boolean {
+  if (!prior || prior.reason !== s.health) return true
+  if (now.getTime() - prior.alertedAt.getTime() <= REALERT_MS) return false
+  return s.health === 'overdue' || !s.lastStartedAt || s.lastStartedAt > prior.alertedAt
+}

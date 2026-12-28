@@ -5,12 +5,10 @@ import { captureServerEvent } from '@/lib/posthog/server'
 import { RERUN_SAFE_JOBS, watchedSchedules } from './schedule'
 import { invokeCron } from './invoke'
 import { runDailyReaderCheck } from '@/lib/jobs/reader-health'
-import { assessJob, forgiveOneOff, STUCK_AFTER_MS, UNHEALTHY, type JobHealth } from './health'
+import { assessJob, forgiveOneOff, shouldAlert, STUCK_AFTER_MS, UNHEALTHY, type JobHealth } from './health'
 
 const ALERT_TO = 'justin@launchyournextchapter.com'
 const SITE = 'https://launchyournextchapter.com'
-/** A job that stays broken is mentioned again after this long, not every run. */
-const REALERT_MS = 24 * 3_600_000
 /** Run rows are only history; keep a month. */
 const KEEP_DAYS = 30
 const RETRY_WINDOW_MS = 6 * 3_600_000
@@ -90,7 +88,7 @@ const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 /**
  * Marks cut-off runs TIMED_OUT, emails about jobs that are failing, cut off, or
- * overdue (once per job per day), forgets alerts for jobs that recovered, and
+ * overdue (once per run, at most once a day: shouldAlert), forgets alerts for jobs that recovered, and
  * prunes old history. Never throws on an email problem.
  */
 export async function runJobWatchdog(now = new Date()) {
@@ -126,10 +124,7 @@ export async function runJobWatchdog(now = new Date()) {
   })
   const prior = await prisma.cronJobAlert.findMany({ where: { job: { in: [...badJobs] } } })
   const priorByJob = new Map(prior.map((p) => [p.job, p]))
-  const toAlert = bad.filter((s) => {
-    const p = priorByJob.get(s.job)
-    return !p || p.reason !== s.health || now.getTime() - p.alertedAt.getTime() > REALERT_MS
-  })
+  const toAlert = bad.filter((s) => shouldAlert(s, priorByJob.get(s.job), now))
 
   let emailed = false
   if (toAlert.length && process.env.RESEND_API_KEY) {
