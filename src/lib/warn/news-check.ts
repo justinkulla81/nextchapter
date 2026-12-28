@@ -14,6 +14,7 @@ import { discoverAtsBoards } from '@/lib/market/ats-discovery'
 import { isTrustedPublisher, newsOutgrowsFiling, singleSourceQualifies } from './news-trust'
 import { articleDate, findRepeat, isStaleArticle, readRumorOrDenial } from './news-vetting'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
+import { oneLine } from '@/lib/text/one-line'
 
 /**
  * The searches are Bing News RSS: free, no key. What they cost is cron time,
@@ -282,7 +283,7 @@ async function newsCheck(opts: { fast?: boolean }): Promise<NewsCheckResult> {
     // employer is filed; a story with none stays open, so a later headline that names the company can still file it.
     const names = new Map<string, number>()
     for (const m of mentions) if (looksLikeEmployer(m.company)) names.set(m.company, (names.get(m.company) ?? 0) + 1)
-    const company = [...names.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+    const company = oneLine([...names.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]) || null
     // The group's key can be a headline's stray words ("is amazon" from "Is Amazon cutting...?", "amazon has decided"); the
     // chosen name's key is the employer, so a notice filed under either is found, and a new one is filed under the name's.
     const companyKey = company ? normalizeOrgName(company) || key : key
