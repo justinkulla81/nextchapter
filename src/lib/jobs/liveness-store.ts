@@ -44,24 +44,37 @@ export async function closeOpeningsQuietly(urls: string[]): Promise<number> {
   return closed
 }
 
-/** lastVerifiedAt = the later of what we hold and `at`, per url. */
+/**
+ * A job confirmed again within this long of its last stamp keeps that stamp. lastVerifiedAt is in six indexes, so every stamp rewrites the
+ * row and all its index entries: ~640k a day for ~255k different jobs (2026-12-28), most of them repeats within hours. Every reader of
+ * the column works in days (3, 8, 11, 14); the tightest is "checked in the last 24 hours", which this stays well inside.
+ */
+export const RESTAMP_AFTER_HOURS = 12
+
+/** lastVerifiedAt = `at` per url, when that is RESTAMP_AFTER_HOURS or more past what we hold. Returns how many held jobs `at` confirms, restamped or not. */
 export async function stampVerified(rows: { url: string; at: Date }[]): Promise<number> {
   // Sorted, and retried on a deadlock: two feeds stamping overlapping rows at once deadlocked (usajobs-board-feed, 2026-12-21).
   const clean = rows.filter((r) => r.url && !Number.isNaN(r.at.getTime())).sort((x, y) => (x.url < y.url ? -1 : x.url > y.url ? 1 : 0))
   let n = 0
   for (let i = 0; i < clean.length; i += 1000) {
     const chunk = clean.slice(i, i + 1000)
-    n += await retryOnDeadlock(() => prisma.$executeRaw`
-      UPDATE "ExclusiveJobPosting" p
-      SET "lastVerifiedAt" = s.at
-      FROM (
-        SELECT q.id, v.at FROM unnest(${chunk.map((r) => r.url)}::text[], ${chunk.map((r) => r.at.toISOString())}::timestamptz[]) AS v(url, at)
+    const [row] = await retryOnDeadlock(() => prisma.$queryRaw<{ n: number }[]>`
+      WITH held AS MATERIALIZED (
+        SELECT q.id, v.at, q."lastVerifiedAt" AS was
+        FROM unnest(${chunk.map((r) => r.url)}::text[], ${chunk.map((r) => r.at.toISOString())}::timestamptz[]) AS v(url, at)
         JOIN "ExclusiveJobPosting" q ON q.url = v.url AND (q."lastVerifiedAt" IS NULL OR q."lastVerifiedAt" < v.at)
+      ), due AS MATERIALIZED (
+        SELECT q.id, h.at FROM held h JOIN "ExclusiveJobPosting" q ON q.id = h.id
+        WHERE h.was IS NULL OR h.was <= h.at - make_interval(hours => ${RESTAMP_AFTER_HOURS}::int)
         ORDER BY q.id
         FOR UPDATE OF q
-      ) s
-      WHERE p.id = s.id
+      ), stamped AS (
+        UPDATE "ExclusiveJobPosting" p SET "lastVerifiedAt" = due.at FROM due
+        WHERE p.id = due.id AND (p."lastVerifiedAt" IS NULL OR p."lastVerifiedAt" < due.at)
+      )
+      SELECT count(*)::int AS n FROM held
     `)
+    n += row?.n ?? 0
   }
   return n
 }
