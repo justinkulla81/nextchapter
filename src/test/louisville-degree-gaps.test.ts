@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { judgeInRegion, regionalTitleLevel } from '@/lib/jobs/regional-screen'
 import { parseJobPostingLd, type FeedPosting } from '@/lib/jobs/gov-feed-core'
 import { screenImportedJob } from '@/lib/jobs/import-screen'
 import { kepsWorth, GOV_KEPS_BOARDS } from '@/lib/jobs/gov-keps-core'
-import { adpExternalId, adpLocations, adpUrl, parseNeogovSearch } from '@/lib/jobs/regional-ats-core'
+import { adpExternalId, adpListDone, adpLocations, adpUrl, listAdp, parseNeogovSearch } from '@/lib/jobs/regional-ats-core'
 import { neogovPlace } from '@/lib/jobs/regional-employer-boards'
 import { joaToKept, searchCredentials, searchToJoa, type HistoricJoa } from '@/lib/jobs/usajobs-board-core'
 
@@ -95,6 +95,38 @@ describe('ADP Workforce Now', () => {
     expect(adpLocations(j)).toEqual(['Louisville, KY'])
     expect(adpUrl({ cid: 'abc', employer: 'X', place: 'Louisville, KY' }, '668944')).toBe(
       'https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html?cid=abc&ccId=19000101_000001&lang=en_US&jobId=668944')
+  })
+
+  // ADP serves about 20 jobs a page whatever $top asks for: Grade A Auto Parts (36 jobs) came back as 19 and 17 on 2026-12-28.
+  it('pages 20 at a time until the board total, not stopping at a page shorter than 100', () => {
+    expect(adpListDone(0, 19, 36)).toBe(false)
+    expect(adpListDone(20, 17, 36)).toBe(true)
+    expect(adpListDone(0, 11, 11)).toBe(true)
+    expect(adpListDone(40, 0, 125)).toBe(true)
+    expect(adpListDone(0, 20, undefined)).toBe(false)
+    expect(adpListDone(20, 7, undefined)).toBe(true)
+  })
+
+  afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
+  it('reads every job of a board longer than one page, each once', async () => {
+    const all = Array.from({ length: 36 }, (_, i) => ({
+      itemID: `item${i}`, requisitionTitle: `Job ${i}`,
+      customFieldGroup: { stringFields: [{ nameCode: { codeValue: 'ExternalJobID' }, stringValue: String(1000 + i) }] },
+    }))
+    // Pages as ADP serves them (19, then the rest), with one row repeated across pages: it is kept once.
+    const pages: Record<string, typeof all> = { '0': all.slice(0, 19), '20': [all[18], ...all.slice(19)] }
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const skip = /\$skip=(\d+)/.exec(url)?.[1] ?? '0'
+      expect(url).toContain('$top=20')
+      return new Response(JSON.stringify({ jobRequisitions: pages[skip] ?? [], meta: { totalNumber: 36 } }), { status: 200 })
+    }))
+    vi.useFakeTimers()
+    const run = listAdp({ cid: 'abc', employer: 'Grade A Auto Parts', place: 'Louisville, KY' }, Date.now() + 60_000)
+    await vi.runAllTimersAsync()
+    const { posts, complete } = await run
+    expect(complete).toBe(true)
+    expect(posts).toHaveLength(36)
+    expect(new Set(posts.map((p) => p.key)).size).toBe(36)
   })
 })
 
