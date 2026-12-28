@@ -26,6 +26,8 @@ async function listMaps(): Promise<string[]> {
   const [centerShards, econShards] = await Promise.all([shards('JOB_CENTER'), shards('ECON_DEV')])
   const searchFirmShards = Math.max(1, Math.ceil((await countSearchFirmPages().catch(() => 0)) / SEARCH_FIRM_SITEMAP_SHARD_SIZE))
   return [
+    // First: our strongest evergreen pages (src/app/sitemap-priority.xml/route.ts).
+    `${SITE_URL}/sitemap-priority.xml`,
     `${SITE_URL}/sitemap.xml`,
     `${SITE_URL}/places/sitemap.xml`,
     `${SITE_URL}/rankings/sitemap.xml`,
@@ -45,7 +47,7 @@ async function listMaps(): Promise<string[]> {
 }
 
 // The shard counts come from the database; they are kept for an hour so a crawler asking for the index does not run them each time.
-const cachedMaps = unstable_cache(listMaps, ['sitemap-index-v5', `jobs-${JOB_FILES_LIVE}`], { revalidate: 3600 })
+const cachedMaps = unstable_cache(listMaps, ['sitemap-index-v6', `jobs-${JOB_FILES_LIVE}`], { revalidate: 3600 })
 
 export async function GET() {
   const maps = await cachedMaps()
