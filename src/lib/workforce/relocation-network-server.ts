@@ -1,6 +1,6 @@
 import 'server-only'
 import { prisma } from '@/lib/prisma'
-import { memoTtl } from '@/lib/db/heavy'
+import { memoTtl, sharedLoad } from '@/lib/db/heavy'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { isRoleAddress } from '@/lib/email/generic-address'
 import { NOT_DELIVERABLE } from '@/lib/mailing/address-check'
@@ -19,7 +19,8 @@ import {
 //
 // Data use (all small, keyed reads):
 //   - job tags for a page of jobs: one primary-key read of ≤200 ids (~60 B a row), per list render;
-//   - the "Open to relocators" id list: ≤5,000 tag ids + pledged employers' live job ids (≤500 each, ~30 B), held 10 minutes;
+//   - the "Open to relocators" id list: ≤5,000 tag ids + pledged employers' live job ids (≤500 each, ~30 B), read once per 10 minutes for the
+//     whole site (shared data cache), not once per server instance (10,204 reads and 23M rows in the week to 2026-12-28);
 //   - a job page: one indexed read of its tags and its employer's pledge (~200 B);
 //   - the monthly report: an organization's movers (≤5,000 × ~80 B), each member employer's live job ids (≤500), and their clicks, saves
 //     and applications (a few hundred rows), read once a month by the employer digest (mover-report-auto.ts) and when staff open it.
@@ -70,7 +71,7 @@ export async function setJobTag(a: { postingId: string; tag: SettableTag | null;
           ]
         : []),
     ])
-    relocatorIds.clear()
+    await forgetRelocatorIds()
     return { ok: true as const, isNew: !!a.tag && !before }
   } catch (e) {
     return { error: quiet('Relocation tags are not switched on yet. Try again after the next update.')(e) }
@@ -111,12 +112,25 @@ export async function recordRelocationMentions(jobs: { url: string; description:
   }
 }
 
-/** Live job ids that count for "Open to relocators": tagged jobs, and the live jobs of employers that pledged. Held 10 minutes. */
+/** Live job ids that count for "Open to relocators": tagged jobs, and the live jobs of employers that pledged. Held 10 minutes, shared by every instance. */
 const relocatorIds = new Map<string, { at: number; ids: Promise<string[]> }>()
+const RELOCATOR_TAG = 'open-to-relocator-ids'
+
+/** A tag or pledge just changed: read the ids again on the next call, here and on every other instance. */
+async function forgetRelocatorIds(): Promise<void> {
+  relocatorIds.clear()
+  try {
+    const { revalidateTag } = await import('next/cache')
+    revalidateTag(RELOCATOR_TAG, { expire: 0 })
+  } catch {
+    // Not in a request (a script): the shared entry expires on its own within ten minutes.
+  }
+}
+
 export function openToRelocatorIds(): Promise<string[]> {
   const hit = relocatorIds.get('all')
   if (hit && Date.now() - hit.at < 10 * 60_000) return hit.ids
-  const ids = (async () => {
+  const ids = sharedLoad('open-to-relocator-ids-v1', 10 * 60, async () => {
     const [tagged, pledges] = await Promise.all([
       prisma.jobRelocationTag.findMany({ orderBy: { createdAt: 'desc' }, take: 5000, select: { postingId: true } }).catch(quiet([] as { postingId: string }[])),
       prisma.employerRelocationPledge.findMany({ where: { pledgedAt: { not: null }, withdrawnAt: null, companyId: { not: null } }, take: 200, select: { companyId: true } }).catch(quiet([] as { companyId: string | null }[])),
@@ -131,7 +145,7 @@ export function openToRelocatorIds(): Promise<string[]> {
         }).catch(quiet([] as { id: string }[]))
       : []
     return [...new Set([...tagged.map((t) => t.postingId), ...pledgedJobs.map((p) => p.id)])]
-  })()
+  }, { reviveDates: false, tags: [RELOCATOR_TAG] })
   relocatorIds.set('all', { at: Date.now(), ids })
   return ids
 }
@@ -197,7 +211,7 @@ export async function setPledge(a: { institutionId: string; memberCompanyId: str
       if (!existing?.pledgedAt || existing.withdrawnAt) return { ok: true as const, companyName: company.name, changed: false }
       await prisma.employerRelocationPledge.update({ where: { institutionId_memberCompanyId: { institutionId: a.institutionId, memberCompanyId: company.id } }, data: { withdrawnAt: now, withdrawnBy: a.by } })
     }
-    relocatorIds.clear()
+    await forgetRelocatorIds()
     // The member employer profile (member-profile.ts) shows the same fact: keep its "considers relocating candidates" in step. Fail-soft.
     await prisma.$executeRaw`UPDATE "MemberCompanyProfile" SET "considersRelocation" = ${a.on}, "updatedAt" = now() WHERE "memberCompanyId" = ${company.id}`.catch(() => 0)
     const wasOn = !!existing?.pledgedAt && !existing.withdrawnAt

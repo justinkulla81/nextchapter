@@ -16,11 +16,11 @@ const SUPPORT = 'support@launchyournextchapter.com'
 const API = 'https://api.vercel.com'
 
 /** Every domain name on the Vercel project, following Vercel's pages (at most 5 pages of 100). */
-async function projectDomainNames(): Promise<{ ok: true; names: string[] } | { ok: false; error: string }> {
+async function projectDomainNames(): Promise<{ ok: true; names: string[] } | { ok: false; error: string; notSetUp?: true }> {
   const token = process.env.VERCEL_TOKEN
   const projectId = process.env.VERCEL_PROJECT_ID
   const teamId = process.env.VERCEL_ORG_ID
-  if (!token || !projectId) return { ok: false, error: 'VERCEL_TOKEN or VERCEL_PROJECT_ID is not set on this deployment.' }
+  if (!token || !projectId) return { ok: false, notSetUp: true, error: 'VERCEL_TOKEN or VERCEL_PROJECT_ID is not set on this deployment.' }
   const names: string[] = []
   let until: number | null = null
   for (let page = 0; page < 5; page++) {
@@ -42,6 +42,8 @@ async function projectDomainNames(): Promise<{ ok: true; names: string[] } | { o
 
 export async function runProjectDomainWatch() {
   const listed = await projectDomainNames()
+  // Not set up is not a failed run: a retry and an alert every week cannot fix it. The run's detail on Job health says it checked nothing.
+  if (!listed.ok && listed.notSetUp) return { ok: true, skipped: listed.error, domains: 0, uncovered: [] as string[], emailed: false }
   if (!listed.ok) return { ok: false, error: listed.error, domains: 0, uncovered: [] as string[], emailed: false }
   const boards = await prisma.$queryRaw<{ host: string | null }[]>`
     SELECT lower("enabledFeatures"->'boardDomain'->>'host') AS host FROM "Institution" WHERE "enabledFeatures"->'boardDomain'->>'host' IS NOT NULL LIMIT 500`

@@ -78,6 +78,9 @@ export async function metroPairs(metro: Metro, states: string[], placeCounty: Re
 export const joinPairs = (pairs: Pair[]) => Prisma.sql`JOIN unnest(${pairs.map((p) => p.st)}::text[], ${pairs.map((p) => p.city)}::text[]) AS m(st, city)
   ON "ExclusiveJobPosting"."locationState" = m.st AND lower("ExclusiveJobPosting"."locationCity") = m.city`
 export const LIVE = Prisma.sql`${PUBLIC_JOB_STATIC_SQL} AND ${PUBLIC_JOB_LIVE_SQL}`
+/** Identical to the WHERE of the index ExclusiveJobPosting_open_internship_place_idx (prisma/manual), or the planner reads every job in the area. */
+const OPEN_INTERNSHIP_SQL = Prisma.sql`status = 'approved' AND "archivedAt" IS NULL
+  AND ("employmentType" IN ('internship', 'co_op', 'coop') OR title ~* '\\m(intern|interns|internships?|co-?op|student trainee)\\M')`
 const DEGREE = Prisma.sql`left("socCode", 7) = ANY(${DEGREE_SOCS}::text[])`
 
 /** The relocation programs (src/lib/relocate/programs.ts) whose place sits in the metro, closed ones left out. */
@@ -241,9 +244,8 @@ export async function buildSnapshot(): Promise<DemoSnapshot> {
     bounded((tx) => tx.$queryRaw<{ id: string; title: string; company: string; city: string | null; url: string; etype: string | null }[]>`
       SELECT id, title, "companyName" AS company, "locationCity" AS city, url, "employmentType" AS etype
       FROM "ExclusiveJobPosting" ${join}
-      WHERE status = 'approved' AND "archivedAt" IS NULL AND "closeReason" IS NULL AND disclosure = 'OPEN' AND distribution = 'OPEN'
+      WHERE ${OPEN_INTERNSHIP_SQL} AND "closeReason" IS NULL AND disclosure = 'OPEN' AND distribution = 'OPEN'
         AND "institutionScopeId" IS NULL AND "orgScopeId" IS NULL AND ${PUBLIC_JOB_LIVE_DATES_SQL}
-        AND ("employmentType" IN ('internship', 'co_op', 'coop') OR title ~* '\\m(intern|interns|internships?|co-?op|student trainee)\\M')
       ORDER BY "createdAt" DESC LIMIT 60`),
     prisma.internshipPosting.findMany({
       where: { archivedAt: null, locationState: { in: states }, OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
