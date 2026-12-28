@@ -79,8 +79,9 @@ export const DISCOVERY: Record<BoardSystem, { prefixes: string[]; key: (url: str
   rippling: {
     prefixes: ['com,rippling,ats)/'],
     key: (u) => {
-      const m = /ats\.rippling\.com\/(?:[a-z]{2}-[A-Z]{2}\/)?([a-z0-9_-]+)/i.exec(u)
-      return m && !/^(api|internal|robots|favicon|sitemap)$/i.test(m[1]) ? m[1].toLowerCase() : null
+      // The locale segment is case-sensitive (en-GB), so a five-letter slug such as "ab-cd" is not taken for one.
+      const m = /ats\.rippling\.com\/(?:[a-z]{2}-[A-Z]{2}\/)?([A-Za-z0-9_-]+)/.exec(u)
+      return m && !/^(api|internal|robots|favicon|sitemap|jobs)$/i.test(m[1]) ? m[1].toLowerCase() : null
     },
   },
   paylocity: {
