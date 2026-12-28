@@ -1,6 +1,6 @@
 import 'server-only'
 import { unstable_cache } from 'next/cache'
-import type { Prisma } from '@prisma/client'
+import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { withStatementTimeout } from '@/lib/db/statement-timeout'
 import { classifyLocation } from '@/lib/jobs/us-location'
@@ -86,41 +86,49 @@ export function cleanPublicQuery(raw: { q?: string | null; loc?: string | null; 
   return { q: clean(raw.q), loc, remote, ...(raw.reloc === '1' ? { relocators: true } : {}) }
 }
 
-function publicWhere(query: PublicBoardQuery, industryIds?: string[], relocatorIds?: string[]): Prisma.BoardLightRowWhereInput {
-  const and: Prisma.BoardLightRowWhereInput[] = []
-  if (query.relocators) and.push({ id: { in: relocatorIds ?? [] } })
+const contains = (v: string) => `%${likeLiteral(v)}%`
+/** A typed %, _ or backslash is matched as itself, not as a wildcard. */
+const likeLiteral = (v: string) => v.replace(/[\\%_]/g, '\\$&')
+
+// Title and employer as one text, exactly as BoardLightRow_live_search_trgm_idx holds them (prisma/manual/2026-12-28-board-light-row-search-idx.sql).
+const TEXT = Prisma.sql`(title || ' ' || "companyName")`
+
+/**
+ * What the visitor asked for, one condition each; empty for the bare board. A word has no space in it, so finding it in TEXT is the same as
+ * finding it in the title or the employer, and one index answers all the words and the place together.
+ */
+function searchConditions(query: PublicBoardQuery, industryIds?: string[], relocatorIds?: string[]): Prisma.Sql[] {
+  const and: Prisma.Sql[] = []
+  if (query.relocators) and.push(Prisma.sql`id = ANY(${relocatorIds ?? []}::text[])`)
   // A job-page alert ("company:Acme", "title:...", "industry:...", see leads/alert-scope.ts) matches one field, not every word in two.
+  // The TEXT test beside a one-field test changes nothing in the result; it lets the index find the rows.
   const scope = parseScope(query.q)
-  if (scope?.kind === 'company') and.push({ companyName: { equals: scope.value, mode: 'insensitive' } })
-  else if (scope?.kind === 'title') and.push({ title: { contains: scope.value, mode: 'insensitive' } })
-  else if (scope?.kind === 'industry') and.push({ id: { in: industryIds ?? [] } })
-  else if (scope?.kind === 'function') and.push({ targetFunction: { equals: scope.value, mode: 'insensitive' } })
-  for (const word of scope ? [] : query.q.split(' ').filter(Boolean).slice(0, MAX_WORDS)) {
-    and.push({
-      OR: [
-        { title: { contains: word, mode: 'insensitive' } },
-        { companyName: { contains: word, mode: 'insensitive' } },
-      ],
-    })
-  }
-  if (query.loc) and.push({ location: { contains: query.loc, mode: 'insensitive' } })
-  if (query.remote) {
-    and.push({ OR: [{ targetRemotePolicy: 'remote' }, { location: { contains: 'remote', mode: 'insensitive' } }] })
-  }
-  if (query.minPay) and.push({ OR: [{ salaryMin: { gte: query.minPay } }, { salaryMax: { gte: query.minPay } }] })
-  if (query.levels?.length) and.push({ level: { in: query.levels } })
+  if (scope?.kind === 'company') and.push(Prisma.sql`${TEXT} ILIKE ${contains(scope.value)}`, Prisma.sql`"companyName" ILIKE ${likeLiteral(scope.value)}`)
+  else if (scope?.kind === 'title') and.push(Prisma.sql`${TEXT} ILIKE ${contains(scope.value)}`, Prisma.sql`title ILIKE ${contains(scope.value)}`)
+  else if (scope?.kind === 'industry') and.push(Prisma.sql`id = ANY(${industryIds ?? []}::text[])`)
+  else if (scope?.kind === 'function') and.push(Prisma.sql`"targetFunction" ILIKE ${likeLiteral(scope.value)}`)
+  for (const word of scope ? [] : query.q.split(' ').filter(Boolean).slice(0, MAX_WORDS)) and.push(Prisma.sql`${TEXT} ILIKE ${contains(word)}`)
+  if (query.loc) and.push(Prisma.sql`location ILIKE ${contains(query.loc)}`)
+  if (query.remote) and.push(Prisma.sql`("targetRemotePolicy" = 'remote' OR location ILIKE '%remote%')`)
+  if (query.minPay) and.push(Prisma.sql`("salaryMin" >= ${query.minPay} OR "salaryMax" >= ${query.minPay})`)
+  if (query.levels?.length) and.push(Prisma.sql`level = ANY(${query.levels}::text[])`)
   if (query.since) {
-    and.push({ OR: [{ postedAt: { gt: query.since } }, { postedAt: null, createdAt: { gt: query.since } }] })
+    const since = new Date(query.since).toISOString()
+    and.push(Prisma.sql`("postedAt" > ${since}::timestamp OR ("postedAt" IS NULL AND "createdAt" > ${since}::timestamp))`)
   }
-  return {
-    status: 'approved',
-    archivedAt: null,
-    institutionScopeId: null,
-    distribution: 'OPEN',
-    OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-    ...(and.length ? { AND: and } : {}),
-  }
+  return and
 }
+
+// status and distribution are written in, not passed as values: the live-only indexes serve a statement only when it says so itself.
+// Internships have their own board (/jobs/internships), not this one; the copy has no type column, so they are dropped by title.
+const liveRows = (conditions: Prisma.Sql[]) => Prisma.sql`
+  FROM "BoardLightRow"
+  WHERE status = 'approved' AND "archivedAt" IS NULL AND "institutionScopeId" IS NULL AND distribution = 'OPEN'
+    AND ("expiresAt" IS NULL OR "expiresAt" > ${new Date().toISOString()}::timestamp)
+    AND NOT (title ILIKE '%internship%' OR title ILIKE 'intern %' OR title ILIKE '% intern %' OR title ILIKE '% intern')
+    ${conditions.length ? Prisma.sql`AND ${Prisma.join(conditions, ' AND ')}` : Prisma.empty}`
+const ROW_COLUMNS = Prisma.sql`id, title, "companyName", location, "postedAt", "createdAt", "salaryMin", "salaryMax"`
+const NEWEST_FIRST = Prisma.sql`"postedAt" DESC NULLS LAST, "createdAt" DESC`
 
 // Industry sits on the posting, not on the board copy: resolve the posting ids first (newest 2,000 is plenty for one day's alert).
 async function industryPostingIds(bucket: string): Promise<string[]> {
@@ -135,77 +143,41 @@ async function industryPostingIds(bucket: string): Promise<string[]> {
 
 export async function searchPublicBoard(query: PublicBoardQuery): Promise<PublicBoardResult> {
   const scope = parseScope(query.q)
-  const where = publicWhere(
+  const conditions = searchConditions(
     query,
     scope?.kind === 'industry' ? await industryPostingIds(scope.value) : undefined,
     query.relocators ? await openToRelocatorIds().catch(() => []) : undefined,
   )
-  // Internships have their own board (/jobs/internships), not this one; the copy has no type column, so drop them by title.
-  const noIntern: Prisma.BoardLightRowWhereInput = {
-    NOT: {
-      OR: [
-        { title: { contains: 'internship', mode: 'insensitive' } },
-        { title: { startsWith: 'intern ', mode: 'insensitive' } },
-        { title: { contains: ' intern ', mode: 'insensitive' } },
-        { title: { endsWith: ' intern', mode: 'insensitive' } },
-      ],
-    },
-  }
-  // Each read gets BOARD_STATEMENT_MS in the database, not the two-minute default: this search scans the board's copy, and one that cannot
-  // finish should free its connection (a count or read ran 28 to 79 s on 2026-11 before the cache and this limit).
-  const order: Prisma.BoardLightRowOrderByWithRelationInput[] = [{ postedAt: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }]
-  const rowSelect = { id: true, title: true, companyName: true, location: true, postedAt: true, createdAt: true, salaryMin: true, salaryMax: true } as const
+  const offset = query.offset ?? 0
+  // Each read gets BOARD_STATEMENT_MS in the database, not the two-minute default: one that cannot finish should free its connection.
   const orderedPage = () =>
     withStatementTimeout(
-      prisma.boardLightRow.findMany({
-        where: { AND: [where, noIntern] },
-        orderBy: order,
-        skip: query.offset ?? 0,
-        take: OVERFETCH, // headroom: non-US and confidential rows are dropped below
-        select: rowSelect,
-      }),
+      // OVERFETCH is headroom: non-US and confidential rows are dropped below.
+      prisma.$queryRaw<BoardRow[]>`SELECT ${ROW_COLUMNS} ${liveRows(conditions)} ORDER BY ${NEWEST_FIRST} LIMIT ${OVERFETCH} OFFSET ${offset}`,
       BOARD_STATEMENT_MS,
+      { customPlan: true },
     )
   // The saved-search alerts skip the count and read the page as before.
   if (query.skipTotal) return finishSearch(query, 0, await orderedPage())
-  // No search terms at all: every live job matches (~690,000), so the count is over the cap whatever it reads. Prisma orders a findMany with
-  // `take` by id, and with plain index scans off that meant sorting every live job to return 1,001: ~4.8 s and ~60,000 buffers on each
-  // visit to the unfiltered board (2026-11-18, after #1587/#1619). Skip the count; the newest page comes off the date index as before.
-  if (!where.AND) return finishSearch(query, COUNT_CAP + 1, await orderedPage())
-  // The count: Prisma's count with `take` has no ORDER BY, so it stops at the cap. (A findMany with `take` is ordered by id, which with
-  // plain index scans off made every search over the cap gather and sort all its matches.) Unordered, with plain index scans off, it
-  // reads the table in order or a trigram index: 155 ms and ~6,000 buffers for "Chicago", where the old ordered count walked the date
-  // index row by row (~2 s, up to 10 s; #12 by database time in the 2026-11-17 statement stats).
-  const matches = await withStatementTimeout(prisma.boardLightRow.count({ where: { AND: [where, noIntern] }, take: COUNT_CAP + 1 }), BOARD_STATEMENT_MS, {
-    noIndexScan: true,
-  })
+  // No search terms at all: every live job matches (~690,000), so the count is over the cap. The newest page comes off the date index.
+  if (!conditions.length) return finishSearch(query, COUNT_CAP + 1, await orderedPage())
+  // One read finds the matches, stopping one past the cap, counts them, and when that is all of them cuts the page from them. It used to
+  // be three: a count (which Prisma sorted by id, so it gathered every match first), the same search again for the ids, and the page's
+  // rows (~19,000 searches a day, the top statement on the board by database time, 2026-12-28). Plain index scans are off so the LIMIT
+  // does not tempt the planner to walk an ordered index testing each row's words.
+  const found = await withStatementTimeout(
+    prisma.$queryRaw<({ matches: number } & (BoardRow | { id: null }))[]>`
+      WITH m AS MATERIALIZED (SELECT ${ROW_COLUMNS} ${liveRows(conditions)} LIMIT ${COUNT_CAP + 1})
+      SELECT c.matches, p.* FROM (SELECT count(*)::int AS matches FROM m) c
+      LEFT JOIN (SELECT * FROM m ORDER BY ${NEWEST_FIRST} LIMIT ${OVERFETCH} OFFSET ${offset}) p ON c.matches <= ${COUNT_CAP}
+      ORDER BY p."postedAt" DESC NULLS LAST, p."createdAt" DESC`,
+    BOARD_STATEMENT_MS,
+    { noIndexScan: true, customPlan: true },
+  )
+  const matches = found[0]?.matches ?? 0
   // Over the cap the words are common and the date-ordered walk finds a page in a few hundred rows.
   if (matches > COUNT_CAP) return finishSearch(query, matches, await orderedPage())
-  // At or under the cap: read those matches' ids and dates (sorting at most 1,000 is nothing), cut the page from them newest first, and
-  // read only the page's rows, by id. The ordered read walked the date index testing each row's words, which for a rare search is the
-  // whole board: up to 9.7 s (#16 and #18 by database time in the 2026-11-17 statement stats).
-  const counted = await withStatementTimeout(
-    prisma.boardLightRow.findMany({ where: { AND: [where, noIntern] }, take: COUNT_CAP + 1, select: { id: true, postedAt: true, createdAt: true } }),
-    BOARD_STATEMENT_MS,
-    { noIndexScan: true },
-  )
-  const offset = query.offset ?? 0
-  const pageIds = newestFirst(counted).slice(offset, offset + OVERFETCH).map((r) => r.id)
-  const read = pageIds.length ? await prisma.boardLightRow.findMany({ where: { id: { in: pageIds } }, select: rowSelect }) : []
-  const byId = new Map(read.map((r) => [r.id, r]))
-  const rows = pageIds.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []))
-  return finishSearch(query, counted.length, rows)
-}
-
-/** The board's order (postedAt newest first, no date last, then createdAt newest first), for a list read without one. */
-export function newestFirst<T extends { postedAt: Date | null; createdAt: Date }>(rows: T[]): T[] {
-  return [...rows].sort((a, b) => {
-    if (a.postedAt && b.postedAt) {
-      const d = b.postedAt.getTime() - a.postedAt.getTime()
-      if (d !== 0) return d
-    } else if (a.postedAt || b.postedAt) return a.postedAt ? -1 : 1
-    return b.createdAt.getTime() - a.createdAt.getTime()
-  })
+  return finishSearch(query, matches, found.filter((r): r is { matches: number } & BoardRow => r.id !== null))
 }
 
 type BoardRow = { id: string; title: string; companyName: string; location: string | null; postedAt: Date | null; createdAt: Date; salaryMin: number | null; salaryMax: number | null }

@@ -1,21 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { Prisma } from '@prisma/client'
 
 vi.mock('server-only', () => ({}))
 vi.mock('next/cache', () => ({ unstable_cache: (fn: unknown) => fn }))
 
-const findLight = vi.fn()
-const countLight = vi.fn()
+const raw = vi.fn()
 const findWide = vi.fn()
 const limits: number[] = []
-const scanOpts: ({ noIndexScan?: boolean } | undefined)[] = []
+const scanOpts: ({ noIndexScan?: boolean; customPlan?: boolean } | undefined)[] = []
 vi.mock('@/lib/prisma', () => ({
   prisma: {
-    boardLightRow: { findMany: (...a: unknown[]) => findLight(...a), count: (...a: unknown[]) => countLight(...a) },
+    // The statement as text, with its values: what the database would be asked.
+    $queryRaw: (strings: TemplateStringsArray, ...values: unknown[]) => {
+      const q = Prisma.sql(strings, ...values)
+      return raw(q.sql, q.values)
+    },
     exclusiveJobPosting: { findMany: (...a: unknown[]) => findWide(...a) },
   },
 }))
 vi.mock('@/lib/db/statement-timeout', () => ({
-  withStatementTimeout: (q: Promise<unknown>, ms?: number, opts?: { noIndexScan?: boolean }) => {
+  withStatementTimeout: (q: Promise<unknown>, ms?: number, opts?: { noIndexScan?: boolean; customPlan?: boolean }) => {
     limits.push(ms ?? -1)
     scanOpts.push(opts)
     return q
@@ -28,14 +33,14 @@ vi.mock('@/lib/seo/topics', () => ({ industryRawValues: () => [] }))
 
 import { COUNT_CAP, searchPublicBoard } from '@/lib/jobs/public-board'
 
-// What the count reads: each match's id and its two dates (the page is cut from it when it is complete).
-const ids = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `c${i}`, postedAt: new Date(Date.UTC(2026, 10, 1) + i * 60_000), createdAt: new Date('2026-11-01') }))
 const light = (n: number) =>
   Array.from({ length: n }, (_, i) => ({ id: `j${i}`, title: `Role ${i}`, companyName: 'Acme', location: 'Louisville, KY', postedAt: new Date('2026-11-01'), createdAt: new Date('2026-11-01'), salaryMin: null, salaryMax: null }))
+const found = (matches: number, n: number) => light(n).map((r) => ({ matches, ...r }))
+/** What the counting read answers over the cap, or for a page past the end: the count and no row. */
+const countOnly = (matches: number) => [{ matches, id: null }]
 
 beforeEach(() => {
-  findLight.mockReset()
-  countLight.mockReset()
+  raw.mockReset()
   findWide.mockReset()
   limits.length = 0
   scanOpts.length = 0
@@ -43,92 +48,68 @@ beforeEach(() => {
 })
 
 describe('public board search', () => {
-  it('counts (up to the cap) and reads the board, each with a database time limit', async () => {
-    countLight.mockResolvedValueOnce(COUNT_CAP + 1)
-    findLight.mockResolvedValueOnce(light(12))
-    const result = await searchPublicBoard({ q: '', loc: ', KY', remote: false })
-    expect(countLight).toHaveBeenCalledTimes(1)
-    expect(findLight).toHaveBeenCalledTimes(1)
-    expect(limits).toEqual([10_000, 10_000])
-    expect(result.jobs).toHaveLength(12)
+  it('answers a search at or under the cap with one read: the exact count and the page', async () => {
+    raw.mockResolvedValueOnce(found(40, 40))
+    const result = await searchPublicBoard({ q: 'analyst', loc: 'Louisville, KY', remote: false })
+    expect(raw).toHaveBeenCalledTimes(1)
+    expect(limits).toEqual([10_000])
+    expect(scanOpts[0]).toEqual({ noIndexScan: true, customPlan: true })
+    expect(raw.mock.calls[0][1]).toContain(COUNT_CAP + 1)
+    expect(result.total).toBe(40)
+    expect(result.totalCapped).toBeUndefined()
+    expect(result.jobs.map((j) => j.id).slice(0, 3)).toEqual(['j0', 'j1', 'j2'])
   })
 
-  it('stops counting at the cap and says the count is capped, never a number it did not count', async () => {
-    countLight.mockResolvedValueOnce(COUNT_CAP + 1)
-    findLight.mockResolvedValueOnce(light(12))
+  it('over the cap says the count is capped and reads the page off the date index', async () => {
+    raw.mockResolvedValueOnce(countOnly(COUNT_CAP + 1)).mockResolvedValueOnce(light(12))
     const result = await searchPublicBoard({ q: '', loc: ', KY', remote: false })
-    const countCall = countLight.mock.calls[0][0]
-    expect(countCall.take).toBe(COUNT_CAP + 1)
-    expect(countCall.skip).toBeUndefined()
-    // A count (no ORDER BY, so it stops at the cap) with plain index scans off: ordered, it walked the date index row by row (#12).
-    expect(countCall.orderBy).toBeUndefined()
-    expect(scanOpts[0]).toEqual({ noIndexScan: true })
-    // Over the cap, the page comes off the date index.
-    expect(findLight.mock.calls[0][0].orderBy).toBeDefined()
+    expect(raw).toHaveBeenCalledTimes(2)
+    expect(limits).toEqual([10_000, 10_000])
+    expect(raw.mock.calls[1][0]).toContain('ORDER BY "postedAt" DESC NULLS LAST, "createdAt" DESC')
     expect(scanOpts[1]?.noIndexScan).toBeUndefined()
     expect(result.total).toBe(COUNT_CAP)
     expect(result.totalCapped).toBe(true)
+    expect(result.jobs).toHaveLength(12)
   })
 
-  it('keeps an exact count when the matches are at or under the cap, and cuts the page from them instead of an ordered scan', async () => {
-    countLight.mockResolvedValueOnce(40)
-    findLight.mockResolvedValueOnce(ids(40)).mockImplementationOnce(async ({ where }: { where: { id: { in: string[] } } }) =>
-      // Read by id, returned in another order: the page keeps the count's newest-first order.
-      [...where.id.in].reverse().map((id) => ({ ...light(1)[0], id })),
-    )
-    const result = await searchPublicBoard({ q: 'analyst', loc: 'Louisville, KY', remote: false })
-    expect(result.total).toBe(40)
-    expect(result.totalCapped).toBeUndefined()
-    const pageCall = findLight.mock.calls[1][0]
-    expect(pageCall.orderBy).toBeUndefined()
-    expect(pageCall.where.id.in[0]).toBe('c39') // the newest posted first
-    expect(result.jobs.map((j) => j.id).slice(0, 3)).toEqual(['c39', 'c38', 'c37'])
-    expect(limits).toEqual([10_000, 10_000]) // the count and the matches' ids, each with a time limit; the page is read by primary key
+  it('answers a search with no matches with none', async () => {
+    raw.mockResolvedValueOnce(countOnly(0))
+    expect(await searchPublicBoard({ q: 'zzz', loc: '', remote: false })).toEqual({ total: 0, jobs: [], nextOffset: null })
   })
 
-  it('pages through the matches it counted', async () => {
-    countLight.mockResolvedValueOnce(40)
-    findLight.mockResolvedValueOnce(ids(40)).mockImplementationOnce(async ({ where }: { where: { id: { in: string[] } } }) => where.id.in.map((id) => ({ ...light(1)[0], id })))
-    await searchPublicBoard({ q: 'analyst', loc: '', remote: false, offset: 30 })
-    expect(findLight.mock.calls[1][0].where.id.in).toEqual(['c9', 'c8', 'c7', 'c6', 'c5', 'c4', 'c3', 'c2', 'c1', 'c0'])
+  it('writes the search as the live search index holds it, or the index is not used', async () => {
+    raw.mockResolvedValueOnce(countOnly(0))
+    await searchPublicBoard({ q: 'data 100%', loc: 'Denver', remote: false })
+    const [sql, values] = raw.mock.calls[0]
+    const index = readFileSync('prisma/manual/2026-12-28-board-light-row-search-idx.sql', 'utf8')
+    for (const part of [`(title || ' ' || "companyName")`, `status = 'approved' AND "archivedAt" IS NULL AND "institutionScopeId" IS NULL AND distribution = 'OPEN'`]) {
+      expect(sql).toContain(part)
+      expect(index).toContain(part)
+    }
+    expect(values).toEqual(expect.arrayContaining(['%data%', '%100\\%%', '%Denver%']))
   })
 
   it('skips the count for a search with no terms at all (every live job matches) and says the count is capped', async () => {
-    findLight.mockResolvedValueOnce(light(12))
+    raw.mockResolvedValueOnce(light(12))
     const result = await searchPublicBoard({ q: '', loc: '', remote: false })
-    expect(findLight).toHaveBeenCalledTimes(1)
-    expect(findLight.mock.calls[0][0].orderBy).toBeDefined() // the newest page, off the date index
+    expect(raw).toHaveBeenCalledTimes(1)
+    expect(raw.mock.calls[0][0]).toContain('ORDER BY')
     expect(result.total).toBe(COUNT_CAP)
     expect(result.totalCapped).toBe(true)
     expect(result.jobs).toHaveLength(12)
   })
 
-  it('skips the count query when the caller only wants the jobs (the saved-search alerts)', async () => {
-    findLight.mockResolvedValue(light(5))
+  it('skips the count when the caller only wants the jobs (the saved-search alerts)', async () => {
+    raw.mockResolvedValue(light(5))
     const result = await searchPublicBoard({ q: 'analyst', loc: '', remote: false, skipTotal: true })
-    expect(findLight).toHaveBeenCalledTimes(1)
-    expect(limits).toEqual([10_000])
+    expect(raw).toHaveBeenCalledTimes(1)
+    expect(raw.mock.calls[0][0]).not.toContain('count(*)')
     expect(result.total).toBe(0)
     expect(result.jobs).toHaveLength(5)
   })
 
   it('lets a read that cannot finish fail instead of answering with nothing', async () => {
-    findLight.mockRejectedValue(new Error('canceling statement due to statement timeout'))
+    raw.mockRejectedValue(new Error('canceling statement due to statement timeout'))
     await expect(searchPublicBoard({ q: '', loc: ', KY', remote: false })).rejects.toThrow('statement timeout')
-  })
-})
-
-describe('newestFirst', () => {
-  it('orders as the board does: posted newest first, no posted date last, then created newest first', async () => {
-    const { newestFirst } = await import('@/lib/jobs/public-board')
-    const d = (s: string) => new Date(s)
-    const rows = [
-      { id: 'none-old', postedAt: null, createdAt: d('2026-11-01') },
-      { id: 'p1', postedAt: d('2026-11-10'), createdAt: d('2026-11-01') },
-      { id: 'none-new', postedAt: null, createdAt: d('2026-11-12') },
-      { id: 'p2-late', postedAt: d('2026-11-12'), createdAt: d('2026-11-02') },
-      { id: 'p2-early', postedAt: d('2026-11-12'), createdAt: d('2026-11-01') },
-    ]
-    expect(newestFirst(rows).map((r) => r.id)).toEqual(['p2-late', 'p2-early', 'p1', 'none-new', 'none-old'])
   })
 })
