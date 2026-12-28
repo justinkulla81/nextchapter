@@ -1,10 +1,12 @@
 import 'server-only'
 import { prisma } from '@/lib/prisma'
 import { getAllGoogleConnections, getValidAccessTokenFor } from '@/lib/google/connection'
-import { getMessageContent, getMessageHeaders, listMessagesForSearch } from '@/lib/google/gmail'
+import { getMessageHeaders, getMessageWithImages, listMessagesForSearch, type GmailImage } from '@/lib/google/gmail'
 import { LIST_EMAILS, nextToHandle, ownerMailQuery } from '@/lib/inbox/address-query'
 import { sendReceiptOnce } from '@/lib/inbox/receipts'
 import { newsReceiptText, type NewsReceiptItem } from '@/lib/inbox/receipt-text'
+import { findGatedLink, findScreenshotArticles } from '@/lib/inbox/gated-article'
+import type { FoundArticle } from '@/lib/inbox/gated-article-text'
 import { fetchArticle } from './fetch-article'
 import { routeNewsItem } from './route-news'
 import { unwrapFeedLink } from '@/lib/news/discover'
@@ -56,6 +58,7 @@ export function newsInboxSenders(): string[] {
  * - website News: filled in but NOT live (newsPublishedAt stays empty), so it
  *   waits in the News admin until Justin publishes it;
  * - weekly news email: queued for the audiences it is for (digestAudiences).
+ * A gated article, or a screenshot of one, is looked up first (lib/inbox/gated-article).
  * An article that belongs nowhere is still filed, flagged needsReview with the
  * reason, so a mistaken "not relevant" can be overruled. Each email is handled
  * once (NewsletterMessage); a failure leaves it unrecorded so the next run retries.
@@ -77,12 +80,13 @@ export async function sweepNewsInbox(accessToken: string): Promise<NewsInboxResu
     const key = `news-inbox:${message.id}`
     try {
       const headers = await getMessageHeaders(accessToken, message.id).catch(() => null)
-      const receipt = async (items: NewsReceiptItem[], kind: 'articles' | 'newsletter' | 'empty') => {
+      const receipt = async (items: NewsReceiptItem[], kind: 'articles' | 'newsletter' | 'empty' | 'no-article') => {
         if (!headers) return
         const sent = await sendReceiptOnce({ message: headers, address: 'news', text: newsReceiptText(items, kind), extra: { articles: items.length, kind } })
         if (sent === 'sent') result.receipts = (result.receipts ?? 0) + 1
       }
-      const { body } = await getMessageContent(accessToken, message.id, 30_000)
+      const { body, images, failed: unread } = await getMessageWithImages(accessToken, message.id)
+      if (unread) throw new Error('Gmail did not return the message.') // left unrecorded: the next run tries again
       const text = body ?? ''
       const allLinks = extractNewsLinks(text, unwrapFeedLink)
       if (allLinks.length >= NEWSLETTER_MIN_LINKS) {
@@ -104,11 +108,29 @@ export async function sweepNewsInbox(accessToken: string): Promise<NewsInboxResu
       }
       const links = allLinks.slice(0, MAX_LINKS_PER_EMAIL)
       const note = noteBeforeFirstLink(text)
-      const sources = links.length
-        ? links.map((url) => ({ url, pasted: null as string | null }))
-        : text.trim().length >= PASTED_ARTICLE_MIN_CHARS
+      const pasted = !links.length && text.trim().length >= PASTED_ARTICLE_MIN_CHARS
+      const sources: NewsSource[] = links.length
+        ? links.map((url) => ({ url, images: links.length === 1 ? images : [] }))
+        : pasted
           ? [{ url: `gmail-message:${message.id}`, pasted: text }]
           : []
+      const screenshotOnly = !links.length && !pasted && images.length > 0
+      if (screenshotOnly) {
+        // A screenshot has no address to match on, so the email is claimed on the Message-ID its copy in every mailbox shares:
+        // one reading, one filing, one receipt. The claim is kept if the reading fails, so the AI never runs in a retry loop.
+        const claim = await prisma.newsletterMessage.createMany({ data: [{ messageId: `news-shot:${(headers?.rfcMessageId ?? `gmail:${message.id}`).slice(0, 300)}`, events: 0 }], skipDuplicates: true })
+        if (claim.count === 0) {
+          await prisma.newsletterMessage.createMany({ data: [{ messageId: key, events: 0 }], skipDuplicates: true })
+          continue
+        }
+        try {
+          const found = await findScreenshotArticles(images, 'news')
+          sources.push(...found.map((article, n) => ({ url: article.url ?? `gmail-message:${message.id}${n ? `:${n}` : ''}`, found: article })))
+        } catch (err) {
+          console.error('news@: could not read screenshot', message.id, err)
+          sources.push({ url: `gmail-message:${message.id}`, unreadable: headers?.subject?.trim() || 'Screenshot sent to news@' })
+        }
+      }
 
       let events = 0
       const items: NewsReceiptItem[] = []
@@ -118,12 +140,12 @@ export async function sweepNewsInbox(accessToken: string): Promise<NewsInboxResu
           items.push({ url: source.url, title: existing.newsTitle ?? existing.title, used: existing.suggestedAction ?? '', alreadyFiled: true })
           continue
         }
-        items.push(await fileOne(source.url, source.pasted, links.length > 1 ? null : note, result))
+        items.push(await fileOne(source, sources.length > 1 ? null : note, result))
         events++
       }
       await prisma.newsletterMessage.createMany({ data: [{ messageId: key, events }], skipDuplicates: true })
       result.emails++
-      await receipt(items, items.length ? 'articles' : 'empty')
+      await receipt(items, items.length ? 'articles' : screenshotOnly ? 'no-article' : 'empty')
     } catch (err) {
       result.failed++
       console.error('Failed to process news@ email:', message.id, err)
@@ -138,14 +160,42 @@ export async function sweepNewsInbox(accessToken: string): Promise<NewsInboxResu
   return result
 }
 
+/** One story in an email: a link, the article pasted in, or one found from a screenshot. */
+interface NewsSource {
+  url: string
+  pasted?: string
+  found?: FoundArticle
+  /** The email's screenshots, when this is its only link: they show what is behind the wall. */
+  images?: GmailImage[]
+  /** A screenshot the AI could not read: the title to file it under for a person. */
+  unreadable?: string
+}
+
 /** Files one article and returns what the receipt says about it. */
-async function fileOne(url: string, pasted: string | null, note: string | null, result: NewsInboxResult): Promise<NewsReceiptItem> {
-  const fetched = pasted ? { status: 'success' as const, title: null, text: pasted, image: null } : await fetchArticle(url)
+async function fileOne(item: NewsSource, note: string | null, result: NewsInboxResult): Promise<NewsReceiptItem> {
+  const { url, pasted } = item
+  let found = item.found ?? null
+  let fetched: { title: string | null; text: string | null; image: string | null }
+  if (pasted) fetched = { title: null, text: pasted, image: null }
+  else if (found) fetched = found
+  else if (item.unreadable) fetched = { title: item.unreadable, text: null, image: null }
+  else {
+    const page = await fetchArticle(url)
+    fetched = page.status === 'success' ? page : { ...page, text: null }
+    if (!fetched.text) {
+      found = await findGatedLink(url, page.title, 'news', item.images)
+      if (found) fetched = found
+    }
+  }
+  /** Gated: only the screenshot and public descriptions were read. Such a story is never published or emailed on its own. */
+  const partial = !!found && !found.full
   const base = { url, ingestionSource: 'inbox', discoveryTopic: 'Sent to news@', status: 'new', digestAudiences: [] as never[] }
 
-  if (fetched.status !== 'success' || !fetched.text) {
+  if (!fetched.text) {
     // Never drop what Justin sent: file it for a person to read.
-    const used = 'Sent to news@, but the page could not be read (paywall or blocked). Read it and decide.'
+    const used = item.unreadable
+      ? 'Sent to news@, but the screenshot could not be read automatically. Read it and decide.'
+      : 'Sent to news@, but the page could not be read (paywall or blocked) and no public description of it was found. Read it and decide.'
     await prisma.researchLibraryItem.create({
       data: { ...base, title: fetched.title, fetchFailed: true, needsReview: true, suggestedAction: used },
     })
@@ -157,10 +207,11 @@ async function fileOne(url: string, pasted: string | null, note: string | null, 
     const routed = await routeNewsItem({ url, title: fetched.title, text: fetched.text, note })
     // Politics stays out of News and the weekly email whatever the model chose.
     const route = routed.political ? { ...routed, website: false, weekly: false, audiences: [] } : routed
-    const source = pasted ? null : sourceFromUrl(url)
+    // A screenshot's link may be a Google News redirect, or missing: then the outlet's name is the source.
+    const source = pasted ? null : /^https?:/.test(url) && !url.includes('//news.google.com/') ? sourceFromUrl(url) : found?.publisher ?? null
     // The weekly email goes out on its own, so it takes only what the router is sure of; the rest waits for Justin.
     const sureForWeekly = route.credibilityTier === 'recognized' && route.confidenceScore >= AUTO_PUBLISH_MIN_CONFIDENCE
-    const audiences = route.weekly && sureForWeekly ? route.audiences : []
+    const audiences = route.weekly && sureForWeekly && !partial ? route.audiences : []
     const where = [route.report && 'monthly report', route.website && 'website News', audiences.length > 0 && 'weekly email'].filter(Boolean)
     const recent = await prisma.researchLibraryItem.findMany({
       where: { discoveryTopic: { startsWith: 'Sent to news@ · ' }, newsPublishedAt: { not: null } },
@@ -169,15 +220,16 @@ async function fileOne(url: string, pasted: string | null, note: string | null, 
       select: { discoveryTopic: true },
     })
     const recentTones = recent.map((r) => r.discoveryTopic!.slice('Sent to news@ · '.length) as NewsTone)
-    const live = canAutoPublish(
+    const live = !partial && canAutoPublish(
       { website: route.website, political: route.political, tone: route.tone, credibilityTier: route.credibilityTier, confidenceScore: route.confidenceScore, hasTitle: !!route.newsTitle.trim() },
       recentTones,
     )
+    const gated = partial ? 'The article is gated, so this is from the screenshot or link and public descriptions of it, not the full text. ' : ''
     const used = route.political
-      ? `Sent to news@. Kept out because it is political${route.report ? ', except for the monthly report' : ''}. ${route.reason}`
+      ? `Sent to news@. ${gated}Kept out because it is political${route.report ? ', except for the monthly report' : ''}. ${route.reason}`
       : route.relevant
-        ? `Sent to news@. ${live ? 'Published to News automatically. ' : ''}Goes to: ${where.join(', ')}${audiences.length ? ` (${audiences.join(', ').toLowerCase()})` : ''}. ${route.reason}`
-        : `Sent to news@. Not used: ${route.reason}`
+        ? `Sent to news@. ${gated}${live ? 'Published to News automatically. ' : ''}Goes to: ${where.join(', ')}${audiences.length ? ` (${audiences.join(', ').toLowerCase()})` : ''}. ${route.reason}`
+        : `Sent to news@. ${gated}Not used: ${route.reason}`
     await prisma.researchLibraryItem.create({
       data: {
         ...base,
@@ -189,7 +241,7 @@ async function fileOne(url: string, pasted: string | null, note: string | null, 
         credibilityTier: route.credibilityTier,
         discoveryTopic: `Sent to news@ · ${route.tone}`,
         status: live ? 'reviewed' : 'new',
-        needsReview: !route.relevant || route.confidenceScore < 0.6,
+        needsReview: partial || !route.relevant || route.confidenceScore < 0.6,
         suggestedAction: used,
         // Political stories still count for the report: only News and the weekly email leave them out.
         forReport: route.report,
@@ -214,7 +266,7 @@ async function fileOne(url: string, pasted: string | null, note: string | null, 
     if (route.website) result.forWebsite++
     if (audiences.length > 0) result.forWeekly++
     if (!route.relevant) result.notRelevant++
-    return { url, title: (route.website ? route.newsTitle : null) || fetched.title, used }
+    return { url, title: (route.website ? route.newsTitle : null) || fetched.title, used, summary: found ? route.summary : null }
   } catch (err) {
     // A routing failure still files the article, unrouted, for a person.
     console.error('News routing failed:', url, err)

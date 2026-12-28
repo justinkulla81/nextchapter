@@ -2,9 +2,10 @@ import 'server-only'
 import { prisma } from '@/lib/prisma'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { getAllGoogleConnections, getValidAccessTokenFor } from '@/lib/google/connection'
-import { getMessageHeaders, getMessageWithImages, listMessagesForSearch } from '@/lib/google/gmail'
+import { getMessageHeaders, getMessageWithImages, listMessagesForSearch, type GmailImage } from '@/lib/google/gmail'
 import { LIST_EMAILS, nextToHandle, ownerMailQuery } from '@/lib/inbox/address-query'
 import { sendReceiptOnce } from '@/lib/inbox/receipts'
+import { findGatedLink, findScreenshotArticles } from '@/lib/inbox/gated-article'
 import { fetchArticle } from '@/lib/research/fetch-article'
 import { pdfText } from '@/lib/research/pdf-text'
 import { extractNewsLinks } from '@/lib/research/news-inbox-text'
@@ -60,12 +61,15 @@ const seenKey = (id: string) => `research-seen:${id}`
 
 interface Source { url: string | null; label: string; title: string | null; text: string | null }
 
-async function readLink(url: string): Promise<Source> {
+/** `images`: the email's screenshots, when this is its only link. A gated page is looked up (lib/inbox/gated-article). */
+async function readLink(url: string, images: GmailImage[]): Promise<Source> {
   const r = await Promise.race([
     fetchArticle(url, { maxChars: SOURCE_CHARS, timeoutMs: FETCH_MS }).catch(() => null),
     new Promise<null>((resolve) => setTimeout(() => resolve(null), FETCH_MS + 5_000)),
   ])
-  return { url, label: url, title: r?.title ?? null, text: r?.status === 'success' ? r.text : null }
+  if (r?.status === 'success' && r.text) return { url, label: url, title: r.title, text: r.text }
+  const found = await findGatedLink(url, r?.title ?? null, 'research', images)
+  return { url, label: url, title: found?.title ?? r?.title ?? null, text: found?.text ?? null }
 }
 
 /** Reads one mailbox's new research@ mail from the owner and files it. */
@@ -141,8 +145,11 @@ async function fileEmail(
     else fresh.push(link)
   }
 
+  // A screenshot of an article with no link: the article is found, so the note cites its page and not just the picture.
+  const shots = links.length || content.pdfs.length ? [] : await findScreenshotArticles(content.images, 'research').catch(() => [])
   const sources: Source[] = [
-    ...(await Promise.all(fresh.map(readLink))),
+    ...(await Promise.all(fresh.map((url) => readLink(url, links.length === 1 ? content.images : [])))),
+    ...shots.map((a) => ({ url: a.url, label: a.url ?? a.publisher ?? 'screenshot', title: a.title, text: a.text })),
     ...(await Promise.all(
       content.pdfs.map(async (p) => ({ url: null, label: p.filename, title: null, text: await pdfText(p.bytes, SOURCE_CHARS).catch(() => null) })),
     )),
@@ -204,7 +211,7 @@ async function fileEmail(
   for (const source of sources) {
     if (!source.text) {
       await save(source, null, source.url
-        ? 'The page could not be read (paywall or blocked), so only the link is saved. Send the PDF or a screenshot to save what it says.'
+        ? 'The page could not be read (paywall or blocked) and no public description of it was found, so only the link is saved. Send the PDF or a screenshot to save what it says.'
         : 'The PDF has no readable text (it may be a scan), so only its name is saved. Send screenshots to save what it says.')
       continue
     }

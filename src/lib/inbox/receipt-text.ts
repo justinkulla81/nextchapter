@@ -12,6 +12,8 @@ export interface NewsReceiptItem {
   used: string
   /** Already in the library from an earlier email: nothing new was filed. */
   alreadyFiled?: boolean
+  /** What it says, for an article found from a screenshot or a gated link, so a wrong match shows at once. */
+  summary?: string | null
 }
 
 export function replySubject(subject: string | null): string {
@@ -38,7 +40,7 @@ function label(item: NewsReceiptItem): string {
   }
 }
 
-export function newsReceiptText(items: NewsReceiptItem[], kind: 'articles' | 'newsletter' | 'empty'): string {
+export function newsReceiptText(items: NewsReceiptItem[], kind: 'articles' | 'newsletter' | 'empty' | 'no-article'): string {
   const lines = ['Received your email to news@.', '']
   if (kind === 'newsletter') {
     lines.push(
@@ -46,11 +48,17 @@ export function newsReceiptText(items: NewsReceiptItem[], kind: 'articles' | 'ne
       'To have a story used, send that story on its own, one email each.',
     )
   } else if (kind === 'empty') {
-    lines.push('It had no article link and no pasted article, so nothing was filed. Send the link to the story, or paste the article in.')
+    lines.push('It had no article link, screenshot or pasted article, so nothing was filed. Send the link to the story, a screenshot of its headline, or paste the article in.')
+  } else if (kind === 'no-article') {
+    lines.push('No article headline could be read in the screenshot, so nothing was filed. Send one that shows the headline, or the link to the story.')
   } else {
     lines.push('Each article was read and judged for three places: the monthly report, website News and the weekly news email. What happened:', '')
     for (const item of items) {
       lines.push(`- ${label(item)}`)
+      if (item.summary) {
+        if (/^https?:/.test(item.url)) lines.push(`  ${item.url}`)
+        lines.push(`  ${item.summary}`)
+      }
       lines.push(`  ${item.alreadyFiled ? 'Already filed from an earlier email, nothing new added. ' : ''}${usedLine(item.used)}`)
     }
   }
@@ -59,25 +67,33 @@ export function newsReceiptText(items: NewsReceiptItem[], kind: 'articles' | 'ne
 }
 
 /** One story in a layoffs@ email: its page title when the page could be read, and its link. */
-export interface LayoffReceiptArticle { url: string; title: string | null }
+export interface LayoffReceiptArticle {
+  /** Null for a screenshot whose article was not found online. */
+  url: string | null
+  title: string | null
+  /** For a gated story: what is known about it without the full text. */
+  known?: string | null
+}
 
 /**
  * The layoffs@ receipt names what arrived (owner, 2026-11-20: "tell me what article you are talking about"): each story's title and
  * link, or the email's subject and opening words when there is no link.
  */
-export function layoffReceiptText(what: { articles?: LayoffReceiptArticle[]; subject?: string | null; excerpt?: string | null } = {}): string {
+export function layoffReceiptText(what: { articles?: LayoffReceiptArticle[]; subject?: string | null; excerpt?: string | null; screenshot?: boolean } = {}): string {
   const articles = what.articles ?? []
   const lines = ['Received your email to layoffs@.', '']
   if (articles.length) {
     lines.push(articles.length === 1 ? 'The story:' : 'The stories:')
     for (const a of articles) {
-      lines.push(`- ${label({ url: a.url, title: a.title, used: '' })}`)
-      if (a.title?.trim()) lines.push(`  ${a.url}`)
+      lines.push(`- ${label({ url: a.url ?? '', title: a.title, used: '' })}`)
+      if (a.title?.trim()) lines.push(`  ${a.url ?? 'No link to it was found. Send the link if you have it: a layoff needs a source to be filed.'}`)
+      if (a.known) lines.push(...a.known.split('\n').filter((l) => l.trim()).map((l) => `  ${l}`))
     }
   } else {
     const subject = (what.subject ?? '').replace(/\s+/g, ' ').trim()
     const excerpt = (what.excerpt ?? '').replace(/\s+/g, ' ').trim().slice(0, 160)
-    lines.push(subject || excerpt ? `It had no link to a story. What it said: "${subject || excerpt}${!subject && (what.excerpt ?? '').trim().length > 160 ? '...' : ''}"` : 'It had no link and no text, so there is nothing to file. Send the link to the story.')
+    if (what.screenshot) lines.push('It had a screenshot, but no article headline could be read in it. Send the link to the story.')
+    lines.push(subject || excerpt ? `It had no link to a story. What it said: "${subject || excerpt}${!subject && (what.excerpt ?? '').trim().length > 160 ? '...' : ''}"` : what.screenshot ? '' : 'It had no link and no text, so there is nothing to file. Send the link to the story.')
   }
   lines.push(
     '',

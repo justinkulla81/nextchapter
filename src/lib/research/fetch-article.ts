@@ -13,6 +13,8 @@ export interface FetchArticleResult {
   // own preview image before the wall kicked in.
   image: string | null
   error: string | null
+  /** The publisher's own address, when the page read was a syndicated copy (MSN). */
+  sourceUrl?: string | null
 }
 
 const MAX_TEXT_LENGTH = 12000
@@ -44,11 +46,41 @@ const BROWSER_HEADERS = {
   'Accept-Language': 'en-US,en;q=0.9',
 }
 
+/** The article id and locale in an MSN address ("msn.com/en-us/news/other/some-title/ar-AA2ku6UY"), or null. */
+export function msnArticle(url: string): { locale: string; id: string } | null {
+  const m = url.match(/^https?:\/\/(?:www\.)?msn\.com\/([a-z]{2}-[a-z]{2})\/.*\/ar-([A-Za-z0-9]+)/)
+  return m ? { locale: m[1], id: m[2] } : null
+}
+
+/**
+ * MSN carries licensed full copies of articles from paywalled outlets, but its pages load the text by script. This reads the
+ * text the page itself loads. Null when that fails, and the page is then read like any other.
+ */
+async function fetchMsn(ref: { locale: string; id: string }, maxChars: number, timeoutMs: number): Promise<FetchArticleResult | null> {
+  try {
+    const res = await safeFetch(`https://assets.msn.com/content/view/v2/Detail/${ref.locale}/${ref.id}`, { signal: AbortSignal.timeout(timeoutMs), headers: BROWSER_HEADERS })
+    if (!res.ok) return null
+    const d = (await res.json()) as { title?: unknown; body?: unknown; sourceHref?: unknown }
+    if (typeof d.body !== 'string') return null
+    const $ = cheerio.load(d.body.replace(/<\/(p|h\d|li|div)>/gi, ' $&'))
+    $('script, style, noscript').remove()
+    const text = $('body').text().replace(/\s+/g, ' ').trim().slice(0, maxChars)
+    if (text.length < MIN_REAL_ARTICLE_LENGTH) return null
+    const source = typeof d.sourceHref === 'string' && /^https?:\/\//.test(d.sourceHref) ? d.sourceHref.replace(/[?#].*$/, '') : null
+    return { status: 'success', title: typeof d.title === 'string' ? d.title.trim() : null, text, image: null, error: null, sourceUrl: source }
+  } catch {
+    return null
+  }
+}
+
 export async function fetchArticle(
   url: string,
   opts: { maxChars?: number; timeoutMs?: number } = {},
 ): Promise<FetchArticleResult> {
   const { maxChars = MAX_TEXT_LENGTH, timeoutMs = 8000 } = opts
+  const msn = msnArticle(url)
+  const copy = msn && (await fetchMsn(msn, maxChars, timeoutMs))
+  if (copy) return copy
   let html: string
   try {
     const response = await safeFetch(url, {

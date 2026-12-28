@@ -25,6 +25,7 @@ vi.mock('@/lib/google/gmail', () => ({
   getMessageWithImages: h.message,
 }))
 vi.mock('@/lib/inbox/receipts', () => ({ sendReceiptOnce: async (a: { text: string }) => (h.receipts.push(a.text), 'sent') }))
+vi.mock('@/lib/inbox/gated-article', () => ({ findGatedLink: async () => null, findScreenshotArticles: async () => [] }))
 vi.mock('@/lib/research/fetch-article', () => ({ fetchArticle: h.fetchArticle }))
 vi.mock('@/lib/research/news-inbox', () => ({ newsInboxSenders: () => ['x@example.com'] }))
 vi.mock('@/lib/news/discover', () => ({ unwrapFeedLink: (u: string) => u }))

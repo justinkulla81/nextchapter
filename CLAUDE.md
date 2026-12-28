@@ -243,6 +243,16 @@ place: a compelling, credible figure the report's own data lacks, or an anecdote
 edition already makes. Leave out anything that only restates what the report shows, is thin, opinion, or a weak source, and note in the
 edition log why in one line. Then run it with `--mark-used`. Tell the owner which of their articles the edition used. Steps: `scripts/employment-report/README.md`.
 
+## Screenshots and gated articles sent to any inbox
+
+Owner request (2026-12-28). A screenshot or link the owner emails is often a paywalled article. `src/lib/inbox/gated-article.ts` (used by
+news@, layoffs@, research@, advice@ and stories@) reads the headline off the screenshot, finds the article in the free Bing and Google news
+feeds, opens it or a free copy with the same headline (often MSN, which carries full WSJ and Insider stories), and otherwise runs one web search for public summaries of that article. When it stays
+gated, the text starts with `[Partial:` and holds only what the screenshot, the listing's description and those summaries say. A partial
+article may feed the report (cite the publisher for what is known, nothing more) but is never published or emailed on its own. About 4 cents
+an article. In a session do the same by hand: identify the article and use what is public before saying it could not be read. A layoffs@
+screenshot's link is in the receipt on the same Gmail thread.
+
 ## advice@ inbox: job-search tips for candidates
 
 Owner request (2026-12-19). The owner emails job-search advice to `advice@launchyournextchapter.com`: LinkedIn screenshots of a
