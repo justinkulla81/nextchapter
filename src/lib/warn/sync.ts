@@ -4,6 +4,7 @@ import { confirmNewsRecord } from './layoff-official'
 import { readDivision } from './division'
 import { prisma } from '@/lib/prisma'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
+import { oneLine } from '@/lib/text/one-line'
 import { findOrgByStrictKey } from '@/lib/crm/org-lookup'
 import { strictOrgKey } from '@/lib/crm/normalize'
 import { matchOrCreateCompanyForEmployer, loadCompanyIndex, type CompanyIndex } from './company-match'
@@ -238,7 +239,9 @@ async function coveredByNewsAnnouncement(row: WarnRow): Promise<boolean> {
 }
 
 /** Records the filing. Returns true when it is new. */
-async function stageNotice(row: WarnRow, sourceUrl: string, companies?: CompanyIndex, known?: NoticeIndex): Promise<boolean> {
+async function stageNotice(filed: WarnRow, sourceUrl: string, companies?: CompanyIndex, known?: NoticeIndex): Promise<boolean> {
+  // A spreadsheet cell can wrap the name over two lines (Texas, 2026-12-15).
+  const row = { ...filed, employer: oneLine(filed.employer) }
   const key = noticeKey(row)
   const onFile = known?.get(key)
   if (onFile) {
@@ -323,7 +326,8 @@ async function stageNotice(row: WarnRow, sourceUrl: string, companies?: CompanyI
 type OrgIndex = { id: string; name: string; orgTypes: string[]; goals?: string[] }[]
 
 /** Turns a staged notice into an organization, a profile and an opportunity. */
-async function promoteNotice(row: WarnRow, sourceUrl: string, orgs?: OrgIndex): Promise<boolean> {
+async function promoteNotice(filed: WarnRow, sourceUrl: string, orgs?: OrgIndex): Promise<boolean> {
+  const row = { ...filed, employer: oneLine(filed.employer) }
   const notice = await prisma.warnNotice.findFirst({
     where: {
       state: row.state, normalizedEmployer: row.normalizedEmployer,

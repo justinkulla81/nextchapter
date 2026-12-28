@@ -8,6 +8,7 @@ import { captureServerEvent } from '@/lib/posthog/server'
 import { promoteWarnNoticeById, syncAllWarnStates } from '@/lib/warn/sync'
 import { matchOrCreateCompanyForEmployer } from '@/lib/warn/company-match'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
+import { oneLine } from '@/lib/text/one-line'
 import { syncChroContactToCrm } from '@/lib/crm/chro-sync'
 import { readDivision } from '@/lib/warn/division'
 import { pingLayoffFeeds } from '@/lib/syndication/indexnow-layoffs'
@@ -57,7 +58,7 @@ export async function dismissNotices(formData: FormData): Promise<{ message: str
  */
 export async function addManualLayoffNotice(formData: FormData): Promise<{ message?: string; error?: string }> {
   const admin = await requireAdmin()
-  const companyName = String(formData.get('companyName') ?? '').trim()
+  const companyName = oneLine(String(formData.get('companyName') ?? ''))
   const employeesRaw = String(formData.get('employees') ?? '').trim()
   const articleUrl = String(formData.get('articleUrl') ?? '').trim()
   const division = String(formData.get('division') ?? '').trim().slice(0, 60) || readDivision(companyName)
