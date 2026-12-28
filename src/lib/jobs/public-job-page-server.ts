@@ -244,9 +244,23 @@ export const PUBLIC_JOB_OFFERED_SQL = Prisma.sql`(
  */
 export const PUBLIC_JOB_SEARCH_SQL = Prisma.sql`(
   "directListing" IS TRUE OR "sourceCategory" = 'employer'
-  OR "sourceCategory" IN (${Prisma.join([...OFFERED_SOURCE_CATEGORIES])})
-  OR ("sourceCategory" IS DISTINCT FROM 'aggregator' AND url ~* ${EMPLOYER_ATS_SQL_PATTERN}::text)
+  OR "sourceCategory" IN (${Prisma.raw(OFFERED_SOURCE_CATEGORIES.map((c) => `'${c}'`).join(', '))})
+  OR ("sourceCategory" IS DISTINCT FROM 'aggregator' AND url ~* ${Prisma.raw(`'${EMPLOYER_ATS_SQL_PATTERN}'`)})
 )`
+
+/**
+ * The fixed rules for a job in the sitemap: PUBLIC_JOB_STATIC_SQL, PUBLIC_JOB_SEARCH_SQL and the posting's own text of
+ * PUBLIC_JOB_MIN_INDEX_DESCRIPTION bytes. That many bytes is always over the 200 characters PUBLIC_JOB_STATIC_SQL asks for (UTF-8 is at
+ * most 4 bytes a character), so that test, which unpacks every description, is left out: same jobs.
+ *
+ * IDENTICAL to the WHERE of "ExclusiveJobPosting_sitemap_shard_idx" (prisma/manual/2026-12-28-job-sitemap-shard-idx.sql), with no passed
+ * values, or Postgres won't use it and a file reads for minutes. src/test/job-sitemap-index.test.ts fails when they drift: rebuild the
+ * index before deploying a changed rule (a new applicant tracking host, say).
+ */
+export const PUBLIC_JOB_SITEMAP_SQL = Prisma.sql`
+  ${Prisma.raw(PUBLIC_JOB_STATIC_SQL.sql.replace(/\n\s*AND length\(description\) >= 200/, '').trim())}
+  AND ${PUBLIC_JOB_SEARCH_SQL}
+  AND octet_length(description) >= ${Prisma.raw(String(PUBLIC_JOB_MIN_INDEX_DESCRIPTION))}`
 
 /**
  * Feed jobs in shard `shard` (0–15): the public allowlist, listed on the employer's own career system (directListing),
@@ -273,15 +287,15 @@ export async function publicJobsInShard(shard: number): Promise<{ id: string; la
   if (!Number.isInteger(shard) || shard < 0 || shard >= PUBLIC_JOB_SITEMAP_SHARDS) return []
   // The confirmed ghosts are read once and dropped here, not checked per row in SQL: the NOT EXISTS probed the flag table's index once for
   // each of a file's ~16,000 jobs, ~32,000 of the ~56,000 buffers a file took (#22 by database time in the 2026-11-17 statement stats).
+  // Answered from ExclusiveJobPosting_sitemap_shard_idx alone, in id order: opening each job's row for its id and date took 8.5 s and
+  // ~120 MB of disk a file, ~93 times a day (#3 by database time in the 2026-12-28 report).
   // Read directly, not through getConfirmedGhostIds, so a failed read fails the file (never cached; the last good file stays served)
   // instead of letting a ghost in. Same URLs as before.
   const [rows, ghosts] = await Promise.all([
     prisma.$queryRaw<{ id: string; lastVerifiedAt: Date }[]>`
       SELECT id, "lastVerifiedAt" FROM "ExclusiveJobPosting"
-      WHERE ${PUBLIC_JOB_STATIC_SQL}
+      WHERE ${PUBLIC_JOB_SITEMAP_SQL}
         AND (hashtext(id) & 15) = ${shard}::int
-        AND ${PUBLIC_JOB_SEARCH_SQL}
-        AND octet_length(description) >= ${PUBLIC_JOB_MIN_INDEX_DESCRIPTION}
         AND ${PUBLIC_JOB_LIVE_DATES_SQL}
       ORDER BY id
       LIMIT 50000`,
@@ -307,10 +321,8 @@ export async function publicJobIdsInShard(shard: number): Promise<{ id: string; 
       SELECT id, "createdAt", "postedAt", ${PUBLIC_JOB_OFFERED_SQL} AS offered,
         (CASE WHEN "salaryMin" IS NOT NULL AND "payPeriod" = 'year' THEN 3 WHEN "salaryMin" IS NOT NULL AND "payPeriod" = 'hour' THEN 1 ELSE 0 END
           + CASE WHEN "directListing" THEN 2 ELSE 0 END)::int AS value FROM "ExclusiveJobPosting"
-      WHERE ${PUBLIC_JOB_STATIC_SQL}
+      WHERE ${PUBLIC_JOB_SITEMAP_SQL}
         AND (hashtext(id) & 15) = ${shard}::int
-        AND ${PUBLIC_JOB_SEARCH_SQL}
-        AND octet_length(description) >= ${PUBLIC_JOB_MIN_INDEX_DESCRIPTION}
         AND ${PUBLIC_JOB_LIVE_DATES_SQL}
       ORDER BY id`,
     prisma.jobPostingFlag.findMany({ where: { adminDecision: 'confirmed_ghost' }, select: { postingId: true }, distinct: ['postingId'] }),
