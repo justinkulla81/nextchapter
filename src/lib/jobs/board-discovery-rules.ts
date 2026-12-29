@@ -302,12 +302,14 @@ export function teamtailorJobs(xml: string | null): { employer: string | null; j
     const us = places.find((p) => /^(us|usa|united states)$/i.test(p.country))
     const remote = /<remoteStatus>fully<\/remoteStatus>/.test(it)
     if (!us) continue
-    const location = us.city ? `${us.city}, United States` : remote ? 'Remote, United States' : 'United States'
+    // Some boards put the country in the city field too (Tilt Collective, 2026-12-29).
+    const city = us.city && !/^(us|usa|united states)( of america)?$/i.test(us.city) ? us.city : ''
+    const location = city ? `${city}, United States` : remote ? 'Remote, United States' : 'United States'
     jobs.push({
       id,
       url: link,
       urls: [link],
-      posting: posting({ title, employer: employer ?? '', location, state: null, city: us.city || null, description: htmlToText(tag(it, 'description')), postedAt: dateOf(tag(it, 'pubDate')), employmentType: null }),
+      posting: posting({ title, employer: employer ?? '', location, state: null, city: city || null, description: htmlToText(tag(it, 'description')), postedAt: dateOf(tag(it, 'pubDate')), employmentType: null }),
     })
   }
   return { employer, jobs }
@@ -467,6 +469,12 @@ export function mostCommonName(names: (string | null | undefined)[]): string | n
 }
 
 /** How long until a board is read again: daily when live, weekly when it listed no US jobs, monthly when it did not answer. */
+/** A read that got no answer (0: timeout or network error) or a server error: the board may be fine, so it is not filed dead. */
+export function isPassingFailure(status: number): boolean {
+  return status === 0 || status >= 500
+}
+export const PASSING_FAILURE_RETRY_MS = 86_400_000
+
 export function nextReadDelayMs(usJobs: number | null, ok: boolean): number {
   if (!ok) return 30 * 86_400_000
   return usJobs && usJobs > 0 ? 86_400_000 : 7 * 86_400_000
