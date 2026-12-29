@@ -226,3 +226,21 @@ describe('discovered-board feed lanes', () => {
     expect(take(0)?.id).toBe('p1')
   })
 })
+
+describe('Greenhouse remote jobs named US only by their office', () => {
+  it('keeps a remote job with a US office, not a job placed abroad or with no US office', async () => {
+    const { greenhouseJobs } = await import('@/lib/jobs/board-discovery-rules')
+    const jobs = greenhouseJobs('storyblok', {
+      jobs: [
+        { id: 1, title: 'Account Executive - North Eastern USA', location: { name: 'Remote' }, offices: [{ name: 'Remote' }, { name: 'United States of America' }] },
+        { id: 2, title: 'Account Executive', location: { name: '' }, offices: [{ name: 'New York Office', location: 'New York, NY, United States' }] },
+        { id: 3, title: 'Design Lead', location: { name: 'Remote' }, offices: [{ name: 'Remote' }] },
+        { id: 4, title: 'Engineer', location: { name: 'Vienna, Austria' }, offices: [{ name: 'United States of America' }] },
+        { id: 5, title: 'Analyst', location: { name: 'Denver, CO' } },
+      ],
+    }, 'Storyblok')
+    expect(jobs.map((j) => [j.id, j.posting.location, j.posting.state])).toEqual([
+      ['1', 'Remote, United States', null], ['2', 'New York, NY, United States', 'NY'], ['5', 'Denver, CO', 'CO'],
+    ])
+  })
+})
