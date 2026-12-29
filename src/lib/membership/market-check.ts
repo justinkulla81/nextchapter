@@ -71,7 +71,8 @@ export async function runQuarterlyMarketCheck(candidateId: string): Promise<void
   await prisma.membershipMarketCheck.create({
     data: {
       candidateId,
-      adzunaCount: marketConditions.adzunaCount,
+      // The column predates our own counts; it holds open roles on our job board.
+      adzunaCount: marketConditions.openRoles,
       blsYoyChangePct: marketConditions.blsYoyChangePct,
       targetCompMin: candidate.targetCompMin,
       compBenchmarkMid: compBenchmark.mid,

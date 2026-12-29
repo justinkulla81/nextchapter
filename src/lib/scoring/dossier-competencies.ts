@@ -294,8 +294,8 @@ export async function computeCategoryGrades(
   })
   if (marketConditions.dataAvailable) {
     marketPosition = 55
-    if (marketConditions.adzunaCount !== null) {
-      marketPosition += Math.min(marketConditions.adzunaCount / 10, 25)
+    if (marketConditions.openRoles !== null) {
+      marketPosition += Math.min(marketConditions.openRoles / 40, 25)
     }
     if (marketConditions.blsYoyChangePct !== null) {
       marketPosition += Math.max(-20, Math.min(marketConditions.blsYoyChangePct * 4, 20))
@@ -304,8 +304,8 @@ export async function computeCategoryGrades(
   // Being locked to on-site with no willingness to relocate only matters
   // because it removes the escape valve a remote/hybrid/relocating candidate
   // has — it's not a penalty on its own, only when the local market (already
-  // reflected in marketPosition above, itself now scoped to a 50-mile
-  // radius — see searchAdzunaJobs) is already thin.
+  // reflected in marketPosition above, counted in their state — see
+  // own-counts.ts) is already thin.
   if (candidate.remotePreference === 'onsite' && !candidate.openToRelocation && marketPosition < 50) {
     marketPosition -= 10
   }

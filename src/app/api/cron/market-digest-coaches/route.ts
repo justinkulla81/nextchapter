@@ -68,7 +68,7 @@ export const GET = withCronRun('market-digest-coaches', async () => {
       const roleLines = await Promise.all(
         roleEntries.map(async (r) => {
           const mc = await getMarketConditions({ roleType: r.roleType, primaryFunction: r.primaryFunction, city: r.city, state: r.state })
-          return { roleType: r.roleType, adzunaCount: mc.adzunaCount }
+          return { roleType: r.roleType, openRoles: mc.openRoles, openRolesLabel: mc.openRolesLabel }
         })
       )
 

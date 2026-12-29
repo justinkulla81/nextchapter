@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/privacy-policy' },
 }
 
-const EFFECTIVE_DATE = 'December 24, 2026'
+const EFFECTIVE_DATE = 'December 29, 2026'
 
 export default function PrivacyPolicyPage() {
   return (
@@ -335,9 +335,8 @@ export default function PrivacyPolicyPage() {
               <strong>With service providers</strong> who process data on our behalf under contract
               — Anthropic (AI analysis, described above), Supabase (database hosting and
               authentication), Resend (transactional email delivery), and Vercel (application
-              hosting). We also query aggregate, non-personal labor market data from Adzuna and the
-              U.S. Bureau of Labor Statistics; no candidate-identifying information is sent to
-              them.
+              hosting). We also query aggregate, non-personal labor market data from the U.S.
+              Bureau of Labor Statistics; no candidate-identifying information is sent to it.
             </li>
             <li>
               <strong>If required by law</strong> — to comply with a legal obligation, protect our

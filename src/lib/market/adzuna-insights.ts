@@ -19,7 +19,6 @@ import {
   type InsightPayloads,
   type InsightResult,
   type InsightStore,
-  type LiveResult,
 } from '@/lib/market/adzuna-insights-core'
 
 export * from '@/lib/market/adzuna-insights-core'
@@ -34,16 +33,11 @@ export * from '@/lib/market/adzuna-insights-core'
 
 export const ADZUNA_ATTRIBUTION_URL = 'https://www.adzuna.com'
 
-// Adzuna's terms allow commercial use only as a 14-day trial; ongoing use in
-// aggregation needs their written consent. Every member-facing surface of
-// this data checks this flag (default off) so it can go live the day consent
-// arrives. The admin cache/budget page ignores it. Existing job-search use
-// of Adzuna (adzuna.ts) is unaffected.
+// Off for good (owner, 2026-12-29): publishing figures from their listings needs a paid plan, so our counts come from our own job board
+// (own-counts.ts). Nothing here calls Adzuna any more; every member-facing surface of this data checks this and stays hidden.
 export function isAdzunaInsightsEnabled(): boolean {
-  return process.env.ADZUNA_INSIGHTS_ENABLED === 'true' || process.env.ADZUNA_INSIGHTS_ENABLED === '1'
+  return false
 }
-
-const BASE = 'https://api.adzuna.com/v1/api/jobs/us'
 
 // ── Stores ───────────────────────────────────────────────────────────────────
 
@@ -91,56 +85,6 @@ export const prismaBudget: BudgetStore = {
   },
 }
 
-// For Adzuna calls made outside this module (job listings and posting
-// counts in adzuna.ts), so the statistics budget sees the app's real total.
-// Never throws, never blocks those callers.
-export function recordAdzunaCall(): void {
-  const now = new Date()
-  const periods: BudgetPeriod[] = ['month', 'week', 'day', 'minute']
-  prismaBudget.record(periods.map((p) => bucketId('all', p, now))).catch(() => {})
-}
-
-// ── Live HTTP ────────────────────────────────────────────────────────────────
-
-function credentials(): { appId: string; appKey: string } | null {
-  const appId = process.env.ADZUNA_APP_ID
-  const appKey = process.env.ADZUNA_APP_KEY
-  return appId && appKey ? { appId, appKey } : null
-}
-
-function stateFromLocationKey(location: string): string | null {
-  return location === 'us' ? null : resolveState(location)
-}
-
-export function buildAdzunaUrl(key: InsightKey, creds: { appId: string; appKey: string }): string {
-  const params = new URLSearchParams({ app_id: creds.appId, app_key: creds.appKey, what: key.queryKey, location0: 'US' })
-  const state = stateFromLocationKey(key.location)
-  // geodata is always national — the point is the state-by-state spread.
-  if (state && key.endpoint !== 'geodata') params.set('location1', state)
-  const path: Record<AdzunaInsightEndpoint, string> = {
-    histogram: 'histogram',
-    history: 'history',
-    top_companies: 'top_companies',
-    geodata: 'geodata',
-    demand: 'search/1',
-  }
-  if (key.endpoint === 'history') params.set('months', '6')
-  if (key.endpoint === 'demand') params.set('results_per_page', '1')
-  return `${BASE}/${path[key.endpoint]}?${params.toString()}`
-}
-
-async function fetchLive(key: InsightKey): Promise<LiveResult> {
-  const creds = credentials()
-  if (!creds) return { ok: false, error: 'Adzuna credentials are not configured.' }
-  try {
-    const res = await fetch(buildAdzunaUrl(key, creds), { signal: AbortSignal.timeout(8000), cache: 'no-store' })
-    if (!res.ok) return { ok: false, error: `Adzuna ${key.endpoint} returned ${res.status}` }
-    return { ok: true, json: await res.json() }
-  } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : 'Adzuna request failed' }
-  }
-}
-
 function schedule(task: () => Promise<void>): void {
   try {
     after(task)
@@ -150,7 +94,7 @@ function schedule(task: () => Promise<void>): void {
 }
 
 function deps(): InsightDeps {
-  return { store: prismaStore, budget: prismaBudget, fetchLive, schedule, configured: credentials() !== null }
+  return { store: prismaStore, budget: prismaBudget, fetchLive: async () => ({ ok: false, error: 'Adzuna is off.' }), schedule, configured: false }
 }
 
 // ── Public fetchers ──────────────────────────────────────────────────────────

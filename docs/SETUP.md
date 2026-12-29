@@ -27,8 +27,7 @@ See also: [PRODUCT_VISION_CANDIDATE.md](./PRODUCT_VISION_CANDIDATE.md), [PRODUCT
 | **Resend** | All outbound transactional email | Optional locally (emails will fail silently or error — check individual send-function error handling) |
 | **PostHog** | Product analytics | Optional locally |
 | **Google Analytics 4** | Public-page traffic tracking | Optional, public pages only |
-| **Adzuna** | Job-market data for the Hireability Report's market-conditions context | Optional — market module degrades gracefully without it |
-| **BLS (Bureau of Labor Statistics) API** | Same market-conditions context as Adzuna | Optional |
+| **BLS (Bureau of Labor Statistics) API** | Job-market trend for the market-conditions context | Optional |
 | **Google Gemini** | Headshot/banner image generation for org landing pages | Optional — only that one feature needs it |
 | **Google Cloud OAuth (Client ID/Secret)** | Gmail-readonly ingestion for the admin Market Pulse feature (an internal company research inbox, not candidate-facing) | Optional — only Market Pulse ingestion needs it |
 | **RapidAPI (JSearch)** | One leg of the job-source waterfall for job listings | Optional — waterfall falls back to other sources |
@@ -75,9 +74,8 @@ All in `.env.local` (never committed — check `.gitignore`). Every variable act
 - `NEXT_PUBLIC_GA_MEASUREMENT_ID` — GA4, public marketing pages only (see `EXCLUDED_PREFIXES` in `src/components/analytics/GoogleAnalytics.tsx` for which routes it never fires on — never fires on authenticated routes)
 
 **Job market data**
-- `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`
 - `BLS_API_KEY`
-- `RAPIDAPI_KEY` — JSearch, part of the job-source waterfall (ATS feeds → JSearch → Adzuna)
+- `RAPIDAPI_KEY` — JSearch, part of the job-source waterfall (ATS feeds → JSearch)
 
 **Images**
 - `GEMINI_API_KEY`

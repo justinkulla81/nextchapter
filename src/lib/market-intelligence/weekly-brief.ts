@@ -40,7 +40,7 @@ async function factsForBrief(candidateId: string): Promise<{ facts: BriefFact[];
 
   const facts: BriefFact[] = []
 
-  // ── Openings at your level (real Adzuna volume, same call market-check.ts
+  // ── Openings at your level (our own job board's count, same call market-check.ts
   // already makes for the exact same "your target role" concept) ──
   const marketConditions = await getMarketConditions({
     roleType: candidate.targetRoleType,
@@ -48,11 +48,8 @@ async function factsForBrief(candidateId: string): Promise<{ facts: BriefFact[];
     city: candidate.currentCity,
     state: candidate.currentState,
   })
-  if (marketConditions.dataAvailable && marketConditions.adzunaCount !== null) {
-    const location = candidate.currentCity && candidate.currentState ? `${candidate.currentCity}, ${candidate.currentState}` : 'your area'
-    facts.push({
-      bullet: `${marketConditions.adzunaCount} open roles currently posted matching your target${targetFunction ? ` (${targetFunction})` : ''} in ${location}.`,
-    })
+  if (marketConditions.openRoles !== null) {
+    facts.push({ bullet: `${marketConditions.openRoles.toLocaleString()} open ${marketConditions.openRolesLabel} on the NextChapter job board.` })
   }
   if (marketConditions.blsYoyChangePct !== null) {
     const direction = marketConditions.blsYoyChangePct >= 0 ? 'up' : 'down'

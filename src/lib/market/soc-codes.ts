@@ -1,6 +1,6 @@
 // Curated (not exhaustive) map from a candidate's freeform `primaryFunction`
 // to a representative 2018 SOC occupation code (dash removed, 6 digits) and
-// a human-readable title used for the Adzuna "what" search query. Codes are
+// a human-readable title used in the market-trend cache key. Codes are
 // representative proxies for a broad function, not seniority-specific —
 // unmatched functions fall back to "unavailable" rather than guessing.
 export const SOC_CODES: Record<string, { code: string; title: string }> = {

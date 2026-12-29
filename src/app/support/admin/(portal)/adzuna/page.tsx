@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { requireAdmin } from '@/lib/admin/auth'
 import { prisma } from '@/lib/prisma'
 import { AdminDataTable, type AdminColumn } from '@/components/admin/AdminDataTable'
-import { getAdzunaBudgetUsage, isAdzunaInsightsEnabled } from '@/lib/market/adzuna-insights'
+import { getAdzunaBudgetUsage } from '@/lib/market/adzuna-insights'
 import { AdzunaAttribution } from '@/components/market/AdzunaAttribution'
 import { cn } from '@/lib/utils'
 
@@ -100,15 +100,8 @@ export default async function AdminAdzunaPage({ searchParams }: { searchParams: 
           {(totals._sum.hitCount ?? 0).toLocaleString()} cache hits in total.
         </p>
         <p className="mt-2 text-sm">
-          Member-facing surfaces (Market Reality section, comp-band fallback, Company Tracker top-hirer line):{' '}
-          {isAdzunaInsightsEnabled() ? (
-            <span className="font-semibold">on</span>
-          ) : (
-            <span className="font-semibold">
-              off — set ADZUNA_INSIGHTS_ENABLED=true in Vercel once Adzuna&apos;s written consent for commercial use is in
-            </span>
-          )}
-          .
+          <span className="font-semibold">Off since December 2026.</span> We no longer call Adzuna or show its data to
+          members: open-role counts come from our own job board. What is below is the last stored data.
         </p>
       </div>
 

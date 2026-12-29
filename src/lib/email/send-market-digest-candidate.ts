@@ -88,8 +88,9 @@ export async function sendMarketDigestCandidateEmail(
     react: MarketDigestCandidateEmail({
       firstName: candidate.firstName,
       introCopy: introCopy ?? null,
-      adzunaCount: marketConditions.adzunaCount,
-      adzunaIdealCount: marketConditions.adzunaIdealCount,
+      openRoles: marketConditions.openRoles,
+      openRolesInIndustry: marketConditions.openRolesInIndustry,
+      openRolesLabel: marketConditions.openRolesLabel,
       blsYoyChangePct: marketConditions.blsYoyChangePct,
       nuggetTitle: nugget?.title ?? null,
       nuggetUrl: nugget ? digestClickUrl('candidate', candidate.id, nugget.id) : null,

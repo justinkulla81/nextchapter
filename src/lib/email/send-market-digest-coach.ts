@@ -9,7 +9,7 @@ import { audienceUnsubscribeUrl } from '@/lib/email/signed-links'
 export async function sendMarketDigestCoachEmail(
   coach: { id: string; fullName: string; workEmail: string; accessToken: string },
   digest: CoachWeeklyDigest,
-  roleLines: { roleType: string; adzunaCount: number | null }[],
+  roleLines: { roleType: string; openRoles: number | null; openRolesLabel: string | null }[],
   nugget: { id: string; title: string | null; url: string; summary: string | null } | null
 ) {
   if (!process.env.RESEND_API_KEY) {

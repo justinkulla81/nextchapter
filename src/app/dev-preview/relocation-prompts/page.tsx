@@ -41,8 +41,9 @@ export default async function Preview({ searchParams }: { searchParams: Promise<
       <MarketDigestCandidateEmail
         firstName="Jordan"
         introCopy={null}
-        adzunaCount={1840}
-        adzunaIdealCount={212}
+        openRolesLabel="director-level Operations roles in Illinois"
+        openRoles={1840}
+        openRolesInIndustry={212}
         blsYoyChangePct={-1.4}
         nuggetTitle={null}
         nuggetUrl={null}

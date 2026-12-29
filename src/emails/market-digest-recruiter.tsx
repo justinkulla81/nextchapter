@@ -3,7 +3,9 @@ import { Button, Card, CardEmail, Headline, Hero, Lead, MUTED, Wordmark } from '
 interface MarketDigestRecruiterEmailProps {
   fullName: string
   specialty: string | null
-  adzunaCount: number | null
+  openRoles: number | null
+  /** What was counted: "Finance roles in the US". */
+  openRolesLabel: string | null
   blsYoyChangePct: number | null
   nuggetTitle: string | null
   nuggetUrl: string | null
@@ -15,7 +17,8 @@ interface MarketDigestRecruiterEmailProps {
 export default function MarketDigestRecruiterEmail({
   fullName,
   specialty,
-  adzunaCount,
+  openRoles,
+  openRolesLabel,
   blsYoyChangePct,
   nuggetTitle,
   nuggetUrl,
@@ -38,8 +41,8 @@ export default function MarketDigestRecruiterEmail({
         <Headline>
           Hi {fullName.split(' ')[0]}, here&apos;s this week&apos;s market read for {specialty || 'your specialty'}.
         </Headline>
-        {adzunaCount !== null && (
-          <Hero value={adzunaCount.toLocaleString()} caption="open roles currently match this specialty" />
+        {openRoles !== null && (
+          <Hero value={openRoles.toLocaleString()} caption={`open ${openRolesLabel ?? 'roles'} on our job board`} />
         )}
         {blsYoyChangePct !== null && (
           <Lead>

@@ -26,7 +26,7 @@ Some house rules that apply schema-wide, worth knowing before you read anything 
 - **`WeeklyBadgeEarned`** — the real, currently-written source of truth for weekly badges including the Weekly Sprint Target (`WEEKLY_SPRINT_TARGET_HIT` rows) — not `SundayNightReport.onAList`, which is legacy and nothing writes to it anymore. Note "A-List" is a different, reserved name in this codebase for the real overall Market Reality Grade A tier (job board unlock, Executive Dossier, Offer Bonus, recruiter visibility) — never used for this weekly badge.
 - **`MarketRealitySnapshot`** — separate permanent weekly archive of grade + structured "named reasons," generated right after the sprint locks each Monday; feeds the Stats page trend graph.
 - **`MarketResponseLog`** — self-reported external signals (reply, conversation, referral, paid-project lead) logged as they happen, aggregated into the Sunday report.
-- **`MarketConditionsSnapshot`** — shared cross-candidate cache of Adzuna/BLS market data by (role, metro), 48h TTL — exists because Adzuna's free tier caps at 1,000 calls/month app-wide.
+- **`MarketConditionsSnapshot`** — shared cross-candidate cache of BLS market trends by (role, metro), 48h TTL. Open-role counts are not cached here: `src/lib/market/own-counts.ts` sums `MarketTargetStat` per read.
 - **`DailyCheckIn`** — one row per candidate per day, mood + streak tracking.
 - **`PivotIdea`** — AI-generated adjacent-role suggestions with candidate rating.
 

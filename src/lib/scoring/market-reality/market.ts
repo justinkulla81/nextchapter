@@ -11,9 +11,8 @@
 //   3. Geography/mobility — continuous: role scarcity for the stated
 //      target and location (Voice/Intake Spec §3.1-3.3), "current volume
 //      against a trailing baseline for the same target profile." Sourced
-//      from the existing live posting-volume cache (src/lib/market/
-//      index.ts, Adzuna + BLS) rather than a new crawler — this leg's job
-//      is to snapshot that cache weekly per candidate
+//      from our own job board's open-role counts by state (src/lib/market/
+//      own-counts.ts) — this leg's job is to snapshot them weekly per candidate
 //      (MarketDifficultySnapshot, append-only) and turn a smoothed reading
 //      into a 0-100 score. Smoothing is the whole point: a score that
 //      twitches week to week reads as a stock ticker and destroys
@@ -23,7 +22,7 @@ import 'server-only'
 import { prisma } from '@/lib/prisma'
 import { getMarketConditions } from '@/lib/market'
 import { getMondayOfWeek } from '@/lib/weekly/sprint'
-import { buildMarketRoleQuery } from '@/lib/jobs/level-groups'
+import { ownCountKey, ownCountTarget } from '@/lib/market/own-counts-core'
 import type { ComponentComputation } from './types'
 
 interface MarketLeg {
@@ -71,20 +70,21 @@ function compFloorLeg(targetCompMin: number | null, compFlexible: boolean): Mark
 
 const TRAILING_WEEKS = 6
 
-function normalize(value: string | null | undefined): string {
-  return (value ?? '').trim().toLowerCase()
-}
-
 // Absolute-count tiers, not percentile-based — a candidate targeting a
 // scarce senior/niche role should read as scarce even in a booming overall
-// market. Deliberately coarse; refined against real posting data as the
-// fixture harness (Phase 9) accumulates candidates across bands.
-function postingCountToScore(count: number): number {
-  if (count <= 5) return 15
-  if (count <= 20) return 35
-  if (count <= 50) return 55
-  if (count <= 150) return 75
-  return 90
+// market. The role count covers a whole state and a kind of work, so its
+// tiers are four times those of the in-industry count, a narrower and
+// partly unlabeled slice (own-counts.ts).
+const INDUSTRY_TIERS = [5, 20, 50, 150]
+const ROLE_TIERS = INDUSTRY_TIERS.map((n) => n * 4)
+function postingCountToScore(count: number, tiers: number[]): number {
+  const i = tiers.findIndex((max) => count <= max)
+  return [15, 35, 55, 75][i] ?? 90
+}
+
+function ownCountInput(c: { targetRoleType: string | null; primaryFunction: string | null; currentCity: string | null; currentState: string | null; targetIndustries: string[] }) {
+  // Only their first industry: it is the one the in-industry sentence names.
+  return { roleType: c.targetRoleType, primaryFunction: c.primaryFunction, city: c.currentCity, state: c.currentState, targetIndustries: c.targetIndustries.slice(0, 1) }
 }
 
 async function geographyLeg(candidateId: string, candidate: {
@@ -92,31 +92,26 @@ async function geographyLeg(candidateId: string, candidate: {
   primaryFunction: string | null
   currentCity: string | null
   currentState: string | null
+  targetIndustries: string[]
 }): Promise<MarketLeg> {
-  const { roleType, levelGroup, whatExclude } = buildMarketRoleQuery(candidate.targetRoleType, candidate.primaryFunction)
-  const conditions = await getMarketConditions({
-    roleType,
-    primaryFunction: candidate.primaryFunction,
-    city: candidate.currentCity,
-    state: candidate.currentState,
-    levelGroup,
-    whatExclude,
-  })
-
-  const targetRoleQuery =
-    (normalize(roleType) || normalize(candidate.primaryFunction) || 'general') +
-    (levelGroup ? `__${levelGroup}` : '') +
-    (whatExclude ? '__excl' : '')
-  const location = candidate.currentCity
-    ? `${normalize(candidate.currentCity)}, ${normalize(candidate.currentState)}`
-    : normalize(candidate.currentState) || 'us'
+  const input = ownCountInput(candidate)
+  const target = ownCountTarget(input)
+  if (!target) {
+    return {
+      score: 50,
+      drivers: ['We can\'t count open roles for this target yet. Adding your kind of work and a US state lets us.'],
+    }
+  }
+  const conditions = await getMarketConditions(input)
+  const { targetRoleQuery, location } = ownCountKey(target)
   const weekOf = getMondayOfWeek(new Date())
 
-  if (conditions.dataAvailable && conditions.adzunaCount !== null) {
+  if (conditions.openRoles !== null) {
     await prisma.marketDifficultySnapshot.upsert({
       where: { candidateId_weekOf: { candidateId, weekOf } },
-      create: { candidateId, targetRoleQuery, location, postingCount: conditions.adzunaCount, weekOf },
-      update: { targetRoleQuery, location, postingCount: conditions.adzunaCount },
+      create: { candidateId, targetRoleQuery, location, postingCount: conditions.openRoles, weekOf },
+      // The in-industry count is cleared: it belongs to whatever target this row held before, and industryLeg writes it again.
+      update: { targetRoleQuery, location, postingCount: conditions.openRoles, idealPostingCount: null },
     })
   }
 
@@ -137,11 +132,9 @@ async function geographyLeg(candidateId: string, candidate: {
   }
 
   const smoothedCount = Math.round(history.reduce((sum, h) => sum + h.postingCount, 0) / history.length)
-  const score = postingCountToScore(smoothedCount)
+  const score = postingCountToScore(smoothedCount, ROLE_TIERS)
 
-  const roleLabel = candidate.targetRoleType || candidate.primaryFunction || 'this target'
-  const locationLabel = candidate.currentCity ? `${candidate.currentCity}, ${candidate.currentState}` : 'this area'
-  const drivers = [`Roughly ${smoothedCount} open roles matching "${roleLabel}" in ${locationLabel} right now.`]
+  const drivers = [`Roughly ${smoothedCount.toLocaleString()} open ${target.label} right now.`]
   if (history.length >= 2) {
     const previous = history[1].postingCount
     if (previous > 0) {
@@ -158,7 +151,7 @@ async function geographyLeg(candidateId: string, candidate: {
 // Industry-narrowed leg — Market Reality Assessment recalibration: the user
 // asked for "small size of their target industry/function" to penalize
 // specifically, and the codebase already computes exactly this number
-// (getMarketConditions's adzunaIdealCount, role+industry+geo) — it was just
+// (getMarketConditions's openRolesInIndustry, role+industry+state) — it was just
 // never read into the Market score, only used in the market-digest email.
 // Only contributes when the candidate has a stated target industry; a
 // candidate with no target industry gets no leg here at all rather than a
@@ -170,33 +163,17 @@ async function industryLeg(candidateId: string, candidate: {
   currentState: string | null
   targetIndustries: string[]
 }): Promise<MarketLeg | null> {
-  const targetIndustry = candidate.targetIndustries[0]
-  if (!targetIndustry) return null
+  const input = ownCountInput(candidate)
+  const target = ownCountTarget(input)
+  if (!target?.industries) return null
+  const conditions = await getMarketConditions(input)
 
-  const { roleType, levelGroup, whatExclude } = buildMarketRoleQuery(candidate.targetRoleType, candidate.primaryFunction)
-  const conditions = await getMarketConditions({
-    roleType,
-    primaryFunction: candidate.primaryFunction,
-    city: candidate.currentCity,
-    state: candidate.currentState,
-    targetIndustries: candidate.targetIndustries,
-    levelGroup,
-    whatExclude,
-  })
-
-  // Must match geographyLeg's own targetRoleQuery exactly (level-group/
-  // exclude suffixes included) — this leg's history lookup below depends
+  // Must match geographyLeg's own targetRoleQuery exactly — this leg's history lookup below depends
   // on it, since both legs read/write the same weekly MarketDifficultySnapshot row.
-  const targetRoleQuery =
-    (normalize(roleType) || normalize(candidate.primaryFunction) || 'general') +
-    (levelGroup ? `__${levelGroup}` : '') +
-    (whatExclude ? '__excl' : '')
-  const location = candidate.currentCity
-    ? `${normalize(candidate.currentCity)}, ${normalize(candidate.currentState)}`
-    : normalize(candidate.currentState) || 'us'
+  const { targetRoleQuery, location } = ownCountKey(target)
   const weekOf = getMondayOfWeek(new Date())
 
-  if (conditions.dataAvailable && conditions.adzunaIdealCount !== null) {
+  if (conditions.openRolesInIndustry !== null) {
     // updateMany, never upsert — this leg has no general postingCount value
     // to satisfy that column's NOT NULL constraint on a fresh row, so it
     // only ever updates the row geographyLeg's own upsert already created
@@ -205,7 +182,7 @@ async function industryLeg(candidateId: string, candidate: {
     // hasn't happened yet this week.
     await prisma.marketDifficultySnapshot.updateMany({
       where: { candidateId, weekOf },
-      data: { idealPostingCount: conditions.adzunaIdealCount },
+      data: { idealPostingCount: conditions.openRolesInIndustry },
     })
   }
 
@@ -215,22 +192,17 @@ async function industryLeg(candidateId: string, candidate: {
     take: TRAILING_WEEKS,
   })
 
-  if (history.length === 0) {
-    return {
-      score: 50,
-      drivers: [`Not enough market data yet to estimate role scarcity within ${targetIndustry} specifically — check back in a few days.`],
-    }
-  }
+  // An industry our board barely labels is never counted (own-counts.ts), so there is nothing to wait for: no leg.
+  if (history.length === 0) return null
 
   const smoothedCount = Math.round(
     history.reduce((sum, h) => sum + (h.idealPostingCount as number), 0) / history.length
   )
-  const score = postingCountToScore(smoothedCount)
-  const roleLabel = candidate.targetRoleType || candidate.primaryFunction || 'this target'
+  const score = postingCountToScore(smoothedCount, INDUSTRY_TIERS)
 
   return {
     score,
-    drivers: [`Roughly ${smoothedCount} open roles matching "${roleLabel}" specifically within ${targetIndustry} right now.`],
+    drivers: [`At least ${smoothedCount.toLocaleString()} open ${target.label} are in ${target.industries.join(' or ')} right now.`],
   }
 }
 

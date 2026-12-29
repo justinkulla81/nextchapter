@@ -1,6 +1,6 @@
 import 'server-only'
 import { ATS_COMPANIES, type AtsCompany } from '@/lib/market/ats-companies'
-import type { AdzunaListing } from '@/lib/market/adzuna'
+import type { JobListing } from '@/lib/market/types'
 import { inferFunctionFromTitle } from '@/lib/jobs/infer-job-function'
 
 const FETCH_TIMEOUT_MS = 4000
@@ -25,7 +25,7 @@ async function fetchJson(url: string): Promise<unknown> {
   }
 }
 
-async function fetchGreenhouseJobs(company: AtsCompany): Promise<AdzunaListing[]> {
+async function fetchGreenhouseJobs(company: AtsCompany): Promise<JobListing[]> {
   const data = (await fetchJson(
     `https://boards-api.greenhouse.io/v1/boards/${company.token}/jobs?content=false`
   )) as { jobs?: { title: string; location?: { name?: string }; absolute_url: string }[] } | null
@@ -39,7 +39,7 @@ async function fetchGreenhouseJobs(company: AtsCompany): Promise<AdzunaListing[]
   }))
 }
 
-async function fetchLeverJobs(company: AtsCompany): Promise<AdzunaListing[]> {
+async function fetchLeverJobs(company: AtsCompany): Promise<JobListing[]> {
   const data = (await fetchJson(`https://api.lever.co/v0/postings/${company.token}?mode=json`)) as
     | { text: string; categories?: { location?: string }; hostedUrl: string }[]
     | null
@@ -53,7 +53,7 @@ async function fetchLeverJobs(company: AtsCompany): Promise<AdzunaListing[]> {
   }))
 }
 
-async function fetchAshbyJobs(company: AtsCompany): Promise<AdzunaListing[]> {
+async function fetchAshbyJobs(company: AtsCompany): Promise<JobListing[]> {
   const data = (await fetchJson(`https://api.ashbyhq.com/posting-api/job-board/${company.token}`)) as {
     jobs?: { title: string; location?: string; jobUrl: string }[]
   } | null
@@ -69,7 +69,7 @@ async function fetchAshbyJobs(company: AtsCompany): Promise<AdzunaListing[]> {
 
 // UNVERIFIED — see the matching comment on fetchJobAdderListings in
 // ats-job-board-feed.ts for why this shape isn't trusted yet.
-async function fetchJobAdderJobs(company: AtsCompany): Promise<AdzunaListing[]> {
+async function fetchJobAdderJobs(company: AtsCompany): Promise<JobListing[]> {
   const apiKey = process.env.JOBADDER_API_KEY
   if (!apiKey) return []
   const data = (await fetchJson(`https://api.jobadder.com/v2/jobboards/${company.token}/ads?apikey=${apiKey}`)) as {
@@ -85,7 +85,7 @@ async function fetchJobAdderJobs(company: AtsCompany): Promise<AdzunaListing[]> 
   }))
 }
 
-async function fetchCompanyJobs(company: AtsCompany): Promise<AdzunaListing[]> {
+async function fetchCompanyJobs(company: AtsCompany): Promise<JobListing[]> {
   switch (company.provider) {
     case 'greenhouse':
       return fetchGreenhouseJobs(company)
@@ -123,7 +123,7 @@ export async function searchAtsJobs(
   limit: number,
   rotationSeed: string,
   candidateFunctions: { primaryFunction: string | null; secondaryFunction: string | null }
-): Promise<AdzunaListing[]> {
+): Promise<JobListing[]> {
   const queryTokens = query
     .toLowerCase()
     .split(/\s+/)
