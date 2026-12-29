@@ -64,6 +64,8 @@ const challenged = (a) => /challenge/i.test(a.cfMitigated ?? '') || a.status ===
 async function main() {
   if (!BASE || !process.env.CRON_SECRET) { console.error('Set NEXTCHAPTER_URL and CRON_SECRET in the repository secrets.'); process.exit(1) }
   const due = await fetch(`${BASE}/api/admin/workday-relay`, { headers: AUTH })
+  // Before the batch deploy that carries the endpoint, the app has no such route: nothing to do yet, not a failure.
+  if (due.status === 404) { console.log('The app has no /api/admin/workday-relay yet (waiting for the deploy); nothing checked.'); return }
   if (!due.ok) { console.error(`The app answered ${due.status} for the due list.`); process.exit(1) }
   const { boards } = await due.json()
   console.log(`${boards.length} blocked Workday sites due`)
