@@ -254,7 +254,20 @@ function yearsRequiredOf(description: string | null | undefined) {
   return { yearsRequired: years ? (years as unknown as Prisma.InputJsonValue) : Prisma.DbNull }
 }
 
-function rowData(k: Screened) {
+// The record is worked out once per job and kept for the request: the steps below ask for it 2 to 5 times each, and it reads the full
+// posting text every time (skills, requirements, years, pay), which made this route a fifth of the site's CPU (2026-12-29). Treat the
+// result as read-only; copy it before changing it.
+const rowDataCache = new WeakMap<Screened, ReturnType<typeof buildRowData>>()
+function rowData(k: Screened): Readonly<ReturnType<typeof buildRowData>> {
+  let data = rowDataCache.get(k)
+  if (!data) {
+    data = buildRowData(k)
+    rowDataCache.set(k, data)
+  }
+  return data
+}
+
+function buildRowData(k: Screened) {
   const base = baseRowData(k)
   // A campus or office name the crawler could not place ("Belknap Campus", "HQ_Louisville"): the town it stands for.
   if (base.locationState) return base
@@ -266,6 +279,7 @@ function rowData(k: Screened) {
 
 function baseRowData({ job, level, internship }: Screened) {
   const optional = importOptionalFields(job)
+  const skills = skillsFrom(job.title, job.description)
   const sentFunction = 'function' in job && job.function !== undefined ? functionLabelForTitle(job.function, job.title) : null
   return {
     // Sub-function (sub-functions.ts): allowlisted title patterns / O*NET codes within the job's function.
@@ -285,9 +299,9 @@ function baseRowData({ job, level, internship }: Screened) {
     // The full posting text (capped at 50k characters), not an excerpt: aggregator feeds
     // (Jooble, Talent.com) and Google for Jobs want the employer's whole description.
     description: fullDescriptionOf(job.description),
-    skills: skillsFrom(job.title, job.description),
+    skills,
     // O*NET skills / tools the full posting names (text-skill-ids.ts): the board's skills criterion.
-    skillIds: [...textSkillIds(job.title, job.description, skillsFrom(job.title, job.description).join(' , '))].sort(),
+    skillIds: [...textSkillIds(job.title, job.description, skills.join(' , '))].sort(),
     level,
     sourceCategory: job.sourceCategory?.trim() || null,
     badges: job.badges ?? [],
@@ -688,7 +702,7 @@ export async function POST(request: NextRequest) {
     for (let i = 0; i < edits.length; i += 100) {
       await prisma.$transaction(
         edits.slice(i, i + 100).map((k) => {
-          const data = rowData(k)
+          const data = { ...rowData(k) }
           // A payload with no description (an older exporter) must not erase one we already hold.
           if (!data.description) {
             delete (data as { description?: unknown }).description

@@ -52,10 +52,21 @@ export const SKILL_TERMS: string[] = [
 // products ("tableau", "autocad", "kubernetes"), each with the ways postings write it,
 // so a gap names a real tool rather than a loose keyword. Tools already in the list
 // above are left to it; ambiguous everyday names are left out (tech-term-rules.ts).
-const ONET_TERMS: { term: string; patterns: RegExp[] }[] = (onetTech as { terms: { term: string; aliases: string[] }[] }).terms.map((t) => ({
+const ONET_TERMS: { term: string; matchers: TermMatcher[] }[] = (onetTech as { terms: { term: string; aliases: string[] }[] }).terms.map((t) => ({
   term: t.term,
-  patterns: t.aliases.map((a) => new RegExp(`(?:^|[^a-z0-9])${escapeRegExp(a)}(?:[^a-z0-9]|$)`, 'i')),
+  matchers: t.aliases.map(termMatcher),
 }))
+
+// Word-boundary-ish check: good enough for multi-word terms and the handful of short ones (sql, aws, gcp) where a bare
+// .includes() would risk matching inside an unrelated longer word. The plain substring test runs first: nearly every term is
+// absent from a given posting, and it rules those out far faster than the pattern (the job import runs this on every posting sent).
+interface TermMatcher { needle: string; pattern: RegExp }
+function termMatcher(term: string): TermMatcher {
+  return { needle: term.toLowerCase(), pattern: new RegExp(`(?:^|[^a-z0-9])${escapeRegExp(term)}(?:[^a-z0-9]|$)`, 'i') }
+}
+const named = (lower: string, m: TermMatcher) => lower.includes(m.needle) && m.pattern.test(lower)
+
+const SKILL_MATCHERS = [...new Set(SKILL_TERMS)].map((term) => ({ term, matcher: termMatcher(term) }))
 
 /** Every term the scan can return (the hand-written list, then O*NET tools). */
 export const ALL_SKILL_TERMS: string[] = [...SKILL_TERMS, ...ONET_TERMS.map((t) => t.term)]
@@ -75,20 +86,11 @@ export function extractTopSkills(postingTexts: string[], limit: number = 10): Ra
 
   for (const text of postingTexts) {
     const lower = text.toLowerCase()
-    const seenInThisPosting = new Set<string>()
-    for (const term of SKILL_TERMS) {
-      if (seenInThisPosting.has(term)) continue
-      // Word-boundary-ish check — good enough for multi-word terms and the
-      // handful of short ones (sql, aws, gcp) where a bare .includes()
-      // would risk matching inside an unrelated longer word.
-      const pattern = new RegExp(`(?:^|[^a-z0-9])${escapeRegExp(term)}(?:[^a-z0-9]|$)`, 'i')
-      if (pattern.test(lower)) {
-        seenInThisPosting.add(term)
-        counts.set(term, (counts.get(term) ?? 0) + 1)
-      }
+    for (const { term, matcher } of SKILL_MATCHERS) {
+      if (named(lower, matcher)) counts.set(term, (counts.get(term) ?? 0) + 1)
     }
     for (const t of ONET_TERMS) {
-      if (t.patterns.some((p) => p.test(lower))) counts.set(t.term, (counts.get(t.term) ?? 0) + 1)
+      if (t.matchers.some((m) => named(lower, m))) counts.set(t.term, (counts.get(t.term) ?? 0) + 1)
     }
   }
 
