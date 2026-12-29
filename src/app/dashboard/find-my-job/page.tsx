@@ -31,7 +31,9 @@ import { JobPostingTextFallback } from '@/components/dashboard/JobPostingTextFal
 import { InterestedJobsList } from '@/components/dashboard/InterestedJobsList'
 import { ShowMoreList } from '@/components/dashboard/ShowMoreList'
 import { SeniorityFilter } from '@/components/dashboard/SeniorityFilter'
-import { loadBoardShortlist, type BoardShortlist, type BoardView } from '@/lib/jobs/board-shortlist'
+import { boardHeld, loadBoardShortlist, type BoardShortlist, type BoardView } from '@/lib/jobs/board-shortlist'
+import { jobListKey, loadSavedJobList, saveJobList, SAVED_LIST_FRESH_MS } from '@/lib/jobs/saved-job-list'
+import { SavedListNotice } from '@/components/dashboard/SavedListNotice'
 import { BoardViewToggle } from '@/components/dashboard/BoardViewToggle'
 import { ScopeToggle } from '@/components/dashboard/ScopeToggle'
 import { needsStrategy, widenPicks } from '@/lib/jobs/widen-strategy'
@@ -1149,6 +1151,8 @@ async function CompanyWatchlistSection({ candidateId }: { candidateId: string })
   return <CompanyWatchlist entries={entries} />
 }
 
+const ageMsOf = (at: Date): number => Date.now() - at.getTime()
+
 function FindMyJobBodySkeleton() {
   return (
     <div className="flex items-center gap-2 rounded-lg border border-border p-6 text-sm text-muted-foreground">
@@ -1341,16 +1345,23 @@ async function FindMyJobBody({
 
   // Each read is timed (page_query_slow, route 'find_my_job'), so a slow load names its step.
   const step = <T,>(label: string, work: Promise<T>) => timed('find_my_job', label, profile.id, work)
-  const [
-    dossierStatus,
-    greatSets,
-    searchMatcher,
-    industryKeep,
-    aiIds,
-    signalMap,
-    directEmployers,
-  ] = await step('boardInputs', Promise.all([
-    isDossierUnlocked(profile.id),
+  const dossierStatusPromise = isDossierUnlocked(profile.id)
+  // The last list this member was shown opens at once when this server holds no board yet (saved-job-list.ts). Only the plain
+  // view, with no search or filter in the URL, is saved; the key is everything else that decides which jobs they see.
+  const plainView = onBoard && filtersActive.length === 0 && !isSearchActive(boardSearch) && boardSearch.sort === 'best'
+  const listKey = plainView
+    ? jobListKey({
+        workTypes: [...workTypes].sort(), sectors: boardFilters.sectorsShown, hideBlockers: boardFilters.hideBlockers, clearedOnly: boardFilters.clearedOnly,
+        breadthMode, sourceView, scope: scopeCtx.scope, scopeOptions: scopeCtx.options, changerLift, stage: memberStageWindow(boardProfile),
+        fn: [profile.primaryFunction, profile.secondaryFunction, profile.targetFunction], title: profile.resumeLatestJobTitle,
+        industries: [profile.industryContext, profile.secondaryIndustryContext, profile.targetIndustries, profile.industryBuckets],
+        place: [profile.currentCity, profile.currentState, profile.remotePreference, profile.openToRelocation, profile.relocationNotes],
+        expansion: profile.searchExpansion,
+      })
+    : null
+  const saved = listKey && !boardHeld() ? await step('savedList', loadSavedJobList(boardProfile, listKey)) : null
+  // What the board is ranked with. A saved list needs none of it, so it is read only when a list is built.
+  const loadBoardInputs = () => Promise.all([
     // Great pay / great benefits (the `great` parameter): read only when a filter is on.
     greatFilters.length > 0 ? loadGreatSets() : Promise.resolve(null),
     // The board search (q / loc / remote / sort): matched on the in-memory board, board tab only.
@@ -1372,7 +1383,11 @@ async function FindMyJobBody({
       console.error('Direct employer names unavailable, board copies stay in Employers and recruiters:', error)
       return null
     }) : Promise.resolve(null),
-  ]))
+  ])
+  type BoardInputs = Awaited<ReturnType<typeof loadBoardInputs>>
+  const inputs: BoardInputs = saved ? [null, null, null, null, null, null] : await step('boardInputs', loadBoardInputs())
+  const [greatSets, searchMatcher, industryKeep, aiIds, signalMap] = inputs
+  const dossierStatus = await dossierStatusPromise
   // With no signals the filter can't be applied: show every job rather than none.
   const appliedOpenFilter = openFilter && !!signalMap
   const keepOpen = appliedOpenFilter ? (p: { id: string }) => isOpenToChangers(signalMap!.get(p.id)) : null
@@ -1380,6 +1395,7 @@ async function FindMyJobBody({
   const keepEntry = appliedEntryFilter.length > 0 ? (p: { id: string }) => passesEntryFilters(signalMap!.get(p.id), appliedEntryFilter) : null
   // With no AI ids the choice can't be applied: show every job rather than none.
   const appliedAiView: AiView = aiIds ? aiView : 'all'
+  const showAiToggle = !!aiIds || saved?.board.keptCounts.ai !== undefined
   // Without the employer names the gate still works in From employers; Employers and recruiters then hides no board copies.
   const appliedSourceView = sourceView
   const isCandidatePlus = dossierStatus.unlocked
@@ -1404,50 +1420,53 @@ async function FindMyJobBody({
           urlParams,
         }
       : null
+  // Takes its inputs as an argument: behind a saved list they are read after the response (below).
+  const buildBoard = ([, matcher, keepIndustry, ids, signals, employers]: BoardInputs) => loadBoardShortlist({
+    candidate: boardProfile,
+    isCandidatePlus,
+    where: seniorityGroups.length > 0 ? { level: { in: seniorityGroups.flatMap(levelsInGroup) } } : {},
+    view: boardView,
+    // The member's stage, one up and one down (career-stage.ts; a pivot path adds
+    // one more down); a seniority-filter choice shows exactly that group instead.
+    // The entry-level filters name the stage themselves, so every stage is in the window then.
+    stageWindow: seniorityGroups.length > 0 || appliedEntryFilter.length > 0 ? ALL_STAGES_WINDOW : memberStageWindow(boardProfile),
+    // One level beyond their own window is the last widening ring (relevance.ts) — not with an explicit seniority choice.
+    seniorityRing: seniorityGroups.length === 0 && appliedEntryFilter.length === 0,
+    staleOk: true,
+    includeMidLevel: true,
+    includeEarlyCareer: true,
+    workTypes,
+    keep: combineKeeps([
+      keepGreat,
+      keepOpen,
+      keepEntry,
+      pivotFilter ? (p) => pivotFilter.matchesTitle(p.title) : null,
+      keepIndustry,
+      ...requirementKeeps(boardFilters, profile),
+    ]),
+    hiddenSectors: hiddenFromShown(boardFilters.sectorsShown),
+    relevance: matcher?.relevance,
+    sort: onBoard && boardSearch.sort !== 'best' ? boardSearch.sort : undefined,
+    // company:Name shows that company's jobs, not just its first five.
+    perCompany: matcher && matcher.parsed.companies.length > 0 ? 300 : undefined,
+    // Narrow / Wide. A search keeps every match (the member asked for them), ranked and labelled by breadth.
+    breadth: breadthMode,
+    breadthKeepUnmatched: !!searchView?.active,
+    // AI / Non-AI / All, with each button's count (one more ranking pass each, in memory).
+    views: ids
+      ? { current: appliedAiView, keeps: { ai: aiViewKeep('ai', ids), other: aiViewKeep('other', ids), all: null } }
+      : undefined,
+    // From employers (default) / Employers and recruiters (job-source.ts): hides "Confidential" and junk-board
+    // listings in both, and in the second a board's copy of a job the employer lists itself.
+    sourceViews: {
+      current: appliedSourceView,
+      keeps: { direct: sourceKeep('direct', employers), all: sourceKeep('all', employers) },
+    },
+    // The welcome lift: a tie-break within a fit level, after the level gate (board-shortlist.ts).
+    lift: (p) => (changerLift && signals && isOpenToChangers(signals.get(p.id))) || (appliedSourceView === 'all' && isEmployerListed(p)),
+  })
   const [[board, matchedRoles, myJobs, expertNetworks, passedOnJobs], [emailConnection, currentEmployerName, latestReport, appliedCompanyBands, contacts, jobsWithHelpfulContacts, searchEfficiency]] = await Promise.all([Promise.all([
-    step('board', loadBoardShortlist({
-      candidate: boardProfile,
-      isCandidatePlus,
-      where: seniorityGroups.length > 0 ? { level: { in: seniorityGroups.flatMap(levelsInGroup) } } : {},
-      view: boardView,
-      // The member's stage, one up and one down (career-stage.ts; a pivot path adds
-      // one more down); a seniority-filter choice shows exactly that group instead.
-      // The entry-level filters name the stage themselves, so every stage is in the window then.
-      stageWindow: seniorityGroups.length > 0 || appliedEntryFilter.length > 0 ? ALL_STAGES_WINDOW : memberStageWindow(boardProfile),
-      // One level beyond their own window is the last widening ring (relevance.ts) — not with an explicit seniority choice.
-      seniorityRing: seniorityGroups.length === 0 && appliedEntryFilter.length === 0,
-      includeMidLevel: true,
-      includeEarlyCareer: true,
-      workTypes,
-      keep: combineKeeps([
-        keepGreat,
-        keepOpen,
-        keepEntry,
-        pivotFilter ? (p) => pivotFilter.matchesTitle(p.title) : null,
-        industryKeep,
-        ...requirementKeeps(boardFilters, profile),
-      ]),
-      hiddenSectors: hiddenFromShown(boardFilters.sectorsShown),
-      relevance: searchMatcher?.relevance,
-      sort: onBoard && boardSearch.sort !== 'best' ? boardSearch.sort : undefined,
-      // company:Name shows that company's jobs, not just its first five.
-      perCompany: searchMatcher && searchMatcher.parsed.companies.length > 0 ? 300 : undefined,
-      // Narrow / Wide. A search keeps every match (the member asked for them), ranked and labelled by breadth.
-      breadth: breadthMode,
-      breadthKeepUnmatched: !!searchView?.active,
-      // AI / Non-AI / All, with each button's count (one more ranking pass each, in memory).
-      views: aiIds
-        ? { current: appliedAiView, keeps: { ai: aiViewKeep('ai', aiIds), other: aiViewKeep('other', aiIds), all: null } }
-        : undefined,
-      // From employers (default) / Employers and recruiters (job-source.ts): hides "Confidential" and junk-board
-      // listings in both, and in the second a board's copy of a job the employer lists itself.
-      sourceViews: {
-        current: appliedSourceView,
-        keeps: { direct: sourceKeep('direct', directEmployers), all: sourceKeep('all', directEmployers) },
-      },
-      // The welcome lift: a tie-break within a fit level, after the level gate (board-shortlist.ts).
-      lift: (p) => (changerLift && signalMap && isOpenToChangers(signalMap.get(p.id))) || (appliedSourceView === 'all' && isEmployerListed(p)),
-    })),
+    saved ? Promise.resolve(saved.board) : step('board', buildBoard(inputs)),
     step('matchedRoles', matchedRoleTypes.length > 0 ? getMatchedRolesForCandidate(profile.id, [...matchedRoleTypes]) : Promise.resolve([])),
     step('myJobs', loadMyJobs(profile.id, memberSkillKeywords(profile))),
     step('expertNetworks', onBoard && showIndependentToolkit && workTypes.includes('contract') ? loadExpertNetworks(profile.id) : Promise.resolve([])),
@@ -1461,6 +1480,17 @@ async function FindMyJobBody({
         })
       : Promise.resolve([]),
   ]), step('personal', personalPromise)])
+  const showSavedNotice = !!saved && ageMsOf(saved.savedAt) >= SAVED_LIST_FRESH_MS
+  if (listKey && saved) {
+    after(async () => {
+      captureServerEvent(profile.id, 'saved_job_list_shown', { ageMinutes: Math.round(ageMsOf(saved.savedAt) / 60_000), jobs: board.open.length })
+      // Built once the member has their list; SavedListNotice offers it when it has jobs this one doesn't.
+      if (!showSavedNotice) return
+      await loadBoardInputs().then(buildBoard).then((next) => saveJobList(profile.id, listKey, next)).catch((error) => console.error('Job list refresh failed:', error))
+    })
+  } else if (listKey) {
+    after(() => saveJobList(profile.id, listKey, board))
+  }
   if (searchEfficiency.state !== 'NOT_ENOUGH_DATA') {
     captureServerEvent(profile.id, 'search_efficiency_viewed', {
       state: searchEfficiency.state,
@@ -1483,7 +1513,8 @@ async function FindMyJobBody({
   // while it is fresh), so the member's first search finds it ready instead of
   // taking the light-fields fast path. Started now, after the board's own read so
   // it never competes with it; after() keeps the instance alive until it is in.
-  if (onBoard) {
+  // Not beside a saved list: its board is still loading behind it, and the two together would slow both.
+  if (onBoard && !saved) {
     void warmSearchIndex()
     after(warmSearchIndex)
   }
@@ -1609,9 +1640,12 @@ async function FindMyJobBody({
         <div id="apply-new-jobs" className="scroll-mt-4 space-y-6">
           <BoardSearchBar lookingFor={lookingForOf(workTypes)} />
           {/* One recommendation with its reason (owner, 2026-11-17): stay, pivot, add a skill or finish the profile. Streams on its own. */}
-          <Suspense fallback={null}>
-            <NextMoveSection profile={profile} />
-          </Suspense>
+          {/* It counts over the whole board, so it waits for a visit when this server holds one: beside a saved list it would slow the list down. */}
+          {!saved && (
+            <Suspense fallback={null}>
+              <NextMoveSection profile={profile} />
+            </Suspense>
+          )}
           {pivotFilter && (
             <PivotBoardBanner
               target={pivotFilter.target}
@@ -1621,7 +1655,8 @@ async function FindMyJobBody({
             />
           )}
           {prompts}
-          <div id="job-recommendations" className="scroll-mt-4">
+          <div id="job-recommendations" className="scroll-mt-4 space-y-3">
+            {showSavedNotice && saved && <SavedListNotice savedAt={saved.savedAt.toISOString()} ids={saved.board.open.map((p) => p.id)} />}
             <Suspense fallback={<JobRecommendationsSkeleton />}>
               <JobRecommendationsSection
                 profile={boardProfile}
@@ -1673,7 +1708,7 @@ async function FindMyJobBody({
                   current={appliedSourceView}
                   moreCount={Math.max(0, (board.sourceCounts.all ?? 0) - (board.sourceCounts.direct ?? 0))}
                 />
-                {aiIds && (
+                {showAiToggle && (
                   <AiViewToggle
                     surface="find_my_job"
                     kind="jobs"

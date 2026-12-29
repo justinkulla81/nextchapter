@@ -315,6 +315,16 @@ export async function refreshJobSocsSnapshot(skipIfYoungerMs: number): Promise<{
   return { read: true, jobs: value.socs.size }
 }
 
+/** Whether this instance already holds the occupations, so reading them costs nothing. */
+export const jobSocsHeld = (): boolean => jobSocs !== null && Date.now() - jobSocs.at < JOB_SOC_STALE_MS
+
+/** The occupations of just these jobs (by id, a few hundred): for a saved list, which must not wait for every live job's. */
+export async function loadJobSocsFor(ids: readonly string[]): Promise<JobOccupations> {
+  const fill: JobSocsFill = { value: emptyOccupations(), raw: new Map() }
+  if (ids.length > 0) foldJobSocRows(fill, await jobSocRowsWhere(Prisma.sql`"id" IN (${Prisma.join([...ids])})`))
+  return fill.value
+}
+
 /** Live job id → O*NET occupation and stored sub-function. */
 export function loadJobSocs(): Promise<JobOccupations> {
   const now = Date.now()
@@ -731,11 +741,12 @@ function placementMemo(m: MemberBreadthVector, occupations: JobOccupations): Wea
  * function, occupation or pivot role) — then the board stays as it was, every job in
  * the level window. Per-job placements are memoised on the row for this member.
  */
-export async function loadBreadthClassifier(candidate: BreadthCandidate | null | undefined): Promise<BreadthClassifier | null> {
+export async function loadBreadthClassifier(candidate: BreadthCandidate | null | undefined, only?: Promise<JobOccupations>): Promise<BreadthClassifier | null> {
   if (!candidate) return null
-  const [member, occupations] = await Promise.all([memberBreadthVector(candidate), loadJobSocs()])
+  const [member, occupations] = await Promise.all([memberBreadthVector(candidate), only ?? loadJobSocs()])
   if (!hasBreadthBasis(member)) return null
-  const memo = placementMemo(member, occupations)
+  // `only` (a few jobs' occupations) keeps its own placements: sharing the memo would drop the whole board's.
+  const memo = only ? new WeakMap<object, BreadthPlacement | null>() : placementMemo(member, occupations)
   const criteria = (row: BreadthRow): { cls: JobClass | null; crit: JobCriteria } => {
     const facts = jobBreadthFacts(row, occupations)
     const cls = classifyJob(member, facts, 'wide')

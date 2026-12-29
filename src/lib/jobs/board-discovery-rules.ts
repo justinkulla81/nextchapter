@@ -65,14 +65,24 @@ export function posting(p: Omit<FeedPosting, 'salaryMin' | 'salaryMax'> & Partia
   return { salaryMin: null, salaryMax: null, ...p, title: p.title.replace(/\s+/g, ' ').trim(), employer: p.employer.trim() }
 }
 
-type GreenhouseJob = { id?: number | string; title?: string; absolute_url?: string; location?: { name?: string }; content?: string; first_published?: string; updated_at?: string; company_name?: string }
+type GreenhouseJob = { id?: number | string; title?: string; absolute_url?: string; location?: { name?: string }; offices?: { name?: string; location?: string | null }[]; content?: string; first_published?: string; updated_at?: string; company_name?: string }
 
 export function greenhouseJobs(slug: string, data: { jobs?: GreenhouseJob[] } | null, fallbackName: string): BoardJob[] {
   return (data?.jobs ?? []).flatMap((j) => {
     const id = j.id == null ? '' : String(j.id)
     if (!id || !j.title) return []
-    const location = j.location?.name?.trim() || null
-    if (!isUsJob(location)) return []
+    let location = j.location?.name?.trim() || null
+    if (!isUsJob(location)) {
+      // A remote job often names its country only in its offices (location "Remote", office "United States of America"; Storyblok's
+      // US sales jobs, 2026-12-29). Kept as a US remote job; a job placed in a city abroad is not, whatever its offices.
+      // A job with no location at all takes its US office's place.
+      const usOffice = (j.offices ?? []).map((o) => o.location?.trim() || o.name?.trim() || '').find((o) => o && isUsJob(o))
+      if (!usOffice) return []
+      if (!location) location = /^(united states|usa|us)( of america)?$/i.test(usOffice) ? 'United States' : usOffice
+      else if (/^(remote|anywhere|work from home|wfh)\b/i.test(location)) location = 'Remote, United States'
+      else return []
+      if (!isUsJob(location)) location = 'Remote, United States'
+    }
     const board = `https://job-boards.greenhouse.io/${slug}/jobs/${id}`
     const urls = [board, `https://boards.greenhouse.io/${slug}/jobs/${id}`, `https://boards.greenhouse.io/${slug}/jobs/${id}?gh_jid=${id}`, j.absolute_url ?? ''].filter(Boolean)
     return [{
