@@ -13,7 +13,7 @@
 import type { WorkdayBoard } from '@/lib/jobs/gov-workday-core'
 import type { UkgBoard } from '@/lib/jobs/gov-ukg-core'
 import type { OracleBoard } from '@/lib/jobs/gov-oracle-core'
-import type { AdpBoard, AmazonBoard, IsolvedBoard, JibeBoard, NeogovPlaceBoard, PhenomBoard, SlugBoard } from '@/lib/jobs/regional-ats-core'
+import type { AdpBoard, AmazonBoard, IsolvedBoard, JibeBoard, NeogovAgencyBoard, NeogovPlaceBoard, PhenomBoard, SlugBoard } from '@/lib/jobs/regional-ats-core'
 
 export interface RegionalBoard {
   employer: string
@@ -247,12 +247,19 @@ export const REGIONAL_ADP_BOARDS: (AdpBoard & RegionalBoard & { category?: 'empl
   { cid: '8c6702bc-5a45-465e-ae8f-8859cd7ae6de', employer: 'Louisville Kings (UFL)', place: LOU },
 ]
 
-// NEOGOV's own search near Louisville and Elizabethtown (2026-12-11: Louisville Metro Government, the Metropolitan Sewer
-// District and the Jefferson County Attorney post there; Louisville Water, TARC, the PVA, the County Clerk and the outer
-// counties' and cities' governments have no NEOGOV page). A job outside the region's towns is left out by neogovPlace.
-export const REGIONAL_NEOGOV_BOARDS: (NeogovPlaceBoard & RegionalBoard)[] = [
-  { employer: 'Louisville area public employers (NEOGOV)', place: LOU, location: 'Louisville, KY', miles: 50, public: true },
+// NEOGOV (governmentjobs.com) by agency page, read by the GitHub NEOGOV relay (regional-ats-core.ts, scripts/neogov-relay): the
+// site does not answer this app's servers. Slugs checked 2026-12-29: louisvilleky (Louisville Metro Government, 39 jobs) and
+// louisvillemsd (Metropolitan Sewer District, 4 jobs). The Jefferson County Attorney posts through NEOGOV's paid job board
+// (employer.governmentjobs.com), with no agency page, so it is not read. Louisville Water, TARC, the PVA, the County Clerk and
+// the outer counties' and cities' governments have no NEOGOV page. A job outside the region's towns is left out by neogovPlace.
+export const REGIONAL_NEOGOV_AGENCY_BOARDS: (NeogovAgencyBoard & RegionalBoard)[] = [
+  { agency: 'louisvilleky', employer: 'Louisville Metro Government', place: LOU, public: true },
+  { agency: 'louisvillemsd', employer: 'Louisville Metropolitan Sewer District', place: LOU, public: true },
 ]
+// NEOGOV's place search (50 miles around Louisville) is no longer read for Louisville (2026-12-29): the agency boards above carry
+// the same employers under their own names, and the search, like every governmentjobs.com page, does not answer this app's
+// servers. The other metros still list theirs (metro-boards.ts).
+export const REGIONAL_NEOGOV_BOARDS: (NeogovPlaceBoard & RegionalBoard)[] = []
 
 /**
  * A NEOGOV job's region town: the town its location names, or Louisville for a Louisville ZIP code (402xx), which is how
