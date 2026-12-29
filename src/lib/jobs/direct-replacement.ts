@@ -51,6 +51,14 @@ export function isThirdPartyRow(row: { url: string; sourceCategory: string | nul
   }
 }
 
+export function isAdzunaUrl(url: string): boolean {
+  try {
+    return /(^|\.)adzuna\.[a-z.]+$/i.test(new URL(url).hostname)
+  } catch {
+    return false
+  }
+}
+
 export function isDirectPrimary(p: Pick<PrimaryRow, 'directListing' | 'sourceCategory'>): boolean {
   return p.directListing || p.sourceCategory === 'employer'
 }

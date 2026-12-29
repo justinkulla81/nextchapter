@@ -12,6 +12,7 @@ import { prisma } from '@/lib/prisma'
 import { BAND_MIDPOINT, PROBABILITY_BANDS } from './probability'
 import { computeWeightedAttempts } from './attempts'
 import type { Grade } from '@/lib/scoring/grade'
+import { ownCountKey, ownCountTarget } from '@/lib/market/own-counts-core'
 
 // Estimate — below this many weighted attempts in the rolling window, one
 // candidate's observed rate is too noisy to calibrate on at all (a single
@@ -238,12 +239,12 @@ export async function runWeeklyCalibrationCheck(candidateId: string, weekStartDa
   let newProbabilityGrade: Grade = currentBand
 
   if (gapDirection !== 'ON_TRACK') {
-    const targetRoleQuery = (candidate.targetRoleType || candidate.primaryFunction || '').trim().toLowerCase() || 'general'
-    const location = candidate.currentCity
-      ? `${candidate.currentCity.trim().toLowerCase()}, ${(candidate.currentState || '').trim().toLowerCase()}`
-      : (candidate.currentState || '').trim().toLowerCase() || 'us'
-
-    aggregateCorroborated = await checkAggregateCorroboration(targetRoleQuery, location, weekStartDate, gapDirection)
+    // The key market.ts files the weekly counts under.
+    const target = ownCountTarget({ roleType: candidate.targetRoleType, primaryFunction: candidate.primaryFunction, city: candidate.currentCity, state: candidate.currentState })
+    if (target) {
+      const { targetRoleQuery, location } = ownCountKey(target)
+      aggregateCorroborated = await checkAggregateCorroboration(targetRoleQuery, location, weekStartDate, gapDirection)
+    }
 
     const consecutiveWeeks = await countConsecutiveMatchingWeeks(candidateId, gapDirection, weekStartDate)
     const eligibleForBandCross = aggregateCorroborated || consecutiveWeeks >= CONSECUTIVE_WEEKS_FOR_BAND_CROSS

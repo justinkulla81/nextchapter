@@ -19,7 +19,6 @@ import { prisma } from '@/lib/prisma'
 import { translateDimensionVectors, type DimensionVectors } from '@/lib/scoring/assessment-vectors'
 import { translateWorkStyleVectors } from '@/lib/scoring/work-style-vectors'
 import { getMarketConditions } from '@/lib/market'
-import { searchAdzunaJobs } from '@/lib/market/adzuna'
 import { generateJobPattern, MIN_SIGNALS_FOR_PATTERN } from '@/lib/network/job-discovery'
 import { computeApplicationTrends } from '@/lib/network/application-trends'
 import { computeRejectionTrends } from '@/lib/network/rejection-trends'
@@ -233,20 +232,6 @@ export async function generateMarketRealityReport(candidateId: string): Promise<
   const latestResume = candidate.resumes[0]
   const hasResume = candidate.resumes.length > 0
 
-  // Additional, uncached, more-specific counts for the report's own market
-  // commentary — role/location-level data alone doesn't tell a candidate
-  // whether THEIR exact title or THEIR target industry has real openings.
-  // Not run through the shared cache (src/lib/market/index.ts) since these
-  // are one-off, highly specific queries, not the broad role-level lookup
-  // that many candidates in the same function/location share.
-  const marketWhere = candidate.currentCity
-    ? `${candidate.currentCity} ${candidate.currentState ?? ''}`.trim()
-    : candidate.currentState
-  const exactTitle = candidate.targetRoleType && !isVagueTargetRole(candidate.targetRoleType)
-    ? candidate.targetRoleType
-    : null
-  const targetIndustry = candidate.targetIndustries[0] ?? null
-
   const managementGoalConflict = detectManagementGoalConflict(
     candidate.managementSkillConfidence,
     candidate.teamSizeManaged,
@@ -255,13 +240,11 @@ export async function generateMarketRealityReport(candidateId: string): Promise<
 
   // Every one of these depends only on `candidate` (already fetched above),
   // never on each other — batched into one Promise.all instead of 5
-  // sequential stages so the DB reads, Adzuna calls, and the grade-refresh
+  // sequential stages so the DB reads and the grade-refresh
   // chain (MRG §11, internally sequential but independent of everything
   // else here) all run concurrently before the LLM call below.
   const [
     marketConditions,
-    titleSpecificResult,
-    industrySpecificResult,
     latestAiProject,
     jobPattern,
     applicationTrends,
@@ -275,11 +258,8 @@ export async function generateMarketRealityReport(candidateId: string): Promise<
       primaryFunction: candidate.primaryFunction,
       city: candidate.currentCity,
       state: candidate.currentState,
+      targetIndustries: candidate.targetIndustries,
     }),
-    exactTitle ? searchAdzunaJobs(exactTitle, marketWhere ?? null) : Promise.resolve(null),
-    targetIndustry && candidate.primaryFunction
-      ? searchAdzunaJobs(`${candidate.primaryFunction} ${targetIndustry}`, marketWhere ?? null)
-      : Promise.resolve(null),
     prisma.learningBadge.findFirst({
       where: { candidateId, badgeType: 'ai_project', judgmentCall: { not: null } },
       orderBy: { completedAt: 'desc' },
@@ -321,19 +301,6 @@ export async function generateMarketRealityReport(candidateId: string): Promise<
     }),
     getCandidateWeekNumber(candidate.id, getMondayOfWeek(new Date())),
   ])
-  // A 0 count on a highly specific query is far more likely to mean the
-  // query itself didn't match anything sensible than a real, honest "zero
-  // openings" fact — suppress rather than report a falsely precise zero.
-  const titleSpecificCount =
-    titleSpecificResult?.status === 'success' && titleSpecificResult.count && titleSpecificResult.count > 0
-      ? titleSpecificResult.count
-      : null
-  const industrySpecificCount =
-    industrySpecificResult?.status === 'success' &&
-    industrySpecificResult.count &&
-    industrySpecificResult.count > 0
-      ? industrySpecificResult.count
-      : null
   const { probabilityResult, newGradeHeadline } = gradeRefresh
   const weakBulletQuotes: string[] = latestResumeAnalysisFindings
     ? Object.values(latestResumeAnalysisFindings.dimensionFindings as unknown as Record<DimensionKey, Finding[]>)
@@ -499,8 +466,8 @@ Market data available: ${marketConditions.dataAvailable ? 'yes' : 'no'}
 Market facts: ${
     marketConditions.dataAvailable
       ? [
-          marketConditions.adzunaCount !== null
-            ? `${marketConditions.adzunaCount} similar job openings currently listed on job boards near/matching their location`
+          marketConditions.openRoles !== null
+            ? `${marketConditions.openRoles} open ${marketConditions.openRolesLabel} on the NextChapter job board (counted by state, not by city or commute)`
             : null,
           marketConditions.blsYoyChangePct !== null
             ? `Occupational employment trend: ${marketConditions.blsYoyChangePct.toFixed(1)}% year-over-year change`
@@ -510,8 +477,7 @@ Market facts: ${
           .join('; ')
       : 'not available'
   }
-Openings matching their exact target title: ${titleSpecificCount !== null ? `${titleSpecificCount} listed` : 'not available — do not mention a specific count'}
-Openings matching their target function + industry: ${industrySpecificCount !== null ? `${industrySpecificCount} listed` : 'not available — do not mention a specific count'}
+Openings in their target industry: ${marketConditions.openRolesInIndustry ? `at least ${marketConditions.openRolesInIndustry} of those` : 'not available — do not mention a specific count'}
 ${skillGapPromptSection(skillGap)}
 ${applicationGapPromptSection(applicationGaps)}
 

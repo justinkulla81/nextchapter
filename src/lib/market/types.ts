@@ -1,7 +1,10 @@
-export interface AdzunaResult {
-  status: 'success' | 'not_configured' | 'fetch_failed'
-  count: number | null
-  error: string | null
+/** A job found outside our board (an employer's feed or JSearch) for a member's suggestions. */
+export interface JobListing {
+  title: string
+  companyName: string | null
+  location: string | null
+  url: string
+  description: string | null
 }
 
 export interface BlsResult {
@@ -17,28 +20,18 @@ export interface MarketConditionsInput {
   primaryFunction: string | null
   city: string | null
   state: string | null
-  // Optional so existing callers that only need the broader title-only
-  // count keep compiling unchanged — omitting this simply means no
-  // ideal-count query runs (adzunaIdealCount comes back null, not zero).
+  /** Without these there is no in-industry count (openRolesInIndustry is null, not zero). */
   targetIndustries?: string[]
-  // Level-synonym breadth for the Adzuna query (level-groups.ts) — optional,
-  // same backward-compatible convention as targetIndustries above. Omitting
-  // this preserves every existing caller's exact current behavior; only
-  // market.ts (Market Reality Assessment) passes it today.
-  levelGroup?: 'SENIOR_LEADERSHIP' | 'DIRECTOR' | 'MANAGER' | null
-  // Words to exclude from the title match — used for a bare ambiguous
-  // level word like "Partner" (level-groups.ts), to filter out staff-
-  // qualified variants a plain title-only search can't otherwise tell
-  // apart from a genuine senior title.
-  whatExclude?: string[]
 }
 
 export interface MarketConditions {
   dataAvailable: boolean
-  adzunaCount: number | null // "broader" — title-only match count
-  adzunaError: string | null
-  adzunaIdealCount: number | null // "ideal" — title AND industry AND geo; null when industry or geo unknown
-  adzunaIdealError: string | null
+  /** Open roles on our own job board for the target's kind of work, level and state (own-counts.ts). */
+  openRoles: number | null
+  /** The same, in the member's target industries: a minimum, since some jobs name no industry. */
+  openRolesInIndustry: number | null
+  /** What was counted, to print after the number: "director-level Operations roles in Massachusetts". */
+  openRolesLabel: string | null
   blsSocCode: string | null
   blsAreaCode: string | null
   blsYoyChangePct: number | null

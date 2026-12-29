@@ -1,6 +1,6 @@
 import 'server-only'
 import { prisma } from '@/lib/prisma'
-import type { AdzunaListing } from '@/lib/market/adzuna'
+import type { JobListing } from '@/lib/market/types'
 
 const SERVICE_NAME = 'jsearch'
 const MONTHLY_FREE_CALLS = 200
@@ -32,7 +32,7 @@ interface JSearchJob {
   job_description: string | null
 }
 
-export async function searchJSearchJobs(query: string, where: string | null, limit = 10): Promise<AdzunaListing[]> {
+export async function searchJSearchJobs(query: string, where: string | null, limit = 10): Promise<JobListing[]> {
   const apiKey = process.env.RAPIDAPI_KEY
   if (!apiKey) return []
 

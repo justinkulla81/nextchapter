@@ -3,8 +3,11 @@ import { Button, Card, CardEmail, Headline, Hero, Lead, MUTED, Wordmark } from '
 interface MarketDigestCandidateEmailProps {
   firstName: string | null
   introCopy: string | null
-  adzunaCount: number | null
-  adzunaIdealCount: number | null
+  openRoles: number | null
+  /** A minimum: some jobs name no industry. */
+  openRolesInIndustry: number | null
+  /** What was counted: "director-level Operations roles in Massachusetts". */
+  openRolesLabel: string | null
   blsYoyChangePct: number | null
   nuggetTitle: string | null
   nuggetUrl: string | null
@@ -36,8 +39,9 @@ interface MarketDigestCandidateEmailProps {
 export default function MarketDigestCandidateEmail({
   firstName,
   introCopy,
-  adzunaCount,
-  adzunaIdealCount,
+  openRoles,
+  openRolesInIndustry,
+  openRolesLabel,
   blsYoyChangePct,
   nuggetTitle,
   nuggetUrl,
@@ -86,21 +90,14 @@ export default function MarketDigestCandidateEmail({
             <a href={noticed.nudge.mailtoUrl}>open it in your email</a> or <a href={noticed.nudge.copyUrl}>copy it from Home</a>.
           </Lead>
         )}
-        {adzunaIdealCount !== null && (
-          <Hero
-            value={adzunaIdealCount.toLocaleString()}
-            caption="open roles match your target title, industry, and location"
-          />
+        {openRolesInIndustry !== null && openRolesInIndustry > 0 && (
+          <Hero value={`${openRolesInIndustry.toLocaleString()}+`} caption={`open ${openRolesLabel ?? 'roles'} in the industries you're targeting`} />
         )}
         {introCopy && <Lead>{introCopy}</Lead>}
-        {adzunaIdealCount !== null && (
-          <Lead>The closest read we have on what&apos;s realistically open to you right now.</Lead>
-        )}
-        {adzunaCount !== null && (
+        {openRoles !== null && (
           <Lead>
-            {adzunaIdealCount !== null ? 'A broader search on just your target title turns up ' : ''}
-            <strong>{adzunaCount.toLocaleString()}</strong>{' '}
-            open roles matching your target title{adzunaIdealCount !== null ? ' across any industry or location' : ' — a rough read on how active the market is right now'}.
+            {openRolesInIndustry ? 'Across every industry, there are ' : 'There are '}
+            <strong>{openRoles.toLocaleString()}</strong> open {openRolesLabel ?? 'roles'} on our job board.
           </Lead>
         )}
         {blsYoyChangePct !== null && (

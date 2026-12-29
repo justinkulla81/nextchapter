@@ -167,8 +167,9 @@ export function CandidateWeeklyNoticedPreview() {
     <MarketDigestCandidateEmail
       firstName="Jordan"
       introCopy={null}
-      adzunaCount={1240}
-      adzunaIdealCount={86}
+      openRolesLabel="director-level Operations roles in Illinois"
+      openRoles={1240}
+      openRolesInIndustry={86}
       blsYoyChangePct={1.4}
       nuggetTitle={null}
       nuggetUrl={null}

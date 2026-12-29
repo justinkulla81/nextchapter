@@ -32,7 +32,7 @@ import { DIRECT_MAX_AGE_DAYS, FRESH_DAYS_DEFAULT, FRESH_DAYS_SENIOR, seniorWindo
 import { levelsInGroup, SENIORITY_GROUPS } from '@/lib/jobs/job-seniority'
 import { stampVerified } from '@/lib/jobs/liveness-store'
 import { archiveInBatches } from '@/lib/jobs/archive-in-batches'
-import { planCollapses, type CollapsePlan, type PrimaryRow } from '@/lib/jobs/direct-replacement'
+import { isAdzunaUrl, planCollapses, type CollapsePlan, type PrimaryRow } from '@/lib/jobs/direct-replacement'
 import { recordExternalRun } from '@/lib/cron/run'
 import { recordRelocationMentions } from '@/lib/workforce/relocation-network-server'
 
@@ -215,6 +215,11 @@ function screen(jobs: unknown[], keepInternships = true) {
     }
     if (seen.has(job.url)) continue
     seen.add(job.url)
+    // We don't carry Adzuna's listings (owner, 2026-12-29): their terms need a paid plan and a credit on every advert.
+    if (isAdzunaUrl(job.url)) {
+      skipped.push({ url: job.url, reason: 'Adzuna listing' })
+      continue
+    }
     // Internships are a journey of the core product (owner, 2026-12-21; docs/internship-journey.md): a professional one
     // (degree-track field, professionalInternship) is kept nationally with employmentType 'internship' at the entry level,
     // for the student board, the Higher Ed portals and org boards that opt in. The mid-career member board, alumni jobs

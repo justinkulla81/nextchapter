@@ -36,7 +36,9 @@ export interface CoachDigestClient {
 
 interface RoleMarketLine {
   roleType: string
-  adzunaCount: number | null
+  openRoles: number | null
+  /** What was counted: "Finance roles in Illinois". */
+  openRolesLabel: string | null
 }
 
 interface MarketDigestCoachEmailProps {
@@ -251,7 +253,7 @@ export default function MarketDigestCoachEmail({
                     {roleLines.map((r) => (
                       <li key={r.roleType}>
                         {r.roleType}
-                        {r.adzunaCount !== null && ` — ${r.adzunaCount.toLocaleString()} open roles`}
+                        {r.openRoles !== null && `: ${r.openRoles.toLocaleString()} open ${r.openRolesLabel ?? 'roles'}`}
                       </li>
                     ))}
                   </ul>

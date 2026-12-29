@@ -1,9 +1,8 @@
 import 'server-only'
 import { isInternshipJob } from '@/lib/jobs/work-type'
-import { topSkills } from '@/lib/profile/skill-matrix'
 import type { CandidateProfile } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
-import { searchAdzunaJobListings, type AdzunaListing } from '@/lib/market/adzuna'
+import type { JobListing } from '@/lib/market/types'
 import { searchAtsJobs } from '@/lib/market/ats-jobs'
 import { searchJSearchJobs } from '@/lib/market/jsearch'
 import { getAnthropicClient } from '@/lib/anthropic'
@@ -22,7 +21,7 @@ const SURFACE_LIMIT = 10
 export const MIN_SIGNALS_FOR_PATTERN = 5
 
 // A vague/no-direction targetRoleType (e.g. "flexible", "open") makes for a
-// generic Adzuna text query that surfaces irrelevant gig-economy noise (e.g.
+// generic text query that surfaces irrelevant gig-economy noise (e.g.
 // "Uber driver") — fall back to the more concrete primaryFunction in that
 // case rather than searching on the vague text directly.
 function buildSearchQuery(candidate: { targetRoleType: string | null; primaryFunction: string | null }): string | null {
@@ -32,21 +31,13 @@ function buildSearchQuery(candidate: { targetRoleType: string | null; primaryFun
   return candidate.primaryFunction || candidate.targetRoleType || null
 }
 
-// Supplementary any-of terms layered onto the core query via what_or — resume
-// keywords and target industry sharpen relevance without the all-must-match
-// risk of folding them into `what` directly.
-function buildSupplementaryKeywords(candidate: { resumeKeywords: string[]; confirmedSkillsHave?: string[]; certifications?: string[]; skillLevels?: unknown; targetIndustries: string[] }): string[] {
-  // The three strongest skills in the matrix (expert and strong first).
-  return [...topSkills(candidate, 3), ...candidate.targetIndustries.slice(0, 1)]
-}
-
 // searchAtsJobs has its own coarse function/company gate, but that alone
 // let plenty of cross-function noise through (a hardcoded, tech-skewed
 // company list substring-matched against a broad query title) — this real
-// fit check now runs on all three sources' results before they ever reach
+// fit check runs on both sources' results before they ever reach
 // SurfacedJob. Same computeSurfacedJobFitBucket used to badge the Discover
 // feed and admin candidate view — never a second, divergent fit notion.
-function filterWeakFits(candidate: CandidateProfile, jobs: AdzunaListing[]): AdzunaListing[] {
+function filterWeakFits(candidate: CandidateProfile, jobs: JobListing[]): JobListing[] {
   return jobs.filter((job) => !isWeakFit(computeSurfacedJobFitBucket(candidate, job)))
 }
 
@@ -56,15 +47,13 @@ function filterWeakFits(candidate: CandidateProfile, jobs: AdzunaListing[]): Adz
 //
 // Waterfall, cheapest/highest-quality first: direct feeds from established
 // companies on Greenhouse/Lever/Ashby, then JSearch (broad aggregator,
-// capped at its 200 free calls/month), then Adzuna last — Adzuna has the
-// broadest coverage but the least reliably relevant listings of the three,
-// so it only fills whatever gap the first two didn't.
+// capped at its 200 free calls/month) for whatever gap they leave.
 export async function surfaceNewJobs(candidateId: string, limit: number = SURFACE_LIMIT): Promise<number> {
   const candidate = await prisma.candidateProfile.findUniqueOrThrow({ where: { id: candidateId } })
   const query = buildSearchQuery(candidate)
   if (!query) return 0
 
-  let listings: AdzunaListing[] = filterWeakFits(
+  let listings: JobListing[] = filterWeakFits(
     candidate,
     await searchAtsJobs(query, limit, candidateId, {
       primaryFunction: candidate.primaryFunction,
@@ -79,17 +68,6 @@ export async function surfaceNewJobs(candidateId: string, limit: number = SURFAC
       limit - listings.length
     )
     listings = [...listings, ...filterWeakFits(candidate, jsearchListings)]
-  }
-
-  if (listings.length < limit) {
-    const whatOr = buildSupplementaryKeywords(candidate)
-    const adzunaListings = await searchAdzunaJobListings(
-      query,
-      candidate.currentCity,
-      limit - listings.length,
-      { whatOr: whatOr.length > 0 ? whatOr : undefined, salaryMin: candidate.targetCompMin ?? undefined }
-    )
-    listings = [...listings, ...filterWeakFits(candidate, adzunaListings)]
   }
 
   if (listings.length === 0) return 0

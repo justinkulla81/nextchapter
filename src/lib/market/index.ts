@@ -1,11 +1,10 @@
 import 'server-only'
 import { after } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { searchAdzunaJobs } from '@/lib/market/adzuna'
+import { getOwnCounts } from '@/lib/market/own-counts'
 import { lookupBlsTrend } from '@/lib/market/bls'
 import { lookupSocCode } from '@/lib/market/soc-codes'
 import type { MarketConditions, MarketConditionsInput } from '@/lib/market/types'
-import { LEVEL_GROUP_SYNONYMS } from '@/lib/jobs/level-groups'
 
 const CACHE_TTL_MS = 48 * 60 * 60 * 1000
 
@@ -31,13 +30,7 @@ function normalize(value: string | null): string {
 
 function buildCacheKey(input: MarketConditionsInput): { roleQuery: string; location: string; industry: string } {
   const occupation = lookupSocCode(input.primaryFunction)
-  const baseRoleQuery = normalize(input.roleType) || occupation?.title.toLowerCase() || 'general'
-  // Fold levelGroup into the cache key — a Director-level and VP-level
-  // candidate targeting the same stripped function term must not share a
-  // cached count, since the level-synonym breadth (what_or) makes the
-  // actual Adzuna query genuinely different between them.
-  const excludeSuffix = input.whatExclude && input.whatExclude.length > 0 ? '__excl' : ''
-  const roleQuery = (input.levelGroup ? `${baseRoleQuery}__${input.levelGroup}` : baseRoleQuery) + excludeSuffix
+  const roleQuery = normalize(input.roleType) || occupation?.title.toLowerCase() || 'general'
   const location =
     input.city && input.state
       ? `${normalize(input.city)}, ${normalize(input.state)}`
@@ -46,125 +39,40 @@ function buildCacheKey(input: MarketConditionsInput): { roleQuery: string; locat
   return { roleQuery, location, industry }
 }
 
-async function refreshMarketConditions(
-  input: MarketConditionsInput,
-  roleQuery: string,
-  location: string,
-  industry: string
-): Promise<void> {
-  const occupation = lookupSocCode(input.primaryFunction)
-  const adzunaWhat = input.roleType || occupation?.title || input.primaryFunction || 'jobs'
-  const adzunaWhere = input.city ? `${input.city} ${input.state ?? ''}`.trim() : input.state
-  const industryTerm = input.targetIndustries?.[0] ?? null
-  const whatOr = input.levelGroup ? LEVEL_GROUP_SYNONYMS[input.levelGroup] : undefined
-  const whatExclude = input.whatExclude
-
-  // The ideal (title AND industry AND geo) count is only meaningful when
-  // both a location and a target industry are known — without geo it can't
-  // claim to be "near you," and without an industry term what_and would
-  // just duplicate the broader query.
-  const canComputeIdeal = !!adzunaWhere && !!industryTerm
-
-  const [adzunaResult, idealResult, blsResult] = await Promise.all([
-    searchAdzunaJobs(adzunaWhat, adzunaWhere ?? null, 50, null, whatOr, whatExclude),
-    canComputeIdeal
-      ? searchAdzunaJobs(adzunaWhat, adzunaWhere, 50, industryTerm, whatOr, whatExclude)
-      : Promise.resolve({
-          status: 'not_configured' as const,
-          count: null,
-          error: 'Need both a location and a target industry to compute an ideal-match count.',
-        }),
-    lookupBlsTrend(input.primaryFunction, input.city, input.state),
-  ])
-
-  // A failed refetch (rate-limited, timed out, etc.) must never clobber a
-  // perfectly good previously-cached count with null — real production bug:
-  // batching ~15 candidates' background refreshes in the same cron run blew
-  // through Adzuna's rate limit, and the resulting 429s were silently
-  // overwriting good cached counts with null/error on every affected
-  // candidate. On the `update` path, only touch the fields whose fetch
-  // actually succeeded this time; a failure leaves the existing cached
-  // value in place (still served as stale-while-revalidate) instead of
-  // degrading a working number into "no data."
-  const adzunaFields =
-    adzunaResult.status === 'success' ? { adzunaCount: adzunaResult.count, adzunaError: adzunaResult.error } : {}
-  const idealFields =
-    idealResult.status === 'success'
-      ? { adzunaIdealCount: idealResult.count, adzunaIdealError: idealResult.error }
-      : {}
-
+async function refreshBlsTrend(input: MarketConditionsInput, key: { roleQuery: string; location: string; industry: string }): Promise<void> {
+  const bls = await lookupBlsTrend(input.primaryFunction, input.city, input.state)
+  const fields = { blsSocCode: bls.socCode, blsAreaCode: bls.areaCode, blsYoyChangePct: bls.yoyChangePct, blsError: bls.error }
   await prisma.marketConditionsSnapshot.upsert({
-    where: { roleQuery_location_industry: { roleQuery, location, industry } },
-    create: {
-      roleQuery,
-      location,
-      industry,
-      adzunaCount: adzunaResult.count,
-      adzunaError: adzunaResult.error,
-      adzunaIdealCount: idealResult.count,
-      adzunaIdealError: idealResult.error,
-      blsSocCode: blsResult.socCode,
-      blsAreaCode: blsResult.areaCode,
-      blsYoyChangePct: blsResult.yoyChangePct,
-      blsError: blsResult.error,
-    },
-    update: {
-      ...adzunaFields,
-      ...idealFields,
-      blsSocCode: blsResult.socCode,
-      blsAreaCode: blsResult.areaCode,
-      blsYoyChangePct: blsResult.yoyChangePct,
-      blsError: blsResult.error,
-      fetchedAt: new Date(),
-    },
+    where: { roleQuery_location_industry: key },
+    create: { ...key, ...fields },
+    update: { ...fields, fetchedAt: new Date() },
   })
 }
 
-// Stale-while-revalidate: a stale cache hit is served immediately (still
-// good enough — job-posting counts and BLS trends don't meaningfully shift
-// hour to hour) while a fresh fetch runs in the background via after() to
-// update the cache for next time. A true cache miss (this role/location
-// combo has never been fetched) has nothing to serve, so it returns
-// "no data" immediately and lets the same after() populate the cache for
-// the next request — previously this awaited two live external API calls
-// (Adzuna + BLS) inline, blocking whatever page called it.
+/**
+ * The market for a target: open roles counted on our own job board, read as they stand, plus the BLS employment trend.
+ *
+ * The BLS trend is an outside call, so it is cached (MarketConditionsSnapshot) and stale-while-revalidate: a stale row is served at once
+ * while a fresh one is fetched after the response, and a first-ever lookup has no trend until the next request. The snapshot's adzuna*
+ * columns hold counts from a provider we no longer use; nothing reads or writes them.
+ */
 export async function getMarketConditions(input: MarketConditionsInput): Promise<MarketConditions> {
-  const { roleQuery, location, industry } = buildCacheKey(input)
-
-  const cached = await prisma.marketConditionsSnapshot.findUnique({
-    where: { roleQuery_location_industry: { roleQuery, location, industry } },
-  })
-
-  if (cached) {
-    const isFresh = Date.now() - cached.fetchedAt.getTime() < CACHE_TTL_MS
-    if (!isFresh) {
-      scheduleBackgroundRefresh(() => refreshMarketConditions(input, roleQuery, location, industry))
-    }
-    return {
-      dataAvailable: cached.adzunaCount !== null || cached.blsYoyChangePct !== null,
-      adzunaCount: cached.adzunaCount,
-      adzunaError: cached.adzunaError,
-      adzunaIdealCount: cached.adzunaIdealCount,
-      adzunaIdealError: cached.adzunaIdealError,
-      blsSocCode: cached.blsSocCode,
-      blsAreaCode: cached.blsAreaCode,
-      blsYoyChangePct: cached.blsYoyChangePct,
-      blsError: cached.blsError,
-      fromCache: true,
-    }
-  }
-
-  scheduleBackgroundRefresh(() => refreshMarketConditions(input, roleQuery, location, industry))
+  const key = buildCacheKey(input)
+  const [counts, cached] = await Promise.all([
+    getOwnCounts(input),
+    prisma.marketConditionsSnapshot.findUnique({
+      where: { roleQuery_location_industry: key },
+      select: { blsSocCode: true, blsAreaCode: true, blsYoyChangePct: true, blsError: true, fetchedAt: true },
+    }),
+  ])
+  if (!cached || Date.now() - cached.fetchedAt.getTime() >= CACHE_TTL_MS) scheduleBackgroundRefresh(() => refreshBlsTrend(input, key))
   return {
-    dataAvailable: false,
-    adzunaCount: null,
-    adzunaError: null,
-    adzunaIdealCount: null,
-    adzunaIdealError: null,
-    blsSocCode: null,
-    blsAreaCode: null,
-    blsYoyChangePct: null,
-    blsError: null,
-    fromCache: false,
+    dataAvailable: counts.openRoles !== null || (cached?.blsYoyChangePct ?? null) !== null,
+    ...counts,
+    blsSocCode: cached?.blsSocCode ?? null,
+    blsAreaCode: cached?.blsAreaCode ?? null,
+    blsYoyChangePct: cached?.blsYoyChangePct ?? null,
+    blsError: cached?.blsError ?? null,
+    fromCache: cached !== null,
   }
 }
