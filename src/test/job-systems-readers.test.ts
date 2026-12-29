@@ -201,3 +201,28 @@ describe('Workday one-job check (app checker and GitHub relay)', () => {
     expect(trimBody(null)).toBeNull()
   })
 })
+
+describe('discovered-board feed lanes', () => {
+  it('keeps paced boards on worker 0, which then helps with the rest', async () => {
+    const { boardLanes } = await import('@/lib/jobs/board-discovery-rules')
+    const boards = [
+      { id: 'p1', system: 'paylocity' }, { id: 'g1', system: 'greenhouse' }, { id: 'p2', system: 'paylocity' },
+      { id: 'r1', system: 'rippling' }, { id: 'b1', system: 'bamboohr' },
+    ]
+    const take = boardLanes(boards, ['paylocity'])
+    expect(take(3)?.id).toBe('g1')
+    expect(take(0)?.id).toBe('p1')
+    expect(take(5)?.id).toBe('r1')
+    expect(take(0)?.id).toBe('p2')
+    expect(take(0)?.id).toBe('b1')
+    expect(take(1)).toBeUndefined()
+    expect(take(0)).toBeUndefined()
+  })
+
+  it('never hands a paced board to another worker', async () => {
+    const { boardLanes } = await import('@/lib/jobs/board-discovery-rules')
+    const take = boardLanes([{ id: 'p1', system: 'paylocity' }], ['paylocity'])
+    expect(take(1)).toBeUndefined()
+    expect(take(0)?.id).toBe('p1')
+  })
+})
