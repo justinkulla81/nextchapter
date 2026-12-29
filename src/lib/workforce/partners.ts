@@ -1,5 +1,5 @@
 import 'server-only'
-import * as cheerio from 'cheerio'
+import * as dom from '@/lib/html/dom'
 import { prisma } from '@/lib/prisma'
 import { areaPlaces, cityFromAddress, placeKey } from './places'
 import { countyForCity, incorporatedPlaceAt, pickBoard } from './match'
@@ -27,7 +27,7 @@ const firstEmail = (s: string | undefined) => s?.split(',').map((e) => e.trim())
 
 /** The job centers on one page of CareerOneStop's finder. */
 export function parseJobCenters(html: string): JobCenter[] {
-  const $ = cheerio.load(html)
+  const $ = dom.load(html)
   const out: JobCenter[] = []
   $('#AJCTable tbody tr').each((_, tr) => {
     const cells = $(tr).children('td')
@@ -38,7 +38,7 @@ export function parseJobCenters(html: string): JobCenter[] {
     if (!name || !centerId) return
     const box = cells.eq(0).find('input.EmailCheckbox').first()
     const addressLines = (cells.eq(1).find('span.notranslate').first().html() ?? '')
-      .split(/<\/?br\s*\/?>/i).map((l) => clean(cheerio.load(l).text())).filter((l): l is string => !!l)
+      .split(/<\/?br\s*\/?>/i).map((l) => clean(dom.load(l).text())).filter((l): l is string => !!l)
     const last = addressLines.at(-1) ?? ''
     const place = last.match(/^(.*?),\s*([A-Z]{2})\s+\d{5}/)
     const info = cells.eq(2).text()

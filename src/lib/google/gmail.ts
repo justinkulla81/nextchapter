@@ -1,5 +1,5 @@
 import 'server-only'
-import * as cheerio from 'cheerio'
+import * as dom from '@/lib/html/dom'
 import { extractEmailBody, findImageParts, findPdfParts, getAttachmentFilenames, type GmailMessage as GmailFullMessage } from './gmail-body'
 import { googleErrorReason } from './error-reason'
 
@@ -107,7 +107,7 @@ export async function markMessageRead(accessToken: string, id: string): Promise<
 const GOOGLE_HOUSEKEEPING_HOSTS = ['google.com', 'accounts.google.com', 'myaccount.google.com', 'policies.google.com']
 
 export function extractAlertUrls(html: string): string[] {
-  const $ = cheerio.load(html)
+  const $ = dom.load(html)
   const urls = new Set<string>()
 
   $('a[href]').each((_, el) => {

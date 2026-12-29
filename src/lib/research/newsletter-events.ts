@@ -1,5 +1,5 @@
 import 'server-only'
-import * as cheerio from 'cheerio'
+import * as dom from '@/lib/html/dom'
 import { z } from 'zod'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import type Anthropic from '@anthropic-ai/sdk'
@@ -44,7 +44,7 @@ export interface NewsletterText { text: string; links: { text: string; url: stri
 
 /** A newsletter's readable text plus its story links, in order, for the model to point at by number. */
 export function newsletterText(html: string): NewsletterText {
-  const $ = cheerio.load(html)
+  const $ = dom.load(html)
   $('script, style, head').remove()
   const links: { text: string; url: string }[] = []
   const seen = new Set<string>()

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
-import { load } from 'cheerio'
+import { load } from '@/lib/html/dom'
 import { bestRoleMatch, cleanTitle, titleOverlap } from '@/lib/xray/match'
 import { isInstallId } from '@/lib/xray/events'
 
@@ -13,7 +13,7 @@ const domOf = (file: string) => {
   const $ = load(readFileSync(`src/test/fixtures/xray/${file}`, 'utf8'))
   return {
     text: (sel: string) => $(sel).first().text().replace(/\s+/g, ' ').trim(),
-    jsonLd: () => $('script[type="application/ld+json"]').map((_, e) => $(e).text()).get(),
+    jsonLd: () => $('script[type="application/ld+json"]').map((_, e) => $(e).text()),
   }
 }
 const loc = (hostname: string, pathname: string, search = '') => ({ hostname, pathname, search })

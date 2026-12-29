@@ -3,7 +3,7 @@
 // and never keeps a fact the page does not back up: dates are dropped unless the page shows the year. Rows publish only when the URL loads.
 import fs from 'node:fs'
 import { PrismaClient } from '@prisma/client'
-import * as cheerio from 'cheerio'
+import * as dom from '../../src/lib/html/dom'
 import { canonicalUrlKey, isPublicHttpUrl, isDeepLinkOnly, nameKey, seriesSlug } from '../../src/lib/conferences/canonical'
 import { findExistingSeries } from '../../src/lib/conferences/dedupe'
 import { INDUSTRY_BUCKET_NAMES } from '../../src/lib/constants/industry-buckets'
@@ -56,7 +56,7 @@ async function load(url: string): Promise<Fetched> {
     if (res.status === 403 || res.status === 429 || res.status === 503) return { status: 'BLOCKED', text: '', finalUrl: res.url }
     if (!res.ok) return { status: res.status === 404 || res.status === 410 ? 'BROKEN' : 'ERROR', text: '', finalUrl: res.url }
     const html = (await res.text()).slice(0, 600_000)
-    const $ = cheerio.load(html)
+    const $ = dom.load(html)
     $('script,style,noscript').remove()
     return { status: 'OK', text: $('title').text() + ' ' + $('body').text().replace(/\s+/g, ' ').slice(0, 80_000), finalUrl: res.url }
   } catch { return { status: 'ERROR', text: '', finalUrl: url } }

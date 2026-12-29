@@ -1,6 +1,6 @@
 import 'server-only'
 import { safeFetch } from '@/lib/http/safe-fetch'
-import * as cheerio from 'cheerio'
+import * as dom from '@/lib/html/dom'
 import { pdfText } from './pdf-text'
 
 export interface FetchArticleResult {
@@ -62,7 +62,7 @@ async function fetchMsn(ref: { locale: string; id: string }, maxChars: number, t
     if (!res.ok) return null
     const d = (await res.json()) as { title?: unknown; body?: unknown; sourceHref?: unknown }
     if (typeof d.body !== 'string') return null
-    const $ = cheerio.load(d.body.replace(/<\/(p|h\d|li|div)>/gi, ' $&'))
+    const $ = dom.load(d.body.replace(/<\/(p|h\d|li|div)>/gi, ' $&'))
     $('script, style, noscript').remove()
     const text = $('body').text().replace(/\s+/g, ' ').trim().slice(0, maxChars)
     if (text.length < MIN_REAL_ARTICLE_LENGTH) return null
@@ -118,7 +118,7 @@ export async function fetchArticle(
   }
 
   try {
-    const $ = cheerio.load(html)
+    const $ = dom.load(html)
     const title = $('meta[property="og:title"]').attr('content')?.trim() || $('title').text().trim() || null
     const image = $('meta[property="og:image"]').attr('content')?.trim() || null
     $('script, style, noscript').remove()

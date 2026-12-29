@@ -1,5 +1,5 @@
 import 'server-only'
-import * as cheerio from 'cheerio'
+import * as dom from '@/lib/html/dom'
 import { prisma } from '@/lib/prisma'
 import { countyKey, STATE_NAMES } from './places'
 
@@ -28,7 +28,7 @@ const clean = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').t
 /** A cell's text with each <br> kept as a line break. */
 function brLines(el: { html(): string | null }): string[] {
   const html = el.html() ?? ''
-  return html.split(/<br\s*\/?>/i).map((part) => clean(cheerio.load(part).text())).filter((l): l is string => !!l)
+  return html.split(/<br\s*\/?>/i).map((part) => clean(dom.load(part).text())).filter((l): l is string => !!l)
 }
 
 /**
@@ -37,7 +37,7 @@ function brLines(el: { html(): string | null }): string[] {
  * row per role: a bold title, the person, then Email and Phone links.
  */
 export function parseBoardDetails(id: string, html: string): BoardDetails | null {
-  const $ = cheerio.load(html)
+  const $ = dom.load(html)
   const board = $('#tblWdbYc')
   if (!board.length) return null
   const cells = board.find('tr').first().find('td')
