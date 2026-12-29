@@ -84,5 +84,6 @@ export async function markWatchlistPageViewed(): Promise<void> {
   const profile = await getProfile()
   if (!profile) return
   await markWatchlistViewed(profile.id)
-  revalidatePath('/dashboard', 'layout')
+  // No revalidatePath: this runs on every load of Find a job, and it made the server build the whole page a second time (2026-12-29).
+  // Dashboard pages are rendered per visit, so the cleared counter shows on the next one anyway.
 }
