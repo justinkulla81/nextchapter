@@ -42,7 +42,6 @@ export interface WorkdayNationalResult {
   candidates: number
   fetched: number
   detailFailures?: Record<string, number>
-  skippedChallenged?: number
   challengedSites?: number
   created: number
   skippedByScreen: number
@@ -208,15 +207,14 @@ export async function runWorkdayNationalFeed(now = new Date(), opts: { boards?: 
   let asked = 0
   // Four at a time (eight lost most reads on 2026-12-21); detailFailures says why the rest were not read.
   const failures: Record<string, number> = {}
-  // A site whose job pages answer with a bot challenge is not asked again this run: on 2026-12-28, 379 of 450 slots a run went to
-  // challenged job pages. Its jobs are passed over and the slots go to sites that answer.
+  // Sites whose job pages answered with a bot challenge, counted for the run's result. They are not skipped: a challenged site still
+  // answers some of its job pages (2026-12-28: 71 of 450 read), and skipping it after one challenge cut runs to 5-31 pages (#2215).
   const challenged = new Set<string>()
   await Promise.all(Array.from({ length: 4 }, async () => {
     while (next < candidates.length && asked < WORKDAY_MAX_NEW_PER_RUN) {
       if (Date.now() - started > WORKDAY_TOTAL_BUDGET_MS) { res.stoppedAtBudget = true; return }
       const { board, post } = candidates[next++]
       const site = `${board.host}/${board.site}`
-      if (challenged.has(site)) { res.skippedChallenged = (res.skippedChallenged ?? 0) + 1; continue }
       asked += 1
       // This read's own failure, then added to the run's tally: four reads run at once, so the shared tally cannot say whose it was.
       const mine: Record<string, number> = {}
