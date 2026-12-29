@@ -219,6 +219,16 @@ export const titlePlaceJobsSeo = (name: string, place: string, jobs: number, med
   ),
 })
 
+/** /jobs/title/[slug]/remote: the owner of "remote <title> jobs". */
+export const titleRemoteJobsSeo = (name: string, jobs: number, median: number | null) => ({
+  title: pick(`Remote ${name} Jobs: ${jobs.toLocaleString('en-US')} Open Roles`, `Remote ${name} Jobs: ${jobs.toLocaleString('en-US')} Open`, `Remote ${name} Jobs`),
+  h1: `Remote ${name.toLowerCase()} jobs: ${jobs.toLocaleString('en-US')} open roles`,
+  description: fitDescription(
+    `${jobs.toLocaleString('en-US')} fully remote ${name.toLowerCase()} jobs from employers’ own career sites, checked within the last week.${median ? ` Median listed pay is about $${Math.round(median / 1000)}k a year.` : ''} Top employers and other remote roles.`,
+    160,
+  ),
+})
+
 /** /jobs/type/[type]: remote, hybrid, contract, part-time and interim professional jobs. */
 export const jobTypeSeo = (name: string, noun: string, jobs: number) => ({
   title: fit(`${name} Professional Jobs: ${jobs.toLocaleString('en-US')} Open Roles`, 60),

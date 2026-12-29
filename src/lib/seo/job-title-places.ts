@@ -9,7 +9,7 @@ import { stateSlug, stateFromSlug } from '@/lib/seo/states'
  * Open listings a (title, place) pair needs before it gets a page. A page below the bar has no stored row, so its address
  * redirects to the title page; it gets a page by itself once the listings arrive.
  */
-export const PLACE_MIN_JOBS = { city: 10, state: 15 } as const
+export const PLACE_MIN_JOBS = { city: 10, state: 15, remote: 15 } as const
 /** Listings with a stated annual pay a pair needs before its page shows a pay figure. */
 export const PLACE_MIN_PAY = 8
 /** Distinct employers a pair needs: a page of one or two employers' listings is that employer's job list, not a market. */
@@ -19,7 +19,11 @@ export const PLACE_JOB_IDS = 40
 /** Fewer listings than this survive the re-check: the page is thin, so it redirects to the title page. */
 export const PLACE_MIN_SHOWN = 5
 
-export type PlaceKind = 'city' | 'state'
+/** 'remote' is the nationwide remote listings for a title (/jobs/title/<title>/remote), added 2026-12-29: ~1,900 searches a year name remote. */
+export type PlaceKind = 'city' | 'state' | 'remote'
+
+/** The address and name of a title's remote page. */
+export const REMOTE_KEY = 'remote'
 
 /** Listings sometimes name a city two ways; both go to one page. */
 const CITY_ALIASES: Record<string, string> = {
@@ -70,6 +74,7 @@ export interface ParsedPlace { kind: PlaceKind; state: string; citySlug: string 
 
 /** The place part of an address: a state slug ("texas") or a city slug with its state code ("chicago-il"). */
 export function parsePlace(place: string): ParsedPlace | null {
+  if (place === REMOTE_KEY) return { kind: 'remote', state: '', citySlug: null }
   if (!/^[a-z0-9-]{2,60}$/.test(place)) return null
   const state = stateFromSlug(place)
   if (state) return { kind: 'state', state, citySlug: null }
@@ -81,11 +86,13 @@ export function parsePlace(place: string): ParsedPlace | null {
 
 /** "Chicago, IL" or "Texas". */
 export function placeName(kind: PlaceKind, state: string, city?: string | null): string {
+  if (kind === 'remote') return 'Remote'
   if (kind === 'state') return STATE_NAMES[state] ?? state
   return `${displayCity(cleanCity(city) ?? '')}, ${state}`
 }
 
-export interface PlaceRow { id: string; state: string | null; city: string | null; company: string; posted: number; pay: number | null }
+/** `remote`: the listing is fully remote (workArrangement 'remote'); such a listing counts toward the title's remote page as well as its place. */
+export interface PlaceRow { id: string; state: string | null; city: string | null; company: string; posted: number; pay: number | null; remote?: boolean }
 export interface PlaceTitle { slug: string; name: string; rows: PlaceRow[] }
 
 export interface TitlePlace {
@@ -117,7 +124,7 @@ function median(xs: number[]): number | null {
 }
 
 /** Every (title, place) pair that meets the bar, with the figures its page needs. */
-export function computeTitlePlaces(titles: PlaceTitle[], bars: { city: number; state: number; employers: number } = { ...PLACE_MIN_JOBS, employers: PLACE_MIN_EMPLOYERS }): TitlePlace[] {
+export function computeTitlePlaces(titles: PlaceTitle[], bars: { city: number; state: number; remote: number; employers: number } = { ...PLACE_MIN_JOBS, employers: PLACE_MIN_EMPLOYERS }): TitlePlace[] {
   const out: TitlePlace[] = []
   for (const t of titles) {
     const groups = new Map<string, { kind: PlaceKind; state: string; city: string | null; rows: PlaceRow[] }>()
@@ -128,6 +135,7 @@ export function computeTitlePlaces(titles: PlaceTitle[], bars: { city: number; s
       groups.set(key, g)
     }
     for (const r of t.rows) {
+      if (r.remote) add(REMOTE_KEY, 'remote', '', null, r)
       if (!r.state || !(r.state in STATE_NAMES)) continue
       add(placeKey('state', r.state), 'state', r.state, null, r)
       const c = cleanCity(r.city)
