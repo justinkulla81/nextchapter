@@ -576,6 +576,7 @@ enum CandidateInterestStatus {
 
 model CandidateProfile {
   id                 String        @id @default(cuid())
+  memberJobList      MemberJobList?
   partnerLinksOwned  PartnerLink[] @relation("PartnerLinkOwner")
   partnerLinksJoined PartnerLink[] @relation("PartnerLinkPartner")
   movePlaces         MovePlace[]   @relation("MovePlaceOwner")
@@ -5732,6 +5733,15 @@ model SnapshotRefreshLease {
   kind   String   @id
   until  DateTime @db.Timestamptz(6)
   holder String
+}
+
+/// The last job list each member was shown: ids and totals (src/lib/jobs/saved-job-list.ts, prisma/manual/2026-12-29-member-job-list.sql).
+model MemberJobList {
+  candidateId String           @id
+  candidate   CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  viewKey     String
+  savedAt     DateTime         @db.Timestamptz(6)
+  data        Json
 }
 
 model AnalyticsEvent {
