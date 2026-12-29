@@ -1,6 +1,6 @@
 import 'server-only'
 import { prisma } from '@/lib/prisma'
-import { boardFingerprint, claimSnapshotRefresh, inBackground, readManifest, readParts, REFRESH_GRACE_MS, snapshotsDisabled, snapshotUsable, writeSnapshot, yieldToRequests } from '@/lib/jobs/board-snapshot'
+import { boardFingerprint, claimSnapshotRefresh, eachPart, inBackground, readManifest, REFRESH_GRACE_MS, snapshotsDisabled, snapshotUsable, writeSnapshot, yieldToRequests } from '@/lib/jobs/board-snapshot'
 import { decodeFactsPart, encodeFactsPart, isFactsPart } from '@/lib/jobs/board-snapshot-codec'
 import { heapBlockCount, heapRangeSql, heapRanges, type HeapRange } from '@/lib/db/heap-ranges'
 import { canCarryForward, carryForward, changedJobIds, factsChangedSince, factsSince, idsToReplace } from '@/lib/jobs/facts-changes'
@@ -87,13 +87,14 @@ export interface SearchIndex {
 const FRESH_MS = 10 * 60_000
 const STALE_MS = 60 * 60_000
 /**
- * How old the shared snapshot may be and still serve an instance, board changed or not. Imports change the board every few minutes, so the
- * "unchanged board" rule almost never held and every instance read all ~570k live jobs (~28 pages, ~10 s each) every ten minutes: 307 reads
- * averaging 10.9 s in pg_stat_statements on 2026-11-13. A job imported since is simply missing from search until the next refresh.
+ * How old the shared snapshot may be and still serve an instance. The search-snapshots cron rewrites it every six hours, off members'
+ * pages; past this age that cron has been failing for days (Job health emails about it) and a page's instance reads the database itself.
+ * A job imported since the snapshot is still found by its title, company and location (the light fields). It was two hours, rebuilt by
+ * whichever member's page found it stale: on 2026-12-28, after five quiet days, that rebuild (~250k changed jobs) ran beside the board,
+ * the instance was killed for memory, and every page after it started cold.
  */
-// Two hours since 2026-11-17 (egress alert: the search facts were read whole ~12 times a day, ~1.1 GB), the same as the board
-// (board-shortlist.ts BOARD_SNAPSHOT_FRESH_MS, owner decision 2026-11-16): a new job reaches search when it reaches the board.
-const SNAPSHOT_FRESH_MS = 2 * 60 * 60_000
+const SNAPSHOT_MAX_MS = 8 * 24 * 60 * 60_000
+const SNAPSHOT_RETRY_MS = 1_000
 /** An instance refreshing an index it already holds waits up to this long, then looks for another instance's snapshot before reading the database. */
 const REFRESH_JITTER_MS = 20_000
 /** Set while the load that is running refreshes an index this instance already holds (nobody is waiting on it). */
@@ -261,6 +262,9 @@ export function buildSearchIndex(rows: FactsRow[], loadedMs = 0): SearchIndex {
 }
 
 /** The live jobs matching `where`: one block range of the table (heap-ranges.ts) for a whole read, or the rows changed since a moment. */
+/** What takes the facts as they are read: the index being built, or only a count (the cron). */
+type FactsSink = Pick<IndexAccumulator, 'size' | 'add'>
+
 async function readFacts(where: Prisma.Sql): Promise<FactsRow[]> {
   return prisma.$queryRaw<FactsRow[]>`
     SELECT "id", "title", "companyName", "industry", "socTitle", "workArrangement", "locationCity", "locationState",
@@ -284,23 +288,26 @@ const readFactsPage = (range: HeapRange): Promise<FactsRow[]> => readFacts(heapR
  * was extended since is missing from them, until the next whole read: the facts are looked up by id for jobs the board shows, and a job
  * missing from them is still searched on its light fields (title, company, location).
  */
-async function carrySearchFacts(acc: IndexAccumulator, encoded: unknown[] | null): Promise<{ fullAt: number; changed: number } | null> {
+async function carrySearchFacts(acc: FactsSink, encoded: unknown[] | null): Promise<{ fullAt: number; changed: number } | null> {
   const manifest = await readManifest('search-facts')
   const fullAt = manifest ? manifest.fullAt ?? manifest.at : 0
-  if (!manifest || !canCarryForward(fullAt)) return null
+  if (!manifest || manifest.parts.length === 0 || !canCarryForward(fullAt)) return null
   const since = factsSince(manifest.at)
   const changed = await changedJobIds(since)
   if (!changed) return null
-  const [fresh, parts] = await Promise.all([readFacts(factsChangedSince(since)), readParts(manifest)])
-  if (!parts || parts.length === 0 || !parts.every(isFactsPart)) return null
+  const fresh = await readFacts(factsChangedSince(since))
   const replace = idsToReplace(changed, fresh)
   const pool = new Map<string, string>()
-  for (const part of parts) {
+  const complete = await eachPart(manifest, (part) => {
+    if (!isFactsPart(part)) return false
     const rows = carryForward(decodeFactsPart(part, pool)!, replace, [])
-    if (rows.length === 0) continue
-    acc.add(rows)
-    if (encoded) encoded.push(encodeFactsPart(rows))
-  }
+    if (rows.length > 0) {
+      acc.add(rows)
+      if (encoded) encoded.push(encodeFactsPart(rows))
+    }
+    return true
+  })
+  if (!complete) return null
   if (fresh.length > 0) {
     acc.add(fresh)
     if (encoded) encoded.push(encodeFactsPart(fresh))
@@ -309,44 +316,60 @@ async function carrySearchFacts(acc: IndexAccumulator, encoded: unknown[] | null
 }
 
 /**
- * Feeds every live job's search facts into `acc`, a page at a time: from the snapshot another instance (of any build, see board-snapshot.ts)
- * wrote, when it is fresh or the board has not changed since it was read — a few MB from storage — else from the database, and then the pages
- * are written as the next snapshot. A page is folded in and dropped, so no more than one page of row objects exists at a time: the whole table
- * as one array (578k rows, about 75 MB over the wire and several hundred MB as objects) on top of the board in memory is what ran cold
- * instances out of memory, which showed as the board page failing and no snapshot ever being written (2026-11-10).
+ * Feeds every live job's search facts into `acc`: from the shared snapshot (board-snapshot.ts; a few MB from storage), a part at a time.
+ * Returns when that snapshot was read (ms). Only when there is none, or the search-snapshots cron has been down for SNAPSHOT_MAX_MS, is
+ * the database read here (null returned) and the result written as the next snapshot.
  */
-export async function feedSearchFacts(acc: IndexAccumulator): Promise<void> {
+export async function feedSearchFacts(acc: IndexAccumulator): Promise<number | null> {
   const at = Date.now()
   let fingerprint: string | null = null
-  let snapshotParts: unknown[] | null = null
-  const fromSnapshot = async (graceMs = 0): Promise<unknown[] | null> => {
+  const fromSnapshot = async (graceMs = 0): Promise<number | null> => {
     const [manifest, fp] = await Promise.all([readManifest('search-facts'), boardFingerprint()])
     fingerprint = fp
-    if (!manifest || !snapshotUsable(manifest, fp, { freshMs: SNAPSHOT_FRESH_MS + graceMs })) return null
-    const parts = await readParts(manifest)
-    return parts && parts.length > 0 && parts.every(isFactsPart) ? parts : null
+    if (!manifest || !snapshotUsable(manifest, fp, { freshMs: SNAPSHOT_MAX_MS + graceMs })) return null
+    const pool = new Map<string, string>()
+    const complete = await eachPart(manifest, (part) => {
+      if (!isFactsPart(part)) return false
+      acc.add(decodeFactsPart(part, pool)!)
+      return true
+    })
+    // Half an index is never topped up from the database: this load fails and the next one starts over.
+    if (!complete && acc.size > 0) throw new PartialFactsError()
+    return complete && acc.size > 0 ? manifest.at : null
   }
   if (!snapshotsDisabled()) {
     try {
-      snapshotParts = await fromSnapshot()
-      if (!snapshotParts && refreshingHeld) {
-        // Every instance's index goes stale at about the same time: wait a random moment, then look again, so one instance's read serves
-        // the rest instead of each reading the table. Searches keep using the held index meanwhile.
-        await new Promise((resolve) => setTimeout(resolve, Math.random() * REFRESH_JITTER_MS))
-        snapshotParts = await fromSnapshot()
+      let from = await fromSnapshot()
+      if (from === null) {
+        // A busy instance can time out reading the small manifest, and a page's instance has no room to rebuild the facts beside the
+        // board (2026-12-28: killed for memory while doing so). So wait a moment and look again before believing there is no snapshot.
+        await new Promise((resolve) => setTimeout(resolve, refreshingHeld ? Math.random() * REFRESH_JITTER_MS : SNAPSHOT_RETRY_MS))
+        from = await fromSnapshot()
       }
-      // Another instance is already reading the replacement: keep using the last snapshot (up to a day old) until it is stored.
-      if (!snapshotParts && !(await claimSnapshotRefresh('search-facts'))) snapshotParts = await fromSnapshot(REFRESH_GRACE_MS)
+      // Another instance is already reading the replacement: keep using the last snapshot until it is stored.
+      if (from === null && !(await claimSnapshotRefresh('search-facts'))) from = await fromSnapshot(REFRESH_GRACE_MS)
+      if (from !== null) return from
     } catch (error) {
+      if (error instanceof PartialFactsError) throw error
       console.error('Board search index: snapshot unreadable, reading the database', error)
     }
   }
-  if (snapshotParts) {
-    const pool = new Map<string, string>()
-    for (const part of snapshotParts) acc.add(decodeFactsPart(part, pool)!)
-    if (acc.size > 0) return
-  }
+  await readFactsFromDatabase(acc, at, fingerprint)
+  return null
+}
 
+class PartialFactsError extends Error {
+  constructor() {
+    super('search facts snapshot read in part')
+  }
+}
+
+/**
+ * Reads the facts from the database into `acc` (the last snapshot plus the jobs changed since, else the whole table a block range at a
+ * time) and, when `fingerprint` is known, starts writing them as the next snapshot (`factsWrite`). A page is folded in and dropped, so no
+ * more than one page of row objects exists at a time: the whole table as one array (578k rows) ran instances out of memory (2026-11-10).
+ */
+async function readFactsFromDatabase(acc: FactsSink, at: number, fingerprint: string | null): Promise<void> {
   const started = Date.now()
   const keep = !!fingerprint // the pages are kept, encoded, only when they will be stored
   const encoded: unknown[] = []
@@ -425,9 +448,46 @@ const FACTS_WRITE_WAIT_MS = 120_000
 
 async function readIndex(): Promise<SearchIndex> {
   const started = Date.now()
+  // The snapshot this instance's index was built from is still the latest: nothing to download, and no second index in memory.
+  if (held?.value && heldFrom !== null && !snapshotsDisabled()) {
+    const manifest = await readManifest('search-facts')
+    if (manifest?.at === heldFrom && Date.now() - heldFrom < SNAPSHOT_MAX_MS) return held.value
+  }
   const acc = new IndexAccumulator()
-  await feedSearchFacts(acc)
-  return acc.finish(Date.now() - started)
+  const from = await feedSearchFacts(acc)
+  const index = acc.finish(Date.now() - started)
+  heldFrom = from
+  return index
+}
+
+/** When the snapshot behind the held index was read (ms); null = none, or built from the database. */
+let heldFrom: number | null = null
+
+/**
+ * The search-snapshots cron: brings the shared facts snapshot up to now in an instance that holds no board, and waits for it to be stored.
+ * Skips when one younger than `skipIfYoungerMs` is there. Throws when the snapshot was not stored, so Job health says so.
+ */
+export async function refreshSearchFactsSnapshot(skipIfYoungerMs: number): Promise<{ read: boolean; ageMs?: number; jobs?: number }> {
+  if (snapshotsDisabled()) return { read: false }
+  const manifest = await readManifest('search-facts')
+  if (manifest && Date.now() - manifest.at < skipIfYoungerMs) return { read: false, ageMs: Date.now() - manifest.at }
+  const at = Date.now()
+  const fingerprint = await boardFingerprint()
+  if (!fingerprint) throw new Error('search facts: the board version is unreadable')
+  let jobs = 0
+  const count: FactsSink = {
+    get size() {
+      return jobs
+    },
+    add: (rows) => {
+      jobs += rows.length
+    },
+  }
+  await readFactsFromDatabase(count, at, fingerprint)
+  await factsWrite
+  const stored = await readManifest('search-facts')
+  if (!stored || stored.at < at) throw new Error('search facts: the snapshot was not stored')
+  return { read: true, jobs }
 }
 
 let read: () => Promise<SearchIndex> = readIndex
@@ -514,6 +574,7 @@ export async function searchIndexWithin(waitMs: number, opts?: { startCold?: boo
 export function resetSearchIndexForTests(reader?: () => Promise<SearchIndex>): void {
   read = reader ?? readIndex
   factsWrite = null
+  heldFrom = null
   held = null
   loading = null
 }

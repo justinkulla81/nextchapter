@@ -235,6 +235,28 @@ export async function readParts(m: SnapshotManifest): Promise<unknown[] | null> 
   }
 }
 
+/**
+ * A manifest's parts handed to `take` one at a time, in order, each dropped before the next is parsed: readParts holds every part's parsed
+ * JSON at once, which on top of a ~640k-row board ran 2 GB instances out of memory (2026-12-28). Requests get a turn between parts.
+ * False when a part can't be read or `take` refuses one (returns false); parts before it were already used.
+ */
+export async function eachPart(m: SnapshotManifest, take: (part: unknown, index: number) => boolean): Promise<boolean> {
+  try {
+    const bufs: (Buffer | null)[] = await Promise.all(m.parts.map((p) => getObject(p)))
+    if (bufs.some((b) => !b)) return false
+    for (let i = 0; i < bufs.length; i++) {
+      const json = (await gunzip(bufs[i]!)).toString('utf8')
+      bufs[i] = null
+      if (!take(JSON.parse(json), i)) return false
+      await yieldToRequests()
+    }
+    return true
+  } catch (error) {
+    console.error(`Board snapshot (${m.kind}): parts unreadable`, error)
+    return false
+  }
+}
+
 const lastWrite = new Map<SnapshotKind, string>()
 
 /**
