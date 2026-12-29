@@ -76,7 +76,9 @@ export interface DiscoveredFeedResult {
 // the first 25 requests in one second), and the reader took each 429 for a dead board: 8,328 of 8,674 boards were marked dead. Its
 // host is now read one request at a time, a second apart, and a 429 from any host ends that host's reads for the run without marking
 // a board dead: the board stays due for the next run.
-const PACED_HOSTS: Record<string, number> = { 'recruiting.paylocity.com': 1000 }
+// Hosts that answer 429 to our servers when 8 workers read them at once: one request per gap. api.rippling.com refused a whole run's
+// 450 boards on 2026-12-29 (2 requests a board: the list and one job for the employer's name).
+const PACED_HOSTS: Record<string, number> = { 'recruiting.paylocity.com': 1000, 'api.rippling.com': 1000 }
 const nextSlot = new Map<string, number>()
 const throttled = new Set<string>()
 
