@@ -31,7 +31,10 @@ const snapshot = {
 vi.mock('@/lib/jobs/board-snapshot', () => ({
   snapshotsDisabled: () => snapshot.snapshotsDisabled(),
   readManifest: (...a: unknown[]) => snapshot.readManifest(...a),
-  readParts: (...a: unknown[]) => snapshot.readParts(...a),
+  eachPart: async (m: unknown, use: (part: unknown, i: number) => boolean) => {
+    const parts = (await snapshot.readParts(m)) as unknown[] | null
+    return !!parts && parts.every((p, i) => use(p, i))
+  },
   boardFingerprint: () => snapshot.boardFingerprint(),
   snapshotUsable: (...a: unknown[]) => snapshot.snapshotUsable(...a),
   writeSnapshot: (...a: unknown[]) => snapshot.writeSnapshot(...a),
@@ -39,7 +42,7 @@ vi.mock('@/lib/jobs/board-snapshot', () => ({
   yieldToRequests: () => Promise.resolve(),
 }))
 
-import { buildSearchIndex, feedSearchFacts, IndexAccumulator, resetSearchIndexForTests, warmSearchIndex, type FactsRow } from '@/lib/jobs/board-search-index'
+import { buildSearchIndex, feedSearchFacts, IndexAccumulator, loadSearchIndex, refreshSearchFactsSnapshot, resetSearchIndexForTests, warmSearchIndex, type FactsRow } from '@/lib/jobs/board-search-index'
 import { decodeFactsPart, encodeFactsPart } from '@/lib/jobs/board-snapshot-codec'
 import { HEAP_RANGE_BLOCKS, type HeapRange } from '@/lib/db/heap-ranges'
 
@@ -215,7 +218,7 @@ describe('warmSearchIndex and the snapshot write', () => {
     const warm = warmSearchIndex().then(() => {
       warmed = true
     })
-    await wait()
+    await wait(1_100) // past the second look for a snapshot
     expect(warmed).toBe(false) // the index is built, the write has not run
 
     const running = runWrite()
@@ -250,5 +253,66 @@ describe('warmSearchIndex and the snapshot write', () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     await warmSearchIndex()
     errors.mockRestore()
+  })
+})
+
+describe('members\' pages leave the rebuild to the search-snapshots cron', () => {
+  const DAY = 24 * 60 * 60_000
+  const encoded = (...rows: FactsRow[]) => JSON.parse(JSON.stringify([encodeFactsPart(rows)]))
+
+  it('asks for a snapshot up to 8 days old, so a quiet week never sends a page to the database', async () => {
+    const at = Date.now() - 5 * DAY
+    snapshot.readManifest.mockResolvedValue({ kind: 'search-facts', at, fingerprint: 'old', parts: ['p0'], rows: 1 })
+    snapshot.snapshotUsable.mockImplementation((...a: unknown[]) => Date.now() - (a[0] as { at: number }).at < (a[2] as { freshMs: number }).freshMs)
+    snapshot.readParts.mockResolvedValue(encoded(fact('a')))
+    expect(await feedSearchFacts(new IndexAccumulator())).toBe(at)
+    expect(queryRaw).not.toHaveBeenCalled()
+  })
+
+  it('looks again when the manifest could not be read the first time', async () => {
+    const m = { kind: 'search-facts', at: Date.now(), fingerprint: 'fp1', parts: ['p0'], rows: 1 }
+    snapshot.readManifest.mockResolvedValueOnce(null).mockResolvedValue(m)
+    snapshot.snapshotUsable.mockReturnValue(true)
+    snapshot.readParts.mockResolvedValue(encoded(fact('a')))
+    expect(await feedSearchFacts(new IndexAccumulator())).toBe(m.at)
+    expect(queryRaw).not.toHaveBeenCalled()
+  })
+
+  it('fails the load, without a database read, when a later part is bad', async () => {
+    snapshot.readManifest.mockResolvedValue({ kind: 'search-facts', at: Date.now(), fingerprint: 'fp1', parts: ['p0', 'p1'], rows: 2 })
+    snapshot.snapshotUsable.mockReturnValue(true)
+    snapshot.readParts.mockResolvedValue([...encoded(fact('a')), { v: 9 }])
+    await expect(feedSearchFacts(new IndexAccumulator())).rejects.toThrow('in part')
+    expect(queryRaw).not.toHaveBeenCalled()
+  })
+
+  it('keeps the held index while the snapshot behind it is still the latest', async () => {
+    resetSearchIndexForTests()
+    const start = Date.now()
+    const now = vi.spyOn(Date, 'now').mockReturnValue(start)
+    snapshot.readManifest.mockResolvedValue({ kind: 'search-facts', at: start, fingerprint: 'fp1', parts: ['p0'], rows: 1 })
+    snapshot.snapshotUsable.mockReturnValue(true)
+    snapshot.readParts.mockResolvedValue(encoded(fact('a')))
+    const first = await loadSearchIndex()
+    now.mockReturnValue(start + 2 * 60 * 60_000) // past every in-memory age
+    expect(await loadSearchIndex()).toBe(first)
+    expect(snapshot.readParts).toHaveBeenCalledTimes(1)
+    now.mockRestore()
+  })
+
+  it('the cron reads, stores and answers only once stored; a young snapshot is left alone', async () => {
+    dbRows = many(3)
+    snapshot.readManifest.mockImplementation(async () => (snapshot.writeSnapshot.mock.calls.length > 0 ? { at: Date.now() + 1, fingerprint: 'fp1', parts: ['p'], rows: 3 } : null))
+    expect(await refreshSearchFactsSnapshot(1_000)).toEqual({ read: true, jobs: 3 })
+    snapshot.writeSnapshot.mockClear()
+    snapshot.readManifest.mockResolvedValue({ at: Date.now(), parts: ['p'], rows: 3 })
+    expect((await refreshSearchFactsSnapshot(60_000)).read).toBe(false)
+    expect(snapshot.writeSnapshot).not.toHaveBeenCalled()
+  })
+
+  it('the cron fails when the snapshot was not stored', async () => {
+    dbRows = many(1)
+    snapshot.readManifest.mockResolvedValue(null)
+    await expect(refreshSearchFactsSnapshot(1_000)).rejects.toThrow('not stored')
   })
 })

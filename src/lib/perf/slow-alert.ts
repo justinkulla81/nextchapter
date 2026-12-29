@@ -78,21 +78,22 @@ export async function runSlowPageAlert(): Promise<{ checked: number; alerted: bo
   }
 
   const offenders = topOffenders(rows)
+  const who = verdict.people === 1 ? 'one member' : `${verdict.people} members`
   const list = offenders.map((o) => `${o.what}: ${o.count} report${o.count === 1 ? '' : 's'}${o.worstMs !== null ? `, worst ${(o.worstMs / 1000).toFixed(1)} s` : ''}`)
   const html = emailDocument({
     preheader: verdict.reasons[0] ?? 'Pages are slow for several people.',
     label: 'Slow pages',
-    footer: 'You get this when pages are slow for several people at once, at most once an hour.',
+    footer: 'You get this when pages are slow for several people at once, or one member hits several stalled pages, at most once an hour.',
     bodyHtml: `
-      <p style="margin:0 0 16px;font-size:20px;font-weight:700;line-height:1.3">Pages are slow for members right now</p>
+      <p style="margin:0 0 16px;font-size:20px;font-weight:700;line-height:1.3">Pages are slow for ${who} right now</p>
       ${factsHtml([['Why', verdict.reasons.join('; ')], ['Window', `last ${ALERT_WINDOW_MINUTES} minutes`], ['Slow means', `over ${SLOW_PAGE_MS / 1000} s to load`]])}
       <p style="margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#1d4e89">What is slow</p>
       <ul style="margin:0 0 18px;padding-left:18px;font-size:14px;line-height:1.6">${list.map((l) => `<li>${escapeHtml(l)}</li>`).join('')}</ul>
-      <p style="margin:0 0 14px;font-size:14px;line-height:1.55;color:#55606e">Look at what the cron jobs were doing in the Job health page, and at the database's active queries, before anything else.</p>
+      <p style="margin:0 0 14px;font-size:14px;line-height:1.55;color:#55606e">Look at what the cron jobs were doing in the Job health page, at the database's active queries, and in Vercel's logs for "ran out of available memory", before anything else.</p>
       ${buttonHtml('Open Job health', 'https://admin.launchyournextchapter.com/support/admin/job-health')}`,
   })
-  const text = `Pages are slow for members right now\n\n${verdict.reasons.join('\n')}\n\nWhat is slow:\n${list.join('\n')}\n\nJob health: https://admin.launchyournextchapter.com/support/admin/job-health`
-  const { error } = await createResend(process.env.RESEND_API_KEY, 'admin').emails.send({ from: `NextChapter Support <${SUPPORT}>`, to: ADMIN_TO, subject: 'Slow pages: members are waiting', html, text })
+  const text = `Pages are slow for ${who} right now\n\n${verdict.reasons.join('\n')}\n\nWhat is slow:\n${list.join('\n')}\n\nJob health: https://admin.launchyournextchapter.com/support/admin/job-health`
+  const { error } = await createResend(process.env.RESEND_API_KEY, 'admin').emails.send({ from: `NextChapter Support <${SUPPORT}>`, to: ADMIN_TO, subject: `Slow pages: ${who} waiting`, html, text })
   if (error) {
     console.error('Slow-page alert email failed:', error)
     return { checked: rows.length, alerted: false, verdict }

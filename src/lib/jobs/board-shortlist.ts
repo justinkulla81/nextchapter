@@ -22,7 +22,7 @@ import { isInternshipJob, memberWorkType, type WorkType } from '@/lib/jobs/work-
 import { notInternshipWhere } from '@/lib/internships/exclude'
 import { emailLevelFit } from '@/lib/jobs/email-level-fit'
 import { boardLightRowsReady, findLightRowsPage, logBoardMemory, LIGHT_SELECT, mirrorCanAnswer, type LightRow } from '@/lib/jobs/board-light-rows'
-import { boardFingerprint, claimSnapshotRefresh, inBackground, readManifest, readParts, REFRESH_GRACE_MS, snapshotsDisabled, snapshotUsable, writeSnapshot, type SnapshotKind } from '@/lib/jobs/board-snapshot'
+import { boardFingerprint, claimSnapshotRefresh, eachPart, inBackground, readManifest, REFRESH_GRACE_MS, snapshotsDisabled, snapshotUsable, writeSnapshot, type SnapshotKind } from '@/lib/jobs/board-snapshot'
 import { decodeBoardPart, encodeBoardPart } from '@/lib/jobs/board-snapshot-codec'
 import { annualPayForSort, type BoardSort } from '@/lib/jobs/board-search'
 import { sectorKeep } from '@/lib/jobs/employer-sector'
@@ -530,15 +530,14 @@ function publishBoard(kind: SnapshotKind, board: HeldBoard, fingerprint: string 
 
 /**
  * The snapshot of this board, when one was written at the board's current version or within BOARD_SNAPSHOT_FRESH_MS; else null.
- * With `held`, a snapshot no newer than the copy already held is that copy (nothing to download).
+ * With `held`, a snapshot no newer than the copy already held is that copy (nothing to download), and a newer one hands back the held
+ * object for every row that hasn't changed, as a database read does: without it a refresh held two whole boards at once.
  */
 async function readBoardSnapshot(kind: SnapshotKind, fingerprint: Promise<string | null>, held: HeldBoard | null = null, graceMs = 0): Promise<HeldBoard | null> {
   const [manifest, now] = await Promise.all([readManifest(kind), fingerprint])
   if (!manifest) return null
   if (!snapshotUsable(manifest, now, { freshMs: BOARD_SNAPSHOT_FRESH_MS + graceMs, otherBuildMaxMs: BOARD_OTHER_BUILD_MAX_MS + graceMs })) return null
   if (held && manifest.at <= held.readAt) return held
-  const encoded = await readParts(manifest)
-  if (!encoded) return null
   const pool = new Map<string, string>()
   const rows: LightRow[] = new Array(manifest.rows)
   const expires = new Float64Array(manifest.rows)
@@ -547,27 +546,31 @@ async function readBoardSnapshot(kind: SnapshotKind, fingerprint: Promise<string
   const parkedExpires: number[] = []
   let parkedKnown = true
   let k = 0
-  for (let p = 0; p < encoded.length; p++) {
-    const part = decodeBoardPart(encoded[p], pool)
-    encoded[p] = null // the parsed JSON can go as soon as its rows are built
-    if (!part) return null
+  const reuse = (row: LightRow): LightRow => {
+    const before = held?.byId.get(row.id)
+    return before && sameRow(before, row) ? before : row
+  }
+  const complete = await eachPart(manifest, (encoded) => {
+    const part = decodeBoardPart(encoded, pool)
+    if (!part) return false
     if (part.kind === 'parked') {
       for (let i = 0; i < part.rows.length; i++) {
         parked.push(part.rows[i])
         parkedExpires.push(part.expires[i] ?? NaN)
       }
-      continue
+      return true
     }
     if (part.kind !== 'kept') parkedKnown = false
-    if (k + part.rows.length > manifest.rows) return null
+    if (k + part.rows.length > manifest.rows) return false
     for (let i = 0; i < part.rows.length; i++, k++) {
       if (part.titleFns) rememberTitleFunction(part.rows[i].title, part.titleFns[i])
-      rows[k] = part.rows[i]
+      rows[k] = reuse(part.rows[i])
       expires[k] = part.expires[i] ?? NaN
       priors[k] = part.priors[i]
     }
-  }
-  if (k !== manifest.rows) return null
+    return true
+  })
+  if (!complete || k !== manifest.rows) return null
   return {
     rows,
     expires,
