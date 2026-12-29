@@ -7,6 +7,7 @@ import { stampVerified } from '@/lib/jobs/liveness-store'
 import { BOARD_REVIVE_REASONS } from '@/lib/jobs/board-revive-rules'
 import { parseJobPostingLd } from '@/lib/jobs/gov-feed-core'
 import {
+  isPassingFailure, PASSING_FAILURE_RETRY_MS,
   ashbyJobs, bambooCompanyName, bambooDetail, bambooJobs, ashbyBoardPrefixes, BOARD_OPEN_JOBS_CAP_DEFAULT, boardLanes, mostCommonName, breezyJobs, FEED_SYSTEMS, greenhouseJobs, isJobSystemName, leverJobs, nameFromTitle, nextReadDelayMs,
   paylocityJobs, recruiteeJobs, ripplingCompanyName, ripplingDetail, ripplingJobs, smartRecruitersJobs, smartRecruitersText, teamtailorJobs,
   newRowsAllowed, type BoardJob, type BoardSystem,
@@ -59,6 +60,7 @@ export interface DiscoveredFeedResult {
   boardsLive: number
   boardsDead: number
   boardsThrottled: number
+  boardsRetry: number
   listed: number
   confirmed: number
   archived: number
@@ -99,29 +101,35 @@ async function pace(url: string): Promise<boolean> {
   return !throttled.has(host)
 }
 
-async function getJson(url: string): Promise<{ ok: boolean; data: unknown; throttled?: boolean }> {
+/** status is the last HTTP status seen, 0 when no answer came (timeout, network error, unreadable body). */
+async function getJson(url: string): Promise<{ ok: boolean; data: unknown; throttled?: boolean; status: number }> {
+  let status = 0
   for (let attempt = 0; attempt < 2; attempt++) {
-    if (!await pace(url)) return { ok: false, data: null, throttled: true }
+    if (!await pace(url)) return { ok: false, data: null, throttled: true, status }
     try {
+      status = 0
       const r = await fetch(url, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' }, signal: AbortSignal.timeout(30_000) })
-      if (r.ok) return { ok: true, data: await r.json() }
-      if (r.status === 429) { throttled.add(hostOf(url)); return { ok: false, data: null, throttled: true } }
-      if (r.status === 404 || r.status === 410 || r.status === 400) return { ok: false, data: null }
+      status = r.status
+      if (r.ok) {
+        try { return { ok: true, data: await r.json(), status } } catch { return { ok: false, data: null, status: 0 } }
+      }
+      if (r.status === 429) { throttled.add(hostOf(url)); return { ok: false, data: null, throttled: true, status } }
+      if (r.status === 404 || r.status === 410 || r.status === 400) return { ok: false, data: null, status }
     } catch {
       // retried once
     }
   }
-  return { ok: false, data: null }
+  return { ok: false, data: null, status }
 }
 
-async function getPage(url: string): Promise<{ text: string | null; throttled: boolean }> {
-  if (!await pace(url)) return { text: null, throttled: true }
+async function getPage(url: string): Promise<{ text: string | null; throttled: boolean; status: number }> {
+  if (!await pace(url)) return { text: null, throttled: true, status: 0 }
   try {
     const r = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(20_000) })
-    if (r.status === 429) { throttled.add(hostOf(url)); return { text: null, throttled: true } }
-    return { text: r.ok ? await r.text() : null, throttled: false }
+    if (r.status === 429) { throttled.add(hostOf(url)); return { text: null, throttled: true, status: 429 } }
+    return { text: r.ok ? await r.text() : null, throttled: false, status: r.status }
   } catch {
-    return { text: null, throttled: false }
+    return { text: null, throttled: false, status: 0 }
   }
 }
 
@@ -190,16 +198,17 @@ function reopenable(r: { addedBy: string | null; closeReason: string | null }): 
 }
 
 type Board = { id: string; system: string; key: string; employer: string | null }
-type Read = { ok: boolean; complete: boolean; jobs: BoardJob[]; total: number; employer: string | null; ownPrefix: string; throttled?: boolean }
+type Read = { ok: boolean; complete: boolean; jobs: BoardJob[]; total: number; employer: string | null; ownPrefix: string; throttled?: boolean; transient?: boolean }
 
 /** One board's US jobs, read through its system's public API. */
 async function readBoard(b: Board, deadline: number): Promise<Read> {
-  const fail = (ownPrefix: string): Read => ({ ok: false, complete: false, jobs: [], total: 0, employer: b.employer, ownPrefix })
+  // A board that did not answer (timeout, 5xx) is not dead: Recruitee filed 725 live boards dead in three hours on 2026-12-22.
+  const fail = (ownPrefix: string, status?: number): Read => ({ ok: false, complete: false, jobs: [], total: 0, employer: b.employer, ownPrefix, transient: status != null && isPassingFailure(status) })
   switch (b.system as BoardSystem) {
     case 'greenhouse': {
       const own = `https://job-boards.greenhouse.io/${b.key}/`
       const r = await getJson(`https://boards-api.greenhouse.io/v1/boards/${b.key}/jobs?content=true`)
-      if (!r.ok) return fail(own)
+      if (!r.ok) return fail(own, r.status)
       const d = r.data as { jobs?: { company_name?: string }[] }
       const name = b.employer ?? d.jobs?.find((j) => j.company_name)?.company_name ?? null
       const jobs = name ? greenhouseJobs(b.key, r.data as Parameters<typeof greenhouseJobs>[1], name) : []
@@ -208,7 +217,7 @@ async function readBoard(b: Board, deadline: number): Promise<Read> {
     case 'lever': {
       const own = `https://jobs.lever.co/${b.key}/`
       const r = await getJson(`https://api.lever.co/v0/postings/${b.key}?mode=json`)
-      if (!r.ok || !Array.isArray(r.data)) return fail(own)
+      if (!r.ok || !Array.isArray(r.data)) return fail(own, r.status)
       const name = b.employer ?? (r.data.length
         ? (await pageTitleName(`https://jobs.lever.co/${b.key}`)) ?? (await nameFromOurRows([`https://jobs.lever.co/${b.key}/`]))
         : null)
@@ -218,7 +227,7 @@ async function readBoard(b: Board, deadline: number): Promise<Read> {
     case 'ashby': {
       const own = `https://jobs.ashbyhq.com/${b.key}/`
       const r = await getJson(`https://api.ashbyhq.com/posting-api/job-board/${encodeURIComponent(b.key)}`)
-      if (!r.ok) return fail(own)
+      if (!r.ok) return fail(own, r.status)
       const d = r.data as { jobs?: unknown[] }
       const name = b.employer ?? (d.jobs?.length
         ? (await pageTitleName(`https://jobs.ashbyhq.com/${encodeURIComponent(b.key)}`))
@@ -234,7 +243,7 @@ async function readBoard(b: Board, deadline: number): Promise<Read> {
       for (let page = 0; page < SMART_MAX_PAGES; page++) {
         if (Date.now() > deadline) break
         const r = await getJson(`https://api.smartrecruiters.com/v1/companies/${b.key}/postings?country=us&limit=100&offset=${page * 100}`)
-        if (!r.ok) return page === 0 ? fail(`https://jobs.smartrecruiters.com/${b.key}/`) : { ok: true, complete: false, jobs, total, employer: b.employer, ownPrefix: `https://jobs.smartrecruiters.com/${b.key}/` }
+        if (!r.ok) return page === 0 ? fail(`https://jobs.smartrecruiters.com/${b.key}/`, r.status) : { ok: true, complete: false, jobs, total, employer: b.employer, ownPrefix: `https://jobs.smartrecruiters.com/${b.key}/` }
         const d = r.data as { totalFound?: number; content?: unknown[] }
         total = d.totalFound ?? 0
         jobs.push(...smartRecruitersJobs(d as Parameters<typeof smartRecruitersJobs>[0]))
@@ -247,7 +256,7 @@ async function readBoard(b: Board, deadline: number): Promise<Read> {
     case 'recruitee': {
       const own = `https://${b.key}.recruitee.com/o/`
       const r = await getJson(`https://${b.key}.recruitee.com/api/offers/`)
-      if (!r.ok) return fail(own)
+      if (!r.ok) return fail(own, r.status)
       const d = r.data as Parameters<typeof recruiteeJobs>[1]
       const jobs = recruiteeJobs(b.key, d)
       return { ok: true, complete: true, jobs, total: d?.offers?.length ?? 0, employer: b.employer ?? jobs[0]?.posting.employer ?? null, ownPrefix: own }
@@ -255,7 +264,7 @@ async function readBoard(b: Board, deadline: number): Promise<Read> {
     case 'bamboohr': {
       const own = `https://${b.key}.bamboohr.com/careers/`
       const r = await getJson(`https://${b.key}.bamboohr.com/careers/list`)
-      if (!r.ok) return fail(own)
+      if (!r.ok) return fail(own, r.status)
       const d = r.data as { result?: unknown[] }
       // The page title is "BambooHR" on every board: read as the name until 2026-12-29, it put 5,058 jobs of ~1,640 employers under BambooHR.
       const known = isJobSystemName(b.employer) ? null : b.employer
@@ -266,7 +275,7 @@ async function readBoard(b: Board, deadline: number): Promise<Read> {
     case 'breezy': {
       const own = `https://${b.key}.breezy.hr/p/`
       const r = await getJson(`https://${b.key}.breezy.hr/json`)
-      if (!r.ok || !Array.isArray(r.data)) return fail(own)
+      if (!r.ok || !Array.isArray(r.data)) return fail(own, r.status)
       const jobs = breezyJobs(r.data as Parameters<typeof breezyJobs>[0])
       const employer = b.employer ?? jobs.find((j) => j.posting.employer)?.posting.employer ?? null
       if (employer) jobs.forEach((j) => { j.posting.employer = j.posting.employer || employer })
@@ -274,8 +283,9 @@ async function readBoard(b: Board, deadline: number): Promise<Read> {
     }
     case 'teamtailor': {
       const own = `https://${b.key}.teamtailor.com/jobs/`
-      const xml = await getText(`https://${b.key}.teamtailor.com/jobs.rss`)
-      if (xml == null || !/<rss\b/.test(xml)) return fail(own)
+      const rss = await getPage(`https://${b.key}.teamtailor.com/jobs.rss`)
+      const xml = rss.text
+      if (xml == null || !/<rss\b/.test(xml)) return fail(own, rss.status)
       const t = teamtailorJobs(xml)
       const employer = b.employer ?? t.employer
       if (employer) t.jobs.forEach((j) => { j.posting.employer = employer })
@@ -285,7 +295,7 @@ async function readBoard(b: Board, deadline: number): Promise<Read> {
       const own = `https://ats.rippling.com/${b.key}/jobs/`
       const r = await getJson(`https://api.rippling.com/platform/api/ats/v1/board/${b.key}/jobs`)
       if (r.throttled) return { ...fail(own), throttled: true }
-      if (!r.ok || !Array.isArray(r.data)) return fail(own)
+      if (!r.ok || !Array.isArray(r.data)) return fail(own, r.status)
       const list = r.data as { uuid?: string }[]
       // The board page (ats.rippling.com) answers Cloudflare's 403 challenge, so its <title> never gave a name and every board read
       // empty (1,453 of 1,554 on 2026-12-28). The job's own record names the company.
@@ -300,7 +310,7 @@ async function readBoard(b: Board, deadline: number): Promise<Read> {
       const page = await getPage(`https://recruiting.paylocity.com/Recruiting/Jobs/All/${b.key}`)
       if (page.throttled) return { ...fail(''), throttled: true }
       const html = page.text
-      if (html == null || !/pageData\s*=/.test(html)) return fail('')
+      if (html == null || !/pageData\s*=/.test(html)) return fail('', page.status)
       const p = paylocityJobs(html)
       const employer = b.employer ?? p.employer
       if (employer) p.jobs.forEach((j) => { j.posting.employer = employer })
@@ -330,7 +340,7 @@ export async function runDiscoveredBoardFeed(now = new Date(), opts: { boards?: 
     })),
   ]
   const res: DiscoveredFeedResult = {
-    boards: boards.length, boardsRead: 0, boardsLive: 0, boardsDead: 0, boardsThrottled: 0, listed: 0, confirmed: 0, archived: 0, revived: 0, candidates: 0, openJobsEstimate: null,
+    boards: boards.length, boardsRead: 0, boardsLive: 0, boardsDead: 0, boardsThrottled: 0, boardsRetry: 0, listed: 0, confirmed: 0, archived: 0, revived: 0, candidates: 0, openJobsEstimate: null,
     created: 0, skippedByScreen: 0, skippedHeldElsewhere: 0, skippedNoName: 0, stoppedAtBudget: false,
   }
   const at = new Date()
@@ -353,6 +363,12 @@ export async function runDiscoveredBoardFeed(now = new Date(), opts: { boards?: 
       if (read.throttled) { res.boardsThrottled += 1; continue }
       res.boardsRead += 1
       const checked = new Date()
+      if (!read.ok && read.transient) {
+        // Not answered: keep its status and try again tomorrow; four misses in a row and it stops being read (failures < 4).
+        res.boardsRetry += 1
+        await prisma.discoveredBoard.update({ where: { id: b.id }, data: { checkedAt: checked, failures: { increment: 1 }, nextReadAt: new Date(checked.getTime() + PASSING_FAILURE_RETRY_MS) } })
+        continue
+      }
       if (!read.ok) {
         res.boardsDead += 1
         await prisma.discoveredBoard.update({ where: { id: b.id }, data: { status: 'dead', checkedAt: checked, failures: { increment: 1 }, nextReadAt: new Date(checked.getTime() + nextReadDelayMs(null, false)) } })

@@ -268,3 +268,19 @@ describe('US country spellings', () => {
     for (const c of ['Canada', 'United Kingdom', 'UAE', 'Australia', 'United States Minor Outlying Islands']) expect(isUsJob(null, c)).toBe(false)
   })
 })
+
+describe('board reads that got no answer', () => {
+  it('counts a timeout or a server error as passing, and a 404, 410 or 400 as firm', async () => {
+    const { isPassingFailure } = await import('@/lib/jobs/board-discovery-rules')
+    for (const s of [0, 500, 502, 503, 504]) expect(isPassingFailure(s)).toBe(true)
+    for (const s of [200, 400, 403, 404, 410]) expect(isPassingFailure(s)).toBe(false)
+  })
+})
+
+describe('Teamtailor city that is the country', () => {
+  it('does not repeat the country', async () => {
+    const { teamtailorJobs } = await import('@/lib/jobs/board-discovery-rules')
+    const xml = `<rss><channel><title>Tilt Collective</title><item><title>Associate, Grants</title><link>https://tiltcollective.teamtailor.com/jobs/8942968-associate-grants</link><remoteStatus>fully</remoteStatus><tt:locations><tt:location><tt:city>United States</tt:city><tt:country>United States</tt:country></tt:location></tt:locations></item></channel></rss>`
+    expect(teamtailorJobs(xml).jobs.map((j) => j.posting.location)).toEqual(['Remote, United States'])
+  })
+})
