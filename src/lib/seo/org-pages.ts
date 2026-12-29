@@ -189,6 +189,14 @@ export async function buildOrgJobStats(): Promise<Map<string, StateFigure & { ci
       SELECT id, title, "companyName", "companyId", location, "locationState" AS st, lower("locationCity") AS city,
         level, "postingSignals", "createdAt", "lastVerifiedAt", "targetFunction" AS fn, cardinality("aiSkillItems") > 0 AS ai
       ${jobsFrom} AND "locationState" IS NOT NULL`
+    // One name per company, the one most of its jobs carry: "Anduril" and "Anduril Industries" were two lines of the same list.
+    await tx.$executeRaw`
+      UPDATE org_jobs j SET "companyName" = t.name
+      FROM (
+        SELECT DISTINCT ON ("companyId") "companyId" AS cid, "companyName" AS name
+        FROM org_jobs WHERE "companyId" IS NOT NULL GROUP BY 1, 2 ORDER BY 1, count(*) DESC, 2
+      ) t
+      WHERE j."companyId" = t.cid AND j."companyName" <> t.name`
     const rows = await tx.$queryRaw<(JobStatRow & { st: string; city: string | null; by_state: number })[]>`
       SELECT st, city, GROUPING(city)::int AS by_state,
         count(*)::int AS open,

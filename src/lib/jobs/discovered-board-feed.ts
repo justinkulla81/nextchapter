@@ -7,7 +7,7 @@ import { stampVerified } from '@/lib/jobs/liveness-store'
 import { BOARD_REVIVE_REASONS } from '@/lib/jobs/board-revive-rules'
 import { parseJobPostingLd } from '@/lib/jobs/gov-feed-core'
 import {
-  ashbyJobs, bambooDetail, bambooJobs, BOARD_OPEN_JOBS_CAP_DEFAULT, boardLanes, breezyJobs, FEED_SYSTEMS, greenhouseJobs, leverJobs, nameFromTitle, nextReadDelayMs,
+  ashbyJobs, bambooCompanyName, bambooDetail, bambooJobs, BOARD_OPEN_JOBS_CAP_DEFAULT, boardLanes, breezyJobs, FEED_SYSTEMS, greenhouseJobs, isJobSystemName, leverJobs, nameFromTitle, nextReadDelayMs,
   paylocityJobs, recruiteeJobs, ripplingCompanyName, ripplingDetail, ripplingJobs, smartRecruitersJobs, smartRecruitersText, teamtailorJobs,
   newRowsAllowed, type BoardJob, type BoardSystem,
 } from '@/lib/jobs/board-discovery-rules'
@@ -238,7 +238,9 @@ async function readBoard(b: Board, deadline: number): Promise<Read> {
       const r = await getJson(`https://${b.key}.bamboohr.com/careers/list`)
       if (!r.ok) return fail(own)
       const d = r.data as { result?: unknown[] }
-      const name = b.employer ?? (d.result?.length ? await pageTitleName(`https://${b.key}.bamboohr.com/careers`) : null)
+      // The page title is "BambooHR" on every board: read as the name until 2026-12-29, it put 5,058 jobs of ~1,640 employers under BambooHR.
+      const known = isJobSystemName(b.employer) ? null : b.employer
+      const name = known ?? (d.result?.length ? bambooCompanyName((await getJson(`https://${b.key}.bamboohr.com/careers/company-info`)).data as Parameters<typeof bambooCompanyName>[0]) : null)
       const jobs = name ? bambooJobs(b.key, r.data as Parameters<typeof bambooJobs>[1], name) : []
       return { ok: true, complete: true, jobs, total: d.result?.length ?? 0, employer: name, ownPrefix: own }
     }
