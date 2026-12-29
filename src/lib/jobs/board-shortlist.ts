@@ -26,7 +26,7 @@ import { boardFingerprint, claimSnapshotRefresh, eachPart, inBackground, readMan
 import { decodeBoardPart, encodeBoardPart } from '@/lib/jobs/board-snapshot-codec'
 import { annualPayForSort, type BoardSort } from '@/lib/jobs/board-search'
 import { sectorKeep } from '@/lib/jobs/employer-sector'
-import { loadBreadthClassifier, loadJobSocs, type BreadthClassifier, type BreadthPlacement } from '@/lib/jobs/search-breadth-server'
+import { jobSocsHeld, loadBreadthClassifier, loadJobSocs, type BreadthClassifier, type BreadthPlacement } from '@/lib/jobs/search-breadth-server'
 import { emailBreadthFor, type Breadth } from '@/lib/jobs/search-breadth'
 import {
   marketTierFor,
@@ -591,18 +591,26 @@ async function readBoardSnapshot(kind: SnapshotKind, fingerprint: Promise<string
 // every view reads, and the early-career one (ENTRY_IC, EARLY_IC), loaded only
 // when a view's level window includes those rungs — so members who never see
 // early-career jobs, and every email path, don't pay to load them.
-function sharedBoard(extra: Prisma.ExclusiveJobPostingWhereInput, kind: SnapshotKind): () => Promise<LightRow[]> {
+interface SharedBoardLoader {
+  /** The board's rows. `staleOk`: a member is waiting, so a cold instance may answer from a snapshot past its usual age (up to a day). */
+  rows: (staleOk?: boolean) => Promise<LightRow[]>
+  /** This instance already holds the board. */
+  held: () => boolean
+}
+
+function sharedBoard(extra: Prisma.ExclusiveJobPostingWhereInput, kind: SnapshotKind): SharedBoardLoader {
   const name = kind === 'board-core' ? 'core' : 'early career'
-  let shared: { at: number; board: HeldBoard } | null = null
-  let loading: Promise<HeldBoard> | null = null
-  const load = async (held: HeldBoard | null): Promise<HeldBoard> => {
+  // `stale`: past the usual age, served to a waiting member while its replacement loads. Only a caller that said staleOk gets it.
+  let shared: { at: number; board: HeldBoard; stale: boolean } | null = null
+  let loading: Promise<{ board: HeldBoard; stale: boolean }> | null = null
+  const load = async (held: HeldBoard | null, staleOk: boolean): Promise<{ board: HeldBoard; stale: boolean }> => {
     const started = Date.now()
     const fingerprint = snapshotsDisabled() ? Promise.resolve(null) : boardFingerprint()
     // Unchanged since the held copy was read: the held copy, brought up to now.
     // Read every load: a direct listing's still-listed confirmation moves without a board write.
     const listed = getStillListedDirect()
     const counts = getClosedPostingCounts()
-    if (held && held.fingerprint && (await fingerprint) === held.fingerprint) return stillLive(held, Date.now(), await listed, await counts)
+    if (held && held.fingerprint && (await fingerprint) === held.fingerprint) return { board: stillLive(held, Date.now(), await listed, await counts), stale: false }
     // The snapshot another instance wrote, when the board hasn't changed since or it is only minutes old. An instance that already holds a
     // board waits a random moment and looks again before reading the database, so one instance's read serves the rest.
     if (!snapshotsDisabled()) {
@@ -616,11 +624,20 @@ function sharedBoard(extra: Prisma.ExclusiveJobPostingWhereInput, kind: Snapshot
         await new Promise((resolve) => setTimeout(resolve, Math.random() * BOARD_REFRESH_JITTER_MS))
         snap = await fromSnapshot()
       }
+      // A member is waiting and this instance holds nothing: the last snapshot (up to a day old) now, its replacement behind the
+      // response. Reading the changed rows first made one member in every two hours wait 21 s (2026-12-29).
+      if (!snap && !held && staleOk) {
+        const last = await fromSnapshot(REFRESH_GRACE_MS)
+        if (last) {
+          logBoardMemory(`shared board (${name}) from an older snapshot`, { rows: last.rows.length, ms: Date.now() - started, ageMin: Math.round((started - last.readAt) / 60_000) })
+          return { board: stillLive(last, Date.now(), await listed, await counts), stale: true }
+        }
+      }
       // Another instance is already reading the replacement: keep serving the last snapshot (up to a day old) or the held copy until it is stored.
       if (!snap && !(await claimSnapshotRefresh(kind))) snap = await fromSnapshot(REFRESH_GRACE_MS)
       if (snap) {
         logBoardMemory(`shared board (${name}) from snapshot`, { rows: snap.rows.length, ms: Date.now() - started })
-        return stillLive(snap, Date.now(), await listed, await counts)
+        return { board: stillLive(snap, Date.now(), await listed, await counts), stale: false }
       }
     }
     const before = await fingerprint
@@ -645,34 +662,46 @@ function sharedBoard(extra: Prisma.ExclusiveJobPostingWhereInput, kind: Snapshot
     const board = delta ? stillLive(read, Date.now(), listedNow, closedCounts) : read
     logBoardMemory(`shared board (${name})${delta ? ' from changed rows' : ''}`, { rows: board.rows.length, ms: Date.now() - started })
     publishBoard(kind, board, snapshotVersion(before, after))
-    return board
+    return { board, stale: false }
   }
-  return () => {
+  const start = (staleOk: boolean): Promise<{ board: HeldBoard; stale: boolean }> => {
+    if (loading) return loading
+    const started = Date.now()
+    const next = load(shared?.board ?? null, staleOk)
+    loading = next
+    next.then(
+      ({ board, stale }) => {
+        shared = { at: started, board, stale }
+        loading = null
+        // The held copy is now the older one, so this load brings it up to date (one instance reads, under the lease).
+        if (stale) inBackground(async () => void (await start(false)))
+      },
+      (error) => {
+        console.error(`Board light rows (${name}): load failed`, error)
+        loading = null
+      }
+    )
+    return next
+  }
+  const rows = async (staleOk = false): Promise<LightRow[]> => {
     const now = Date.now()
-    if (shared && now - shared.at < LIGHT_TTL_MS) return Promise.resolve(shared.board.rows)
-    if (!loading) {
-      const started = now
-      const next = load(shared?.board ?? null)
-      loading = next
-      next.then(
-        (board) => {
-          shared = { at: started, board }
-          loading = null
-        },
-        (error) => {
-          console.error(`Board light rows (${name}): load failed`, error)
-          loading = null
-        }
-      )
-    }
+    const usable = shared && (staleOk || !shared.stale) ? shared : null
+    if (usable && now - usable.at < LIGHT_TTL_MS) return usable.board.rows
+    const next = start(staleOk)
     // Past the minute: the held copy, while the new one loads.
-    if (shared && now - shared.at < SHARED_STALE_MS) return Promise.resolve(shared.board.rows)
-    return loading.then((b) => b.rows)
+    if (usable && now - usable.at < SHARED_STALE_MS) return usable.board.rows
+    const got = await next
+    // A strict caller that joined a member's load gets the replacement, never the older copy.
+    return got.stale && !staleOk ? (await start(false)).board.rows : got.board.rows
   }
+  return { rows, held: () => shared !== null && Date.now() - shared.at < SHARED_STALE_MS }
 }
 
-const loadCoreBoard = sharedBoard({ OR: [{ level: null }, { level: { notIn: EARLY_CAREER_RUNGS } }] }, 'board-core')
-const loadEarlyCareerBoard = sharedBoard({ level: { in: EARLY_CAREER_RUNGS } }, 'board-early')
+const coreBoard = sharedBoard({ OR: [{ level: null }, { level: { notIn: EARLY_CAREER_RUNGS } }] }, 'board-core')
+const earlyCareerBoard = sharedBoard({ level: { in: EARLY_CAREER_RUNGS } }, 'board-early')
+
+/** Whether a board view is quick on this instance: the board and the job occupations are already in memory. */
+export const boardHeld = (): boolean => coreBoard.held() && jobSocsHeld()
 
 // Both boards in one id-sorted array, kept while neither changes (so subsets cut
 // from it are reused too).
@@ -690,11 +719,14 @@ function mergeById(core: LightRow[], early: LightRow[]): LightRow[] {
   return rows
 }
 
-async function loadSharedBoard(withEarlyCareer: boolean): Promise<LightRow[]> {
-  if (!withEarlyCareer) return loadCoreBoard()
-  const [core, early] = await Promise.all([loadCoreBoard(), loadEarlyCareerBoard()])
+async function loadSharedBoard(withEarlyCareer: boolean, staleOk = false): Promise<LightRow[]> {
+  if (!withEarlyCareer) return coreBoard.rows(staleOk)
+  const [core, early] = await Promise.all([coreBoard.rows(staleOk), earlyCareerBoard.rows(staleOk)])
   return mergeById(core, early)
 }
+
+/** Exported for tests: the core board's rows, as loadSharedBoard reads them. */
+export const loadSharedBoardForTest = (staleOk: boolean): Promise<LightRow[]> => loadSharedBoard(false, staleOk)
 
 // Subsets of the shared board, by filter key, so a view's array (and everything
 // memoised on it — company counts) is reused across requests until the board reloads.
@@ -828,12 +860,12 @@ export function splitBoardWhere(
   return levelOnlyFilter(where) ? { levelWhere: where, windows: [] } : null
 }
 
-async function loadLightBoardRows(where: Prisma.ExclusiveJobPostingWhereInput | undefined, postedWithinHours?: number): Promise<LightRow[]> {
+async function loadLightBoardRows(where: Prisma.ExclusiveJobPostingWhereInput | undefined, postedWithinHours?: number, staleOk = false): Promise<LightRow[]> {
   const split = splitBoardWhere(where)
   if (split) {
     const keep = levelOnlyFilter(split.levelWhere)!
     const withEarlyCareer = EARLY_CAREER_RUNGS.some((level) => keep({ level }))
-    const all = await loadSharedBoard(withEarlyCareer)
+    const all = await loadSharedBoard(withEarlyCareer, staleOk)
     const byLevel = subsetOf(all, JSON.stringify(split.levelWhere ?? null), keep)
     const windows = [...split.windows, ...(postedWithinHours === undefined ? [] : [postedWithinFilter(postedWithinHours)])]
     if (windows.length === 0) return byLevel
@@ -1081,6 +1113,8 @@ export async function loadBoardShortlist(opts: {
    * The board passes it for members changing careers or early in their career.
    */
   lift?: (p: BoardRankRow) => boolean
+  /** A member is waiting on the page: a cold instance answers from the last board snapshot, up to a day old, and refreshes behind it. Never the emails. */
+  staleOk?: boolean
 }): Promise<BoardShortlist> {
   // Only relevant jobs reach a member: not confidently outside the US, and not a
   // listing that looks evergreen or fake (see ghost-risk.ts). Excluded rows are kept
@@ -1111,7 +1145,7 @@ export async function loadBoardShortlist(opts: {
   const lap: Record<string, number> = {}
   const timed = <T,>(name: string, p: Promise<T>) => p.finally(() => (lap[name] = Date.now() - t0))
   const [light, classifier, dismissRules] = await Promise.all([
-    timed('rows', loadLightBoardRows(levelWhere, opts.postedWithinHours)),
+    timed('rows', loadLightBoardRows(levelWhere, opts.postedWithinHours, opts.staleOk)),
     breadth === 'off' ? null : timed('classifier', loadBreadthClassifier(opts.candidate)).catch((error) => {
       console.error('Search breadth unavailable, showing the whole window:', error)
       return null
