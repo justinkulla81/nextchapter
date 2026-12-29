@@ -283,6 +283,87 @@ export async function neogovDetail(b: NeogovPlaceBoard, post: BoardPost, place: 
   return { ...p, employer: p.employer || j.employer || b.employer, location: place, employmentType: type }
 }
 
+// NEOGOV by agency: one public body's own career page (www.governmentjobs.com/careers/<agency>), the page the employer links
+// from its own site. Its list (careers/home/index, the page's XHR request) gives ten jobs a page with id, title slug, place and
+// schedule; each job page carries schema.org JobPosting data. Without a sort the list comes back in "relevance" order, which
+// changes between requests (2026-12-29: four pages of Louisville Metro's 39 jobs gave 29 distinct ones), so it is read sorted by
+// title. Job urls are the agency page's own (careers/<agency>/jobs/<id>/<slug>), one prefix per board.
+//
+// governmentjobs.com does not answer this app's servers (2026-12: every request from Vercel's functions timed out connecting, the
+// national sitemap feed included), so these boards are read by the GitHub NEOGOV relay (scripts/neogov-relay/run.mjs), which
+// fetches the pages and hands them to the same parsing through `get`.
+export interface NeogovAgencyBoard extends RegionalBoardBase { agency: string }
+export type NeogovAgencyJob = { id: string; slug: string; title: string; location: string; schedule: string }
+/** Pages a list is read to at most (10 jobs a page). */
+export const NEOGOV_AGENCY_MAX_PAGES = 20
+export const neogovAgencyListUrl = (agency: string, page: number) =>
+  `https://www.governmentjobs.com/careers/home/index?agency=${encodeURIComponent(agency)}&sort=PositionTitle&isDescendingSort=false&page=${page}`
+export const neogovAgencyPrefix = (agency: string) => `https://www.governmentjobs.com/careers/${agency}/jobs/`
+/** A job's url from its list key (`<id>/<slug>`). */
+export const neogovAgencyJobUrl = (agency: string, key: string) => `${neogovAgencyPrefix(agency)}${key}`
+/** Fetches a page's text (null when it could not be read): the network by default, the relay's pages otherwise. */
+export type PageSource = (url: string) => Promise<string | null>
+
+const stripTags = (s: string) => decodeEntities(s.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim()
+
+/** The jobs on one list page, and the agency's own total ("39 Job Postings found"), null when the page is not a job list. */
+export function parseNeogovAgencyList(html: string, agency: string): { jobs: NeogovAgencyJob[]; total: number | null } | null {
+  const total = /id="job-postings-number">\s*(\d+)\s*</.exec(html)
+  const empty = /class="jobs-not-found-container"/.test(html)
+  if (!total && !empty) return null
+  const jobs: NeogovAgencyJob[] = []
+  const link = new RegExp(`href="/careers/${agency.replace(/[^a-z0-9_-]/gi, '')}/jobs/(\\d+)/([^"?#]+)"[^>]*>([^<]*)<`, 'i')
+  for (const item of html.split(/<li class="list-item"/).slice(1)) {
+    const a = link.exec(item)
+    if (!a) continue
+    const meta = /<ul class="list-meta">([\s\S]*?)<\/ul>/.exec(item)?.[1] ?? ''
+    // The plain <li>s: the place, then the schedule and pay ("Full_Time - $17.52 Hourly"); the classed ones are the category.
+    const plain = [...meta.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => stripTags(m[1])).filter(Boolean)
+    const isSchedule = (s: string) => /time|hourly|annually|qualifications|negotiable|\$/i.test(s) && !/\b[A-Z]{2}\b\s*$/.test(s)
+    const location = plain.find((s) => !isSchedule(s) && !/^(category|department):/i.test(s)) ?? ''
+    const schedule = plain.find((s) => s !== location && isSchedule(s)) ?? ''
+    jobs.push({ id: a[1], slug: a[2], title: decodeEntities(a[3]).trim(), location, schedule })
+  }
+  return { jobs, total: total ? Number(total[1]) : 0 }
+}
+
+const neogovListGet: PageSource = async (url) => {
+  const res = await request(url, { headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' } })
+  try { return res ? await res.text() : null } catch { return null }
+}
+
+/**
+ * Every job on the agency's list: pages in title order until a page adds no new job. Complete only when the list was read to its
+ * end and holds as many jobs as the agency's own total, so a short or failed read never archives our rows.
+ */
+export async function listNeogovAgency(b: NeogovAgencyBoard, deadline: number, get: PageSource = neogovListGet, pauseMs = 1000): Promise<{ posts: BoardPost[]; complete: boolean }> {
+  const posts: BoardPost[] = []
+  const seen = new Set<string>()
+  let total: number | null = null
+  for (let page = 1; page <= NEOGOV_AGENCY_MAX_PAGES; page++) {
+    if (Date.now() > deadline) return { posts, complete: false }
+    const html = await get(neogovAgencyListUrl(b.agency, page))
+    const parsed = html === null ? null : parseNeogovAgencyList(html, b.agency)
+    if (!parsed) return { posts, complete: false }
+    if (page === 1) total = parsed.total
+    const fresh = parsed.jobs.filter((j) => !seen.has(j.id))
+    if (fresh.length === 0) return { posts, complete: posts.length >= (total ?? 0) }
+    for (const j of fresh) { seen.add(j.id); posts.push({ key: `${j.id}/${j.slug}`, title: j.title, data: j }) }
+    if (pauseMs > 0) await sleep(pauseMs)
+  }
+  return { posts, complete: false }
+}
+
+/** The job page's JobPosting data, under the board's employer name, placed at the region town the list named. */
+export async function neogovAgencyDetail(b: NeogovAgencyBoard, post: BoardPost, place: string, get: PageSource = getText): Promise<FeedPosting | null> {
+  const page = await get(neogovAgencyJobUrl(b.agency, post.key))
+  const p = page ? parseJobPostingLd(page) : null
+  if (!p) return null
+  const j = post.data as NeogovAgencyJob
+  const type = p.employmentType ?? (/part[_ -]?time/i.test(j.schedule) ? 'part_time' : /full[_ -]?time/i.test(j.schedule) ? 'full_time' : null)
+  return { ...p, employer: b.employer, location: place, employmentType: type }
+}
+
 // ADP Workforce Now's public career center (workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html?cid=...),
 // the page employers link from their own career sites. Its JSON list and job text need no login. The host serves no
 // robots.txt (the address redirects to ADP's login page), so no path is disallowed. Job urls are the career center's own,

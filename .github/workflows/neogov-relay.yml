@@ -1,0 +1,30 @@
+# Reads Louisville's NEOGOV agency pages (Louisville Metro Government, MSD) from a GitHub runner, because governmentjobs.com does not
+# answer Vercel's addresses, and posts the pages to the app (/api/admin/neogov-relay), which files the jobs through the regional
+# employer feed. See scripts/neogov-relay/run.mjs. About 45 requests a run, one a second; no dependencies installed.
+# Needs the repository secrets NEXTCHAPTER_URL and CRON_SECRET (the same ones workday-relay uses).
+name: NEOGOV relay
+
+on:
+  schedule:
+    - cron: '37 5 * * 2'   # Tuesdays 05:37 UTC, the day after the weekly regional employer feed
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/neogov-relay
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read NEOGOV agency pages
+        env:
+          NEXTCHAPTER_URL: ${{ secrets.NEXTCHAPTER_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: node scripts/neogov-relay/run.mjs
