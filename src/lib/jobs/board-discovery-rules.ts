@@ -389,11 +389,22 @@ export function smartRecruitersText(detail: { jobAd?: { sections?: Record<string
 }
 
 /** The employer's name from a board page's <title> ("Notion Jobs", "Palantir Technologies"), for systems whose API gives none. */
+/** A job system's own name ("BambooHR"), which a board's page title can carry instead of the employer's. */
+export function isJobSystemName(name: string | null | undefined): boolean {
+  return /^(bamboo\s?hr|greenhouse|lever|ashby|smart\s?recruiters|recruitee|breezy(\s?hr)?|teamtailor|rippling|paylocity)$/i.test((name ?? '').trim())
+}
+
+/** The employer on BambooHR's /careers/company-info. Its careers page is titled "BambooHR" for every customer. */
+export function bambooCompanyName(d: { result?: { name?: string | null } | null } | null): string | null {
+  const name = d?.result?.name?.replace(/\s+/g, ' ').trim()
+  return name && !/^our company$/i.test(name) && !isJobSystemName(name) ? name : null
+}
+
 export function nameFromTitle(html: string | null): string | null {
   const t = /<title>([^<]{1,120})<\/title>/i.exec(html ?? '')?.[1]
   if (!t) return null
   const name = decodeEntities(t).replace(/\s*[-–|]\s*(careers|jobs|job board).*$/i, '').replace(/\s+(careers|jobs)$/i, '').trim()
-  return name && !/^(jobs|careers|lever|ashby|not found)$/i.test(name) ? name : null
+  return name && !isJobSystemName(name) && !/^(jobs|careers|not found)$/i.test(name) ? name : null
 }
 
 /** A bot challenge, not a rate limit: Cloudflare marks the answer it sends instead of the page with cf-mitigated: challenge. */

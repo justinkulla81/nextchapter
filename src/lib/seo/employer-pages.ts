@@ -1,5 +1,6 @@
 import 'server-only'
 import { cache } from 'react'
+import { aliasCompanyId } from '@/lib/companies/company-alias'
 import { prisma } from '@/lib/prisma'
 import { memoTtl, sharedLoad } from '@/lib/db/heavy'
 import { claimSlug } from '@/lib/org-claims/urls'
@@ -264,6 +265,10 @@ export async function employerPageCanonicalRows(): Promise<{ id: string; canonic
  */
 export async function resolveEmployerSlug(slug: string): Promise<string | null> {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length < 3) return null
+  // A company merged into another leaves its name as a confirmed alias, so its old address goes to the survivor.
+  const merged = await aliasCompanyId(canonicalFromEmployerSlug(slug))
+  const survivor = merged ? await prisma.company.findUnique({ where: { id: merged }, select: { id: true, canonicalNameNormalized: true } }) : null
+  if (survivor) return employerSlug(survivor.canonicalNameNormalized, survivor.id)
   const rows = await prisma.company.findMany({
     where: { canonicalNameNormalized: { startsWith: `${canonicalFromEmployerSlug(slug)} ` } },
     select: { id: true, canonicalNameNormalized: true },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ashbyJobs, newRowsAllowed, blocksForPrefix, DISCOVERY, greenhouseJobs, keysInBlock, leverJobs, nameFromTitle, nextReadDelayMs, parseClusterLine,
+  ashbyJobs, bambooCompanyName, isJobSystemName, newRowsAllowed, blocksForPrefix, DISCOVERY, greenhouseJobs, keysInBlock, leverJobs, nameFromTitle, nextReadDelayMs, parseClusterLine,
   smartRecruitersJobs, smartRecruitersText, stateIn, type IndexBlock,
 } from '@/lib/jobs/board-discovery-rules'
 
@@ -76,6 +76,12 @@ describe('board readers', () => {
     expect(stateIn('Philadelphia, Pennsylvania, United States')).toBe('PA')
     expect(stateIn('Remote')).toBeNull()
     expect(nameFromTitle('<title>Notion Jobs</title>')).toBe('Notion')
+    expect(nameFromTitle('<title>\n\t\tBambooHR\t</title>')).toBeNull()
+    expect(isJobSystemName('BambooHR')).toBe(true)
+    expect(isJobSystemName('Bamboo Health')).toBe(false)
+    expect(bambooCompanyName({ result: { name: 'AmeriPharma ' } })).toBe('AmeriPharma')
+    expect(bambooCompanyName({ result: { name: 'Our Company' } })).toBeNull()
+    expect(bambooCompanyName(null)).toBeNull()
     expect(nameFromTitle('<title>Palantir Technologies</title>')).toBe('Palantir Technologies')
     expect(nextReadDelayMs(12, true)).toBe(86_400_000)
     expect(nextReadDelayMs(0, true)).toBe(7 * 86_400_000)

@@ -68,6 +68,7 @@ export async function mergeCompanies(
     await tx.exclusiveJobPosting.updateMany({ where: from, data: to })
     await tx.companyJobOpening.updateMany({ where: from, data: to })
     await tx.companyIntel.updateMany({ where: from, data: to })
+    await tx.companyEvent.updateMany({ where: from, data: to }) // deleted with the source otherwise (cascade)
     await tx.insiderRequest.updateMany({ where: from, data: to })
     await tx.outplacementEmployerOrg.updateMany({ where: from, data: to })
     await tx.recruiterFirm.updateMany({ where: from, data: to })

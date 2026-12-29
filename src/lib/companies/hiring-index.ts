@@ -1,6 +1,7 @@
 import 'server-only'
 import { prisma } from '@/lib/prisma'
 import { linkPostingsToCompanies } from '@/lib/companies/posting-company'
+import { retryOnDeadlock } from '@/lib/jobs/liveness-store'
 import { buildOpeningRow, closeArchivedSince, sweepOpenOpenings, upsertOpenings, type OpeningRow } from '@/lib/companies/job-openings'
 import {
   AREA_SHRINK_K,
@@ -253,12 +254,13 @@ export async function companyIdsToProfile(opts: { all?: boolean; since?: Date; s
   return rows.map((r) => r.id)
 }
 
-const MARKET_PAGE = 5_000
+/** Small pages: 5,000 openings a statement held its row locks up to 41 s, long enough to deadlock with the job feeds (2026-12-24, 12-29). */
+const MARKET_PAGE = 1_000
 
 async function priceOpenings(key: 'url' | 'id', values: string[]): Promise<{ openings: number; postings: number }> {
   const scope = `AND o.${key} = ANY($1::text[])`
   const params = [values]
-  const openings = await prisma.$executeRawUnsafe(
+  const openings = await retryOnDeadlock(() => prisma.$executeRawUnsafe(
     `
     WITH m AS (
       SELECT o.id,
@@ -292,20 +294,27 @@ async function priceOpenings(key: 'url' | 'id', values: string[]): Promise<{ ope
     )
     `,
     ...params
-  )
-  const postings = await prisma.$executeRawUnsafe(
+  ))
+  // The postings are locked in id order first, the order stampVerified uses, so the two wait for each other instead of deadlocking.
+  const postings = await retryOnDeadlock(() => prisma.$executeRawUnsafe(
     `
-    UPDATE "ExclusiveJobPosting" p SET
-      "marketPayLow" = o."marketPayLow", "marketPayMid" = o."marketPayMid", "marketPayHigh" = o."marketPayHigh",
-      "marketPayBasis" = o."marketPayBasis", "marketPaySample" = o."marketPaySample", "payVsMarket" = o."payVsMarket"
-    FROM "CompanyJobOpening" o
-    WHERE o.url = p.url ${scope} ${key === 'id' ? 'AND p."archivedAt" IS NULL' : ''}
+    WITH due AS MATERIALIZED (
+    SELECT p.id, o."marketPayLow", o."marketPayMid", o."marketPayHigh", o."marketPayBasis", o."marketPaySample", o."payVsMarket"
+    FROM "CompanyJobOpening" o JOIN "ExclusiveJobPosting" p ON p.url = o.url
+    WHERE TRUE ${scope} ${key === 'id' ? 'AND p."archivedAt" IS NULL' : ''}
       AND (p."marketPayMid" IS DISTINCT FROM o."marketPayMid" OR p."marketPayLow" IS DISTINCT FROM o."marketPayLow"
         OR p."marketPayHigh" IS DISTINCT FROM o."marketPayHigh" OR p."marketPayBasis" IS DISTINCT FROM o."marketPayBasis"
         OR p."marketPaySample" IS DISTINCT FROM o."marketPaySample" OR p."payVsMarket" IS DISTINCT FROM o."payVsMarket")
+    ORDER BY p.id
+    FOR UPDATE OF p
+    )
+    UPDATE "ExclusiveJobPosting" p SET
+      "marketPayLow" = due."marketPayLow", "marketPayMid" = due."marketPayMid", "marketPayHigh" = due."marketPayHigh",
+      "marketPayBasis" = due."marketPayBasis", "marketPaySample" = due."marketPaySample", "payVsMarket" = due."payVsMarket"
+    FROM due WHERE p.id = due.id
     `,
     ...params
-  )
+  ))
   return { openings, postings }
 }
 
@@ -452,7 +461,7 @@ export async function rebuildHiringProfilesPaged(ids: string[], opts: PagingOpti
       total.remaining = ids.length - i
       break
     }
-    total.written += await rebuildHiringProfiles(ids.slice(i, i + PROFILE_PAGE))
+    total.written += await retryOnDeadlock(() => rebuildHiringProfiles(ids.slice(i, i + PROFILE_PAGE)))
     total.pages++
     if (opts.onPage && (await opts.onPage(Math.min(i + PROFILE_PAGE, ids.length), ids.length)) === false) {
       total.remaining = ids.length - Math.min(i + PROFILE_PAGE, ids.length)
@@ -463,7 +472,8 @@ export async function rebuildHiringProfilesPaged(ids: string[], opts: PagingOpti
   return total
 }
 
-const PROFILE_PAGE = 1_000
+/** 1,000 companies a statement took up to 105 s and hit the 2-minute statement limit once (2026-12-25). */
+const PROFILE_PAGE = 250
 
 /** The archive time the last finished run's close stopped at, from its ledger note; null when it finished (or left none). */
 export function closeFromFrom(detail: string | null | undefined): Date | null {
@@ -586,10 +596,10 @@ export async function rebuildHiringIndex(opts: {
   const marketDeadline = part === 'pricing' ? started + 120_000 : deadline - 40_000
   const profileDeadline = part === 'pricing' ? started + 190_000 : deadline
   const market = pricing
-    ? await timed('market', async () => priceOpeningsPaged(await openingIdsToPrice({ since, shard }), { deadline: marketDeadline, pauseMs: 500 }), null)
+    ? await timed('market', async () => priceOpeningsPaged(await openingIdsToPrice({ since, shard }), { deadline: marketDeadline, pauseMs: 100 }), null)
     : null
   const profiles = pricing
-    ? await timed('profiles', async () => rebuildHiringProfilesPaged(await companyIdsToProfile({ since, shard }), { deadline: profileDeadline, pauseMs: 500 }), null)
+    ? await timed('profiles', async () => rebuildHiringProfilesPaged(await companyIdsToProfile({ since, shard }), { deadline: profileDeadline, pauseMs: 100 }), null)
     : null
   const failed = Object.entries(errors)
   if (failed.length > 0) throw new Error(`company hiring index: ${failed.map(([phase, message]) => `${phase} failed after ${Math.round(ms[phase] / 1000)}s (${message})`).join('; ')}`)
