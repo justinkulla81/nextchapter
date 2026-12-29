@@ -6,8 +6,11 @@
 const UA = 'NextChapterResearch/1.0 (+https://launchyournextchapter.com/reports)'
 const BASE = (process.env.NEXTCHAPTER_URL ?? '').replace(/\/$/, '')
 const AUTH = { Authorization: `Bearer ${process.env.CRON_SECRET ?? ''}` }
-const WORKERS = 2
-const PAUSE_MS = 1000
+// One request at a time, 4 s apart. On 2026-12-29 two at a time with 1 s pauses drew a challenge for 284 of 300 sites; one at a time
+// 4 s apart drew one for 6 of 68 over five minutes, with no build-up.
+const WORKERS = 1
+const PAUSE_MS = 4000
+const BATCH = 150
 const POST_CHUNK = 50
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -63,7 +66,7 @@ const challenged = (a) => /challenge/i.test(a.cfMitigated ?? '') || a.status ===
 
 async function main() {
   if (!BASE || !process.env.CRON_SECRET) { console.error('Set NEXTCHAPTER_URL and CRON_SECRET in the repository secrets.'); process.exit(1) }
-  const due = await fetch(`${BASE}/api/admin/workday-relay`, { headers: AUTH })
+  const due = await fetch(`${BASE}/api/admin/workday-relay?limit=${BATCH}`, { headers: AUTH })
   // Before the batch deploy that carries the endpoint, the app has no such route: nothing to do yet, not a failure.
   if (due.status === 404) { console.log('The app has no /api/admin/workday-relay yet (waiting for the deploy); nothing checked.'); return }
   if (!due.ok) { console.error(`The app answered ${due.status} for the due list.`); process.exit(1) }
@@ -73,7 +76,7 @@ async function main() {
   // The challenge falls on requests, not sites: the ones challenged get one more try at the end of the run.
   const retry = boards.filter((b) => challenged(answers.get(b.id)))
   if (retry.length) {
-    await sleep(30000)
+    await sleep(60000)
     for (const [id, a] of await checkAll(retry)) if (!challenged(a)) answers.set(id, a)
   }
   const all = [...answers.values()]

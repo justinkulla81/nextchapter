@@ -177,8 +177,8 @@ async function checkWorkdayBoards(started: number, res: BoardDiscoveryResult): P
 // from here says nothing about the site. A scheduled GitHub job (.github/workflows/workday-relay.yml) asks for the blocked sites
 // due, makes the same one-job list request from its own address, and posts the answers back. A site challenged there too stays
 // blocked and is asked again the next day: the challenge falls on requests, not on sites.
-// Database per relay run: one read of up to 300 rows (id, key, ~100 B), one narrow update each, plus one bounded companyName read
-// (40 rows) per newly live tenant = under 1 MB a run, 4 runs a day.
+// Database per relay run: one read of up to 150 rows (300 at most) (id, key, ~100 B), one narrow update each, plus one bounded companyName read
+// (40 rows) per newly live tenant = under 1 MB a run, 12 runs a day.
 
 export const WORKDAY_RELAY_BATCH = 300
 const WORKDAY_RELAY_RETRY_MS = 20 * 3_600_000
