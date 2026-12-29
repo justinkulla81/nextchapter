@@ -28,7 +28,8 @@ const pick = (list: MetadataRoute.Sitemap, min: number): Entry[] =>
 
 async function priorityEntries(): Promise<Entry[]> {
   const [main, titles, places, layoffs] = await Promise.all([
-    mainSitemap().then((l) => pick(l, 0.6)).catch(() => []),
+    // Priority 0.6 and up, plus the state COBRA vs ACA and unemployment guides (0.5 in the main sitemap; searched by state).
+    mainSitemap().then((l) => [...pick(l, 0.6), ...pick(l.filter((e) => /\/(resources\/cobra-aca|unemployment-benefits)\//.test(e.url)), 0)]).catch(() => []),
     salariesSitemap().then((l) => pick(l, 0)).catch(() => []),
     placesSitemap().then((l) => pick(l, 0.5)).catch(() => []),
     layoffEntries().catch(() => []),
