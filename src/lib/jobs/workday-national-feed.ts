@@ -218,9 +218,11 @@ export async function runWorkdayNationalFeed(now = new Date(), opts: { boards?: 
       const site = `${board.host}/${board.site}`
       if (challenged.has(site)) { res.skippedChallenged = (res.skippedChallenged ?? 0) + 1; continue }
       asked += 1
-      const before = failures['429-challenge'] ?? 0
-      const posting = await fetchDetail(board, post, failures)
-      if ((failures['429-challenge'] ?? 0) > before) challenged.add(site)
+      // This read's own failure, then added to the run's tally: four reads run at once, so the shared tally cannot say whose it was.
+      const mine: Record<string, number> = {}
+      const posting = await fetchDetail(board, post, mine)
+      for (const [k, v] of Object.entries(mine)) failures[k] = (failures[k] ?? 0) + v
+      if (mine['429-challenge']) challenged.add(site)
       if (!posting) continue
       res.fetched += 1
       // A job whose own place does not name a US state is kept only when its listing says outright it is in the US.
