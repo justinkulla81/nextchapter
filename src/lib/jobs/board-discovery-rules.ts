@@ -42,7 +42,8 @@ export function stateIn(location: string | null | undefined): string | null {
 
 /** Whether the board's job is in the US: a US location, or a remote job the board files under the US. */
 export function isUsJob(location: string | null, country?: string | null): boolean {
-  if (country) return /^(us|usa|united states)$/i.test(country.trim())
+  // Ashby spells it several ways ("USA", "United States", "United States of America"; Veeda AI's US job, 2026-12-29).
+  if (country) return /^(us|usa|u\.s\.(a\.)?|united states( of america)?)$/i.test(country.trim())
   return classifyLocation(location) === 'us'
 }
 
@@ -450,6 +451,19 @@ export function boardLanes<T extends { system: string }>(boards: readonly T[], p
   const pacedQueue = boards.filter((b) => paced.includes(b.system))
   const otherQueue = boards.filter((b) => !paced.includes(b.system))
   return (worker) => (worker === 0 ? pacedQueue.shift() ?? otherQueue.shift() : otherQueue.shift())
+}
+
+/** The addresses an Ashby board's jobs are held under: our lowercased key, and the board as its job links spell it (jobs.ashbyhq.com/PostHog/...). */
+export function ashbyBoardPrefixes(key: string, jobs: { jobUrl?: string }[] | undefined): string[] {
+  const slug = (jobs ?? []).map((j) => /^https:\/\/jobs\.ashbyhq\.com\/([^/?#]+)\//.exec(j.jobUrl ?? '')?.[1]).find(Boolean)
+  return [...new Set([`https://jobs.ashbyhq.com/${key}/`, ...(slug ? [`https://jobs.ashbyhq.com/${slug}/`] : [])])]
+}
+
+/** The most common non-empty name, or null. */
+export function mostCommonName(names: (string | null | undefined)[]): string | null {
+  const tally = new Map<string, number>()
+  for (const n of names) if (n && n.trim()) tally.set(n.trim(), (tally.get(n.trim()) ?? 0) + 1)
+  return [...tally.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
 }
 
 /** How long until a board is read again: daily when live, weekly when it listed no US jobs, monthly when it did not answer. */
