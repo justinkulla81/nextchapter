@@ -165,3 +165,39 @@ describe('board revive', () => {
     expect(reviveKey('Acme, Inc.', 'Senior  Accountant')).toBe(reviveKey('acme inc', 'senior accountant'))
   })
 })
+
+describe('Workday one-job check (app checker and GitHub relay)', () => {
+  const full = {
+    total: 585,
+    jobPostings: [{ externalPath: '/job/Columbus-OH/Nurse_R123' }, { externalPath: '/job/x' }],
+    facets: [
+      { facetParameter: 'locationMainGroup', values: [
+        { descriptor: 'Locations', values: [{ descriptor: 'United States of America', count: 570 }, { descriptor: 'Canada', count: 15 }] },
+      ] },
+      { facetParameter: 'timeType', values: [{ descriptor: 'Full time', count: 400 }] },
+    ],
+  }
+
+  it('reads total, US jobs and the first job', async () => {
+    const { readWorkdayCheck } = await import('@/lib/jobs/board-discovery-rules')
+    expect(readWorkdayCheck(200, null, full)).toEqual({ ok: true, rateLimited: false, jobs: 585, us: 570, firstPath: '/job/Columbus-OH/Nurse_R123' })
+  })
+
+  it('tells a bot challenge, a rate limit and a gone site apart', async () => {
+    const { readWorkdayCheck } = await import('@/lib/jobs/board-discovery-rules')
+    expect(readWorkdayCheck(429, 'challenge', null).blocked).toBe(true)
+    expect(readWorkdayCheck(429, null, null)).toMatchObject({ ok: false, rateLimited: true })
+    expect(readWorkdayCheck(422, null, { errorCode: 'HTTP_422' })).toMatchObject({ ok: false, rateLimited: false })
+    expect(readWorkdayCheck(422, null, null).blocked).toBeUndefined()
+    expect(readWorkdayCheck(200, null, { total: 0, jobPostings: [], facets: [] })).toMatchObject({ ok: true, jobs: 0, us: null })
+  })
+
+  it('the relay trims a body without changing what the app reads', async () => {
+    const { readWorkdayCheck } = await import('@/lib/jobs/board-discovery-rules')
+    const { trimBody } = await import('../../scripts/workday-relay/run.mjs')
+    const trimmed = trimBody(full)
+    expect(trimmed).toEqual({ total: 585, jobPostings: [{ externalPath: '/job/Columbus-OH/Nurse_R123' }], facets: [{ values: [{ descriptor: 'United States of America', count: 570 }] }] })
+    expect(readWorkdayCheck(200, null, trimmed)).toEqual(readWorkdayCheck(200, null, full))
+    expect(trimBody(null)).toBeNull()
+  })
+})

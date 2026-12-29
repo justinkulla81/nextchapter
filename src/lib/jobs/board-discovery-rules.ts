@@ -401,6 +401,26 @@ export function isBotChallenge(status: number, cfMitigated: string | null): bool
   return (status === 429 || status === 403 || status === 503) && /challenge/i.test(cfMitigated ?? '')
 }
 
+type WorkdayFacet = { descriptor?: string; count?: number; values?: WorkdayFacet[] }
+
+export type WorkdayCheck = { ok: boolean; rateLimited: boolean; blocked?: boolean; jobs: number; us: number | null; firstPath: string | null }
+
+/**
+ * What a Workday site's one-job list request says (POST /wday/cxs/<tenant>/<site>/jobs, limit 1): live with how many jobs (and US
+ * jobs, from the location facets), a bot challenge, a rate limit, or gone. Shared by the app's checker and the GitHub relay.
+ */
+export function readWorkdayCheck(status: number, cfMitigated: string | null, body: unknown): WorkdayCheck {
+  if (isBotChallenge(status, cfMitigated)) return { ok: false, rateLimited: false, blocked: true, jobs: 0, us: null, firstPath: null }
+  // Workday answers 429 (or 503) to too many requests from one address: that says nothing about the site, so it is checked again later.
+  if (status === 429 || status === 503) return { ok: false, rateLimited: true, jobs: 0, us: null, firstPath: null }
+  const d = body as { total?: number; facets?: WorkdayFacet[]; jobPostings?: { externalPath?: string }[] } | null
+  if (status < 200 || status >= 300 || !d || typeof d !== 'object') return { ok: false, rateLimited: false, jobs: 0, us: null, firstPath: null }
+  const counts: number[] = []
+  const walk = (vs: WorkdayFacet[] | undefined) => { for (const v of vs ?? []) { if (/^united states/i.test(v.descriptor ?? '')) counts.push(v.count ?? 0); walk(v.values) } }
+  for (const f of d.facets ?? []) walk(f.values)
+  return { ok: true, rateLimited: false, jobs: d.total ?? 0, us: counts.length ? Math.max(...counts) : null, firstPath: d.jobPostings?.[0]?.externalPath ?? null }
+}
+
 /** How long until a board is read again: daily when live, weekly when it listed no US jobs, monthly when it did not answer. */
 export function nextReadDelayMs(usJobs: number | null, ok: boolean): number {
   if (!ok) return 30 * 86_400_000
