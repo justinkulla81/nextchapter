@@ -6,6 +6,7 @@ import { AUTOPOST_CREDIBILITY, AUTOPOST_MAX_LATE_MS, AUTOPOST_MIN_GAP_MS, dueFor
 import { publishDraftAsPage } from './draft-publish'
 import { runDueStoryPosting } from './story-drafts'
 import { postUrl } from './page-posting'
+import { alertLinkedInConnection } from './connection-alert'
 
 /** Warn this many days before the connection's token lapses (LinkedIn issues no refresh token, so it has to be reconnected). */
 const EXPIRY_WARNING_DAYS = 7
@@ -41,11 +42,15 @@ export async function runScheduledLinkedInPosting(now = new Date()): Promise<Sch
   const conn = await pageConnection()
   if (!conn) {
     captureServerEvent('cron', 'linkedin_autopost_not_connected', {})
+    await alertLinkedInConnection(undefined, now).catch(() => false)
     return { status: 'not-connected' }
   }
   const daysLeft = Math.floor((conn.expiresAt.getTime() - now.getTime()) / 86_400_000)
   const connectionDaysLeft = daysLeft <= EXPIRY_WARNING_DAYS ? daysLeft : undefined
-  if (connectionDaysLeft !== undefined) captureServerEvent('cron', 'linkedin_connection_expiring', { daysLeft: connectionDaysLeft })
+  if (connectionDaysLeft !== undefined) {
+    captureServerEvent('cron', 'linkedin_connection_expiring', { daysLeft: connectionDaysLeft })
+    await alertLinkedInConnection(connectionDaysLeft, now).catch(() => false)
+  }
 
   // When no layoff draft goes out this run, an approved story whose slot has come may (story-drafts.ts, with its own gap).
   const orStory = async (otherwise: ScheduledPostResult): Promise<ScheduledPostResult> => {
