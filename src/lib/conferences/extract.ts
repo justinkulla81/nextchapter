@@ -1,5 +1,5 @@
 import 'server-only'
-import * as cheerio from 'cheerio'
+import * as dom from '@/lib/html/dom'
 import { createHash } from 'node:crypto'
 import { getAnthropicClient } from '@/lib/anthropic'
 import { DRAFT_MODEL, estimateCostUsd } from '@/lib/senior-brief/cost'
@@ -34,7 +34,7 @@ export async function fetchPublicPage(url: string): Promise<FetchedPage | null> 
     // The 12 s timeout also covers reading the body; a site that sends headers and then stalls must not fail the whole run.
     let html: string
     try { html = (await res.text()).slice(0, 600_000) } catch { return null }
-    const $ = cheerio.load(html)
+    const $ = dom.load(html)
     const links: { text: string; href: string }[] = []
     $('a[href]').each((_, el) => {
       const text = $(el).text().replace(/\s+/g, ' ').trim().slice(0, 120)

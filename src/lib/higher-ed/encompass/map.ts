@@ -7,7 +7,7 @@
 //   <ArrayOfMemberInformation><MemberInformation Constituent_Id=".." Last_Updated=".."><Column Name=".." Value=".."/>
 // Errors are <Error Code=".." Description=".."/>. Column names differ from site to site (GetAllColumns lists them).
 
-import { load } from 'cheerio'
+import { load } from '@/lib/html/dom'
 
 export const NS = 'http://imodules.com/WebServices/GeneralQuery/'
 

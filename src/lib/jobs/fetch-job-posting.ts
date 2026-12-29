@@ -1,6 +1,6 @@
 import 'server-only'
 import { safeFetch } from '@/lib/http/safe-fetch'
-import * as cheerio from 'cheerio'
+import * as dom from '@/lib/html/dom'
 import { getBlockedJobHost } from './blocked-job-hosts'
 
 export interface FetchJobResult {
@@ -83,7 +83,7 @@ export async function fetchJobPosting(url: string): Promise<FetchJobResult> {
   }
 
   try {
-    const $ = cheerio.load(html)
+    const $ = dom.load(html)
     $('script, style, noscript').remove()
     const text = $('body').text().replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT_LENGTH)
 

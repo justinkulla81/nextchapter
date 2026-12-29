@@ -1,4 +1,4 @@
-import * as cheerio from 'cheerio'
+import * as dom from '@/lib/html/dom'
 
 /**
  * Finding a college's department pages from its homepage, and reading them
@@ -55,7 +55,7 @@ export interface PageText { url: string; role: CollegeRole | 'home'; text: strin
 type Link = { href: string; text: string }
 
 export function pageLinks(html: string, base: string): Link[] {
-  const $ = cheerio.load(html)
+  const $ = dom.load(html)
   const out: Link[] = []
   $('a[href]').each((_, a) => {
     const raw = $(a).attr('href') ?? ''
@@ -96,7 +96,7 @@ export function pickStaffLink(links: Link[], from: string): string | null {
 
 /** A page's readable text, with each email and phone kept, navigation and scripts dropped. */
 export function pageText(html: string): string {
-  const $ = cheerio.load(html)
+  const $ = dom.load(html)
   $('script, style, noscript, svg, iframe, header nav, footer nav').remove()
   // Keep the address of a mailto link even when its text is "Email".
   $('a[href^="mailto:"]').each((_, a) => {

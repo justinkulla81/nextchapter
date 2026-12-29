@@ -2,7 +2,7 @@
 // Never deletes. Dry run by default (reads the web and the database, writes nothing). Usage: tsx scripts/conf/review-unpublished.ts [--apply]
 import fs from 'node:fs'
 import { PrismaClient } from '@prisma/client'
-import * as cheerio from 'cheerio'
+import * as dom from '../../src/lib/html/dom'
 import { findExistingSeries } from '../../src/lib/conferences/dedupe'
 import { nameKey, isPublicHttpUrl } from '../../src/lib/conferences/canonical'
 
@@ -46,7 +46,7 @@ async function load(url: string) {
     const res = await fetch(url, { signal: AbortSignal.timeout(15000), headers: { 'user-agent': UA, accept: 'text/html,*/*' }, redirect: 'follow' })
     if (res.status === 403 || res.status === 429 || res.status === 503) return { status: 'BLOCKED', text: '' }
     if (!res.ok) return { status: res.status === 404 || res.status === 410 ? 'BROKEN' : 'ERROR', text: '' }
-    const $ = cheerio.load((await res.text()).slice(0, 600_000))
+    const $ = dom.load((await res.text()).slice(0, 600_000))
     $('script,style,noscript').remove()
     return { status: 'OK', text: ($('title').text() + ' ' + $('body').text().replace(/\s+/g, ' ')).slice(0, 80_000) }
   } catch { return { status: 'ERROR', text: '' } }

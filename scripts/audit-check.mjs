@@ -3,14 +3,7 @@
 // short time, each with an expiry date. Past its date an advisory fails CI again. Keep the list empty when nothing is waiting.
 import { execSync } from 'node:child_process'
 
-const ACCEPTED = {
-  // domutils <=4.0.2 (through cheerio and @react-email/render): slow parsing of deeply nested or wide pages, and nested
-  // feed items multiplying in getFeed(). No cheerio
-  // release uses a fixed domutils yet. We parse only employer career pages in background jobs with time limits. Owner OK'd
-  // 30 days on 2026-12-23 while cheerio is replaced.
-  'GHSA-42h4-gpjh-8xhf': '2027-01-22',
-  'GHSA-67qx-9g9r-35qr': '2027-01-22',
-}
+const ACCEPTED = {}
 
 let out
 try { out = execSync('npm audit --omit=dev --json', { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }) } catch (e) { out = e.stdout }

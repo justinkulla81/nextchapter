@@ -1,5 +1,5 @@
 import 'server-only'
-import * as cheerio from 'cheerio'
+import * as dom from '@/lib/html/dom'
 import { prisma } from '@/lib/prisma'
 import { safeImageUrl } from './kind'
 import { DISCOVERY_TOPICS } from './discovery-topics'
@@ -70,7 +70,7 @@ export async function searchTopic(query: string, opts: { anyTime?: boolean } = {
  * feed also names it in <source>, so the tail is dropped to leave the headline.
  */
 export function parseGoogleFeed(xml: string): DiscoveredArticle[] {
-  const $ = cheerio.load(xml, { xmlMode: true })
+  const $ = dom.load(xml, { xml: true })
   const out: DiscoveredArticle[] = []
   $('item').each((_, el) => {
     const item = $(el)
@@ -104,7 +104,7 @@ export async function searchGoogleNews(query: string, opts: { days?: number; hou
 }
 
 export function parseFeed(xml: string): DiscoveredArticle[] {
-  const $ = cheerio.load(xml, { xmlMode: true })
+  const $ = dom.load(xml, { xml: true })
   const out: DiscoveredArticle[] = []
   $('item').each((_, el) => {
     const item = $(el)

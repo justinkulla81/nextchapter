@@ -1,5 +1,5 @@
 import 'server-only'
-import * as cheerio from 'cheerio'
+import * as dom from '@/lib/html/dom'
 import { detectNewsKind, embedsItself, linkedinEmbedUrl, podcastEmbed, safeImageUrl, sourceFromUrl, stripSourceSuffix, vimeoId, youtubeId, type NewsKind } from './kind'
 
 export interface NewsMetadata {
@@ -28,7 +28,7 @@ function clean(text: string | null | undefined, max: number): string | null {
   let t = text ?? ''
   // Some publishers escape their descriptions twice, which leaves a literal
   // "&#x27;" where the apostrophe should be once the first layer is read.
-  if (/&(#x?[0-9a-f]+|[a-z]+);/i.test(t)) t = cheerio.load(`<i>${t}</i>`)('i').text()
+  if (/&(#x?[0-9a-f]+|[a-z]+);/i.test(t)) t = dom.load(`<i>${t}</i>`)('i').text()
   t = t.replace(/\s+/g, ' ').trim()
   if (!t) return null
   return t.length <= max ? t : `${t.slice(0, max - 1).trimEnd()}…`
@@ -59,7 +59,7 @@ function plausibleDate(v: string | null | undefined): Date | null {
  * publishers put it: article/Open Graph tags, the common news-CMS meta
  * names, schema.org JSON-LD, then a <time datetime> in the article.
  */
-function pagePublishedAt($: cheerio.CheerioAPI): Date | null {
+function pagePublishedAt($: dom.Dom): Date | null {
   const metaNames = [
     'article:published_time', 'og:article:published_time', 'article:published', 'og:published_time',
     'datePublished', 'uploadDate', 'pubdate', 'publishdate', 'publish-date', 'publish_date', 'date',
@@ -104,7 +104,7 @@ async function youtubePublishedAt(id: string): Promise<Date | null> {
   try {
     const res = await fetch(`https://www.youtube.com/watch?v=${id}`, { signal: AbortSignal.timeout(8000), headers: BROWSER_HEADERS })
     if (!res.ok) return null
-    return pagePublishedAt(cheerio.load(await res.text()))
+    return pagePublishedAt(dom.load(await res.text()))
   } catch {
     return null
   }
@@ -116,7 +116,7 @@ async function fetchOpenGraph(url: string): Promise<Omit<NewsMetadata, 'kind'>> 
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(8000), headers: BROWSER_HEADERS })
     if (!res.ok) return fallback
-    const $ = cheerio.load(await res.text())
+    const $ = dom.load(await res.text())
     const meta = (...names: string[]) => {
       for (const n of names) {
         const v = $(`meta[property="${n}"]`).attr('content') ?? $(`meta[name="${n}"]`).attr('content')
@@ -153,14 +153,14 @@ async function fetchLinkedInPost(url: string): Promise<Omit<NewsMetadata, 'kind'
   try {
     const res = await fetch(embed, { signal: AbortSignal.timeout(8000), headers: BROWSER_HEADERS })
     if (!res.ok) return fallback
-    const $ = cheerio.load(await res.text())
+    const $ = dom.load(await res.text())
     const description = $('meta[property="og:description"]').attr('content') ?? ''
     const author = $('[data-tracking-control-name="public_post_embed_feed-actor-name"]').first().text()
     const isPostMedia = (u: string | undefined) =>
       !!u && /licdn\.com/.test(u) && !/profile-displayphoto|company-logo|profile-framedphoto/.test(u)
     const candidates = [
       $('[data-poster-url]').first().attr('data-poster-url'),
-      ...$('img').map((_, el) => $(el).attr('data-delayed-url') ?? $(el).attr('src')).get(),
+      ...$('img').map((_, el) => $(el).attr('data-delayed-url') ?? $(el).attr('src')),
     ]
     return {
       title: null,
