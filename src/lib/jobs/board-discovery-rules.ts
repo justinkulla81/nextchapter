@@ -421,6 +421,16 @@ export function readWorkdayCheck(status: number, cfMitigated: string | null, bod
   return { ok: true, rateLimited: false, jobs: d.total ?? 0, us: counts.length ? Math.max(...counts) : null, firstPath: d.jobPostings?.[0]?.externalPath ?? null }
 }
 
+/**
+ * The discovered-board feed's two lanes: worker 0 takes the paced systems' boards first, then helps with the rest; every other worker
+ * takes only boards of systems that are not paced, so none of them waits on a paced host's slots.
+ */
+export function boardLanes<T extends { system: string }>(boards: readonly T[], paced: readonly string[]): (worker: number) => T | undefined {
+  const pacedQueue = boards.filter((b) => paced.includes(b.system))
+  const otherQueue = boards.filter((b) => !paced.includes(b.system))
+  return (worker) => (worker === 0 ? pacedQueue.shift() ?? otherQueue.shift() : otherQueue.shift())
+}
+
 /** How long until a board is read again: daily when live, weekly when it listed no US jobs, monthly when it did not answer. */
 export function nextReadDelayMs(usJobs: number | null, ok: boolean): number {
   if (!ok) return 30 * 86_400_000

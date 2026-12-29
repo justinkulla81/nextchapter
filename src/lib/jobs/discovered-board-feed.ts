@@ -7,7 +7,7 @@ import { stampVerified } from '@/lib/jobs/liveness-store'
 import { BOARD_REVIVE_REASONS } from '@/lib/jobs/board-revive-rules'
 import { parseJobPostingLd } from '@/lib/jobs/gov-feed-core'
 import {
-  ashbyJobs, bambooDetail, bambooJobs, BOARD_OPEN_JOBS_CAP_DEFAULT, breezyJobs, FEED_SYSTEMS, greenhouseJobs, leverJobs, nameFromTitle, nextReadDelayMs,
+  ashbyJobs, bambooDetail, bambooJobs, BOARD_OPEN_JOBS_CAP_DEFAULT, boardLanes, breezyJobs, FEED_SYSTEMS, greenhouseJobs, leverJobs, nameFromTitle, nextReadDelayMs,
   paylocityJobs, recruiteeJobs, ripplingCompanyName, ripplingDetail, ripplingJobs, smartRecruitersJobs, smartRecruitersText, teamtailorJobs,
   newRowsAllowed, type BoardJob, type BoardSystem,
 } from '@/lib/jobs/board-discovery-rules'
@@ -20,12 +20,16 @@ import {
 //     from another source, up to DISCOVERED_MAX_NEW_PER_RUN a run;
 //   - when the board was read whole, our own rows it no longer lists are archived;
 //   - a row closed only for age ('expired', 'aged_out') that the board still lists is reopened.
-// Database reads per run: up to 500 DiscoveredBoard rows (~150 B), each board's held rows by address (id, url, archivedAt, addedBy,
+// Database reads per run: up to 500 DiscoveredBoard rows (~150 B; up to 180 Paylocity, the rest the other systems), each board's held rows by address (id, url, archivedAt, addedBy,
 // ~150 B; a few thousand a run) and a title check for boards with new jobs = about 2-3 MB a run, 24 runs a day = under 0.08 GB a day.
 
 const ADDED_BY = 'discovered_board_feed'
 const BUDGET_MS = 235_000
 const BOARDS_PER_RUN = 500
+// Systems read at a set pace (PACED_HOSTS) get one worker of their own and at most this many boards a run, so the pace does not hold
+// up the other seven workers: on 2026-12-29, with Paylocity paced, every worker waited on its slots and runs read 50-100 boards of 500.
+// One worker at 1 s a request reads about 200 in the run's budget.
+const PACED_SYSTEMS: Record<string, number> = { paylocity: 180 }
 // The owner asked to be consulted before the board passes about 600k open jobs (crawlers re-rendering job pages cost egress).
 // New rows stop at this size; confirming and archiving go on. Raise BOARD_OPEN_JOBS_CAP in Vercel once the owner agrees.
 
@@ -288,12 +292,20 @@ export async function runDiscoveredBoardFeed(now = new Date(), opts: { boards?: 
   const started = Date.now()
   throttled.clear()
   nextSlot.clear()
-  const boards = opts.boards ?? await prisma.discoveredBoard.findMany({
-    where: { system: { in: [...FEED_SYSTEMS] }, status: { in: ['new', 'live', 'empty', 'dead'] }, failures: { lt: 4 }, nextReadAt: { lte: now } },
-    select: { id: true, system: true, key: true, employer: true },
-    orderBy: { nextReadAt: 'asc' },
-    take: BOARDS_PER_RUN,
-  })
+  const paced = Object.keys(PACED_SYSTEMS)
+  const due = { status: { in: ['new', 'live', 'empty', 'dead'] }, failures: { lt: 4 }, nextReadAt: { lte: now } }
+  const select = { id: true, system: true, key: true, employer: true } as const
+  const boards = opts.boards ?? [
+    ...(await Promise.all(paced.map((system) => prisma.discoveredBoard.findMany({
+      where: { system, ...due }, select, orderBy: { nextReadAt: 'asc' }, take: PACED_SYSTEMS[system],
+    })))).flat(),
+    ...(await prisma.discoveredBoard.findMany({
+      where: { system: { in: FEED_SYSTEMS.filter((x) => !paced.includes(x)) }, ...due },
+      select,
+      orderBy: { nextReadAt: 'asc' },
+      take: BOARDS_PER_RUN - paced.reduce((n, x) => n + PACED_SYSTEMS[x], 0),
+    })),
+  ]
   const res: DiscoveredFeedResult = {
     boards: boards.length, boardsRead: 0, boardsLive: 0, boardsDead: 0, boardsThrottled: 0, listed: 0, confirmed: 0, archived: 0, revived: 0, candidates: 0, openJobsEstimate: null,
     created: 0, skippedByScreen: 0, skippedHeldElsewhere: 0, skippedNoName: 0, stoppedAtBudget: false,
@@ -306,14 +318,14 @@ export async function runDiscoveredBoardFeed(now = new Date(), opts: { boards?: 
   const ourLive: string[] = []
   const gone: string[] = []
   let details = 0
-  let next = 0
+  // Two lanes: worker 0 takes the paced systems' boards (then helps with the rest); workers 1-7 never wait on a paced host.
+  const takeBoard = boardLanes(boards, paced)
   const cap = Number(process.env.BOARD_OPEN_JOBS_CAP) || BOARD_OPEN_JOBS_CAP_DEFAULT
   res.openJobsEstimate = await openJobsEstimate()
   const maxNew = newRowsAllowed(res.openJobsEstimate, cap)
-  await Promise.all(Array.from({ length: 8 }, async () => {
-    while (next < boards.length) {
+  await Promise.all(Array.from({ length: 8 }, async (_, worker) => {
+    for (let b = takeBoard(worker); b; b = takeBoard(worker)) {
       if (Date.now() - started > BUDGET_MS) { res.stoppedAtBudget = true; return }
-      const b = boards[next++]
       const read = await readBoard(b, started + BUDGET_MS)
       if (read.throttled) { res.boardsThrottled += 1; continue }
       res.boardsRead += 1
