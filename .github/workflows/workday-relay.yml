@@ -1,0 +1,29 @@
+# Checks discovered Workday sites that Workday's Cloudflare challenges from Vercel's addresses, from a GitHub runner instead, and
+# posts the answers to the app (/api/admin/workday-relay), which files them live, empty or dead. See scripts/workday-relay/run.mjs.
+# Up to 300 sites a run, about 10 minutes; no dependencies installed. Needs the repository secrets NEXTCHAPTER_URL and CRON_SECRET.
+name: Workday relay
+
+on:
+  schedule:
+    - cron: '41 */3 * * *'   # every 3 hours at :41 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/workday-relay
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check blocked Workday sites
+        env:
+          NEXTCHAPTER_URL: ${{ secrets.NEXTCHAPTER_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: node scripts/workday-relay/run.mjs

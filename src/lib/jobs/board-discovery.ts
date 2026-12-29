@@ -4,7 +4,7 @@ import { captureServerEvent } from '@/lib/posthog/server'
 import { USER_AGENT } from '@/lib/jobs/gov-feed-core'
 import { NATIONAL_WORKDAY_BOARDS } from '@/lib/jobs/workday-national-boards'
 import { GOV_WORKDAY_BOARDS } from '@/lib/jobs/gov-workday-boards'
-import { isBotChallenge, nextReadDelayMs } from '@/lib/jobs/board-discovery-rules'
+import { nextReadDelayMs, readWorkdayCheck, type WorkdayCheck } from '@/lib/jobs/board-discovery-rules'
 import { CC_COLLINFO, harvestCrawl } from '@/lib/jobs/common-crawl-index'
 
 // Employer discovery (owner, 2026-12-20: "Build employer discovery"). Most employers we miss post on job systems we can already read
@@ -49,10 +49,6 @@ function knownWorkdayTenants(): Set<string> {
   return new Set(hosts.map((h) => h.split('.')[0].toLowerCase()))
 }
 
-type WorkdayFacet = { descriptor?: string; count?: number; values?: WorkdayFacet[] }
-
-type WorkdayCheck = { ok: boolean; rateLimited: boolean; blocked?: boolean; jobs: number; us: number | null; firstPath: string | null }
-
 async function checkWorkday(key: string): Promise<WorkdayCheck> {
   const [tenant, wd, site] = key.split('|')
   try {
@@ -62,15 +58,8 @@ async function checkWorkday(key: string): Promise<WorkdayCheck> {
       body: JSON.stringify({ appliedFacets: {}, limit: 1, offset: 0, searchText: '' }),
       signal: AbortSignal.timeout(20_000),
     })
-    if (isBotChallenge(r.status, r.headers.get('cf-mitigated'))) return { ok: false, rateLimited: false, blocked: true, jobs: 0, us: null, firstPath: null }
-    // Workday answers 429 (or 503) to too many requests from one address: that says nothing about the site, so it is checked again later.
-    if (r.status === 429 || r.status === 503) return { ok: false, rateLimited: true, jobs: 0, us: null, firstPath: null }
-    if (!r.ok) return { ok: false, rateLimited: false, jobs: 0, us: null, firstPath: null }
-    const d = (await r.json()) as { total?: number; facets?: WorkdayFacet[]; jobPostings?: { externalPath?: string }[] }
-    const counts: number[] = []
-    const walk = (vs: WorkdayFacet[] | undefined) => { for (const v of vs ?? []) { if (/^united states/i.test(v.descriptor ?? '')) counts.push(v.count ?? 0); walk(v.values) } }
-    for (const f of d.facets ?? []) walk(f.values)
-    return { ok: true, rateLimited: false, jobs: d.total ?? 0, us: counts.length ? Math.max(...counts) : null, firstPath: d.jobPostings?.[0]?.externalPath ?? null }
+    const body = r.ok ? await r.json().catch(() => null) : null
+    return readWorkdayCheck(r.status, r.headers.get('cf-mitigated'), body)
   } catch {
     return { ok: false, rateLimited: false, jobs: 0, us: null, firstPath: null }
   }
@@ -102,9 +91,46 @@ async function workdayEmployer(tenant: string, wd: string): Promise<string | nul
   return [...tally.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
 }
 
+/**
+ * Files one Workday check: known tenant, live (the first live site of a tenant), duplicate, empty or dead. A bot challenge from
+ * this app's address files the site as blocked, for the GitHub relay to check from its own address. `hiringOrg` is the
+ * employer the relay read off the site's first job, used when our own rows name none.
+ */
+async function saveWorkdayCheck(
+  b: { id: string; key: string },
+  c: WorkdayCheck,
+  liveTenants: Set<string>,
+  res: { workdayChecked: number; workdayLive: number },
+  hiringOrg?: string | null,
+): Promise<void> {
+  const [tenant, wd] = b.key.split('|')
+  const now = new Date()
+  res.workdayChecked += 1
+  const live = c.ok && c.jobs > 0 && (c.us ?? 1) > 0
+  // One live site per tenant is kept (a tenant's other sites list the same jobs or internal ones).
+  const dupe = live && liveTenants.has(tenant)
+  if (live && !dupe) { liveTenants.add(tenant); res.workdayLive += 1 }
+  const employer = live && !dupe
+    ? ((await workdayEmployer(tenant, wd)) ?? hiringOrg ?? (c.firstPath && hiringOrg === undefined ? await workdayHiringOrg(b.key, c.firstPath) : null))
+    : null
+  await prisma.discoveredBoard.update({
+    where: { id: b.id },
+    data: {
+      status: dupe ? 'duplicate' : live ? 'live' : c.ok ? 'empty' : 'dead',
+      jobs: c.jobs,
+      usJobs: c.us,
+      employer,
+      checkedAt: now,
+      failures: c.ok ? 0 : { increment: 1 },
+      nextReadAt: new Date(now.getTime() + nextReadDelayMs(c.us ?? c.jobs, c.ok)),
+    },
+  })
+}
+
 async function checkWorkdayBoards(started: number, res: BoardDiscoveryResult): Promise<void> {
+  // New sites only: a blocked one is the GitHub relay's (workdayRelayDue), which reads from an address Workday's challenge lets through.
   const boards = await prisma.discoveredBoard.findMany({
-    where: { system: 'workday', status: { in: ['new', 'blocked'] }, nextReadAt: { lte: new Date() } },
+    where: { system: 'workday', status: 'new', nextReadAt: { lte: new Date() } },
     select: { id: true, key: true },
     orderBy: { nextReadAt: 'asc' },
     take: WORKDAY_CHECKS_PER_RUN,
@@ -118,7 +144,7 @@ async function checkWorkdayBoards(started: number, res: BoardDiscoveryResult): P
     while (next < boards.length && !limited) {
       if (Date.now() - started > BUDGET_MS) { res.stoppedAtBudget = true; return }
       const b = boards[next++]
-      const [tenant, wd] = b.key.split('|')
+      const [tenant] = b.key.split('|')
       const now = new Date()
       if (known.has(tenant)) {
         await prisma.discoveredBoard.update({ where: { id: b.id }, data: { status: 'known', checkedAt: now, nextReadAt: new Date(now.getTime() + 365 * 86_400_000) } })
@@ -140,27 +166,90 @@ async function checkWorkdayBoards(started: number, res: BoardDiscoveryResult): P
         await new Promise((r) => setTimeout(r, WORKDAY_PAUSE_MS * 3))
         continue
       }
-      res.workdayChecked += 1
-      const live = c.ok && c.jobs > 0 && (c.us ?? 1) > 0
-      // One live site per tenant is kept (a tenant's other sites list the same jobs or internal ones).
-      const dupe = live && liveTenants.has(tenant)
-      if (live && !dupe) { liveTenants.add(tenant); res.workdayLive += 1 }
-      const employer = live && !dupe ? ((await workdayEmployer(tenant, wd)) ?? (c.firstPath ? await workdayHiringOrg(b.key, c.firstPath) : null)) : null
-      await prisma.discoveredBoard.update({
-        where: { id: b.id },
-        data: {
-          status: dupe ? 'duplicate' : live ? 'live' : c.ok ? 'empty' : 'dead',
-          jobs: c.jobs,
-          usJobs: c.us,
-          employer,
-          checkedAt: now,
-          failures: c.ok ? 0 : { increment: 1 },
-          nextReadAt: new Date(now.getTime() + nextReadDelayMs(c.us ?? c.jobs, c.ok)),
-        },
-      })
+      await saveWorkdayCheck(b, c, liveTenants, res)
       await new Promise((r) => setTimeout(r, WORKDAY_PAUSE_MS))
     }
   }))
+}
+
+// The GitHub relay (owner, 2026-12-29). Workday's Cloudflare challenges Vercel's addresses on most sites (2026-12-29 probe of 20
+// blocked sites: 15 challenged from a Vercel sandbox, 7 from a GitHub runner, and a different 7 on a second pass), so a challenge
+// from here says nothing about the site. A scheduled GitHub job (.github/workflows/workday-relay.yml) asks for the blocked sites
+// due, makes the same one-job list request from its own address, and posts the answers back. A site challenged there too stays
+// blocked and is asked again the next day: the challenge falls on requests, not on sites.
+// Database per relay run: one read of up to 300 rows (id, key, ~100 B), one narrow update each, plus one bounded companyName read
+// (40 rows) per newly live tenant = under 1 MB a run, 4 runs a day.
+
+export const WORKDAY_RELAY_BATCH = 300
+const WORKDAY_RELAY_RETRY_MS = 20 * 3_600_000
+
+/** The blocked Workday sites the relay should check now: not checked in the last 20 hours, longest-waiting first. */
+export async function workdayRelayDue(limit = WORKDAY_RELAY_BATCH): Promise<{ id: string; key: string }[]> {
+  return prisma.discoveredBoard.findMany({
+    where: { system: 'workday', status: 'blocked', OR: [{ checkedAt: null }, { checkedAt: { lt: new Date(Date.now() - WORKDAY_RELAY_RETRY_MS) } }] },
+    select: { id: true, key: true },
+    orderBy: { checkedAt: 'asc' },
+    take: Math.min(limit, WORKDAY_RELAY_BATCH),
+  })
+}
+
+export interface WorkdayRelayAnswer {
+  id: string
+  /** HTTP status of the one-job list request, 0 when it did not answer. */
+  status: number
+  cfMitigated: string | null
+  body: unknown
+  /** The hiringOrganization of the site's first job, when the relay read it. */
+  hiringOrg?: string | null
+}
+
+export interface WorkdayRelayResult { answers: number; checked: number; live: number; stillChallenged: number; rateLimited: number; unknown: number }
+
+/** Files the relay's answers. Only blocked Workday rows are touched; an id that is not one is ignored. */
+export async function saveWorkdayRelay(answers: WorkdayRelayAnswer[]): Promise<WorkdayRelayResult> {
+  const out: WorkdayRelayResult = { answers: answers.length, checked: 0, live: 0, stillChallenged: 0, rateLimited: 0, unknown: 0 }
+  const rows = await prisma.discoveredBoard.findMany({
+    where: { id: { in: answers.slice(0, WORKDAY_RELAY_BATCH).map((a) => a.id) }, system: 'workday', status: 'blocked' },
+    select: { id: true, key: true },
+  })
+  const byId = new Map(rows.map((r) => [r.id, r]))
+  const known = knownWorkdayTenants()
+  // A tenant that already has a live site keeps that one.
+  const tenants = [...new Set(rows.map((r) => r.key.split('|')[0]))]
+  const liveTenants = new Set<string>()
+  if (tenants.length) {
+    const liveRows = await prisma.discoveredBoard.findMany({
+      where: { system: 'workday', status: 'live', OR: tenants.map((t) => ({ key: { startsWith: `${t}|` } })) },
+      select: { key: true },
+      take: 1000,
+    })
+    for (const r of liveRows) liveTenants.add(r.key.split('|')[0])
+  }
+  const res = { workdayChecked: 0, workdayLive: 0 }
+  for (const a of answers.slice(0, WORKDAY_RELAY_BATCH)) {
+    const b = byId.get(a.id)
+    if (!b) { out.unknown += 1; continue }
+    const now = new Date()
+    if (known.has(b.key.split('|')[0])) {
+      await prisma.discoveredBoard.update({ where: { id: b.id }, data: { status: 'known', checkedAt: now, nextReadAt: new Date(now.getTime() + 365 * 86_400_000) } })
+      continue
+    }
+    const c = readWorkdayCheck(a.status, a.cfMitigated, a.body)
+    if (c.blocked || c.rateLimited || a.status === 0) {
+      // Asked again tomorrow (workdayRelayDue goes by checkedAt).
+      if (c.blocked) out.stillChallenged += 1
+      else out.rateLimited += 1
+      await prisma.discoveredBoard.update({ where: { id: b.id }, data: { checkedAt: now } })
+      continue
+    }
+    // Workday sometimes puts a company code in front of the name ("0045 Tyson Fresh Meats, Inc.").
+    const org = typeof a.hiringOrg === 'string' ? a.hiringOrg.replace(/^\d+\s+/, '').trim() : ''
+    await saveWorkdayCheck(b, c, liveTenants, res, org.length > 1 ? org : null)
+  }
+  out.checked = res.workdayChecked
+  out.live = res.workdayLive
+  captureServerEvent('system', 'workday_relay_run', { ...out })
+  return out
 }
 
 export async function runBoardDiscovery(now = new Date()): Promise<BoardDiscoveryResult> {
