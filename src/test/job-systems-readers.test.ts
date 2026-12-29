@@ -244,3 +244,27 @@ describe('Greenhouse remote jobs named US only by their office', () => {
     ])
   })
 })
+
+describe('board names from our own rows (Ashby and Lever pages that give none)', () => {
+  it('looks under the lowercased key and the board as its job links spell it', async () => {
+    const { ashbyBoardPrefixes } = await import('@/lib/jobs/board-discovery-rules')
+    expect(ashbyBoardPrefixes('posthog', [{ jobUrl: 'https://jobs.ashbyhq.com/PostHog/a1639467-d34d' }, { jobUrl: 'https://jobs.ashbyhq.com/PostHog/b2' }]))
+      .toEqual(['https://jobs.ashbyhq.com/posthog/', 'https://jobs.ashbyhq.com/PostHog/'])
+    expect(ashbyBoardPrefixes('saronic', [{ jobUrl: 'https://jobs.ashbyhq.com/saronic/x' }])).toEqual(['https://jobs.ashbyhq.com/saronic/'])
+    expect(ashbyBoardPrefixes('mesh', [])).toEqual(['https://jobs.ashbyhq.com/mesh/'])
+  })
+
+  it('takes the most common name', async () => {
+    const { mostCommonName } = await import('@/lib/jobs/board-discovery-rules')
+    expect(mostCommonName(['Saronic', 'Saronic Technologies', 'Saronic', null, ' '])).toBe('Saronic')
+    expect(mostCommonName([null, ''])).toBeNull()
+  })
+})
+
+describe('US country spellings', () => {
+  it('reads every spelling a job system uses for the US, and no other country', async () => {
+    const { isUsJob } = await import('@/lib/jobs/board-discovery-rules')
+    for (const c of ['US', 'usa', 'United States', 'United States of America', 'U.S.', 'U.S.A.']) expect(isUsJob(null, c)).toBe(true)
+    for (const c of ['Canada', 'United Kingdom', 'UAE', 'Australia', 'United States Minor Outlying Islands']) expect(isUsJob(null, c)).toBe(false)
+  })
+})

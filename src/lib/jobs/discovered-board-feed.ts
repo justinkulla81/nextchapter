@@ -7,7 +7,7 @@ import { stampVerified } from '@/lib/jobs/liveness-store'
 import { BOARD_REVIVE_REASONS } from '@/lib/jobs/board-revive-rules'
 import { parseJobPostingLd } from '@/lib/jobs/gov-feed-core'
 import {
-  ashbyJobs, bambooCompanyName, bambooDetail, bambooJobs, BOARD_OPEN_JOBS_CAP_DEFAULT, boardLanes, breezyJobs, FEED_SYSTEMS, greenhouseJobs, isJobSystemName, leverJobs, nameFromTitle, nextReadDelayMs,
+  ashbyJobs, bambooCompanyName, bambooDetail, bambooJobs, ashbyBoardPrefixes, BOARD_OPEN_JOBS_CAP_DEFAULT, boardLanes, mostCommonName, breezyJobs, FEED_SYSTEMS, greenhouseJobs, isJobSystemName, leverJobs, nameFromTitle, nextReadDelayMs,
   paylocityJobs, recruiteeJobs, ripplingCompanyName, ripplingDetail, ripplingJobs, smartRecruitersJobs, smartRecruitersText, teamtailorJobs,
   newRowsAllowed, type BoardJob, type BoardSystem,
 } from '@/lib/jobs/board-discovery-rules'
@@ -133,6 +133,20 @@ async function pageTitleName(url: string): Promise<string | null> {
   return nameFromTitle(await getText(url))
 }
 
+/**
+ * The employer our own rows give a board's jobs (most common name among up to 40 rows under its addresses), for a board whose page
+ * gives no name: Ashby's board pages answer 404 to programs and a hidden Lever board's page does too, while their job APIs list the
+ * jobs (2026-12-29: Saronic, Form Energy, PostHog filed empty for want of a name). One bounded url-range read (~40 rows, ~60 B).
+ */
+async function nameFromOurRows(prefixes: string[]): Promise<string | null> {
+  const names: (string | null)[] = []
+  for (const prefix of [...new Set(prefixes)]) {
+    const rows = await prisma.exclusiveJobPosting.findMany({ where: { url: { gte: prefix, lt: prefix + '\uffff' } }, select: { companyName: true }, take: 40 })
+    names.push(...rows.map((r) => r.companyName))
+  }
+  return mostCommonName(names)
+}
+
 /** The text of a job its board lists without it, read from the job's own record or page. Empty when it could not be read. */
 async function jobDetail(b: Board, j: BoardJob): Promise<void> {
   switch (b.system as BoardSystem) {
@@ -195,7 +209,9 @@ async function readBoard(b: Board, deadline: number): Promise<Read> {
       const own = `https://jobs.lever.co/${b.key}/`
       const r = await getJson(`https://api.lever.co/v0/postings/${b.key}?mode=json`)
       if (!r.ok || !Array.isArray(r.data)) return fail(own)
-      const name = b.employer ?? (r.data.length ? await pageTitleName(`https://jobs.lever.co/${b.key}`) : null)
+      const name = b.employer ?? (r.data.length
+        ? (await pageTitleName(`https://jobs.lever.co/${b.key}`)) ?? (await nameFromOurRows([`https://jobs.lever.co/${b.key}/`]))
+        : null)
       const jobs = name ? leverJobs(b.key, r.data as Parameters<typeof leverJobs>[1], name) : []
       return { ok: true, complete: true, jobs, total: r.data.length, employer: name, ownPrefix: own }
     }
@@ -204,7 +220,10 @@ async function readBoard(b: Board, deadline: number): Promise<Read> {
       const r = await getJson(`https://api.ashbyhq.com/posting-api/job-board/${encodeURIComponent(b.key)}`)
       if (!r.ok) return fail(own)
       const d = r.data as { jobs?: unknown[] }
-      const name = b.employer ?? (d.jobs?.length ? await pageTitleName(`https://jobs.ashbyhq.com/${encodeURIComponent(b.key)}`) : null)
+      const name = b.employer ?? (d.jobs?.length
+        ? (await pageTitleName(`https://jobs.ashbyhq.com/${encodeURIComponent(b.key)}`))
+          ?? (await nameFromOurRows(ashbyBoardPrefixes(b.key, d.jobs as { jobUrl?: string }[] | undefined)))
+        : null)
       const jobs = name ? ashbyJobs(b.key, r.data as Parameters<typeof ashbyJobs>[1], name) : []
       return { ok: true, complete: true, jobs, total: d.jobs?.length ?? 0, employer: name, ownPrefix: own }
     }
