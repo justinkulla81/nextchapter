@@ -76,3 +76,19 @@ describe('computeTitlePlaces', () => {
     }
   })
 })
+
+describe('remote pages', () => {
+  it('reads the remote address and names it', () => {
+    expect(parsePlace('remote')).toEqual({ kind: 'remote', state: '', citySlug: null })
+    expect(placeName('remote', '')).toBe('Remote')
+  })
+  it('gives a title a remote page from its fully remote listings, wherever they are based', () => {
+    const remoteRows = [...rows(8, 'OH', 'Dayton'), ...rows(8, 'TX', 'Austin', null, 100)].map((r) => ({ ...r, remote: true }))
+    const out = computeTitlePlaces([{ slug: 'analyst', name: 'Analyst', rows: remoteRows }])
+    const page = out.find((p) => p.key === 'remote')
+    expect(page?.kind).toBe('remote')
+    expect(page?.jobs).toBe(16)
+    expect(page?.nearby).toEqual([])
+    expect(computeTitlePlaces([{ slug: 'analyst', name: 'Analyst', rows: remoteRows.slice(0, PLACE_MIN_JOBS.remote - 1) }]).some((p) => p.key === 'remote')).toBe(false)
+  })
+})

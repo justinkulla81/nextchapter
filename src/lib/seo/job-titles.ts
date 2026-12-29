@@ -91,7 +91,7 @@ export function percentile(sorted: number[], q: number): number | null {
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo)
 }
 
-interface ScanRow { id: string; b: string; state: string | null; city: string | null; company: string; posted: Date; pay: number | null; fn: string | null }
+interface ScanRow { id: string; b: string; state: string | null; city: string | null; company: string; posted: Date; pay: number | null; fn: string | null; remote: boolean }
 
 export interface TypeSummary { total: number; payCount: number; median: number | null; states: { st: string; n: number }[]; ids: string[]; bases: string[] }
 
@@ -104,12 +104,12 @@ interface Dataset {
 /** One pass over the open board (25-50 s). Run by the cron /api/cron/board-figures (buildTitleFigures), not by a page. */
 async function scan(timeoutMs?: number): Promise<Dataset> {
   // Titles with enough listings are picked in the same query, so only their rows come back.
-  const rowsQuery = prisma.$queryRaw<{ id: string; b: string; state: string | null; city: string | null; company: string; posted: Date; pay: number | null; fn: string | null }[]>`
+  const rowsQuery = prisma.$queryRaw<{ id: string; b: string; state: string | null; city: string | null; company: string; posted: Date; pay: number | null; fn: string | null; remote: boolean }[]>`
     WITH t AS (
-      SELECT id, ${BASE} AS b, "locationState" AS state, "locationCity" AS city, "companyName" AS company, COALESCE("postedAt", "createdAt") AS posted, ${PAY} AS pay, "targetFunction" AS fn
+      SELECT id, ${BASE} AS b, "locationState" AS state, "locationCity" AS city, "companyName" AS company, COALESCE("postedAt", "createdAt") AS posted, ${PAY} AS pay, "targetFunction" AS fn, ("workArrangement" = 'remote') IS TRUE AS remote
       FROM "ExclusiveJobPosting" WHERE ${PUBLIC}
     ), c AS (SELECT b FROM t WHERE length(b) BETWEEN 6 AND 60 AND b !~ '[0-9]' GROUP BY b HAVING count(*) >= ${TITLE_MIN_JOBS})
-    SELECT t.id, t.b, t.state, t.city, t.company, t.posted, t.pay::float8 AS pay, t.fn FROM t JOIN c ON c.b = t.b`
+    SELECT t.id, t.b, t.state, t.city, t.company, t.posted, t.pay::float8 AS pay, t.fn, t.remote FROM t JOIN c ON c.b = t.b`
   // Job types (remote, hybrid, contract, part-time, fractional, interim) are summed over all listings, not only those under a title page.
   const typesQuery = prisma.$queryRaw<{ ty: string; total: number; pay_n: number; med: number | null; states: { st: string; n: number }[] | null; ids: string[] | null; bases: string[] | null }[]>`
     WITH t AS (
@@ -133,7 +133,7 @@ async function scan(timeoutMs?: number): Promise<Dataset> {
     : await Promise.all([rowsQuery, typesQuery])
   const rowsByBase = new Map<string, ScanRow[]>()
   for (const r of rows) {
-    const row: ScanRow = { id: r.id, b: r.b, state: r.state, city: r.city, company: r.company, posted: new Date(r.posted), pay: r.pay == null ? null : Number(r.pay), fn: r.fn }
+    const row: ScanRow = { id: r.id, b: r.b, state: r.state, city: r.city, company: r.company, posted: new Date(r.posted), pay: r.pay == null ? null : Number(r.pay), fn: r.fn, remote: r.remote === true }
     ;(rowsByBase.get(r.b) ?? rowsByBase.set(r.b, []).get(r.b)!).push(row)
   }
   const stats: TitleStat[] = []
@@ -192,7 +192,7 @@ export async function buildTitleFigures(): Promise<{ stats: TitleStat[]; types: 
     data.stats.map((t) => ({
       slug: t.slug,
       name: t.name,
-      rows: (data.rowsByBase.get(t.base) ?? []).map((r) => ({ id: r.id, state: r.state, city: r.city, company: r.company, posted: r.posted.getTime(), pay: r.pay })),
+      rows: (data.rowsByBase.get(t.base) ?? []).map((r) => ({ id: r.id, state: r.state, city: r.city, company: r.company, posted: r.posted.getTime(), pay: r.pay, remote: r.remote })),
     })),
   )
   return { stats: data.stats, types: [...data.types], parts, places }

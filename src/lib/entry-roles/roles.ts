@@ -215,6 +215,6 @@ export function rolesForTitle(title: string): string[] {
 // ── Places ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Open entry-level listings a (role, place) pair needs before it gets a page, and distinct employers (a page of one or two employers' listings is their job list, not a market). */
-export const ENTRY_PLACE_BARS = { city: 6, state: 6, employers: 3 } as const
+export const ENTRY_PLACE_BARS = { city: 6, state: 6, remote: 6, employers: 3 } as const
 /** Listings a role needs nationally before its page says "open now"; below it the page still explains the job and says how to watch for openings. */
 export const ENTRY_ROLE_MIN_JOBS = 5
