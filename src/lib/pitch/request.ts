@@ -17,7 +17,7 @@ const many = (v: string | string[] | undefined) => (Array.isArray(v) ? v : v ? [
 // Justin's bio: only the facts he approved (see the marketing copy rules).
 export const JUSTIN: PersonCard = {
   name: 'Justin Kulla', title: 'Founder and CEO', org: 'NextChapter', side: 'us',
-  bio: 'Serial founder with nearly 20 years as an investor, founder and operator in education technology. Founded BusinessBlocks, a venture-backed education company, and sold it to AmTrust. CTO of Edgenuity; Partner at TZP Group; SVP, Global M&A and Venture Investments at AmTrust. MIT MBA, Harvard MPA.',
+  bio: 'Serial founder with nearly 20 years as an investor, founder and operator in education technology. Founded BusinessBlocks, a venture-backed education company, and sold it to AmTrust. CTO of Edgenuity; former Partner at TZP Group; SVP, Global M&A and Venture Investments at AmTrust. MIT MBA, Harvard MPA.',
 }
 
 export interface PersonOption { key: string; label: string; card: PersonCard }

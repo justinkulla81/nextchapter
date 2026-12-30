@@ -73,8 +73,6 @@ export interface PublicBoardQuery {
   skipTotal?: boolean
   /** "Open to relocators": only jobs tagged so, or whose employer pledged (relocation-network.ts). Off by default. */
   relocators?: boolean
-  /** Only jobs at these employers, by the name on the posting: "companies like Amazon" (src/lib/layoffs/let-go.ts). */
-  companies?: string[]
 }
 
 export function cleanPublicQuery(raw: { q?: string | null; loc?: string | null; remote?: string | null; reloc?: string | null }): PublicBoardQuery {
@@ -110,7 +108,6 @@ function searchConditions(query: PublicBoardQuery, industryIds?: string[], reloc
   else if (scope?.kind === 'industry') and.push(Prisma.sql`id = ANY(${industryIds ?? []}::text[])`)
   else if (scope?.kind === 'function') and.push(Prisma.sql`"targetFunction" ILIKE ${likeLiteral(scope.value)}`)
   for (const word of scope ? [] : query.q.split(' ').filter(Boolean).slice(0, MAX_WORDS)) and.push(Prisma.sql`${TEXT} ILIKE ${contains(word)}`)
-  if (query.companies) and.push(Prisma.sql`"companyName" = ANY(${query.companies}::text[])`)
   if (query.loc) and.push(Prisma.sql`location ILIKE ${contains(query.loc)}`)
   if (query.remote) and.push(Prisma.sql`("targetRemotePolicy" = 'remote' OR location ILIKE '%remote%')`)
   if (query.minPay) and.push(Prisma.sql`("salaryMin" >= ${query.minPay} OR "salaryMax" >= ${query.minPay})`)

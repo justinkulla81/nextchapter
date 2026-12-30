@@ -37,14 +37,22 @@ export function stateIn(location: string | null | undefined): string | null {
     const byName = STATE_BY_NAME.get(p.toLowerCase())
     if (byName) return byName
   }
-  return null
+  return zipState(location)
 }
 
 /** Whether the board's job is in the US: a US location, or a remote job the board files under the US. */
 export function isUsJob(location: string | null, country?: string | null): boolean {
   // Ashby spells it several ways ("USA", "United States", "United States of America"; Veeda AI's US job, 2026-12-29).
   if (country) return /^(us|usa|u\.s\.(a\.)?|united states( of america)?)$/i.test(country.trim())
+  // A street address ends with a state code and ZIP ("6990 Jurupa Ave, Riverside, CA 92504"; Magnolia Heating, 2026-12-30).
+  if (zipState(location)) return true
   return classifyLocation(location) === 'us'
+}
+
+/** The state of a place that ends with a state code and a ZIP ("Riverside, CA 92504", "Riverside CA 92504-1234"), or null. */
+function zipState(location: string | null | undefined): string | null {
+  const m = /(?:^|[\s,])([A-Z]{2})\s+\d{5}(?:-\d{4})?\s*$/.exec(location ?? '')
+  return m && STATE_CODES.has(m[1]) ? m[1] : null
 }
 
 export function dateOf(v: unknown): Date | null {
@@ -68,6 +76,10 @@ export function posting(p: Omit<FeedPosting, 'salaryMin' | 'salaryMax'> & Partia
 
 type GreenhouseJob = { id?: number | string; title?: string; absolute_url?: string; location?: { name?: string }; offices?: { name?: string; location?: string | null }[]; content?: string; first_published?: string; updated_at?: string; company_name?: string }
 
+/** A place field that holds only a work style ("Hybrid", "In-Office", "Distributed; Hybrid"), not a place. */
+const WORK_STYLE = String.raw`(?:hybrid|in[- ]?office|on[- ]?site|distributed|flexible|remote)`
+const WORK_STYLE_ONLY = new RegExp(`^${WORK_STYLE}(?:\\s*[;,/&]\\s*${WORK_STYLE})*$`, 'i')
+
 export function greenhouseJobs(slug: string, data: { jobs?: GreenhouseJob[] } | null, fallbackName: string): BoardJob[] {
   return (data?.jobs ?? []).flatMap((j) => {
     const id = j.id == null ? '' : String(j.id)
@@ -79,8 +91,12 @@ export function greenhouseJobs(slug: string, data: { jobs?: GreenhouseJob[] } | 
       // A job with no location at all takes its US office's place.
       const usOffice = (j.offices ?? []).map((o) => o.location?.trim() || o.name?.trim() || '').find((o) => o && isUsJob(o))
       if (!usOffice) return []
-      if (!location) location = /^(united states|usa|us)( of america)?$/i.test(usOffice) ? 'United States' : usOffice
+      const countryOnly = /^(united states|usa|us)( of america)?$/i.test(usOffice)
+      if (!location) location = countryOnly ? 'United States' : usOffice
       else if (/^(remote|anywhere|work from home|wfh)\b/i.test(location)) location = 'Remote, United States'
+      // A work style in the place's field ("Hybrid", "In-Office", "Distributed; Hybrid": 531 of Cloudflare's 534 jobs, 2026-12-30)
+      // names no place: the job takes its US office's (Austin, TX). A distributed job with only a country office is remote.
+      else if (WORK_STYLE_ONLY.test(location)) location = !countryOnly ? usOffice : /distributed|remote/i.test(location) ? 'Remote, United States' : 'United States'
       else return []
       if (!isUsJob(location)) location = 'Remote, United States'
     }
