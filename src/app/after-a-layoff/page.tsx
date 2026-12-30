@@ -2,14 +2,16 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Logo } from '@/components/Logo'
-import { AfterLayoffForm } from '@/components/marketing/AfterLayoffForm'
+import { AfterLayoffStart } from '@/components/marketing/AfterLayoffStart'
+import { unemploymentStates } from '@/lib/marketing/unemployment-start'
 import { canonical } from '@/lib/seo/canonical'
 import { FOUNDER_LINE } from '@/lib/marketing/founder-line'
 
 // The page the owner sends to people who were just let go (LinkedIn, direct). One registration ask: the email form in the hero
 // (docs: one registration ask per public page). The link's ?utm_source=<who> is saved on the lead (source "after-a-layoff:<who>";
 // "after-a-layoff:li", LinkedIn, when the link has no tag). The four feature rows are the owner's value proposition: personalized job
-// search, the AI coach, career exploration, fractional work. The images are the member screens with sample data. Kept out of the
+// search, the AI coach, career exploration, fractional work. Beside the email form the hero asks the first question of any job loss,
+// "Have you filed for unemployment?", and answers it for their state (optional, and never a second registration ask). The images are the member screens with sample data. Kept out of the
 // index: it is reached by link, not by search.
 export const metadata: Metadata = {
   title: 'Laid off? Fired? Downsized? We can help you back faster | NextChapter',
@@ -98,15 +100,6 @@ const FEATURES: Feature[] = [
   },
 ]
 
-// The hero screen has no orange button on purpose: the only orange button in the hero is the sign-up.
-const HERO_SHOT = {
-  src: '/marketing/after-layoff-coach-checkin.webp',
-  alt: 'The NextChapter weekly check-in shown in three coaching tones, pushed hard, casual and supported, each with how your answer changes your plan',
-  caption: 'The weekly check-in, in the coaching tone you choose.',
-  width: 1635,
-  height: 1080,
-}
-
 const STEPS = [
   { title: 'Know where you stand', body: 'Your Market Reality Assessment shows how hard this search will be and which parts are in your control.' },
   { title: 'Fix what is fixable', body: 'Your résumé is tested against the eleven systems that read it. Every issue comes with its fix.' },
@@ -121,11 +114,11 @@ const FAQ = [
   { q: 'What do you do with my email?', a: 'We send the plan. You can unsubscribe from any email we send.' },
 ]
 
-function Shot({ f, priority }: { f: Pick<Feature, 'src' | 'alt' | 'caption' | 'width' | 'height'>; priority?: boolean }) {
+function Shot({ f }: { f: Feature }) {
   return (
     <figure className="min-w-0">
       <div className="overflow-hidden rounded-xl border border-border bg-white shadow-lg">
-        <Image src={f.src} alt={f.alt} width={f.width} height={f.height} sizes="(min-width: 1024px) 520px, 100vw" className="w-full" priority={priority} />
+        <Image src={f.src} alt={f.alt} width={f.width} height={f.height} sizes="(min-width: 1024px) 520px, 100vw" className="w-full" />
       </div>
       <figcaption className="mt-2 text-xs text-muted-foreground">{f.caption} Sample data.</figcaption>
     </figure>
@@ -144,23 +137,16 @@ export default function AfterALayoffPage() {
       </header>
 
       <main>
-        <section aria-labelledby="fired-heading" className="mx-auto grid max-w-6xl items-center gap-10 px-6 pt-10 pb-14 lg:grid-cols-[1fr_1.05fr] lg:pt-14">
-          <div className="min-w-0">
+        <section aria-labelledby="fired-heading" className="mx-auto max-w-6xl px-6 pt-8 pb-14 lg:pt-12">
+          <AfterLayoffStart states={unemploymentStates()}>
             <p className="text-sm font-semibold tracking-widest text-muted-foreground uppercase">Laid off? Fired? Downsized?</p>
             <h1 id="fired-heading" className="mt-3 font-display text-4xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl">
-              15.58 million layoffs and discharges this year. We can help you back faster.
+              We can help you back faster.
             </h1>
-            <p className="mt-5 mb-7 max-w-xl text-lg text-muted-foreground">
-              BLS counted them from January to September 2026, and you are one of them. NextChapter is a free AI coach that knows your whole search: jobs that fit you with the reason for each, a plan that changes when a search stalls, other roles you could do, and fractional work while you look.
+            <p className="mt-4 max-w-xl text-lg text-muted-foreground">
+              A free AI coach that knows your whole search: jobs that fit you and why, and a plan that changes when the search stalls.
             </p>
-            <div className="rounded-3xl bg-navy p-5 text-white shadow-xl ring-1 ring-navy sm:p-6">
-              <p className="text-xl font-semibold tracking-tight">Your free job transition account</p>
-              <p className="mt-1 mb-4 text-sm text-white/85">Start with your email. We take you straight into setting it up, and send your first-week plan.</p>
-              <AfterLayoffForm />
-              <p className="mt-3 text-sm text-white/85">Free for Members, always. No résumé needed.</p>
-            </div>
-          </div>
-          <Shot f={HERO_SHOT} priority />
+          </AfterLayoffStart>
         </section>
 
         <section aria-label="Why a résumé is not enough" className="bg-tint-sky">
@@ -170,6 +156,9 @@ export default function AfterALayoffPage() {
             </p>
             <p className="mx-auto mt-3 max-w-2xl text-base text-muted-foreground">
               NextChapter works from your applications, your networking and your learning, not just your résumé, and tailors every step to you.
+            </p>
+            <p className="mx-auto mt-3 max-w-2xl text-sm text-muted-foreground">
+              You are not the only one: BLS counted 15.58 million layoffs and discharges from January to September 2026.
             </p>
           </div>
         </section>
