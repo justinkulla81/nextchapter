@@ -83,7 +83,7 @@ describe('board readers', () => {
     expect(bambooCompanyName({ result: { name: 'Our Company' } })).toBeNull()
     expect(bambooCompanyName(null)).toBeNull()
     expect(nameFromTitle('<title>Palantir Technologies</title>')).toBe('Palantir Technologies')
-    expect(nextReadDelayMs(12, true)).toBe(86_400_000)
+    expect(nextReadDelayMs(12, true)).toBe(2 * 86_400_000)
     expect(nextReadDelayMs(0, true)).toBe(7 * 86_400_000)
   })
 })
