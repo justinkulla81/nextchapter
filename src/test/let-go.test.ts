@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest'
+import { chooseEmployers, sameCompany, type EmployerRow } from '@/lib/layoffs/let-go-types'
+
+const row = (cn: string, openNow: number, o: Partial<EmployerRow> = {}): EmployerRow => ({ name: cn, cn, id: cn, openNow, here: true, laidOff: false, ...o })
+const names = (rows: EmployerRow[], self: string | null = null, known: string[] = []) => chooseEmployers(rows, self, (n) => known.includes(n)).map((r) => r.cn)
+
+describe('who is hiring, for the company that let them go', () => {
+  it('knows two spellings of one company, not two companies that share letters', () => {
+    expect(sameCompany('cisco', 'cisco systems')).toBe(true)
+    expect(sameCompany('meta', 'metabase')).toBe(false)
+  })
+  it('never lists the company that let them go, or one employer twice', () => {
+    expect(names([row('oracle', 900), row('oracle health', 800), row('cisco systems', 700), row('cisco', 600), row('nvidia', 500)], 'oracle')).toEqual(['cisco systems', 'nvidia'])
+  })
+  it('leaves out job boards posing as employers', () => {
+    expect(names([row('bamboohr', 1300), row('nvidia', 500)])).toEqual(['nvidia'])
+  })
+  it('puts their state first, then names people know, then no recent layoffs, then open jobs', () => {
+    expect(names([row('far', 999, { here: false }), row('cut', 800, { laidOff: true }), row('big', 700), row('small', 100), row('known', 50)], null, ['known'])).toEqual(['known', 'big', 'small', 'cut', 'far'])
+  })
+  it('shows eight', () => {
+    expect(names(Array.from({ length: 20 }, (_, i) => row(`co${i}x`, 100 + i)))).toHaveLength(8)
+  })
+})
