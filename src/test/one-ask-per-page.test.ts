@@ -40,6 +40,13 @@ describe('one registration ask per page', () => {
     expect(about).toContain('Our mission is to ensure every person knows the dignity of work.')
     expect(about).toContain('Jobs sustain people, communities and economies. But work is changing faster than anyone can keep up with alone. We envision a job market where communities come together, so every person has the support, resources and opportunities to take their next step.')
   })
+  it('Coaching asks for the score once, calls Vic an AI coach, and offers no extras nobody can get yet', () => {
+    const coaching = read('src/components/coaching/CoachingPageView.tsx')
+    expect(coaching.match(/className=\{PILL\}/g)?.length).toBe(1)
+    expect(coaching).toContain('Vic is an AI coach')
+    expect(coaching).not.toMatch(/Checkr|Public Presence|coming soon/i)
+    expect(read('src/components/dashboard/CoachChatCard.tsx')).toContain('Vic, your AI coach')
+  })
   it('How it works asks once, at the top and the end, and quotes nobody (the people in our pictures are fictional)', () => {
     const how = read('src/components/marketing/HowItWorks.tsx')
     expect(how.match(/<Start placement=/g)?.length).toBe(2)

@@ -17,9 +17,12 @@ interface KnownContact {
 export function CoachingWaitlistForm({
   source,
   knownContact,
+  quiet,
 }: {
   source: string
   knownContact?: KnownContact
+  /** An outlined button, for a page whose one orange action is somewhere else. */
+  quiet?: boolean
 }) {
   const [state, formAction, pending] = useActionState(joinCoachingWaitlist.bind(null, source), undefined)
 
@@ -65,7 +68,7 @@ export function CoachingWaitlistForm({
         </Label>
         <Textarea id="challenge" name="challenge" rows={3} />
       </div>
-      <Button type="submit" disabled={pending} className="w-full">
+      <Button type="submit" disabled={pending} variant={quiet ? 'outline' : 'default'} className={cn('w-full', quiet && 'h-12 rounded-full border-ink text-base font-semibold text-ink')}>
         {pending ? 'Joining…' : 'Join the waitlist'}
       </Button>
     </form>
