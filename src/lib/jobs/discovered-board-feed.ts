@@ -9,7 +9,7 @@ import { parseJobPostingLd } from '@/lib/jobs/gov-feed-core'
 import {
   isPassingFailure, PASSING_FAILURE_RETRY_MS,
   ashbyJobs, bambooCompanyName, bambooDetail, bambooJobs, ashbyBoardPrefixes, BOARD_OPEN_JOBS_CAP_DEFAULT, boardLanes, mostCommonName, breezyJobs, FEED_SYSTEMS, greenhouseJobs, isJobSystemName, leverJobs, nameFromTitle, nextReadDelayMs,
-  dayforceJobs, paylocityJobs, recruiteeJobs, ripplingCompanyName, ripplingDetail, ripplingJobs, smartRecruitersJobs, smartRecruitersText, teamtailorJobs,
+  dayforceJobs, dayforceKnownName, paylocityJobs, recruiteeJobs, ripplingCompanyName, ripplingDetail, ripplingJobs, smartRecruitersJobs, smartRecruitersText, teamtailorJobs,
   newRowsAllowed, type BoardJob, type BoardSystem,
 } from '@/lib/jobs/board-discovery-rules'
 
@@ -325,7 +325,7 @@ async function readBoard(b: Board, deadline: number): Promise<Read> {
       const jobs: BoardJob[] = []
       let total = 0
       let complete = false
-      let name: string | null = isJobSystemName(b.employer) ? null : b.employer
+      let name: string | null = dayforceKnownName(ns, b.employer)
       for (let page = 0; page < DAYFORCE_MAX_PAGES; page++) {
         if (Date.now() > deadline) break
         const r = await dayforceSearch(ns, board, page * 25)

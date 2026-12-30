@@ -9,6 +9,7 @@ import { SiteNav } from '@/components/marketing/PublicSiteChrome'
 import { NoExperienceLine } from '@/components/jobs/NoExperienceLine'
 import { TrainingProvidedLine } from '@/components/jobs/TrainingProvidedLine'
 import { TrackedLink } from '@/components/marketing/TrackedLink'
+import { JobResumeBox } from '@/components/jobs/JobResumeBox'
 import { ApplyAndSave } from '@/components/jobs/ApplyAndSave'
 import { ExitIntentCapture } from '@/components/capture/ExitIntentCapture'
 import { RegionJobShare } from '@/components/regions/ShareRegionLink'
@@ -168,7 +169,8 @@ export default async function PublicJobPage({ params }: { params: Params }) {
       <PublicJobViewTracker jobId={job.id} company={job.companyName} remote={remote} hasPay={!!pay} />
       {postedThrough ? <BoardJobBeacon jobId={job.id} applyUrl={job.url} /> : job.url ? <BoardApplyBeacon jobId={job.id} applyUrl={job.url} /> : null}
       <header>
-        <SiteNav />
+        {/* Apply is the one orange button. */}
+        <SiteNav quietCta />
       </header>
 
       {brand && <div aria-hidden className="h-1.5 w-full" style={{ background: 'linear-gradient(90deg, var(--org-1) 75%, var(--org-2) 75%)' }} />}
@@ -177,8 +179,9 @@ export default async function PublicJobPage({ params }: { params: Params }) {
           ← Search all jobs
         </Link>
 
-        <div className="mt-4">
-          <article className="min-w-0">
+        {/* Phones: job and Apply, the résumé box, the posting, then everything around it. Desktop: the résumé box takes the right column. */}
+        <article className="mt-4 grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+          <div className="min-w-0">
             <h1 className="font-display text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{job.title}</h1>
             <Squiggle className="mt-2" />
             <p className="mt-2 text-lg" style={brand ? { color: 'var(--org-1-text)' } : undefined}>{job.companyName}</p>
@@ -210,18 +213,39 @@ export default async function PublicJobPage({ params }: { params: Params }) {
 
             {/* Reached from a region board: "Know someone who'd move back?" with this job's share link (renders nothing otherwise). */}
             <RegionJobShare jobId={job.id} title={job.title} company={job.companyName} />
+          </div>
 
-            <p className="mt-4 text-sm text-muted-foreground">
-              Just laid off?{' '}
+          <aside aria-label="Your résumé and this job" className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <JobResumeBox jobId={job.id} company={job.companyName} applyUrl={job.url} similarHref={likeJobs.length > 0 ? '#like-jobs' : undefined} />
+            {/* Most visitors land here from a search and have never heard of us: one line on what we are. */}
+            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+              <span className="font-semibold text-ink">Out of work?</span> NextChapter gives unemployed professionals the structure, support, jobs, learning and resources to get back to work faster. Free for Members.{' '}
               <TrackedLink
                 href="/start/laid-off"
                 event="job_page_laid_off_prompt_clicked"
-                properties={{ jobId: job.id, company: job.companyName, placement: 'under_apply' }}
+                properties={{ jobId: job.id, company: job.companyName, placement: 'resume_column' }}
                 className="font-medium text-brand underline underline-offset-4"
               >
-                Start here: a plan for the first weeks
+                See the plan for your first weeks
               </TrackedLink>
             </p>
+          </aside>
+
+          <div className="min-w-0 lg:col-start-1">
+            <h2 className="font-display text-xl font-semibold">About the job</h2>
+            <div className="mt-3 space-y-4 text-[15px] leading-relaxed">
+              {paragraphs.map((p, i) => (
+                <p key={i} className="whitespace-pre-line">
+                  {p}
+                </p>
+              ))}
+            </div>
+            {excerpt && (
+              <p className="mt-4 text-sm text-muted-foreground">
+                This is the start of the posting.{' '}
+                <ReadFullPostingLink href={job.url} jobId={job.id} company={job.companyName} />
+              </p>
+            )}
 
             {askRecruiters && <RecruiterAsk jobId={job.id} company={job.companyName} space={recruiterSpace} />}
 
@@ -324,24 +348,8 @@ export default async function PublicJobPage({ params }: { params: Params }) {
                 <div className="mt-3"><ClaimSkills skills={jobSkills} source="job_page" /></div>
               </section>
             )}
-
-            <h2 className="mt-10 font-display text-xl font-semibold">About the job</h2>
-            <div className="mt-3 space-y-4 text-[15px] leading-relaxed">
-              {paragraphs.map((p, i) => (
-                <p key={i} className="whitespace-pre-line">
-                  {p}
-                </p>
-              ))}
-            </div>
-            {excerpt && (
-              <p className="mt-4 text-sm text-muted-foreground">
-                This is the start of the posting.{' '}
-                <ReadFullPostingLink href={job.url} jobId={job.id} company={job.companyName} />
-              </p>
-            )}
-          </article>
-
-        </div>
+          </div>
+        </article>
         <BrowseTheSite />
       </main>
     </div>
