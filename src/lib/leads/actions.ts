@@ -12,6 +12,8 @@ import { captureServerEvent } from '@/lib/posthog/server'
 import { createResend, isUndeliverableAddress } from '@/lib/email/resend-client'
 import { PERSONAS } from '@/lib/constants/personas'
 import { planFor } from '@/lib/leads/first-week-plans'
+import { unemploymentStep } from '@/lib/marketing/unemployment-start'
+import { ALL_STATE_CODES } from '@/lib/seo/states'
 import { cleanPublicQuery } from '@/lib/jobs/public-board'
 import JourneyPlanEmail from '@/emails/journey-plan'
 import { emailCtaVariant } from '@/lib/ab/email-cta'
@@ -69,6 +71,8 @@ export async function submitJourneyLead(_prev: JourneyState, formData: FormData)
     schoolUnitid: /^\d{4,8}$/.test(text(formData, 'schoolUnitid', 8)) ? text(formData, 'schoolUnitid', 8) : '',
     schoolName: '',
     joinCommunity: false,
+    // The state they worked in, from the unemployment question on /after-a-layoff.
+    homeState: ALL_STATE_CODES.includes(text(formData, 'homeState', 2)) ? text(formData, 'homeState', 2) : '',
   }
   if (answers.schoolUnitid) {
     answers.schoolName = text(formData, 'schoolName', 120)
@@ -117,6 +121,8 @@ export async function submitJourneyLead(_prev: JourneyState, formData: FormData)
     if (!capped && !lead.planSentAt && recentlySent === 0 && process.env.RESEND_API_KEY && !isUndeliverableAddress(email)) {
       try {
         const plan = planFor(persona.slug)
+        // Someone who answered the unemployment question gets that step written for their answer and state, in place of "File now".
+        const filing = persona.slug === 'laid-off' ? unemploymentStep(answers.answerKey, answers.homeState) : null
         const unsubscribeUrl = `${APP_URL()}/api/unsubscribe/lead/${lead.unsubscribeToken}`
         // The button and the school link go through the signed click redirect (email_link_clicked); unsubscribe is never wrapped.
         const link = leadLinker(APP_URL(), email, 'journey_plan', 'journey')
@@ -130,7 +136,7 @@ export async function submitJourneyLead(_prev: JourneyState, formData: FormData)
           react: JourneyPlanEmail({
             situationLabel: persona.label,
             intro: plan.intro,
-            steps: plan.steps,
+            steps: filing ? [filing, ...plan.steps.slice(1)] : plan.steps,
             startUrl: link(`${APP_URL()}/start/${persona.slug}`, 'cta', { utmContent: `cta_${ctaVariant}` }),
             unsubscribeUrl,
             ctaVariant,
