@@ -90,7 +90,7 @@ export const KEYWORD_CLUSTERS: KeywordCluster[] = [
     seo: {
       title: 'How NextChapter Works: Score, Plan and Dossier',
       description:
-        'From a hireability score to a weekly job search plan and a verified Dossier: how NextChapter, the leading job transition platform, helps you get hired.',
+        'From a hireability score to a weekly job search plan and a Dossier of references: how NextChapter, the leading job transition platform, helps you get hired.',
       h1: 'How NextChapter works',
     },
   },

@@ -32,6 +32,11 @@ describe('one registration ask per page', () => {
     expect(read('src/components/marketing/refresh/parts.tsx')).toContain('<SiteNav quietCta />')
     expect(read('src/components/home/HomePillars.tsx')).not.toContain('MARKET_REALITY_START_HREF')
   })
+  it('How it works asks once, at the top and the end, and quotes nobody (the people in our pictures are fictional)', () => {
+    const how = read('src/components/marketing/HowItWorks.tsx')
+    expect(how.match(/<Start placement=/g)?.length).toBe(2)
+    expect(how).not.toMatch(/NewsletterSignup|PullTop|<video|Gmail(?! or Calendar step)|[Cc]ertified Executive/)
+  })
 })
 
 describe('box above the tool', () => {
