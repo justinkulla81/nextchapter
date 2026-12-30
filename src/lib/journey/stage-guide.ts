@@ -75,7 +75,7 @@ export const STAGE_GUIDE: Record<GuideStage, StageGuide> = {
     who: 'Applying now. Laid off or let go members start here.',
     marketing: {
       headline: 'Apply with a plan, not a pile.',
-      body: 'Find roles that fit, track every application automatically, and reach the people behind them. If it stalls, the plan changes.',
+      body: 'Find roles that fit, track every application, and reach the people behind them. If it stalls, the plan changes.',
     },
     activities: [
       { activity: 'Find and fit-check roles', feature: 'jobs' },

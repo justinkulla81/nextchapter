@@ -379,7 +379,7 @@ Title is shown before the site suffix " | NextChapter".
 ### `/how-it-works`
 
 - Title: How NextChapter Works: Score, Plan and Dossier
-- Description: From a hireability score to a weekly job search plan and a verified Dossier: how NextChapter, the leading job transition platform, helps you get hired.
+- Description: From a hireability score to a weekly job search plan and a Dossier of references: how NextChapter, the leading job transition platform, helps you get hired.
 - H1: How NextChapter works
 
 ### `/faq`

@@ -73,7 +73,7 @@ const STATIC_PAGES: { path: string; updated: string; freq: Freq; priority: numbe
   { path: '/jobs/internships', updated: '2026-12-21', freq: 'daily', priority: 0.7 },
   { path: '/about', updated: '2026-10-06', freq: 'monthly', priority: 0.7 },
   { path: '/careers', updated: '2026-10-26', freq: 'weekly', priority: 0.7 },
-  { path: '/how-it-works', updated: '2026-10-02', freq: 'monthly', priority: 0.6 },
+  { path: '/how-it-works', updated: '2026-12-30', freq: 'monthly', priority: 0.6 },
   { path: '/why-stuck', updated: '2026-10-02', freq: 'monthly', priority: 0.6 },
   { path: '/glossary', updated: '2026-10-26', freq: 'monthly', priority: 0.6 },
   { path: '/tools', updated: '2026-10-26', freq: 'monthly', priority: 0.6 },
