@@ -54,7 +54,7 @@ export async function loadReportInput(current: MonthWindow, prior: MonthWindow):
         storyComfort: true, interviewComfort: true, elevatorPitchReady: true, negotiationComfort: true, coachId: true,
         resumeStepComplete: true, assessmentComplete: true, contractAccepted: true, trackRecordCompletedAt: true,
         whatINeedCompletedAt: true, skillsAssessmentCompletedAt: true, searchStrategyConfirmedAt: true,
-        recruiterDatabaseOptIn: true, resumeBookOptIn: true, leaderboardOptIn: true, currentStreak: true,
+        recruiterDatabaseOptIn: true, leaderboardOptIn: true, currentStreak: true,
       },
     }),
     prisma.educationEntry.findMany({
@@ -234,7 +234,6 @@ export async function loadReportInput(current: MonthWindow, prior: MonthWindow):
       referencesRequested: refs.length,
       referencesCompleted: refs.filter((r) => r.completedAt).length,
       recruiterOptIn: p.recruiterDatabaseOptIn,
-      resumeBookOptIn: p.resumeBookOptIn,
       leaderboardOptIn: p.leaderboardOptIn,
       grade: score?.grade ?? null,
       composite: score?.compositeScore ?? null,

@@ -117,7 +117,7 @@ export type RegisterState =
 /**
  * "Yes, register me": starts the onboarding funnel with the resume the person just sent, so it is never asked for
  * again. Runs the same resume pipeline as the funnel's own upload (reading it, filling the profile, the duplicate-account
- * check), then sends the person on to the next step. Resume Book visibility is left off.
+ * check), then sends the person on to the next step.
  */
 export async function registerFromApplication(_prev: RegisterState, formData: FormData): Promise<RegisterState> {
   const id = String(formData.get('applicationId') ?? '')
@@ -160,7 +160,7 @@ export async function registerFromApplication(_prev: RegisterState, formData: Fo
   }
 
   const upload = new FormData()
-  upload.set('file', file) // includeInResumeBook is not set: not shown to recruiters
+  upload.set('file', file)
   const result = await uploadResume(undefined, upload)
   if (result?.existingAccountFound || result?.existingAccountNeedsPassword) {
     return {

@@ -30,7 +30,6 @@ import { DeleteGoogleDataForm } from '@/components/dashboard/DeleteGoogleDataFor
 import { NotificationTierSelector } from '@/components/candidates/NotificationTierSelector'
 import { EmailTopicToggles } from '@/components/candidates/EmailTopicToggles'
 import { ActionWindowField } from '@/components/dashboard/ActionWindowField'
-import { ResumeBookOptIn } from '@/components/dashboard/ResumeBookOptIn'
 import { MoreDetails } from '@/components/dashboard/MoreDetails'
 import { ProfileHubRedesign } from '@/components/dashboard/ProfileHubRedesign'
 import { BenefitsNetworkListingCard } from '@/components/dashboard/BenefitsNetworkListingCard'
@@ -312,11 +311,6 @@ export function PrivacyLive() {
       </section>
       <MoreDetails summary="Show more: your situation, email, coach access, your data and your account">
         <div className="space-y-8">
-          <section className="space-y-3">
-            <h2 className="font-display text-xl font-semibold text-ink">Résumé Book</h2>
-            <p className="max-w-xl text-base text-muted-foreground">On by default, and switched on the first time you upload a résumé. It does not depend on your dossier. Turn it off any time.</p>
-            <ResumeBookOptIn optedIn />
-          </section>
           <section className="space-y-3">
             <h2 className="font-display text-xl font-semibold text-ink">Email</h2>
             <p className="max-w-xl text-base text-muted-foreground">How often you hear from us, and which emails. Your Market Reality Report and any reminder emails always send.</p>

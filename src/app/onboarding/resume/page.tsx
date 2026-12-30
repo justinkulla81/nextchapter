@@ -1,4 +1,3 @@
-import { inResumeBook } from '@/lib/resume/resume-book'
 import { redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/supabase/get-current-user'
 import { getOrCreateCandidateProfile } from '@/lib/profile'
@@ -155,7 +154,7 @@ export default async function OnboardingResumePage() {
       <BundleShell id="resume" title="Start with your résumé">
         <WarmJobBoard />
         {sent && <UseSentResume fileName={sent.fileName} />}
-        <ResumeUploadForm showNarrativePicker={false} resumeBookOptIn={inResumeBook(profile)} background initialError={rejectedReason} />
+        <ResumeUploadForm showNarrativePicker={false} background initialError={rejectedReason} />
         <PayoffPanel payoff={computePayoff('resume', {}, { journey: null, prefilled: [] })} />
         <form action={skipResume} className="space-y-1">
           <p className="text-xs text-muted-foreground">
@@ -214,7 +213,7 @@ export default async function OnboardingResumePage() {
       </p>
 
       {sent && <UseSentResume fileName={sent.fileName} />}
-      <ResumeUploadForm showNarrativePicker={false} resumeBookOptIn={inResumeBook(profile)} background initialError={rejectedReason} />
+      <ResumeUploadForm showNarrativePicker={false} background initialError={rejectedReason} />
     </div>
   )
 }

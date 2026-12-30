@@ -3,22 +3,19 @@ import { ActionLink } from '@/components/candidate/ActionLink'
 import { ShowMore } from '@/components/candidate/ShowMore'
 import { Section } from '@/components/candidate/ui'
 import { GuideCard } from '@/components/dashboard/GuideCard'
-import { ResumeVisibility } from '@/components/dashboard/find/ResumeVisibility'
 import { recruiterListingLine, type BoardTile } from '@/lib/jobs/find-resources'
 import type { Guide } from '@/lib/constants/guides'
 
 // "Resources" in the redesign (mockup: dev-preview/_mockups/jobs-more.tsx FindResources). Three sections: job boards
-// (each says why it is listed), who can see the résumé, and guides. Adding contacts for warm-introduction matches, which
-// used to sit under them, is one click away behind "Show more". Nothing is removed.
+// (each says why it is listed), the recruiter listing, and guides. Adding contacts for warm-introduction matches, which
+// used to sit under them, is one click away behind "Show more".
 
 export function FindResources({
   boards,
-  resumeOptedIn,
   recruiter,
   guides,
 }: {
   boards: BoardTile[]
-  resumeOptedIn: boolean
   /** The executive-recruiter listing: answered (confirmed) and the answer. */
   recruiter: { confirmed: boolean; optedIn: boolean }
   guides: Guide[]
@@ -45,14 +42,11 @@ export function FindResources({
         <p className="text-sm text-muted-foreground">Jobs you apply to on these boards appear in My jobs once we see the confirmation email.</p>
       </Section>
 
-      <Section id="book" title="Show your résumé to recruiters">
-        <ResumeVisibility optedIn={resumeOptedIn} />
-        {recruiterLine && (
-          <p className="text-sm text-muted-foreground">
-            {recruiterLine}{' '}
-            <Link href="/dashboard/privacy" className="font-medium text-brand underline underline-offset-4">Manage in privacy settings</Link>
-          </p>
-        )}
+      <Section id="book" title="Who can find you">
+        <p className="text-base text-ink">
+          {recruiterLine}{' '}
+          <Link href="/dashboard/privacy" className="font-medium text-brand underline underline-offset-4">Manage in privacy settings</Link>
+        </p>
       </Section>
 
       {guides.length > 0 && (

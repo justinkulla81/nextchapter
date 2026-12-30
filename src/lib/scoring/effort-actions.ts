@@ -33,7 +33,6 @@ const SETUP: readonly string[] = [
   'TRACK_RECORD_COMPLETED',
   'WHAT_I_NEED_COMPLETED',
   'LINKEDIN_SETUP',
-  'RESUME_BOOK_UPLOAD',
   'NEGOTIATION_INTERVIEW_COMFORT_CONFIRMED',
 ]
 
@@ -41,7 +40,7 @@ const SETUP: readonly string[] = [
 const HELPING_OTHERS: readonly string[] = ['INTEL_HELPFUL', 'COMPANY_INTEL_CONTRIBUTED', 'INSIDER_REQUEST_ANSWERED']
 
 // No screen sets this any more.
-const RETIRED: readonly string[] = ['JOB_BOARD_USAGE_CONFIRMED']
+const RETIRED: readonly string[] = ['JOB_BOARD_USAGE_CONFIRMED', 'RESUME_BOOK_UPLOAD']
 
 export const EXCLUDED_FROM_EFFORT: ReadonlySet<string> = new Set([...SETUP, ...HELPING_OTHERS, ...RETIRED])
 

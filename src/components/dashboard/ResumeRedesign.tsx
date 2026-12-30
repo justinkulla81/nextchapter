@@ -15,17 +15,15 @@ export function ResumeRedesign({
   versions,
   fixes,
   narratives,
-  resumeBookOptIn,
   fromGap,
 }: {
   versions: ResumeVersionItem[]
   fixes: ResumeFixItem[]
   narratives: { id: string; label: string }[]
-  resumeBookOptIn: boolean
   fromGap?: string
 }) {
   const { shown: firstFixes, rest: moreFixes } = splitFirstView(fixes, 3)
-  const upload = <ResumeUploadForm narratives={narratives} resumeBookOptIn={resumeBookOptIn} redesign />
+  const upload = <ResumeUploadForm narratives={narratives} redesign />
   const fixList = (items: typeof fixes) => (
     <div className="divide-y divide-border rounded-2xl border border-border">
       {items.map((item, i) => (

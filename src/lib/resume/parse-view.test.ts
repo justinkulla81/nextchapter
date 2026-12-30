@@ -8,7 +8,6 @@ const base: ResumeParseState = {
   path: 'p/x.pdf',
   fileName: 'cv.pdf',
   fileType: 'pdf',
-  includeInResumeBook: true,
 }
 const t0 = new Date(base.startedAt).getTime()
 

@@ -6,7 +6,6 @@ import { startResumeUpload } from '@/app/onboarding/resume-actions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { NewNarrativeForm } from '@/components/dashboard/portfolio/NarrativeManager'
 import { ExistingAccountNotice } from '@/components/auth/ExistingAccountNotice'
@@ -27,7 +26,6 @@ export interface ResumeUploadNarrativeOption {
 export function ResumeUploadForm({
   narratives = [],
   showNarrativePicker = true,
-  resumeBookOptIn = false,
   redesign = false,
   background = false,
   initialError,
@@ -38,8 +36,6 @@ export function ResumeUploadForm({
   // narrative" (including "+ New narrative") there is a dead-end option,
   // not a real choice.
   showNarrativePicker?: boolean
-  // What the member chose before (inResumeBook). Unticked until they say yes (owner decision, 2026-12-30).
-  resumeBookOptIn?: boolean
   /** Redesigned page: a titled section, no box, no green file button, and a reason beside the disabled Upload. */
   redesign?: boolean
   /**
@@ -158,19 +154,6 @@ export function ResumeUploadForm({
             )}
           </>
         )}
-
-        <div className="flex items-start gap-2">
-          <Checkbox
-            id="includeInResumeBook"
-            name="includeInResumeBook"
-            value="on"
-            defaultChecked={resumeBookOptIn}
-          />
-          <Label htmlFor="includeInResumeBook" className={cn('font-normal', redesign && 'items-start text-base leading-snug text-ink')}>
-            Include my resume in the Resume Book, so recruiters and hiring managers can find it.
-            You can change this any time in Privacy Settings.
-          </Label>
-        </div>
 
         {(state?.error ?? initialError) && <p className={redesign ? 'text-base text-destructive' : 'text-sm text-destructive'}>{state?.error ?? initialError}</p>}
 

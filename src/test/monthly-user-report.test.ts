@@ -89,7 +89,7 @@ function member(i: number, over: Partial<MemberFacts> = {}): MemberFacts {
     coachingStylePreference: null, changePace: null, topCoachingStyles: [], notificationTier: null, networkComfort: null, disclosureComfort: null,
     networkingLevel: 2, storyComfort: 3, interviewComfort: 3, pitchReady: 3, negotiationComfort: 3, hasCoach: i % 3 === 0,
     resumeUploaded: true, resumeStepComplete: true, assessmentComplete: true, contractAccepted: true, trackRecordDone: false, whatINeedDone: false,
-    skillsAssessmentDone: false, strategyConfirmed: true, referencesRequested: 1, referencesCompleted: 0, recruiterOptIn: false, resumeBookOptIn: false,
+    skillsAssessmentDone: false, strategyConfirmed: true, referencesRequested: 1, referencesCompleted: 0, recruiterOptIn: false,
     leaderboardOptIn: false, grade: 'B', composite: 70, components: { experience: 70, resume: 70, evidence: 70, effort: 70, market: 70 },
     currentStreak: 2, membershipPlan: null, membershipStatus: null, contactsTotal: 10,
     logins: [d('2026-10-05T00:00:00Z')],

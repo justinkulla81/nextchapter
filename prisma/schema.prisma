@@ -797,20 +797,9 @@ model CandidateProfile {
   // email, so the weekly auto-nudge cron doesn't re-send every week forever.
   recruiterUnlockNudgedAt        DateTime?
 
-  // Resume Book — separate consent from recruiterDatabaseOptIn above (Resume
-  // Book is scoped to resume + fit-matching only, not full profile access).
-  // Read it through inResumeBook (src/lib/resume/resume-book.ts): since
-  // 2026-12-30 the default counts as no until the member answers, and the
-  // upload checkbox starts unticked. The column defaults true because
-  // every candidate already in the system was backfilled to true when this
-  // shipped. A candidate who wants out unchecks it there or flips it off on
-  // the Privacy page at any time.
+  // Unused since 2026-12-30, when the owner removed the Résumé Book (no recruiter page ever read it). Kept for the record of who
+  // answered; recruiters see members through recruiterDatabaseOptIn above.
   resumeBookOptIn            Boolean   @default(true)
-  // Set on every explicit toggle, from either surface (the upload form's
-  // checkbox or the Privacy page's button) — the silent default above never
-  // sets this on its own. Lets find-my-job's card collapse to a compact
-  // settled-state summary once the candidate has actually made a choice —
-  // see setResumeBookOptIn and uploadResume.
   resumeBookOptInConfirmedAt DateTime?
 
   // §4.3: LinkedIn posting through NextChapter's own integration is

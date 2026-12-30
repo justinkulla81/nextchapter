@@ -60,7 +60,6 @@ export async function startResumeUpload(_prev: StartUploadState, formData: FormD
     path,
     fileName: file.name,
     fileType: ext,
-    includeInResumeBook: formData.get('includeInResumeBook') === 'on',
   }
   if (!(await claimParse(profile.id, state))) {
     // Lost the race to another upload from the same member: its file stays, this one is dropped.

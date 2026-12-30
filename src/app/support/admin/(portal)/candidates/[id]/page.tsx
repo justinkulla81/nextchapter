@@ -60,8 +60,6 @@ async function loadPrivacyAndEmailTrail(candidateId: string) {
         privacyTier: true,
         notificationTier: true,
         recruiterDatabaseOptIn: true,
-        resumeBookOptIn: true,
-        resumeBookOptInConfirmedAt: true,
         dailyEmailOptedOut: true,
         weeklyReportOptedOut: true,
         sprintGoalEmailsOptedOut: true,
@@ -498,16 +496,6 @@ export default async function AdminCandidateDetailPage({ params }: { params: Pro
                   <div>
                     <dt className="text-muted-foreground">Recruiter Database</dt>
                     <dd className="text-foreground">{privacyProfile.recruiterDatabaseOptIn ? 'Opted in' : 'Not opted in'}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">Resume Book</dt>
-                    <dd className="text-foreground">
-                      {privacyProfile.resumeBookOptIn && privacyProfile.resumeBookOptInConfirmedAt
-                        ? 'Opted in'
-                        : privacyProfile.resumeBookOptIn
-                          ? 'Not opted in (default, never confirmed)'
-                          : 'Not opted in'}
-                    </dd>
                   </div>
                   <div>
                     <dt className="text-muted-foreground">Encouragement notes</dt>

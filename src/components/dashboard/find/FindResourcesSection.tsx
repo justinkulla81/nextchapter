@@ -1,4 +1,3 @@
-import { inResumeBook } from '@/lib/resume/resume-book'
 import type { CurrentJobStatus } from '@prisma/client'
 import { FindResources } from '@/components/dashboard/find/FindResources'
 import { GENERAL_JOB_BOARDS, getIndustryJobBoards } from '@/lib/constants/industry-job-boards'
@@ -12,8 +11,6 @@ export function FindResourcesSection({
 }: {
   profile: {
     targetIndustries: string[]
-    resumeBookOptIn: boolean
-    resumeBookOptInConfirmedAt: Date | null
     recruiterVisibilityConfirmedAt: Date | null
     recruiterDatabaseOptIn: boolean
     currentJobStatus: CurrentJobStatus | null
@@ -23,7 +20,6 @@ export function FindResourcesSection({
   return (
     <FindResources
       boards={boards}
-      resumeOptedIn={inResumeBook(profile)}
       recruiter={{ confirmed: !!profile.recruiterVisibilityConfirmedAt, optedIn: profile.recruiterDatabaseOptIn }}
       guides={getGuidesForSlot('find-my-job', profile.currentJobStatus)}
     />

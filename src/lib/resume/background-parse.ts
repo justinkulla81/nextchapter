@@ -114,14 +114,6 @@ async function runResumeParseInScope(profileId: string, attempt: string): Promis
           return false
         }
       }
-      // Recorded only now that the file is known to be a résumé (an unconfirmed default must not be overwritten by a rejected upload).
-      await prisma.candidateProfile.update({
-        where: { id: profileId },
-        data: { resumeBookOptIn: state.includeInResumeBook, resumeBookOptInConfirmedAt: new Date() },
-      })
-      if (state.includeInResumeBook !== profile.resumeBookOptIn) {
-        captureServerEvent(profileId, state.includeInResumeBook ? 'resume_book_opt_in' : 'resume_book_opt_out', { source: 'resume_upload' })
-      }
       return true
     }
 

@@ -17,7 +17,7 @@ import { FindSimple } from './jobs-simple'
 import { QualityGateDirect, QualityGateAll, QualityGateNoDirect } from './jobs-quality-gate'
 import { FindFromPublicSearch } from './jobs-from-public'
 import { FindJobsLive, MyJobsLive, MyJobsEmptyLive } from './jobs-find-live'
-import { FindUnpostedLive, FindUnpostedEmptyLive, FindUnpostedErrorLive, FindIndependentLive, FindIndependentNewLive, FindIndependentOfferLive, FindResourcesLive, FindResourcesOptedInLive } from './jobs-find-parts-live'
+import { FindUnpostedLive, FindUnpostedEmptyLive, FindUnpostedErrorLive, FindIndependentLive, FindIndependentNewLive, FindIndependentOfferLive, FindResourcesLive } from './jobs-find-parts-live'
 import { FindUnposted, FindIndependent, FindResources, MyJobs, Companies, CompanyProfile, MarketYours, MarketPay, MarketLocal, MarketPivot, Interviews, Offers } from './jobs-more'
 import { PayChartLive, CompanySectionsLive, CompanyCultureEmptyLive, InterviewTabsLive, InWorkLive, FormsLive } from './jobs-leftovers-live'
 import { InterviewHub, InterviewHubNew, InterviewQuestion, InterviewFollowUp, InterviewReveal } from './strength-interview'
@@ -201,7 +201,6 @@ export const MOCKUPS: Mockup[] = [
   { path: 'jobs/find/independent-new-live', place: 'Jobs', title: 'Find a job: independent work, just starting (sample data)', replaces: 'the code that ships, fed sample data', Component: FindIndependentNewLive },
   { path: 'jobs/find/independent-offer-live', place: 'Jobs', title: 'Find a job: independent work, define your offer (sample data)', replaces: 'the code that ships, fed sample data', Component: FindIndependentOfferLive },
   { path: 'jobs/find/resources-live', place: 'Jobs', title: 'Find a job: resources, built (sample data)', replaces: 'the code that ships, fed sample data', Component: FindResourcesLive },
-  { path: 'jobs/find/resources-in-book-live', place: 'Jobs', title: 'Find a job: resources, résumé in the book (sample data)', replaces: 'the code that ships, fed sample data', Component: FindResourcesOptedInLive },
   { path: 'jobs/mine-live', place: 'Jobs', title: 'My jobs: the built list (sample data)', replaces: 'the code that ships, fed sample data', Component: MyJobsLive },
   { path: 'jobs/mine-empty-live', place: 'Jobs', title: 'My jobs: nothing yet (sample data)', replaces: 'the code that ships, fed sample data', Component: MyJobsEmptyLive },
   { path: 'jobs/companies', place: 'Jobs', title: 'Companies', replaces: '/dashboard/companies, /dashboard/company-tracker', Component: Companies },

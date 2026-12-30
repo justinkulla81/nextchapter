@@ -1,4 +1,3 @@
-import { inResumeBook } from '@/lib/resume/resume-book'
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
@@ -98,7 +97,7 @@ export default async function HireabilityPage() {
   }
 
   return (
-    <HireabilityStart resumeBookOptIn={inResumeBook(profile)} initialError={rejectedReason} />
+    <HireabilityStart initialError={rejectedReason} />
   )
 }
 
