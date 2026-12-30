@@ -22,9 +22,8 @@ export default function TermsOfServicePage() {
       <div className="mt-8 space-y-8 text-base leading-relaxed text-foreground">
         <p>
           These Terms of Service (the &quot;Terms&quot;) are a binding agreement between you and
-          NextChapter (&quot;NextChapter,&quot; &quot;we,&quot; &quot;us,&quot; or &quot;our&quot;),
-          meaning the business that operates under that name, its owner, and any company that owns or
-          operates it now or later. They govern your access to and use of launchyournextchapter.com, the NextChapter
+          Consequential Capital LLC, a New York limited liability company that operates NextChapter
+          (&quot;NextChapter,&quot; &quot;we,&quot; &quot;us,&quot; or &quot;our&quot;). They govern your access to and use of launchyournextchapter.com, the NextChapter
           platform, and any related websites, applications, emails, reports, coaching, and
           services (together, the &quot;Service&quot;). By creating an account, clicking to
           accept, or otherwise accessing or using the Service, you agree to these Terms and
@@ -337,7 +336,7 @@ export default function TermsOfServicePage() {
           </p>
           <p>
             <strong>No personal liability.</strong> To the maximum extent permitted by law, you agree
-            to bring any claim only against the company that operates NextChapter, and not against any
+            to bring any claim only against Consequential Capital LLC (or its successor), and not against any
             of its owners, members, managers, founders, officers, employees, or contractors
             personally.
           </p>
