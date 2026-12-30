@@ -23,11 +23,13 @@ describe('one registration ask per page', () => {
   it('AI job check detail and compare pages leave the ask to the box', () => {
     for (const p of ['src/app/tools/ai-job-check/[slug]/page.tsx', 'src/app/tools/ai-job-check/compare/[pair]/page.tsx']) expect(read(p), p).not.toContain('MARKET_REALITY_START_HREF')
   })
-  it('the home page asks once, in the hero, and its menu button is not a second orange one', () => {
+  it('the home page asks for one thing, in the hero and again at the end, and its menu button is not orange', () => {
     expect(read('src/components/home/HomeHero.tsx').match(/MARKET_REALITY_START_HREF/g)?.length).toBe(2) // the import and the hero link
+    expect(read('src/components/home/HomeClosing.tsx').match(/MARKET_REALITY_START_HREF/g)?.length).toBe(2)
+    expect(read('src/components/home/HomeScoreSample.tsx')).not.toContain('MARKET_REALITY_START_HREF')
     const home = read('src/components/home/NewHome.tsx')
     expect(home).not.toContain('MARKET_REALITY_START_HREF')
-    expect(home).toContain('<SiteNav quietCta />')
+    expect(read('src/components/marketing/refresh/parts.tsx')).toContain('<SiteNav quietCta />')
     expect(read('src/components/home/HomePillars.tsx')).not.toContain('MARKET_REALITY_START_HREF')
   })
 })

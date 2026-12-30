@@ -11,8 +11,8 @@ import { FooterAsk } from './FooterAsk'
  * The public site's top navigation — the homepage uses this same component,
  * so every public page shows identical links. The menus are in src/lib/nav/public-nav.ts.
  */
-export function SiteNav({ quietCta }: { current?: 'about' | 'news' | 'reports'; quietCta?: boolean } = {}) {
-  return <SiteNavMega quietCta={quietCta} />
+export function SiteNav({ quietCta, orgLoginHref }: { current?: 'about' | 'news' | 'reports'; quietCta?: boolean; orgLoginHref?: string } = {}) {
+  return <SiteNavMega quietCta={quietCta} orgLoginHref={orgLoginHref} />
 }
 
 /** The homepage's header, for public pages that stand on their own (About, Contact). */

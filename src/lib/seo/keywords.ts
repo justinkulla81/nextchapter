@@ -160,7 +160,7 @@ export const KEYWORD_CLUSTERS: KeywordCluster[] = [
       title: 'Laid Off? What to Do Next and a Plan to Get Hired',
       description:
         'Just laid off? Get a free hireability score, a weekly job search plan, unemployment and layoff resources, and a community of people going through it too.',
-      h1: 'Laid off? A real plan beats another job board.',
+      h1: 'Laid off? Know what to do this week.',
     },
   },
   {

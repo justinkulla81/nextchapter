@@ -9,6 +9,7 @@ import { breadcrumbJsonLd } from '@/lib/seo/jsonld'
 import { pageH1, pageMetadata } from '@/lib/seo/keywords'
 import { PERSONA_FAQ } from '@/lib/constants/persona-faq'
 import { RelatedLinks } from '@/components/seo/RelatedLinks'
+import { LaidOffPage } from '@/components/start/LaidOffPage'
 import { Squiggle } from '@/components/ui/squiggle'
 
 export function generateStaticParams() {
@@ -32,11 +33,18 @@ export default async function PersonaPage({ params }: { params: Promise<{ person
   if (!persona) notFound()
   const faq = PERSONA_FAQ[persona.slug] ?? []
 
-  return (
-    <div className="flex flex-1 flex-col">
+  const structured = (
+    <>
       {/* /start has no page of its own, so the trail is Home › this page. */}
       <StructuredData data={breadcrumbJsonLd([{ name: pageH1(`/start/${persona.slug}`, persona.headline), path: `/start/${persona.slug}` }])} />
       {faq.length > 0 && <StructuredData data={{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }} />}
+    </>
+  )
+  if (persona.slug === 'laid-off') return <>{structured}<LaidOffPage title={pageH1('/start/laid-off', persona.headline)} faq={faq} /></>
+
+  return (
+    <div className="flex flex-1 flex-col">
+      {structured}
       <PublicSiteHeader />
 
       <div className="mx-auto max-w-2xl px-6 py-16 text-center">
@@ -52,18 +60,6 @@ export default async function PersonaPage({ params }: { params: Promise<{ person
           <PersonaOnboardingCta persona={persona.slug} situation={persona.situation} />
         </div>
       </div>
-
-      {persona.slug === 'laid-off' && (
-        <div className="mx-auto w-full max-w-2xl px-6 pb-12">
-          <div className="rounded-xl border border-light-gray bg-off-white p-5 text-left text-sm">
-            <p className="font-medium text-foreground">Practical first steps</p>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
-              <li><Link href="/unemployment-benefits" className="text-brand underline underline-offset-4">Unemployment benefits by state: weekly amounts, weeks and how to file</Link></li>
-              <li><Link href="/layoffs" className="text-brand underline underline-offset-4">Layoff tracker: layoff notices by state and employer</Link></li>
-            </ul>
-          </div>
-        </div>
-      )}
 
       {faq.length > 0 && (
         <div className="mx-auto w-full max-w-2xl px-6 pb-8">
