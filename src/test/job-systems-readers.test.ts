@@ -225,6 +225,15 @@ describe('discovered-board feed lanes', () => {
     expect(take(1)).toBeUndefined()
     expect(take(0)?.id).toBe('p1')
   })
+
+  it('gives each paced system its own worker', async () => {
+    const { boardLanes } = await import('@/lib/jobs/board-discovery-rules')
+    const take = boardLanes([{ id: 'p1', system: 'paylocity' }, { id: 'r1', system: 'rippling' }, { id: 'g1', system: 'greenhouse' }], ['paylocity', 'rippling'])
+    expect(take(1)?.id).toBe('r1')
+    expect(take(2)?.id).toBe('g1')
+    expect(take(0)?.id).toBe('p1')
+    expect(take(1)).toBeUndefined()
+  })
 })
 
 describe('Greenhouse remote jobs named US only by their office', () => {
