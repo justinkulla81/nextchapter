@@ -14,10 +14,11 @@ import { claimParse, clearParse, readParseState } from '@/lib/resume/parse-state
 import { PARSE_STALE_MS, type ResumeParseState } from '@/lib/resume/parse-view'
 import { startLeadResumeParse } from '@/lib/onboarding/lead-resume'
 import { HIREABILITY_PATH, markHireabilityFirst } from '@/lib/onboarding/hireability'
+import { BROWSER_MAX_UPLOAD_BYTES } from '@/lib/uploads/browser-limit'
 
 export type StartUploadState = { error?: string } | undefined
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10MB, same as the dashboard upload
+const MAX_FILE_SIZE = BROWSER_MAX_UPLOAD_BYTES // same as the dashboard upload
 
 // The onboarding résumé upload. It stores the file, notes that reading it is under way and answers; reading the
 // file, checking it is a résumé and filling the profile happen afterwards (runResumeParse), while the member
@@ -34,7 +35,7 @@ export async function startResumeUpload(_prev: StartUploadState, formData: FormD
 
   const file = formData.get('file') as File | null
   if (!file || file.size === 0) return { error: 'Please choose a resume file to upload.' }
-  if (file.size > MAX_FILE_SIZE) return { error: 'File is too large — please upload a resume under 10MB.' }
+  if (file.size > MAX_FILE_SIZE) return { error: 'File is too large — please upload a resume under 4 MB.' }
   const ext = file.name.split('.').pop()?.toLowerCase()
   if (ext !== 'pdf' && ext !== 'docx') return { error: 'Please upload a PDF or DOCX file.' }
 

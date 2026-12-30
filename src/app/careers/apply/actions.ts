@@ -18,8 +18,9 @@ import { MIN_RESUME_TEXT_LENGTH, UNREADABLE_RESUME_MESSAGE, missingContactMessag
 import { extractResumeText } from '@/lib/resume/extract-text'
 import { sendCareerApplicationEmail } from '@/lib/email/send-career-application'
 import { uploadResume } from '@/app/dashboard/resume/actions'
+import { BROWSER_MAX_UPLOAD_BYTES } from '@/lib/uploads/browser-limit'
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10MB
+const MAX_FILE_SIZE = BROWSER_MAX_UPLOAD_BYTES
 const OFFER_WINDOW_MS = 24 * 60 * 60 * 1000
 
 export type ApplyState =
@@ -39,9 +40,9 @@ export async function submitCareerApplication(_prev: ApplyState, formData: FormD
 
   const file = formData.get('file') as File | null
   if (!file || file.size === 0) return { error: 'Choose your resume to upload.' }
-  if (file.size > MAX_FILE_SIZE) return { error: 'That file is too large. Upload a resume under 10MB.' }
+  if (file.size > MAX_FILE_SIZE) return { error: 'That file is too large. Upload a resume under 4 MB.' }
 
-  // Before anything is read or stored: each call can write up to 10 MB to storage and sends an email.
+  // Before anything is read or stored: each call can write up to 4 MB to storage and sends an email.
   if (!(await allowByIp('careers-apply', 10, HOUR_MS))) return { error: RATE_LIMITED_MESSAGE }
 
   const check = await validateUpload(file, 'resume', MAX_FILE_SIZE)

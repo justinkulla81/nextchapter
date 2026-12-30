@@ -4,7 +4,6 @@ import { useActionState, useState } from 'react'
 import { uploadResume, type FormState } from '@/app/dashboard/resume/actions'
 import { startResumeUpload } from '@/app/onboarding/resume-actions'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -15,6 +14,7 @@ import { SpinnerCursor } from '@/components/ui/spinner-cursor'
 import { cn } from '@/lib/utils'
 import { useSaveSucceeded } from '@/components/dashboard/RetuneMoment'
 import { ResumeReadback } from '@/components/dashboard/ResumeReadback'
+import { FileInput } from '@/components/ui/file-input'
 
 const NEW_NARRATIVE_VALUE = '__new__'
 const NONE_VALUE = '__none__'
@@ -94,19 +94,19 @@ export function ResumeUploadForm({
           </div>
         )}
         <div className="space-y-2">
-          <Label htmlFor="file" className={cn(redesign && 'text-base text-ink')}>Upload your resume (PDF or DOCX, up to 10MB)</Label>
+          <Label htmlFor="file" className={cn(redesign && 'text-base text-ink')}>Upload your resume (PDF or DOCX, up to 4 MB)</Label>
           {/* The "Choose File" pseudo-button (the input's ::file-selector-button)
               starts green — the one thing to do — and turns gray once a file is
               picked, handing the "next action" spotlight to the Upload button
               below instead. */}
-          <Input
+          <FileInput
             id="file"
             name="file"
-            type="file"
+            kind="resume"
             accept=".pdf,.docx"
             required
             disabled={pending}
-            onChange={(e) => setHasFile(e.target.files !== null && e.target.files.length > 0)}
+            onFile={(f) => setHasFile(!!f)}
             className={cn(
               !hasFile && !redesign && 'file:bg-success file:text-white hover:file:bg-success-hover',
               redesign && 'h-11 text-base',

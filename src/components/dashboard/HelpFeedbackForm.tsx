@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { usePostHog } from '@/lib/posthog/client'
 import { submitHelpForm, type HelpFormState } from '@/app/dashboard/help/actions'
 import { HELP_FORM_KINDS, isConversationKind, mentionsCrisis, type HelpFormKind } from '@/lib/help/constants'
+import { FileInput } from '@/components/ui/file-input'
 
 /**
  * The Help & feedback form, used in the corner panel on every portal page
@@ -104,8 +105,8 @@ export function HelpFeedbackForm({
 
       {kind === 'problem' && (
         <div className="mt-2">
-          <label htmlFor="help-screenshot" className="text-sm font-medium text-navy">Screenshot <span className="font-normal text-muted-foreground">(optional, PNG or JPG, up to 5 MB)</span></label>
-          <input id="help-screenshot" name="screenshot" type="file" accept="image/png,image/jpeg,image/webp" className="mt-1 block w-full text-sm text-muted-foreground file:mr-3 file:rounded-md file:border file:border-border file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium" />
+          <label htmlFor="help-screenshot" className="text-sm font-medium text-navy">Screenshot <span className="font-normal text-muted-foreground">(optional, PNG or JPG, up to 4 MB)</span></label>
+          <FileInput bare id="help-screenshot" name="screenshot" kind="image" exts={['png', 'jpg', 'jpeg', 'webp']} accept="image/png,image/jpeg,image/webp" className="mt-1 block w-full text-sm text-muted-foreground file:mr-3 file:rounded-md file:border file:border-border file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium" />
         </div>
       )}
 

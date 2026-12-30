@@ -8,6 +8,7 @@ import { SubmitButton } from '@/components/ui/submit-button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { enrollSingleAction, enrollBulkAction } from '@/app/employer/(app)/enroll/actions'
 import type { EnrollableContract } from '@/lib/employer/outplacement-enrollment'
+import { FileInput } from '@/components/ui/file-input'
 
 function ContractSelect({ contracts, id }: { contracts: EnrollableContract[]; id: string }) {
   return (
@@ -103,7 +104,7 @@ function BulkEnrollForm({ contracts, packages }: { contracts: EnrollableContract
       <PackageSelect packages={packages} id="bulk-package" />
       <div className="space-y-2">
         <Label htmlFor="bulk-file">CSV file</Label>
-        <Input id="bulk-file" name="file" type="file" accept=".csv,text/csv" required />
+        <FileInput id="bulk-file" name="file" kind="csv" accept=".csv,text/csv" required />
         <p className="text-xs text-muted-foreground">
           Columns: email (required); optional name, employee_id, cohort, package, access_ends (YYYY-MM-DD), remove (yes). Up to 2,000 rows.
           People already on your roster are updated, not added twice. The package above is for new people whose row has no package.

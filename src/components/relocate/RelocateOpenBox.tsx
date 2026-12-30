@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { posthog } from '@/lib/posthog/client'
 import { cn } from '@/lib/utils'
 import { saveRelocateInterest, scoreResumeForAnyPlace, type AnyPlaceScoreState, type RelocateSaveState } from '@/lib/relocate/resume-actions'
+import { resumeFileProblem } from '@/lib/resume/upload-file'
 
 // The one ask on the cities-that-pay-you-to-move list, in place of the next-step box (owner, 2026-12-10): "I would consider
 // relocating". Same steps as the résumé box on a job page (components/capture/ResumeMatchBox): drop a résumé, see in seconds the
@@ -18,6 +19,7 @@ const BAND_STYLE = { strong: 'text-green-700', good: 'text-green-700', partial: 
 export function RelocateOpenBox({ places }: { /** Each place's slug, name and page, for the result list. */ places: Record<string, { name: string; href: string }> }) {
   const [file, setFile] = useState<File | null>(null)
   const [dragging, setDragging] = useState(false)
+  const [fileProblem, setFileProblem] = useState<string | null>(null)
   const [scoreState, score, scoring] = useActionState<AnyPlaceScoreState, FormData>(scoreResumeForAnyPlace, undefined)
   const [saveState, save, saving] = useActionState<RelocateSaveState, FormData>(saveRelocateInterest, undefined)
   const emailRef = useRef<HTMLInputElement>(null)
@@ -61,6 +63,12 @@ export function RelocateOpenBox({ places }: { /** Each place's slug, name and pa
 
   function choose(f: File | null | undefined) {
     if (!f) return
+    const why = resumeFileProblem(f)
+    setFileProblem(why)
+    if (why) {
+      posthog.capture('relocate_open_failed', { step: 'file', error: why.slice(0, 80), sizeKb: Math.round(f.size / 1024) })
+      return
+    }
     setFile(f)
     posthog.capture('relocate_open_file_chosen', { sizeKb: Math.round(f.size / 1024), type: f.name.split('.').pop()?.toLowerCase() ?? '' })
     const fd = new FormData()
@@ -96,10 +104,16 @@ export function RelocateOpenBox({ places }: { /** Each place's slug, name and pa
           className={cn('mt-3 flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed bg-white px-4 py-5 text-center transition-colors', dragging ? 'border-action' : 'border-white/40 hover:border-action')}
         >
           <span className="font-semibold text-navy">Drop your résumé here, or choose a file</span>
-          <span className="text-xs text-muted-foreground">PDF or Word (.docx), up to 10 MB</span>
-          <input type="file" accept={ACCEPT} className="sr-only" aria-label="Choose your résumé file" onChange={(e) => choose(e.target.files?.[0])} />
+          <span className="text-xs text-muted-foreground">PDF or Word (.docx), up to 4 MB</span>
+          <input type="file" accept={ACCEPT} className="sr-only" aria-label="Choose your résumé file" onChange={(e) => {
+              const f = e.target.files?.[0]
+              e.target.value = '' // so the same file can be chosen again after a refusal
+              choose(f)
+            }} />
         </label>
       )}
+
+      {fileProblem && !file && !saved && <p role="alert" className="mt-3 rounded-2xl bg-white p-3 text-sm text-destructive">{fileProblem}</p>}
 
       {file && scoring && <p role="status" className="mt-3 text-sm font-medium">Reading {file.name} and comparing it with the open jobs in every place on the list…</p>}
 

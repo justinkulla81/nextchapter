@@ -2,9 +2,10 @@ import 'server-only'
 import { validateUpload } from '@/lib/uploads/validate-upload'
 import { extractResumeText } from '@/lib/resume/extract-text'
 import { RESUME_MIN_CHARS, TEXT_MAX_CHARS } from '@/lib/tools/resume-job-match'
+import { BROWSER_MAX_UPLOAD_BYTES } from '@/lib/uploads/browser-limit'
 
 // Reads an uploaded résumé's text for the public résumé boxes (job pages, layoff pages, the relocation pages). Nothing is stored.
-export const RESUME_MAX_FILE_SIZE = 10 * 1024 * 1024
+export const RESUME_MAX_FILE_SIZE = BROWSER_MAX_UPLOAD_BYTES
 const UNREADABLE = 'We could not read the text in that file. Try the Word version, or a PDF saved from Word or Google Docs (a scanned page has no text to read).'
 
 export async function readResume(file: File | null): Promise<{ text: string; ext: string; contentType: string } | { error: string }> {

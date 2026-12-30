@@ -27,6 +27,7 @@ import {
   setProgressAction,
   type FormResult,
 } from '@/app/i/[slug]/(portal)/lifecycle-actions'
+import { FileInput } from '@/components/ui/file-input'
 
 type R = { error?: string; message?: string; ok?: boolean } | null | undefined
 
@@ -602,7 +603,7 @@ export function LearnerUploadForm({ slug, cohorts, clients }: { slug: string; co
       )}
       <div className="space-y-1.5 sm:col-span-3">
         <Label htmlFor="lu-file">CSV file</Label>
-        <Input id="lu-file" name="file" type="file" accept=".csv,text/csv" required />
+        <FileInput id="lu-file" name="file" kind="csv" accept=".csv,text/csv" required />
         <p className="text-xs text-muted-foreground">Columns: email, first_name, last_name; optional payer (EMPLOYER, SELF_PAY, WIOA_VOUCHER, BOARD_CONTRACT) and employer (a corporate client’s name). Up to 2,000 rows.</p>
       </div>
       <div className="flex items-center gap-3 sm:col-span-3">

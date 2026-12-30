@@ -11,6 +11,8 @@ import { Input } from '@/components/ui/input'
 import type { BuilderData, MetroOption } from '@/lib/workforce/program-builder-data'
 import { DEFAULT_TRACKS, RULE_CHOICES, TRACKS, type Campaign, type ProgramState, type Rules, type TrackKey } from '@/lib/workforce/program-builder'
 import { MAX_TRACKED_MARKETS } from '@/lib/workforce/setup-sequence'
+import { IMAGE_EXTS } from '@/lib/uploads/browser-limit'
+import { FileInput } from '@/components/ui/file-input'
 
 export type Markets = { cbsa: string; tracks: TrackKey[] }[]
 export type OrgDraft = { name: string; programName: string; tagline: string; orgType: string; accentColor: string; logo: File | null; logoPreview: string | null }
@@ -112,16 +114,15 @@ export function OrgStep({ draft, setDraft, data }: { draft: OrgDraft; setDraft: 
           <Field label="Your color" hint="Buttons and headings on your pages.">
             <input type="color" aria-label="Your color" value={draft.accentColor || '#1f3a5f'} onChange={(e) => setDraft({ ...draft, accentColor: e.target.value })} className="h-10 w-20 cursor-pointer rounded border border-border bg-background" />
           </Field>
-          <Field label="Logo" hint="PNG, JPG or SVG.">
-            <input
-              type="file"
-              accept="image/png,image/jpeg,image/svg+xml,image/webp"
+          <Field label="Logo" hint="PNG, JPG or WebP, up to 3 MB.">
+            <FileInput
+              bare
+              kind="image" exts={IMAGE_EXTS}
+              maxBytes={3 * 1024 * 1024}
+              accept="image/png,image/jpeg,image/webp"
               disabled={data.demo}
               className="block text-sm"
-              onChange={(e) => {
-                const f = e.target.files?.[0] ?? null
-                setDraft({ ...draft, logo: f, logoPreview: f ? URL.createObjectURL(f) : draft.logoPreview })
-              }}
+              onFile={(f) => setDraft({ ...draft, logo: f, logoPreview: f ? URL.createObjectURL(f) : draft.logoPreview })}
             />
           </Field>
         </>

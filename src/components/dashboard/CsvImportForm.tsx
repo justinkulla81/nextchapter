@@ -4,8 +4,8 @@ import { useActionState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { importConnectionsCsv } from '@/app/dashboard/network/actions'
-import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+import { FileInput } from '@/components/ui/file-input'
 
 export function CsvImportForm() {
   const [state, formAction, pending] = useActionState(importConnectionsCsv, undefined)
@@ -34,9 +34,10 @@ export function CsvImportForm() {
         </Link>
         .
       </p>
-      <Input
+      <FileInput
         name="file"
-        type="file"
+        kind="csv"
+        aria-label="Your LinkedIn connections file (CSV)"
         accept=".csv"
         required
         disabled={pending}

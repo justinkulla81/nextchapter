@@ -8,6 +8,8 @@ import { SubmitButton } from '@/components/ui/submit-button'
 import { ACCENT_COLOR_OPTIONS } from '@/lib/constants/coach-branding'
 import { cn } from '@/lib/utils'
 import type { Coach } from '@prisma/client'
+import { IMAGE_EXTS } from '@/lib/uploads/browser-limit'
+import { FileInput } from '@/components/ui/file-input'
 
 export function CoachBrandingForm({ token, coach }: { token: string; coach: Coach }) {
   const [state, formAction, pending] = useActionState(updateCoachBranding.bind(null, token), undefined)
@@ -29,8 +31,8 @@ export function CoachBrandingForm({ token, coach }: { token: string; coach: Coac
           // eslint-disable-next-line @next/next/no-img-element
           <img src={coach.logoUrl} alt="Current logo" className="h-12 w-auto rounded border border-border" />
         )}
-        <Input id="logo" name="logo" type="file" accept="image/*" />
-        <p className="text-xs text-muted-foreground">PNG or JPG, up to 2MB.</p>
+        <FileInput id="logo" name="logo" kind="image" exts={IMAGE_EXTS} maxBytes={2 * 1024 * 1024} accept=".png,.jpg,.jpeg,.gif,.webp" />
+        <p className="text-xs text-muted-foreground">PNG or JPG, up to 2 MB.</p>
       </div>
 
       <div className="space-y-2">

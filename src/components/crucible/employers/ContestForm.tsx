@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { SubmitButton } from '@/components/ui/submit-button'
+import { FileInput } from '@/components/ui/file-input'
 
 const TARGET_FUNCTION_OPTIONS = [
   { value: 'ALL', label: 'All candidates, any function' },
@@ -21,7 +22,12 @@ export function ContestForm() {
   const [state, formAction] = useActionState(createCrucibleContest, undefined)
 
   return (
-    <form action={formAction} className="max-w-xl space-y-4">
+    <form
+      action={formAction}
+      // React resets a form after its action; what was typed must survive a refusal.
+      onReset={(e) => e.preventDefault()}
+      className="max-w-xl space-y-4"
+    >
       <div className="space-y-2">
         <Label htmlFor="title">Contest title</Label>
         <Input id="title" name="title" required placeholder="Redo our pricing page" />
@@ -38,9 +44,9 @@ export function ContestForm() {
       </div>
       <div className="space-y-2">
         <Label htmlFor="referenceFile">Reference file (optional)</Label>
-        <Input id="referenceFile" name="referenceFile" type="file" accept=".pdf,.docx,.csv,.xlsx,.txt" />
+        <FileInput id="referenceFile" name="referenceFile" exts={['pdf', 'docx', 'csv', 'xlsx', 'txt']} accept=".pdf,.docx,.csv,.xlsx,.txt" />
         <p className="text-xs text-muted-foreground">
-          A dataset, screenshot, or doc candidates can use — shown to anyone invited to this contest.
+          A PDF, Word, Excel, CSV or text file candidates can use, up to 4 MB — shown to anyone invited to this contest.
         </p>
       </div>
       <div className="space-y-2">

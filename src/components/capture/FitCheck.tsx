@@ -11,6 +11,7 @@ import { ALL_STATE_CODES, stateName } from '@/lib/seo/states'
 import { rememberState, useVisitorState } from '@/lib/capture/visitor-state'
 import { cn } from '@/lib/utils'
 import { AssessmentCtaLabel } from '@/components/ab/AssessmentCtaLabel'
+import { FileInput } from '@/components/ui/file-input'
 
 const FIELD = 'h-11 w-full rounded-lg border border-border bg-white px-3 text-base'
 
@@ -117,7 +118,7 @@ export function FitCheck({ label, source, skills, aiSkills, items }: {
               </Link>
             </div>
           ) : (
-            <form action={action} noValidate onSubmit={() => { if (stateCode) rememberState(stateCode); posthog.capture('fit_lead_submitted_client', { source, ran: !!fit, fitPct: fit?.pct ?? null }) }} className={cn('space-y-3', pending && 'cursor-wait')}>
+            <form action={action} noValidate onReset={(e) => e.preventDefault()} onSubmit={() => { if (stateCode) rememberState(stateCode); posthog.capture('fit_lead_submitted_client', { source, ran: !!fit, fitPct: fit?.pct ?? null }) }} className={cn('space-y-3', pending && 'cursor-wait')}>
               <h3 className="text-lg font-bold text-navy">Want a real read on your résumé?</h3>
               <p className="text-sm text-navy/80">Tell us your state and where to reach you. Attach your résumé if you want a real read on it.</p>
               <input type="hidden" name="source" value={source} />
@@ -139,8 +140,8 @@ export function FitCheck({ label, source, skills, aiSkills, items }: {
                 <input id="fit-email" name="email" type="email" inputMode="email" autoComplete="email" defaultValue={state?.email} placeholder="you@example.com" aria-invalid={state?.error ? true : undefined} className={cn(FIELD, 'mt-1')} />
               </div>
               <div>
-                <label htmlFor="fit-file" className="text-sm font-semibold text-navy">Résumé <span className="font-normal text-muted-foreground">(optional, PDF or Word)</span></label>
-                <input id="fit-file" name="file" type="file" accept=".pdf,.doc,.docx" className="mt-1 block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-white file:px-4 file:py-2 file:text-sm file:font-medium file:text-navy" />
+                <label htmlFor="fit-file" className="text-sm font-semibold text-navy">Résumé <span className="font-normal text-muted-foreground">(optional, PDF or Word .docx, up to 4 MB)</span></label>
+                <FileInput bare id="fit-file" name="file" kind="resume" accept=".pdf,.docx" className="mt-1 block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-white file:px-4 file:py-2 file:text-sm file:font-medium file:text-navy" />
               </div>
               {state?.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
               <Button type="submit" disabled={pending} className="h-11 w-full rounded-full bg-action px-5 text-action-foreground hover:brightness-95">

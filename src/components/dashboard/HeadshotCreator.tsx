@@ -5,8 +5,8 @@ import Image from 'next/image'
 import { generateHeadshotAction, generateBannerAction } from '@/app/dashboard/linkedin/actions'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+import { FileInput } from '@/components/ui/file-input'
 
 const EXAMPLES = [
   { before: '/marketing/headshot-chris-before-v4.jpg', after: '/marketing/headshot-chris-after-v4.jpg' },
@@ -49,8 +49,8 @@ export function HeadshotCreator() {
           action={headshotAction}
           className={cn('space-y-3', headshotPending && 'cursor-progress [&_*]:cursor-progress')}
         >
-          <Label htmlFor="photo">Upload your photo (JPG or PNG, up to 10MB)</Label>
-          <Input id="photo" name="photo" type="file" accept="image/*" required disabled={headshotPending} />
+          <Label htmlFor="photo">Upload your photo (JPG or PNG, up to 4 MB)</Label>
+          <FileInput id="photo" name="photo" kind="image" accept="image/*" required disabled={headshotPending} />
           {headshotState?.error && <p className="text-sm text-destructive">{headshotState.error}</p>}
           <Button type="submit" disabled={headshotPending}>
             {headshotPending ? 'Generating your headshot…' : 'Generate my headshot'}

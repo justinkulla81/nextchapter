@@ -16,6 +16,8 @@ import {
   type CrmCollegeOption,
   type InstitutionFormState,
 } from '@/app/support/admin/(portal)/institutions/actions'
+import { IMAGE_EXTS } from '@/lib/uploads/browser-limit'
+import { FileInput } from '@/components/ui/file-input'
 
 // One option per /i/[slug] staff role. VIEWER is left out until the form can
 // pick its one workspace (InstitutionUser.workspace); without it a viewer
@@ -59,11 +61,11 @@ function BrandFields({ defaults }: { defaults?: { programBrandName: string | nul
       </div>
       <div className="space-y-1">
         <Label htmlFor="logo">Logo</Label>
-        <Input id="logo" name="logo" type="file" accept="image/*" />
+        <FileInput id="logo" name="logo" kind="image" exts={IMAGE_EXTS} maxBytes={3 * 1024 * 1024} accept=".png,.jpg,.jpeg,.gif,.webp" />
       </div>
       <div className="space-y-1">
         <Label htmlFor="hero">Hero image</Label>
-        <Input id="hero" name="hero" type="file" accept="image/*" />
+        <FileInput id="hero" name="hero" kind="image" exts={IMAGE_EXTS} maxBytes={3 * 1024 * 1024} accept=".png,.jpg,.jpeg,.gif,.webp" />
       </div>
     </>
   )

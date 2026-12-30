@@ -2,11 +2,11 @@
 
 import { useActionState, useState } from 'react'
 import { usePostHog } from '@/lib/posthog/client'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { ExistingAccountNotice } from '@/components/auth/ExistingAccountNotice'
 import { submitCareerApplication, registerFromApplication } from '@/app/careers/apply/actions'
+import { FileInput } from '@/components/ui/file-input'
 
 export interface ApplyRoleOption {
   slug: string
@@ -33,7 +33,13 @@ export function ApplyForm({ roles, initialRole }: { roles: ApplyRoleOption[]; in
   }
 
   return (
-    <form action={formAction} className="space-y-4" noValidate>
+    <form
+      action={formAction}
+      // React resets a form after its action; what was typed must survive a refusal.
+      onReset={(e) => e.preventDefault()}
+      className="space-y-4"
+      noValidate
+    >
       {/* More than four choices, so a dropdown (design principles). */}
       <div className="space-y-1.5">
         <Label htmlFor="roleSlug">Role you are applying for</Label>
@@ -62,9 +68,9 @@ export function ApplyForm({ roles, initialRole }: { roles: ApplyRoleOption[]; in
       )}
 
       <div className="space-y-1.5">
-        <Label htmlFor="file">Resume (PDF or Word, up to 10MB)</Label>
+        <Label htmlFor="file">Resume (PDF or Word, up to 4 MB)</Label>
         <p className="text-sm text-muted-foreground">Your name and email address need to be on it. We read them from the resume.</p>
-        <Input id="file" name="file" type="file" accept=".pdf,.docx" required />
+        <FileInput id="file" name="file" kind="resume" accept=".pdf,.docx" required />
       </div>
 
       {state?.error && <p role="alert" className="text-sm font-medium text-error">{state.error}</p>}

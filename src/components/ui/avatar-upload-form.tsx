@@ -1,8 +1,9 @@
 'use client'
 
-import { useActionState, useRef } from 'react'
+import { useActionState, useRef, useState } from 'react'
 import { AvatarDisplay } from '@/components/ui/avatar-display'
 import { SubmitButton } from '@/components/ui/submit-button'
+import { FileInput } from '@/components/ui/file-input'
 
 export type AvatarUploadState = { error?: string } | undefined
 
@@ -26,6 +27,7 @@ export function AvatarUploadForm({
 }) {
   const [state, formAction, isPending] = useActionState(uploadAction, undefined)
   const formRef = useRef<HTMLFormElement>(null)
+  const [problem, setProblem] = useState<string | null>(null)
 
   return (
     <div className="flex flex-wrap items-center gap-4">
@@ -41,13 +43,16 @@ export function AvatarUploadForm({
           >
             <label className="cursor-pointer text-sm font-medium text-brand underline underline-offset-4">
               {isPending ? 'Uploading…' : currentUrl ? 'Change photo' : 'Upload photo'}
-              <input
-                type="file"
+              <FileInput
+                bare
+                kind="image"
+                exts={['png', 'jpg', 'jpeg', 'webp']}
                 name="file"
                 accept="image/png,image/jpeg,image/webp"
                 className="hidden"
                 disabled={isPending}
-                onChange={() => formRef.current?.requestSubmit()}
+                onProblem={setProblem}
+                onFile={(f) => f && formRef.current?.requestSubmit()}
               />
             </label>
           </form>
@@ -65,7 +70,7 @@ export function AvatarUploadForm({
           )}
         </div>
 
-        {state?.error && <p className="text-sm text-destructive">{state.error}</p>}
+        {(problem ?? state?.error) && <p role="alert" className="text-sm text-destructive">{problem ?? state?.error}</p>}
       </div>
     </div>
   )

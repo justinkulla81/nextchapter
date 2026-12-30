@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { posthog } from '@/lib/posthog/client'
 import { AiSampleGuide } from '@/components/dashboard/AiSampleGuide'
 import { isAiSampleType } from '@/lib/evidence/ai-work-samples'
@@ -17,6 +17,9 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
+import { usePreservedFormAction } from '@/lib/forms/use-preserved-form'
+import { IMAGE_EXTS } from '@/lib/uploads/browser-limit'
+import { FileInput } from '@/components/ui/file-input'
 
 const SAMPLE_TYPE_OPTIONS = [
   { value: 'case_study', label: 'Case study' },
@@ -31,7 +34,8 @@ const SAMPLE_TYPE_OPTIONS = [
 ]
 
 export function WorkSampleForm() {
-  const [state, formAction, pending] = useActionState(addWorkSample, undefined)
+  // Submitted without React's form reset, so a refused file or a missing field does not clear what was typed.
+  const { state, pending, formRef, onSubmit } = usePreservedFormAction(addWorkSample, { resetOnSuccess: true })
   const [sampleType, setSampleType] = useState('case_study')
   const [externalUrl, setExternalUrl] = useState('')
   const started = useRef(new Set<string>())
@@ -46,7 +50,8 @@ export function WorkSampleForm() {
 
   return (
     <form
-      action={formAction}
+      ref={formRef}
+      onSubmit={onSubmit}
       className={cn(
         'space-y-4 rounded-lg border border-border p-4',
         pending && 'cursor-progress [&_*]:cursor-progress'
@@ -106,8 +111,8 @@ export function WorkSampleForm() {
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="file">Or upload a file (PDF or image, up to 10MB)</Label>
-        <Input id="file" name="file" type="file" accept=".pdf,image/*" />
+        <Label htmlFor="file">Or upload a file (PDF or image, up to 4 MB)</Label>
+        <FileInput id="file" name="file" exts={['pdf', ...IMAGE_EXTS]} accept=".pdf,.png,.jpg,.jpeg,.gif,.webp" />
       </div>
 
       {state?.error && <p className="text-sm text-destructive">{state.error}</p>}

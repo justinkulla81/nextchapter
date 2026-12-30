@@ -5,12 +5,14 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { SubmitButton } from '@/components/ui/submit-button'
 import type { EmployerBrandView } from '@/lib/employer/brand-shared'
+import { IMAGE_EXTS } from '@/lib/uploads/browser-limit'
+import { FileInput } from '@/components/ui/file-input'
 
 export type BrandFormState = { ok?: boolean; message?: string; error?: string } | undefined
 
 const PICTURES = [
   { key: 'office', field: 'officeImageUrl', label: 'Office building', help: 'The wide picture behind your Home. A photo of your building or workplace works best.' },
-  { key: 'logo', field: 'logoUrl', label: 'Logo', help: 'PNG or SVG with a plain background.' },
+  { key: 'logo', field: 'logoUrl', label: 'Logo', help: 'A PNG with a plain background works best.' },
   { key: 'product', field: 'productImageUrl', label: 'Product', help: 'A picture of what you make or sell, shown in the corner of the picture.' },
 ] as const
 
@@ -22,7 +24,7 @@ export function EmployerBrandForm({ action, brand, companyName, logoElsewhere = 
     <form action={formAction} className="space-y-5 rounded-lg border border-border p-4">
       <div>
         <h2 className="text-base font-semibold">Your Home picture</h2>
-        <p className="text-sm text-muted-foreground">How {companyName} looks at the top of your Home. Everyone on your team sees it.</p>
+        <p className="text-sm text-muted-foreground">How {companyName} looks at the top of your Home. Everyone on your team sees it. PNG, JPG, GIF or WebP, up to 4 MB in one save.</p>
       </div>
       <div className={logoElsewhere ? 'grid gap-4 sm:grid-cols-2' : 'grid gap-4 sm:grid-cols-3'}>
         {PICTURES.filter((p) => !(logoElsewhere && p.key === 'logo')).map((p) => {
@@ -34,7 +36,7 @@ export function EmployerBrandForm({ action, brand, companyName, logoElsewhere = 
                 // eslint-disable-next-line @next/next/no-img-element -- the employer's own uploaded picture
                 <img src={current} alt={`Current ${p.label.toLowerCase()} picture`} className="h-20 w-full rounded border border-border bg-white object-contain" />
               )}
-              <Input id={`brand-${p.key}`} name={p.key} type="file" accept="image/*" />
+              <FileInput id={`brand-${p.key}`} name={p.key} kind="image" exts={IMAGE_EXTS} accept=".png,.jpg,.jpeg,.gif,.webp" />
               <p className="text-xs text-muted-foreground">{p.help}</p>
               {current && (
                 <label className="flex items-center gap-2 text-xs">

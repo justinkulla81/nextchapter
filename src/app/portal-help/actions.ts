@@ -80,7 +80,7 @@ export async function submitPortalHelp(portal: PortalHelpPortal, slug: string | 
   const file = formData.get('screenshot')
   if (kind === 'problem' && file instanceof File && file.size > 0) {
     const stored = await storeHelpScreenshot(`portal-${portal.toLowerCase()}`, file)
-    if (stored === 'too_big') return { error: 'That screenshot is over 5 MB. Try a smaller one, or send without it.', message }
+    if (stored === 'too_big') return { error: 'That screenshot is over 4 MB. Try a smaller one, or send without it.', message }
     if (stored === 'bad_type') return { error: 'Screenshots need to be PNG, JPG or WebP.', message }
     screenshotPath = stored
   }

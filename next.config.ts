@@ -56,6 +56,8 @@ const nextConfig: NextConfig = {
     // the Networking page's CSV import Server Action reads) can exceed that
     // for anyone with a few thousand connections, which fails with a 413
     // ("Body exceeded 1 MB limit") before the action code ever runs.
+    // Vercel itself turns away any request over 4.5 MB whatever this says, so forms promise and check 4 MB
+    // (src/lib/uploads/browser-limit.ts).
     serverActions: {
       bodySizeLimit: "10mb",
     },

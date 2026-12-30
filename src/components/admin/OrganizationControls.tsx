@@ -7,6 +7,8 @@ import { BrandPreview } from '@/components/partners/BrandPreview'
 import { BRAND_SWATCHES } from '@/lib/partners/swatches'
 import type { IntegrationKey } from '@/lib/organizations/portals'
 import { deleteDemoOrganizationAction, demoAccessLinkAction, extendDemoAction, resetDemoAction, toggleIntegrationAction, updateBrandAction } from '@/app/support/admin/(portal)/organizations/actions'
+import { IMAGE_EXTS } from '@/lib/uploads/browser-limit'
+import { FileInput } from '@/components/ui/file-input'
 
 const input = 'h-9 w-full rounded-md border border-input bg-background px-3 text-sm'
 
@@ -29,8 +31,8 @@ export function OrganizationBrandForm({ organizationId, brandName, accent, secon
         <ColorField label="Background color" hint="The page behind everything. Text and cards adjust so they stay readable." name="background" value={bg} onChange={setBg} fallback="#f7f9fa" />
         <BrandPreview name={name} primary={primary} secondary={second} background={bg} logoUrl={logoUrl} />
         <label className="space-y-1.5 text-sm font-medium" htmlFor="b-logo">
-          Upload a logo (png or jpg)
-          <input id="b-logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp" className="block text-sm font-normal" />
+          Upload a logo (png or jpg, up to 3 MB)
+          <FileInput bare id="b-logo" name="logo" kind="image" exts={IMAGE_EXTS} maxBytes={3 * 1024 * 1024} accept="image/png,image/jpeg,image/webp" className="block text-sm font-normal" />
         </label>
         <label className="space-y-1.5 text-sm font-medium" htmlFor="b-logo-url">
           Or a logo link (https)

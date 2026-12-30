@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { Label } from '@/components/ui/label'
 import { importGrantLeads, type LeadImportResult } from '@/app/i/[slug]/(portal)/grant-lead-actions'
+import { FileInput } from '@/components/ui/file-input'
 
 /** The state grant report's periods as adjacent buttons (three choices), each counted when opened. */
 /** `base`: the report's address; the period is added as `gp`. */
@@ -54,7 +55,7 @@ export function LeadImportForm({ slug }: { slug: string }) {
       </fieldset>
       <div className="space-y-1.5">
         <Label htmlFor="lead-file">CSV file</Label>
-        <input id="lead-file" name="file" type="file" accept=".csv,text/csv" required className="block text-sm" />
+        <FileInput bare id="lead-file" name="file" kind="csv" maxBytes={2_000_000} accept=".csv,text/csv" required className="block text-sm" />
       </div>
       <SubmitButton pendingLabel="Importing…">Import leads</SubmitButton>
       {state?.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}

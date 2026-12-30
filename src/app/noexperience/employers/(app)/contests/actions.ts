@@ -16,8 +16,9 @@ import {
   contestBriefSchema,
   normalizeWeights,
 } from '@/lib/crucible/employers/contest-brief'
+import { BROWSER_MAX_UPLOAD_BYTES } from '@/lib/uploads/browser-limit'
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10MB
+const MAX_FILE_SIZE = BROWSER_MAX_UPLOAD_BYTES
 const ALLOWED_EXTENSIONS = ['pdf', 'docx', 'csv', 'xlsx', 'txt']
 
 export type CreateContestState = { error?: string } | undefined
@@ -43,7 +44,7 @@ export async function createCrucibleContest(
 
   if (file && file.size > 0) {
     if (file.size > MAX_FILE_SIZE) {
-      return { error: 'Reference file is too large — please upload a file under 10MB.' }
+      return { error: 'Reference file is too large — please upload a file under 4 MB.' }
     }
     const ext = file.name.split('.').pop()?.toLowerCase()
     if (!ext || !ALLOWED_EXTENSIONS.includes(ext)) {
