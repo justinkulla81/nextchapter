@@ -135,3 +135,20 @@ describe('Avature pages with the place in another form (2026-12-30 check)', () =
     expect(parseAvaturePage(page(field('Job #', '34962')))).toBeNull()
   })
 })
+
+describe('Taleo places with no country (2026-12-30 check)', () => {
+  const page = (place: string) => {
+    const items = Array.from({ length: 20 }, () => '')
+    items[9] = 'Junior Sales Representative'
+    items[14] = place
+    return `<script>api.fillList('requisitionDescriptionInterface','descRequisition',[${items.map((x) => `'${x}'`).join(',')}]);</script>`
+  }
+  it('reads "State-City" and "State-City-street"', () => {
+    expect(parseTaleoPage(page('Pennsylvania-Carlisle'))).toMatchObject({ state: 'PA', city: 'Carlisle', location: 'Carlisle, PA' })
+    expect(parseTaleoPage(page('Texas-Dallas-5323 Harry Hines Blvd'))).toMatchObject({ state: 'TX', city: 'Dallas' })
+  })
+  it('still skips a foreign place and a code that is not a state name', () => {
+    expect(parseTaleoPage(page('Canada-Alberta-Calgary'))).toBeNull()
+    expect(parseTaleoPage(page('ON-Toronto'))).toBeNull()
+  })
+})
