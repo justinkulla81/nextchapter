@@ -30,3 +30,36 @@ describe('eightfold feed rules', () => {
     expect(new Set(EIGHTFOLD_BOARDS.map((b) => b.host)).size).toBe(EIGHTFOLD_BOARDS.length)
   })
 })
+
+describe('older Eightfold job API (sites without the newer search)', () => {
+  it('spots the "not enabled" answer', async () => {
+    const { isSearchNotEnabled } = await import('@/lib/jobs/eightfold-feed-rules')
+    expect(isSearchNotEnabled(403, '{"message": "PCSX is not enabled for this user."}')).toBe(true)
+    expect(isSearchNotEnabled(403, '{"message": "Not authorized for PCSX"}')).toBe(false)
+    expect(isSearchNotEnabled(429, 'Please try again later')).toBe(false)
+  })
+
+  it('reads its free-text places as the newer search writes them', async () => {
+    const { v2StandardLocation } = await import('@/lib/jobs/eightfold-feed-rules')
+    expect(v2StandardLocation('Aurora, US-CO, United States')).toBe('Aurora, CO, US')
+    expect(v2StandardLocation('Irvine, California, United States of America')).toBe('Irvine, CA, US')
+    expect(v2StandardLocation('San Jose, CA, USA Office (SANJOSE)')).toBe('San Jose, CA, US')
+    expect(v2StandardLocation('Remote, United States')).toBe('US')
+    expect(v2StandardLocation('Vienna, VA, USA Office (Federal) (VIENNA,VA)')).toBe('Vienna, VA, US')
+    expect(v2StandardLocation('Rochester, NY Office (ROCHESTER)')).toBe('Rochester, NY, US')
+    expect(v2StandardLocation('Home - United States Premium (HOMEUSP)')).toBe('US')
+    expect(v2StandardLocation('Bangalore, Karnataka, India')).toBeNull()
+    expect(v2StandardLocation('London, United Kingdom')).toBeNull()
+    expect(v2StandardLocation('Toronto, ON, Canada')).toBeNull()
+  })
+
+  it('turns a job into the form the feed reads, with its text', async () => {
+    const { fromV2, usPlace, listLocation } = await import('@/lib/jobs/eightfold-feed-rules')
+    const j = fromV2({ id: 1099558042169, name: 'HVAC Supervisor', locations: ['Aurora, US-CO, United States', 'Leeds, United Kingdom'], t_create: 1798472160, department: ['Construction'], job_description: '<p>Lead the HVAC team.</p>' })
+    expect(j.standardizedLocations).toEqual(['Aurora, CO, US'])
+    expect(usPlace(j)).toEqual({ city: 'Aurora', state: 'CO' })
+    expect(listLocation(j)).toBe('Aurora, CO')
+    expect(j.department).toBe('Construction')
+    expect(j.description).toBe('<p>Lead the HVAC team.</p>')
+  })
+})
