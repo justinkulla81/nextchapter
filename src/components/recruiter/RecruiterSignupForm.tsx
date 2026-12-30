@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { setPendingSignupRoleCookie } from '@/lib/auth/pending-signup-role'
+import { TermsNotice } from '@/components/auth/TermsNotice'
 
 export function RecruiterSignupForm({ firmToken, invitedFirmName }: { firmToken?: string; invitedFirmName?: string } = {}) {
   const [fullName, setFullName] = useState('')
@@ -150,6 +151,7 @@ export function RecruiterSignupForm({ firmToken, invitedFirmName }: { firmToken?
 
       {error && <p className="text-sm text-destructive">{error}</p>}
 
+      <TermsNotice action="“Create your account”" />
       <Button type="submit" disabled={loading} className={loading ? 'cursor-progress' : ''}>
         {loading ? 'Creating account…' : 'Create your account'}
       </Button>

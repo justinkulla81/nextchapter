@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { posthog } from '@/lib/posthog/client'
+import { TermsNotice } from '@/components/auth/TermsNotice'
 
 interface SecureAccountFormProps {
   // Present when reached via a token_hash link (see CreateAccountForm) —
@@ -148,6 +149,7 @@ export function SecureAccountForm({ tokenHash, otpType, nextPath = '/onboarding'
           />
         </div>
         {error && <p className="text-sm text-destructive">{error}</p>}
+        <TermsNotice action="“Set password & continue” or “Connect Google instead”" />
         <Button type="submit" className="w-full" disabled={loading}>
           {loading ? 'Saving…' : 'Set password & continue'}
         </Button>

@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { GoogleButton } from './GoogleButton'
 import { posthog } from '@/lib/posthog/client'
+import { TermsNotice } from '@/components/auth/TermsNotice'
 
 export function SignupForm() {
   const router = useRouter()
@@ -120,6 +121,7 @@ export function SignupForm() {
           />
         </div>
         {error && <p className="text-sm text-destructive">{error}</p>}
+        <TermsNotice action="“Create account” or “Continue with Google”" />
         <Button type="submit" className="w-full" disabled={loading}>
           {loading ? 'Creating account…' : 'Create account'}
         </Button>

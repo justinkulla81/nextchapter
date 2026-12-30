@@ -8,8 +8,8 @@ export const metadata: Metadata = {
   alternates: { canonical: '/terms' },
 }
 
-const EFFECTIVE_DATE = 'October 7, 2026'
-const GOVERNING_STATE = 'Delaware'
+const EFFECTIVE_DATE = 'December 30, 2026'
+const GOVERNING_STATE = 'New York'
 
 export default function TermsOfServicePage() {
   return (
@@ -22,22 +22,24 @@ export default function TermsOfServicePage() {
       <div className="mt-8 space-y-8 text-base leading-relaxed text-foreground">
         <p>
           These Terms of Service (the &quot;Terms&quot;) are a binding agreement between you and
-          NextChapter (&quot;NextChapter,&quot; &quot;we,&quot; &quot;us,&quot; or &quot;our&quot;)
-          and govern your access to and use of launchyournextchapter.com, the NextChapter
+          NextChapter (&quot;NextChapter,&quot; &quot;we,&quot; &quot;us,&quot; or &quot;our&quot;),
+          meaning the business that operates under that name, its owner, and any company that owns or
+          operates it now or later. They govern your access to and use of launchyournextchapter.com, the NextChapter
           platform, and any related websites, applications, emails, reports, coaching, and
           services (together, the &quot;Service&quot;). By creating an account, clicking to
-          accept, or otherwise accessing or using the Service, you agree to these Terms and to
-          our{' '}
+          accept, or otherwise accessing or using the Service, you agree to these Terms and
+          acknowledge our{' '}
           <Link href="/privacy-policy" className="text-primary underline underline-offset-4">
             Privacy Policy
           </Link>
           . If you do not agree, do not use the Service.
         </p>
         <p className="rounded-md border border-border bg-muted/40 p-4 text-sm">
-          <strong>Please read Section 17 carefully.</strong> It requires that most disputes
-          between you and NextChapter be resolved by binding individual arbitration rather than
-          in court, and it waives your right to participate in a class action or jury trial. You
-          may opt out of arbitration within 30 days as described in Section 17.
+          <strong>Please read Sections 15, 16, and 17 carefully.</strong> Sections 15 and 16 limit
+          what NextChapter is responsible for and how much you can recover. Section 17 requires that
+          most disputes be resolved in small claims court or by binding individual arbitration, and
+          it waives your right to participate in a class action or have a jury trial. You may opt out
+          of arbitration within 30 days as described in Section 17.
         </p>
 
         <section className="space-y-3">
@@ -91,7 +93,15 @@ export default function TermsOfServicePage() {
             market data, compensation estimates, and coaching — is for general informational and
             self-improvement purposes only. It is not legal, financial, tax, immigration, or other
             professional advice, and you should not rely on it as such. You are solely responsible
-            for your decisions and their outcomes.
+            for your decisions and their outcomes, including any decision to apply for, accept,
+            decline, or leave a job, to relocate, or to sign or reject a severance or other agreement.
+          </p>
+          <p>
+            Job listings, employer information, layoff information, benefits information, and salary
+            data come from third parties and public sources. They may be wrong, out of date, already
+            closed, or fraudulent, and we do not verify them. Confirm anything that matters to you
+            with the employer or agency before you act on it, pay anyone, or share sensitive
+            information.
           </p>
         </section>
 
@@ -155,6 +165,12 @@ export default function TermsOfServicePage() {
             other users say or do. When you request a reference, you authorize the person you
             name to provide feedback about you and authorize us to display it according to your
             settings.
+          </p>
+          <p>
+            To the maximum extent permitted by law, if you have a dispute with another user, a coach,
+            an employer, a recruiter, or any other third party, you release the Protected Parties
+            (defined in Section 16) from all claims and damages arising out of that dispute, including
+            claims you do not know about now.
           </p>
         </section>
 
@@ -261,7 +277,7 @@ export default function TermsOfServicePage() {
             violated these Terms. Upon termination, your right to use the Service ends
             immediately, and we are not obligated to refund any fees or retain Your Content,
             except as stated in our Privacy Policy or required by law. Sections that by their
-            nature should survive termination will survive, including Sections 4–6 and 12–19.
+            nature should survive termination will survive, including Sections 4–8, 12, 13, and 15–21.
           </p>
         </section>
 
@@ -275,62 +291,119 @@ export default function TermsOfServicePage() {
             from course of dealing or usage of trade. NextChapter does not warrant that the
             Service will be uninterrupted, secure, error-free, or free of harmful components,
             that any data will be preserved or accurate, or that the Service will meet your
-            requirements or produce any particular result.
+            requirements or produce any particular result. You use the Service at your own risk.
+          </p>
+          <p>
+            <strong>Security.</strong> No website, database, or method of transmission is completely
+            secure, and we do not guarantee that information you provide will never be accessed,
+            disclosed, altered, or lost through a cyberattack or other act of a third party. You
+            choose what information to provide. Do not submit Social Security numbers, bank or card
+            numbers, health information, or government ID numbers unless a feature specifically asks
+            for them.
+          </p>
+          <p>
+            <strong>Privacy Policy.</strong> Our Privacy Policy describes our practices. It is a
+            notice, not a separate contract or a warranty, and any claim relating to it is subject to
+            these Terms, including Sections 16 and 17.
           </p>
         </section>
 
         <section className="space-y-3">
           <h2 className="text-xl font-semibold text-navy">16. Limitation of Liability</h2>
           <p className="uppercase">
-            To the maximum extent permitted by law, NextChapter and its affiliates, officers,
-            employees, agents, licensors, and service providers will not be liable for any
-            indirect, incidental, special, consequential, exemplary, or punitive damages, or for
-            any loss of profits, revenue, wages, employment opportunities, data, or goodwill,
-            arising out of or relating to these Terms or the Service, however caused and under
-            any theory of liability, even if advised of the possibility of such damages. Our
-            total liability for all claims arising out of or relating to these Terms or the
-            Service will not exceed the greater of (a) the amounts you paid us for the Service in
-            the 12 months before the event giving rise to the claim, or (b) one hundred U.S.
-            dollars ($100).
+            To the maximum extent permitted by law, NextChapter and its past, present, and future
+            owners, members, managers, founders, affiliates, successors, officers, employees,
+            contractors, coaches, agents, licensors, and service providers (the &quot;Protected
+            Parties&quot;) will not be liable for any indirect, incidental, special, consequential,
+            exemplary, or punitive damages, or for any loss of profits, revenue, wages, employment
+            opportunities, data, reputation, or goodwill, or for emotional distress, arising out of or
+            relating to these Terms, the Privacy Policy, or the Service.
+          </p>
+          <p className="uppercase">
+            To the maximum extent permitted by law, the total liability of all Protected Parties
+            together for all claims arising out of or relating to these Terms, the Privacy Policy, or
+            the Service will not exceed the greater of (a) the amounts you paid us for the Service in
+            the 12 months before the event giving rise to the claim, or (b) one hundred U.S. dollars
+            ($100). More than one claim does not increase this limit.
           </p>
           <p>
-            Some jurisdictions do not allow certain exclusions or limitations, so some of the
-            above may not apply to you; in that case, our liability is limited to the fullest
-            extent permitted by law.
+            <strong>What this covers.</strong> These limits apply to every kind of claim, whether in
+            contract, tort (including negligence), statute, or any other theory, even if we were told
+            the damages were possible and even if a remedy fails of its essential purpose. They
+            include claims about: a data breach or unauthorized access to your information; Output,
+            scores, grades, or advice; job listings or scams; decisions by employers, recruiters, or
+            anyone else; the acts of other users or third-party services; and any change to,
+            interruption of, or end to the Service.
+          </p>
+          <p>
+            <strong>No personal liability.</strong> To the maximum extent permitted by law, you agree
+            to bring any claim only against the company that operates NextChapter, and not against any
+            of its owners, members, managers, founders, officers, employees, or contractors
+            personally.
+          </p>
+          <p>
+            <strong>Why these limits exist.</strong> Much of the Service is free, and we could not
+            offer it on these terms without these limits. They are an essential part of the agreement
+            between you and us.
+          </p>
+          <p>
+            <strong>What we cannot limit.</strong> Nothing in these Terms excludes or limits liability
+            that cannot be excluded or limited under the law that applies to you, which may include
+            liability for gross negligence, fraud, or intentional misconduct, or takes away a
+            consumer right that cannot be waived. Where the law does not allow one of these limits, our
+            liability is limited to the fullest extent it does allow.
           </p>
         </section>
 
         <section className="space-y-3">
           <h2 className="text-xl font-semibold text-navy">17. Dispute Resolution; Binding Arbitration; Class Action Waiver</h2>
           <p>
-            <strong>Informal resolution first.</strong> Before filing any claim, you agree to
-            contact us at contact@launchyournextchapter.com with a description of the dispute and
-            try to resolve it informally for at least 60 days.
+            <strong>Informal resolution first.</strong> Before either of us starts a claim, the one
+            with the dispute must send the other a written notice and try to resolve it for at least
+            60 days. Send yours to contact@launchyournextchapter.com. It must come from you
+            personally and include your name, your account email, what happened, and what you want.
+            If we ask, you agree to join one phone or video call about it (your lawyer may join too).
+            Any filing deadline is paused during the 60 days. A court or arbitrator may enforce this
+            step, and a claim filed without it must be dismissed or paused until it is done.
           </p>
           <p>
-            <strong>Arbitration.</strong> Except as provided below, any dispute, claim, or
-            controversy arising out of or relating to these Terms or the Service will be resolved
-            by final and binding arbitration administered by the American Arbitration Association
-            under its Consumer Arbitration Rules (or, for business users, its Commercial
-            Arbitration Rules), before a single arbitrator. The arbitration may be conducted by
-            video, by phone, or on written submissions. The Federal Arbitration Act governs this
-            Section. Judgment on the award may be entered in any court of competent jurisdiction.
+            <strong>Small claims court.</strong> Either of us may bring an individual claim in small
+            claims court if it qualifies. If a claim that qualifies is filed in arbitration, either of
+            us may choose, before an arbitrator is appointed, to have it decided in small claims court
+            instead, and the other agrees to that choice.
           </p>
           <p>
-            <strong>Exceptions.</strong> Either party may bring an individual claim in small
-            claims court, and either party may seek injunctive or other equitable relief in court
-            to protect its intellectual property or to stop unauthorized use of the Service.
+            <strong>Arbitration.</strong> Any other dispute, claim, or controversy arising out of or
+            relating to these Terms, the Privacy Policy, or the Service, including one that arose
+            before you accepted these Terms, will be resolved by final and binding arbitration
+            administered by the American Arbitration Association under its Consumer Arbitration Rules
+            (or, for business users, its Commercial Arbitration Rules), before a single arbitrator.
+            It will be decided on written submissions alone unless either of us asks for a hearing or
+            the arbitrator decides one is needed, and any hearing will be by phone or video unless the
+            rules require otherwise. The rules decide who pays which fees. If the arbitrator finds a
+            claim was frivolous or brought to harass, the arbitrator may order the person who brought
+            it to pay fees and costs as the rules and the law allow. The Federal Arbitration Act
+            governs this Section. Judgment on the award may be entered in any court of competent
+            jurisdiction.
+          </p>
+          <p>
+            <strong>Who decides.</strong> The arbitrator decides all issues, except that a court
+            decides whether this Section is enforceable, whether the class action waiver applies, and
+            whether the informal resolution step was followed.
+          </p>
+          <p>
+            <strong>Court orders.</strong> Either of us may ask a court for an injunction to protect
+            intellectual property or to stop unauthorized use of the Service.
           </p>
           <p>
             <strong>Class action and jury waiver.</strong> You and NextChapter agree that each may
             bring claims against the other only in an individual capacity, and not as a plaintiff
             or class member in any purported class, collective, consolidated, or representative
-            proceeding. The arbitrator may not consolidate claims or preside over any form of
-            class or representative proceeding. You and NextChapter each waive the right to a
-            jury trial.
+            proceeding. The arbitrator may not combine claims of different people unless everyone
+            involved agrees. You and NextChapter each waive the right to a jury trial.
           </p>
           <p>
-            <strong>Opt-out.</strong> You may opt out of this arbitration agreement by emailing
+            <strong>Opt-out.</strong> You may opt out of arbitration by emailing
             contact@launchyournextchapter.com with the subject line &quot;Arbitration
             Opt-Out&quot; and your name and account email within 30 days of first accepting these
             Terms. Opting out does not affect any other part of these Terms.
@@ -340,19 +413,21 @@ export default function TermsOfServicePage() {
             within one year after it arises, or it is permanently barred.
           </p>
           <p>
-            If the class action waiver is found unenforceable for any claim, that claim must be
-            severed and decided in court, and the rest of this Section remains in effect.
+            <strong>If part of this Section is unenforceable.</strong> If the class action waiver is
+            found unenforceable for any claim, that claim must be severed and decided in court. If any
+            other part is found unenforceable, that part is removed and the rest remains in effect.
           </p>
         </section>
 
         <section className="space-y-3">
           <h2 className="text-xl font-semibold text-navy">18. Indemnification</h2>
           <p>
-            You agree to defend, indemnify, and hold harmless NextChapter and its affiliates,
-            officers, employees, agents, and licensors from and against any claims, liabilities,
-            damages, losses, and expenses, including reasonable attorneys&apos; fees, arising out
+            To the maximum extent permitted by law, you agree to defend, indemnify, and hold harmless
+            the Protected Parties from and against any third-party claims and the
+            resulting liabilities, damages, losses, and expenses, including reasonable attorneys&apos; fees, arising out
             of or relating to Your Content, your use of the Service, your violation of these
-            Terms or any law, or your violation of anyone else&apos;s rights. We may assume the
+            Terms or any law, or your violation of anyone else&apos;s rights, except to the extent the
+            law does not allow it or the claim was caused by our own misconduct. We may assume the
             exclusive defense of any matter subject to indemnification, and you agree to
             cooperate with our defense.
           </p>
@@ -363,8 +438,10 @@ export default function TermsOfServicePage() {
           <p>
             These Terms are governed by the laws of the State of {GOVERNING_STATE} and applicable
             U.S. federal law, without regard to conflict-of-law rules. For any dispute not
-            subject to arbitration, you and NextChapter consent to the exclusive jurisdiction of
-            the state and federal courts located in {GOVERNING_STATE}.
+            subject to arbitration or small claims court, you and NextChapter consent to the exclusive
+            jurisdiction of the state and federal courts located in New York County, {GOVERNING_STATE}.
+            If you are a consumer, this does not take away any protection that the law where you live
+            does not allow you to give up.
           </p>
         </section>
 
@@ -374,7 +451,8 @@ export default function TermsOfServicePage() {
             We may update these Terms from time to time. When we do, we will update the effective
             date above and, for material changes, may notify you by email or through the Service.
             Changes take effect when posted unless we say otherwise. Your continued use of the
-            Service after changes take effect means you accept the updated Terms.
+            Service after changes take effect means you accept the updated Terms. A change to Section
+            16 or 17 does not apply to a dispute you had already told us about in writing.
           </p>
         </section>
 
@@ -385,7 +463,8 @@ export default function TermsOfServicePage() {
             referenced here, are the entire agreement between you and NextChapter regarding the
             Service. If any provision is found unenforceable, it will be enforced to the maximum
             extent possible and the rest will remain in effect. Our failure to enforce any
-            provision is not a waiver. You may not assign these Terms without our prior written
+            provision is not a waiver. The Protected Parties may enforce Sections 8 and 15 through 18;
+            no one else has rights under these Terms. You may not assign these Terms without our prior written
             consent; we may assign them without restriction, including in connection with a
             merger, acquisition, or sale of assets. We are not liable for any delay or failure
             caused by events beyond our reasonable control. No agency, partnership, joint venture,

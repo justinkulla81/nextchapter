@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from '@/lib/utils'
 import { setPendingSignupRoleCookie } from '@/lib/auth/pending-signup-role'
+import { TermsNotice } from '@/components/auth/TermsNotice'
 
 export function TalentSignupForm() {
   const [contactName, setContactName] = useState('')
@@ -157,6 +158,7 @@ export function TalentSignupForm() {
 
       {error && <p className="text-sm text-destructive">{error}</p>}
 
+      <TermsNotice action="“Create your free account”" />
       <Button type="submit" className="w-full" disabled={loading}>
         {loading ? 'Creating account…' : 'Create your free account'}
       </Button>
