@@ -1,24 +1,17 @@
 import { BROWSE_LINKS } from '@/lib/seo/browse-links'
 import Link from 'next/link'
 import { SiteNav } from '@/components/marketing/PublicSiteChrome'
-import { TrackedLink } from '@/components/marketing/TrackedLink'
+import { HomeHero } from '@/components/home/HomeHero'
+import { HomePillars } from '@/components/home/HomePillars'
 import { HomeTryIt } from '@/components/home/HomeTryIt'
-import { JourneyPicker } from '@/components/home/JourneyPicker'
-import { HomeLearnMore } from '@/components/home/HomeLearnMore'
-import { HomeFunding } from '@/components/home/HomeFunding'
 import { HomeRankings } from '@/components/home/HomeRankings'
 import { AiJobsStat } from '@/components/marketing/AiJobsStat'
 import { AiExposureSection } from '@/components/marketing/AiExposureSection'
 import { Suspense, type ReactNode } from 'react'
-import { MARKET_REALITY_START_HREF } from '@/lib/onboarding/resume-rule'
-import { AssessmentCtaLabel } from '@/components/ab/AssessmentCtaLabel'
 
-// The redesigned homepage (docs/candidate-redesign.md page contract): one headline, one
-// primary action, three sections (hero, jobs, what you get), then a row for everyone who
-// is not job hunting and a footer. Every claim sits next to its reason.
-
-const action =
-  'inline-flex h-14 items-center rounded-full bg-action px-8 text-base font-semibold text-action-foreground hover:brightness-95'
+// The homepage (owner, 2026-12-30): say plainly what we do, show it, and keep one orange button on the first screen. Hero, the
+// five things a member gets with a screen for each, the video, a way to start without an account, then live data and a row for
+// everyone who is not job hunting.
 
 const AUDIENCES = [
   { label: 'Employers', href: '/employers' },
@@ -64,57 +57,20 @@ const TOPIC_LINKS = [
   ...BROWSE_LINKS.filter((l) => !['/places', '/layoffs', '/tools'].includes(l.href)),
 ]
 
-// The homepage test (src/lib/home-ab.ts): 'control' is the page as it was; 'picker' puts the journey picker's first question in
-// the hero, under an outcome headline, and drops the separate "Not ready to sign up?" section (the picker is now up here).
-// `variant` is also on every homepage_cta_clicked event, so PostHog can split them.
-export type HomeVariantName = 'control' | 'picker'
-
-export function NewHome({ variant = 'control', fresh = null }: { variant?: HomeVariantName; fresh?: ReactNode } = {}) {
-  const picker = variant === 'picker'
+export function NewHome({ fresh = null }: { fresh?: ReactNode } = {}) {
   return (
     <div className="theme-redesign flex flex-1 flex-col bg-white text-ink">
       <header>
-        <SiteNav />
+        {/* The hero has the page's one orange button, so the menu's button is an outline here. */}
+        <SiteNav quietCta />
       </header>
 
-      <section className="mx-auto max-w-3xl px-6 pt-8 pb-10 text-center" aria-labelledby="home-hero-heading">
-        <h1 id="home-hero-heading" className="font-display text-4xl leading-tight font-semibold tracking-tight text-balance sm:text-6xl">
-          {picker ? 'Find out why your job search is stalling, and what to fix first.' : 'Get hired faster, with a coach that knows your whole search.'}
-        </h1>
-        <p className="mx-auto mt-5 max-w-xl text-lg text-muted-foreground">
-          {picker
-            ? 'Two clicks tell us where you are. You get a plan for your first week, free, with no résumé and no account.'
-            : 'Your résumé is the least complete thing about you. NextChapter works from your applications, your networking and your learning, and tailors every step to you.'}
-        </p>
-        {picker && (
-          <div className="mt-8 text-left">
-            <JourneyPicker variant={variant} />
-          </div>
-        )}
-        <div className="mt-8">
-          <TrackedLink href={MARKET_REALITY_START_HREF} event="homepage_cta_clicked" properties={{ cta: 'hero_assessment', variant }} className={action}>
-            <AssessmentCtaLabel>Get your Market Reality Assessment</AssessmentCtaLabel>
-          </TrackedLink>
-        </div>
-        <p className="mt-3 text-sm text-muted-foreground">Free to join. Free for Members, always. Takes about five minutes.</p>
-        {picker && (
-          <p className="mt-2 text-sm">
-            <TrackedLink href="/jobs" event="homepage_cta_clicked" properties={{ cta: 'hero_search_jobs', variant }} className="text-muted-foreground underline underline-offset-4">
-              Just want to search jobs?
-            </TrackedLink>
-          </p>
-        )}
-        <p className="mx-auto mt-6 max-w-md text-sm text-muted-foreground">
-          <span className="font-semibold text-ink">Why:</span> a hiring manager scores you on 15 things, and a résumé speaks to 2 of them.{' '}
-          <Link href="/why-stuck" className="text-brand underline underline-offset-4">
-            See the other 13
-          </Link>
-        </p>
-      </section>
+      <HomeHero />
 
-      {!picker && <HomeTryIt />}
+      <HomePillars />
 
-      <section className="mx-auto max-w-3xl px-6 py-8 text-center" aria-label="How it works, in a video">
+      <section className="mx-auto max-w-3xl px-6 py-16 text-center" aria-label="How it works, in a video">
+        <h2 className="mb-6 font-display text-3xl font-semibold tracking-tight text-balance text-ink">See how it works</h2>
         <div className="mx-auto aspect-video w-full max-w-2xl overflow-hidden rounded-2xl border border-border bg-ink shadow-lg">
           <video
             controls
@@ -131,19 +87,19 @@ export function NewHome({ variant = 'control', fresh = null }: { variant?: HomeV
         </div>
       </section>
 
-      <Suspense fallback={null}>
-        <AiJobsStat />
-      </Suspense>
+      <HomeTryIt />
 
-      <Suspense fallback={null}>
-        <AiExposureSection page="home" />
-      </Suspense>
-
-      <HomeFunding />
+      {/* The two AI sections carry bottom padding only. */}
+      <div className="pt-16">
+        <Suspense fallback={null}>
+          <AiJobsStat />
+        </Suspense>
+        <Suspense fallback={null}>
+          <AiExposureSection page="home" />
+        </Suspense>
+      </div>
 
       <HomeRankings />
-
-      <HomeLearnMore />
 
       <section className="bg-white pb-10" aria-label="For organizations">
         <p className="mx-auto max-w-3xl px-6 text-center text-base text-muted-foreground">

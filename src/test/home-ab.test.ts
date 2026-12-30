@@ -5,13 +5,13 @@ import { APP_TOP_LEVEL } from '@/lib/app-top-level'
 const CHROME = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
 const GOOGLEBOT = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'
 
-describe('homeAbOn (the kill switch)', () => {
-  it('runs unless HOME_AB is off', () => {
-    expect(homeAbOn(undefined)).toBe(true)
-    expect(homeAbOn('')).toBe(true)
+describe('homeAbOn (the switch)', () => {
+  it('runs only when HOME_AB is on', () => {
+    expect(homeAbOn(undefined)).toBe(false)
+    expect(homeAbOn('')).toBe(false)
     expect(homeAbOn('on')).toBe(true)
     expect(homeAbOn('off')).toBe(false)
-    expect(homeAbOn(' OFF ')).toBe(false)
+    expect(homeAbOn(' ON ')).toBe(true)
   })
 })
 

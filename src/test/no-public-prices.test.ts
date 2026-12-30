@@ -46,7 +46,7 @@ const PUBLIC_FILES = [
   'src/app/prepared/[slug]/page.tsx',
   'src/components/marketing/ComparisonPageTemplate.tsx',
   'src/components/marketing/PublicSiteChrome.tsx',
-  'src/components/home/HomeLearnMore.tsx',
+  'src/components/home/HomePillars.tsx',
   'src/components/home/NewHome.tsx',
   'src/components/faq-data.ts',
   'src/lib/marketing/competitor-comparisons.ts',

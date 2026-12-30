@@ -46,8 +46,9 @@ function Panel({ menu, onPick }: { menu: PublicNavMenu; onPick: (href: string) =
  * The public site's header: four menus (Jobs, Data, Get help, For organizations), Log in, and one primary action.
  * Menu links are in the page HTML even while a menu is closed, so search engines still follow them.
  * The links come from src/lib/nav/public-nav.ts, the same list the footer reads.
+ * `quietCta` outlines the bar's button on a page whose own hero has the one orange action (the homepage).
  */
-export function SiteNavMega({ current }: { current?: PublicNavMenu['key'] }) {
+export function SiteNavMega({ current, quietCta = false }: { current?: PublicNavMenu['key']; quietCta?: boolean }) {
   const [openKey, setOpenKey] = useState<PublicNavMenu['key'] | null>(null)
   const [phoneOpen, setPhoneOpen] = useState(false)
   const assigned = useNavCtaVariant()
@@ -139,7 +140,7 @@ export function SiteNavMega({ current }: { current?: PublicNavMenu['key'] }) {
             render={signedIn
               ? <Link href="/dashboard" onClick={() => track('site_nav_cta_clicked', { cta: 'go_to_dashboard' })} />
               : <Link href={MARKET_REALITY_START_HREF} onClick={() => track('site_nav_cta_clicked', { cta: 'get_assessment', cta_variant: ctaVariant })} />}
-            variant="cta"
+            variant={quietCta ? 'outline' : 'cta'}
             className="hidden sm:inline-flex"
           >
             {/* Below xl the control drops "Market Reality" (and the score label drops "Get your") so the button fits beside the nav links. */}
