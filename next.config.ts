@@ -408,6 +408,13 @@ const nextConfig: NextConfig = {
         destination: '/reports/latest',
         permanent: true,
       },
+      // The report name in base64 ("d2hpdGUt" is "white-"), whole or cut off: an email link scanner opened
+      // /reports/d2hpdGUtY2 on 2026-12-30.
+      {
+        source: '/reports/:encoded(d2hpdGUt[\\w=-]*)',
+        destination: '/reports/latest',
+        permanent: false,
+      },
       {
         source: `/reports/:edition(${UNPUBLISHED_EDITION})`,
         destination: '/reports/latest',
