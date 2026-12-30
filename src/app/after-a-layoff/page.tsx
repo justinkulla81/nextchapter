@@ -2,25 +2,24 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Logo } from '@/components/Logo'
-import { LetGoRetry } from '@/components/marketing/LetGoRetry'
-import { LetGoStart } from '@/components/marketing/LetGoStart'
+import { AfterLayoffRetry } from '@/components/marketing/AfterLayoffRetry'
+import { AfterLayoffStart } from '@/components/marketing/AfterLayoffStart'
 import { UnemploymentStart } from '@/components/marketing/UnemploymentStart'
-import { companyNamed } from '@/lib/layoffs/let-go'
-import type { LetGoState } from '@/lib/layoffs/let-go-types'
+import { companyFromLink } from '@/lib/layoffs/let-go-company'
 import { unemploymentStates } from '@/lib/marketing/unemployment-start'
 import { canonical } from '@/lib/seo/canonical'
 import { FOUNDER_LINE } from '@/lib/marketing/founder-line'
 
-// The page the owner sends to people who were just let go (LinkedIn, direct). Two steps (owner, 2026-12-30): the company that let you go
-// and your job title, answered with how many jobs are open; then your email, which opens /jobs with that search filled in and saves it
-// as a job alert. A link can name the company, /after-a-layoff?company=oracle, and the page opens with it filled in. The registration ask
-// is the panel on /jobs. The link's ?utm_source=<who> is kept as the source ("after-a-layoff:<who>"; ":li", LinkedIn, when the link has no
-// tag). Unemployment and the first-week plan by email are further down. The four feature rows are the owner's value proposition:
-// personalized job search, the AI coach, career exploration, fractional work. The images are the member screens with sample data. Kept out
-// of the index: it is reached by link, not by search.
+// The page the owner sends to people who were just let go (LinkedIn, direct). One job (owner, 2026-12-30): get their email and get them
+// started on their transition. The offer is a plan for their first week; the email sends it and goes straight into registration, with
+// "laid off" already answered. That is the November 2026 version's path (8 emails, 7 registered); an email-free employer list and a job
+// search in between were tried on 2026-12-30 and dropped. A link can name the company, /after-a-layoff?company=oracle. The link's
+// ?utm_source=<who> is kept as the source ("after-a-layoff:<who>"; ":li", LinkedIn, when the link has no tag). The four feature rows are
+// the owner's value proposition: personalized job search, the AI coach, career exploration, fractional work. The images are the member
+// screens with sample data. Kept out of the index: it is reached by link, not by search.
 export const metadata: Metadata = {
-  title: 'Laid off? See who is hiring now | NextChapter',
-  description: 'Tell us which company let you go and your job title, and see the open jobs that match. Free.',
+  title: 'Laid off? Start your next chapter today | NextChapter',
+  description: 'Get a plan for your first week by email, then a free account that finds the jobs that fit you and coaches you through the search.',
   ...canonical('/after-a-layoff'),
   robots: { index: false, follow: true },
 }
@@ -106,17 +105,17 @@ const FEATURES: Feature[] = [
 ]
 
 const STEPS = [
-  { title: 'Know where you stand', body: 'Your hireability score shows how employers will read your résumé right now, and what to fix first.' },
-  { title: 'Fix what is fixable', body: 'Your résumé is tested against the eleven systems that read it. Every issue comes with its fix.' },
-  { title: 'Build what your résumé cannot say', body: 'Structured references and a skills and personality assessment, kept in one Executive Dossier you own.' },
+  { title: 'Enter your email', body: 'We send your plan for the first week, starting with unemployment in your state.' },
+  { title: 'Answer a few questions', body: 'What you want next and where. Add your résumé now or later. It takes about five minutes.' },
+  { title: 'Open your free account', body: 'See the jobs that fit you and what to do this week. Add a résumé to get your hireability score.' },
 ]
 
 const FAQ = [
   { q: 'Is it free?', a: 'Yes. NextChapter is free for Members, always.' },
   { q: 'Is it for me if I was fired, not laid off?', a: 'Yes. NextChapter is for anyone out of work, however it happened: laid off or let go, resigned, or taking a break.' },
-  { q: 'Do I need a résumé?', a: 'No. You can start without a résumé and without an account.' },
+  { q: 'Do I need a résumé?', a: 'No. You can start without one and add it later.' },
   { q: 'Is the coach a person?', a: 'No. Your coach, Victoria, is AI, and we say so.' },
-  { q: 'What do you do with my email?', a: 'We email you new jobs that match your search once you confirm, and your first-week plan if you ask for it. You can unsubscribe from any email we send.' },
+  { q: 'What do you do with my email?', a: 'We send your first-week plan and use it to set up your free account. You can unsubscribe from any email we send.' },
 ]
 
 function Shot({ f }: { f: Feature }) {
@@ -132,11 +131,10 @@ function Shot({ f }: { f: Feature }) {
 
 export default async function AfterALayoffPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams
-  const one = (k: string) => (typeof sp[k] === 'string' ? sp[k].slice(0, 80) : '')
-  const utmSource = one('utm_source') || null
-  // A company we do not hold opens the page with the plain question; only a retry (it carries the title too) keeps the visitor's own text.
-  const linked = one('company') ? await companyNamed(one('company')).catch(() => null) : null
-  const initial: LetGoState = { status: 'ask', company: linked?.name ?? (one('title') ? one('company') : ''), title: one('title') }
+  const utmSource = typeof sp.utm_source === 'string' ? sp.utm_source.slice(0, 80) : null
+  // A company we do not hold, or a failed read, opens the page without a name.
+  const company = typeof sp.company === 'string' && sp.company ? await companyFromLink(sp.company).catch(() => null) : null
+  const states = unemploymentStates()
   return (
     <div className="theme-redesign flex flex-1 flex-col bg-white text-ink">
       <header className="border-b border-border">
@@ -148,10 +146,27 @@ export default async function AfterALayoffPage({ searchParams }: { searchParams:
       </header>
 
       <main>
-        <section aria-labelledby="fired-heading" className="bg-tint-sky px-6 py-16 sm:py-24">
-          <LetGoRetry utmSource={utmSource}>
-            <LetGoStart initial={initial} linked={linked} utmSource={utmSource} />
-          </LetGoRetry>
+        <section aria-labelledby="fired-heading" className="bg-tint-sky py-16 sm:py-24">
+          <AfterLayoffRetry utmSource={utmSource}>
+            <AfterLayoffStart states={states} company={company} utmSource={utmSource} />
+          </AfterLayoffRetry>
+        </section>
+
+        <section aria-label="What happens when you start">
+          <div className="mx-auto max-w-6xl px-6 py-14">
+            <h2 className="font-display text-3xl font-semibold text-ink">What happens when you start</h2>
+            <ol className="mt-6 grid gap-6 md:grid-cols-3">
+              {STEPS.map((s, i) => (
+                <li key={s.title} className="flex gap-4">
+                  <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-tint-sky text-base font-semibold text-brand">{i + 1}</span>
+                  <div>
+                    <p className="text-base font-semibold text-ink">{s.title}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-ink">{s.body}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
         </section>
 
         <section aria-label="Why a résumé is not enough">
@@ -192,31 +207,14 @@ export default async function AfterALayoffPage({ searchParams }: { searchParams:
         </div>
 
         <div className="bg-tint-sky px-6 py-16">
-          <UnemploymentStart states={unemploymentStates()} />
-        </div>
-
-        <section aria-label="How it works" className="bg-tint-sun">
-          <div className="mx-auto max-w-6xl px-6 py-14">
-            <h2 className="font-display text-3xl font-semibold text-ink">How it works</h2>
-            <ol className="mt-6 grid gap-6 md:grid-cols-3">
-              {STEPS.map((s, i) => (
-                <li key={s.title} className="flex gap-4">
-                  <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-base font-semibold text-brand">{i + 1}</span>
-                  <div>
-                    <p className="text-base font-semibold text-ink">{s.title}</p>
-                    <p className="mt-1 text-sm leading-relaxed text-ink">{s.body}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-            <p className="mt-6 text-sm text-ink">
+          <UnemploymentStart states={states} />
+          <p className="mx-auto mt-6 max-w-3xl text-sm text-ink">
               Also free: the money side of a job loss, with tools for{' '}
               <Link href="/tools/layoff-deadlines" className="font-semibold text-brand underline underline-offset-4">unemployment and health-coverage deadlines</Link>
               {' '}and{' '}
               <Link href="/tools/severance-calculator" className="font-semibold text-brand underline underline-offset-4">severance</Link>.
             </p>
-          </div>
-        </section>
+        </div>
 
         <section aria-label="Questions" className="mx-auto w-full max-w-6xl px-6 py-14">
           <h2 className="font-display text-3xl font-semibold text-ink">Questions</h2>
@@ -229,6 +227,7 @@ export default async function AfterALayoffPage({ searchParams }: { searchParams:
             ))}
           </dl>
           <p className="mt-10 max-w-xl text-sm text-muted-foreground">{FOUNDER_LINE}</p>
+          <a href="#fired-heading" className="mt-4 inline-block text-base font-semibold text-brand underline underline-offset-4">Back to the top to start</a>
         </section>
       </main>
 

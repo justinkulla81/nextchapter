@@ -2,7 +2,6 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { AfterLayoffForm } from '@/components/marketing/AfterLayoffForm'
 import { SECONDARY_ACTION } from '@/components/ui/secondary-action'
 import { rememberState, useVisitorState } from '@/lib/capture/visitor-state'
 import type { UnemploymentState } from '@/lib/marketing/unemployment-start'
@@ -25,8 +24,8 @@ const ADVICE: Record<AnswerKey, { title: string; body: string }> = {
 const usd = (n: number) => `$${n.toLocaleString('en-US')}`
 
 /**
- * "Have you filed for unemployment?" on /after-a-layoff, below the fold: what their state pays, the next step for their answer, and
- * their first-week plan by email for anyone who wants it. The email is optional and nothing on the page waits for it.
+ * "Have you filed for unemployment?" on /after-a-layoff, below the fold: what their state pays and the next step for their answer.
+ * It asks for nothing; the page's one ask is the email at the top.
  */
 export function UnemploymentStart({ states }: { states: UnemploymentState[] }) {
   const visitor = useVisitorState()
@@ -46,7 +45,7 @@ export function UnemploymentStart({ states }: { states: UnemploymentState[] }) {
             onChange={(e) => {
               setPicked(e.target.value)
               rememberState(e.target.value)
-              posthog.capture('after_a_layoff_state_picked', { state: e.target.value })
+              posthog.capture('after_a_layoff_state_picked', { state: e.target.value, placement: 'question' })
             }}
             className="mt-1 h-12 w-full rounded-lg border border-border bg-white px-3 text-base font-normal text-ink"
           >
@@ -93,11 +92,6 @@ export function UnemploymentStart({ states }: { states: UnemploymentState[] }) {
             )}
           </div>
         )}
-        <div className="mt-8 border-t border-navy/15 pt-6">
-          <p className="mb-3 text-base font-semibold text-ink">Want your first week as a plan? We can email it to you.</p>
-          {/* A state we only guessed from their connection is not sent: it counts once they pick it or answer the question. */}
-          <AfterLayoffForm unemployment={{ answerKey: answer ?? '', homeState: picked || answer ? code : '' }} />
-        </div>
     </section>
   )
 }

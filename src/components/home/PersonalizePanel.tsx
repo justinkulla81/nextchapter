@@ -29,7 +29,6 @@ export function PersonalizePanel({
   mobileFirst = true,
   positive = false,
   cta = 'Personalize my results',
-  href = PERSONALIZE_HREF,
 }: {
   heading?: string
   intro?: string
@@ -40,8 +39,6 @@ export function PersonalizePanel({
   /** List what a profile gives (checks) instead of what the visitor is missing (crosses). */
   positive?: boolean
   cta?: string
-  /** Where the button goes, when the visitor's start is already known (someone from /after-a-layoff was laid off). */
-  href?: string
 }) {
   return (
     <aside
@@ -76,7 +73,7 @@ export function PersonalizePanel({
       </ol>
       <p className="mt-4 text-sm text-muted-foreground">Free, and it takes about five minutes.</p>
       <TrackedLink
-        href={href}
+        href={PERSONALIZE_HREF}
         event="jobs_page_personalize_clicked"
         properties={properties}
         className={cn(buttonVariants({ size: 'lg' }), 'mt-4 h-12 w-full rounded-full bg-action text-action-foreground hover:brightness-95')}
