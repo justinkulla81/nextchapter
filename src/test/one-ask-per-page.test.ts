@@ -11,7 +11,7 @@ describe('one registration ask per page', () => {
     for (const p of ['src/app/layoffs/[state]/page.tsx', 'src/app/layoffs/company/[slug]/page.tsx']) expect(read(p)).not.toContain('<OrgCandidateBand')
   })
   it('pages with their own ask turn the footer band off', () => {
-    for (const [p, page] of [['src/app/about/page.tsx', 'about'], ['src/app/ai-skills/page.tsx', 'ai-skills'], ['src/app/funding/page.tsx', 'funding'], ['src/app/scam-watch/page.tsx', 'scam-watch'], ['src/app/layoffs/company/[slug]/page.tsx', 'layoffs']]) {
+    for (const [p, page] of [['src/app/ai-skills/page.tsx', 'ai-skills'], ['src/app/funding/page.tsx', 'funding'], ['src/app/scam-watch/page.tsx', 'scam-watch'], ['src/app/layoffs/company/[slug]/page.tsx', 'layoffs']]) {
       expect(read(p), p).toContain(`<PublicSiteFooter page="${page}" cta={false} />`)
     }
   })
@@ -31,6 +31,13 @@ describe('one registration ask per page', () => {
     expect(home).not.toContain('MARKET_REALITY_START_HREF')
     expect(read('src/components/marketing/refresh/parts.tsx')).toContain('<SiteNav quietCta />')
     expect(read('src/components/home/HomePillars.tsx')).not.toContain('MARKET_REALITY_START_HREF')
+  })
+  it('About asks for the score once, keeps the message form quiet, and states the mission and vision word for word', () => {
+    const about = read('src/components/marketing/AboutPage.tsx').replace(/\s+/g, ' ')
+    expect(about.match(/className=\{PILL\}/g)?.length).toBe(1)
+    expect(read('src/components/marketing/SearchQuestionForm.tsx')).toMatch(/source="about"[\s\S]*?\n\s+quiet\n/)
+    expect(about).toContain('Our mission is to ensure every person knows the dignity of work.')
+    expect(about).toContain('Jobs sustain people, communities and economies. But work is changing faster than anyone can keep up with alone. We envision a job market where communities come together, so every person has the support, resources and opportunities to take their next step.')
   })
   it('How it works asks once, at the top and the end, and quotes nobody (the people in our pictures are fictional)', () => {
     const how = read('src/components/marketing/HowItWorks.tsx')

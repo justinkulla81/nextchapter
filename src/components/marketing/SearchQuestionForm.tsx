@@ -24,6 +24,8 @@ interface BriefFormCopy {
   placeholder: string
   submitLabel: string
   sentTitle: string
+  /** An outlined button, for a page whose one orange action is somewhere else. */
+  quiet?: boolean
 }
 
 /**
@@ -34,7 +36,7 @@ interface BriefFormCopy {
  * from. The action hands typed values back on an error, so nothing someone
  * wrote is lost to a missing email address.
  */
-export function BriefContactForm({ source, audience, messageLabel, hint, placeholder, submitLabel, sentTitle }: BriefFormCopy) {
+export function BriefContactForm({ source, audience, messageLabel, hint, placeholder, submitLabel, sentTitle, quiet }: BriefFormCopy) {
   const [state, action, pending] = useActionState<ContactFormState, FormData>(submitContactForm, undefined)
   const id = `brief-${source}`
 
@@ -85,7 +87,7 @@ export function BriefContactForm({ source, audience, messageLabel, hint, placeho
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <button
           type="submit" disabled={pending}
-          className={`inline-flex items-center justify-center rounded-lg bg-action px-5 py-3 text-sm font-semibold text-action-foreground hover:brightness-95 ${pending ? 'cursor-wait opacity-70' : ''}`}
+          className={`inline-flex items-center justify-center px-5 py-3 text-sm font-semibold ${quiet ? 'min-h-12 rounded-full border border-ink bg-white text-ink hover:bg-muted' : 'rounded-lg bg-action text-action-foreground hover:brightness-95'} ${pending ? 'cursor-wait opacity-70' : ''}`}
         >
           {pending ? 'Sending…' : submitLabel}
         </button>
@@ -119,6 +121,7 @@ export function AboutContactForm() {
       placeholder="Tell us who you are and what you have in mind."
       submitLabel="Send message"
       sentTitle="Your message is on its way."
+      quiet
     />
   )
 }
