@@ -9,7 +9,7 @@ import type { NurtureContext, NurtureTrack } from './tracks'
 // from a source the site already publishes, no pressure. The three steps:
 //   next_step   (day 3)  the single most useful next step, with a link to the exact page or tool
 //   data_point  (day 7)  one number from our own public data that bears on their situation
-//   assessment  (day 14) start the Market Reality Assessment; the link opens on their situation (the /start page), so
+//   assessment  (day 14) get the hireability score; the link opens on their situation (the /start page), so
 //                        the answer they already gave carries over
 // No AI writes any of it: it is templates and a few figures.
 
@@ -74,7 +74,7 @@ function aiSentence(ai: NonNullable<NurtureFacts['ai']>): string {
 const AI_CAUTION = 'That is advertised pay, not what anyone is paid, and it does not show that a skill causes a raise.'
 
 const assessment = (c: NurtureContext, step: NurtureStep): NurtureEmail => ({
-  subject: 'Where do you stand? Your Market Reality Assessment',
+  subject: 'Where do you stand? Your hireability score',
   headline: 'See how the market reads you',
   paragraphs: [
     hello(c),
@@ -114,7 +114,7 @@ const aiDataPoint = (c: NurtureContext, step: NurtureStep, facts: NurtureFacts):
 export function nurtureContent(track: NurtureTrack, step: NurtureStep, c: NurtureContext, facts: NurtureFacts = NO_FACTS): NurtureEmail {
   if (step === 'assessment') {
     // "Before you need it" fits someone watching layoffs or who ran the risk check, not someone going for a promotion.
-    if (track === 'layoff_watch' || c.source.startsWith('layoff_risk_check')) return { ...assessment(c, step), subject: 'Before you need it: your Market Reality Assessment' }
+    if (track === 'layoff_watch' || c.source.startsWith('layoff_risk_check')) return { ...assessment(c, step), subject: 'Before you need it: your hireability score' }
     return assessment(c, step)
   }
 

@@ -71,7 +71,7 @@ export interface KitCopy {
 const NOTHING_SHARED = 'It is free, and nothing is shared with anyone unless you choose to share it.'
 
 /**
- * The words that go with the links. Plain, one idea each, and nothing the product does not do today: a free Market Reality Assessment, the
+ * The words that go with the links. Plain, one idea each, and nothing the product does not do today: a free hireability score, the
  * jobs open nearby, and a plan. `area` reads as "Jefferson County and 6 nearby counties"; an employer has none.
  */
 export function kitCopy(input: { kind: KitKind; name: string; area: string; links: Record<KitSource, string> }): KitCopy {
@@ -85,17 +85,17 @@ export function kitCopy(input: { kind: KitKind; name: string; area: string; link
         subject: `Support for people affected by changes at ${name}`,
         body: [
           `If you are affected by the changes at ${name}, there is a free tool that shows where you stand in today's job market.`,
-          `You upload your resume and get a Market Reality Assessment: an honest read of ${assessment('')}.`,
+          `You upload your resume and get a hireability score: an honest read of ${assessment('')}.`,
           `It is free, and nothing is shared with ${name} unless you choose to share it.`,
           links.email,
           independent,
         ].join('\n\n'),
       },
-      newsletter: [`Free for people affected by changes at ${name}: a Market Reality Assessment from NextChapter.`, `Upload your resume to see ${assessment('')}.`, links.web].join('\n\n'),
+      newsletter: [`Free for people affected by changes at ${name}: a hireability score from NextChapter.`, `Upload your resume to see ${assessment('')}.`, links.web].join('\n\n'),
       social: [`If you are affected by changes at ${name}, this free tool shows ${assessment('')}.`, links.social].join('\n\n'),
       flyer: {
         headline: `Affected by changes at ${name}? See where you stand.`,
-        lines: ['A free Market Reality Assessment.', `Upload your resume. See ${assessment('')}.`, `Free. Nothing is shared with ${name} unless you choose to share it.`],
+        lines: ['A free hireability score.', `Upload your resume. See ${assessment('')}.`, `Free. Nothing is shared with ${name} unless you choose to share it.`],
         scan: 'Scan to start',
       },
     }
@@ -111,18 +111,18 @@ export function kitCopy(input: { kind: KitKind; name: string; area: string; link
       subject: kind === 'COLLEGE' ? `A free tool for ${name} students and alumni` : `A free tool for job seekers ${area ? `in ${area}` : 'near you'}`,
       body: [
         intro,
-        `You upload your resume and get a Market Reality Assessment: an honest read of ${assessment(where)}.`,
+        `You upload your resume and get a hireability score: an honest read of ${assessment(where)}.`,
         NOTHING_SHARED,
         links.email,
         `${name} shared this link. ${independent}`,
       ].join('\n\n'),
     },
-    newsletter: [`Free for ${audience}: a Market Reality Assessment from NextChapter.`, `Upload your resume to see ${assessment(where)}.`, links.web].join('\n\n'),
+    newsletter: [`Free for ${audience}: a hireability score from NextChapter.`, `Upload your resume to see ${assessment(where)}.`, links.web].join('\n\n'),
     social: [`Looking for work${area ? ` in ${area}` : ''}? This free tool shows ${assessment('here')}.`, links.social].join('\n\n'),
     flyer: {
       headline: 'Looking for work? See where you stand.',
       lines: [
-        `A free Market Reality Assessment for ${audience}${area ? ` in ${area}` : ''}.`,
+        `A free hireability score for ${audience}${area ? ` in ${area}` : ''}.`,
         `Upload your resume. See ${assessment('here')}.`,
         'Free. Nothing is shared unless you choose to share it.',
       ],

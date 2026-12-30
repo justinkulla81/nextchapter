@@ -78,7 +78,7 @@ export const CLAIM_TOPICS: TopicContent[] = [
       { q: 'Do I have to sign the severance agreement?', a: 'No, but the severance is usually conditional on signing. Read the release, ask for time, and have a lawyer look at it if you have any concern. Workers 40 and older get 21 days, or 45 days in a group layoff.' },
       { q: 'How long after a RIF notice is my last day?', a: 'It depends on the employer and on notice laws. Under the WARN Act, covered employers give 60 days’ notice of a closing or mass layoff, but many individual layoffs take effect sooner.' },
     ],
-    cta: { title: 'Get your plan started', body: 'A free Market Reality Assessment shows how employers see your background and a weekly plan that starts with the deadlines.', label: 'Start my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'Get your plan started', body: 'A free hireability score shows how employers see your background, with a weekly plan that starts with the deadlines.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: UPDATED,
   },
   {

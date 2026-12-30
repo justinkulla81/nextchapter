@@ -7,7 +7,7 @@ export interface PullCopy {
   headline: string
   /** The payoff: what they get, and why we ask for nothing more. One or two short sentences. */
   sentence: string
-  /** The button, as the action: "Get my ...", "Start my ...". Null keeps the tested assessment label (src/lib/ab/nav-cta.ts). */
+  /** The button, as the action: "Get my ...", "Start my ...". Null uses START_LABEL (src/lib/onboarding/start-label.ts). */
   button: string | null
   /** The same page for a signed-in member: the payoff of a fuller profile, in this page's own terms. They never see the registration ask. */
   member: MemberCopy

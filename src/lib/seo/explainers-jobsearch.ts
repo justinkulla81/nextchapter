@@ -69,7 +69,7 @@ export const JOB_SEARCH_TOPICS: TopicContent[] = [
       { q: 'How many jobs should I apply to a week?', a: 'A handful of well-matched ones, tailored to each posting, plus several conversations. Quality and follow-up matter more than volume.' },
       { q: 'How long does it take to find a job?', a: 'For professional roles, usually a few months. It tends to take longer at senior levels, so plan your money for the length.' },
     ],
-    cta: { title: 'Get your plan started', body: 'A free Market Reality Assessment shows how employers see your background and gives you a weekly plan.', label: 'Start my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'Get your plan started', body: 'A free hireability score shows how employers see your background and gives you a weekly plan.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: UPDATED,
   },
   {

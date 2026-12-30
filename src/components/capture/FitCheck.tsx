@@ -113,7 +113,7 @@ export function FitCheck({ label, source, skills, aiSkills, items }: {
                 onClick={() => posthog.capture('fit_market_reality_clicked', { source })}
                 className="mt-4 inline-flex h-11 items-center rounded-full bg-action px-5 text-sm font-semibold text-action-foreground hover:brightness-95"
               >
-                <AssessmentCtaLabel>Get my free assessment</AssessmentCtaLabel>
+                <AssessmentCtaLabel>Get your hireability score</AssessmentCtaLabel>
               </Link>
             </div>
           ) : (

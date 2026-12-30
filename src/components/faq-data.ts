@@ -15,7 +15,7 @@ export const FAQ_CATEGORIES: FAQCategory[] = [
       {
         question: 'Is NextChapter really free for me?',
         answer:
-          "Yes — completely, and always. Building your profile, taking the assessment, and getting your Market Reality Assessment and action plan cost you nothing. We never charge candidates a cent.",
+          "Yes — completely, and always. Your hireability score, your profile and your action plan cost you nothing. We never charge candidates a cent.",
       },
       {
         question: "Then what's the catch?",
@@ -30,12 +30,12 @@ export const FAQ_CATEGORIES: FAQCategory[] = [
     ],
   },
   {
-    category: 'Your grades & assessment',
+    category: 'Your score & grades',
     items: [
       {
-        question: 'What is the Market Reality Assessment?',
+        question: 'What is the hireability score?',
         answer:
-          "One letter grade, A through F — not a number. It's built from six categories: Target Fit (real hiring demand plus how well-matched and focused your target is) and five hiring-manager categories — Leadership & Management, Skills & Execution, Communication & Collaboration, Adaptability & Change Readiness, and Ownership & Reliability. After you finish the assessment you get an honest first read; from there, your weekly effort — networking, learning, and working your search — nudges the grade up or down each week, without ever resetting your baseline. It's meant to be useful to you first, not just a number for employers.",
+          "One letter grade, A through F — not a number. It's built from six categories: Target Fit (real hiring demand plus how well-matched and focused your target is) and five hiring-manager categories — Leadership & Management, Skills & Execution, Communication & Collaboration, Adaptability & Change Readiness, and Ownership & Reliability. You get a first read from your résumé, and a few answers make it more accurate; from there, your weekly effort — networking, learning, and working your search — nudges the grade up or down each week, without ever resetting your baseline. It's meant to be useful to you first, not just a number for employers.",
       },
       {
         question: 'How is the grade calculated?',
@@ -43,9 +43,9 @@ export const FAQ_CATEGORIES: FAQCategory[] = [
           "Target Fit combines real labor-market demand with how well your background and target line up. The five competency categories draw mostly from your How I Work Best assessment, references, and resume — built to be harder to game than just picking the \"best-sounding\" answer. Each week, your baseline (which only moves when something real changes — a reference lands, an interview happens) is nudged by how much real effort you put in that week across Networking, Learning, and Working.",
       },
       {
-        question: 'How long does the assessment take?',
+        question: 'How long does it take to get my score?',
         answer:
-          'About 8–10 minutes, in five short steps: Resume, Your Why, Your Situation, Experience, and Goals. It’s designed to feel like reflection, not a test — most people find the "Your Why" part genuinely clarifying. (There\'s also an optional How I Work Best assessment you can take anytime from your dashboard — it\'s not required to get your Grade.)',
+          'Upload your résumé and we read it in about a minute, with no questions first. Your score is the first thing you see when you open your free account. A few answers after that make it more accurate, and there is an optional How I Work Best assessment you can take anytime from your dashboard.',
       },
       {
         question: 'Can I save my progress and finish later?',
@@ -65,7 +65,7 @@ export const FAQ_CATEGORIES: FAQCategory[] = [
       {
         question: 'Can I retake the assessment or improve my Grade?',
         answer:
-          'You don’t retake the quiz itself — instead, your Market Reality Assessment updates automatically as you take real steps: adding references and work samples, confirming your details, logging networking activity, landing an interview. The more of your action plan you complete, the more it reflects it. Your Market Reality Assessment can shift too, as you round out your profile with more experience, references, and work samples.',
+          'You don’t retake the quiz itself — instead, your hireability score updates automatically as you take real steps: adding references and work samples, confirming your details, logging networking activity, landing an interview. The more of your action plan you complete, the more it reflects it. Your hireability score can shift too, as you round out your profile with more experience, references, and work samples.',
       },
     ],
   },
@@ -105,7 +105,7 @@ export const FAQ_CATEGORIES: FAQCategory[] = [
       {
         question: 'What happens once I finish?',
         answer:
-          "You get your Market Reality Assessment and a personalized action plan immediately — the grade keeps moving as you take real action each week. From there, your profile becomes visible to employers according to the privacy setting you've chosen — you don't have to fire off dozens of applications into the void.",
+          "You get your hireability score and a personalized action plan immediately — the grade keeps moving as you take real action each week. From there, your profile becomes visible to employers according to the privacy setting you've chosen — you don't have to fire off dozens of applications into the void.",
       },
       {
         question: 'What does an A unlock?',

@@ -107,7 +107,7 @@ const FEATURES: Feature[] = [
 ]
 
 const STEPS = [
-  { title: 'Know where you stand', body: 'Your Market Reality Assessment shows how hard this search will be and which parts are in your control.' },
+  { title: 'Know where you stand', body: 'Your hireability score shows how employers will read your résumé right now, and what to fix first.' },
   { title: 'Fix what is fixable', body: 'Your résumé is tested against the eleven systems that read it. Every issue comes with its fix.' },
   { title: 'Build what your résumé cannot say', body: 'Structured references and a skills and personality assessment, kept in one Executive Dossier you own.' },
 ]

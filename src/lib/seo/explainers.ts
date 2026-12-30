@@ -68,7 +68,7 @@ export const TOPICS: TopicContent[] = [
       { q: 'Can I negotiate a severance offer?', a: 'Yes. Offers are often negotiable, particularly the amount, months of health coverage, timing of bonus or equity, and reference wording. Ask in writing before the deadline on the agreement.' },
       { q: 'How long do I have to sign a severance agreement?', a: 'It is set by the agreement. For workers 40 and older signing a release, federal law generally requires at least 21 days to consider it (45 in a group layoff) and 7 days to revoke.' },
     ],
-    cta: { title: 'Plan the first weeks after a layoff', body: 'Get a free Market Reality Assessment and a weekly plan that starts with the deadlines: unemployment, health coverage, references.', label: 'Get my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'Plan the first weeks after a layoff', body: 'Get a free hireability score and a weekly plan that starts with the deadlines: unemployment, health coverage, references.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: '2026-10-25',
   },
   {
@@ -102,7 +102,7 @@ export const TOPICS: TopicContent[] = [
       { q: 'How many jobs should I apply to each week?', a: 'Fewer, better fits. Ten well-targeted applications paired with outreach to people at those employers usually beat fifty quick ones.' },
       { q: 'What is the first thing to fix when there are no interviews?', a: 'Check that the resume matches the roles you are applying to, then add direct outreach to a person at each employer. See why searches stall for the common causes.' },
     ],
-    cta: { title: 'Get a plan built for your background', body: 'The free Market Reality Assessment shows how the market reads your background and gives you a weekly Search Sprint to follow.', label: 'Get my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'Get a plan built for your background', body: 'Your free hireability score shows how the market reads your background and gives you a weekly Search Sprint to follow.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: '2026-10-25',
   },
   {
@@ -137,7 +137,7 @@ export const TOPICS: TopicContent[] = [
       { q: 'How long should a resume be for an experienced professional?', a: 'Two pages is common for a long career. Keep the most relevant and recent material on the first page.' },
       { q: 'Should I list every job I have had?', a: 'No. Detail the last 10 to 15 years and the roles that support your target; list earlier jobs briefly or leave them off.' },
     ],
-    cta: { title: 'See how the market reads your resume', body: 'The free Market Reality Assessment reads your background the way recruiters do and shows what to fix first.', label: 'Get my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'See how the market reads your resume', body: 'Your free hireability score shows how employers read your résumé and what to fix first.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: '2026-10-25',
   },
   {
@@ -167,7 +167,7 @@ export const TOPICS: TopicContent[] = [
       { q: 'How long does a career pivot take?', a: 'It depends on the size of the gap. A pivot that reuses most of your skills can be done inside a normal job search; one that needs a credential takes longer.' },
       { q: 'Will I have to take a pay cut?', a: 'Not always. Check posted pay for the new role in the job listings before you decide, and weigh it against what the move opens up.' },
     ],
-    cta: { title: 'See which roles your background fits', body: 'The free Market Reality Assessment shows how the market reads your background and which roles are within reach.', label: 'Get my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'See which roles your background fits', body: 'Your free hireability score shows how the market reads your background and which roles are within reach.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: '2026-10-25',
   },
   {
@@ -197,7 +197,7 @@ export const TOPICS: TopicContent[] = [
       { q: 'Is career exploration only for people changing fields?', a: 'No. It is useful anyone who is unsure what to do next, including people staying in the same field but changing employer, level or type of work.' },
       { q: 'Can AI skills change my options?', a: 'They can. Our AI skills data shows which functions ask for them and what those postings pay.' },
     ],
-    cta: { title: 'Start with how the market sees you', body: 'The free Market Reality Assessment reads your background and shows where it is strongest.', label: 'Get my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'Start with how the market sees you', body: 'Your free hireability score shows how employers read your background and where it is strongest.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: '2026-10-25',
   },
   {
@@ -227,7 +227,7 @@ export const TOPICS: TopicContent[] = [
       { q: 'How long do I have to sign a severance agreement at 50?', a: 'Federal law generally gives workers 40 and older at least 21 days to consider a release (45 days in a group layoff) and 7 days to revoke it after signing.' },
       { q: 'Should I remove old jobs from my resume?', a: 'Detail the last 10 to 15 years. List earlier roles briefly or leave them off.' },
     ],
-    cta: { title: 'See how the market reads your background', body: 'The free Market Reality Assessment shows where your experience is strongest and gives you a weekly plan.', label: 'Get my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'See how the market reads your background', body: 'Your free hireability score shows where your experience is strongest and gives you a weekly plan.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: '2026-10-26',
   },
   {
@@ -355,7 +355,7 @@ export const TOPICS: TopicContent[] = [
       { q: 'How long should a cover letter be?', a: 'Under one page: three or four short paragraphs.' },
       { q: 'How do I mention a layoff in a cover letter?', a: 'One factual sentence, then move to what you offer.' },
     ],
-    cta: { title: 'See how the market reads your background', body: 'The free Market Reality Assessment shows where your experience fits best.', label: 'Get my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'See how the market reads your background', body: 'Your free hireability score shows where your experience fits best.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: '2026-10-26',
   },
   {
@@ -431,7 +431,7 @@ export const TOPICS: TopicContent[] = [
       },
       {
         h2: 'How it compares with other help',
-        paragraphs: ['A career coach teaches you how to run the search and does not do it for you. An executive recruiter fills an employer’s role and is paid by the employer. A reverse recruiter does part of the work for you, for a fee. NextChapter is free for job seekers: a Market Reality Assessment, a weekly plan, an AI career coach, and a way to send your resume to recruiters in our network.'],
+        paragraphs: ['A career coach teaches you how to run the search and does not do it for you. An executive recruiter fills an employer’s role and is paid by the employer. A reverse recruiter does part of the work for you, for a fee. NextChapter is free for job seekers: a hireability score, a weekly plan, an AI career coach, and a way to send your resume to recruiters in our network.'],
       },
     ],
     faq: [
@@ -465,7 +465,7 @@ export const TOPICS: TopicContent[] = [
           'A recruiter or hiring manager you already know. Ask one question: “What role would you put me forward for after reading this?”',
           'Public communities such as r/resumes, where volunteers comment on anonymized resumes. Remove your contact details first.',
           'Automated checkers. These measure keyword match and formatting. They do not judge whether your story is strong, and many offer a free scan and charge for the rest.',
-          'A career coach. NextChapter’s free Market Reality Assessment reads your background the way recruiters do and shows what to fix first. Victoria, the free AI career coach, is available to every candidate, and a human executive coach is an optional addition.',
+          'A career coach. The free hireability score from NextChapter shows how employers read your résumé and what to fix first. Victoria, the free AI career coach, is available to every candidate, and a human executive coach is an optional addition.',
         ],
       },
       {
@@ -486,7 +486,7 @@ export const TOPICS: TopicContent[] = [
       { q: 'Do ATS resume checkers work?', a: 'They are reliable for formatting problems and for how well your wording matches a posting. They cannot tell you whether your results are strong or whether a recruiter will find them convincing.' },
       { q: 'How often should I update my resume?', a: 'Each time you finish a project or change something measurable at work, add the result to a running list. Then tailor the resume to each application from that list.' },
     ],
-    cta: { title: 'See how the market reads your resume', body: 'The free Market Reality Assessment reads your background the way recruiters do and shows what to fix first.', label: 'Get my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'See how the market reads your resume', body: 'Your free hireability score shows how employers read your résumé and what to fix first.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: '2026-10-26',
   },
   {
@@ -568,7 +568,7 @@ export const TOPICS: TopicContent[] = [
       { q: 'How often should I look at the job market?', a: 'Every few months, even when you are happy. It takes about an hour and tells you whether your pay and skills are still competitive.' },
       { q: 'Is it too late to change careers at 45 or 50?', a: 'No. Most people who change fields in mid-career reuse what they already know. See the career pivot guide for how to choose the target and tell the story.' },
     ],
-    cta: { title: 'See where you stand', body: 'The free Market Reality Assessment shows how the market reads your background and what to work on first.', label: 'Get my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'See where you stand', body: 'Your free hireability score shows how the market reads your background and what to work on first.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: '2026-10-26',
   },
   {
@@ -611,7 +611,7 @@ export const TOPICS: TopicContent[] = [
       { q: 'Can I get unemployment if I quit?', a: 'It depends on the state and the reason. Many states pay only when you left for “good cause”, so check your state’s rules before you resign.' },
       { q: 'How do I document problems at work?', a: 'Write the date, what happened, who was present and any messages. Keep it factual and keep it on your own device.' },
     ],
-    cta: { title: 'Know your options before you decide', body: 'See how the market reads your background, privately, before anyone at work knows you looked. Free.', label: 'Get my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'Know your options before you decide', body: 'See how the market reads your background, privately, before anyone at work knows you looked. Free.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: '2026-10-26',
   },
   {
@@ -909,7 +909,7 @@ export const TOPICS: TopicContent[] = [
       },
       {
         h2: 'Where NextChapter fits',
-        paragraphs: ['NextChapter is the leading job transition platform for white-collar workers. Every Member gets a free Market Reality Assessment, a weekly Search Sprint plan and an AI career coach, free for Members. Employers, recruiters, outplacement buyers, workforce agencies and non-profits pay for the organization side.'],
+        paragraphs: ['NextChapter is the leading job transition platform for white-collar workers. Every Member gets a free hireability score, a weekly Search Sprint plan and an AI career coach, free for Members. Employers, recruiters, outplacement buyers, workforce agencies and non-profits pay for the organization side.'],
       },
     ],
     faq: [
@@ -918,7 +918,7 @@ export const TOPICS: TopicContent[] = [
       { q: 'Do I need one?', a: 'No. Free public help exists, and many people search on their own. A platform helps most when you want one plan, tools and coaching in one place.' },
       { q: 'How is it different from a career coach?', a: 'A coach advises you and you run the search. A platform also gives you the plan and the tools, and may include coaching.' },
     ],
-    cta: { title: 'See where you stand', body: 'The free Market Reality Assessment shows how employers read your background and which roles fit it.', label: 'Get my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'See where you stand', body: 'Your free hireability score shows how employers read your background and which roles fit it.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: '2026-10-29',
   },
   {
@@ -967,7 +967,7 @@ export const TOPICS: TopicContent[] = [
       },
       {
         h2: 'Path 3: tools you can start for free',
-        paragraphs: ['NextChapter is a job transition platform for white-collar workers. It is free for Members: a Market Reality Assessment that shows how employers read your background, a weekly Search Sprint plan, and an AI career coach. Employers, recruiters, workforce agencies and non-profits pay for the organization side.'],
+        paragraphs: ['NextChapter is a job transition platform for white-collar workers. It is free for Members: a hireability score that shows how employers read your background, a weekly Search Sprint plan, and an AI career coach. Employers, recruiters, workforce agencies and non-profits pay for the organization side.'],
         links: [{ label: 'What is a job transition platform?', href: '/topics/what-is-a-job-transition-platform' }],
       },
       {
@@ -988,7 +988,7 @@ export const TOPICS: TopicContent[] = [
       { q: 'Is NextChapter free?', a: 'It is free for Members. Organizations pay for the employer, recruiter and workforce-agency side.' },
       { q: 'Do I need a platform at all?', a: 'No. Many people search on their own. A platform helps most when you want one plan, tools and coaching in one place.' },
     ],
-    cta: { title: 'Start with a free read on your background', body: 'The free Market Reality Assessment shows how employers read your background and which roles fit it.', label: 'Get my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'Start with a free read on your background', body: 'Your free hireability score shows how employers read your background and which roles fit it.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: '2026-10-29',
   },
   {
@@ -1029,7 +1029,7 @@ export const TOPICS: TopicContent[] = [
       { q: 'Is outplacement the same as severance?', a: 'No. Severance is pay and benefits. Outplacement is services. Some agreements include both.' },
       { q: 'Can I ask for outplacement?', a: 'Yes. Outplacement is something employers arrange, and asking HR before you sign a severance agreement is the easiest time to raise it.' },
     ],
-    cta: { title: 'Not offered outplacement?', body: 'The free Market Reality Assessment shows how employers read your background and gives you a weekly plan to follow.', label: 'Get my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'Not offered outplacement?', body: 'Your free hireability score shows how employers read your background and gives you a weekly plan to follow.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: '2026-10-29',
   },
   {
@@ -1062,7 +1062,7 @@ export const TOPICS: TopicContent[] = [
       },
       {
         h2: 'Check the market, not just the match',
-        paragraphs: ['NextChapter’s free Market Reality Assessment is not a personality test. It shows how employers read your background and which roles and titles fit it, so you can set that against what a career test suggests.'],
+        paragraphs: ['The free hireability score from NextChapter is not a personality test. It shows how employers read your background and which roles and titles fit it, so you can set that against what a career test suggests.'],
       },
     ],
     faq: [
@@ -1070,7 +1070,7 @@ export const TOPICS: TopicContent[] = [
       { q: 'What career is right for me at 40 or 50?', a: 'Start from what you already do well, then look for roles that reuse it. See the career pivot guide.' },
       { q: 'Is there a free career test?', a: 'Yes. The U.S. Department of Labor’s O*NET Interest Profiler is offered free of charge.' },
     ],
-    cta: { title: 'See which roles fit your background', body: 'The free Market Reality Assessment shows how employers read you and which roles fit.', label: 'Get my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'See which roles fit your background', body: 'Your free hireability score shows how employers read you and which roles fit.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: '2026-10-29',
   },
   {
@@ -1111,7 +1111,7 @@ export const TOPICS: TopicContent[] = [
       { q: 'What if I do not have exact numbers?', a: 'Use a fair estimate and mark it “about”. A rough, honest figure beats none.' },
       { q: 'Should I copy these examples?', a: 'No. They show the pattern. Your bullets should describe your own work and results.' },
     ],
-    cta: { title: 'See how the market reads your résumé', body: 'The free Market Reality Assessment reads your background the way recruiters do and shows what to fix first.', label: 'Get my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'See how the market reads your résumé', body: 'Your free hireability score shows how employers read your résumé and what to fix first.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: '2026-10-29',
   },
   {
@@ -1155,7 +1155,7 @@ export const TOPICS: TopicContent[] = [
       { q: 'AI career coach or human?', a: 'An AI coach is quick and always available. A human coach can challenge and advise on your field. Many people use both.' },
       { q: 'How do I know a coach is any good?', a: 'Ask who they have worked with at your level, what a session covers and how progress is measured.' },
     ],
-    cta: { title: 'Start with a free coach', body: 'Every candidate gets a free AI career coach, plus a Market Reality Assessment and a weekly plan.', label: 'Get my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'Start with a free coach', body: 'Every candidate gets a free AI career coach, plus a hireability score and a weekly plan.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: '2026-10-29',
   },
 ]

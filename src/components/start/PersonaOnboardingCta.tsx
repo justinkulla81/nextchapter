@@ -11,7 +11,7 @@ export function PersonaOnboardingCta({
   persona,
   situation,
   source,
-  label = 'Get your Market Reality Assessment',
+  label = 'Get your hireability score',
 }: {
   persona: string
   situation: SituationKey

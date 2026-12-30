@@ -17,7 +17,6 @@ import { AFTER_LAYOFF_UNTAGGED, afterLayoffSourceFromUrl } from '@/lib/marketing
 import { ALL_STATE_CODES } from '@/lib/seo/states'
 import { cleanPublicQuery } from '@/lib/jobs/public-board'
 import JourneyPlanEmail from '@/emails/journey-plan'
-import { emailCtaVariant } from '@/lib/ab/email-cta'
 import { sendJobAlertConfirmation } from '@/lib/leads/job-alerts'
 import { notifyNewLead } from '@/lib/leads/notify-new-lead'
 import { schoolPagePath } from '@/lib/layoffs/school-page'
@@ -129,7 +128,6 @@ export async function submitJourneyLead(_prev: JourneyState, formData: FormData)
         const unsubscribeUrl = `${APP_URL()}/api/unsubscribe/lead/${lead.unsubscribeToken}`
         // The button and the school link go through the signed click redirect (email_link_clicked); unsubscribe is never wrapped.
         const link = leadLinker(APP_URL(), email, 'journey_plan', 'journey')
-        const ctaVariant = emailCtaVariant(email)
         const schoolPath = answers.joinCommunity && answers.schoolName ? await schoolPagePath(answers.schoolUnitid) : null
         const { error } = await createResend(process.env.RESEND_API_KEY, 'candidate').emails.send({
           from: 'NextChapter <support@launchyournextchapter.com>',
@@ -140,9 +138,8 @@ export async function submitJourneyLead(_prev: JourneyState, formData: FormData)
             situationLabel: persona.label,
             intro: plan.intro,
             steps: filing ? [filing, ...plan.steps.slice(1)] : plan.steps,
-            startUrl: link(`${APP_URL()}/start/${persona.slug}`, 'cta', { utmContent: `cta_${ctaVariant}` }),
+            startUrl: link(`${APP_URL()}/start/${persona.slug}`, 'cta'),
             unsubscribeUrl,
-            ctaVariant,
             school: answers.joinCommunity && answers.schoolName ? { name: answers.schoolName, url: schoolPath ? link(`${APP_URL()}${schoolPath}`, 'school') : null } : undefined,
           }),
           headers: { 'List-Unsubscribe': `<${unsubscribeUrl}>` },
@@ -152,7 +149,7 @@ export async function submitJourneyLead(_prev: JourneyState, formData: FormData)
         } else {
           await prisma.homepageLead.update({ where: { id: lead.id }, data: { planSentAt: new Date() } })
           emailed = true
-          captureServerEvent(email, 'email_sent', { email_kind: 'journey_plan', situation: persona.slug, cta_variant: ctaVariant, school_shown: !!schoolPath })
+          captureServerEvent(email, 'email_sent', { email_kind: 'journey_plan', situation: persona.slug, school_shown: !!schoolPath })
         }
       } catch (e) {
         console.error('journey plan email failed:', e)

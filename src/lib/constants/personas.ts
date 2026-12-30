@@ -21,7 +21,7 @@ export const PERSONAS: Persona[] = [
     situation: 'worried_let_go',
     body: [
       "You don't have to be out the door to start. Whether you're curious, ready to leave, or sensing a layoff, the best time to find out where you stand is while you still have a job and time on your side.",
-      "Get your free Market Reality Assessment privately. You'll see how the market reads you, what you're worth, and a weekly plan matched to how soon you want to move. Nothing about using NextChapter is visible to your employer, your team, or your network unless you choose to share it.",
+      "Get your free hireability score privately. You'll see how employers read you, then what your role pays and a weekly plan matched to how soon you want to move. Nothing about using NextChapter is visible to your employer, your team, or your network unless you choose to share it.",
     ],
   },
   {
@@ -44,7 +44,7 @@ export const PERSONAS: Persona[] = [
     situation: 'just_laid_off',
     body: [
       "A layoff is disorienting — the structure of your day disappears along with the job. The fastest way back is a plan that turns \"I should probably look for a job\" into specific actions with a real weekly target.",
-      'Get an honest Market Reality Assessment, a Weekly Search Score you can actually move, and a community of people going through the exact same thing right now.',
+      'Get an honest hireability score, a Weekly Search Score you can actually move, and a community of people going through the exact same thing right now.',
     ],
   },
   {
@@ -88,7 +88,7 @@ export const PERSONAS: Persona[] = [
     situation: 'looking_for_promotion',
     body: [
       'A promotion is won before the conversation, with a clear gap to the next level, evidence of your results, and a market price for the role.',
-      "Get your Market Reality Assessment, see how your pay compares, and work a plan to close the gap, either where you are or with a step-up offer elsewhere.",
+      "Get your hireability score, see how your pay compares, and work a plan to close the gap, either where you are or with a step-up offer elsewhere.",
     ],
   },
   {
@@ -99,7 +99,7 @@ export const PERSONAS: Persona[] = [
     situation: 'career_pivot',
     body: [
       "Changing fields means showing a different kind of evidence: the skills that transfer, the bridge steps that make the switch credible, and the people already doing the work.",
-      'Get your Market Reality Assessment against the field you want, then a weekly plan of conversations, projects and learning that gets you there.',
+      'Get your hireability score, see which roles in the field you want your background fits, then a weekly plan of conversations, projects and learning that gets you there.',
     ],
   },
   {

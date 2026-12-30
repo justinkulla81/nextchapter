@@ -218,7 +218,7 @@ export default async function AiSkillsPayPremiumPage() {
               properties={{ page: 'ai_pay_explainer', cta: 'market_reality' }}
               className="inline-flex h-12 items-center rounded-full border border-border bg-white px-6 text-base font-semibold text-navy hover:bg-muted"
             >
-              <AssessmentCtaLabel>Get your Market Reality Assessment</AssessmentCtaLabel>
+              <AssessmentCtaLabel>Get your hireability score</AssessmentCtaLabel>
             </TrackedLink>
           </div>
           <p className="mt-3 text-sm text-muted-foreground">

@@ -24,9 +24,9 @@ const STEPS: Step[] = [
   {
     icon: Compass,
     eyebrow: 'Step 1',
-    title: 'Market Reality Assessment',
+    title: 'Your hireability score',
     description:
-      "We analyze your resume, experience, and how your target market is actually hiring right now, and give you an honest Market Reality Assessment — exactly where you stand today, before you change anything.",
+      "Add your résumé and we show how employers will read it right now, before you change anything. No questions first. A few answers later make the score more accurate.",
   },
   {
     icon: ClipboardList,
@@ -86,7 +86,7 @@ export default function HowItWorksPage() {
         <div className="mx-auto mt-12 max-w-3xl overflow-hidden rounded-xl border border-light-gray bg-white shadow-lg">
           <Image
             src="/marketing/success-dashboard.png"
-            alt="NextChapter Success Dashboard showing a Market Reality Assessment of B, an A Weekly Search Score, a streak, and completed Search Actions with their point values"
+            alt="NextChapter Success Dashboard showing a hireability score of B, an A Weekly Search Score, a streak, and completed Search Actions with their point values"
             width={1040}
             height={815}
             sizes="(min-width: 768px) 768px, 100vw"

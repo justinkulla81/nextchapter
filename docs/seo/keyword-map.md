@@ -9,7 +9,7 @@ Page families (one page per state, employer, job and so on) get their title, des
 
 Pages with no target phrase (legal, security, editorial, per-item pages): `/privacy-policy`, `/terms`, `/security`, `/editorial-standards`, `/authors/:slug`, `/reports/replication`, `/news/:slug`, `/reports/:edition`, `/insights/:slug`, `/start`, `/network`.
 
-268 clusters, 1658 phrases.
+268 clusters, 1659 phrases.
 
 | Owner page | Kind | Primary phrase | Searcher wants | Other phrases it owns |
 | --- | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ Pages with no target phrase (legal, security, editorial, per-item pages): `/priv
 | `/niches/nonprofit-job-search-help` | page | nonprofit job search help | Find nonprofit job search and training help | free job search help nonprofits; free career services for adults; nonprofit career training programs; job training nonprofits near me |
 | `/niches/workforce-case-management-software` | page | workforce case management software | Find workforce board and case management software | case management software for workforce boards; workforce board technology vendors; career services software for workforce programs |
 | `/niches/college-career-services-software` | page | college career services software | Find college career services software | career services platforms for universities; alumni career platforms; university career center software; career outcomes software |
-| `/` | page | job transition platform | Find help after a layoff or while changing jobs; brand searches | job transition; job search help; free job search tools; help finding a job after a layoff; white collar job search; job search for experienced professionals; market reality assessment; nextchapter |
+| `/` | page | job transition platform | Find help after a layoff or while changing jobs; brand searches | job transition; job search help; free job search tools; help finding a job after a layoff; white collar job search; job search for experienced professionals; hireability score; market reality assessment; nextchapter |
 | `/about` | page | about NextChapter | Who is NextChapter | nextchapter company; justin kulla; job transition company |
 | `/careers` | page | careers at NextChapter | Jobs at NextChapter | nextchapter jobs; work at nextchapter; nextchapter openings |
 | `/how-it-works` | page | how NextChapter works | How the product works | weekly job search plan; search sprint; job search action plan; job search score |
@@ -379,18 +379,18 @@ Title is shown before the site suffix " | NextChapter".
 ### `/`
 
 - Title: NextChapter: Job Search Help After a Layoff or Career Change
-- Description: NextChapter is the leading job transition platform for laid-off and career-changing professionals. Free assessment, weekly job search plan and an AI career coach.
+- Description: NextChapter is the leading job transition platform for laid-off and career-changing professionals. Free hireability score, weekly plan and AI career coach.
 
 ### `/how-it-works`
 
-- Title: How NextChapter Works: Assessment, Plan and Dossier
-- Description: From a Market Reality Assessment to a weekly job search plan and a verified Dossier: how NextChapter, the leading job transition platform, helps you get hired.
+- Title: How NextChapter Works: Score, Plan and Dossier
+- Description: From a hireability score to a weekly job search plan and a verified Dossier: how NextChapter, the leading job transition platform, helps you get hired.
 - H1: How NextChapter works
 
 ### `/faq`
 
-- Title: NextChapter FAQ: Plans, Assessment and Privacy
-- Description: Answers about NextChapter: what is free for job seekers, how the Market Reality Assessment works, what employers can see, and how matching works.
+- Title: NextChapter FAQ: Plans, Hireability Score and Privacy
+- Description: Answers about NextChapter: what is free for job seekers, how the hireability score works, what employers can see, and how matching works.
 - H1: NextChapter frequently asked questions
 
 ### `/pricing`
@@ -413,7 +413,7 @@ Title is shown before the site suffix " | NextChapter".
 ### `/start/laid-off`
 
 - Title: Laid Off? What to Do Next and a Plan to Get Hired
-- Description: Just laid off? Get a free Market Reality Assessment, a weekly job search plan, unemployment and layoff resources, and a community of people going through it too.
+- Description: Just laid off? Get a free hireability score, a weekly job search plan, unemployment and layoff resources, and a community of people going through it too.
 - H1: Laid off? A real plan beats another job board.
 
 ### `/resources/72-hours`
@@ -846,7 +846,7 @@ Title is shown before the site suffix " | NextChapter".
 ### `/start/career-change`
 
 - Title: Career Change: A New Field Is a Plan, Not a Leap
-- Description: Changing careers? Get a free Market Reality Assessment of how the market reads your background, which roles fit, and a weekly plan to move into a new field.
+- Description: Changing careers? Get a free hireability score that shows how employers read your background, which roles fit, and a weekly plan to move into a new field.
 - H1: Career change: a new field is a plan, not a leap
 
 ### `/topics/career-pivot`

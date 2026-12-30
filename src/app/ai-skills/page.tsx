@@ -293,7 +293,7 @@ export default async function AiSkillsPage() {
             See it for your own field
           </h2>
           <p className="mt-1 max-w-xl text-sm text-muted-foreground">
-            Candidates: the free Market Reality Assessment shows which AI skills your best-fit jobs ask for and a short course for each gap.
+            Candidates: the free hireability score shows which AI skills your best-fit jobs ask for and a short course for each gap.
             Employers, colleges and workforce boards: we can show the same for your people, counts only, and build the training to close it.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
@@ -303,7 +303,7 @@ export default async function AiSkillsPage() {
               properties={{ cta: 'candidate_assessment' }}
               className="inline-flex items-center rounded-lg bg-action px-5 py-3 text-sm font-semibold text-action-foreground hover:brightness-95"
             >
-              <AssessmentCtaLabel>Get your Market Reality Assessment</AssessmentCtaLabel>
+              <AssessmentCtaLabel>Get your hireability score</AssessmentCtaLabel>
             </TrackedLink>
             <TrackedLink
               href="/ai-training"

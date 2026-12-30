@@ -65,7 +65,7 @@ export function JourneyPicker({ source = 'home', compact = false, situations, va
         <h3 className="font-display text-2xl font-semibold text-ink">{state.capped ? 'We saved your answers.' : 'Check your inbox.'}</h3>
         <p className="mt-2 text-base text-muted-foreground">
           {state.capped ? (
-            <>We send a limited number of plan emails each day and today&apos;s are used up, so yours has not gone out. Start now and your plan is ready in minutes.</>
+            <>We send a limited number of plan emails each day and today&apos;s are used up, so yours has not gone out. You can start now instead.</>
           ) : (
             <>Your first-week plan is on its way{state.email ? <> to <span className="font-medium text-ink">{state.email}</span></> : ''}. If it is not there in a few minutes, check spam.</>
           )}
@@ -78,7 +78,7 @@ export function JourneyPicker({ source = 'home', compact = false, situations, va
           }}
           className="mt-5 inline-flex h-12 items-center rounded-full bg-action px-6 text-base font-semibold text-action-foreground hover:brightness-95"
         >
-          <AssessmentCtaLabel>{state.capped ? 'Get your Market Reality Assessment' : 'Or start now: get your Market Reality Assessment'}</AssessmentCtaLabel>
+          <AssessmentCtaLabel>{state.capped ? 'Get your hireability score' : 'Or start now: get your hireability score'}</AssessmentCtaLabel>
         </Link>
       </div>
     )
@@ -205,7 +205,7 @@ export function JourneyPicker({ source = 'home', compact = false, situations, va
               }}
               className="mt-4 inline-flex min-h-14 w-full items-center justify-center rounded-full bg-action px-6 py-3 text-center text-base font-semibold leading-tight text-action-foreground hover:brightness-95 sm:text-lg"
             >
-              {persona?.slug === 'laid-off' ? LAID_OFF_COPY.button : <AssessmentCtaLabel>Get my Market Reality Assessment</AssessmentCtaLabel>}
+              {persona?.slug === 'laid-off' ? LAID_OFF_COPY.button : <AssessmentCtaLabel>Get your hireability score</AssessmentCtaLabel>}
             </Link>
           </div>
           <p className="mt-5 text-center text-sm text-muted-foreground">Not ready? Email me just the first-week plan.</p>

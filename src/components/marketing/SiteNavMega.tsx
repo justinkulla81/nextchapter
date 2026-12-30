@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { posthog } from '@/lib/posthog/client'
 import { PUBLIC_NAV, type PublicNavMenu } from '@/lib/nav/public-nav'
 import { MARKET_REALITY_START_HREF } from '@/lib/onboarding/resume-rule'
-import { NAV_CTA_LABEL, useNavCtaVariant } from '@/lib/ab/nav-cta'
+import { START_LABEL } from '@/lib/onboarding/start-label'
 import { useNavSession } from '@/lib/nav/use-nav-session'
 
 const TOP = 'inline-flex items-center gap-1 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium text-foreground/80 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground'
@@ -51,22 +51,19 @@ function Panel({ menu, onPick }: { menu: PublicNavMenu; onPick: (href: string) =
 export function SiteNavMega({ current, quietCta = false }: { current?: PublicNavMenu['key']; quietCta?: boolean }) {
   const [openKey, setOpenKey] = useState<PublicNavMenu['key'] | null>(null)
   const [phoneOpen, setPhoneOpen] = useState(false)
-  const assigned = useNavCtaVariant()
-  const ctaVariant = assigned ?? 'control'
   // Public pages are cached for everyone, so who is signed in is asked for in the browser.
   const session = useNavSession()
   const signedIn = !!session?.signedIn
   const accountHref = session?.signedIn ? '/dashboard' : '/auth/login'
   const accountLabel = session?.signedIn ? (session.firstName ? `Hi, ${session.firstName}` : 'My account') : 'Log in'
-  // Exposure: once per tab session, so click rate has a denominator per variant.
+  // Exposure: once per tab session, so click rate has a denominator.
   useEffect(() => {
-    if (!assigned) return
     try {
       if (window.sessionStorage.getItem('nc_nav_cta_seen')) return
       window.sessionStorage.setItem('nc_nav_cta_seen', '1')
     } catch {}
-    track('site_nav_cta_shown', { cta_variant: assigned })
-  }, [assigned])
+    track('site_nav_cta_shown', {})
+  }, [])
   const barRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -139,18 +136,12 @@ export function SiteNavMega({ current, quietCta = false }: { current?: PublicNav
             nativeButton={false}
             render={signedIn
               ? <Link href="/dashboard" onClick={() => track('site_nav_cta_clicked', { cta: 'go_to_dashboard' })} />
-              : <Link href={MARKET_REALITY_START_HREF} onClick={() => track('site_nav_cta_clicked', { cta: 'get_assessment', cta_variant: ctaVariant })} />}
+              : <Link href={MARKET_REALITY_START_HREF} onClick={() => track('site_nav_cta_clicked', { cta: 'get_assessment' })} />}
             variant={quietCta ? 'outline' : 'cta'}
             className="hidden sm:inline-flex"
           >
-            {/* Below xl the control drops "Market Reality" (and the score label drops "Get your") so the button fits beside the nav links. */}
-            {signedIn
-              ? 'Go to dashboard'
-              : ctaVariant === 'control'
-                ? <>Get your <span className="hidden xl:inline">Market Reality </span>Assessment</>
-                : ctaVariant === 'hire_score'
-                  ? <><span className="hidden xl:inline">Get your </span>Hireability Score</>
-                  : NAV_CTA_LABEL[ctaVariant]}
+            {/* Below xl the button drops "Get your" so it fits beside the nav links. */}
+            {signedIn ? 'Go to dashboard' : <><span className="xl:hidden">Hireability score</span><span className="hidden xl:inline">{START_LABEL}</span></>}
           </Button>
           <button
             type="button"
@@ -177,11 +168,11 @@ export function SiteNavMega({ current, quietCta = false }: { current?: PublicNav
               nativeButton={false}
               render={signedIn
                 ? <Link href="/dashboard" onClick={() => track('site_nav_cta_clicked', { cta: 'go_to_dashboard', device: 'phone' })} />
-                : <Link href={MARKET_REALITY_START_HREF} onClick={() => track('site_nav_cta_clicked', { cta: 'get_assessment', device: 'phone', cta_variant: ctaVariant })} />}
+                : <Link href={MARKET_REALITY_START_HREF} onClick={() => track('site_nav_cta_clicked', { cta: 'get_assessment', device: 'phone' })} />}
               variant="cta"
               className="h-11 w-full"
             >
-              {signedIn ? 'Go to dashboard' : NAV_CTA_LABEL[ctaVariant]}
+              {signedIn ? 'Go to dashboard' : START_LABEL}
             </Button>
             {PUBLIC_NAV.map((m) => (
               <details key={m.key} className="group border-b border-border py-1">

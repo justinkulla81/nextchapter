@@ -49,7 +49,7 @@ export default async function Image() {
             padding: '0 120px',
           }}
         >
-          Get your free Market Reality Assessment
+          Get your free hireability score
         </div>
         <div
           style={{
