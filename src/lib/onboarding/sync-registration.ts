@@ -1,4 +1,5 @@
 import 'server-only'
+import { sendWaitingApplicationsFor } from '@/lib/careers/hiring-wall'
 import { after } from 'next/server'
 import type { User } from '@supabase/supabase-js'
 import { prisma } from '@/lib/prisma'
@@ -124,6 +125,8 @@ export async function syncRegistrationCompletion(
   await claimSavedJobs(updated.id, confirmedEmail ?? null).catch((error) => console.error('Failed to claim saved jobs:', error))
   // Employer pages' "openings by email" boxes they used with this email become companies they follow.
   await claimEmployerFollows(updated.id, confirmedEmail ?? null).catch((error) => console.error('Failed to claim employer follows:', error))
+  // An application to work at NextChapter that was waiting for this account goes to the hiring team.
+  after(() => sendWaitingApplicationsFor(updated.id).catch((error) => console.error('Failed to send a waiting career application:', error)))
   await recordLeadConversion(updated.id, confirmedEmail ?? null).catch((error) => console.error('Failed to record lead conversion:', error))
   await noteLeadConversion(updated.id, confirmedEmail ?? null).catch((error) => console.error('Failed to note lead conversion:', error))
   after(async () => {
