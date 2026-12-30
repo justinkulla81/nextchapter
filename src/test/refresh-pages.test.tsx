@@ -11,7 +11,7 @@ import { LaidOffPage } from '@/components/start/LaidOffPage'
 import { OrgPage } from '@/components/marketing/refresh/OrgPage'
 import { BuyerPageView } from '@/components/marketing/BuyerPageView'
 import { CollegeIntegrationsList } from '@/components/marketing/CollegeIntegrationsList'
-import { BUYER_PAGES } from '@/lib/marketing/chamber-edo-pages'
+import { EDO_PAGE } from '@/lib/marketing/chamber-edo-pages'
 import { PORTAL_PAGES } from '@/lib/marketing/portal-pages'
 import { HUB_COPY } from '@/lib/marketing/portal-pages/hub'
 import ForOrganizationsPage from '@/app/for-organizations/page'
@@ -23,7 +23,7 @@ const pages: Record<string, string> = {
   home: renderToStaticMarkup(<NewHome />),
   'laid-off': renderToStaticMarkup(<LaidOffPage title="Laid off? Know what to do this week." faq={PERSONA_FAQ['laid-off']} />),
   ...Object.fromEntries(PORTAL_PAGES.map((p) => [p.seo.path, renderToStaticMarkup(<OrgPage content={p.content}>{p.seo.path.endsWith('integrations') && <CollegeIntegrationsList />}</OrgPage>)])),
-  ...Object.fromEntries(BUYER_PAGES.map((c) => [c.path, renderToStaticMarkup(<BuyerPageView c={c} />)])),
+  [EDO_PAGE.path]: renderToStaticMarkup(<BuyerPageView c={EDO_PAGE} />),
   '/for-organizations': renderToStaticMarkup(<ForOrganizationsPage />),
 }
 
@@ -80,4 +80,17 @@ describe.each(PORTAL_PAGES.map((p) => [p.seo.path, p.content] as const))('organi
 it('the page for organizations keeps #contact and a source the form accepts', () => {
   expect(pages['/for-organizations']).toContain('id="contact"')
   expect(contactSources).toContain(`'${HUB_COPY.form.source}'`)
+})
+
+// Owner, 2026-12-30: the chambers page merged into economic development, four college pages into higher education.
+it('merged pages forward to a page that still speaks to their audience', async () => {
+  const { default: config } = await import('../../next.config')
+  const rules = await config.redirects!()
+  const to = (source: string) => rules.find((r) => r.source === source)
+  expect(to('/for-chambers')).toMatchObject({ destination: '/for-economic-development#chambers', permanent: true })
+  expect(pages['/for-economic-development']).toContain('id="chambers"')
+  const college = rules.find((r) => r.source.startsWith('/for-colleges/:page('))
+  expect(college).toMatchObject({ destination: '/higher-education', permanent: true })
+  for (const p of ['alumni-engagement', 'alumni-outcomes', 'alumni-giving', 'alumni-career-services']) expect(college!.source).toContain(p)
+  expect(college!.source).not.toContain('integrations')
 })

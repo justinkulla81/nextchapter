@@ -1,7 +1,7 @@
 import { COACHES } from './coaches'
 import { EMPLOYEES } from './employees'
 import { EMPLOYERS } from './employers'
-import { FOR_COLLEGES } from './for-colleges'
+import { INTEGRATIONS } from './for-colleges'
 import { HIGHER_EDUCATION } from './higher-education'
 import { HIRING } from './hiring'
 import { NONPROFITS } from './nonprofits'
@@ -14,7 +14,7 @@ import type { PortalPageDef } from './types'
 /** Every public partner page built on OrgPage. src/test/portal-pages.test.ts checks each one. */
 export const PORTAL_PAGES: PortalPageDef[] = [
   HIGHER_EDUCATION,
-  ...FOR_COLLEGES,
+  INTEGRATIONS,
   WORKFORCE,
   RAPID_RESPONSE,
   NONPROFITS,

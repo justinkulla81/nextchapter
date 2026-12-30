@@ -37,6 +37,8 @@ export interface OrgPageContent {
   pictureNote: string
   /** Who gets what: three columns. */
   sides: { title: string; items: OrgPageItem[] }
+  /** A second row of three, for a page that speaks to several offices. */
+  more?: { title: string; items: OrgPageItem[] }
   steps: { title: string; body: string }[]
   /** Pages whose action is "Claim your page": pick a state, open the directory. Anchor: #claim. */
   claim?: { title: string; lead: string; directory: { path: string; noun: string } }
