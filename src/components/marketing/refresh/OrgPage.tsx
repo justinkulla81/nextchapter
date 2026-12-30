@@ -55,19 +55,20 @@ export function OrgPage({ content: c, children }: { content: OrgPageContent; chi
       />
       {children}
       <RefreshSection title={c.sides.title} tint><Three items={c.sides.items} page={page} /></RefreshSection>
-      <RefreshSection id="how-it-works" title="How it works">
+      {c.more && <RefreshSection title={c.more.title}><Three items={c.more.items} page={page} /></RefreshSection>}
+      <RefreshSection id="how-it-works" title="How it works" tint={!!c.more}>
         <Three numbered items={c.steps} page={page} />
         <p className="mt-8 text-center">{link({ label: 'See what each plan includes', href: `/pricing#plans-${c.plansFor[0]}` }, 'plans')}</p>
       </RefreshSection>
       {c.claim && (
-        <RefreshSection id="claim" title={c.claim.title} tint>
+        <RefreshSection id="claim" title={c.claim.title} tint={!c.more}>
           <div className="mx-auto max-w-3xl">
             <p className="text-center text-lg text-muted-foreground">{c.claim.lead}</p>
             <ClaimDirectoryFinder path={c.claim.directory.path} noun={c.claim.directory.noun} page={page} />
           </div>
         </RefreshSection>
       )}
-      <RefreshSection id="faq" title="Common questions" tint={!c.claim}>
+      <RefreshSection id="faq" title="Common questions" tint={!c.claim || !!c.more}>
         <RefreshQuestions items={c.faq} />
         {c.footerLinks && <p className="mt-8 flex flex-wrap justify-center gap-x-6">{c.footerLinks.map((l) => link(l, 'more'))}</p>}
       </RefreshSection>

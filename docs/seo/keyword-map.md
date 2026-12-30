@@ -9,7 +9,7 @@ Page families (one page per state, employer, job and so on) get their title, des
 
 Pages with no target phrase (legal, security, editorial, per-item pages): `/privacy-policy`, `/terms`, `/security`, `/editorial-standards`, `/authors/:slug`, `/reports/replication`, `/news/:slug`, `/reports/:edition`, `/insights/:slug`, `/start`, `/network`.
 
-268 clusters, 1659 phrases.
+263 clusters, 1645 phrases.
 
 | Owner page | Kind | Primary phrase | Searcher wants | Other phrases it owns |
 | --- | --- | --- | --- | --- |
@@ -265,17 +265,12 @@ Pages with no target phrase (legal, security, editorial, per-item pages): `/priv
 | `/recruiters` | page | recruiter candidate search | Recruiter wants candidates | candidate sourcing; search firm tools; recruiting workspace; candidate submission packet; executive search candidates |
 | `/submit-search` | page | send us a search | Hand NextChapter an open search | submit a search to recruiters; confidential search; screened shortlist of candidates; candidate shortlist for recruiters |
 | `/coaches` | page | software for career coaches | Coach wants client software | coaching client workspace; career coach tools; coach client management; pre-session brief; coaching session notes |
-| `/higher-education` | page | alumni career services for colleges | College buys alumni career support | alumni career services; student career services; college career services platform; alumni relations; career services workspace |
-| `/for-colleges/alumni-engagement` | page | alumni engagement platform | College alumni office looks for an engagement platform | alumni engagement software; alumni engagement strategies; engage college alumni; alumni relations platform |
-| `/for-colleges/alumni-outcomes` | page | alumni outcomes data | College wants to know where alumni work | where do our alumni work; alumni employment data; track alumni careers; alumni career outcomes |
-| `/for-colleges/alumni-giving` | page | alumni giving signals | College development office looks for alumni giving signals | alumni fundraising; major gift prospect signals; matching gift prospects; alumni giving rate |
-| `/for-colleges/alumni-career-services` | page | lifelong alumni career services | College wants lifelong career help for alumni | career services for alumni; alumni career coaching; alumni mentoring program; alumni job search help |
+| `/higher-education` | page | alumni career services for colleges | College buys alumni career support | alumni career services; student career services; college career services platform; alumni relations; career services workspace; alumni engagement platform; alumni outcomes data; alumni giving signals; lifelong alumni career services; career services for alumni; alumni mentoring program |
 | `/for-colleges/integrations` | page | alumni CRM integration | College wants alumni career services connected to its CRM or student system | Raiser’s Edge NXT integration; Slate integration; Ellucian Banner integration; Workday Student integration; Anthology Encompass integration; Anthology Reach integration; Ellucian Recruit integration; Ellucian CRM Advance integration; Salesforce Education Cloud integration; Anthology Student integration; PeopleSoft Campus Solutions integration; Populi integration; HubSpot alumni integration; Canvas LMS integration; Moodle integration; D2L Brightspace integration; Blackboard Learn integration; Microsoft 365 alumni group sync; Google Workspace alumni group sync; Okta alumni group sync; Hivebrite integration; Mailchimp alumni list sync; Constant Contact alumni list sync; Emma alumni list sync |
 | `/higher-education/:state` | family | {state} college career services | Colleges in one state | {state} colleges alumni support; {state} colleges career services; {state} university alumni career help |
 | `/government-workforce` | page | workforce board software | Workforce agency buys job seeker support | workforce development software; job seeker services; WIOA career services; economic development job seekers; chamber of commerce workforce |
 | `/for-rapid-response` | page | layoff response for workforce boards | Rapid Response team or workforce board looks for layoff response support | rapid response team software; dislocated worker services software; laid-off worker sign-up page |
-| `/for-chambers` | page | chamber of commerce job board | Chamber of commerce looks for a job board and member benefits for employers | job board for chamber members; member benefits for employers |
-| `/for-economic-development` | page | talent attraction platform | Economic development organization looks for talent attraction and grant reporting | regional job board for economic development; talent recruitment grant reporting |
+| `/for-economic-development` | page | talent attraction platform | Economic development organization or chamber looks for talent attraction and grant reporting | regional job board for economic development; talent recruitment grant reporting; chamber of commerce job board; job board for chamber members; member benefits for employers |
 | `/workforce-boards` | page | workforce development boards | Find a local workforce board or job center | american job centers; local workforce board near me; workforce board directory; workforce investment board; job center near me; one-stop career center |
 | `/workforce-boards/:state` | family | {state} workforce development boards | Workforce boards in one state | {state} american job centers; {state} workforce boards; {state} job centers near me |
 | `/workforce-boards/:state/:board` | family | {board} workforce board | One workforce board | {board} american job center; {board} counties served; {board} contact |
@@ -1510,26 +1505,6 @@ Title is shown before the site suffix " | NextChapter".
 - Title: Alumni and Student Career Services for Colleges
 - Description: Claim your institution’s page with a work email at your domain. A free workspace gives career services and alumni relations a page, services and basic counts.
 
-### `/for-colleges/alumni-engagement`
-
-- Title: Alumni Engagement Platform for Colleges
-- Description: Give alumni career tools, mentors and job-search circles under your college’s name, and see who is active as counts. Claim your page with a work email.
-
-### `/for-colleges/alumni-outcomes`
-
-- Title: Alumni Outcomes and Career Data for Colleges
-- Description: Alumni share a new job or promotion in a short check-in. You see who is working, between jobs or helped by your college, as counts with small groups held back.
-
-### `/for-colleges/alumni-giving`
-
-- Title: Alumni Giving Signals for College Development
-- Description: Development sees a signal when an alum reports a VP-level role or a new employer, and never asks someone who is out of work. Plus a donor-funded coaching fund.
-
-### `/for-colleges/alumni-career-services`
-
-- Title: Lifelong Career Services for College Alumni
-- Description: Offer alumni the career help students get: your services listed, a caseload showing who needs a conversation, alumni mentors and job-search circles.
-
 ### `/for-colleges/integrations`
 
 - Title: Alumni Roster Integrations for College CRMs and SIS
@@ -1545,15 +1520,10 @@ Title is shown before the site suffix " | NextChapter".
 - Title: Layoff Response for Workforce Boards and Rapid Response Teams
 - Description: One sign-up page for the workers in a layoff: local jobs ranked at the top, career support and AI skills, with counts of who stayed in your region.
 
-### `/for-chambers`
-
-- Title: Chamber of Commerce Job Board for Member Employers
-- Description: A job board for chamber members on your site: member employers post jobs free, get candidate Dossiers and a quarterly report from your chamber.
-
 ### `/for-economic-development`
 
 - Title: Talent Attraction Platform for Economic Development
-- Description: A regional job board on your site, movers, returners and locals counted for your talent recruitment grant, and the markets you recruit from tracked.
+- Description: A regional job board on your site for economic development and chambers of commerce: movers counted for your grant, and free job posts for member employers.
 
 ### `/workforce-boards`
 

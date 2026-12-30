@@ -10,6 +10,7 @@ import { cleanOracleTitle, detailOracle, oracleUrl, type OracleBoard } from '@/l
 import { screenImportedJob } from '@/lib/jobs/import-screen'
 import { recordCoverage } from '@/lib/jobs/employer-coverage'
 import { stampVerified } from '@/lib/jobs/liveness-store'
+import { splitByExisting } from '@/lib/jobs/phenom-feed-rules'
 import { NATIONAL_ORACLE_BOARDS, type NationalOracleBoard } from '@/lib/jobs/oracle-national-boards'
 import {
   isUsOracleLocation, ORACLE_LIST_BUDGET_MS, ORACLE_MAX_NEW_PER_RUN, ORACLE_PAGE, ORACLE_TOTAL_BUDGET_MS, oracleBoardsForRun, oracleIdOf,
@@ -42,6 +43,8 @@ export interface OracleNationalResult {
   candidates: number
   fetched: number
   created: number
+  /** Archived rows of other sources at a kept job's address, reopened as this feed's. */
+  reopened: number
   skippedByScreen: number
   stoppedAtBudget: boolean
   failedSites: string[]
@@ -107,7 +110,7 @@ export async function runOracleNationalFeed(now = new Date(), opts: { boards?: r
   const expiresAt = new Date(now.getTime() + THIRTY_DAYS_MS)
   const boards = opts.boards ?? oracleBoardsForRun(NATIONAL_ORACLE_BOARDS, now)
   const res: OracleNationalResult = {
-    boards: boards.length, boardsComplete: 0, pages: 0, listed: 0, confirmed: 0, archived: 0, revived: 0, candidates: 0, fetched: 0, created: 0,
+    boards: boards.length, boardsComplete: 0, pages: 0, listed: 0, confirmed: 0, archived: 0, revived: 0, candidates: 0, fetched: 0, created: 0, reopened: 0,
     skippedByScreen: 0, stoppedAtBudget: false, failedSites: [],
   }
   const todo: { board: OracleBoard; post: BoardPost }[] = []
@@ -189,11 +192,20 @@ export async function runOracleNationalFeed(now = new Date(), opts: { boards?: r
 
   if (kept.length) {
     const companyIds = await linkPostingsToCompanies([...new Set(kept.map((k) => k.posting.employer))])
-    const r = await prisma.exclusiveJobPosting.createMany({
-      skipDuplicates: true,
-      data: kept.map((k) => ({ ...boardRow(k, SRC, now, expiresAt), companyId: companyIds.get(k.posting.employer) ?? null })),
-    })
-    res.created = r.count
+    const row = (k: KeptJob) => ({ ...boardRow(k, SRC, now, expiresAt), companyId: companyIds.get(k.posting.employer) ?? null })
+    // An archived row of another source (the crawler) at the job's address is not held, so the job is fetched, but the address is
+    // unique and createMany skipped it: 63 of 259 kept were created on 2026-12-30 (1,405 archived crawler rows on Oracle's own
+    // site alone), and the same jobs were fetched again every run. That row is reopened with the text just read, as this feed's.
+    const existing = await prisma.exclusiveJobPosting.findMany({ where: { url: { in: kept.map((k) => k.url) } }, select: { id: true, url: true, archivedAt: true } })
+    const { fresh, reopen } = splitByExisting(kept, existing)
+    for (const { job, id } of reopen) {
+      await prisma.exclusiveJobPosting.update({ where: { id }, data: { ...row(job), archivedAt: null, closeReason: null } })
+      res.reopened += 1
+    }
+    if (fresh.length) {
+      const r = await prisma.exclusiveJobPosting.createMany({ skipDuplicates: true, data: fresh.map(row) })
+      res.created = r.count
+    }
   }
   captureServerEvent('system', 'oracle_national_feed_run', { ...res, failedSites: res.failedSites.length })
   return res

@@ -17,7 +17,7 @@ describe('classifyVisitPage', () => {
     ['/checkin/weekly', 'Candidate portal'],
     ['/dashboard', 'Candidate portal'],
     ['/employers', 'B2B public page'],
-    ['/for-colleges/alumni-giving', 'B2B public page'],
+    ['/for-colleges/integrations', 'B2B public page'],
     ['/workforce-boards/nj', 'B2B public page'],
     ['/recruiters', 'B2B public page'],
     ['/talent', 'B2B public page'],

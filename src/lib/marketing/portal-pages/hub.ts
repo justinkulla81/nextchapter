@@ -31,7 +31,7 @@ export const HUB_GROUPS: HubGroup[] = [
       { href: '/higher-education', label: 'Colleges and universities', body: 'Career help for alumni and students, for life.' },
       { href: '/government-workforce', label: 'Workforce boards', body: 'A free workspace for the job seekers in your region.' },
       { href: '/for-economic-development', label: 'Economic development', body: 'Bring talent to your region and count it.' },
-      { href: '/for-chambers', label: 'Chambers of commerce', body: 'A job board your members will use.' },
+      { href: '/for-economic-development#chambers', label: 'Chambers of commerce', body: 'A job board your members will use.' },
       { href: '/nonprofits', label: 'Non-profits', body: 'A free workspace for the people you serve.' },
     ],
   },

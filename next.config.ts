@@ -136,7 +136,10 @@ const nextConfig: NextConfig = {
       // Not on the employer host, where /hiring is the hiring portal (/hiring/signup, /hiring/login).
       { source: '/hiring', missing: PORTAL_HOST, destination: '/jobs', permanent: true },
       { source: '/hiring/:slug', missing: PORTAL_HOST, destination: '/jobs', permanent: true },
-      // /for-colleges is only a folder of ad landing pages; its parent address goes to the higher education page.
+      // Merged pages (owner approved each one, 2026-12-30): the chambers page into economic development, four college pages into higher education.
+      { source: '/for-chambers', destination: '/for-economic-development#chambers', permanent: true },
+      { source: '/for-colleges/:page(alumni-engagement|alumni-outcomes|alumni-giving|alumni-career-services)', destination: '/higher-education', permanent: true },
+      // /for-colleges is only a folder (/for-colleges/integrations); its own address goes to the higher education page.
       { source: '/for-colleges', destination: '/higher-education', permanent: true },
       // People type the higher education address without its hyphen (404 alert 2026-11-30: /highereducation/majors).
       { source: '/highereducation', destination: '/higher-education', permanent: true },

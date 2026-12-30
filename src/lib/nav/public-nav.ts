@@ -123,10 +123,10 @@ export const PUBLIC_NAV: PublicNavMenu[] = [
         ],
       },
       {
-        // One entry for both buyer pages (owner, 2026-12-21): many buyers are both a chamber and an economic development organization.
+        // One page for both (owner, 2026-12-30): many buyers are both a chamber and an economic development organization.
         heading: 'Chambers & economic development',
         links: [
-          { label: 'Chambers of commerce', href: '/for-chambers', hint: 'A job board that gives members a reason to renew' },
+          { label: 'Chambers of commerce', href: '/for-economic-development#chambers', hint: 'A job board that gives members a reason to renew' },
           { label: 'Economic development', href: '/for-economic-development', hint: 'Bring talent to your region, and prove it' },
         ],
       },

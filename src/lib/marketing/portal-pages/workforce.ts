@@ -75,7 +75,7 @@ export const WORKFORCE: PortalPageDef = {
     footerLinks: [
       { href: '/for-rapid-response', label: 'Layoff response' },
       { href: '/for-economic-development', label: 'Economic development' },
-      { href: '/for-chambers', label: 'Chambers of commerce' },
+      { href: '/for-economic-development#chambers', label: 'Chambers of commerce' },
       { href: '/ai-training', label: 'AI training for career services' },
       { href: '/reports/latest', label: 'White Collar Employment Report' },
     ],
