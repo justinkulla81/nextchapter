@@ -47,23 +47,25 @@ function Panel({ menu, onPick }: { menu: PublicNavMenu; onPick: (href: string) =
  * Menu links are in the page HTML even while a menu is closed, so search engines still follow them.
  * The links come from src/lib/nav/public-nav.ts, the same list the footer reads.
  * `quietCta` outlines the bar's button on a page whose own hero has the one orange action (the homepage).
+ * `orgLoginHref` is for a page that speaks to an organization: no job seeker button, and "Log in" goes to that organization's log in.
  */
-export function SiteNavMega({ current, quietCta = false }: { current?: PublicNavMenu['key']; quietCta?: boolean }) {
+export function SiteNavMega({ current, quietCta = false, orgLoginHref }: { current?: PublicNavMenu['key']; quietCta?: boolean; orgLoginHref?: string }) {
   const [openKey, setOpenKey] = useState<PublicNavMenu['key'] | null>(null)
   const [phoneOpen, setPhoneOpen] = useState(false)
   // Public pages are cached for everyone, so who is signed in is asked for in the browser.
   const session = useNavSession()
   const signedIn = !!session?.signedIn
-  const accountHref = session?.signedIn ? '/dashboard' : '/auth/login'
-  const accountLabel = session?.signedIn ? (session.firstName ? `Hi, ${session.firstName}` : 'My account') : 'Log in'
+  const accountHref = orgLoginHref ? orgLoginHref : session?.signedIn ? '/dashboard' : '/auth/login'
+  const accountLabel = orgLoginHref ? 'Log in' : session?.signedIn ? (session.firstName ? `Hi, ${session.firstName}` : 'My account') : 'Log in'
   // Exposure: once per tab session, so click rate has a denominator.
   useEffect(() => {
+    if (orgLoginHref) return
     try {
       if (window.sessionStorage.getItem('nc_nav_cta_seen')) return
       window.sessionStorage.setItem('nc_nav_cta_seen', '1')
     } catch {}
     track('site_nav_cta_shown', {})
-  }, [])
+  }, [orgLoginHref])
   const barRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -129,10 +131,10 @@ export function SiteNavMega({ current, quietCta = false }: { current?: PublicNav
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          {!signedIn && <Link href={accountHref} className="hidden whitespace-nowrap text-sm font-medium text-foreground/80 hover:text-foreground sm:inline-block">
+          {(orgLoginHref || !signedIn) && <Link href={accountHref} className="hidden whitespace-nowrap text-sm font-medium text-foreground/80 hover:text-foreground sm:inline-block">
             {accountLabel}
           </Link>}
-          <Button
+          {!orgLoginHref && <Button
             nativeButton={false}
             render={signedIn
               ? <Link href="/dashboard" onClick={() => track('site_nav_cta_clicked', { cta: 'go_to_dashboard' })} />
@@ -142,7 +144,7 @@ export function SiteNavMega({ current, quietCta = false }: { current?: PublicNav
           >
             {/* Below xl the button drops "Get your" so it fits beside the nav links. */}
             {signedIn ? 'Go to dashboard' : <><span className="xl:hidden">Hireability score</span><span className="hidden xl:inline">{START_LABEL}</span></>}
-          </Button>
+          </Button>}
           <button
             type="button"
             onClick={() => setPhoneOpen(true)}
@@ -164,7 +166,7 @@ export function SiteNavMega({ current, quietCta = false }: { current?: PublicNav
             </button>
           </div>
           <div className="space-y-2 px-4 pb-10">
-            <Button
+            {!orgLoginHref && <Button
               nativeButton={false}
               render={signedIn
                 ? <Link href="/dashboard" onClick={() => track('site_nav_cta_clicked', { cta: 'go_to_dashboard', device: 'phone' })} />
@@ -173,7 +175,7 @@ export function SiteNavMega({ current, quietCta = false }: { current?: PublicNav
               className="h-11 w-full"
             >
               {signedIn ? 'Go to dashboard' : START_LABEL}
-            </Button>
+            </Button>}
             {PUBLIC_NAV.map((m) => (
               <details key={m.key} className="group border-b border-border py-1">
                 <summary className="flex cursor-pointer list-none items-center justify-between py-3 text-base font-semibold text-foreground">
@@ -205,7 +207,7 @@ export function SiteNavMega({ current, quietCta = false }: { current?: PublicNav
                 </div>
               </details>
             ))}
-            {!signedIn && (
+            {(orgLoginHref || !signedIn) && (
               <Link href={accountHref} className="block py-3 text-base font-semibold text-foreground">
                 {accountLabel}
               </Link>

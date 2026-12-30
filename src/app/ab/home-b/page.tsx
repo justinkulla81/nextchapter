@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import { NewHome } from '@/components/home/NewHome'
 import { canonical } from '@/lib/seo/canonical'
-import { FreshLinks } from '@/components/marketing/FreshLinks'
 
 // Variant B of the homepage test (src/lib/home-ab.ts). The test ended 2026-12-30, so this is the same page as "/" until a new
 // variant is built. Reached only through the proxy's rewrite from "/", so the visible
@@ -14,5 +13,5 @@ export const metadata: Metadata = {
 }
 
 export default function HomeVariantB() {
-  return <NewHome fresh={<FreshLinks tone="dark" placement="home_b" jobs={false} />} />
+  return <NewHome />
 }

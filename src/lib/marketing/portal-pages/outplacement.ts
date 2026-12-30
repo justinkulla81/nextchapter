@@ -1,6 +1,7 @@
 import { pageSeo } from '@/lib/seo/keywords'
 import { PORTALS } from '@/lib/marketing/portals'
 import { shot } from '@/lib/marketing/screenshots'
+import type { OrgPageExtras } from '@/components/marketing/refresh/OrgPage'
 import type { PortalPageDef } from './types'
 
 // /outplacement: the Outplacement section of the employer lifecycle (departing employees). Contract-based and sales-led,
@@ -36,13 +37,12 @@ export const OUTPLACEMENT: PortalPageDef = {
     analyticsKey: 'outplacement',
     path: '/outplacement',
     eyebrow: 'Outplacement for US reductions',
-    headline: 'Outplacement built for today’s job market',
-    subhead:
-      'Each person leaving gets coaching, a structured plan, an agentic job search and networking, AI retraining, and a way into a new career or fractional work if their old role is shrinking. HR sees counts, never individuals. Legal gets a compliance record for each seat.',
-    primary: { label: 'Get the vendor scorecard', href: '#free' },
-    secondary: { label: 'Start a pilot', href: '#talk' },
+    headline: 'Give everyone you let go a real path to their next job',
+    subhead: 'Each person gets coaching, a weekly plan and jobs that fit. You see totals, never what one person is doing.',
+    primary: { label: 'Start a pilot', href: '#talk' },
+    secondary: { label: 'Get the vendor scorecard', href: '/rfp-template' },
     founderLine: true,
-    primaryNote: 'The scorecard is the eight questions to ask every outplacement vendor, with a sheet to compare the answers. Use it on us too.',
+    primaryNote: 'Up to 10 people at no charge.',
     loginHref: PORTALS.outplacement.loginHref,
     parent: { href: '/employers', label: 'For employers' },
     proof: {
@@ -52,65 +52,27 @@ export const OUTPLACEMENT: PortalPageDef = {
     },
     visuals: [reporting, roster, compliance],
     steps: [
-      {
-        title: 'Start a pilot',
-        body: 'Tell us about the reduction you are planning. We set up a pilot of up to 10 seats at no charge, then scope the full program with you by contract: the plan, the number of seats and the term.',
-      },
-      {
-        title: 'Enroll the people leaving',
-        body: 'Add people one at a time or upload a list. Each person gets an invitation, a seat and a Dossier that is theirs to keep.',
-      },
-      {
-        title: 'Track the program and keep the record',
-        body: 'Follow seats and engagement in counts, and download the compliance record for each seat for your legal team.',
-      },
+      { title: 'Tell us about the reduction', body: 'We set up a pilot with you, then agree the plan, the seats and the term by contract.' },
+      { title: 'Invite the people leaving', body: 'Add them one at a time or upload a list. Each person gets an invitation.' },
+      { title: 'Follow the program', body: 'See the totals and download the record for each seat when legal needs it.' },
     ],
     plansFor: ['outplacement'],
     plansIntro: 'Outplacement is set up by contract, and each plan below is a starting point we scope with you. Talk to us about it.',
     faq: [
-      {
-        q: 'What does each person get?',
-        a: 'Coaching and a structured plan for their search. An agentic job search and networking that finds the people they already know at the companies they are targeting and drafts the note, for them to send. AI retraining. If their old role is shrinking, the roles their experience carries into and where those are hiring, plus interim and fractional work. Every opening is flagged when the employer has recently filed layoffs or the role is highly exposed to AI.',
-      },
-      {
-        q: 'What does the pilot include?',
-        a: 'Up to 10 seats at no charge for a reduction you are planning, with the seats, Dossiers, HR reporting and compliance records described on this page. If it fits, we scope the full program with you by contract.',
-      },
-      {
-        q: 'Do you publish a placement rate?',
-        a: 'No. We do not state a placement rate or a speed until we have outcome data to back it. Reporting shows seats, activation and engagement for your own cohorts, and time to placement once enough people have recorded a placement.',
-      },
-      {
-        q: 'What can HR see about each person?',
-        a: 'Who holds a seat and whether it is in use. HR never sees anyone’s activity, grade or progress. Reporting is in aggregate, and small cohorts are held back, rounded or reported quarterly so no individual can be identified.',
-      },
-      {
-        q: 'What does legal get?',
-        a: 'A record for each seat showing the outplacement benefit was made available and, where dated, activated or placed. It holds no job search, assessment or engagement detail.',
-      },
-      {
-        q: 'What happens to a person’s access when the contract ends?',
-        a: 'The Dossier, the references and an alumni account stay theirs. Your company’s reporting access ends with the contract term.',
-      },
-      {
-        q: 'Do you cover a reduction across many countries?',
-        a: 'NextChapter is built for reductions in the United States. If you are reducing across many countries with local labor-law needs, a provider with a global footprint may fit better.',
-      },
-      {
-        q: 'Where can I read about security and data handling?',
-        a: 'On https://launchyournextchapter.com/security, which includes our current SOC 2 status.',
-      },
+      { q: 'What can HR see about each person?', a: 'Who holds a seat and whether it is in use. HR never sees anyone’s activity, grade or progress.' },
+      { q: 'Do you publish a placement rate?', a: 'No. We do not state a placement rate or a speed until we have outcome data to back it.' },
+      { q: 'What happens when the contract ends?', a: 'Each person keeps their profile, their references and an alumni account. Your access to reporting ends.' },
+      { q: 'Do you cover reductions outside the United States?', a: 'NextChapter is built for reductions in the United States. For many countries at once, a global provider may fit better.' },
+      { q: 'Where can I read about security and data handling?', a: 'On https://launchyournextchapter.com/security, which includes our current SOC 2 status.' },
     ],
-    asset: 'outplacement-rfp-kit',
     finalCta: {
-      title: 'Run your next reduction as a pilot',
-      intro: 'Tell us about the reduction you are planning or the program you run. We will set up a pilot of up to 10 seats at no charge and show the reporting and the compliance record on your own seat count. Or ask for 15 minutes this week.',
+      title: 'Start with a pilot',
+      intro: 'Up to 10 people at no charge. We reply by email to set up a call.',
       form: { audience: 'ORGANIZATION', source: 'outplacement', heading: 'Start a pilot' },
     },
     footerLinks: [
       { href: '/employers', label: 'For employers' },
       { href: '/vs', label: 'Compare providers' },
-      { href: '/rfp-template', label: 'RFP template' },
       { href: '/insights', label: 'Insights' },
       { href: '/ai-training', label: 'AI training for your people' },
     ],
@@ -126,4 +88,19 @@ export const OUTPLACEMENT: PortalPageDef = {
       ],
     },
   },
+}
+
+/** What /outplacement adds in the 2027 look (src/components/marketing/refresh/OrgPage.tsx). */
+export const OUTPLACEMENT_EXTRAS: OrgPageExtras = {
+  loginHref: PORTALS.outplacement.loginHref ?? '/employer/login',
+  pictureNote: 'What your HR team sees. Sample data.',
+  sides: {
+    title: 'Built for all three sides of a layoff',
+    items: [
+      { title: 'The person leaving', body: 'Coaching, a plan for each week, AI training, and new directions if their old role is shrinking. Their profile and references stay theirs.' },
+      { title: 'Your HR team', body: 'Seats, activation and engagement, in totals. Small groups are held back so nobody can be picked out.' },
+      { title: 'Your legal team', body: 'A record for each seat showing the benefit was offered. It holds nothing about anyone’s job search.' },
+    ],
+  },
+  form: { source: 'outplacement', request: 'Asked to start an outplacement pilot from the outplacement page. (This form has no message box.)', button: 'Start a pilot' },
 }
