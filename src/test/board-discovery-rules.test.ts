@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ashbyJobs, bambooCompanyName, isJobSystemName, newRowsAllowed, blocksForPrefix, DISCOVERY, greenhouseJobs, keysInBlock, leverJobs, nameFromTitle, nextReadDelayMs, parseClusterLine,
+  ashbyJobs, bambooCompanyName, isJobSystemName, newRowsAllowed, blocksForPrefix, DISCOVERY, greenhouseJobs, isUsJob, keysInBlock, leverJobs, nameFromTitle, nextReadDelayMs, parseClusterLine,
   smartRecruitersJobs, smartRecruitersText, stateIn, type IndexBlock,
 } from '@/lib/jobs/board-discovery-rules'
 
@@ -94,5 +94,34 @@ describe('newRowsAllowed', () => {
     expect(newRowsAllowed(599_500, 600_000)).toBe(500)
     expect(newRowsAllowed(610_000, 600_000)).toBe(0)
     expect(newRowsAllowed(null, 600_000)).toBe(0)
+  })
+})
+
+describe('Greenhouse work style in the place field (Cloudflare, 2026-12-30)', () => {
+  const job = (id: number, location: string, offices: string[]) => ({ id, title: 'Account Executive', location: { name: location }, offices: offices.map((name) => ({ name })), company_name: 'Cloudflare' })
+  it('takes the US office for "Hybrid" and "In-Office" jobs and skips one with only offices abroad', () => {
+    const jobs = greenhouseJobs('cloudflare', { jobs: [
+      job(1, 'Hybrid', ['Austin, TX']),
+      job(2, 'Hybrid; In-Office', ['London, United Kingdom', 'San Francisco, CA']),
+      job(3, 'Distributed', ['United States']),
+      job(4, 'Hybrid', ['Singapore']),
+    ] }, 'Cloudflare')
+    expect(jobs.map((j) => [j.id, j.posting.location])).toEqual([['1', 'Austin, TX'], ['2', 'San Francisco, CA'], ['3', 'Remote, United States']])
+  })
+  it('still skips a job placed in a city abroad', () => {
+    expect(greenhouseJobs('cloudflare', { jobs: [job(5, 'Lisbon, Portugal', ['Austin, TX'])] }, 'Cloudflare')).toEqual([])
+  })
+})
+
+describe('a place that ends with a state code and ZIP (2026-12-30)', () => {
+  it('is a US place with that state', () => {
+    for (const p of ['6990 Jurupa Ave, Riverside, CA 92504', '6990 Jurupa Ave   Riverside CA 92504', 'Riverside, CA 92504-1234']) {
+      expect(isUsJob(p)).toBe(true)
+      expect(stateIn(p)).toBe('CA')
+    }
+  })
+  it('is not fooled by a code that is not a state or a postcode abroad', () => {
+    expect(isUsJob('Toronto, ON M5V 2T6')).toBe(false)
+    expect(isUsJob('London, UK 12345')).toBe(false)
   })
 })
