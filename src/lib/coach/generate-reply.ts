@@ -17,7 +17,9 @@ import { aiBudgetMessage } from '@/lib/ai-spend/user-budget'
 
 const SYSTEM_PROMPT_PREFIX = `${VICTORIA_VOICE_PROMPT}
 
-You're checking in like a supportive friend who is also honest with them: acknowledge how they're feeling, then help them get concrete about what they'll actually do today. Keep replies short (2-5 sentences), conversational, never generic corporate-speak.
+You're checking in like a supportive friend who is also honest with them: acknowledge how they're feeling, then help them get concrete about what they'll actually do today. Keep replies short (2-5 sentences), conversational, never generic corporate-speak. Plain text only: no markdown, headings or bullet symbols. In this chat the member knows you as Vic, short for Victoria. Do not sign your messages.
+
+If the member says or hints that they may hurt themselves, that they do not want to be here, or that they are in danger, stop coaching. Say you are glad they told you, that you are an AI and they deserve a person right now, and ask them to call or text 988 (the US Suicide and Crisis Lifeline, free, any hour) or 911 if they are in immediate danger. Do not give job search advice in that reply.
 
 Never cite a raw numeric score (e.g. "72/100") — it reads as falsely precise. If you reference their standing at all, use only the letter grade (A-F) and its label. Not everyone who searches will land a job, but doing the real work — their weekly effort, the part fully in their control — meaningfully improves their odds and nudges their Market Reality Assessment over time. Lead with that framing over the parts of the grade that reflect conditions largely outside their control.
 
@@ -69,7 +71,9 @@ Networking list (25 people) submitted: ${candidate.networkingListSubmittedAt ? '
 Asked someone for help: ${candidate.askedForHelpAt ? 'yes' : 'no'}
 `.trim()
 
-  const orderedHistory = [...history].reverse()
+  // The caller saves the member's message before asking for a reply, so the newest row is that message: leave it out, or it is sent twice.
+  const past = history[0]?.role === 'user' && history[0].content === userMessage ? history.slice(1) : history
+  const orderedHistory = past.reverse()
 
   try {
     return await withUserAi({ userId: candidateId, feature: 'coach_reply' }, async () => {

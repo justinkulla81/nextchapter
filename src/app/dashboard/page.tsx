@@ -81,7 +81,9 @@ import { HomeNote } from '@/components/candidate/HomeNote'
 import { Squiggle } from '@/components/ui/squiggle'
 import { JourneyCard } from '@/components/candidate/JourneyCard'
 import { NeedsYou } from '@/components/candidate/NeedsYou'
+import { AskVic } from '@/components/candidate/AskVic'
 import { HomeFold } from '@/components/candidate/HomeFold'
+import { VIC_HOME_QUESTIONS } from '@/lib/constants/coach'
 import { JourneyPaths } from '@/components/candidate/JourneyPaths'
 import { focusOptions, homePathsRow } from '@/lib/journey/paths'
 import { workingNowOf } from '@/lib/journey/intensity'
@@ -570,6 +572,8 @@ export default async function DashboardPage() {
         </>
       )}
 
+      <AskVic suggestions={[...(searching ? VIC_HOME_QUESTIONS.searching : VIC_HOME_QUESTIONS.notSearching)]} />
+
       <NeedsYou page="home">
         <OutplacementProgramCard candidateId={profile.id} />
         <StaffProgramCard candidateId={profile.id} />
@@ -640,10 +644,7 @@ export default async function DashboardPage() {
           journey={journeyNow ? getJourney(journeyNow).label : 'Your journey'}
           since={searching ? `Week ${weekNumber} of your search` : stageNow ? getStage(stageNow).label : ''}
           facts={[]}
-          changes={[
-            'Your plan and weekly target follow your journey and where you are in it',
-            ...(toneSet ? ['Notes come in the tone you chose'] : []),
-          ]}
+          changes={[]}
           changeHref="/dashboard/privacy"
           paths={pathsRow ? <JourneyPaths row={pathsRow} options={focusOptions(pathSignals)} main={journeyNow ?? ''} /> : undefined}
           market={
