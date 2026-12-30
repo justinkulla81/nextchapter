@@ -10,9 +10,6 @@ import { SaveSearchForm } from '@/components/home/SaveSearchForm'
 import { PersonalizePanel, PERSONALIZE_HREF } from '@/components/home/PersonalizePanel'
 import { allowByIp, HOUR_MS } from '@/lib/security/rate-limit'
 import { cleanPublicQuery, searchPublicBoardCached, type PublicBoardResult } from '@/lib/jobs/public-board'
-import { companiesLike } from '@/lib/layoffs/let-go'
-import { afterLayoffFrom } from '@/lib/layoffs/let-go-types'
-import { QUESTIONS_START_HREF } from '@/lib/onboarding/resume-rule'
 import { formatRelativeTime } from '@/lib/format-relative-time'
 import { Squiggle } from '@/components/ui/squiggle'
 
@@ -46,11 +43,6 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
   const query = cleanPublicQuery({ q: one(sp.q), loc: one(sp.loc), remote: one(sp.remote), reloc: one(sp.reloc) })
 
-  // "Companies like Amazon": the employers in that company's line of work (from /after-a-layoff). Only narrows a search that has words.
-  const likeSlug = one(sp.like)?.slice(0, 80) ?? ''
-  const from = afterLayoffFrom(one(sp.from))
-  let like: Awaited<ReturnType<typeof companiesLike>> = null
-
   let result: PublicBoardResult | null = null
   let problem: string | null = null
   const searched = query.q !== '' || query.loc !== '' || query.remote || !!query.relocators
@@ -59,8 +51,7 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
     problem = 'You have searched a lot this hour. Join free to keep searching.'
   } else {
     try {
-      if (likeSlug && query.q) like = await companiesLike(likeSlug).catch(() => null)
-      result = await searchPublicBoardCached(like ? { ...query, companies: like.employers } : query)
+      result = await searchPublicBoardCached(query)
     } catch (error) {
       console.error('public job search failed:', error instanceof Error ? error.message : error)
       problem = 'Search is unavailable right now. Try again in a minute.'
@@ -68,14 +59,9 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
   }
 
   const jobs = result?.jobs ?? []
-  const what = [query.q, query.loc, query.remote ? 'remote' : '', query.relocators ? 'open to relocators' : '', like ? `companies like ${like.company.name}` : ''].filter(Boolean).join(' · ')
+  const what = [query.q, query.loc, query.remote ? 'remote' : '', query.relocators ? 'open to relocators' : ''].filter(Boolean).join(' · ')
   // The "Open to relocators" filter: the same search with reloc=1 added or taken off.
-  const keep: Record<string, string> = { ...(like ? { like: like.company.slug } : {}), ...(from ? { from } : {}) }
-  const words = { ...(query.q ? { q: query.q } : {}), ...(query.loc ? { loc: query.loc } : {}), ...(query.remote ? { remote: '1' } : {}) }
-  const relocHref = `/jobs?${new URLSearchParams({ ...words, ...keep, ...(query.relocators ? {} : { reloc: '1' }) })}`
-  const everyCompanyHref = `/jobs?${new URLSearchParams({ ...words, ...(from ? { from } : {}), ...(query.relocators ? { reloc: '1' } : {}) })}`
-  // Their email was saved a moment ago on /after-a-layoff: say so instead of asking for it again.
-  const saved = from && (one(sp.saved) === 'emailed' || one(sp.saved) === 'yes') ? one(sp.saved) : null
+  const relocHref = `/jobs?${new URLSearchParams({ ...(query.q ? { q: query.q } : {}), ...(query.loc ? { loc: query.loc } : {}), ...(query.remote ? { remote: '1' } : {}), ...(query.relocators ? {} : { reloc: '1' }) })}`
 
   return (
     <div className="theme-redesign flex flex-1 flex-col bg-white text-ink">
@@ -93,19 +79,7 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
         </h1>
         <Squiggle className="mt-2" />
         <div className="mt-6">
-          <JobSearchForm source="results" initialQ={query.q} initialLoc={query.loc} initialRemote={query.remote} keep={keep} />
-          {like && (
-            <TrackedLink
-              href={everyCompanyHref}
-              event="jobs_like_filter_removed"
-              properties={{ like: like.company.slug, q: query.q, loc: query.loc, remote: query.remote }}
-              prefetch={false}
-              ariaLabel={`Showing only companies like ${like.company.name}. Search every company.`}
-              className="mt-3 mr-2 inline-flex h-8 items-center rounded-full border border-ink bg-muted px-3 text-sm font-semibold"
-            >
-              Companies like {like.company.name}: on
-            </TrackedLink>
-          )}
+          <JobSearchForm source="results" initialQ={query.q} initialLoc={query.loc} initialRemote={query.remote} />
           <TrackedLink
             href={relocHref}
             event="relocators_filter_used"
@@ -119,14 +93,9 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
         </div>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_21rem]">
-          <PersonalizePanel href={from ? `${QUESTIONS_START_HREF}&from=${encodeURIComponent(from)}` : undefined} mobileFirst={!from} properties={{ from, placement: 'panel', q: query.q, loc: query.loc, remote: query.remote }} />
+          <PersonalizePanel properties={{ placement: 'panel', q: query.q, loc: query.loc, remote: query.remote }} />
 
           <div className="space-y-4">
-            {saved && (
-              <p role="status" className="rounded-2xl border border-success/30 bg-success/5 px-4 py-3 text-sm">
-                {saved === 'emailed' ? 'We emailed you a link. Click it to get new jobs like these.' : 'Your search is saved.'}
-              </p>
-            )}
             {problem ? (
               <div className="rounded-2xl border border-border bg-white p-6 text-sm">
                 <p>{problem}</p>
@@ -145,7 +114,7 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
               <div className="rounded-2xl border border-border bg-white p-6 text-sm">
                 <p className="font-semibold">No openings matched that search.</p>
                 <p className="mt-1 text-muted-foreground">
-                  Try fewer words, a state instead of a city, {like ? 'or turn off the company filter.' : 'or turn off Remote only.'} With a profile, we search by your experience instead of keywords.
+                  Try fewer words, a state instead of a city, or turn off Remote only. With a profile, we search by your experience instead of keywords.
                 </p>
               </div>
             ) : (
@@ -187,7 +156,7 @@ export default async function JobsPage({ searchParams }: { searchParams: SearchP
                 </ul>
               </>
             )}
-            {!problem && !saved && <SaveSearchForm q={query.q} loc={query.loc} remote={query.remote} />}
+            {!problem && <SaveSearchForm q={query.q} loc={query.loc} remote={query.remote} />}
             <p className="text-sm text-muted-foreground">
               Between jobs?{' '}
               <TrackedLink
