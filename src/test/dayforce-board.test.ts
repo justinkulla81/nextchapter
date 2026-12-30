@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dayforceBoardKey, DISCOVERY } from '@/lib/jobs/common-crawl-index'
-import { dayforceJobs, FEED_SYSTEMS, isJobSystemName } from '@/lib/jobs/board-discovery-rules'
+import { dayforceJobs, FEED_SYSTEMS, isJobSystemName, dayforceKnownName } from '@/lib/jobs/board-discovery-rules'
 
 describe('Dayforce boards', () => {
   it('reads the board key from new and old Dayforce addresses', () => {
@@ -29,5 +29,17 @@ describe('Dayforce boards', () => {
     expect(jobs[0].posting).toMatchObject({ employer: 'ACV Auctions', state: 'NY', location: 'Buffalo, NY' })
     expect(jobs[0].posting.description).toContain('Analyze & report')
     expect(jobs[1].posting.location).toBe('Remote, United States')
+  })
+})
+
+describe('dayforceKnownName (2026-12-30 check)', () => {
+  it('names Dayforce\'s own board, whose page gives no client name', () => {
+    expect(dayforceKnownName('mydayforce', null)).toBe('Dayforce')
+    expect(dayforceKnownName('MyDayforce', 'Dayforce')).toBe('Dayforce')
+  })
+  it('keeps a filed employer and refuses a job system\'s name elsewhere', () => {
+    expect(dayforceKnownName('kindeva', 'Kindeva Drug Delivery')).toBe('Kindeva Drug Delivery')
+    expect(dayforceKnownName('acme', 'Dayforce')).toBeNull()
+    expect(dayforceKnownName('acme', null)).toBeNull()
   })
 })

@@ -393,6 +393,13 @@ export function paylocityJobs(html: string | null): { employer: string | null; j
   return { employer, jobs, total: all.length }
 }
 
+/** A Dayforce board's employer as filed, unless it is a job system's name. Dayforce's own careers board (mydayforce/alljobs) is the
+ * one board whose employer is a job system: its page gives no client name, and "Dayforce" would otherwise be refused (2026-12-30). */
+export function dayforceKnownName(ns: string, filed: string | null): string | null {
+  if (ns.toLowerCase() === 'mydayforce') return 'Dayforce'
+  return isJobSystemName(filed) ? null : filed
+}
+
 type DayforceJob = {
   jobPostingId?: number | string; jobTitle?: string; jobDescription?: string; postingStartTimestampUTC?: string; hasVirtualLocation?: boolean
   postingLocations?: { formattedAddress?: string; isoCountryCode?: string; stateCode?: string; cityName?: string }[]
