@@ -1,47 +1,42 @@
 'use client'
 
 import { useActionState, useEffect, useSyncExternalStore } from 'react'
-import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { submitJourneyLead, type JourneyState } from '@/lib/leads/actions'
 import { QUESTIONS_START_HREF } from '@/lib/onboarding/resume-rule'
+import { AFTER_LAYOFF_UNTAGGED, afterLayoffSource } from '@/lib/marketing/after-layoff-source'
 import { posthog } from '@/lib/posthog/client'
 import { cn } from '@/lib/utils'
 
 const SITUATION = 'laid-off'
 
-// The owner shares this page on LinkedIn, so a lead with no tag is "after-a-layoff:li" (owner decision, 2026-11-09). A link with ?utm_source=<tag> keeps that tag instead.
-function sourceFrom(utm: string | null): string {
-  const tag = (utm ?? '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 60)
-  return `after-a-layoff:${tag || 'li'}`
-}
-
 const noSubscribe = () => () => {}
 
 /** `unemployment`: the answer to the question beside the form, sent with the email (empty when not answered). */
 export function AfterLayoffForm({ className, unemployment }: { className?: string; unemployment?: { answerKey: string; homeState: string } }) {
-  const router = useRouter()
   // Read from the address rather than useSearchParams, so the form is in the page's HTML and does not pop in after it loads.
-  const query = useSyncExternalStore(noSubscribe, () => window.location.search, () => '')
-  const source = sourceFrom(new URLSearchParams(query).get('utm_source'))
+  const query = useSyncExternalStore(noSubscribe, () => window.location.search, () => null)
+  const source = query === null ? AFTER_LAYOFF_UNTAGGED : afterLayoffSource(new URLSearchParams(query).get('utm_source'))
+  const next = `${QUESTIONS_START_HREF}&from=${encodeURIComponent(source)}`
   const [state, action, pending] = useActionState<JourneyState, FormData>(submitJourneyLead, undefined)
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
-    posthog.capture('after_a_layoff_viewed', { source: sourceFrom(params.get('utm_source')), utmSource: params.get('utm_source'), utmCampaign: params.get('utm_campaign') })
+    posthog.capture('after_a_layoff_viewed', { source: afterLayoffSource(params.get('utm_source')), utmSource: params.get('utm_source'), utmCampaign: params.get('utm_campaign') })
   }, [])
 
   // Straight into registration: no second question. The registration page fills in the situation from the source on the link,
   // and the lead cookie set by the action prefills their email on the details step.
   useEffect(() => {
-    if (!state?.done) return
-    router.replace(`${QUESTIONS_START_HREF}&from=${encodeURIComponent(source)}`)
-  }, [state, source, router])
+    // A full page load, not the router: registration is on another host, which the router cannot fetch from.
+    if (state?.done && query !== null) window.location.replace(next)
+  }, [state, query, next])
 
   if (state?.done) {
     return (
       <p role="status" className="max-w-xl rounded-2xl bg-white p-5 text-base font-semibold text-ink">
-        Got it. Setting up your account…
+        Got it. Setting up your account…{' '}
+        <a href={next} className="text-brand underline underline-offset-4">Continue</a>
       </p>
     )
   }

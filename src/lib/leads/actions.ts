@@ -1,6 +1,6 @@
 'use server'
 
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { LEAD_COOKIE, LEAD_COOKIE_MAX_AGE } from '@/lib/leads/lifecycle/prefill'
 import { markerDomain } from '@/lib/auth/member-marker'
 import { makeUnsubscribeToken } from '@/lib/mailing/unsubscribe-token'
@@ -13,6 +13,7 @@ import { createResend, isUndeliverableAddress } from '@/lib/email/resend-client'
 import { PERSONAS } from '@/lib/constants/personas'
 import { planFor } from '@/lib/leads/first-week-plans'
 import { unemploymentStep } from '@/lib/marketing/unemployment-start'
+import { AFTER_LAYOFF_UNTAGGED, afterLayoffSourceFromUrl } from '@/lib/marketing/after-layoff-source'
 import { ALL_STATE_CODES } from '@/lib/seo/states'
 import { cleanPublicQuery } from '@/lib/jobs/public-board'
 import JourneyPlanEmail from '@/emails/journey-plan'
@@ -60,7 +61,9 @@ export async function submitJourneyLead(_prev: JourneyState, formData: FormData)
   const followupRaw = text(formData, 'followup', 20)
   const followup = FOLLOWUPS.has(followupRaw) ? followupRaw : ''
   // Which page the form was on. Only the homepage, a /network page, an employer's layoff guide or the save step on /jobs may be named; anything else is 'home'.
-  const sourceRaw = text(formData, 'source', 100)
+  const sourceSent = text(formData, 'source', 100)
+  // Submitted before the page's scripts loaded: the link's tag is still on the address the form was posted from.
+  const sourceRaw = sourceSent === AFTER_LAYOFF_UNTAGGED ? afterLayoffSourceFromUrl((await headers()).get('referer')) : sourceSent
   const source = /^(after-a-layoff(:[a-z0-9_-]{1,60})?|network:[a-z0-9:-]{1,90}|layoffs:guide:[a-z0-9-]{1,80}|employer:[a-z0-9-]{1,80}|jobs:(job|search)|page:(state|county|city|industry|function|title|company|college|ranking|topic):[a-z0-9-]{1,70})$/.test(sourceRaw) ? sourceRaw : 'home'
   const variantRaw = text(formData, 'variant', 20)
   const answers = {
