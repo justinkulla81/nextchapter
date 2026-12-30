@@ -63,8 +63,8 @@ function summarize(r: JobMatchResult): ResumeMatchSummary {
     compared: r.compared,
     titleInResume: r.titleInResume,
     matched: r.matched.map((t) => t.term),
-    // Required terms first: they come from the posting's requirements section.
-    missing: [...r.missing].sort((a, b) => Number(b.required) - Number(a.required)).map((t) => ({ term: t.term, required: !!t.required })),
+    // Named skills and tools first, then the posting's requirements section: the first few are what the page shows.
+    missing: [...r.missing].sort((a, b) => Number(b.skill) - Number(a.skill) || Number(b.required) - Number(a.required)).map((t) => ({ term: t.term, required: !!t.required })),
   }
 }
 
