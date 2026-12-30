@@ -8,9 +8,10 @@ import { boardRow, htmlToText, judge, THIRTY_DAYS_MS, USER_AGENT, type FeedPosti
 import { screenImportedJob } from '@/lib/jobs/import-screen'
 import { recordCoverage } from '@/lib/jobs/employer-coverage'
 import { stampVerified } from '@/lib/jobs/liveness-store'
+import { splitByExisting } from '@/lib/jobs/phenom-feed-rules'
 import { EIGHTFOLD_BOARDS, type EightfoldBoard } from '@/lib/jobs/eightfold-boards'
 import {
-  EIGHTFOLD_LIST_BUDGET_MS, EIGHTFOLD_MAX_NEW_PER_BOARD, EIGHTFOLD_PAGE, EIGHTFOLD_SPACING_MS, EIGHTFOLD_TOTAL_BUDGET_MS, eightfoldJobUrl,
+  EIGHTFOLD_LIST_BUDGET_MS, EIGHTFOLD_MAX_NEW_PER_BOARD, fromV2, isSearchNotEnabled, type EightfoldV2Job, EIGHTFOLD_PAGE, EIGHTFOLD_SPACING_MS, EIGHTFOLD_TOTAL_BUDGET_MS, eightfoldJobUrl,
   isRateLimited, listLocation, pagesForRun, usPlace, type EightfoldListJob,
 } from '@/lib/jobs/eightfold-feed-rules'
 
@@ -39,6 +40,8 @@ export interface EightfoldFeedResult {
   confirmed: number
   archived: number
   revived: number
+  /** Archived rows of other sources at a listed job's address, reopened with the text just read. */
+  reopened: number
   candidates: number
   fetched: number
   created: number
@@ -67,6 +70,7 @@ async function getJson<T>(url: string, res: EightfoldFeedResult, deadline: numbe
       noteAnswer(url, r.status, r.headers.get('cf-mitigated'))
       const body = await r.text()
       if (isRateLimited(r.status, body)) { res.rateLimited += 1; continue }
+      if (isSearchNotEnabled(r.status, body)) { olderApiHosts.add(new URL(url).host); return null }
       if (!r.ok) return null
       return JSON.parse(body) as T
     } catch {
@@ -81,12 +85,21 @@ async function getJson<T>(url: string, res: EightfoldFeedResult, deadline: numbe
 
 type SearchAnswer = { data?: { count?: number; positions?: EightfoldListJob[] } }
 
+/** Sites that answered "PCSX is not enabled": read through the older job API (also allowed by their robots.txt) from then on. */
+const olderApiHosts = new Set<string>()
+
 async function searchPage(board: EightfoldBoard, page: number, res: EightfoldFeedResult, deadline: number): Promise<SearchAnswer['data'] | null> {
   const q = new URLSearchParams({ domain: board.domain, query: '', location: 'United States', start: String(page * EIGHTFOLD_PAGE), sort_by: 'timestamp' })
-  const d = await getJson<SearchAnswer>(`https://${board.host}/api/pcsx/search?${q}`, res, deadline)
-  if (!d?.data?.positions) return null
+  if (!olderApiHosts.has(board.host)) {
+    const d = await getJson<SearchAnswer>(`https://${board.host}/api/pcsx/search?${q}`, res, deadline)
+    if (d?.data?.positions) { res.pages += 1; return d.data }
+    if (!olderApiHosts.has(board.host)) return null
+  }
+  q.set('num', String(EIGHTFOLD_PAGE))
+  const v2 = await getJson<{ count?: number; positions?: EightfoldV2Job[] }>(`https://${board.host}/api/apply/v2/jobs?${q}`, res, deadline)
+  if (!v2?.positions) return null
   res.pages += 1
-  return d.data
+  return { count: v2.count, positions: v2.positions.map(fromV2) }
 }
 
 /** The run's pages of a board; whole is true only when every page of a board small enough for one run was read. */
@@ -149,8 +162,15 @@ async function readBoard(board: EightfoldBoard, now: Date, started: number, expi
   res.candidates += candidates.length
   for (const job of candidates) {
     if (Date.now() - started > EIGHTFOLD_TOTAL_BUDGET_MS) { res.stoppedAtBudget = true; return }
+    // The older API's list carries the full text; the newer one needs the job's own record.
     const q = new URLSearchParams({ position_id: String(job.id), domain: board.domain, hl: 'en' })
-    const d = await getJson<{ data?: { jobDescription?: string; name?: string } }>(`https://${board.host}/api/pcsx/position_details?${q}`, res, started + EIGHTFOLD_TOTAL_BUDGET_MS)
+    const older = olderApiHosts.has(board.host)
+    const v2 = older && !job.description
+      ? await getJson<{ job_description?: string; name?: string }>(`https://${board.host}/api/apply/v2/jobs/${encodeURIComponent(String(job.id))}?${new URLSearchParams({ domain: board.domain, hl: 'en' })}`, res, started + EIGHTFOLD_TOTAL_BUDGET_MS)
+      : null
+    const d = job.description ? { data: { jobDescription: job.description, name: job.name } }
+      : older ? { data: { jobDescription: v2?.job_description, name: v2?.name ?? job.name } }
+      : await getJson<{ data?: { jobDescription?: string; name?: string } }>(`https://${board.host}/api/pcsx/position_details?${q}`, res, started + EIGHTFOLD_TOTAL_BUDGET_MS)
     const desc = d?.data?.jobDescription
     if (!desc) continue
     res.fetched += 1
@@ -178,7 +198,7 @@ export async function runEightfoldFeed(now = new Date(), opts: { boards?: readon
   const expiresAt = new Date(now.getTime() + THIRTY_DAYS_MS)
   const boards = opts.boards ?? EIGHTFOLD_BOARDS
   const res: EightfoldFeedResult = {
-    boards: boards.length, boardsWhole: 0, pages: 0, usJobs: 0, confirmed: 0, archived: 0, revived: 0, candidates: 0, fetched: 0, created: 0,
+    boards: boards.length, boardsWhole: 0, pages: 0, usJobs: 0, confirmed: 0, archived: 0, revived: 0, reopened: 0, candidates: 0, fetched: 0, created: 0,
     skippedByScreen: 0, rateLimited: 0, stoppedAtBudget: false, failedHosts: [],
   }
   const kept: KeptJob[] = []
@@ -187,11 +207,19 @@ export async function runEightfoldFeed(now = new Date(), opts: { boards?: readon
 
   if (kept.length) {
     const companyIds = await linkPostingsToCompanies(kept.map((k) => k.posting.employer))
-    const r = await prisma.exclusiveJobPosting.createMany({
-      skipDuplicates: true,
-      data: kept.map((k) => ({ ...boardRow(k, SRC, now, expiresAt), companyId: companyIds.get(k.posting.employer) ?? null })),
-    })
-    res.created = r.count
+    const row = (k: KeptJob) => ({ ...boardRow(k, SRC, now, expiresAt), companyId: companyIds.get(k.posting.employer) ?? null })
+    // An archived row of another source (the crawler) at the job's address is not held, so the job is fetched, but the address is
+    // unique and createMany skipped it: 87 of 99 kept on 2026-12-30. That row is reopened with the text just read, as this feed's.
+    const existing = await prisma.exclusiveJobPosting.findMany({ where: { url: { in: kept.map((k) => k.url) } }, select: { id: true, url: true, archivedAt: true } })
+    const { fresh, reopen } = splitByExisting(kept, existing)
+    for (const { job, id } of reopen) {
+      await prisma.exclusiveJobPosting.update({ where: { id }, data: { ...row(job), archivedAt: null, closeReason: null } })
+      res.reopened += 1
+    }
+    if (fresh.length) {
+      const r = await prisma.exclusiveJobPosting.createMany({ skipDuplicates: true, data: fresh.map(row) })
+      res.created = r.count
+    }
   }
   captureServerEvent('system', 'eightfold_feed_run', { ...res, failedHosts: res.failedHosts.length })
   return res
