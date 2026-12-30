@@ -1,3 +1,4 @@
+import { SampleAskVic } from './home-vic'
 import { PreviewShell } from '@/components/candidate/PreviewShell'
 import { Module } from '@/components/candidate/Module'
 import { HomeNote } from '@/components/candidate/HomeNote'
@@ -23,7 +24,7 @@ const NEEDS_YOU: [string, string, string][] = [
 
 // paper: phase 3 of the design-elements rollout. The note is on warm paper with a handwritten aside and Victoria's signature,
 // and the minutes line leaves the eyebrow for a pale number box. It adds no card (the note and the minutes were already here).
-export function HomeTodayShort({ pending = true, paper = false }: { pending?: boolean; paper?: boolean }) {
+export function HomeTodayShort({ pending = true, paper = false, vic = false }: { pending?: boolean; paper?: boolean; vic?: boolean }) {
   const noteText = checkinNoteText(105, 150)
   const aside = paper ? { src: handwritingUrl('', noteText), text: noteText } : null
   return (
@@ -44,6 +45,8 @@ export function HomeTodayShort({ pending = true, paper = false }: { pending?: bo
         startHref="#"
         whyDetail="Your plan is set up for applying. Reaching out is the fastest way to turn applications into interviews. Change what your plan is set up for in Improve your search."
       />
+
+      {vic && <SampleAskVic />}
 
       {pending && (
         <details className="group rounded-2xl border border-border bg-muted/40">
@@ -108,3 +111,5 @@ export function HomeTodayShort({ pending = true, paper = false }: { pending?: bo
 
 export const HomeTodayShortQuiet = () => <HomeTodayShort pending={false} />
 export const HomeTodayPaper = () => <HomeTodayShort paper />
+// Ask Vic under the note (owner, 2026-12-30).
+export const HomeTodayVic = () => <HomeTodayShort paper vic />

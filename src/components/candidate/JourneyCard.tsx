@@ -26,14 +26,14 @@ export function JourneyCard({ journey, since, facts, changes, switchLabel, tune,
         ))}
       </dl>
       {market}
-      {paths ?? (
+      {paths ?? (changes.length > 0 && (
       <div className="hidden space-y-1.5 sm:block">
         <p className="text-sm font-semibold text-ink">What this changes for you</p>
         <ul className="space-y-1 text-sm text-ink">
           {changes.map((c) => <li key={c} className="flex gap-2"><Chip tone="good">On</Chip><span>{c}</span></li>)}
         </ul>
       </div>
-      )}
+      ))}
       {tune && (
         <p className="flex items-center justify-between gap-2 rounded-xl bg-muted/60 px-3 py-2.5 text-sm text-ink sm:gap-3 sm:px-4 sm:py-3">
           <span><span className="font-semibold">Build your plan.</span><span className="hidden sm:inline"> {tune.text}</span></span>
