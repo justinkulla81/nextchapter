@@ -29,7 +29,7 @@ export function HireabilityScorePending() {
 }
 
 export function HireabilityStartPreview() {
-  return <div className="mx-auto max-w-6xl px-6 py-8"><HireabilityStart resumeBookOptIn /></div>
+  return <div className="mx-auto max-w-6xl px-6 py-8"><HireabilityStart resumeBookOptIn={false} /></div>
 }
 export function HireabilityEmailPreview() {
   return <div className="mx-auto max-w-2xl px-6 py-12"><CreateAccountForm email="dana@example.com" ask={HIREABILITY_ASK} /></div>

@@ -799,7 +799,9 @@ model CandidateProfile {
 
   // Resume Book — separate consent from recruiterDatabaseOptIn above (Resume
   // Book is scoped to resume + fit-matching only, not full profile access).
-  // Defaults true — the resume-upload form's checkbox is pre-checked and
+  // Read it through inResumeBook (src/lib/resume/resume-book.ts): since
+  // 2026-12-30 the default counts as no until the member answers, and the
+  // upload checkbox starts unticked. The column defaults true because
   // every candidate already in the system was backfilled to true when this
   // shipped. A candidate who wants out unchecks it there or flips it off on
   // the Privacy page at any time.
