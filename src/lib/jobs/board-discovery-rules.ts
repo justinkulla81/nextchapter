@@ -9,7 +9,7 @@ export type { BoardSystem, IndexBlock } from '@/lib/jobs/common-crawl-index'
 import type { BoardSystem } from '@/lib/jobs/common-crawl-index'
 
 /** The systems the discovered-board feed reads itself. Workday boards are found and checked, then read by the Workday feeds. */
-export const FEED_SYSTEMS: readonly BoardSystem[] = ['greenhouse', 'lever', 'ashby', 'smartrecruiters', 'recruitee', 'bamboohr', 'breezy', 'teamtailor', 'rippling', 'paylocity']
+export const FEED_SYSTEMS: readonly BoardSystem[] = ['greenhouse', 'lever', 'ashby', 'smartrecruiters', 'recruitee', 'bamboohr', 'breezy', 'teamtailor', 'rippling', 'paylocity', 'dayforce']
 
 // ---- Reading a board ----------------------------------------------------------------------------------------------------------
 
@@ -393,6 +393,36 @@ export function paylocityJobs(html: string | null): { employer: string | null; j
   return { employer, jobs, total: all.length }
 }
 
+type DayforceJob = {
+  jobPostingId?: number | string; jobTitle?: string; jobDescription?: string; postingStartTimestampUTC?: string; hasVirtualLocation?: boolean
+  postingLocations?: { formattedAddress?: string; isoCountryCode?: string; stateCode?: string; cityName?: string }[]
+}
+
+/**
+ * Dayforce: one page of the board's job search (/api/geo/<namespace>/jobposting/search, 25 jobs a page, each with its text). A job
+ * is kept when one of its places is in the US, or it is virtual with no place abroad. Its address is the board's own job page.
+ */
+export function dayforceJobs(key: string, data: { jobPostings?: DayforceJob[] } | null, employer: string): BoardJob[] {
+  const [ns, board] = key.split('/')
+  return (data?.jobPostings ?? []).flatMap((j) => {
+    const id = j.jobPostingId == null ? '' : String(j.jobPostingId)
+    if (!id || !j.jobTitle) return []
+    const places = j.postingLocations ?? []
+    const us = places.find((p) => /^us$/i.test(p.isoCountryCode ?? '') || (!p.isoCountryCode && isUsJob(p.formattedAddress ?? null)))
+    if (!us && !(j.hasVirtualLocation && !places.some((p) => p.isoCountryCode && !/^us$/i.test(p.isoCountryCode)))) return []
+    const state = us ? (us.stateCode && STATE_CODES.has(us.stateCode.toUpperCase()) ? us.stateCode.toUpperCase() : stateIn(us.formattedAddress)) : null
+    const city = us?.cityName?.trim() || (us?.formattedAddress ? us.formattedAddress.split(',')[0].trim() : null)
+    const location = us ? [city, state].filter(Boolean).join(', ') || us.formattedAddress || null : 'Remote, United States'
+    const url = `https://jobs.dayforcehcm.com/en-US/${ns}/${board}/jobs/${id}`
+    return [{
+      id,
+      url,
+      urls: [url, url.replace(`/${ns}/${board}/`, `/${ns}/${board.toUpperCase()}/`)],
+      posting: posting({ title: j.jobTitle, employer, location, state, city: us ? city : null, description: htmlToText(j.jobDescription ?? ''), postedAt: dateOf(j.postingStartTimestampUTC), employmentType: null }),
+    }]
+  })
+}
+
 export function smartRecruitersText(detail: { jobAd?: { sections?: Record<string, { title?: string; text?: string }> } } | null): string {
   const s = detail?.jobAd?.sections ?? {}
   return ['jobDescription', 'qualifications', 'additionalInformation', 'companyDescription']
@@ -404,7 +434,7 @@ export function smartRecruitersText(detail: { jobAd?: { sections?: Record<string
 /** The employer's name from a board page's <title> ("Notion Jobs", "Palantir Technologies"), for systems whose API gives none. */
 /** A job system's own name ("BambooHR"), which a board's page title can carry instead of the employer's. */
 export function isJobSystemName(name: string | null | undefined): boolean {
-  return /^(bamboo\s?hr|greenhouse|lever|ashby|smart\s?recruiters|recruitee|breezy(\s?hr)?|teamtailor|rippling|paylocity)$/i.test((name ?? '').trim())
+  return /^(bamboo\s?hr|greenhouse|lever|ashby|smart\s?recruiters|recruitee|breezy(\s?hr)?|teamtailor|rippling|paylocity|dayforce)$/i.test((name ?? '').trim())
 }
 
 /** The employer on BambooHR's /careers/company-info. Its careers page is titled "BambooHR" for every customer. */

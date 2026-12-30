@@ -9,7 +9,7 @@ import { parseJobPostingLd } from '@/lib/jobs/gov-feed-core'
 import {
   isPassingFailure, PASSING_FAILURE_RETRY_MS,
   ashbyJobs, bambooCompanyName, bambooDetail, bambooJobs, ashbyBoardPrefixes, BOARD_OPEN_JOBS_CAP_DEFAULT, boardLanes, mostCommonName, breezyJobs, FEED_SYSTEMS, greenhouseJobs, isJobSystemName, leverJobs, nameFromTitle, nextReadDelayMs,
-  paylocityJobs, recruiteeJobs, ripplingCompanyName, ripplingDetail, ripplingJobs, smartRecruitersJobs, smartRecruitersText, teamtailorJobs,
+  dayforceJobs, paylocityJobs, recruiteeJobs, ripplingCompanyName, ripplingDetail, ripplingJobs, smartRecruitersJobs, smartRecruitersText, teamtailorJobs,
   newRowsAllowed, type BoardJob, type BoardSystem,
 } from '@/lib/jobs/board-discovery-rules'
 
@@ -32,7 +32,7 @@ const BOARDS_PER_RUN = 500
 // One worker at 1 s a request reads about 200 in the run's budget.
 // Rippling takes two requests a board (the list and one job for the employer's name), so about 100 fit; in the general lane its
 // boards never came up behind older boards of other systems (none of 1,554 read by 2026-12-30).
-const PACED_SYSTEMS: Record<string, number> = { paylocity: 180, rippling: 100 }
+const PACED_SYSTEMS: Record<string, number> = { paylocity: 180, rippling: 100, dayforce: 100 }
 // The owner asked to be consulted before the board passes about 600k open jobs (crawlers re-rendering job pages cost egress).
 // New rows stop at this size; confirming and archiving go on. Raise BOARD_OPEN_JOBS_CAP in Vercel once the owner agrees.
 
@@ -53,7 +53,7 @@ const SMART_MAX_PAGES = 20
 
 const SOURCE_NAME: Record<string, string> = {
   greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', smartrecruiters: 'SmartRecruiters', recruitee: 'Recruitee', bamboohr: 'BambooHR',
-  breezy: 'Breezy', teamtailor: 'Teamtailor', rippling: 'Rippling', paylocity: 'Paylocity',
+  breezy: 'Breezy', teamtailor: 'Teamtailor', rippling: 'Rippling', paylocity: 'Paylocity', dayforce: 'Dayforce',
 }
 
 export interface DiscoveredFeedResult {
@@ -82,7 +82,7 @@ export interface DiscoveredFeedResult {
 // a board dead: the board stays due for the next run.
 // Hosts that answer 429 to our servers when 8 workers read them at once: one request per gap. api.rippling.com refused a whole run's
 // 450 boards on 2026-12-29 (2 requests a board: the list and one job for the employer's name).
-const PACED_HOSTS: Record<string, number> = { 'recruiting.paylocity.com': 1000, 'api.rippling.com': 1000 }
+const PACED_HOSTS: Record<string, number> = { 'recruiting.paylocity.com': 1000, 'api.rippling.com': 1000, 'jobs.dayforcehcm.com': 500 }
 const nextSlot = new Map<string, number>()
 const throttled = new Set<string>()
 
@@ -318,15 +318,87 @@ async function readBoard(b: Board, deadline: number): Promise<Read> {
       if (employer) p.jobs.forEach((j) => { j.posting.employer = employer })
       return { ok: true, complete: true, jobs: p.jobs, total: p.total, employer, ownPrefix: '' }
     }
+    case 'dayforce': {
+      const [ns, board] = b.key.split('/')
+      const own = `https://jobs.dayforcehcm.com/en-US/${ns}/${board}/jobs/`
+      if (!ns || !board) return fail(own)
+      const jobs: BoardJob[] = []
+      let total = 0
+      let complete = false
+      let name: string | null = isJobSystemName(b.employer) ? null : b.employer
+      for (let page = 0; page < DAYFORCE_MAX_PAGES; page++) {
+        if (Date.now() > deadline) break
+        const r = await dayforceSearch(ns, board, page * 25)
+        if (r.throttled) return page === 0 ? { ...fail(own), throttled: true } : { ok: true, complete: false, jobs, total, employer: name, ownPrefix: own }
+        if (!r.ok) return page === 0 ? fail(own, r.status) : { ok: true, complete: false, jobs, total, employer: name, ownPrefix: own }
+        const d = r.data as { maxCount?: number; jobPostings?: unknown[] }
+        total = d.maxCount ?? 0
+        if (page === 0 && total > 0 && !name) name = (await nameFromOurRows([own])) ?? (await dayforceSiteName(ns, board))
+        if (!name) break
+        jobs.push(...dayforceJobs(b.key, d as Parameters<typeof dayforceJobs>[1], name))
+        if (!d.jobPostings?.length || (page + 1) * 25 >= total) { complete = true; break }
+      }
+      return { ok: true, complete: complete || total === 0, jobs, total, employer: name, ownPrefix: own }
+    }
     default:
       return fail('')
   }
+}
+
+// ---- Dayforce ------------------------------------------------------------------------------------------------------------------
+// The board page loads its jobs from /api/geo/<namespace>/jobposting/search, a POST that carries the site's anti-forgery token (from
+// /api/auth/csrf, with its cookie), as the page itself does. No sign-in. One token a run, shared by every board.
+const DAYFORCE = 'https://jobs.dayforcehcm.com'
+const DAYFORCE_MAX_PAGES = 40
+let dayforceToken: Promise<{ token: string; cookie: string } | null> | null = null
+
+function dayforceCsrf(): Promise<{ token: string; cookie: string } | null> {
+  dayforceToken ??= (async () => {
+    try {
+      const r = await fetch(`${DAYFORCE}/api/auth/csrf`, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' }, signal: AbortSignal.timeout(20_000) })
+      if (!r.ok) return null
+      const token = ((await r.json()) as { csrfToken?: string }).csrfToken
+      const cookie = r.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')
+      return token ? { token, cookie } : null
+    } catch {
+      return null
+    }
+  })()
+  return dayforceToken
+}
+
+async function dayforceSearch(ns: string, board: string, offset: number): Promise<{ ok: boolean; data: unknown; throttled?: boolean; status: number }> {
+  const url = `${DAYFORCE}/api/geo/${encodeURIComponent(ns)}/jobposting/search`
+  if (!await pace(url)) return { ok: false, data: null, throttled: true, status: 0 }
+  const csrf = await dayforceCsrf()
+  if (!csrf) return { ok: false, data: null, status: 0 }
+  try {
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: { 'User-Agent': USER_AGENT, Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf.token, Cookie: csrf.cookie },
+      body: JSON.stringify({ clientNamespace: ns, jobBoardCode: board, cultureCode: 'en-US', distanceUnit: 0, paginationStart: offset }),
+      signal: AbortSignal.timeout(30_000),
+    })
+    if (r.status === 429) { throttled.add(hostOf(url)); return { ok: false, data: null, throttled: true, status: 429 } }
+    if (!r.ok) return { ok: false, data: null, status: r.status }
+    try { return { ok: true, data: await r.json(), status: r.status } } catch { return { ok: false, data: null, status: 0 } }
+  } catch {
+    return { ok: false, data: null, status: 0 }
+  }
+}
+
+/** The short client name Dayforce's board page gives (`candidateCorrespondenceClientName`, "ACV"), when our own rows give none. */
+async function dayforceSiteName(ns: string, board: string): Promise<string | null> {
+  const html = await getText(`${DAYFORCE}/en-US/${ns}/${board}`)
+  const n = /"candidateCorrespondenceClientName":"([^"]{2,80})"/.exec(html ?? '')?.[1]?.trim()
+  return n && !isJobSystemName(n) ? n : null
 }
 
 export async function runDiscoveredBoardFeed(now = new Date(), opts: { boards?: Board[] } = {}): Promise<DiscoveredFeedResult> {
   const started = Date.now()
   throttled.clear()
   nextSlot.clear()
+  dayforceToken = null
   const paced = Object.keys(PACED_SYSTEMS)
   const due = { status: { in: ['new', 'live', 'empty', 'dead'] }, failures: { lt: 4 }, nextReadAt: { lte: now } }
   const select = { id: true, system: true, key: true, employer: true } as const
