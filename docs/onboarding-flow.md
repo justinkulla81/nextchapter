@@ -22,7 +22,9 @@ Every "Get your hireability score" button (formerly "Market Reality Assessment";
 page box) opens `/onboarding/hireability`:
 
 1. **Résumé.** The upload (`startResumeUpload` with `flow=hireability`) marks the profile (`journeyDetails.hireabilityFirstAt`,
-   `entry=market_reality`, `assessmentComplete`; `src/lib/onboarding/hireability.ts`) and reads it as above.
+   `entry=market_reality`, `assessmentComplete`; `src/lib/onboarding/hireability.ts`) and reads it as above. The page (`HireabilityStart`, 2026-12-30) shows a
+   sample score beside the upload; the Résumé Book choice comes up once a file is chosen, before anything is sent. Files over 4 MB are
+   turned away in the browser, because the host rejects a request over 4.5 MB.
 2. **Email.** "We can’t help you if we don’t know you." The address read from the résumé is pre-filled, and nothing is sent until
    the person confirms it (`CreateAccountForm` with `ask`). The anonymous session becomes the account by Supabase's email
    confirmation link, so nobody can open an account under an address they cannot read.
@@ -33,7 +35,8 @@ page box) opens `/onboarding/hireability`:
 
 Links that already carry an answer or promise a plan built from one stay on the question flow (`QUESTIONS_START_HREF`): place and
 board situation choices, the laid-off starts, the laid-off, runway, deadline, unemployment, next-move and AI-plan box copy, and lead
-emails with a situation. Events: `resume_upload_accepted {flow}`, `hireability_email_confirmed`, `account_confirmation_sent`,
+emails with a situation. Events: `resume_upload_accepted {flow}`, `hireability_file_chosen`, `hireability_upload_failed`, `hireability_email_confirmed`,
+`hireability_email_changed`, `account_confirmation_sent`,
 `hireability_score_shown`, `hireability_fix_clicked`, `hireability_questions_clicked`.
 
 ## Rapid response: a layoff's people come in with the layoff answered (owner brief, 2026-12-21)

@@ -5,7 +5,8 @@ import { getCurrentUser } from '@/lib/supabase/get-current-user'
 import { getOrCreateCandidateProfile } from '@/lib/profile'
 import { prisma } from '@/lib/prisma'
 import { redirectIfNotCandidate } from '@/lib/auth/redirect-non-candidate'
-import { ResumeUploadForm } from '@/components/dashboard/ResumeUploadForm'
+import { HireabilityStart } from '@/components/onboarding/HireabilityStart'
+import { HIREABILITY_ASK } from '@/lib/onboarding/hireability-shared'
 import { CreateAccountForm } from '@/components/onboarding/CreateAccountForm'
 import { ExistingAccountNotice } from '@/components/auth/ExistingAccountNotice'
 import { ResumeParseProgress } from '@/components/onboarding/bundles/ResumeParseProgress'
@@ -50,9 +51,9 @@ export default async function HireabilityPage() {
     const reading = parseView(readParseState(profile.journeyDetails))
     if (reading.kind === 'processing' || reading.kind === 'failed') {
       return (
-        <Frame title="Reading your résumé" lead="This takes about a minute. Your score is worked out from what we read.">
+        <Frame title="Reading your résumé" lead="Next, tell us where to send your score.">
           {reading.kind === 'processing' ? (
-            <ResumeParseProgress fileName={reading.fileName} />
+            <ResumeParseProgress fileName={reading.fileName} hireability />
           ) : (
             <ResumeParseProblem fileName={reading.fileName} stalled={reading.stalled} />
           )}
@@ -85,27 +86,18 @@ export default async function HireabilityPage() {
       }
 
       return (
-        <Frame title="We can’t help you if we don’t know you." lead="Your résumé is read and your score is being worked out now.">
-          <CreateAccountForm
-            email={profile.email}
-            confidentialSearchMode={profile.confidentialSearchMode}
-            loginNext={loginNext}
-            ask={{
-              prompt: 'Where should we send your score? We’ll email you a link to open your free account, and your score is the first thing you’ll see.',
-              button: 'Send my score',
-              sentWhat: 'open your account and see your hireability score',
-            }}
-          />
-        </Frame>
+        <CreateAccountForm
+          email={profile.email}
+          confidentialSearchMode={profile.confidentialSearchMode}
+          loginNext={loginNext}
+          ask={HIREABILITY_ASK}
+        />
       )
     }
   }
 
   return (
-    <Frame title="Your hireability score" lead="How employers will read your résumé right now. Upload it and your score is the first thing you see in your free account.">
-      <ResumeUploadForm showNarrativePicker={false} resumeBookOptIn={profile?.resumeBookOptIn ?? true} background flow="hireability" initialError={rejectedReason} />
-      <p className="text-sm text-muted-foreground">No questions first. Once you’re in, a few answers make the score more accurate.</p>
-    </Frame>
+    <HireabilityStart resumeBookOptIn={profile?.resumeBookOptIn ?? true} initialError={rejectedReason} />
   )
 }
 
@@ -113,8 +105,8 @@ function Frame({ title, lead, children }: { title: string; lead?: string; childr
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {lead && <p className="mt-1 text-muted-foreground">{lead}</p>}
+        <h1 className="font-display text-3xl font-semibold tracking-tight text-balance text-ink sm:text-4xl">{title}</h1>
+        {lead && <p className="mt-3 text-lg text-muted-foreground">{lead}</p>}
       </div>
       {children}
     </div>

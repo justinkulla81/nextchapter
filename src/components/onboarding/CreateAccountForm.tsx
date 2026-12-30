@@ -8,8 +8,10 @@ import { ExistingAccountNotice } from '@/components/auth/ExistingAccountNotice'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { looksLikeCorporateDomain } from '@/lib/text/email-domain'
+import { cn } from '@/lib/utils'
 import { posthog } from '@/lib/posthog/client'
 
+const ASK_TITLE = 'font-display text-3xl font-semibold tracking-tight text-balance text-ink sm:text-4xl'
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 // The email is normally already known (resume-derived / confirmed earlier in
@@ -36,7 +38,7 @@ export function CreateAccountForm({
    * Ask before sending (the hireability flow): the email read from the résumé is shown pre-filled in the field, and nothing is
    * sent until the person confirms it. Without it the link goes to the résumé's address at once.
    */
-  ask?: { prompt: string; button: string; sentWhat: string }
+  ask?: { title: string; prompt: string; note: string; button: string; sentWhat: string }
   /** Where an existing member lands after logging in (the job they asked about). */
   loginNext?: string
   confidentialSearchMode?: boolean
@@ -178,16 +180,29 @@ export function CreateAccountForm({
     setResent(true)
   }
 
+  if (blocked && ask) {
+    return (
+      <div className="space-y-6">
+        <h1 className={ASK_TITLE}>You already have an account</h1>
+        <ExistingAccountNotice needsPassword={blocked.needsPassword} email={email} next={loginNext} />
+      </div>
+    )
+  }
+
   if (blocked) {
     return <ExistingAccountNotice needsPassword={blocked.needsPassword} email={email} next={loginNext} />
   }
 
   if (sent) {
     return (
-      <div className="space-y-2">
+      <div className={ask ? 'space-y-4' : 'space-y-2'}>
+        {ask && <h1 className={ASK_TITLE}>Check your email</h1>}
+        <p className={ask ? 'text-lg text-ink' : 'text-sm text-muted-foreground'}>
+          We sent <span className="font-semibold break-words">{email}</span> a link to set your password and{' '}
+          {ask?.sentWhat ?? 'see your hireability score'}.
+        </p>
         <p className="text-sm text-muted-foreground">
-          Check <span className="font-medium">{email}</span> for a link to set your password and
-          {ask?.sentWhat ?? 'see your hireability score'}. Confirmation emails can occasionally take a while to
+          Confirmation emails can occasionally take a while to
           arrive — if you don&apos;t see it after a few minutes, check spam or resend it below.
         </p>
         <button
@@ -198,6 +213,21 @@ export function CreateAccountForm({
         >
           {resent ? 'Confirmation email sent!' : 'Resend confirmation email'}
         </button>
+        {ask && (
+          <button
+            type="button"
+            onClick={() => {
+              posthog.capture('hireability_email_changed', {})
+              setSent(false)
+              setResent(false)
+              setResendError(null)
+              setNeedsEmailInput(true)
+            }}
+            className="block text-sm text-primary underline underline-offset-4"
+          >
+            Use a different email
+          </button>
+        )}
         {resendError && <p className="text-sm text-destructive">{resendError}</p>}
       </div>
     )
@@ -226,8 +256,9 @@ export function CreateAccountForm({
   // "Sending a confirmation link to …" spinner with nowhere to go.
   if (needsEmailInput) {
     return (
-      <form onSubmit={handleManualEmailSubmit} className="space-y-3">
-        <p className="text-sm text-muted-foreground">
+      <form onSubmit={handleManualEmailSubmit} className={cn(ask ? 'space-y-4' : 'space-y-3', submittingManualEmail && 'cursor-progress')}>
+        {ask && <h1 className={ASK_TITLE}>{ask.title}</h1>}
+        <p className={ask ? 'text-lg text-ink' : 'text-sm text-muted-foreground'}>
           {ask ? ask.prompt : 'We couldn’t find an email on your resume — enter the one you’d like your report and account confirmation sent to.'}
         </p>
         <div className="space-y-1">
@@ -242,16 +273,18 @@ export function CreateAccountForm({
             onChange={(e) => setEmailInput(e.target.value)}
             placeholder="you@example.com"
             aria-invalid={!!emailInputError}
+            className={ask ? 'h-12 bg-white text-base' : undefined}
           />
           {emailInputError && <p className="text-sm text-destructive">{emailInputError}</p>}
         </div>
         <Button
           type="submit"
           disabled={submittingManualEmail}
-          className={submittingManualEmail ? 'cursor-progress' : undefined}
+          className={cn(submittingManualEmail && 'cursor-progress', ask && 'min-h-14 w-full rounded-full bg-action px-8 text-base font-semibold text-action-foreground hover:bg-action hover:brightness-95 sm:w-auto')}
         >
           {submittingManualEmail ? 'Sending…' : ask ? ask.button : 'Send confirmation link'}
         </Button>
+        {ask && <p className="text-sm text-muted-foreground">{ask.note}</p>}
       </form>
     )
   }

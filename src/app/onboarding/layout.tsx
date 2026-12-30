@@ -44,10 +44,11 @@ export default async function OnboardingLayout({ children }: { children: React.R
   const bundles = flowOfProfile(profile, user?.email) === 'bundles'
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="group/onboarding flex min-h-screen flex-col">
+      {/* A page that holds a [data-wide] element (the hireability start) gets the wider frame. */}
       <PendingNetworkJoin />
       <header className="border-b border-border">
-        <div className="mx-auto max-w-2xl px-6 pt-4">
+        <div className="mx-auto max-w-2xl px-6 pt-4 group-has-data-wide/onboarding:max-w-[75rem] group-has-data-wide/onboarding:pb-4">
           <Logo className="text-2xl" />
         </div>
         {!bundles && (
@@ -61,8 +62,8 @@ export default async function OnboardingLayout({ children }: { children: React.R
           />
         )}
       </header>
-      <main className="flex flex-1 justify-center px-6 py-12">
-        <div className="w-full max-w-2xl">{children}</div>
+      <main className="flex flex-1 justify-center px-6 py-12 group-has-data-wide/onboarding:py-8">
+        <div className="w-full max-w-2xl group-has-data-wide/onboarding:max-w-6xl">{children}</div>
       </main>
     </div>
   )
