@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/privacy-policy' },
 }
 
-const EFFECTIVE_DATE = 'December 29, 2026'
+const EFFECTIVE_DATE = 'December 30, 2026'
 
 export default function PrivacyPolicyPage() {
   return (
@@ -19,8 +19,8 @@ export default function PrivacyPolicyPage() {
 
       <div className="mt-8 space-y-8 text-base leading-relaxed text-foreground">
         <p>
-          NextChapter (&quot;NextChapter,&quot; &quot;we,&quot; &quot;us,&quot; or &quot;our&quot;)
-          operates launchyournextchapter.com and the NextChapter platform (the
+          Consequential Capital LLC, a New York limited liability company that operates NextChapter
+          (&quot;NextChapter,&quot; &quot;we,&quot; &quot;us,&quot; or &quot;our&quot;), runs launchyournextchapter.com and the NextChapter platform (the
           &quot;Service&quot;). This Privacy Policy explains what information we collect, how we
           use it, and the choices you have. By creating a profile or otherwise using the Service,
           you agree to the practices described here.
