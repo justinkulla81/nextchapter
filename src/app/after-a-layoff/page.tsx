@@ -2,20 +2,25 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Logo } from '@/components/Logo'
-import { AfterLayoffStart } from '@/components/marketing/AfterLayoffStart'
+import { LetGoStart } from '@/components/marketing/LetGoStart'
+import { UnemploymentStart } from '@/components/marketing/UnemploymentStart'
+import { letGoFrom } from '@/lib/layoffs/let-go'
+import type { LetGoState } from '@/lib/layoffs/let-go-types'
+import { INDUSTRIES } from '@/lib/seo/topics'
 import { unemploymentStates } from '@/lib/marketing/unemployment-start'
 import { canonical } from '@/lib/seo/canonical'
 import { FOUNDER_LINE } from '@/lib/marketing/founder-line'
 
-// The page the owner sends to people who were just let go (LinkedIn, direct). One registration ask: the email form in the hero
-// (docs: one registration ask per public page). The link's ?utm_source=<who> is saved on the lead (source "after-a-layoff:<who>";
-// "after-a-layoff:li", LinkedIn, when the link has no tag). The four feature rows are the owner's value proposition: personalized job
-// search, the AI coach, career exploration, fractional work. Beside the email form the hero asks the first question of any job loss,
-// "Have you filed for unemployment?", and answers it for their state (optional, and never a second registration ask). The images are the member screens with sample data. Kept out of the
-// index: it is reached by link, not by search.
+// The page the owner sends to people who were just let go (LinkedIn, direct). The offer comes before any ask (owner, 2026-12-30): name
+// the company that let you go and see who is hiring in the same line of work, no email. A link can name the company,
+// /after-a-layoff?company=oracle, and the page opens speaking to its people. The one registration ask is the button under that answer.
+// The link's ?utm_source=<who> is kept as the source ("after-a-layoff:<who>"; ":li", LinkedIn, when the link has no tag). Unemployment
+// and the first-week plan by email are further down. The four feature rows are the owner's value proposition: personalized job search,
+// the AI coach, career exploration, fractional work. The images are the member screens with sample data. Kept out of the index: it is
+// reached by link, not by search.
 export const metadata: Metadata = {
-  title: 'Laid off? Fired? Downsized? We can help you back faster | NextChapter',
-  description: 'Your free job transition account: an AI coach that knows your whole search, jobs that fit you with the reason for each, other roles you could do, and fractional work.',
+  title: 'Laid off? See who is hiring now | NextChapter',
+  description: 'Tell us which company let you go and see the employers in the same line of work that are hiring. Free, no email needed.',
   ...canonical('/after-a-layoff'),
   robots: { index: false, follow: true },
 }
@@ -111,7 +116,7 @@ const FAQ = [
   { q: 'Is it for me if I was fired, not laid off?', a: 'Yes. NextChapter is for anyone out of work, however it happened: laid off or let go, resigned, or taking a break.' },
   { q: 'Do I need a résumé?', a: 'No. You can start without a résumé and without an account.' },
   { q: 'Is the coach a person?', a: 'No. Your coach, Victoria, is AI, and we say so.' },
-  { q: 'What do you do with my email?', a: 'We send the plan. You can unsubscribe from any email we send.' },
+  { q: 'What do you do with my email?', a: 'If you ask for your first-week plan, we send it. You can unsubscribe from any email we send.' },
 ]
 
 function Shot({ f }: { f: Feature }) {
@@ -125,7 +130,12 @@ function Shot({ f }: { f: Feature }) {
   )
 }
 
-export default function AfterALayoffPage() {
+export default async function AfterALayoffPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams
+  const company = typeof sp.company === 'string' ? sp.company : ''
+  // A company we cannot place (or a failed read) opens the page with the question, not with an error.
+  const found: LetGoState = company ? await letGoFrom({ company }).catch(() => ({ status: 'ask' as const })) : { status: 'ask' }
+  const initial: LetGoState = found.status === 'found' ? found : { status: 'ask' }
   return (
     <div className="theme-redesign flex flex-1 flex-col bg-white text-ink">
       <header className="border-b border-border">
@@ -137,20 +147,12 @@ export default function AfterALayoffPage() {
       </header>
 
       <main>
-        <section aria-labelledby="fired-heading" className="mx-auto max-w-6xl px-6 pt-8 pb-14 lg:pt-12">
-          <AfterLayoffStart states={unemploymentStates()}>
-            <p className="text-sm font-semibold tracking-widest text-muted-foreground uppercase">Laid off? Fired? Downsized?</p>
-            <h1 id="fired-heading" className="mt-3 font-display text-4xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl">
-              We can help you back faster.
-            </h1>
-            <p className="mt-4 max-w-xl text-lg text-muted-foreground">
-              A free AI coach that knows your whole search: jobs that fit you and why, and a plan that changes when the search stalls.
-            </p>
-          </AfterLayoffStart>
+        <section aria-labelledby="fired-heading" className="bg-tint-sky px-6 py-16 sm:py-24">
+          <LetGoStart initial={initial} industries={INDUSTRIES.map((i) => i.name)} utmSource={typeof sp.utm_source === 'string' ? sp.utm_source : null} />
         </section>
 
-        <section aria-label="Why a résumé is not enough" className="bg-tint-sky">
-          <div className="mx-auto max-w-6xl px-6 py-10 text-center">
+        <section aria-label="Why a résumé is not enough">
+          <div className="mx-auto max-w-6xl px-6 pt-16 text-center">
             <p className="mx-auto max-w-3xl font-display text-2xl leading-snug font-semibold text-balance text-ink sm:text-3xl">
               A hiring manager scores you on 15 things. A résumé speaks to 2 of them.
             </p>
@@ -184,6 +186,10 @@ export default function AfterALayoffPage() {
               </div>
             </section>
           ))}
+        </div>
+
+        <div className="bg-tint-sky px-6 py-16">
+          <UnemploymentStart states={unemploymentStates()} />
         </div>
 
         <section aria-label="How it works" className="bg-tint-sun">

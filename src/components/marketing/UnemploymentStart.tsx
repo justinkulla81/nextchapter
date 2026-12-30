@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { AfterLayoffForm } from '@/components/marketing/AfterLayoffForm'
 import { SECONDARY_ACTION } from '@/components/ui/secondary-action'
 import { rememberState, useVisitorState } from '@/lib/capture/visitor-state'
@@ -25,10 +25,10 @@ const ADVICE: Record<AnswerKey, { title: string; body: string }> = {
 const usd = (n: number) => `$${n.toLocaleString('en-US')}`
 
 /**
- * The top of /after-a-layoff: the headline (children) and the email form, with the unemployment question beside it. The question is
- * optional and answers on the spot; an answer travels with the email, so the first-week plan is written for it.
+ * "Have you filed for unemployment?" on /after-a-layoff, below the fold: what their state pays, the next step for their answer, and
+ * their first-week plan by email for anyone who wants it. The email is optional and nothing on the page waits for it.
  */
-export function AfterLayoffStart({ states, children }: { states: UnemploymentState[]; children: ReactNode }) {
+export function UnemploymentStart({ states }: { states: UnemploymentState[] }) {
   const visitor = useVisitorState()
   const [picked, setPicked] = useState<string | null>(null)
   const [answer, setAnswer] = useState<AnswerKey | null>(null)
@@ -37,19 +37,7 @@ export function AfterLayoffStart({ states, children }: { states: UnemploymentSta
   const advice = answer ? ADVICE[answer] : null
 
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-14 [&>*]:min-w-0">
-      <div>
-        {children}
-        <div className="mt-6 rounded-3xl bg-navy p-6 text-white shadow-xl sm:p-8">
-          <p className="text-2xl font-semibold tracking-tight">Start your free account</p>
-          <p className="mt-1 mb-5 text-base text-white/85">Enter your email. We set you up now and send your first-week plan.</p>
-          {/* A state we only guessed from their connection is not sent: it counts once they pick it or answer the question. */}
-          <AfterLayoffForm unemployment={{ answerKey: answer ?? '', homeState: picked || answer ? code : '' }} />
-          <p className="mt-4 text-sm text-white/85">Free for Members, always. No résumé needed.</p>
-        </div>
-      </div>
-
-      <section aria-labelledby="ui-question" className="rounded-3xl bg-tint-sky p-6 sm:p-8">
+    <section aria-labelledby="ui-question" className="mx-auto max-w-3xl">
         <h2 id="ui-question" className="font-display text-2xl leading-snug font-semibold text-ink sm:text-3xl">Have you filed for unemployment?</h2>
         <label className="mt-5 block text-sm font-semibold text-ink">
           State you worked in
@@ -105,7 +93,11 @@ export function AfterLayoffStart({ states, children }: { states: UnemploymentSta
             )}
           </div>
         )}
-      </section>
-    </div>
+        <div className="mt-8 border-t border-navy/15 pt-6">
+          <p className="mb-3 text-base font-semibold text-ink">Want your first week as a plan? We can email it to you.</p>
+          {/* A state we only guessed from their connection is not sent: it counts once they pick it or answer the question. */}
+          <AfterLayoffForm unemployment={{ answerKey: answer ?? '', homeState: picked || answer ? code : '' }} />
+        </div>
+    </section>
   )
 }

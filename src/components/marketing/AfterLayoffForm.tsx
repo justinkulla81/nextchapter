@@ -1,42 +1,26 @@
 'use client'
 
-import { useActionState, useEffect, useSyncExternalStore } from 'react'
+import { useActionState, useSyncExternalStore } from 'react'
 import { Button } from '@/components/ui/button'
 import { submitJourneyLead, type JourneyState } from '@/lib/leads/actions'
-import { QUESTIONS_START_HREF } from '@/lib/onboarding/resume-rule'
 import { AFTER_LAYOFF_UNTAGGED, afterLayoffSource } from '@/lib/marketing/after-layoff-source'
-import { posthog } from '@/lib/posthog/client'
 import { cn } from '@/lib/utils'
 
 const SITUATION = 'laid-off'
 
 const noSubscribe = () => () => {}
 
-/** `unemployment`: the answer to the question beside the form, sent with the email (empty when not answered). */
+/** Emails the first-week plan; it is not a sign-up. `unemployment`: the answer to the question beside the form, sent with the email (empty when not answered). */
 export function AfterLayoffForm({ className, unemployment }: { className?: string; unemployment?: { answerKey: string; homeState: string } }) {
   // Read from the address rather than useSearchParams, so the form is in the page's HTML and does not pop in after it loads.
   const query = useSyncExternalStore(noSubscribe, () => window.location.search, () => null)
   const source = query === null ? AFTER_LAYOFF_UNTAGGED : afterLayoffSource(new URLSearchParams(query).get('utm_source'))
-  const next = `${QUESTIONS_START_HREF}&from=${encodeURIComponent(source)}`
   const [state, action, pending] = useActionState<JourneyState, FormData>(submitJourneyLead, undefined)
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    posthog.capture('after_a_layoff_viewed', { source: afterLayoffSource(params.get('utm_source')), utmSource: params.get('utm_source'), utmCampaign: params.get('utm_campaign') })
-  }, [])
-
-  // Straight into registration: no second question. The registration page fills in the situation from the source on the link,
-  // and the lead cookie set by the action prefills their email on the details step.
-  useEffect(() => {
-    // A full page load, not the router: registration is on another host, which the router cannot fetch from.
-    if (state?.done && query !== null) window.location.replace(next)
-  }, [state, query, next])
 
   if (state?.done) {
     return (
-      <p role="status" className="max-w-xl rounded-2xl bg-white p-5 text-base font-semibold text-ink">
-        Got it. Setting up your account…{' '}
-        <a href={next} className="text-brand underline underline-offset-4">Continue</a>
+      <p role="status" className="rounded-2xl bg-white p-5 text-base font-semibold text-ink">
+        {state.capped ? 'We saved your email, but today’s plan emails are used up, so yours has not gone out.' : `Your plan is on its way to ${state.email ?? 'you'}. If it is not there in a few minutes, check spam.`}
       </p>
     )
   }
@@ -45,7 +29,7 @@ export function AfterLayoffForm({ className, unemployment }: { className?: strin
     <form
       action={action}
       noValidate
-      className={cn('flex flex-col gap-3', className, pending && 'cursor-wait')}
+      className={cn('flex flex-col gap-3 sm:flex-row sm:flex-wrap', className, pending && 'cursor-wait')}
     >
       <input type="hidden" name="situation" value={SITUATION} />
       <input type="hidden" name="source" value={source} />
@@ -65,13 +49,13 @@ export function AfterLayoffForm({ className, unemployment }: { className?: strin
         defaultValue={state?.email}
         placeholder="you@example.com"
         aria-invalid={state?.error ? true : undefined}
-        className="h-14 w-full rounded-lg border border-border bg-white px-4 text-lg text-ink"
+        className="h-14 min-w-0 rounded-full border border-border bg-white px-6 text-lg text-ink sm:flex-1"
       />
-      <Button type="submit" size="lg" disabled={pending} className="h-14 w-full rounded-full bg-action px-8 text-lg font-semibold text-action-foreground hover:bg-action hover:brightness-95">
-        {pending ? 'Starting…' : 'Start my account'}
+      <Button type="submit" size="lg" disabled={pending} className="h-14 shrink-0 rounded-full bg-navy px-8 text-lg font-semibold text-white hover:bg-navy/90">
+        {pending ? 'Sending…' : 'Email my plan'}
       </Button>
       {state?.error && (
-        <p role="alert" className="rounded-lg bg-white px-4 py-3 text-sm font-medium text-destructive">
+        <p role="alert" className="rounded-lg bg-white px-4 py-3 text-sm font-medium text-destructive sm:basis-full">
           {state.error}
         </p>
       )}

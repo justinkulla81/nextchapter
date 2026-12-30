@@ -159,7 +159,7 @@ export async function submitJourneyLead(_prev: JourneyState, formData: FormData)
       }
     }
 
-    // The /after-a-layoff form sends people straight into registration: the signed cookie prefills their email on the details step. Registration runs on candidate.<site>, so the cookie is set on the whole site's domain (a host-only cookie never reaches it).
+    // Someone who asks /after-a-layoff for their plan by email may start registration later: the signed cookie prefills their email on the details step. Registration runs on candidate.<site>, so the cookie is set on the whole site's domain (a host-only cookie never reaches it).
     if (source.startsWith('after-a-layoff')) {
       const jar = await cookies()
       // The value is the signed token the email links use (the details step verifies it and reads the address from it), not the lead's row token.
@@ -169,14 +169,11 @@ export async function submitJourneyLead(_prev: JourneyState, formData: FormData)
       } catch (error) {
         console.error('lead cookie failed:', error instanceof Error ? error.message : error)
       }
-      // The submit is recorded here, where the lead is saved: a browser event is lost when the redirect into registration starts before
-      // PostHog (loaded at browser idle) has loaded. It uses the visitor's PostHog id from their cookie when they have one, so it joins
+      // The submit is recorded here, where the lead is saved, so a browser that has not loaded PostHog yet does not lose it. It uses the visitor's PostHog id from their cookie when they have one, so it joins
       // their after_a_layoff_viewed; otherwise their email.
       const visitor = posthogDistinctId(jar.get(posthogCookieName())?.value) ?? email
       const landing = { source, utmSource: source.split(':')[1] ?? null, situation: persona.slug, emailed, capped, returning: !!existing }
       captureServerEvent(visitor, 'after_a_layoff_submitted', landing)
-      // The form always sends the visitor straight into registration, so this is recorded with the submit, not when the browser arrives.
-      captureServerEvent(visitor, 'after_a_layoff_registration_started', landing)
     }
     captureServerEvent(email, 'journey_lead_submitted', { situation: persona.slug, followup, source, emailed, capped, returning: !!existing, ...answers, helpCount: answers.helpPicked ? answers.helpPicked.split(',').length : 0 })
     return { done: true, email, slug: persona.slug, capped }
