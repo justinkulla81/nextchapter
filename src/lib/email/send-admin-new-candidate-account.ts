@@ -81,6 +81,8 @@ export async function maybeNotifyAdminOfNewCandidate(candidateId: string): Promi
   })
   if (!profile || profile.adminNewCandidateEmailSentAt) return
   if (!profile.firstName || !profile.lastName || !profile.email) return
+  // Someone applying to work here, sent or about to be: their profile is not for whoever is hiring (src/lib/careers/hiring-wall.ts).
+  if (await prisma.careerApplication.findFirst({ where: { candidateId }, select: { id: true } })) return
 
   // A second profile for someone who already has an account is not a new candidate: no email, and it stays unclaimed
   // so nothing is sent if the block is later cleared by mistake. (Two "New candidate: Chris Bates" emails, 2026-11-03.)

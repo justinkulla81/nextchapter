@@ -3,6 +3,9 @@ import { CAREER_ROLES } from '@/lib/careers/roles'
 /** The value of the "not listed" choice in the role dropdown. */
 export const OTHER_ROLE = 'other'
 
+/** Holds a started application in the browser until its owner has an account (set on /careers only). */
+export const PENDING_APPLICATION_COOKIE = 'nc_career_application'
+
 /** Roles a person can apply to: jobs, not the platform listings (coaches and recruiters join through their own pages). */
 export const APPLY_ROLES = CAREER_ROLES.filter((r) => r.kind !== 'platform')
 

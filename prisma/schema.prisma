@@ -4450,7 +4450,9 @@ model CareerApplication {
   claimToken            String
   registrationStartedAt DateTime?
   candidateId           String?
+  awaitingAccountSince  DateTime? // waiting for the person's NextChapter account; null: sent to the hiring team
 
+  @@index([candidateId])
   @@index([email])
   @@index([createdAt])
 }

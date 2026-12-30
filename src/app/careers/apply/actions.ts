@@ -2,7 +2,6 @@
 
 import { randomBytes } from 'node:crypto'
 import { redirect } from 'next/navigation'
-import { after } from 'next/server'
 import { cookies } from 'next/headers'
 import { prisma } from '@/lib/prisma'
 import { createClient } from '@/lib/supabase/server'
@@ -16,9 +15,10 @@ import { validateApplication } from '@/lib/careers/application'
 import { readResumeContact } from '@/lib/careers/resume-contact-server'
 import { MIN_RESUME_TEXT_LENGTH, UNREADABLE_RESUME_MESSAGE, missingContactMessage } from '@/lib/careers/resume-contact'
 import { extractResumeText } from '@/lib/resume/extract-text'
-import { sendCareerApplicationEmail } from '@/lib/email/send-career-application'
+import { sendWaitingApplication } from '@/lib/careers/hiring-wall'
 import { uploadResume } from '@/app/dashboard/resume/actions'
 import { BROWSER_MAX_UPLOAD_BYTES } from '@/lib/uploads/browser-limit'
+import { PENDING_APPLICATION_COOKIE } from '@/lib/careers/application'
 
 const MAX_FILE_SIZE = BROWSER_MAX_UPLOAD_BYTES
 const OFFER_WINDOW_MS = 24 * 60 * 60 * 1000
@@ -26,7 +26,7 @@ const OFFER_WINDOW_MS = 24 * 60 * 60 * 1000
 export type ApplyState =
   | {
       error?: string
-      submitted?: { applicationId: string; claimToken: string; firstName: string; canRegister: boolean }
+      submitted?: { applicationId: string; claimToken: string; firstName: string; roleTitle: string; sent: boolean }
     }
   | undefined
 
@@ -78,37 +78,51 @@ export async function submitCareerApplication(_prev: ApplyState, formData: FormD
       filePath: path,
       fileName: file.name,
       claimToken,
+      // It goes to the hiring team once the person has a NextChapter account (owner decision, 2026-12-30).
+      awaitingAccountSince: new Date(),
     },
     select: { id: true },
   })
 
-  // Someone already signed in as a member has nothing to register for.
-  const {
-    data: { user },
-  } = await (await createClient()).auth.getUser()
-  const canRegister = !user || user.is_anonymous === true
-
-  const fileBytes = Buffer.from(await file.arrayBuffer())
-  after(async () => {
-    await sendCareerApplicationEmail({
-      fullName,
-      email,
-      roleTitle: app.roleTitle,
-      note: app.note,
-      fileName: file.name,
-      file: fileBytes,
-    })
-  })
-
-  captureServerEvent(email, 'career_application_submitted', {
+  const memberId = await registeredMemberId()
+  captureServerEvent(memberId ?? row.id, 'career_application_submitted', {
     applicationId: row.id,
     roleSlug: app.roleSlug,
     roleTitle: app.roleTitle,
     hasNote: !!app.note,
-    canRegister,
+    hasAccount: !!memberId,
   })
+  if (memberId) {
+    await sendWaitingApplication(row.id, memberId)
+  } else {
+    // Held by this browser, so someone who turns out to have an account can log in and send it without uploading again.
+    ;(await cookies()).set(PENDING_APPLICATION_COOKIE, `${row.id}.${claimToken}`, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/careers', maxAge: OFFER_WINDOW_MS / 1000 })
+  }
 
-  return { submitted: { applicationId: row.id, claimToken, firstName: fullName.split(' ')[0], canRegister } }
+  return { submitted: { applicationId: row.id, claimToken, firstName: fullName.split(' ')[0], roleTitle: app.roleTitle, sent: !!memberId } }
+}
+
+/** The signed-in member's profile id, when they have finished registering. */
+async function registeredMemberId(): Promise<string | null> {
+  const {
+    data: { user },
+  } = await (await createClient()).auth.getUser()
+  if (!user || user.is_anonymous === true) return null
+  const profile = await prisma.candidateProfile.findUnique({ where: { userId: user.id }, select: { id: true, registrationCompletedAt: true } })
+  return profile?.registrationCompletedAt ? profile.id : null
+}
+
+/** "Send my application": a member who logged in after starting an application in this browser. */
+export async function sendPendingApplication(): Promise<{ error?: string } | undefined> {
+  const memberId = await registeredMemberId()
+  if (!memberId) return { error: 'Log in to your NextChapter account first, then send your application.' }
+  const jar = await cookies()
+  const [id, token] = (jar.get(PENDING_APPLICATION_COOKIE)?.value ?? '').split('.')
+  const app = id && token ? await prisma.careerApplication.findFirst({ where: { id, claimToken: token }, select: { id: true } }) : null
+  if (!app) return { error: 'We could not find that application. Upload your resume again below.' }
+  await sendWaitingApplication(app.id, memberId)
+  jar.delete({ name: PENDING_APPLICATION_COOKIE, path: '/careers' })
+  redirect('/careers/apply?sent=1')
 }
 
 export type RegisterState =
@@ -116,21 +130,21 @@ export type RegisterState =
   | undefined
 
 /**
- * "Yes, register me": starts the onboarding funnel with the resume the person just sent, so it is never asked for
+ * "Create my account": starts the onboarding funnel with the resume the person just sent, so it is never asked for
  * again. Runs the same resume pipeline as the funnel's own upload (reading it, filling the profile, the duplicate-account
  * check), then sends the person on to the next step.
  */
 export async function registerFromApplication(_prev: RegisterState, formData: FormData): Promise<RegisterState> {
   const id = String(formData.get('applicationId') ?? '')
   const token = String(formData.get('claimToken') ?? '')
-  if (!id || !token) return { error: 'This offer is no longer available. You can register from the home page.' }
+  if (!id || !token) return { error: 'This application has expired. Reload the page and upload your resume again.' }
 
   // One-time and time-limited, and only for the browser that holds the token.
   const claimed = await prisma.careerApplication.updateMany({
     where: { id, claimToken: token, registrationStartedAt: null, createdAt: { gte: new Date(Date.now() - OFFER_WINDOW_MS) } },
     data: { registrationStartedAt: new Date() },
   })
-  if (claimed.count !== 1) return { error: 'This offer is no longer available. You can register from the home page.' }
+  if (claimed.count !== 1) return { error: 'This application has expired. Reload the page and upload your resume again.' }
 
   const release = () => prisma.careerApplication.update({ where: { id }, data: { registrationStartedAt: null } }).catch(() => {})
   const app = await prisma.careerApplication.findUniqueOrThrow({ where: { id } })
@@ -155,6 +169,8 @@ export async function registerFromApplication(_prev: RegisterState, formData: Fo
       // Only the email is carried over; the name is read from the resume by the funnel's own reader.
       await prisma.candidateProfile.update({ where: { id: profile.id }, data: { email: profile.email || app.email } })
     }
+    // Linked now, so the application goes out when this profile's registration completes, however they get there.
+    await prisma.careerApplication.update({ where: { id }, data: { candidateId: profile.id } })
   } catch {
     await release()
     return { error: 'We could not set up your account just now. Please try again.' }
@@ -175,7 +191,6 @@ export async function registerFromApplication(_prev: RegisterState, formData: Fo
     return { error: result.error }
   }
 
-  await prisma.careerApplication.update({ where: { id }, data: { candidateId: profileId } })
   captureServerEvent(profileId, 'career_registration_started', { applicationId: id, roleSlug: app.roleSlug })
   redirect('/onboarding')
 }

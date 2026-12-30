@@ -2,6 +2,7 @@ import 'server-only'
 import { createResend } from '@/lib/email/resend-client'
 import { prisma } from '@/lib/prisma'
 import { getAccountActivityAdminEmail } from '@/lib/admin/auth'
+import { isNextChapterApplicant } from '@/lib/careers/hiring-wall'
 import AdminCandidateLoginEmail from '@/emails/admin-candidate-login'
 
 // Called from recordCandidateLoginIfDue right after it actually creates a
@@ -12,6 +13,9 @@ import AdminCandidateLoginEmail from '@/emails/admin-candidate-login'
 export async function notifyAdminOfCandidateLogin(candidateId: string, ip: string | null): Promise<void> {
   const adminEmail = getAccountActivityAdminEmail()
   if (!adminEmail || !process.env.RESEND_API_KEY) return
+
+  // Someone applying to work here: their job-search activity is not for whoever is hiring (src/lib/careers/hiring-wall.ts).
+  if (await isNextChapterApplicant(candidateId)) return
 
   const profile = await prisma.candidateProfile.findUnique({
     where: { id: candidateId },

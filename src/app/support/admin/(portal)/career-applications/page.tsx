@@ -7,15 +7,20 @@ const SHOWN = 200
 /**
  * Applications to work at NextChapter, newest first, with the résumé. The email to careers@ is a copy: from 2026-10-29 to 12-30 the
  * address bounced and 13 applications were saved with nowhere to see them.
+ * This is the hiring side: it shows what the person sent and never their member record (src/lib/careers/hiring-wall.ts).
  */
 export default async function CareerApplicationsPage() {
   await requireAdmin()
 
-  const applications = await prisma.careerApplication.findMany({
+  const [applications, unfinished] = await Promise.all([
+    prisma.careerApplication.findMany({
+    where: { awaitingAccountSince: null },
     orderBy: { createdAt: 'desc' },
     take: SHOWN,
     select: { id: true, createdAt: true, fullName: true, email: true, roleTitle: true, note: true, filePath: true, fileName: true },
-  })
+    }),
+    prisma.careerApplication.count({ where: { awaitingAccountSince: { not: null } } }),
+  ])
   const { data: links } = applications.length
     ? await createAdminClient().storage.from('resumes').createSignedUrls(applications.map((a) => a.filePath), 60 * 60)
     : { data: [] }
@@ -26,6 +31,7 @@ export default async function CareerApplicationsPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">NextChapter job applications</h1>
         <p className="mt-1 text-muted-foreground">People who applied to work here, newest first. Résumé links work for an hour; reload the page for new ones.</p>
+        {unfinished > 0 && <p className="mt-1 text-sm text-muted-foreground">{unfinished} more started an application and have not finished creating their account.</p>}
       </div>
       {applications.length === 0 ? (
         <p className="text-sm text-muted-foreground">No applications yet.</p>

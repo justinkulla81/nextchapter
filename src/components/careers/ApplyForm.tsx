@@ -5,7 +5,7 @@ import { usePostHog } from '@/lib/posthog/client'
 import { Label } from '@/components/ui/label'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { ExistingAccountNotice } from '@/components/auth/ExistingAccountNotice'
-import { submitCareerApplication, registerFromApplication } from '@/app/careers/apply/actions'
+import { submitCareerApplication, registerFromApplication, sendPendingApplication } from '@/app/careers/apply/actions'
 import { FileInput } from '@/components/ui/file-input'
 
 export interface ApplyRoleOption {
@@ -17,19 +17,15 @@ const OTHER = 'other'
 const SELECT =
   'w-full rounded-lg border border-input bg-white px-3 py-2 text-sm text-foreground outline-none focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-brand/20'
 
-/** Upload a resume for a role; then offer to register for NextChapter with that same resume. */
-export function ApplyForm({ roles, initialRole }: { roles: ApplyRoleOption[]; initialRole?: string }) {
+/** Upload a resume for a role, then create the free account the application is sent from, with that same resume. */
+export function ApplyForm({ roles, initialRole, signedIn }: { roles: ApplyRoleOption[]; initialRole?: string; signedIn: boolean }) {
   const posthog = usePostHog()
   const [state, formAction] = useActionState(submitCareerApplication, undefined)
   const [roleSlug, setRoleSlug] = useState(roles.some((r) => r.slug === initialRole) ? (initialRole as string) : '')
 
   if (state?.submitted) {
     const s = state.submitted
-    return s.canRegister ? (
-      <RegistrationOffer applicationId={s.applicationId} claimToken={s.claimToken} firstName={s.firstName} />
-    ) : (
-      <Confirmation firstName={s.firstName} />
-    )
+    return s.sent ? <Confirmation firstName={s.firstName} /> : <CreateAccountStep {...s} />
   }
 
   return (
@@ -75,53 +71,53 @@ export function ApplyForm({ roles, initialRole }: { roles: ApplyRoleOption[]; in
 
       {state?.error && <p role="alert" className="text-sm font-medium text-error">{state.error}</p>}
 
-      <SubmitButton size="lg" variant="cta" pendingLabel="Sending…">Send application</SubmitButton>
+      <SubmitButton size="lg" variant="cta" pendingLabel="Reading your resume…">{signedIn ? 'Send application' : 'Continue'}</SubmitButton>
     </form>
   )
 }
 
-function Confirmation({ firstName }: { firstName: string }) {
+export function Confirmation({ firstName }: { firstName?: string }) {
   return (
     <div role="status" className="rounded-xl border border-success/30 bg-success/5 p-6">
-      <p className="text-lg font-semibold text-navy">Thanks, {firstName}. We got your application.</p>
+      <p className="text-lg font-semibold text-navy">Thanks{firstName ? `, ${firstName}` : ''}. We got your application.</p>
       <p className="mt-2 text-sm text-muted-foreground">We will be in touch if there is a fit.</p>
     </div>
   )
 }
 
-function RegistrationOffer({ applicationId, claimToken, firstName }: { applicationId: string; claimToken: string; firstName: string }) {
-  const posthog = usePostHog()
-  const [declined, setDeclined] = useState(false)
+function CreateAccountStep({ applicationId, claimToken, firstName, roleTitle }: { applicationId: string; claimToken: string; firstName: string; roleTitle: string }) {
   const [state, registerAction] = useActionState(registerFromApplication, undefined)
 
-  if (declined) return <Confirmation firstName={firstName} />
-  if (state?.existingAccountFound) return <ExistingAccountNotice needsPassword={false} />
+  if (state?.existingAccountFound) return <ExistingAccountNotice needsPassword={false} email={state.existingAccountEmail} next="/careers/apply" />
   if (state?.existingAccountNeedsPassword) return <ExistingAccountNotice needsPassword email={state.existingAccountEmail} />
 
   return (
-    <div role="status" className="space-y-4 rounded-xl border border-success/30 bg-success/5 p-6">
+    <div role="status" className="space-y-4 rounded-xl border border-border bg-off-white p-6">
       <div>
-        <p className="text-lg font-semibold text-navy">Thanks, {firstName}. We got your application.</p>
+        <p className="text-lg font-semibold text-navy">One step left, {firstName}: create your free account</p>
         <p className="mt-2 text-sm text-muted-foreground">
-          Do you want to join NextChapter too? It is free to join. We will use the resume you just sent, so you will not upload it again.
+          You apply to NextChapter through NextChapter. We use the resume you just uploaded to set up your profile, and your application
+          {roleTitle === 'Not listed' ? '' : ` for ${roleTitle}`} goes to our hiring team as soon as your account is ready.
         </p>
       </div>
       {state?.error && <p role="alert" className="text-sm font-medium text-error">{state.error}</p>}
-      <form action={registerAction} className="flex flex-wrap items-center gap-3">
+      <form action={registerAction}>
         <input type="hidden" name="applicationId" value={applicationId} />
         <input type="hidden" name="claimToken" value={claimToken} />
-        <SubmitButton size="lg" variant="cta" pendingLabel="Setting up your account…">Yes, register me</SubmitButton>
-        <button
-          type="button"
-          onClick={() => {
-            posthog?.capture('career_registration_offer_declined', { applicationId })
-            setDeclined(true)
-          }}
-          className="inline-flex h-10 items-center rounded-lg border border-border px-4 text-sm font-semibold text-navy hover:bg-off-white"
-        >
-          No thanks
-        </button>
+        <SubmitButton size="lg" variant="cta" pendingLabel="Setting up your account…">Create my account</SubmitButton>
       </form>
     </div>
+  )
+}
+
+/** For a member who logged in after starting an application here: send it without uploading again. */
+export function SendPendingApplication({ roleTitle }: { roleTitle: string }) {
+  const [state, action] = useActionState(sendPendingApplication, undefined)
+  return (
+    <form action={action} className="space-y-4 rounded-xl border border-border bg-off-white p-6">
+      <p className="text-lg font-semibold text-navy">Your application{roleTitle === 'Not listed' ? '' : ` for ${roleTitle}`} is ready to send</p>
+      {state?.error && <p role="alert" className="text-sm font-medium text-error">{state.error}</p>}
+      <SubmitButton size="lg" variant="cta" pendingLabel="Sending…">Send my application</SubmitButton>
+    </form>
   )
 }
