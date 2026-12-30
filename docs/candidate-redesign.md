@@ -53,6 +53,13 @@ screen should feel like progress toward a job.
 - **Home shows the week's minutes as one pale box under the headline** (`HomeFocusNumber`, for members who search and see points). It carries "week N of your search", so the eyebrow no longer says it when the box is there. The senior overlay, which hides points, keeps the eyebrow as it was. The box loads inside Suspense and shares one computation with the weekly plan (`src/lib/weekly/cached-progress.ts`), so nothing above it waits.
 - **The Home note's handwritten aside** (`HomeNoteAside`) reads the same two numbers ("past the halfway mark"). It is drawn as an image by the signed `/api/email/handwriting` route and is left out when the image cannot be signed.
 
+## Added 2026-12-30
+
+- **Ask Vic is on Home**, one line to type in under today's note (`AskVic`, the owner's request: no member had found the chat on
+  `/coaching`). It took the place of the "What this changes for you" list inside Your journey. Its button is outlined, because the note
+  holds Home's one orange action. It reads nothing when Home loads; a message is answered in the box and kept in the one conversation
+  that `/coaching` shows in full.
+
 ## Page contract
 
 1. One headline. One primary action, the most visible thing on the page.

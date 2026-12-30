@@ -17,3 +17,15 @@
 export function isGoogleConnectOn(env: Record<string, string | undefined> = process.env): boolean {
   return (env.GOOGLE_CONNECT_ENABLED ?? '').trim().toLowerCase() === 'on'
 }
+
+/**
+ * The one test login Google's OAuth reviewers use (a fictional, sample-data member). They have to see the Connect Google card to
+ * test the permissions we ask for while the switch above is still off for everyone else. Nobody else's page changes. Disable the
+ * account (Supabase Authentication, or CandidateProfile.deactivatedAt) once Google has approved the app.
+ */
+export const GOOGLE_REVIEW_EMAIL = 'google-reviewer@example.com'
+
+/** Whether this member is offered the Connect Google card in Account and privacy. */
+export function canOfferGoogleConnect(email: string | null | undefined, env: Record<string, string | undefined> = process.env): boolean {
+  return isGoogleConnectOn(env) || (email ?? '').trim().toLowerCase() === GOOGLE_REVIEW_EMAIL
+}
