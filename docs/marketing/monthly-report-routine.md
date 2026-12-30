@@ -60,3 +60,6 @@ distribution and internal use made from it.
 
 Everything with a number in it is copied from a named exhibit; never derive a
 figure in code.
+
+The site's copy of the report's figures (press page, `/why-stuck`, `/reports`, the longer-search message, search-plan evidence lines, LinkedIn
+posts) is one file: `src/lib/facts/current-figures.ts`. Update it with each edition and set `CHECKED_FOR_EDITION`.
