@@ -66,3 +66,20 @@ describe('headlines that are not one employer’s layoff (2026-12-24)', () => {
     expect(company('Just Eat is cutting 373 jobs in Switzerland')).toBe('Just Eat')
   })
 })
+
+describe('a company saying it will not close, and a person warning about layoffs (2026-12-28)', () => {
+  it('are not layoffs', () => {
+    for (const h of [
+      'SpiceJet won’t shut down, Ajay Singh assures employees; says talks on with multiple investors',
+      "SpiceJet won't shut down, Ajay Singh tells staff; open to stepping aside",
+      'SpiceJet Has No Plans To Shut Down, Ajay Singh Assures Staff; Announces 100-Aircraft Expansion Plan',
+      'SpiceJet has no plans to shut down ops, Ajay Singh tells employees; says in talks with investors',
+      'Tim Sweeney’s 2027 AI Layoffs Warning: What It Leaves Out',
+      'Tim Sweeney’s 2027 AI Layoffs Warning Lands After Epic’s Own Cuts',
+    ]) expect(company(h), h).toBeUndefined()
+  })
+  it('a real cut is still read', () => {
+    expect(company('Disney cuts 700 jobs, will not close parks')).toBe('Disney')
+    expect(company('Epic Games lays off 1,000 employees')).toBe('Epic Games')
+  })
+})

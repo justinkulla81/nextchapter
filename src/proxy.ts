@@ -6,7 +6,7 @@ import { orgPortalPathOnMainSite } from '@/lib/http/org-portal-path'
 import { updateSession } from '@/lib/supabase/middleware'
 import { PROTECTED_APP_PATH_PREFIXES, pathStartsWith } from '@/lib/supabase/portal'
 import { APP_TOP_LEVEL, PORTAL_ROOT_PAGES } from '@/lib/app-top-level'
-import { CANDIDATE_ORG_PAGES, HOSTS, LEGACY_EMPLOYER_HOST_PREFIX, appPathFor, cookieForAppPath, hostForAppPath, portalHostFor, portalHostOn, portalOrigin, publicPathFor, type PortalHost } from '@/lib/portal-hosts'
+import { CANDIDATE_ORG_PAGES, HOSTS, LEGACY_EMPLOYER_HOST_PREFIX, appPathFor, confirmsOnCandidateHost, cookieForAppPath, hostForAppPath, portalHostFor, portalHostOn, portalOrigin, publicPathFor, type PortalHost } from '@/lib/portal-hosts'
 import { CUSTOMER_SUBDOMAINS_ON, customerSlugForHost } from '@/lib/organizations/front-door'
 import { pausedPrefixes } from '@/lib/paused-pages'
 import { HOME_AB_COOKIE, HOME_AB_MAX_AGE_SECONDS, HOME_AB_VARIANT_PATH, decideHomeVariant } from '@/lib/home-ab'
@@ -159,6 +159,10 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
         const host = hostForAppPath(inPortal.split('?')[0])
         return markMember(NextResponse.redirect(host ? `${portalOrigin(host)}${inPortal}` : new URL(inPortal, request.url), 307), request)
       }
+    }
+    // A new member's confirmation link: on to the candidate host, before the token is used, so the session is made there.
+    if (confirmsOnCandidateHost(pathname, request.nextUrl.searchParams)) {
+      return NextResponse.redirect(`${portalOrigin('candidate')}${pathname}${request.nextUrl.search}`, 307)
     }
     // Main site: a portal that has its own host now lives there.
     const moved = hostForAppPath(pathname)

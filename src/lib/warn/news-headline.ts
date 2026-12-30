@@ -246,6 +246,9 @@ const NOT_A_LAYOFF = new RegExp(
     String.raw`\bno (?:new|further|more|additional|plans? for) (?:layoffs|job cuts)\b`,
     String.raw`\b(?:layoffs?|job cuts)\W* (?:is|are) (?:just |only )?(?:a )?rumou?rs?\b`,
     String.raw`\blayoffs as a service\b`,
+    // "SpiceJet won't shut down", "SpiceJet Has No Plans To Shut Down", "Tim Sweeney's 2027 AI Layoffs Warning" (2026-12-28).
+    String.raw`^(?:[\w.&'’-]+ ){1,5}(?:won['’]?t|will not|is not|isn['’]?t|has no plans? to|have no plans? to) (?:be )?(?:shut|clos|lay|cut|wind|ceas|eliminat)`,
+    String.raw`['’]s (?:\d{4} )?(?:AI )?(?:layoffs?|job cuts) (?:warning|prediction|forecast)s?\b`,
     String.raw`^collective (?:layoffs|dismissals|redundancies)\b`,
     String.raw`^(?:ASX|FTSE|S&P|Nasdaq|Dow|Fortune|DAX|CAC) \d+\b`,
     String.raw`\bbuy-?outs? of (?!(?:\d|(?:its |their |the )?(?:employees|workers|staff|contracts?)))`,

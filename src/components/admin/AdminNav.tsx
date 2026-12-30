@@ -257,6 +257,7 @@ function buildSections(badges: Record<string, number>): NavSection[] {
         { href: `${A}/requests`, label: 'Requests', badge: badgeFor('requests') },
         { href: `${A}/identity-matches`, label: 'Identity matches', badge: badgeFor('identityMatches') },
         { href: `${A}/bounty-claims`, label: 'Offer bonus claims', badge: badgeFor('bountyClaims') },
+        { href: `${A}/career-applications`, label: 'NextChapter job applications' },
         { href: `${A}/scholarship-applications`, label: 'Scholarship applications', badge: badgeFor('scholarshipApplications') },
         { href: `${A}/eqoveriq-applications`, label: 'EQoverIQ applications', badge: badgeFor('eqoveriqApplications') },
         { href: `${A}/reference-disputes`, label: 'Reference disputes', badge: badgeFor('referenceDisputes') },
