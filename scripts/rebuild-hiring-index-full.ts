@@ -47,7 +47,7 @@ async function main() {
     console.log('market', r)
   }
   if (!args.has('--skip-profiles')) {
-    const ids = await companyIdsToProfile({ all: true })
+    const ids = await companyIdsToProfile()
     const r = await rebuildHiringProfilesPaged(ids, {
       pauseMs: 2000,
       onPage: async (done, total) => (done % 4000 === 0 || done === total ? diskOk(`profiles ${done}/${total}`) : true),

@@ -214,7 +214,7 @@ export async function priceOpeningsPaged(ids: string[], opts: PagingOptions = {}
   return total
 }
 
-/** Nightly shards: every opening and company is fully repriced/reprofiled once a week. */
+/** Nightly shards of the openings to reprice. */
 export const SHARDS = 7
 
 /**
@@ -235,23 +235,38 @@ export async function openingIdsToPrice(opts: { all?: boolean; since?: Date; sha
   return rows.map((r) => r.id).sort()
 }
 
-/** Companies to reprofile: changed openings or WARN notices since the last run, no profile yet, or this night's shard. */
-export async function companyIdsToProfile(opts: { all?: boolean; since?: Date; shard?: number }): Promise<string[]> {
-  const rows = opts.all
-    ? await prisma.$queryRawUnsafe<{ id: string }[]>(`SELECT DISTINCT "companyId" AS id FROM "CompanyJobOpening" ORDER BY 1`)
-    : await prisma.$queryRawUnsafe<{ id: string }[]>(
-        `SELECT DISTINCT o."companyId" AS id FROM "CompanyJobOpening" o
-         LEFT JOIN "CompanyHiringProfile" h ON h."companyId" = o."companyId"
-         WHERE o."updatedAt" >= $1 OR h.id IS NULL OR mod(abs(hashtext(o."companyId")), ${SHARDS}) = $2
-         UNION
-         SELECT DISTINCT w."companyId" FROM "WarnNotice" w
-         WHERE w."companyId" IS NOT NULL AND w."fetchedAt" >= $1
-           AND EXISTS (SELECT 1 FROM "CompanyJobOpening" x WHERE x."companyId" = w."companyId")
-         ORDER BY 1`,
-        opts.since ?? new Date(0),
-        opts.shard ?? 0
-      )
+/** Every company with an opening on file, for the full rebuild script. */
+export async function companyIdsToProfile(): Promise<string[]> {
+  const rows = await prisma.$queryRawUnsafe<{ id: string }[]>(`SELECT DISTINCT "companyId" AS id FROM "CompanyJobOpening" ORDER BY 1`)
   return rows.map((r) => r.id)
+}
+
+/** An employer with this many open jobs gets a public page, so its profile is refreshed before the smaller ones. */
+const PAGE_OPENINGS = 3
+/** More than one night can write (about 1,500 to 2,500), and no more: the ids are read out of the database every night. */
+const PROFILE_CANDIDATES = 5_000
+
+/**
+ * The next companies to reprofile, the most out of date first: employers with three or more open jobs (counted now, or on their last
+ * profile), then the rest; one with no profile yet counts as the oldest. Until 2026-12-30 the nightly list was sorted by id and always
+ * ran out of time, so the same companies were redone each night and 26,400 of 29,600 employer pages showed counts over 30 days old.
+ * `stale` is how many of the first group are still over 30 days old or have no profile.
+ */
+export async function companyIdsOldestProfileFirst(limit = PROFILE_CANDIDATES): Promise<{ ids: string[]; stale: number }> {
+  const rows = await prisma.$queryRawUnsafe<{ id: string; stale: number }[]>(
+    `
+    WITH o AS (
+      SELECT "companyId", count(*) FILTER (WHERE "closedAt" IS NULL) AS open FROM "CompanyJobOpening" GROUP BY 1
+    ), c AS (
+      SELECT o."companyId" AS id, h."computedAt" AS at, (o.open >= ${PAGE_OPENINGS} OR COALESCE(h."openNow", 0) >= ${PAGE_OPENINGS}) AS page
+      FROM o LEFT JOIN "CompanyHiringProfile" h ON h."companyId" = o."companyId"
+    )
+    SELECT id, (count(*) FILTER (WHERE page AND (at IS NULL OR at < now() - interval '30 days')) OVER ())::int AS stale
+    FROM c ORDER BY page DESC, at ASC NULLS FIRST, id LIMIT $1
+    `,
+    limit
+  )
+  return { ids: rows.map((r) => r.id), stale: rows[0]?.stale ?? 0 }
 }
 
 /** Small pages: 5,000 openings a statement held its row locks up to 41 s, long enough to deadlock with the job feeds (2026-12-24, 12-29). */
@@ -498,8 +513,8 @@ export function sweepAfterFrom(detail: string | null | undefined): string | null
 
 /**
  * The nightly run, incremental: links and copies new postings, closes archived
- * ones (and sweeps a slice of every open opening for ones missed), then prices and profiles only what changed since the last successful run
- * plus one seventh of everything (so all of it is refreshed weekly). Benchmarks are
+ * ones (and sweeps a slice of every open opening for ones missed), then prices what changed since the last successful run plus one
+ * seventh of everything, and profiles the companies whose profile is oldest (companyIdsOldestProfileFirst). Benchmarks are
  * rebuilt on shard 0 (Sundays, UTC), before that night's repricing. Work that would
  * outrun the deadline waits for the next night.
  *
@@ -592,14 +607,18 @@ export async function rebuildHiringIndex(opts: {
   // ends well after the deadline. Profiles could start a page at 270 s and ran to 293.6 s of the 300 s limit (2026-11-16). Market now
   // stops starting pages 40 s before the budget and profiles at the budget, so the run ends by about 280 s.
   // On its own (part 'pricing') the run has all of its 300 s: market starts pages until 120 s (a page runs ~35 s) and profiles until
-  // 190 s (a page ran up to 89 s, 2026-12-17), so the last page ends by about 280 s.
+  // 240 s (a page of 250 companies takes about 13 s, 2026-12-30), so the last page ends well inside the limit.
   const marketDeadline = part === 'pricing' ? started + 120_000 : deadline - 40_000
-  const profileDeadline = part === 'pricing' ? started + 190_000 : deadline
+  const profileDeadline = part === 'pricing' ? started + 240_000 : deadline
   const market = pricing
     ? await timed('market', async () => priceOpeningsPaged(await openingIdsToPrice({ since, shard }), { deadline: marketDeadline, pauseMs: 100 }), null)
     : null
   const profiles = pricing
-    ? await timed('profiles', async () => rebuildHiringProfilesPaged(await companyIdsToProfile({ since, shard }), { deadline: profileDeadline, pauseMs: 100 }), null)
+    ? await timed('profiles', async () => {
+        const due = await companyIdsOldestProfileFirst()
+        const r = await rebuildHiringProfilesPaged(due.ids, { deadline: profileDeadline, pauseMs: 100 })
+        return { written: r.written, pages: r.pages, staleBefore: due.stale }
+      }, null)
     : null
   const failed = Object.entries(errors)
   if (failed.length > 0) throw new Error(`company hiring index: ${failed.map(([phase, message]) => `${phase} failed after ${Math.round(ms[phase] / 1000)}s (${message})`).join('; ')}`)

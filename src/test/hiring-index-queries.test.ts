@@ -7,7 +7,7 @@ vi.mock('@/lib/prisma', () => ({ prisma: { $queryRawUnsafe: db.queryRaw, exclusi
 vi.mock('@/lib/companies/posting-company', () => ({ linkPostingsToCompanies: vi.fn() }))
 
 import { CLOSE_PAGE, closeArchivedOpenings, closeArchivedSince, sweepOpenOpenings, SWEEP_WINDOW } from '@/lib/companies/job-openings'
-import { closeFromFrom, openingIdsToPrice, sweepAfterFrom } from '@/lib/companies/hiring-index'
+import { closeFromFrom, companyIdsOldestProfileFirst, openingIdsToPrice, sweepAfterFrom } from '@/lib/companies/hiring-index'
 
 beforeEach(() => db.queryRaw.mockReset())
 
@@ -117,5 +117,20 @@ describe('openingIdsToPrice', () => {
     db.queryRaw.mockResolvedValue([{ id: 'c' }, { id: 'a' }, { id: 'b' }])
     expect(await openingIdsToPrice({ since: new Date(0), shard: 1 })).toEqual(['a', 'b', 'c'])
     expect(db.queryRaw.mock.calls[0][0]).not.toMatch(/ORDER BY/i)
+  })
+})
+
+describe('companyIdsOldestProfileFirst', () => {
+  it('keeps the database order (oldest profile first, employers with a page before the rest) and reads a bounded list', async () => {
+    db.queryRaw.mockResolvedValueOnce([{ id: 'z', stale: 39128 }, { id: 'a', stale: 39128 }])
+    expect(await companyIdsOldestProfileFirst(2)).toEqual({ ids: ['z', 'a'], stale: 39128 })
+    const [sql, limit] = db.queryRaw.mock.calls[0]
+    expect(sql).toMatch(/ORDER BY page DESC, at ASC NULLS FIRST, id LIMIT \$1/)
+    expect(limit).toBe(2)
+  })
+
+  it('has nothing to do when no company has an opening', async () => {
+    db.queryRaw.mockResolvedValueOnce([])
+    expect(await companyIdsOldestProfileFirst()).toEqual({ ids: [], stale: 0 })
   })
 })

@@ -5,8 +5,9 @@ import { rebuildHiringIndex } from '@/lib/companies/hiring-index'
 
 export const maxDuration = 300
 
-// Nightly, after company-hiring-index (in bundle-market-data at 08:20): reprices the company job openings and rebuilds the company
-// hiring profiles that changed since this job's last good run, plus a seventh of everything (src/lib/companies/hiring-index.ts).
+// Nightly, after company-hiring-index (in bundle-market-data at 08:20): reprices the company job openings that
+// changed since this job's last good run plus a seventh of the rest, and rebuilds the company hiring profiles that are most out of
+// date, employers with three or more open jobs first (src/lib/companies/hiring-index.ts).
 // Split from company-hiring-index on 2026-12-20, when the two halves together ran 247-299 s. Paged, with a time budget. Rerun-safe.
 export const GET = withCronRun(
   'company-hiring-pricing',
