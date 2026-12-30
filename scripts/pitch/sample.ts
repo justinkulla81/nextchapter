@@ -25,7 +25,7 @@ async function main() {
     wioaBoards: [{ name: 'KentuckianaWorks', website: 'https://kentuckianaworks.org', directorName: null, directorTitle: null, directorEmail: null }], majorEmployers: emp, initiatives: null, news: [],
   }
   const headshot = 'data:image/jpeg;base64,' + readFileSync(path.join(process.cwd(), 'public/images/team/justin-kulla.jpg')).toString('base64')
-  const people = [{ name: 'Justin Kulla', title: 'Founder and CEO', org: 'NextChapter', side: 'us' as const, bio: 'Serial founder with nearly 20 years as an investor, founder and operator in education technology. Founded BusinessBlocks and sold it to AmTrust; CTO of Edgenuity; Partner at TZP Group. MIT MBA, Harvard MPA.' }]
+  const people = [{ name: 'Justin Kulla', title: 'Founder and CEO', org: 'NextChapter', side: 'us' as const, bio: 'Serial founder with nearly 20 years as an investor, founder and operator in education technology. Founded BusinessBlocks and sold it to AmTrust; CTO of Edgenuity; former Partner at TZP Group. MIT MBA, Harvard MPA.' }]
   const orgs: Record<string, string> = { HIGHER_ED: 'University of Louisville', ECON_DEV: 'Louisville Economic Development Alliance', CHAMBER: 'Louisville Chamber of Commerce', WIOA_BOARD: 'KentuckianaWorks', WORKFORCE_NONPROFIT: 'Example Workforce Nonprofit', RECRUITER: '', OUTPLACEMENT_EMPLOYER: 'Example Corp' }
   for (const type of CUSTOMER_TYPES) {
     const generic = type === 'RECRUITER'
