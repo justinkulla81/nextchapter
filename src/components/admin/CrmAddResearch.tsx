@@ -3,6 +3,7 @@
 import { useActionState, useState } from 'react'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { addResearchItem } from '@/app/support/admin/(portal)/crm/actions'
+import { FileInput } from '@/components/ui/file-input'
 
 const EMPTY = { ok: false, message: '' }
 
@@ -47,12 +48,12 @@ export function CrmAddResearch() {
 
       <label className="block text-sm">
         <span className="mb-1 block font-medium">Or upload the PDF</span>
-        <input
-          name="file" type="file" accept="application/pdf"
+        <FileInput
+          bare name="file" exts={['pdf']} accept="application/pdf"
           className="block w-full text-sm file:mr-3 file:rounded-md file:border file:border-border file:bg-muted file:px-3 file:py-1.5 file:text-sm"
         />
         <span className="mt-1 block text-xs text-muted-foreground">
-          Up to 25 MB. Worth doing for anything behind a paywall or a link that will rot.
+          Up to 4 MB; link to a bigger one. Worth doing for anything behind a paywall or a link that will rot.
         </span>
       </label>
 

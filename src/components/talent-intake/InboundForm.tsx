@@ -4,8 +4,7 @@ import { useEffect, useRef, useState, useTransition } from 'react'
 import { posthog } from '@/lib/posthog/client'
 import { submitInbound, type InboundFormState } from '@/app/in/actions'
 import { INTAKE_CONSENT_SCOPES, INTAKE_CONSENT_SCOPE_LABELS } from '@/lib/recruiter/intake/constants'
-
-const MAX_MB = 10
+import { resumeFileProblem } from '@/lib/resume/upload-file'
 
 // The Inbound form: the résumé and one button. The name and email are read from the résumé; the two fields appear only
 // when it has no email. Note, LinkedIn and what the firm may see sit under one optional line. The file is held in state
@@ -47,8 +46,11 @@ export function InboundForm({
   const choose = (f: File | null) => {
     setFileError(null)
     if (!f) return setFile(null)
-    if (!/\.(pdf|docx)$/i.test(f.name)) return setFileError('Please choose a PDF or Word (.docx) file.')
-    if (f.size > MAX_MB * 1024 * 1024) return setFileError(`That file is over ${MAX_MB} MB. Please choose a smaller one.`)
+    const why = resumeFileProblem(f)
+    if (why) {
+      posthog.capture('upload_file_refused', { field: 'file', page: window.location.pathname, kind: 'resume', reason: why.slice(0, 80), sizeKb: Math.round(f.size / 1024), firmSlug })
+      return setFileError(why)
+    }
     setFile(f)
   }
 
@@ -89,7 +91,11 @@ export function InboundForm({
           type="file"
           accept=".pdf,.docx"
           className="peer sr-only"
-          onChange={(e) => choose(e.target.files?.[0] ?? null)}
+          onChange={(e) => {
+            const f = e.target.files?.[0] ?? null
+            e.target.value = '' // the file is kept in state; clearing lets the same one be chosen again
+            choose(f)
+          }}
         />
         <label
           htmlFor="file"
@@ -107,7 +113,7 @@ export function InboundForm({
           ) : (
             <>
               <span className="text-lg font-semibold">Drop your résumé here</span>
-              <span className="text-sm" style={{ color: muted }}>PDF or Word, up to {MAX_MB} MB. Or select to choose a file.</span>
+              <span className="text-sm" style={{ color: muted }}>PDF or Word, up to 4 MB. Or select to choose a file.</span>
             </>
           )}
         </label>

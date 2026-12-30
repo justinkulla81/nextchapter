@@ -11,10 +11,11 @@ import { sendResumeLeadConfirmationEmail } from '@/lib/email/send-resume-lead-co
 import { allowByIp, allowByTarget, DAY_MS, HOUR_MS, RATE_LIMITED_MESSAGE } from '@/lib/security/rate-limit'
 import { validateUpload } from '@/lib/uploads/validate-upload'
 import { notifyNewLead } from '@/lib/leads/notify-new-lead'
+import { BROWSER_MAX_UPLOAD_BYTES } from '@/lib/uploads/browser-limit'
 
 export type ResumeLeadFormState = { error?: string; sent?: boolean } | undefined
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10MB
+const MAX_FILE_SIZE = BROWSER_MAX_UPLOAD_BYTES
 
 export async function submitResumeLead(
   _prevState: ResumeLeadFormState,
@@ -31,7 +32,7 @@ export async function submitResumeLead(
     return { error: 'Enter a valid email.' }
   }
 
-  // Before the upload: each call writes up to 10 MB to storage and emails
+  // Before the upload: each call writes up to 4 MB to storage and emails
   // an arbitrary address.
   if (!(await allowByIp('submit-resume', 10, HOUR_MS))) return { error: RATE_LIMITED_MESSAGE }
   if (!(await allowByTarget('submit-resume-email', email, 3, DAY_MS))) {
@@ -44,7 +45,7 @@ export async function submitResumeLead(
 
   if (file && file.size > 0) {
     if (file.size > MAX_FILE_SIZE) {
-      return { error: 'File is too large — please upload a resume under 10MB.' }
+      return { error: 'File is too large — please upload a resume under 4 MB.' }
     }
     const check = await validateUpload(file, 'resume', MAX_FILE_SIZE)
     if (!check.ok) return { error: check.error }

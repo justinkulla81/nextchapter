@@ -34,6 +34,7 @@ import type {
   CrmOrgType, CrmGoal, CrmEligibility, CrmOpportunityOutcome, CrmPriorityTier, Prisma,
 } from '@prisma/client'
 import { safeFetch } from '@/lib/http/safe-fetch'
+import { BROWSER_MAX_UPLOAD_BYTES } from '@/lib/uploads/browser-limit'
 
 const CRM = '/support/admin/crm'
 
@@ -1878,8 +1879,8 @@ export async function addResearchItem(_prev: unknown, formData: FormData): Promi
     if (file.type !== 'application/pdf') {
       return { ok: false, message: 'Only PDFs can be uploaded. Paste a link for anything else.' }
     }
-    if (file.size > 25_000_000) {
-      return { ok: false, message: 'That PDF is over 25 MB. Link to it instead.' }
+    if (file.size > BROWSER_MAX_UPLOAD_BYTES) {
+      return { ok: false, message: 'That PDF is over 4 MB. Link to it instead.' }
     }
     const { createClient } = await import('@supabase/supabase-js')
     const storage = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)

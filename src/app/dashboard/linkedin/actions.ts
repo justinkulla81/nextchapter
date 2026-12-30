@@ -8,6 +8,7 @@ import { generateHeadshot, generateLinkedInBanner } from '@/lib/ai/nanobanana'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { getCurrentWeekSprint, autoCompleteEngagementAction } from '@/lib/weekly/sprint'
 import { estimateActionEffort } from '@/lib/weekly/action-effort'
+import { BROWSER_MAX_UPLOAD_BYTES } from '@/lib/uploads/browser-limit'
 
 async function getAuthedProfile() {
   const supabase = await createClient()
@@ -89,7 +90,7 @@ export type ImageGenState =
   | { image: { dataUrl: string }; error?: undefined }
   | undefined
 
-const MAX_PHOTO_BYTES = 10 * 1024 * 1024
+const MAX_PHOTO_BYTES = BROWSER_MAX_UPLOAD_BYTES
 
 export async function generateHeadshotAction(
   _prevState: ImageGenState,
@@ -100,7 +101,7 @@ export async function generateHeadshotAction(
 
   const file = formData.get('photo') as File | null
   if (!file || file.size === 0) return { error: 'Please choose a photo first.' }
-  if (file.size > MAX_PHOTO_BYTES) return { error: 'Photo is too large — please use one under 10MB.' }
+  if (file.size > MAX_PHOTO_BYTES) return { error: 'Photo is too large — please use one under 4 MB.' }
   if (!file.type.startsWith('image/')) return { error: 'Please upload an image file (JPG or PNG).' }
 
   try {

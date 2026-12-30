@@ -1,10 +1,10 @@
 'use client'
 
 import { useActionState } from 'react'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { SubmitButton } from '@/components/ui/submit-button'
 import type { ImportState } from '@/app/i/[slug]/(portal)/staff-actions'
+import { FileInput } from '@/components/ui/file-input'
 
 // One CSV upload (roster or gifts) with every bad row listed by number, so
 // the college can fix its file and upload again; reruns add nothing twice.
@@ -30,8 +30,8 @@ export function CrmUploadForm({
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-1.5">
-          <Label htmlFor={`${id}-file`}>CSV file</Label>
-          <Input id={`${id}-file`} name="file" type="file" accept=".csv,text/csv" required />
+          <Label htmlFor={`${id}-file`}>CSV file (up to 4 MB)</Label>
+          <FileInput id={`${id}-file`} name="file" kind="csv" accept=".csv,text/csv" required />
         </div>
         <SubmitButton pendingLabel="Importing…" savedLabel="Imported">
           Import file

@@ -44,6 +44,7 @@ import { deriveNameFromResumeText } from '@/lib/crucible/leaderboard-name'
 import { anonymize } from '@/lib/community/identity'
 import type { CrucibleSource } from '@prisma/client'
 import { validateUpload } from '@/lib/uploads/validate-upload'
+import { BROWSER_MAX_UPLOAD_BYTES } from '@/lib/uploads/browser-limit'
 
 // Session identity is the row's own id, held in a plain (non-httpOnly-only
 // because we don't need JS access, but there's no reason to expose it
@@ -788,7 +789,7 @@ export async function submitCrucibleResume(
   if (file && file.size > 0) {
     // Unauthenticated session upload: size, type and bytes are checked before
     // anything is stored or handed to the PDF/DOCX parsers.
-    const check = await validateUpload(file, 'resume', 10 * 1024 * 1024)
+    const check = await validateUpload(file, 'resume', BROWSER_MAX_UPLOAD_BYTES)
     if (check.ok) {
       fileType = check.ext === 'docx' ? 'docx' : 'pdf'
       const path = `leads/${crypto.randomUUID()}.${check.ext}`

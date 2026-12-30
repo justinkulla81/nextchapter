@@ -9,6 +9,8 @@ import { cn } from '@/lib/utils'
 import { usePreservedFormAction } from '@/lib/forms/use-preserved-form'
 import { saveProgramDetails, saveProgramLook, savePackages, saveProgramService, setSeatPackage } from '@/app/employer/(app)/program/actions'
 import type { ProgramFeatureKey, ProgramPackage, Provider, ServiceChoice } from '@/lib/employer/program-settings'
+import { IMAGE_EXTS } from '@/lib/uploads/browser-limit'
+import { FileInput } from '@/components/ui/file-input'
 
 type R = { error?: string; ok?: boolean; message?: string } | null
 const pill = (on: boolean) => cn('rounded-md border px-3 py-1.5 text-sm', on ? 'border-primary bg-primary text-primary-foreground' : 'border-border hover:bg-muted')
@@ -60,7 +62,7 @@ export function ProgramLookForm({ logoUrl, accentColor }: { logoUrl: string | nu
           // eslint-disable-next-line @next/next/no-img-element
           <img src={logoUrl} alt="Current logo" className="h-12 w-auto rounded border border-border bg-white p-1" />
         )}
-        <Input id="pg-logo" name="logo" type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="max-w-md" />
+        <FileInput id="pg-logo" name="logo" kind="image" exts={IMAGE_EXTS} maxBytes={3 * 1024 * 1024} accept="image/png,image/jpeg,image/gif,image/webp" className="max-w-md" />
         <p className="text-xs text-muted-foreground">{logoUrl ? 'Choose a file to replace the current logo.' : 'PNG, JPG, GIF or WebP, up to 3 MB.'}</p>
         {logoUrl && (
           <label className="flex items-center gap-2 text-sm text-foreground">

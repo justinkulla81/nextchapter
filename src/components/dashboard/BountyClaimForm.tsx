@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import { submitBountyClaim } from '@/app/dashboard/got-hired/actions'
+import { FileInput } from '@/components/ui/file-input'
 
 export function BountyClaimForm() {
   const [state, formAction, pending] = useActionState(submitBountyClaim, undefined)
@@ -24,7 +25,12 @@ export function BountyClaimForm() {
   }
 
   return (
-    <form action={formAction} className={cn('space-y-5', pending && 'cursor-wait [&_*]:cursor-wait')}>
+    <form
+      action={formAction}
+      // React resets a form after its action; what was typed must survive a refusal.
+      onReset={(e) => e.preventDefault()}
+      className={cn('space-y-5', pending && 'cursor-wait [&_*]:cursor-wait')}
+    >
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="companyName">Company</Label>
@@ -54,9 +60,9 @@ export function BountyClaimForm() {
 
       <div className="space-y-1.5">
         <Label htmlFor="offerLetter">Offer letter or written confirmation</Label>
-        <Input id="offerLetter" name="offerLetter" type="file" accept=".pdf,.png,.jpg,.jpeg" required />
+        <FileInput id="offerLetter" name="offerLetter" exts={['pdf', 'png', 'jpg', 'jpeg']} accept=".pdf,.png,.jpg,.jpeg" required />
         <p className="text-xs text-muted-foreground">
-          PDF or image, under 10MB. This is kept private — never shared publicly.
+          PDF or image (PNG or JPG), up to 4 MB. This is kept private — never shared publicly.
         </p>
       </div>
 

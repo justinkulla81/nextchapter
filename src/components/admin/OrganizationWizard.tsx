@@ -11,6 +11,8 @@ import { BrandPreview } from '@/components/partners/BrandPreview'
 import { frontDoorUrl } from '@/lib/organizations/front-door'
 import { BRAND_SWATCHES } from '@/lib/partners/swatches'
 import { createOrganizationAction } from '@/app/support/admin/(portal)/organizations/actions'
+import { IMAGE_EXTS } from '@/lib/uploads/browser-limit'
+import { FileInput } from '@/components/ui/file-input'
 
 const STEPS = [
   { label: 'Organization', minutes: 1 },
@@ -177,7 +179,7 @@ export function OrganizationWizard({ crm }: { crm?: { id: string; name: string; 
           <BrandPreview name={brandName || name} primary={accent} secondary={secondary} background={background} logoUrl={logoUrl || null} />
           <label className="space-y-1.5 text-sm font-medium" htmlFor="o-logo">
             Logo (png or jpg, up to 3 MB)
-            <input id="o-logo" type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => setLogo(e.target.files?.[0] ?? null)} className="block text-sm font-normal" />
+            <FileInput bare id="o-logo" kind="image" exts={IMAGE_EXTS} maxBytes={3 * 1024 * 1024} accept="image/png,image/jpeg,image/webp" onFile={setLogo} className="block text-sm font-normal" />
           </label>
           <label className="space-y-1.5 text-sm font-medium" htmlFor="o-logo-url">
             Or a logo link (https)

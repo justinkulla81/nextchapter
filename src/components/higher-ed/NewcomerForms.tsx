@@ -8,6 +8,7 @@ import { posthog } from '@/lib/posthog/client'
 import { cn } from '@/lib/utils'
 import { linkCheckLine, type LinkChecks } from '@/lib/newcomers/link-check'
 import { CSV_TEMPLATE, FIELDS, FIELD_LABELS, HOUSING_LABELS, LEVELS, LEVEL_LABELS, SUGGESTED_NOTE, WORK_LABELS, type Field, type Housing, type Kind, type Level, type NewcomerItem, type WorkTrack } from '@/lib/newcomers/core'
+import { FileInput } from '@/components/ui/file-input'
 
 export type NewcomerResult = { ok: boolean; message: string; errors?: { row: number; error: string }[] }
 
@@ -283,6 +284,7 @@ export function NewcomerListEditor({ items, suggestions, canEdit, orgId, actions
   const [adding, setAdding] = useState(items.length === 0 && suggestions === 0)
   const sug = useRun()
   const csv = useRun()
+  const [csvProblem, setCsvProblem] = useState<string | null>(null)
   const shown = items.filter((i) => i.active).length
   return (
     <div className="space-y-4">
@@ -305,14 +307,15 @@ export function NewcomerListEditor({ items, suggestions, canEdit, orgId, actions
         </Button>
         <label className={cn('inline-flex h-9 cursor-pointer items-center rounded-md border border-border px-3 text-sm font-medium hover:bg-muted', (!canEdit || csv.pending) && 'pointer-events-none opacity-60', csv.pending && 'cursor-wait')}>
           {csv.pending ? 'Importing…' : 'Import a CSV'}
-          <input
-            type="file"
+          <FileInput
+            bare
+            kind="csv"
             accept=".csv,text/csv"
             className="sr-only"
             disabled={!canEdit || csv.pending}
-            onChange={async (e) => {
-              const f = e.target.files?.[0]
-              e.target.value = ''
+            onProblem={setCsvProblem}
+            onFile={async (f, input) => {
+              input.value = ''
               if (!f) return
               posthog.capture('newcomer_csv_chosen', { orgId, bytes: f.size })
               const text = await f.text()
@@ -331,6 +334,7 @@ export function NewcomerListEditor({ items, suggestions, canEdit, orgId, actions
       </div>
       {!canEdit && <p className="text-xs text-muted-foreground">Your seat can read this list but not change it. Ask an admin on your team for edit access.</p>}
       <Status msg={sug.msg} />
+      {csvProblem && <p role="alert" className="text-sm text-destructive">{csvProblem}</p>}
       <Status msg={csv.msg} />
       {adding && (
         <div className="rounded-lg border border-border bg-card p-4">

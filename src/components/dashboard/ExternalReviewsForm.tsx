@@ -8,6 +8,8 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { REVIEW_PLATFORMS } from '@/lib/evidence/external-reviews'
 import { cn } from '@/lib/utils'
+import { IMAGE_EXTS } from '@/lib/uploads/browser-limit'
+import { FileInput } from '@/components/ui/file-input'
 
 // Review stats from another platform. Inputs are kept on error (React 19
 // resets uncontrolled form fields after an action, so they're controlled).
@@ -73,8 +75,8 @@ export function ExternalReviewsForm() {
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="screenshot">Screenshot of your stats (optional, image up to 5MB)</Label>
-        <Input id="screenshot" name="screenshot" type="file" accept="image/*" />
+        <Label htmlFor="screenshot">Screenshot of your stats (optional, image up to 4 MB)</Label>
+        <FileInput id="screenshot" name="screenshot" kind="image" exts={IMAGE_EXTS} accept=".png,.jpg,.jpeg,.gif,.webp" />
       </div>
 
       {state?.error && <p className="text-sm text-destructive">{state.error}</p>}

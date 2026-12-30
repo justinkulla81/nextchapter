@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { posthog } from '@/lib/posthog/client'
 import { cn } from '@/lib/utils'
 import { saveResumeMatch, scoreResumeForJob, type ResumeMatchSummary, type SaveMatchState, type ScoreState } from '@/lib/leads/resume-match'
+import { resumeFileProblem } from '@/lib/resume/upload-file'
 
 // The résumé ask on public pages (owner decision 2026-11-18): drop a résumé, get the answer for this job in seconds, give an email
 // for the full report. On a layoff page there is no job to score against, so the file and the email go in one step.
@@ -36,6 +37,7 @@ export function ResumeMatchBox(props: Props) {
 
   const [file, setFile] = useState<File | null>(null)
   const [dragging, setDragging] = useState(false)
+  const [fileProblem, setFileProblem] = useState<string | null>(null)
   const [scoreState, score, scoring] = useActionState<ScoreState, FormData>(scoreResumeForJob, undefined)
   const [saveState, save, saving] = useActionState<SaveMatchState, FormData>(saveResumeMatch, undefined)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -79,6 +81,12 @@ export function ResumeMatchBox(props: Props) {
 
   function choose(f: File | null | undefined) {
     if (!f) return
+    const why = resumeFileProblem(f)
+    setFileProblem(why)
+    if (why) {
+      posthog.capture('resume_match_failed', { ...track, step: 'file', error: why.slice(0, 80), sizeKb: Math.round(f.size / 1024) })
+      return
+    }
     setFile(f)
     posthog.capture('resume_match_file_chosen', { ...track, sizeKb: Math.round(f.size / 1024), type: f.name.split('.').pop()?.toLowerCase() ?? '' })
     if (jobId) {
@@ -132,17 +140,23 @@ export function ResumeMatchBox(props: Props) {
           )}
         >
           <span className="font-semibold text-navy">Drop your résumé here, or choose a file</span>
-          <span className="text-xs text-muted-foreground">PDF or Word (.docx), up to 10 MB</span>
+          <span className="text-xs text-muted-foreground">PDF or Word (.docx), up to 4 MB</span>
           <input
             ref={inputRef}
             type="file"
             accept={ACCEPT}
             className="sr-only"
             aria-label="Choose your résumé file"
-            onChange={(e) => choose(e.target.files?.[0])}
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              e.target.value = '' // so the same file can be chosen again after a refusal
+              choose(f)
+            }}
           />
         </label>
       )}
+
+      {fileProblem && !file && !saved && <p role="alert" className="mt-3 text-sm text-destructive">{fileProblem}</p>}
 
       {file && scoring && (
         <p role="status" className="mt-4 text-sm font-medium text-navy">Reading {file.name} and comparing it with this job…</p>

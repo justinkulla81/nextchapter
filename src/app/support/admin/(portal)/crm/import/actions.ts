@@ -8,6 +8,7 @@ import { captureServerEvent } from '@/lib/posthog/server'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
 import { isRealOrgName } from '@/lib/crm/normalize'
 import type { CrmPersonRole } from '@prisma/client'
+import { BROWSER_MAX_UPLOAD_BYTES } from '@/lib/uploads/browser-limit'
 
 /** Minimal RFC-4180 parse. Quoted newlines are real in exported CRM files. */
 function parseCsv(text: string): string[][] {
@@ -86,8 +87,8 @@ export async function previewImport(_prev: unknown, formData: FormData): Promise
   if (!(file instanceof File) || file.size === 0) {
     return { ok: false, message: 'Choose a CSV file to upload.' }
   }
-  if (file.size > 8_000_000) {
-    return { ok: false, message: 'That file is larger than 8 MB. Split it and upload in parts.' }
+  if (file.size > BROWSER_MAX_UPLOAD_BYTES) {
+    return { ok: false, message: 'That file is over 4 MB. Split it and upload in parts.' }
   }
 
   const text = await file.text()
@@ -186,13 +187,17 @@ export async function previewImport(_prev: unknown, formData: FormData): Promise
     emailConflicts: plan.filter((p) => p.emailOwnedBy && p.action !== 'duplicate').length,
   }
 
+  // The plan goes back to the server when you apply it, and it can be bigger than the file it came from.
+  const payload = JSON.stringify(plan)
+  if (Buffer.byteLength(payload) > BROWSER_MAX_UPLOAD_BYTES) return { ok: false, message: 'That file has too many rows to import in one go. Split it and upload in parts.' }
+
   return {
     ok: true,
     fileName: file.name,
     headers,
     plan,
     counts,
-    payload: JSON.stringify(plan),
+    payload,
     message: `${plan.length} rows read from ${file.name}. Nothing has been saved yet.`,
   }
 }

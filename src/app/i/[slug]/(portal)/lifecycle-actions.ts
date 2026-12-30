@@ -17,6 +17,7 @@ import { deleteSegment, parseFilters, saveSegment } from '@/lib/higher-ed/segmen
 import { addLearner, importLearners, setCohortRules, setProgress } from '@/lib/higher-ed/programs'
 import { parseLearners } from '@/lib/higher-ed/crm-csv'
 import { createRapidResponse, setRapidResponseActive } from '@/lib/higher-ed/rapid-response'
+import { BROWSER_MAX_UPLOAD_BYTES } from '@/lib/uploads/browser-limit'
 
 type Result = { error?: string; ok?: boolean; message?: string }
 export type FormResult = Result | undefined
@@ -225,7 +226,7 @@ export async function uploadLearnersForm(slug: string, _prev: FormResult, f: For
   if (!ctx) return { error: 'Only Exec Ed staff or an admin can add learners.' }
   const file = f.get('file')
   if (!(file instanceof File) || file.size === 0) return { error: 'Choose a CSV file.' }
-  if (file.size > 5 * 1024 * 1024) return { error: 'That file is over 5 MB. Split it up.' }
+  if (file.size > BROWSER_MAX_UPLOAD_BYTES) return { error: 'That file is over 4 MB. Split it up.' }
   const parsed = parseLearners(await file.text())
   if (parsed.fileError) return { error: parsed.fileError }
   const payer = (['SELF_PAY', 'EMPLOYER', 'WIOA_VOUCHER', 'BOARD_CONTRACT'].includes(str(f, 'payer')) ? str(f, 'payer') : 'SELF_PAY') as ProgramPayer

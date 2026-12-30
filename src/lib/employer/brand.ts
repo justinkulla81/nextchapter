@@ -3,12 +3,13 @@ import { prisma } from '@/lib/prisma'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { validateUpload } from '@/lib/uploads/validate-upload'
 import { brandOwnerKey, cleanBrandText, type EmployerBrandView } from './brand-shared'
+import { BROWSER_MAX_UPLOAD_BYTES } from '@/lib/uploads/browser-limit'
 
 // An employer's own look for its portal Home splash (owner decision 2026-11-17). See EmployerBrand in prisma/schema.prisma.
 
 export { brandOwnerKey }
 
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+const MAX_IMAGE_BYTES = BROWSER_MAX_UPLOAD_BYTES
 const IMAGE_FIELDS = { logo: 'logoUrl', office: 'officeImageUrl', product: 'productImageUrl' } as const
 type ImageField = keyof typeof IMAGE_FIELDS
 

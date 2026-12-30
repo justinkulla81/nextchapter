@@ -9,6 +9,7 @@ import { validateUpload } from '@/lib/uploads/validate-upload'
 import { notifyNewLead } from '@/lib/leads/notify-new-lead'
 import { sendResumeLeadConfirmationEmail } from '@/lib/email/send-resume-lead-confirmation'
 import { ALL_STATE_CODES, stateName } from '@/lib/seo/states'
+import { BROWSER_MAX_UPLOAD_BYTES } from '@/lib/uploads/browser-limit'
 
 // "Personalize" on an industry or job-title page: the visitor gives a state and an email, and may attach a résumé. It files the
 // same ResumeSubmissionLead the homepage résumé form does (no AI, no parsing, so no per-use cost beyond storage and the one
@@ -18,7 +19,7 @@ export type FitLeadState = { error?: string; sent?: boolean; email?: string; has
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const SOURCE = /^page:(industry|title):[a-z0-9-]{1,70}$/
-const MAX_FILE_SIZE = 10 * 1024 * 1024
+const MAX_FILE_SIZE = BROWSER_MAX_UPLOAD_BYTES
 const text = (formData: FormData, k: string, max: number) => ((formData.get(k) as string | null) ?? '').trim().slice(0, max)
 
 export async function submitFitLead(_prev: FitLeadState, formData: FormData): Promise<FitLeadState> {
@@ -40,7 +41,7 @@ export async function submitFitLead(_prev: FitLeadState, formData: FormData): Pr
   let filePath: string | null = null
   let fileName: string | null = null
   if (file && file.size > 0) {
-    if (file.size > MAX_FILE_SIZE) return { error: 'That file is too large. Use a résumé under 10 MB.', email }
+    if (file.size > MAX_FILE_SIZE) return { error: 'That file is too large. Use a résumé under 4 MB.', email }
     const check = await validateUpload(file, 'resume', MAX_FILE_SIZE)
     if (!check.ok) return { error: check.error, email }
     const path = `leads/${crypto.randomUUID()}.${check.ext}`

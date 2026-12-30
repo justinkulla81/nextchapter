@@ -20,12 +20,13 @@ import { recomputeCandidateLevelRank } from '@/lib/scoring/level-rank-service'
 import { captureMatchBaseline } from '@/lib/personalization/match-snapshot'
 import { runPostUploadAnalysis } from '@/lib/resume/post-upload-analysis'
 import { withUserAi } from '@/lib/ai-spend/user-scope'
+import { BROWSER_MAX_UPLOAD_BYTES } from '@/lib/uploads/browser-limit'
 
 export type FormState =
   | { error?: string; existingAccountFound?: boolean; existingAccountEmail?: string; existingAccountNeedsPassword?: boolean }
   | undefined
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10MB
+const MAX_FILE_SIZE = BROWSER_MAX_UPLOAD_BYTES
 
 export async function uploadResume(_prevState: FormState, formData: FormData): Promise<FormState> {
   const supabase = await createClient()
@@ -43,7 +44,7 @@ export async function uploadResume(_prevState: FormState, formData: FormData): P
   }
 
   if (file.size > MAX_FILE_SIZE) {
-    return { error: 'File is too large — please upload a resume under 10MB.' }
+    return { error: 'File is too large — please upload a resume under 4 MB.' }
   }
 
   const ext = file.name.split('.').pop()?.toLowerCase()

@@ -3,9 +3,10 @@ import { prisma } from '@/lib/prisma'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { validateUpload } from '@/lib/uploads/validate-upload'
 import { CANDIDATE_ACTION_STATUSES, CANCELLABLE_STATUSES, OPEN_STATUSES, UPLOADABLE_STATUSES, candidateCanUpload, isDocumentStatus, requesterCanCancel, requesterCanReview, type DocumentStatus } from '@/lib/documents/status'
+import { BROWSER_MAX_UPLOAD_BYTES } from '@/lib/uploads/browser-limit'
 
 export const DOCUMENT_BUCKET = 'requested-documents'
-export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024
+export const MAX_DOCUMENT_BYTES = BROWSER_MAX_UPLOAD_BYTES
 const SIGNED_URL_SECONDS = 60 * 10
 const MAX_OPEN_REQUESTS_PER_CANDIDATE = 25
 

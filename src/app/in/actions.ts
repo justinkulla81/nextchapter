@@ -4,10 +4,10 @@ import { after } from 'next/server'
 import { headers } from 'next/headers'
 import { prisma } from '@/lib/prisma'
 import { captureServerEvent } from '@/lib/posthog/server'
-import { INTAKE_MAX_FILE_BYTES } from '@/lib/recruiter/intake/constants'
 import { ingestIntake, intakeFileType, processIntakeResume, sendSubmissionConfirmation } from '@/lib/recruiter/intake/pipeline'
 import { allowByIp, HOUR_MS, RATE_LIMITED_MESSAGE } from '@/lib/security/rate-limit'
 import { validateUpload } from '@/lib/uploads/validate-upload'
+import { BROWSER_MAX_UPLOAD_BYTES } from '@/lib/uploads/browser-limit'
 
 export type InboundFormState = { error?: string; sent?: boolean; firstName?: string; needsContact?: boolean } | undefined
 
@@ -30,10 +30,10 @@ export async function submitInbound(_prev: InboundFormState, formData: FormData)
   // The name and email are read from the résumé; they are only asked for when it has none.
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: 'Enter a valid email address.', needsContact: true }
   if (!file || file.size === 0) return { error: 'Attach your résumé.' }
-  if (file.size > INTAKE_MAX_FILE_BYTES) return { error: 'That file is over 10 MB. Please upload a smaller PDF or Word file.' }
+  if (file.size > BROWSER_MAX_UPLOAD_BYTES) return { error: 'That file is over 4 MB. Please upload a smaller PDF or Word file.' }
   if (!intakeFileType(file.name)) return { error: 'Please upload a PDF or Word (.docx) file.' }
   // The extension is just a name; check the bytes before they reach the parser.
-  const upload = await validateUpload(file, 'resume', INTAKE_MAX_FILE_BYTES)
+  const upload = await validateUpload(file, 'resume', BROWSER_MAX_UPLOAD_BYTES)
   if (!upload.ok) return { error: upload.error }
 
   // Each accepted submission is a storage write, a Haiku parse and an email,

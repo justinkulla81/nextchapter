@@ -156,7 +156,7 @@ const Q = {
   offering: { id: 'offering', kind: 'text', label: 'In one line, who do you help and what result do you deliver?', placeholder: 'I help Series B software companies cut churn in two quarters', required: false, maxLength: 200 },
   openDays: { id: 'openDays', kind: 'number', label: 'Days a week open for new work', required: false, min: 0, max: 5 },
   venture: { id: 'venture', kind: 'text', label: 'In one line, what are you building?', placeholder: 'A bakery supply company for restaurants', required: false, maxLength: 200 },
-  resume: { id: 'resume', kind: 'upload', label: 'Upload your résumé (PDF or DOCX, up to 10 MB)', required: true },
+  resume: { id: 'resume', kind: 'upload', label: 'Upload your résumé (PDF or DOCX, up to 4 MB)', required: true },
   targetRole: { id: 'targetRole', kind: 'text', label: 'What role are you aiming for next?', required: false, maxLength: 120 },
   function: { id: 'function', kind: 'select', label: 'Your main job function', required: true, options: PRIMARY_FUNCTION_OPTIONS.map((f) => ({ value: f, label: f })) },
   level: { id: 'level', kind: 'select', label: 'The highest level you have reached', required: true, options: HIGHEST_LEVEL_OPTIONS.map((l) => ({ value: l, label: l === 'IC' ? 'Individual contributor' : l })) },

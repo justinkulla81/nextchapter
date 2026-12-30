@@ -37,6 +37,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import type { CrucibleSource } from '@prisma/client'
+import { FileInput } from '@/components/ui/file-input'
 
 type Step =
   | 'fork'
@@ -1166,7 +1167,8 @@ export function CrucibleTestFlow({
               submitResume(input?.files?.[0] ?? null, resumeShareConsent)
             }}
           >
-            <Input name="file" type="file" accept=".pdf,.docx" />
+            <FileInput name="file" kind="resume" accept=".pdf,.docx" aria-label="Your resume (PDF or Word, up to 4 MB)" required />
+            <p className="text-xs text-muted-foreground">PDF or Word (.docx), up to 4 MB.</p>
             <label className="flex items-start gap-2 text-sm text-muted-foreground">
               <input
                 type="checkbox"

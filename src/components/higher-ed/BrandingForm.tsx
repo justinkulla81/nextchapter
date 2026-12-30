@@ -4,6 +4,8 @@ import { useActionState, useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { SubmitButton } from '@/components/ui/submit-button'
+import { IMAGE_EXTS } from '@/lib/uploads/browser-limit'
+import { FileInput } from '@/components/ui/file-input'
 
 type State = { error?: string; ok?: boolean; message?: string } | undefined
 
@@ -38,12 +40,12 @@ export function BrandingForm({
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="brand-logo">Logo</Label>
-        <Input id="brand-logo" name="logo" type="file" accept="image/*" />
-        <p className="text-xs text-muted-foreground">{defaults.logoUrl ? 'Upload to replace the current logo.' : 'PNG or SVG, under 3MB.'}</p>
+        <FileInput id="brand-logo" name="logo" kind="image" exts={IMAGE_EXTS} maxBytes={3 * 1024 * 1024} accept=".png,.jpg,.jpeg,.gif,.webp" />
+        <p className="text-xs text-muted-foreground">{defaults.logoUrl ? 'Upload to replace the current logo.' : 'PNG, JPG, GIF or WebP, up to 3 MB.'}</p>
       </div>
       <div className="space-y-1.5 sm:col-span-2">
         <Label htmlFor="brand-hero">Home picture</Label>
-        <Input id="brand-hero" name="hero" type="file" accept="image/*" />
+        <FileInput id="brand-hero" name="hero" kind="image" exts={IMAGE_EXTS} maxBytes={3 * 1024 * 1024} accept=".png,.jpg,.jpeg,.gif,.webp" />
         <p className="text-xs text-muted-foreground">Shown at the top of your Home and every member&apos;s home. A wide photo of your campus or city works best.</p>
       </div>
       <div className="space-y-2 sm:col-span-2">

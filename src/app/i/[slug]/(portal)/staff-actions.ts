@@ -24,6 +24,7 @@ import { requireWorkspace, type WorkspaceContext } from '@/lib/higher-ed/access'
 import { recordInstitutionAudit } from '@/lib/higher-ed/partner-audit'
 import { US_TIME_ZONES } from '@/lib/higher-ed/time-zone'
 import { OFFICE_NAME_MAX, RENAMABLE_OFFICES, orgKindOf, type WorkspaceKey } from '@/lib/higher-ed/workspaces'
+import { BROWSER_MAX_UPLOAD_BYTES } from '@/lib/uploads/browser-limit'
 
 export type FormState = { error?: string; ok?: boolean; message?: string } | undefined
 
@@ -352,7 +353,7 @@ export type ImportState =
   | { error?: string; ok?: boolean; summary?: string; errors?: { row: number; column?: string; message: string }[] }
   | undefined
 
-const MAX_CSV_BYTES = 10 * 1024 * 1024
+const MAX_CSV_BYTES = BROWSER_MAX_UPLOAD_BYTES
 
 export async function uploadCrmFile(slug: string, kind: 'roster' | 'gifts', _prev: ImportState, formData: FormData): Promise<ImportState> {
   const ctx = await requireWorkspace(slug, 'admin', { write: true })
@@ -372,7 +373,7 @@ async function runCrmImport(ctx: WorkspaceContext, kind: 'roster' | 'gifts', for
   const slug = ctx.institution.slug
   const file = formData.get('file') as File | null
   if (!file || file.size === 0) return { error: 'Choose a CSV file.' }
-  if (file.size > MAX_CSV_BYTES) return { error: 'That file is over 10MB. Split it and upload the parts.' }
+  if (file.size > MAX_CSV_BYTES) return { error: 'That file is over 4 MB. Split it and upload the parts.' }
   // Staff of a school or department load only their unit's alumni (crm-import.ts).
   const args = { institutionId: ctx.institution.id, csv: await file.text(), fileName: file.name, createdBy: ctx.email ?? ctx.userId, units: ctx.units ?? null }
   const r = kind === 'roster' ? await importRoster(args) : await importGifts({ institutionId: args.institutionId, csv: args.csv, fileName: args.fileName, createdBy: args.createdBy })

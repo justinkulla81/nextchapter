@@ -14,6 +14,7 @@ import { EMPLOYER_POSTER, ORG_PRESETS, PERSON_PRESETS, DEFAULT_ORG_PRESET, DEFAU
 import { ecoKindLabel } from '@/lib/workforce/ecosystem'
 import { parseAlumniList } from '@/lib/alumni/come-home'
 import { MAX_COMPANIES_PER_IMPORT, MAX_PARTNERS_PER_SEND, MAX_ROSTER_PER_SEND, MAX_STAFF_PER_SEND, STATUS_LABEL, countStatuses, parseCompanyList, parsePartnerList, parseRosterList, parseStaffList, type RosterRow, type RowStatus } from '@/lib/workforce/bulk-invite'
+import { FileInput } from '@/components/ui/file-input'
 
 // 'roster': a rapid response's laid-off workers from the employer's list (rapid-onboarding.ts). Its preview adds the server's
 // checks (unsubscribed, already invited or joined, seats left) through `check`, and Send waits until the list shown was checked.
@@ -62,6 +63,7 @@ export function BulkInviteForm({
   onKept?: (rows: number) => void
 }) {
   const [text, setText] = useState(initialText)
+  const [fileError, setFileError] = useState<string | null>(null)
   const [checked, setChecked] = useState<{ text: string; rows: RosterRow[]; error?: string } | null>(null)
   const [checking, startCheck] = useTransition()
   const [option, setOption] = useState<string>(initialOption || (kind === 'staff' ? DEFAULT_PERSON_PRESET : kind === 'partners' ? DEFAULT_ORG_PRESET : ''))
@@ -176,9 +178,10 @@ export function BulkInviteForm({
           <Label htmlFor={`bulk-${kind}-text`}>{kind === 'companies' ? 'Paste your member list' : kind === 'roster' ? 'Paste the employer’s list' : kind === 'alumni' ? 'Paste your alumni list' : 'Paste a list'}</Label>
           <label className="cursor-pointer text-sm font-medium text-primary hover:underline">
             Upload a CSV
-            <input type="file" accept=".csv,text/csv,text/plain" className="sr-only" onChange={(e) => void onFile(e.target.files?.[0])} />
+            <FileInput bare kind="csv" accept=".csv,text/csv,text/plain" className="sr-only" onProblem={setFileError} onFile={(f) => void onFile(f ?? undefined)} />
           </label>
         </div>
+        {fileError && <p role="alert" className="text-sm text-destructive">{fileError}</p>}
         <textarea
           id={`bulk-${kind}-text`}
           value={text}

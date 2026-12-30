@@ -1,8 +1,9 @@
 'use client'
 
-import { useActionState, useRef } from 'react'
+import { useActionState, useRef, useState } from 'react'
 import { SubmitButton } from '@/components/ui/submit-button'
 import type { AvatarUploadState } from '@/components/ui/avatar-upload-form'
+import { FileInput } from '@/components/ui/file-input'
 
 // Banner photo for the candidate page. Choosing a file uploads it straight away.
 export function HeroUploadForm({
@@ -16,6 +17,7 @@ export function HeroUploadForm({
 }) {
   const [state, action, pending] = useActionState(uploadAction, undefined)
   const ref = useRef<HTMLFormElement>(null)
+  const [problem, setProblem] = useState<string | null>(null)
   return (
     <div className="space-y-2">
       <div
@@ -27,7 +29,7 @@ export function HeroUploadForm({
         <form ref={ref} action={action} className={pending ? 'cursor-wait' : undefined}>
           <label className="cursor-pointer text-sm font-medium text-brand underline underline-offset-4">
             {pending ? 'Uploading…' : currentUrl ? 'Change photo' : 'Upload a photo'}
-            <input type="file" name="file" accept="image/png,image/jpeg,image/webp" className="hidden" disabled={pending} onChange={() => ref.current?.requestSubmit()} />
+            <FileInput bare kind="image" exts={['png', 'jpg', 'jpeg', 'webp']} name="file" accept="image/png,image/jpeg,image/webp" className="hidden" disabled={pending} onProblem={setProblem} onFile={(f) => f && ref.current?.requestSubmit()} />
           </label>
         </form>
         {currentUrl && (
@@ -36,8 +38,8 @@ export function HeroUploadForm({
           </form>
         )}
       </div>
-      {state?.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
-      <p className="text-xs text-muted-foreground">A wide photo works best. PNG, JPEG or WebP, up to 5 MB.</p>
+      {(problem ?? state?.error) && <p role="alert" className="text-sm text-destructive">{problem ?? state?.error}</p>}
+      <p className="text-xs text-muted-foreground">A wide photo works best. PNG, JPEG or WebP, up to 4 MB.</p>
     </div>
   )
 }

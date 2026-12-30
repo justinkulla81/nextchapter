@@ -1,3 +1,5 @@
+import { BROWSER_MAX_UPLOAD_BYTES } from '@/lib/uploads/browser-limit'
+
 // Shared by the portal form, the Help & feedback page and the admin inbox.
 
 /** The candidate Help and feedback page, opened on "Report a problem". */
@@ -37,5 +39,5 @@ export const FEEDBACK_STATUS_LABEL: Record<'NEW' | 'TRIAGED' | 'ADDRESSED' | 'AR
 }
 
 export const HELP_SCREENSHOT_BUCKET = 'help-screenshots'
-export const HELP_SCREENSHOT_MAX_BYTES = 5 * 1024 * 1024
+export const HELP_SCREENSHOT_MAX_BYTES = BROWSER_MAX_UPLOAD_BYTES
 export const HELP_MESSAGE_MAX = 5000

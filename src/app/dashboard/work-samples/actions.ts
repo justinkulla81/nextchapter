@@ -15,6 +15,7 @@ import { parseReviewForm } from '@/lib/evidence/external-reviews'
 import { checkExternalReview } from '@/lib/evidence/check-external-review'
 import { aiSampleChecks, isAiSampleType, readAiDetails } from '@/lib/evidence/ai-work-samples'
 import { Prisma } from '@prisma/client'
+import { BROWSER_MAX_UPLOAD_BYTES } from '@/lib/uploads/browser-limit'
 
 export type FormState = { error?: string } | undefined
 
@@ -96,7 +97,7 @@ export async function addWorkSample(_prevState: FormState, formData: FormData): 
     // The bucket is public, so what is stored and how it is typed matters:
     // extension and Content-Type come from the validated bytes, never the
     // filename the browser sent.
-    const check = await validateUpload(file, 'workSample', 10 * 1024 * 1024)
+    const check = await validateUpload(file, 'workSample', BROWSER_MAX_UPLOAD_BYTES)
     if (!check.ok) return { error: check.error }
     const admin = createAdminClient()
     const path = `${profile.id}/${crypto.randomUUID()}.${check.ext}`
@@ -204,7 +205,7 @@ export async function addExternalReviews(_prevState: FormState, formData: FormDa
   let screenshotUrl: string | null = null
   const file = formData.get('screenshot') as File | null
   if (file && file.size > 0) {
-    const check = await validateUpload(file, 'image', 5 * 1024 * 1024)
+    const check = await validateUpload(file, 'image', BROWSER_MAX_UPLOAD_BYTES)
     if (!check.ok) return { error: check.error }
     const admin = createAdminClient()
     const path = `${profile.id}/reviews/${crypto.randomUUID()}.${check.ext}`

@@ -7,6 +7,7 @@ import {
   previewImport, applyImport,
   type ImportPreview,
 } from '@/app/support/admin/(portal)/crm/import/actions'
+import { FileInput } from '@/components/ui/file-input'
 
 const EMPTY_PREVIEW: ImportPreview = { ok: false, message: '' }
 const EMPTY_RESULT = { ok: false, message: '' }
@@ -40,8 +41,8 @@ export function CrmImportForm() {
     return (
       <form action={previewAction} className="rounded-lg border border-border p-6">
         <label htmlFor="crm-csv" className="block text-sm font-medium">Choose a CSV file</label>
-        <input
-          id="crm-csv" name="file" type="file" accept=".csv,text/csv" required
+        <FileInput
+          bare id="crm-csv" name="file" kind="csv" accept=".csv,text/csv" required
           className="mt-2 block w-full text-sm file:mr-3 file:rounded-md file:border file:border-border file:bg-muted file:px-3 file:py-1.5 file:text-sm"
         />
         <p className="mt-2 text-sm text-muted-foreground">

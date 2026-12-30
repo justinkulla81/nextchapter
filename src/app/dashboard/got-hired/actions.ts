@@ -9,10 +9,11 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { getOrCreateCandidateProfile } from '@/lib/profile'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { isDossierUnlocked } from '@/lib/scoring/dossier-unlock'
+import { BROWSER_MAX_UPLOAD_BYTES } from '@/lib/uploads/browser-limit'
 
 export type FormState = { error?: string; submitted?: boolean } | undefined
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10MB
+const MAX_FILE_SIZE = BROWSER_MAX_UPLOAD_BYTES
 
 export async function submitBountyClaim(_prevState: FormState, formData: FormData): Promise<FormState> {
   const supabase = await createClient()
@@ -50,7 +51,7 @@ export async function submitBountyClaim(_prevState: FormState, formData: FormDat
     return { error: 'Upload your offer letter or written confirmation of employment.' }
   }
   if (file.size > MAX_FILE_SIZE) {
-    return { error: 'File is too large — please upload something under 10MB.' }
+    return { error: 'File is too large — please upload something under 4 MB.' }
   }
   const ext = file.name.split('.').pop()?.toLowerCase()
   if (!ext || !['pdf', 'png', 'jpg', 'jpeg'].includes(ext)) {
