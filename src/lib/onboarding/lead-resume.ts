@@ -48,7 +48,6 @@ export async function startLeadResumeParse(
     path,
     fileName: lead.fileName || `resume.${ext}`,
     fileType: ext,
-    includeInResumeBook: false,
   }
   if (!(await claimParse(profile.id, state))) {
     await admin.storage.from('resumes').remove([path])

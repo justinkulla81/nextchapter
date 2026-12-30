@@ -106,7 +106,6 @@ export interface MemberFacts {
   referencesRequested: number
   referencesCompleted: number
   recruiterOptIn: boolean
-  resumeBookOptIn: boolean
   leaderboardOptIn: boolean
   grade: string | null
   composite: number | null

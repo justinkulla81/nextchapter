@@ -10,7 +10,6 @@ export interface ResumeParseState {
   path: string
   fileName: string
   fileType: 'pdf' | 'docx'
-  includeInResumeBook: boolean
   /** Set once the Resume row exists, so a retry reads the same row instead of making a second. */
   resumeId?: string
   /** For `rejected`: the plain sentence to show the member. */

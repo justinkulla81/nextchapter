@@ -171,7 +171,6 @@ function progressSection(members: MemberFacts[]): Section {
         stat('Requested at least one reference', share((m) => m.referencesRequested > 0), 'pct'),
         stat('Has a completed reference', share((m) => m.referencesCompleted > 0), 'pct'),
         stat('Opted in to the recruiter database', share((m) => m.recruiterOptIn), 'pct'),
-        stat('Opted in to the resume book', share((m) => m.resumeBookOptIn), 'pct'),
       ]),
       dist('Market Reality grade', distribution(members.map((m) => m.grade)), `${graded.length} of ${n} members have a grade.`),
       stats('Average grade components (0–100)', [

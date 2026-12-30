@@ -1,4 +1,3 @@
-import { inResumeBook } from '@/lib/resume/resume-book'
 import { SITUATION_FIELDS } from '@/lib/journey/situation'
 import type { Metadata } from 'next'
 import { getDashboardProfile } from '@/lib/dashboard/get-dashboard-data'
@@ -10,7 +9,6 @@ import { EmailTopicToggles } from '@/components/candidates/EmailTopicToggles'
 import { CommunitySettingsToggles } from '@/components/dashboard/CommunitySettingsToggles'
 import { WhatTheySeeSection } from '@/components/dashboard/WhatTheySeeSection'
 import { RecruiterDatabaseOptIn } from '@/components/dashboard/RecruiterDatabaseOptIn'
-import { ResumeBookOptIn } from '@/components/dashboard/ResumeBookOptIn'
 import { SeniorLeaderSwitch } from '@/components/dashboard/SeniorLeaderSwitch'
 import { seniorMember } from '@/lib/coach/seniority'
 import { readSeniorTrack, seniorOverlayOn } from '@/lib/journey/menu'
@@ -186,7 +184,6 @@ export default async function PrivacyPage({ searchParams }: { searchParams: Prom
                   scopes: c.consentScopes,
                 }))}
               />)}
-          {block('resume-book', 'Résumé Book', 'Off until you turn it on, here or when you upload a résumé. It does not depend on your dossier. Turn it off any time.', <ResumeBookOptIn optedIn={inResumeBook(profile)} />)}
           <LeaderboardOptInSettings optedIn={profile.leaderboardOptIn} displayMode={profile.leaderboardDisplayMode} confidentialSearchMode={profile.confidentialSearchMode} />
           {block('email', 'Email', 'How often you hear from us, and which emails. Members who have not visited in a few weeks automatically get fewer. Your Market Reality Report and any reminder emails always send.',
             <div className="space-y-8">

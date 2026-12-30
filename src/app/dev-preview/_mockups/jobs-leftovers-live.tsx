@@ -347,7 +347,7 @@ export function FormsLive() {
           <LastJobEndedForm current={null} />
           <AgeBandForm current={null} />
         </SectionBlock>
-        <ResumeUploadForm narratives={[{ id: 'n1', label: 'Operations leader' }]} resumeBookOptIn redesign />
+        <ResumeUploadForm narratives={[{ id: 'n1', label: 'Operations leader' }]} redesign />
       </div>
     </PreviewShell>
   )

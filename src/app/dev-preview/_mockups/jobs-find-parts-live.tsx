@@ -152,7 +152,7 @@ export function FindIndependentOfferLive() {
 
 // ---------- Resources ----------
 
-export function FindResourcesLive({ optedIn = false }: { optedIn?: boolean }) {
+export function FindResourcesLive() {
   const head = FIND_PART_HEADER.resources
   const industries = ['Healthcare', 'Technology']
   return (
@@ -160,14 +160,9 @@ export function FindResourcesLive({ optedIn = false }: { optedIn?: boolean }) {
       <PageHeader title={head.title} intro={head.intro} />
       <FindResources
         boards={labelBoards(GENERAL_JOB_BOARDS, getIndustryJobBoards(industries))}
-        resumeOptedIn={optedIn}
         recruiter={{ confirmed: true, optedIn: true }}
         guides={GUIDES.filter((g) => g.pageSlot === 'find-my-job').slice(0, 2)}
       />
     </PreviewShell>
   )
-}
-
-export function FindResourcesOptedInLive() {
-  return <FindResourcesLive optedIn />
 }

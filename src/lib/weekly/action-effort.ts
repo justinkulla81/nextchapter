@@ -229,6 +229,7 @@ const ACTION_TYPE_EFFORT: Partial<Record<string, ActionEffort>> = {
   INTERVIEW_ATTENDED: { minutes: 30, points: 25 },
 
   // Onboarding confirmations — small, real setup steps.
+  // Retired with the Résumé Book (2026-12-30); kept so points already earned still count.
   RESUME_BOOK_UPLOAD: { minutes: 5, points: 5 },
   PROFILE_CONFIRM: { minutes: 5, points: 5 },
   INDUSTRY_CONFIRM: { minutes: 5, points: 5 },
@@ -771,7 +772,6 @@ export const ACTION_TYPE_LINK: Partial<Record<string, { href: string; label: str
   // section instead of the top of a long page — see the matching `id`s on
   // each Card in src/app/dashboard/profile/personal/page.tsx (one of the
   // three sub-pages under the /dashboard/profile hub).
-  RESUME_BOOK_UPLOAD: { href: '/dashboard/find-my-job#resume-book', label: 'Find My Job' },
   PROFILE_CONFIRM: { href: '/dashboard/profile/personal#basics', label: 'Personal Information' },
   INDUSTRY_CONFIRM: { href: '/dashboard/profile/personal#industry', label: 'Personal Information' },
   FUNCTION_CONFIRM: { href: '/dashboard/profile/personal#function-experience', label: 'Personal Information' },
@@ -857,7 +857,6 @@ const WHY_OVERRIDE_BY_ACTION_TYPE: Partial<Record<string, string>> = {
   LEARNING_NEW_TOOL: 'staying current on the tools employers use keeps you competitive',
   RESUME_UPDATE: 'a sharper resume gets you past the first screen',
   LINKEDIN_SETUP: 'most recruiters check LinkedIn before they ever call you',
-  RESUME_BOOK_UPLOAD: 'recruiters and hiring managers browsing by role can find your resume here',
 }
 
 const DEFAULT_WHY_BY_NAV_CATEGORY: Partial<Record<NavCategory, string>> = {
@@ -971,7 +970,6 @@ export const PAGE_ACTION_TYPES: Partial<Record<PageKey, string[]>> = {
     'NEGOTIATION_ADVICE',
     'GMAIL_CONNECTED',
     'GMAIL_RECONNECTED',
-    'RESUME_BOOK_UPLOAD',
   ],
   resume: ['RESUME_UPDATE'],
   'interview-prep': ['INTERVIEW_PREP', 'INTERVIEW_BEHAVIORAL_PRACTICE', 'COMFORT_CHECK_CONFIRM'],

@@ -23,7 +23,7 @@ page box) opens `/onboarding/hireability`:
 
 1. **Résumé.** The upload (`startResumeUpload` with `flow=hireability`) marks the profile (`journeyDetails.hireabilityFirstAt`,
    `entry=market_reality`, `assessmentComplete`; `src/lib/onboarding/hireability.ts`) and reads it as above. The page (`HireabilityStart`, 2026-12-30) shows a
-   sample score beside the upload; the Résumé Book choice, unticked, comes up once a file is chosen. Files over 4 MB are
+   sample score beside the upload. Files over 4 MB are
    turned away in the browser, because the host rejects a request over 4.5 MB.
 2. **Email.** "We can’t help you if we don’t know you." The address read from the résumé is pre-filled, and nothing is sent until
    the person confirms it (`CreateAccountForm` with `ask`). The anonymous session becomes the account by Supabase's email

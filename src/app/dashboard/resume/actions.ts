@@ -57,7 +57,6 @@ export async function uploadResume(_prevState: FormState, formData: FormData): P
   const coachId = cookieStore.get('nc_coach')?.value
   const profile = await getOrCreateCandidateProfile(user.id, { coachId })
 
-  const includeInResumeBook = formData.get('includeInResumeBook') === 'on'
 
   const admin = createAdminClient()
   const path = `${profile.id}/${crypto.randomUUID()}.${ext}`
@@ -115,10 +114,7 @@ export async function uploadResume(_prevState: FormState, formData: FormData): P
   if (!classification.isResume) {
     // The file itself stays uploaded and this Resume row stays on record
     // (useful for admin visibility into what was actually submitted), but
-    // none of the downstream extraction/scoring pipeline runs on it, and
-    // resumeBookOptIn is never touched — an unconfirmed default, or the
-    // candidate's last real confirmed choice, both stay exactly as they
-    // were rather than getting silently overwritten by a rejected upload.
+    // none of the downstream extraction/scoring pipeline runs on it.
     revalidatePath('/dashboard/resume')
     revalidatePath('/onboarding/resume')
     return {
@@ -126,25 +122,6 @@ export async function uploadResume(_prevState: FormState, formData: FormData): P
         classification.reason ??
         "That doesn't look like a resume — please upload your actual resume (a PDF or Word document with your work history).",
     }
-  }
-
-  // Always recorded, even when the checkbox's value matches what was
-  // already stored — seeing and submitting the disclosure is itself the
-  // "answered" signal find-my-job's card checks for, not just a changed
-  // value. See resumeBookOptInConfirmedAt's schema comment. Deliberately
-  // deferred until we know this upload is a real resume — writing this
-  // before validating the file left candidates "confirmed" opted into the
-  // Resume Book with no actual resume behind it whenever the upload failed
-  // or turned out not to be a resume at all (a real, confirmed production
-  // bug — see the admin candidate-detail page's Resume Book field).
-  await prisma.candidateProfile.update({
-    where: { id: profile.id },
-    data: { resumeBookOptIn: includeInResumeBook, resumeBookOptInConfirmedAt: new Date() },
-  })
-  if (includeInResumeBook !== profile.resumeBookOptIn) {
-    captureServerEvent(profile.id, includeInResumeBook ? 'resume_book_opt_in' : 'resume_book_opt_out', {
-      source: 'resume_upload',
-    })
   }
 
   // extractProfileFieldsFromResume is the only one of these whose output the

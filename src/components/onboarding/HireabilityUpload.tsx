@@ -4,8 +4,6 @@ import { useActionState, useRef, useState, type DragEvent } from 'react'
 import { FileText, Upload } from 'lucide-react'
 import { startResumeUpload } from '@/app/onboarding/resume-actions'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Label } from '@/components/ui/label'
 import { SpinnerCursor } from '@/components/ui/spinner-cursor'
 import { posthog } from '@/lib/posthog/client'
 import { resumeFileProblem } from '@/lib/resume/upload-file'
@@ -26,10 +24,9 @@ async function upload(prev: State, formData: FormData): Promise<State> {
 }
 
 /**
- * The résumé upload on the hireability page: choose a file, then "Get my score". One orange button at a time. The Résumé Book choice
- * comes up with the button, before anything is sent.
+ * The résumé upload on the hireability page: choose a file, then "Get my score". One orange button at a time.
  */
-export function HireabilityUpload({ resumeBookOptIn, initialError }: { resumeBookOptIn: boolean; initialError?: string }) {
+export function HireabilityUpload({ initialError }: { initialError?: string }) {
   const [state, formAction, pending] = useActionState<State, FormData>(upload, undefined)
   const [file, setFile] = useState<{ name: string } | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
@@ -90,12 +87,6 @@ export function HireabilityUpload({ resumeBookOptIn, initialError }: { resumeBoo
               </label>
             )}
           </p>
-          <div className="flex items-start gap-3">
-            <Checkbox id="includeInResumeBook" name="includeInResumeBook" value="on" defaultChecked={resumeBookOptIn} className="mt-0.5" />
-            <Label htmlFor="includeInResumeBook" className="items-start text-sm leading-relaxed font-normal text-ink">
-              Let recruiters and hiring managers find my résumé in the Résumé Book. I can change this any time in Privacy Settings.
-            </Label>
-          </div>
           <Button type="submit" disabled={pending} className="h-auto min-h-14 w-full rounded-full bg-action px-8 text-base font-semibold text-action-foreground hover:bg-action hover:brightness-95 sm:w-auto">
             {pending ? 'Uploading…' : 'Get my score'}
           </Button>

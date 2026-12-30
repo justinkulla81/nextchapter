@@ -163,7 +163,7 @@ const FIXES = [
 export function ResumeLive() {
   return (
     <PreviewShell place="jobs" entry="apply" part="resume">
-      <ResumeRedesign versions={VERSIONS} fixes={FIXES} narratives={[{ id: 'n1', label: 'Operations leader' }]} resumeBookOptIn />
+      <ResumeRedesign versions={VERSIONS} fixes={FIXES} narratives={[{ id: 'n1', label: 'Operations leader' }]} />
     </PreviewShell>
   )
 }

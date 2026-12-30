@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { labelBoards, recruiterListingLine, resumeBookCopy } from '@/lib/jobs/find-resources'
+import { labelBoards, recruiterListingLine } from '@/lib/jobs/find-resources'
 import { GENERAL_JOB_BOARDS, getIndustryJobBoards } from '@/lib/constants/industry-job-boards'
 import { FIND_PART_HEADER } from '@/lib/jobs/find-part-copy'
 import { FIND_PARTS } from '@/components/dashboard/FindParts'
@@ -21,14 +21,9 @@ describe('labelBoards', () => {
   })
 })
 
-describe('resume book copy', () => {
-  it('states what is true now and what the other choice does, without pressure', () => {
-    expect(resumeBookCopy(true).state).toBe('Your résumé is in the book.')
-    expect(resumeBookCopy(false).state).toBe('Your résumé is private.')
-    expect(resumeBookCopy(false).effect).toMatch(/Include it/)
-  })
-  it('says nothing about recruiter listing until the member has answered', () => {
-    expect(recruiterListingLine(false, true)).toBeNull()
+describe('recruiter listing line', () => {
+  it('says the choice is open until the member has answered', () => {
+    expect(recruiterListingLine(false, true)).toMatch(/not chosen yet/)
     expect(recruiterListingLine(true, true)).toBe('You are listed with executive recruiters.')
     expect(recruiterListingLine(true, false)).toBe('You are not listed with executive recruiters.')
   })

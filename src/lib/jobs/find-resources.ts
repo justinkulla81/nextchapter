@@ -1,5 +1,5 @@
-// "Resources" in the redesign (docs/candidate-redesign.md): job boards with the reason each is here, who can see the
-// member's resume, and short guides. Pure and client-safe. Tests: src/test/find-resources.test.ts.
+// "Resources" in the redesign (docs/candidate-redesign.md): job boards with the reason each is here, the recruiter
+// listing, and short guides. Pure and client-safe. Tests: src/test/find-resources.test.ts.
 
 export interface BoardInput {
   name: string
@@ -33,15 +33,8 @@ export function labelBoards(general: BoardInput[], industry: BoardInput[]): Boar
   return out
 }
 
-/** The résumé book line: what is true now, and what choosing the other option does. */
-export function resumeBookCopy(optedIn: boolean): { state: string; effect: string } {
-  return optedIn
-    ? { state: 'Your résumé is in the book.', effect: 'Recruiters and hiring managers browsing by role can find it.' }
-    : { state: 'Your résumé is private.', effect: 'Include it and recruiters and hiring managers browsing by role can find it.' }
-}
-
-/** The executive-recruiter listing line, only once the member has answered (confirmedAt); null before. */
-export function recruiterListingLine(confirmed: boolean, optedIn: boolean): string | null {
-  if (!confirmed) return null
+/** The executive-recruiter listing line. Not answered yet (no confirmedAt) reads as the choice it is. */
+export function recruiterListingLine(confirmed: boolean, optedIn: boolean): string {
+  if (!confirmed) return 'You have not chosen yet whether executive recruiters can find you.'
   return optedIn ? 'You are listed with executive recruiters.' : 'You are not listed with executive recruiters.'
 }
