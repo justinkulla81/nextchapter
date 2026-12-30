@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
+import { TermsNotice } from '@/components/auth/TermsNotice'
 
 export function AcceptSeatForm({ seatToken, invitedEmail }: { seatToken: string; invitedEmail: string }) {
   const [password, setPassword] = useState('')
@@ -104,6 +105,7 @@ export function AcceptSeatForm({ seatToken, invitedEmail }: { seatToken: string;
         />
       </div>
       {error && <p className="text-sm text-destructive">{error}</p>}
+      <TermsNotice action="“Create account & join team”" />
       <Button type="submit" className="w-full" disabled={loading}>
         {loading ? 'Creating account…' : 'Create account & join team'}
       </Button>

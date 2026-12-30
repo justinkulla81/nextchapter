@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { inResumeBook } from '@/lib/resume/resume-book'
 import { RESUME_BROWSER_MAX_BYTES, resumeFileProblem } from '@/lib/resume/upload-file'
 
 describe('the hireability page', () => {
@@ -9,6 +10,17 @@ describe('the hireability page', () => {
     expect(resumeFileProblem({ name: 'cv.doc', size: 1000 })).toMatch(/PDF or Word/)
     expect(resumeFileProblem({ name: 'cv.PDF', size: 0 })).toMatch(/empty/)
     expect(resumeFileProblem({ name: 'My cv.DOCX', size: 90_000 })).toBeNull()
+  })
+  it('starts the Résumé Book box unticked, and keeps a yes the member already gave', () => {
+    const at = new Date()
+    expect(inResumeBook(null)).toBe(false)
+    expect(inResumeBook({ resumeBookOptIn: true, resumeBookOptInConfirmedAt: null })).toBe(false)
+    expect(inResumeBook({ resumeBookOptIn: false, resumeBookOptInConfirmedAt: at })).toBe(false)
+    expect(inResumeBook({ resumeBookOptIn: true, resumeBookOptInConfirmedAt: at })).toBe(true)
+    // No page falls back to the column's default of true.
+    for (const p of ['onboarding/hireability', 'onboarding/resume', 'dashboard/resume', 'dashboard/privacy']) {
+      expect(readFileSync(`src/app/${p}/page.tsx`, 'utf8')).not.toMatch(/profile\??\.resumeBookOptIn/)
+    }
   })
   it('marks the upload as résumé first, and shows the Résumé Book choice before anything is sent', () => {
     const form = readFileSync('src/components/onboarding/HireabilityUpload.tsx', 'utf8')

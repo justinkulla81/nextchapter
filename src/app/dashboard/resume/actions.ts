@@ -129,8 +129,7 @@ export async function uploadResume(_prevState: FormState, formData: FormData): P
   }
 
   // Always recorded, even when the checkbox's value matches what was
-  // already stored (the common case, since it renders pre-checked to match
-  // the true default) — seeing and submitting the disclosure is itself the
+  // already stored — seeing and submitting the disclosure is itself the
   // "answered" signal find-my-job's card checks for, not just a changed
   // value. See resumeBookOptInConfirmedAt's schema comment. Deliberately
   // deferred until we know this upload is a real resume — writing this

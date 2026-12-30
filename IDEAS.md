@@ -58,7 +58,7 @@ Backlog of ideas that came up in passing but aren't scheduled yet. Not a spec â€
 
 ## Legal
 
-- **Fill in the real company details on the Terms of Service** (https://launchyournextchapter.com/terms). The page still uses placeholders: governing law and court venue are set to Delaware (the `GOVERNING_STATE` constant at the top of `src/app/terms/page.tsx`), and the contracting party is just "NextChapter". Needs Justin's state of incorporation and exact legal entity name (e.g. "NextChapter, Inc."); then swap both in and bump the effective date.
+- **Put the legal entity name on the Terms of Service** (https://launchyournextchapter.com/terms). Governing law and venue were set to New York on 2026-12-30. Still to do once the LLC is filed: name Consequential Capital LLC (d/b/a NextChapter) as the contracting party in the opening paragraph of `src/app/terms/page.tsx` and in the privacy policy, and bump both effective dates.
 - **Lawyer review of the Terms of Service and Privacy Policy** (https://launchyournextchapter.com/terms, https://launchyournextchapter.com/privacy-policy) before relying on them. Both are company-friendly boilerplate written without counsel. Highest-priority areas: the arbitration clause and class-action waiver, auto-renewal and no-refund terms (California and New York have specific auto-renewal disclosure rules), the employer/recruiter obligations given the pending NYC Local Law 144 review, and the Google scopes and Limited Use section, which Google's verification reviewers read.
 
 ## Tools & accounts to add (not set up)
