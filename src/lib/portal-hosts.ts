@@ -124,6 +124,16 @@ export function urlForAppPath(appPath: string): string {
   return h ? `${portalOrigin(h)}${publicPathFor(h, appPath)}` : `${new URL(APP_URL).origin}${appPath}`
 }
 
+/**
+ * The new member's email confirmation (Supabase's email-change template, next=secure-account) always links to the main site, but the
+ * member's session has to live on the candidate host. Confirmed on the main site, they landed on /onboarding there with no session,
+ * and were asked the old questions and for their résumé again (2026-12-19 to 12-30). The one-time token is only used when the form is
+ * submitted, so the link can move hosts first.
+ */
+export function confirmsOnCandidateHost(path: string, search: URLSearchParams): boolean {
+  return portalHostOn('candidate') && path === '/auth/callback' && search.get('next') === 'secure-account' && !!search.get('token_hash')
+}
+
 // Where an emailed sign-in link should come back to, so the session lands in
 // that portal's own cookie jar.
 export function callbackOriginForAppPath(appPath: string): string {

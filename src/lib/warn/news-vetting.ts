@@ -93,7 +93,7 @@ export function isStaleArticle(published: Date | null, now = Date.now(), days = 
 }
 
 /** A company denying a cut, or saying a report of one is untrue. */
-const DENIAL = /\b(?:den(?:y|ies|ied|ying)|refut(?:e|es|ed|ing)|debunk\w*|dismiss(?:es|ed)? (?:the )?(?:reports?|rumou?rs?|claims?)|false|fake|hoax|untrue|not true|baseless|unfounded|not based in fact|no plans? to (?:cut|lay off|reduce))\b/i
+const DENIAL = /\b(?:den(?:y|ies|ied|ying)|refut(?:e|es|ed|ing)|debunk\w*|dismiss(?:es|ed)? (?:the )?(?:reports?|rumou?rs?|claims?)|false|fake|hoax|untrue|not true|baseless|unfounded|not based in fact|no plans? to (?:cut|lay off|reduce|shut down|wind down|close))\b/i
 /** A cut that is talked about but not announced. */
 const RUMOR = /\b(?:rumou?r(?:s|ed)?|speculat\w*|viral (?:post|claims?|reports?)|unconfirmed|fact[- ]check\w*)\b/i
 /** A headline asked as a question ("Is Amazon cutting 14,000 jobs?"): a story about whether a cut is happening, not that it is. */

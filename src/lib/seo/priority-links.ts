@@ -1,3 +1,5 @@
+import { latestReport, reportPath } from '@/lib/reports'
+
 // The free tools and ranking lists linked from the home page and /news. Google has indexed few of them (the 2026-11-04 audit found all 10
 // sampled ranking pages unknown to it), and a link from the busiest pages is the quickest way to put them in front of it. Chosen for what a
 // laid-off or job-searching professional looks for first; kept short so each link stays prominent.
@@ -31,8 +33,11 @@ export const PRIORITY_RANKINGS: PriorityLink[] = [
 
 // Reports and data lists: the September white-collar report is the public page people read most (96 visitors in 30 days to 2026-11-04), and
 // the lists below are what the sitemap now leads with. Linked from the home page footer so each is found from the busiest page.
+const newest = latestReport()
+
 export const PRIORITY_REPORTS: PriorityLink[] = [
-  { href: '/reports/white-collar-employment-report-september-2026', label: 'White-collar employment report, September 2026' },
+  // The newest edition, so the home page never points at an old month.
+  ...(newest ? [{ href: reportPath(newest), label: `White-collar employment report, ${newest.month}` }] : []),
   { href: '/reports/white-collar-index', label: 'White-collar index' },
   { href: '/reports/early-warning', label: 'Layoff early-warning report' },
   { href: '/salaries', label: 'Salaries by job' },

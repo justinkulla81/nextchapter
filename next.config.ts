@@ -25,6 +25,11 @@ const MONTHS = "january|february|march|april|may|june|july|august|september|octo
 const PUBLISHED_EDITIONS = readdirSync("src/app/reports").filter((d) => d.startsWith(`${REPORT_NAME}-`)).map((d) => d.slice(REPORT_NAME.length + 1));
 const UNPUBLISHED_EDITION = `${REPORT_NAME}-(?!(?:${PUBLISHED_EDITIONS.join("|")})$)(?:${MONTHS})-\\d{4}`;
 
+// Hosts that serve their own app at short addresses (src/lib/portal-hosts.ts, src/lib/org-hosts.ts). Redirects run before the
+// proxy, so a rule for a main-site address that is also a portal page must skip these hosts: "Post a role" (/hiring/signup) went to
+// the job board and recruiter and coach sign-up went to the job seeker's, until 2026-12-30. src/test/portal-redirects.test.ts checks it.
+const PORTAL_HOST: { type: "host"; value: string }[] = [{ type: "host", value: "(?:recruiter|coach|employer|organization|workforce|highered)\\..+" }];
+
 const nextConfig: NextConfig = {
   // The email handwriting route reads this font from disk at request time, so the build has to ship it with the function.
   outputFileTracingIncludes: { '/api/email/handwriting': ['./src/app/api/email/handwriting/Caveat-Bold.ttf'] },
@@ -126,8 +131,9 @@ const nextConfig: NextConfig = {
       { source: '/events/e', destination: '/events', permanent: true },
       { source: '/events/e/:slug', destination: '/events', permanent: true },
       // /hiring/<org>/<industry>-in-<city>-<st> is an organization's industry landing page; the folders above it have no page.
-      { source: '/hiring', destination: '/jobs', permanent: true },
-      { source: '/hiring/:slug', destination: '/jobs', permanent: true },
+      // Not on the employer host, where /hiring is the hiring portal (/hiring/signup, /hiring/login).
+      { source: '/hiring', missing: PORTAL_HOST, destination: '/jobs', permanent: true },
+      { source: '/hiring/:slug', missing: PORTAL_HOST, destination: '/jobs', permanent: true },
       // /for-colleges is only a folder of ad landing pages; its parent address goes to the higher education page.
       { source: '/for-colleges', destination: '/higher-education', permanent: true },
       // People type the higher education address without its hyphen (404 alert 2026-11-30: /highereducation/majors).
@@ -136,7 +142,8 @@ const nextConfig: NextConfig = {
       // Comparison pages live under /tools/ai-job-check/compare/[pair]; the folder itself has no page.
       { source: '/tools/ai-job-check/compare', destination: '/tools/ai-job-check', permanent: true },
       // Nothing lives at /search; people and search engines' site-search boxes expect it to run a job search (/jobs?q=).
-      { source: '/search', destination: '/jobs', permanent: true },
+      // Not on the recruiter host, where /search is the candidate search.
+      { source: '/search', missing: PORTAL_HOST, destination: '/jobs', permanent: true },
       // /start has only persona pages (/start/[persona]); the bare address is what people type and bookmark (alert 2026-11-12).
       { source: '/start', destination: '/auth/signup', permanent: true },
       // Parent addresses that have only dynamic children and no page of their own (someone trims a URL, or a crawler
@@ -219,7 +226,13 @@ const nextConfig: NextConfig = {
         // The layoff download lives under /data; /layoffs.csv and /layoffs.json are the addresses people guess (404 alert, Nov 2026).
         ['/layoffs.csv', '/data/layoffs.csv'],
         ['/layoffs.json', '/data/layoffs.json'],
-      ].map(([source, destination]) => ({ source, destination, permanent: true })),
+      ].map(([source, destination]) => ({
+        source,
+        // /login and /signup are real pages on the portals' own hosts (recruiter., coach., highered., workforce.).
+        ...(source === '/login' || source === '/signup' ? { missing: PORTAL_HOST } : {}),
+        destination,
+        permanent: true,
+      })),
       // Other names for layoffs. People type and link these (job cuts, downsizing, a reduction in force or RIF, mass
       // firings, WARN notices); each lands on the layoff tracker, and a deeper address keeps its place
       // (/job-cuts/texas -> /layoffs/texas, /downsizing/company/acme -> /layoffs/company/acme). Permanent, so search
