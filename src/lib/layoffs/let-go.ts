@@ -7,7 +7,7 @@ import { canonicalFromEmployerSlug, employerSlug } from '@/lib/seo/employer-slug
 import { ALL_STATE_CODES, stateName } from '@/lib/seo/states'
 import { bucketFromIndustryText, industryRawValues } from '@/lib/seo/topics'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
-import { chooseEmployers, SHOWN, type CompanySuggestion, type EmployerRow, type LetGoState } from '@/lib/layoffs/let-go-types'
+import { chooseEmployers, shownName, SHOWN, type CompanySuggestion, type EmployerRow, type LetGoState } from '@/lib/layoffs/let-go-types'
 
 const HOUR = 3600_000
 
@@ -38,7 +38,7 @@ const byPrefix = memoTtl(HOUR, (term: string) => term, (term: string): Promise<M
 export async function suggestCompanies(typed: string): Promise<CompanySuggestion[]> {
   const term = normalizeOrgName(typed.slice(0, 60))
   if (term.length < 2) return []
-  return (await byPrefix(term)).map((c) => ({ slug: employerSlug(c.cn, c.id), name: c.name }))
+  return (await byPrefix(term)).map((c) => ({ slug: employerSlug(c.cn, c.id), name: shownName(c.name, c.cn) }))
 }
 
 async function findCompany(typed: string): Promise<Match | null> {
@@ -64,10 +64,10 @@ export async function letGoFrom(input: { company?: string; industry?: string }):
   if (employers.length === 0) return { status: 'unknown', typed }
   return {
     status: 'found',
-    company: company ? { slug: employerSlug(company.cn, company.id), name: company.name } : null,
+    company: company ? { slug: employerSlug(company.cn, company.id), name: shownName(company.name, company.cn) } : null,
     industry,
     stateName: local ? stateName(state) : null,
     total: local ? p.inState : p.total,
-    employers: employers.map((e) => ({ name: e.name, href: `/employers/${employerSlug(e.cn, e.id)}`, openNow: e.openNow })),
+    employers: employers.map((e) => ({ name: shownName(e.name, e.cn), href: `/employers/${employerSlug(e.cn, e.id)}`, openNow: e.openNow })),
   }
 }

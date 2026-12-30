@@ -24,13 +24,24 @@ export interface EmployerRow { name: string; cn: string; id: string; openNow: nu
 export const SHOWN = 8
 
 /** Job boards and hiring software that show up as an "employer" because jobs are posted under their name, and names that read as a word. */
-const NOT_EMPLOYERS = new Set(['remote', 'bamboohr', 'archinect', 'trinzic', 'yo ai labs', 'gist'])
+const NOT_EMPLOYERS = new Set(['remote', 'bamboohr', 'archinect', 'trinzic', 'yo ai labs', 'gist', 'work at home', 'covista'])
 
-/** One employer under two spellings ("cisco", "cisco systems"). */
+/** Brands of one company, so they are never shown side by side or to the people that company let go. Add a line when one shows up. */
+const SAME_OWNER = [['comcast', 'xfinity', 'nbcuniversal'], ['charter communications', 'spectrum'], ['google', 'alphabet', 'youtube'], ['meta', 'facebook', 'instagram', 'whatsapp'], ['microsoft', 'linkedin', 'github'], ['citi', 'citigroup', 'citibank'], ['hp', 'hewlett packard']]
+
+/** Names our records hold in the wrong case. */
+const SPELLING: Record<string, string> = { 'at&t': 'AT&T', ubs: 'UBS', hp: 'HP', pnc: 'PNC', tiktok: 'TikTok', 'cisco systems': 'Cisco', 'home depot': 'Home Depot' }
+
+/** The name as people say it: no "Inc.", and right-cased. */
+export function shownName(name: string, cn: string): string {
+  return SPELLING[cn] ?? name.replace(/,?\s+(inc|llc|corp|corporation|ltd)\.?$/i, '')
+}
+
+/** One employer under two spellings ("cisco" and "cisco systems", "disney" and "walt disney"), or two brands of one company. */
 export function sameCompany(a: string, b: string): boolean {
-  if (a === b) return true
+  if (a === b || SAME_OWNER.some((g) => g.includes(a) && g.includes(b))) return true
   const [short, long] = a.length <= b.length ? [a, b] : [b, a]
-  return short.length >= 3 && long.startsWith(`${short} `)
+  return short.length >= 3 && (long.startsWith(`${short} `) || (short.length >= 5 && long.endsWith(` ${short}`)))
 }
 
 /**
