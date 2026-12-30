@@ -11,7 +11,7 @@ import { isUndeliverableAddress } from '@/lib/email/resend-client'
 import { readResume } from '@/lib/leads/read-resume'
 import { emailInResume } from '@/lib/leads/resume-email'
 import { getPublicJob } from '@/lib/jobs/public-job-page-server'
-import { matchResumeToJob, JOB_MIN_CHARS, TEXT_MAX_CHARS, type JobMatchResult } from '@/lib/tools/resume-job-match'
+import { matchResumeToJob, JOB_MIN_CHARS, MIN_TERMS, TEXT_MAX_CHARS, type JobMatchResult } from '@/lib/tools/resume-job-match'
 import { notifyNewLead } from '@/lib/leads/notify-new-lead'
 import { addToSavedJobsCookie, SAVED_JOBS_COOKIE, SAVED_JOBS_MAX_AGE_SECONDS } from '@/lib/leads/claim-saved-jobs'
 import { lifecycleEmailsOn } from '@/lib/leads/lifecycle/config'
@@ -74,7 +74,9 @@ export async function scoreResumeForJob(_prev: ScoreState, formData: FormData): 
   if (!found) return { error: 'That job is no longer listed.' }
   const read = await readResume(formData.get('file') as File | null)
   if ('error' in read) return { error: read.error }
-  return { result: summarize(matchResumeToJob(read.text, found.posting)), email: emailInResume(read.text) }
+  const match = matchResumeToJob(read.text, found.posting)
+  if (match.compared < MIN_TERMS) return { error: 'We have too little of this posting to score your résumé against it. Read the full posting on the employer’s site.' }
+  return { result: summarize(match), email: emailInResume(read.text) }
 }
 
 export async function saveResumeMatch(_prev: SaveMatchState, formData: FormData): Promise<SaveMatchState> {

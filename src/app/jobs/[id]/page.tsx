@@ -216,7 +216,8 @@ export default async function PublicJobPage({ params }: { params: Params }) {
           </div>
 
           <aside aria-label="Your résumé and this job" className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-            <JobResumeBox jobId={job.id} company={job.companyName} applyUrl={job.url} similarHref={likeJobs.length > 0 ? '#like-jobs' : undefined} />
+            {/* We hold only the start of an excerpt posting: too little to score a résumé against. */}
+            {!excerpt && <JobResumeBox jobId={job.id} company={job.companyName} applyUrl={job.url} similarHref={likeJobs.length > 0 ? '#like-jobs' : undefined} />}
             {/* Most visitors land here from a search and have never heard of us: one line on what we are. */}
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
               <span className="font-semibold text-ink">Out of work?</span> NextChapter gives unemployed professionals the structure, support, jobs, learning and resources to get back to work faster. Free for Members.{' '}

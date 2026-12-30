@@ -9,7 +9,8 @@ export const RESUME_MIN_CHARS = 300
 export const TEXT_MAX_CHARS = 30_000
 /** How many terms from the posting are compared. */
 const MAX_TERMS = 30
-const MIN_TERMS = 5
+/** Fewer terms than this and a score means nothing (a cut-off posting gave "0% of 1 things"). */
+export const MIN_TERMS = 5
 
 const STOP = new Set(
   ('a about above across after again against all also am an and any are as at be because been before being below between both but by can could did do does doing down during each few for from further had has have having he her here hers him his how i if in into is it its just me more most my no nor not now of off on once only or other our out over own per same she should so some such than that the their them then there these they this those through to too under until up us very was we were what when where which while who whom why will with would you your yours' +

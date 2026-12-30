@@ -11,6 +11,9 @@ describe('public job page', () => {
     expect(at.every((i) => i > 0)).toBe(true)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
   })
+  it('offers no résumé score on a cut-off posting', () => {
+    expect(page).toContain('{!excerpt && <JobResumeBox')
+  })
   it('opens the Apply prompt as a dialog that keeps a way through to the employer', () => {
     expect(apply).toContain('<DialogPopup')
     expect(apply).toContain('No thanks, go to the employer site')

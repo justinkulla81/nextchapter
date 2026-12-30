@@ -256,7 +256,7 @@ export function ApplyAndSave({ jobId, company, industry, applyUrl, emailOn, remi
               <input type="hidden" name="alert_title" value="1" />
               {industry && <input type="hidden" name="alert_industry" value="1" />}
               <p className="mt-2 text-xs text-muted-foreground">One email a day at most, after you confirm. We never share your address. Unsubscribe any time.</p>
-              <Button type="submit" disabled={pending} className="mt-4 h-11 w-full rounded-full bg-action px-5 text-action-foreground hover:brightness-95">
+              <Button type="submit" disabled={pending} className="mt-4 h-auto min-h-11 w-full rounded-full bg-action px-5 py-2 whitespace-normal text-action-foreground hover:brightness-95">
                 {pending ? 'Saving…' : `Save and go to ${company}`}
               </Button>
               <button
