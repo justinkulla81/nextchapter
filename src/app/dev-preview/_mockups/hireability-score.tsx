@@ -1,3 +1,6 @@
+import { CreateAccountForm } from '@/components/onboarding/CreateAccountForm'
+import { HireabilityStart } from '@/components/onboarding/HireabilityStart'
+import { HIREABILITY_ASK } from '@/lib/onboarding/hireability-shared'
 import { HireabilityScoreNote } from '@/components/dashboard/HireabilityScoreNote'
 
 // The hireability flow's first login: the score card in the place of today's note (sample data).
@@ -23,4 +26,11 @@ export function HireabilityScoreC() {
 }
 export function HireabilityScorePending() {
   return <Frame><HireabilityScoreNote grade={null} fixHref="#" questionsHref="#" /></Frame>
+}
+
+export function HireabilityStartPreview() {
+  return <div className="mx-auto max-w-6xl px-6 py-8"><HireabilityStart resumeBookOptIn /></div>
+}
+export function HireabilityEmailPreview() {
+  return <div className="mx-auto max-w-2xl px-6 py-12"><CreateAccountForm email="dana@example.com" ask={HIREABILITY_ASK} /></div>
 }
