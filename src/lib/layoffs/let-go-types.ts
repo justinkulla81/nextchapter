@@ -27,10 +27,12 @@ export const SHOWN = 8
 const NOT_EMPLOYERS = new Set(['remote', 'bamboohr', 'archinect', 'trinzic', 'yo ai labs', 'gist', 'work at home', 'covista'])
 
 /** Brands of one company, so they are never shown side by side or to the people that company let go. Add a line when one shows up. */
-const SAME_OWNER = [['comcast', 'xfinity', 'nbcuniversal'], ['charter communications', 'spectrum'], ['google', 'alphabet', 'youtube'], ['meta', 'facebook', 'instagram', 'whatsapp'], ['microsoft', 'linkedin', 'github'], ['citi', 'citigroup', 'citibank'], ['hp', 'hewlett packard']]
+const SAME_OWNER = [['comcast', 'xfinity', 'nbcuniversal'], ['charter communications', 'spectrum'], ['google', 'alphabet', 'youtube'], ['meta', 'facebook', 'instagram', 'whatsapp'], ['microsoft', 'linkedin', 'github'], ['citi', 'citigroup', 'citibank'], ['hp', 'hewlett packard'],
+  ['gap', 'old navy'], ['vf', 'vans', 'north face', 'timberland'], ['deckers outdoor', 'hoka', 'ugg'], ['capri holdings', 'michael kors'], ['tapestry', 'coach', 'kate spade'],
+  ['pvh', 'calvin klein', 'tommy hilfiger', 'tommy hilfiger bv'], ['nike', 'converse'], ['kering', 'gucci']]
 
 /** Names our records hold in the wrong case. */
-const SPELLING: Record<string, string> = { 'at&t': 'AT&T', ubs: 'UBS', hp: 'HP', pnc: 'PNC', tiktok: 'TikTok', 'cisco systems': 'Cisco', 'home depot': 'Home Depot' }
+const SPELLING: Record<string, string> = { 'at&t': 'AT&T', ubs: 'UBS', hp: 'HP', pnc: 'PNC', tiktok: 'TikTok', 'cisco systems': 'Cisco', 'home depot': 'Home Depot', carters: 'Carter’s' }
 
 /** The name as people say it: no "Inc.", and right-cased. */
 export function shownName(name: string, cn: string): string {

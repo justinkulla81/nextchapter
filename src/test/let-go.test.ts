@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { chooseEmployers, sameCompany, shownName, type EmployerRow } from '@/lib/layoffs/let-go-types'
+import { FASHION_COMPANIES } from '@/lib/layoffs/let-go-fashion'
+import { normalizeOrgName } from '@/lib/text/org-name-match'
 
 const row = (cn: string, openNow: number, o: Partial<EmployerRow> = {}): EmployerRow => ({ name: cn, cn, id: cn, openNow, here: true, laidOff: false, ...o })
 const names = (rows: EmployerRow[], self: string | null = null, known: string[] = []) => chooseEmployers(rows, self, (n) => known.includes(n)).map((r) => r.cn)
@@ -27,5 +29,9 @@ describe('who is hiring, for the company that let them go', () => {
   })
   it('shows eight', () => {
     expect(names(Array.from({ length: 20 }, (_, i) => row(`co${i}x`, 100 + i)))).toHaveLength(8)
+  })
+  it('holds clothing companies under the keys our company names use', () => {
+    for (const n of ['Nike', 'Levi Strauss', "Victoria's Secret", 'The North Face', 'H&M', 'G-III Apparel Group', 'Columbia Sportswear Company']) expect(FASHION_COMPANIES.has(normalizeOrgName(n))).toBe(true)
+    expect([...FASHION_COMPANIES].filter((n) => normalizeOrgName(n) !== n)).toEqual([])
   })
 })
