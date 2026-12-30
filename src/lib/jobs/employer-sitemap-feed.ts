@@ -5,7 +5,7 @@ import { lastFailureFor } from '@/lib/jobs/reader-health-rules'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { linkPostingsToCompanies } from '@/lib/companies/posting-company'
 import { boardRow, fetchText, judge, parseJobPostingLd, THIRTY_DAYS_MS, type FeedPosting, type KeptJob } from '@/lib/jobs/gov-feed-core'
-import { avatureJobLinks, firstUsPlace, parseAvaturePage, parseSuccessFactorsPage, parseTaleoPage } from '@/lib/jobs/career-page-parsers'
+import { avatureJobLinks, firstUsPlace, parseAvaturePage, successFactorsPlace, parseSuccessFactorsPage, parseTaleoPage } from '@/lib/jobs/career-page-parsers'
 import { recordCoverage } from '@/lib/jobs/employer-coverage'
 import { stampVerified } from '@/lib/jobs/liveness-store'
 import { EMPLOYER_SITEMAP_BOARDS, type EmployerSitemapBoard } from '@/lib/jobs/employer-sitemap-boards'
@@ -80,7 +80,7 @@ async function avatureLinks(board: EmployerSitemapBoard, deadline: number): Prom
   return { links: [...seen], complete: false }
 }
 
-function parsePage(board: EmployerSitemapBoard, page: string): FeedPosting | null {
+function parsePage(board: EmployerSitemapBoard, page: string, url: string): FeedPosting | null {
   const p = (() => {
     switch (board.format) {
       case 'microdata': return parseSuccessFactorsPage(page) ?? parseJobPostingLd(page)
@@ -90,8 +90,9 @@ function parsePage(board: EmployerSitemapBoard, page: string): FeedPosting | nul
     }
   })()
   if (!p || p.state || board.format === 'taleo' || (board.format ?? 'jsonld') === 'jsonld') return p
-  // Structured data without a state (Deloitte's JSON-LD, some SuccessFactors pages): the first US place the page names, else skip.
-  const place = firstUsPlace(page)
+  // Structured data without a state (Deloitte's JSON-LD, some SuccessFactors pages): the labelled fields or address of a SuccessFactors
+  // page, else the first US place the page names, else skip.
+  const place = (board.format === 'microdata' ? successFactorsPlace(page, url) : null) ?? firstUsPlace(page)
   return place ? { ...p, location: place.location, state: place.state, city: place.city } : null
 }
 
@@ -151,7 +152,7 @@ async function readBoard(board: EmployerSitemapBoard, deadline: number, now: Dat
     const page = await fetchText(url, 15_000)
     if (!page) continue // a failed fetch is not a verdict: try again next time
     res.fetched++
-    const ld = parsePage(board, page)
+    const ld = parsePage(board, page, url)
     if (!ld) { newSkips.push({ url, reason: 'no_jobposting' }); continue }
     const posting = { ...ld, employer: board.employer }
     const v = judge(posting, now)

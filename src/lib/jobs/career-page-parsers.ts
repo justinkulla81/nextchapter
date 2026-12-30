@@ -42,28 +42,105 @@ const dateOf = (s: string | null | undefined): Date | null => {
   return Number.isNaN(d.getTime()) ? null : d
 }
 
+/** The job text: the longest itemprop="description" element (on some sites the first one is an empty wrapper). */
+function sfDescription(page: string): string {
+  let best = ''
+  const re = /<(\w+)[^>]*\bitemprop="description"[^>]*>/gi
+  for (let m = re.exec(page); m; m = re.exec(page)) {
+    const text = htmlToText(innerOf(page, m.index, m[1]))
+    if (text.length > best.length) best = text
+  }
+  return best
+}
+
 /** A SuccessFactors RMK job page, as a posting; null when the page has no title or is outside the US. */
 export function parseSuccessFactorsPage(page: string): FeedPosting | null {
   const title = itemprop(page, 'title')
   const text = (title?.content ?? htmlToText(title?.inner ?? '')).replace(/\s+/g, ' ').trim()
   if (!text) return null
   const country = itemprop(page, 'addressCountry')?.content?.trim().toUpperCase() ?? ''
-  if (country && !['US', 'USA', 'UNITED STATES'].includes(country)) return null
   const region = itemprop(page, 'addressRegion')?.content ?? null
-  const state = stateCodeOf(region)
-  const city = (itemprop(page, 'addressLocality')?.content ?? '').trim()
+  const zip = (itemprop(page, 'postalCode')?.content ?? '').trim()
+  // Some sites cut the region to four letters ("Geor") and the country to two ("Un", and "Ca" on a job in Canton, Ohio).
+  const state = stateCodeOf(region) ?? cutStateOf(region ?? '', zip)
+  const geo = decodeEntities(/class="jobGeoLocation"[^>]*>([^<]*)/.exec(page)?.[1] ?? '').trim()
+  if (country && !['US', 'USA', 'UNITED STATES'].includes(country)) {
+    // A cut country is taken as American only when the job's own address says so: a state with that state's ZIP code, or
+    // "United States" in the location line.
+    const cut = country.length === 2 && !!state && (zipInState(zip, state) || /\b(united states|usa)\b/i.test(geo))
+    if (!cut) return null
+  }
+  // "Calhoun, Georgia, United States, 30701": the town, when the line names the same state.
+  const geoBits = geo.split(',').map((x) => x.trim())
+  const city = (itemprop(page, 'addressLocality')?.content ?? '').trim() || (state && geoBits.length > 1 && stateCodeOf(geoBits[1]) === state ? geoBits[0] : '')
   return {
     title: decodeEntities(text),
     employer: '',
     location: [city, state ?? region].filter(Boolean).join(', ') || null,
     state,
     city: city && state ? city : null,
-    description: htmlToText(itemprop(page, 'description')?.inner ?? ''),
+    description: sfDescription(page),
     postedAt: dateOf(itemprop(page, 'datePosted')?.content),
     employmentType: null,
     salaryMin: null,
     salaryMax: null,
   }
+}
+
+// The first three digits of the ZIP codes each state uses, so a state code read from a page address ("…-CA-92037/") is
+// taken only when its ZIP code belongs to that state (Milan's "-MI-20121" is not Michigan).
+const ZIP3: Record<string, [number, number][]> = {
+  AL: [[350, 369]], AK: [[995, 999]], AZ: [[850, 865]], AR: [[716, 729]], CA: [[900, 961]], CO: [[800, 816]], CT: [[60, 69]],
+  DE: [[197, 199]], DC: [[200, 205], [569, 569]], FL: [[320, 349]], GA: [[300, 319], [398, 399]], HI: [[967, 968]], ID: [[832, 838]],
+  IL: [[600, 629]], IN: [[460, 479]], IA: [[500, 528]], KS: [[660, 679]], KY: [[400, 427]], LA: [[700, 714]], ME: [[39, 49]],
+  MD: [[206, 219]], MA: [[10, 27], [55, 55]], MI: [[480, 499]], MN: [[550, 567]], MS: [[386, 397]], MO: [[630, 658]], MT: [[590, 599]],
+  NE: [[680, 693]], NV: [[889, 898]], NH: [[30, 38]], NJ: [[70, 89]], NM: [[870, 884]], NY: [[100, 149], [5, 5], [63, 63]],
+  NC: [[270, 289]], ND: [[580, 588]], OH: [[430, 459]], OK: [[730, 749]], OR: [[970, 979]], PA: [[150, 196]], RI: [[28, 29]],
+  SC: [[290, 299]], SD: [[570, 577]], TN: [[370, 385]], TX: [[750, 799], [885, 885]], UT: [[840, 847]], VT: [[50, 59]],
+  VA: [[201, 201], [220, 246]], WA: [[980, 994]], WV: [[247, 268]], WI: [[530, 549]], WY: [[820, 831]], PR: [[6, 9]],
+}
+
+export function zipInState(zip: string, state: string): boolean {
+  const z = Number(zip.slice(0, 3))
+  return /^\d{5}$/.test(zip) && (ZIP3[state] ?? []).some(([a, b]) => z >= a && z <= b)
+}
+
+/** The state that ends a SuccessFactors job address: "-CA-92037/1417498500/", or the first four letters of the state's name
+ * ("-Mich-49456/", "-Hawa-96732/"). With a ZIP code the state is taken only when the code is that state's; without one
+ * ("-Job-SC/", "-Virg/") only when the page's own country field says United States. */
+export function slugState(url: string, saysUs = false): string | null {
+  const m = /-([A-Z]{2}|[A-Z][a-z]{3})(?:-(\d{5})(?:-\d{4})?)?\/\d+\/?(?:[?#].*)?$/.exec(url)
+  if (!m || (!m[2] && !saysUs)) return null
+  if (m[1].length === 2) return stateCodeOf(m[1]) === m[1] && (!m[2] || zipInState(m[2], m[1])) ? m[1] : null
+  return cutStateOf(m[1], m[2] ?? null)
+}
+
+/** A state name cut to its first four letters ("Geor", "Mich", "Virg"): the one state it can be, checked against the ZIP code when
+ * there is one ("Miss" is Mississippi or Missouri until the code says which). */
+export function cutStateOf(cut: string, zip: string | null): string | null {
+  if (!/^[A-Z][a-z]{3}$/.test(cut)) return null
+  const codes = US_STATES.filter((st) => st.name.slice(0, 4) === cut).map((st) => st.code)
+  const fit = zip ? codes.filter((c) => zipInState(zip, c)) : codes
+  return fit.length === 1 ? fit[0] : null
+}
+
+/** A SuccessFactors page's place when its markup has none: the labelled fields ("Posting City", "Job Country", "State/Province")
+ * and the state and ZIP code that end the page address ("/job/LA-JOLLA-Area-Supervisor-CA-92037/1417498500/"). */
+export function successFactorsPlace(page: string, url: string): { location: string; state: string; city: string } | null {
+  const fields = new Map<string, string>()
+  for (const m of page.matchAll(/joblayouttoken-label"[^>]*>([^<]*)<\/span>\s*<span[^>]*>([^<]*)<\/span>/g)) {
+    const label = decodeEntities(m[1]).replace(/:\s*$/, '').trim().toLowerCase()
+    if (!fields.has(label)) fields.set(label, decodeEntities(m[2]).trim())
+  }
+  const field = (re: RegExp) => [...fields].find(([k, v]) => re.test(k) && v)?.[1] ?? ''
+  const country = field(/country/)
+  if (country && !/^(us|usa|united states( of america)?)$/i.test(country)) return null
+  const state = stateCodeOf(field(/state|province|region/)) ?? slugState(url, /^(us|usa|united states( of america)?)$/i.test(country))
+  if (!state) return null
+  // "Job Location (Short): Meridian, MS, 39301", "Job Posting Location: Rockbridge, VA": the town before the state.
+  const loc = /^([A-Z][A-Za-z .'-]{1,40}),\s*([A-Z]{2})\b/.exec(field(/location/))
+  const city = field(/city|town/) || (loc && loc[2] === state ? loc[1].trim() : '')
+  return { location: [city, state].filter(Boolean).join(', '), state, city }
 }
 
 /** The items of Taleo's `api.fillList('requisitionDescriptionInterface','descRequisition',[...])` array. */
@@ -133,7 +210,11 @@ export function parseAvaturePage(page: string): FeedPosting | null {
   const fields = avatureFields(page)
   const locField = fields.find((f) => /^locations?(\(s\))?$/i.test(f.label))?.text ?? ''
   const first = locField.split(/\s*[;|\n]\s*/)[0]
-  const bits = first.split(',').map((x) => x.trim()).filter(Boolean)
+  // ManTech: "DC-Joint Base Anacostia-Bolling", "VA-Herndon" (state code, a hyphen, the place).
+  const coded = /^([A-Z]{2})-\s*(.+)$/.exec(first)
+  // UCLA Health has no location field; its text says "Work Location: Los Angeles, CA, USA".
+  const said = locField ? null : /\bLocation:\s*([A-Z][A-Za-z .'-]{1,40}),\s*([A-Z]{2})\b/.exec(htmlToText(page.slice(0, 200_000)))
+  const bits = coded && stateCodeOf(coded[1]) ? [coded[2].trim(), coded[1]] : said ? [said[1].trim(), said[2]] : first.split(',').map((x) => x.trim()).filter(Boolean)
   const usWord = bits.some((b) => /^(united states|usa|us)$/i.test(b))
   const state = bits.map(stateCodeOf).find(Boolean) ?? null
   if (!state && !usWord) return null
