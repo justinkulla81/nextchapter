@@ -8,7 +8,7 @@ export const CC_USER_AGENT = 'NextChapterResearch/1.0 (+https://launchyournextch
 
 export type BoardSystem =
   | 'greenhouse' | 'lever' | 'ashby' | 'smartrecruiters' | 'workday'
-  | 'recruitee' | 'bamboohr' | 'breezy' | 'teamtailor' | 'rippling' | 'paylocity'
+  | 'recruitee' | 'bamboohr' | 'breezy' | 'teamtailor' | 'rippling' | 'paylocity' | 'dayforce'
 
 /** An employer's board on its own subdomain of the system's host ("acme.bamboohr.com"): the subdomain, unless it is the system's own. */
 const SYSTEM_SUBDOMAINS = /^(www|api|app|help|support|blog|status|careers|jobs|marketing|static|cdn|assets|mail|go|info|partners|developers?|docs|community|my|login|secure|demo|jobs-api)$/i
@@ -84,11 +84,25 @@ export const DISCOVERY: Record<BoardSystem, { prefixes: string[]; key: (url: str
       return m && !/^(api|internal|robots|favicon|sitemap|jobs)$/i.test(m[1]) ? m[1].toLowerCase() : null
     },
   },
+  dayforce: {
+    // Added 2026-12-30: <client namespace>/<board code> from jobs.dayforcehcm.com/<locale>/<namespace>/<board>/... (1,480 boards in
+    // CC-MAIN-2026-51, 4 index blocks; the older usNN candidate-portal hosts gave none). robots.txt there sets no rules.
+    prefixes: ['com,dayforcehcm,jobs)/'],
+    key: dayforceBoardKey,
+  },
   paylocity: {
     // The company's id: recruiting.paylocity.com/Recruiting/Jobs/All/<guid>/<name>.
     prefixes: ['com,paylocity,recruiting)/'],
     key: (u) => /\/recruiting\/jobs\/all\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i.exec(u)?.[1].toLowerCase() ?? null,
   },
+}
+
+/** A Dayforce board's key, `<namespace>/<board code>` in lower case, from one of its addresses; null for other addresses. */
+export function dayforceBoardKey(u: string): string | null {
+  const m = /^https?:\/\/jobs\.dayforcehcm\.com\/[a-z]{2}-[A-Za-z]{2}\/([A-Za-z0-9_-]+)\/([A-Za-z0-9_-]+)/.exec(u)
+    ?? /^https?:\/\/us\d+\.dayforcehcm\.com\/CandidatePortal\/[a-z]{2}-[A-Za-z]{2}\/([A-Za-z0-9_-]+)\/Site\/([A-Za-z0-9_-]+)/i.exec(u)
+  if (!m || /^(api|_next|static|jobs)$/i.test(m[1]) || /^(jobs|posting|api)$/i.test(m[2])) return null
+  return `${m[1]}/${m[2]}`.toLowerCase()
 }
 
 /** One cluster.idx line: the first index key of a block and where that block sits. */
