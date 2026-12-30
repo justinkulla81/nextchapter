@@ -56,7 +56,7 @@ export function jobTokens(j: PhenomListJob): string[] {
 
 /** Our own link for a job: the site's locale path and its job id, the form the site's job pages answer to. */
 export function phenomJobUrl(host: string, path: string, jobId: string): string {
-  return `https://${host}/${path}/job/${encodeURIComponent(jobId)}`
+  return `https://${host}${path ? `/${path}` : ''}/job/${encodeURIComponent(jobId)}`
 }
 
 /** The site's locale path from where its home page redirects ("https://x.com/global/en" -> "global/en"); default "us/en". */
@@ -69,4 +69,19 @@ export function localePath(location: string | null): string {
 export function boardsForRun<B>(boards: readonly B[], now: Date): B[] {
   const g = Math.floor(now.getTime() / 3_600_000) % PHENOM_GROUPS
   return boards.filter((_, i) => i % PHENOM_GROUPS === g)
+}
+
+/** Kept jobs no row holds (to create), and those at the address of an archived row (to reopen). A job at an open row's address is neither. */
+export function splitByExisting<K extends { url: string }>(
+  kept: K[], existing: { id: string; url: string; archivedAt: Date | null }[],
+): { fresh: K[]; reopen: { job: K; id: string }[] } {
+  const byUrl = new Map(existing.map((r) => [r.url, r]))
+  const fresh: K[] = []
+  const reopen: { job: K; id: string }[] = []
+  for (const k of kept) {
+    const r = byUrl.get(k.url)
+    if (!r) fresh.push(k)
+    else if (r.archivedAt) reopen.push({ job: k, id: r.id })
+  }
+  return { fresh, reopen }
 }
