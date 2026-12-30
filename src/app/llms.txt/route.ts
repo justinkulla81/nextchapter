@@ -18,8 +18,8 @@ export function GET() {
 
 ## For job seekers
 
-- [Home](${u('/')}): overview of the Market Reality Assessment, the weekly Search Sprint system, and how the platform works end to end.
-- [FAQ](${u('/faq')}): plans (free for Members), privacy, how the Market Reality Assessment works, and how employer matching works.
+- [Home](${u('/')}): overview of the hireability score, the weekly Search Sprint system, and how the platform works end to end.
+- [FAQ](${u('/faq')}): plans (free for Members), privacy, how the hireability score works, and how employer matching works.
 - [Entry-level jobs by role](${u('/jobs/entry-level')}): a page for each starting white-collar role (sales development representative, business development representative, account executive, customer success, accounting, HR, IT help desk, data analyst and ~90 more): what the job is, a typical day, the skills, openings counted from employers' own career sites (including how many say no experience is required), pay where listed, a résumé skills check and where the job leads, plus role-by-city pages. Plain-text list of every role: ${u('/jobs/entry-level/llms.txt')}.
 - [AI job check](${u('/tools/ai-job-check')}): type a job title to see how much of the work AI already does (Anthropic Economic Index), related jobs that pay more or are less exposed, and skills to build. A page for each occupation.
 - [AI job check prompts](${u('/tools/ai-job-check/prompts')}): twelve copy-and-paste prompts for an AI assistant that point it at the numbers on NextChapter pages and ask it to cite them.
@@ -85,7 +85,7 @@ ${GUIDE_LANDING_CONTENT.map((g) => `- [${g.title}](${u(`/resources/${g.slug}`)})
 - ${FACTS.name} is ${FACTS.tagline.charAt(0).toLowerCase()}${FACTS.tagline.slice(1)} Founded by ${FACTS.founder.name} (${u(FACTS.founder.authorPath)}).
 - Who it is for: ${FACTS.audience}
 - ${FACTS.candidatePrice}
-- The Market Reality Assessment (A–F) is a day-one read on how the market sees a candidate's background. The Search Action Grade (A–F) is separate and measures how effectively they are running their own search. Neither is shown as a raw numeric score.
+- The hireability score (A–F) is a day-one read on how the market sees a candidate's background. The Search Action Grade (A–F) is separate and measures how effectively they are running their own search. Neither is shown as a raw numeric score.
 - Victoria is NextChapter's free AI career coach, available to every candidate. Executive Coach is a separate, optional human coach.
 - Candidates who land a job through NextChapter may qualify for a $500 offer bonus once their offer letter is verified.
 - Contact: ${FACTS.contactEmail}

@@ -241,7 +241,7 @@ function Output({ r, journeyChoices }: { r: Result; journeyChoices: { slug: stri
 
       <section className="rounded-xl border border-border bg-white p-6">
         <p className="text-base font-semibold text-navy">Health insurance is one deadline of many.</p>
-        <p className="mt-1 text-sm text-muted-foreground">A free Market Reality Assessment shows how the market reads your résumé and gives you a weekly plan that starts with the dates that matter.</p>
+        <p className="mt-1 text-sm text-muted-foreground">A free hireability score shows how the market reads your résumé and gives you a weekly plan that starts with the dates that matter.</p>
         <div className="mt-4">
           <LaidOffStart placement="tool_result" />
         </div>

@@ -414,7 +414,7 @@ export const RESUME_TOPICS: TopicContent[] = [
       { q: 'How many cover letter examples should I read?', a: 'One or two for your situation is plenty. Then write your own.' },
       { q: 'Should the cover letter repeat my resume?', a: 'No. Choose the one or two points from it that matter most for this job and add what the résumé cannot say, such as why this employer.' },
     ],
-    cta: { title: 'Get your plan started', body: 'A free Market Reality Assessment shows how employers see your background and what to send.', label: 'Start my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'Get your plan started', body: 'A free hireability score shows how employers see your background and what to send.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: UPDATED,
   },
   {
@@ -519,7 +519,7 @@ export const RESUME_TOPICS: TopicContent[] = [
       { q: 'How do I end a cover letter?', a: 'With a plain ask to talk, a thank-you and your name. Skip “I hope to hear from you.”' },
       { q: 'Should I start with “To whom it may concern”?', a: 'Only if you cannot find a name. Check the posting and LinkedIn first. “Dear Hiring Team” is better than “To whom it may concern.”' },
     ],
-    cta: { title: 'Get your plan started', body: 'A free assessment shows how employers see your background and what to lead with.', label: 'Start my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'Get your plan started', body: 'A free hireability score shows how employers see your background and what to lead with.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: UPDATED,
   },
   {

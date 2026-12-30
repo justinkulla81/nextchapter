@@ -176,7 +176,7 @@ export const JOB_CHANGE_TOPICS: TopicContent[] = [
       { q: 'Will I get unemployment if I quit?', a: 'Usually not, unless you have good cause under your state’s rules, such as unsafe conditions or a major pay cut.' },
       { q: 'How long should I stay before I leave a job?', a: 'There is no fixed time. A short stay can be explained if you have a clear reason and results.' },
     ],
-    cta: { title: 'See how employers see you', body: 'A free assessment shows your market value and gives you a weekly plan.', label: 'Start my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'See how employers see you', body: 'A free hireability score shows how employers read your background and gives you a weekly plan.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: UPDATED,
   },
   {
@@ -282,7 +282,7 @@ export const JOB_CHANGE_TOPICS: TopicContent[] = [
       { q: 'What if I hate my boss?', a: 'Document what happens, raise it through the proper channel if it is serious, and ask about a transfer. If nothing changes, plan your exit.' },
       { q: 'Is it normal to hate your job?', a: 'It is common, and it is a sign to act, not to wait. Small steps now make a change easier later.' },
     ],
-    cta: { title: 'See what is out there', body: 'A free assessment shows how employers see your background and what roles fit.', label: 'Start my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'See what is out there', body: 'A free hireability score shows how employers see your background and what roles fit.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: UPDATED,
   },
   {
@@ -342,7 +342,7 @@ export const JOB_CHANGE_TOPICS: TopicContent[] = [
       { q: 'What are the best careers to switch to at 40?', a: 'The ones where your skills carry over and demand is strong. Check postings and pay in the fields you are considering before you commit.' },
       { q: 'How do I handle age bias in a career change?', a: 'Show current tools and recent results, keep your résumé to the last 10 to 15 years, and be eager to learn.' },
     ],
-    cta: { title: 'See where your skills fit', body: 'A free assessment shows how employers see your background and which roles fit.', label: 'Start my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'See where your skills fit', body: 'A free hireability score shows how employers see your background and which roles fit.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: UPDATED,
   },
 ]

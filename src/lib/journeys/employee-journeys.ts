@@ -40,7 +40,7 @@ export const EMPLOYEE_JOURNEYS: EmployeeJourney[] = [
     situation: 'worried_let_go',
     ask: {
       headline: 'Is this you?',
-      sentence: 'You have been handed terms to sign, or you sense a reorganization coming. Your free Market Reality Assessment shows your options while you still have time to choose, privately.',
+      sentence: 'You have been handed terms to sign, or you sense a reorganization coming. Your free hireability score shows how employers read you, privately, while you still have time to choose.',
     },
     signs: [
       'You were offered a severance, exit or transfer agreement and are not sure what it stops you from saying or doing.',
@@ -73,7 +73,7 @@ export const EMPLOYEE_JOURNEYS: EmployeeJourney[] = [
     situation: 'growing_in_job',
     ask: {
       headline: 'Is this you?',
-      sentence: 'You are weighing a job, a counter-offer or a stay by salary alone. Your free Market Reality Assessment shows what the market pays for your role so you can compare the whole package.',
+      sentence: 'You are weighing a job, a counter-offer or a stay by salary alone. Get your free hireability score, then see what the market pays for your role so you can compare the whole package.',
     },
     signs: [
       'You are comparing an offer or a counter-offer and the salary is the only number you have.',
@@ -105,7 +105,7 @@ export const EMPLOYEE_JOURNEYS: EmployeeJourney[] = [
     situation: 'looking_for_promotion',
     ask: {
       headline: 'Is this you?',
-      sentence: 'Your pay rose less than your bills, or you have not had a raise in a year. Your free Market Reality Assessment shows what the market pays for your role and how to ask for it.',
+      sentence: 'Your pay rose less than your bills, or you have not had a raise in a year. Get your free hireability score, then see what the market pays for your role and how to ask for it.',
     },
     signs: [
       'Your last raise was smaller than the rise in rent, groceries or insurance.',
@@ -137,7 +137,7 @@ export const EMPLOYEE_JOURNEYS: EmployeeJourney[] = [
     situation: 'building_something',
     ask: {
       headline: 'Is this you?',
-      sentence: 'You earn on the side, or want to, and you want to keep your job and your options open. Your free Market Reality Assessment shows what your skills are worth on the market, privately.',
+      sentence: 'You earn on the side, or want to, and you want to keep your job and your options open. Your free hireability score shows how employers read your skills, privately.',
     },
     signs: [
       'You do freelance, consulting or project work outside your job, or you are thinking about starting.',

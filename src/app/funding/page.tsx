@@ -13,7 +13,7 @@ const action = 'inline-flex h-14 items-center rounded-full bg-action px-8 text-b
 const fmt = (n: number) => n.toLocaleString('en-US')
 
 const STEPS = [
-  { title: 'Join free', body: 'A five-minute Market Reality Assessment. It is how we learn where you live, where you would go and what you do.' },
+  { title: 'Join free', body: 'Add your résumé and get your hireability score, then answer a few questions. That is how we learn where you live, where you would go and what you do.' },
   { title: 'We match', body: 'Each program has rules: a state, a profession, a situation. We keep the programs you can actually use and drop the rest.' },
   { title: 'You see them ranked', body: 'Best fit first, each with the reason it fits and a link to the official page to apply.' },
 ]
@@ -60,7 +60,7 @@ export default function FundingPage() {
               Join free and see what you qualify for
             </TrackedLink>
           </div>
-          <p className="mt-3 text-sm text-muted-foreground">Free to join. Free for Members, always. Takes about five minutes.</p>
+          <p className="mt-3 text-sm text-muted-foreground">Free to join. Free for Members, always.</p>
         </section>
 
         <section className="mt-16 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="What is in the list">

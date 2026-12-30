@@ -55,6 +55,7 @@ import { PortalHeaders } from './portal-headers'
 import { PortalLiveRecruiter, PortalLiveWorkforce, PortalLiveCoachHome } from './portal-live-frame'
 import { PortalLookEmployer, PortalLookHigherEd, PortalLookWorkforce, PortalLookRecruiter, PortalLookCoach } from './portal-look'
 import { PublicNavPreview } from './public-nav'
+import { Refresh2027Home, Refresh2027LaidOff, Refresh2027Outplacement } from './refresh-2027'
 import { BoardBidsLive, CompetitorWinsLive } from './bids-live'
 import { WorkforcePeerCompare } from './workforce-peer-compare'
 import { TalentDemandPreview } from './talent-demand'
@@ -105,6 +106,9 @@ export const MOCKUPS: Mockup[] = [
   { path: 'company-page/buyout', place: 'Public pages', title: 'Company page, buyout version (Microsoft sample)', replaces: '/layoffs/company/<slug> for a buyout', Component: CompanyLandingBuyout },
   { path: 'company-page/layoff', place: 'Public pages', title: 'Company page, layoff version (Microsoft sample)', replaces: '/layoffs/company/<slug> with WARN notices', Component: CompanyLandingLayout },
   { path: 'company-page/neither', place: 'Public pages', title: 'Company page, no layoff or buyout (Costco sample)', replaces: '/layoffs/company/<slug> with neither', Component: CompanyLandingNeither },
+  { path: 'refresh-2027/home', place: 'Public pages', title: '2027 refresh: home page (sample data)', replaces: 'removes the video, the two-tab "Not ready to sign up?" section, both AI sections, rankings and the topic link cloud; adds the score sample and the shared footer', Component: Refresh2027Home },
+  { path: 'refresh-2027/laid-off', place: 'Public pages', title: '2027 refresh: laid-off page (sample data)', replaces: '/start/laid-off: the text-only page; adds a first-week plan sample and three deadlines', Component: Refresh2027LaidOff },
+  { path: 'refresh-2027/outplacement', place: 'Public pages', title: '2027 refresh: outplacement page, the shared organization template (sample data)', replaces: '/outplacement: its own header and footer, the second hero button, plan cards, two of three screens and the long contact form', Component: Refresh2027Outplacement },
   { path: 'public-look/workforce', place: 'Public pages', title: 'Workforce board page, shared look (sample data)', replaces: '/workforce-boards, /job-centers, /economic-development pages', Component: PublicLookWorkforce },
   { path: 'public-look/situations', place: 'Public pages', title: 'Place and board pages: situation choice, board offer and name sharing (sample data)', replaces: '/places and /workforce-boards asks, onboarding Where step, privacy settings', Component: WorkforceSituations },
   { path: 'public-look/higher-ed', place: 'Public pages', title: 'College page, shared look (sample data)', replaces: '/higher-education pages', Component: PublicLookHigherEd },

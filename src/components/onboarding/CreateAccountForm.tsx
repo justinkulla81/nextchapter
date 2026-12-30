@@ -187,7 +187,7 @@ export function CreateAccountForm({
       <div className="space-y-2">
         <p className="text-sm text-muted-foreground">
           Check <span className="font-medium">{email}</span> for a link to set your password and
-          {ask?.sentWhat ?? 'see your full Market Reality Report'}. Confirmation emails can occasionally take a while to
+          {ask?.sentWhat ?? 'see your hireability score'}. Confirmation emails can occasionally take a while to
           arrive — if you don&apos;t see it after a few minutes, check spam or resend it below.
         </p>
         <button

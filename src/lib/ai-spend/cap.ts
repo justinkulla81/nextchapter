@@ -44,7 +44,7 @@ export function capDecision(counts: { day: number; month: number }, limits: Free
 
 /** What the visitor is told when a call is not made. Says what happened and what to do next. */
 export const CAP_MESSAGE: Record<CapReason, string> = {
-  ip: 'You have used the free tries for today. Come back tomorrow, or start a free assessment to keep going.',
+  ip: 'You have used the free tries for today. Come back tomorrow, or get your free hireability score to keep going.',
   daily: 'The free AI tools have reached today’s limit. They reset tomorrow. The résumé check and AI job check still work.',
   monthly: 'The free AI tools have reached this month’s limit. The résumé check and AI job check still work.',
   unavailable: 'The free AI tools are not available right now. Try again in a few minutes.',

@@ -57,11 +57,11 @@ export const KEYWORD_CLUSTERS: KeywordCluster[] = [
     owner: '/',
     kind: 'page',
     primary: 'job transition platform',
-    secondary: ['job transition', 'job search help', 'free job search tools', 'help finding a job after a layoff', 'white collar job search', 'job search for experienced professionals', 'market reality assessment', 'nextchapter'],
+    secondary: ['job transition', 'job search help', 'free job search tools', 'help finding a job after a layoff', 'white collar job search', 'job search for experienced professionals', 'hireability score', 'market reality assessment', 'nextchapter'],
     seo: {
       title: 'NextChapter: Job Search Help After a Layoff or Career Change',
       description:
-        'NextChapter is the leading job transition platform for laid-off and career-changing professionals. Free assessment, weekly job search plan and an AI career coach.',
+        'NextChapter is the leading job transition platform for laid-off and career-changing professionals. Free hireability score, weekly plan and AI career coach.',
     },
   },
   {
@@ -88,9 +88,9 @@ export const KEYWORD_CLUSTERS: KeywordCluster[] = [
     primary: 'how NextChapter works',
     secondary: ['weekly job search plan', 'search sprint', 'job search action plan', 'job search score'],
     seo: {
-      title: 'How NextChapter Works: Assessment, Plan and Dossier',
+      title: 'How NextChapter Works: Score, Plan and Dossier',
       description:
-        'From a Market Reality Assessment to a weekly job search plan and a verified Dossier: how NextChapter, the leading job transition platform, helps you get hired.',
+        'From a hireability score to a weekly job search plan and a verified Dossier: how NextChapter, the leading job transition platform, helps you get hired.',
       h1: 'How NextChapter works',
     },
   },
@@ -102,9 +102,9 @@ export const KEYWORD_CLUSTERS: KeywordCluster[] = [
     primary: 'NextChapter FAQ',
     secondary: ['is nextchapter free', 'nextchapter privacy'],
     seo: {
-      title: 'NextChapter FAQ: Plans, Assessment and Privacy',
+      title: 'NextChapter FAQ: Plans, Hireability Score and Privacy',
       description:
-        'Answers about NextChapter: what is free for job seekers, how the Market Reality Assessment works, what employers can see, and how matching works.',
+        'Answers about NextChapter: what is free for job seekers, how the hireability score works, what employers can see, and how matching works.',
       h1: 'NextChapter frequently asked questions',
     },
   },
@@ -159,7 +159,7 @@ export const KEYWORD_CLUSTERS: KeywordCluster[] = [
     seo: {
       title: 'Laid Off? What to Do Next and a Plan to Get Hired',
       description:
-        'Just laid off? Get a free Market Reality Assessment, a weekly job search plan, unemployment and layoff resources, and a community of people going through it too.',
+        'Just laid off? Get a free hireability score, a weekly job search plan, unemployment and layoff resources, and a community of people going through it too.',
       h1: 'Laid off? A real plan beats another job board.',
     },
   },
@@ -1262,7 +1262,7 @@ export const KEYWORD_CLUSTERS: KeywordCluster[] = [
     secondary: ['changing careers', 'how to change careers', 'switch careers', 'career switch', 'new career path', 'career change plan', 'career transition'],
     seo: {
       title: 'Career Change: A New Field Is a Plan, Not a Leap',
-      description: 'Changing careers? Get a free Market Reality Assessment of how the market reads your background, which roles fit, and a weekly plan to move into a new field.',
+      description: 'Changing careers? Get a free hireability score that shows how employers read your background, which roles fit, and a weekly plan to move into a new field.',
       h1: 'Career change: a new field is a plan, not a leap',
     },
   },

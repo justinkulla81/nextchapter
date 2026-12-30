@@ -1,7 +1,6 @@
 import type { LayoffWeekBrief } from '@/lib/newsletter/layoff-week'
 import type { JourneyWeekBrief } from '@/lib/newsletter/journey-week'
-import { emailCtaLabel } from '@/lib/ab/email-cta'
-import type { NavCtaVariant } from '@/lib/ab/nav-cta'
+import { START_LABEL } from '@/lib/onboarding/start-label'
 import { Body, Button, Card, CardEmail, HandNote, Headline, Mark, Masthead, MUTED, ShortVersion, Signoff } from '@/lib/email/card-layout'
 import { chapterDate, chapterNumber } from '@/lib/newsletter/chapter'
 
@@ -18,8 +17,6 @@ interface NewsletterWeeklyEmailProps {
   layoffsUrl?: string
   /** Stories that went live in the last seven days, under the journey page each belongs to. Left out when there are none. */
   journeys?: JourneyWeekBrief | null
-  /** The recipient's arm of the assessment button label test. */
-  ctaVariant?: NavCtaVariant
   /** The handwritten aside under the short version, as a signed image URL plus its text. Left out when null. */
   marginNote?: { src: string | null; text: string } | null
   /** The send date, for the masthead's chapter number. Defaults to now. */
@@ -34,7 +31,7 @@ interface NewsletterWeeklyEmailProps {
  * personal market numbers that need a profile to compute.
  */
 export default function NewsletterWeeklyEmail({
-  introCopy, articleTitle, articleUrl, articleSummary, newsUrl, signupUrl, unsubscribeUrl, layoffs, layoffsUrl, journeys, ctaVariant, marginNote, sentAt = new Date(), link = (url) => url,
+  introCopy, articleTitle, articleUrl, articleSummary, newsUrl, signupUrl, unsubscribeUrl, layoffs, layoffsUrl, journeys, marginNote, sentAt = new Date(), link = (url) => url,
 }: NewsletterWeeklyEmailProps) {
   const intro = introCopy || "Here's this week's read on the job market."
   return (
@@ -115,10 +112,10 @@ export default function NewsletterWeeklyEmail({
           More articles, videos and posts are on the <a href={link(newsUrl, 'page')}>News page</a>.
         </Body>
         <Body>
-          Searching for a job yourself? NextChapter is free for Members: a Market Reality Assessment, a resume tested against the systems
+          Searching for a job yourself? NextChapter is free for Members: a hireability score, a resume tested against the systems
           that read it, and a plan for the week.
         </Body>
-        <Button campaign="newsletter_weekly" href={link(signupUrl, 'cta', { utmContent: ctaVariant ? `cta_${ctaVariant}` : undefined })} ctaVariant={ctaVariant}>{emailCtaLabel(ctaVariant, 'Get your Market Reality Assessment')}</Button>
+        <Button campaign="newsletter_weekly" href={link(signupUrl, 'cta')}>{START_LABEL}</Button>
         <Signoff ps="Know someone who just got the news? Forward this to them." />
       </Card>
     </CardEmail>

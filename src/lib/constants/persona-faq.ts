@@ -5,11 +5,11 @@ export const PERSONA_FAQ: Record<string, { q: string; a: string }[]> = {
   'laid-off': [
     { q: 'What should I do first after being laid off?', a: 'File for unemployment right away, note your COBRA deadline, read any severance agreement before signing, and lock in references while the relationships are warm. Then build a weekly search plan.' },
     { q: 'How do I find companies that are laying off?', a: 'The layoff tracker lists layoff notices filed with state labor departments, by state and employer, with a page for each.' },
-    { q: 'Is NextChapter free if I was laid off?', a: 'Yes. The Market Reality Assessment, the weekly plan and the AI career coach are free for job seekers.' },
+    { q: 'Is NextChapter free if I was laid off?', a: 'Yes. The hireability score, the weekly plan and the AI career coach are free for job seekers.' },
   ],
   'thinking-about-a-move': [
     { q: 'How do I look for a job without my employer knowing?', a: 'Nothing about using NextChapter is visible to your employer, your team or your network unless you choose to share it.' },
-    { q: 'How do I know what I am worth in the market?', a: 'The Market Reality Assessment shows how the market reads your background and what comparable roles pay, based on live job postings.' },
+    { q: 'How do I know what I am worth in the market?', a: 'The hireability score shows how employers read your background, and your free account shows what comparable roles pay, based on live job postings.' },
   ],
   'managing-my-career': [
     { q: 'How do I prepare for a performance review or a raise conversation?', a: 'Collect the results you delivered, check what the market pays for your role, and write down the case in a page you can bring.' },

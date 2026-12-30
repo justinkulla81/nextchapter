@@ -23,7 +23,7 @@ export const QUESTION_TOPICS_2: TopicContent[] = [
       { q: 'How many applications should I track?', a: 'All of them. The number matters less than the quality of each and the follow-up on the ones that are warm.' },
       { q: 'Should I track networking too?', a: 'Yes. Most offers come through a person, so a record of who you talked to and what is next is part of the search.' },
     ],
-    cta: { title: 'Get a weekly plan', body: 'A free Market Reality Assessment and a weekly Search Sprint that turns the tracker into actions.', label: 'Get my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'Get a weekly plan', body: 'A free hireability score and a weekly Search Sprint that turns the tracker into actions.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: U,
   },
   {
@@ -41,7 +41,7 @@ export const QUESTION_TOPICS_2: TopicContent[] = [
       { q: 'Do I need a certification?', a: 'Only if the postings you want keep asking for it. Otherwise a project or a result is often stronger proof.' },
       { q: 'Does AI change which skills matter?', a: 'Many postings now ask for comfort with AI tools. Add it to your list if it appears in the roles you want.' },
     ],
-    cta: { title: 'See how the market sees you', body: 'A free read on how your background compares, with the gaps that matter most.', label: 'Get my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'See how the market sees you', body: 'A free read on how your background compares, with the gaps that matter most.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: U,
   },
   {
@@ -113,7 +113,7 @@ export const QUESTION_TOPICS_2: TopicContent[] = [
       { q: 'How long should the letter be?', a: 'About half a page: three short paragraphs.' },
       { q: 'Is it worth writing one for every application?', a: 'Write a tailored one for roles you most want. For the rest, a strong resume and a short note are enough.' },
     ],
-    cta: { title: 'Get a plan for your search', body: 'A free assessment and a weekly plan that includes what to send and to whom.', label: 'Get my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'Get a plan for your search', body: 'A free hireability score and a weekly plan that includes what to send and to whom.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: U,
   },
   {
@@ -185,7 +185,7 @@ export const QUESTION_TOPICS_2: TopicContent[] = [
       { q: 'Can I use my 401(k)?', a: 'Some plans allow it through special structures, with taxes and penalties if done wrong. Talk to a tax adviser first.' },
       { q: 'What if I am not sure?', a: 'Keep looking for work. You can still buy later, and your search will teach you which industries you like.' },
     ],
-    cta: { title: 'Compare your options', body: 'A free assessment of how the market sees your background, before you decide.', label: 'Get my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'Compare your options', body: 'A free read on how employers see your background, before you decide.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: U,
   },
   {
@@ -221,7 +221,7 @@ export const QUESTION_TOPICS_2: TopicContent[] = [
       { q: 'Should I use a functional resume?', a: 'Most employers prefer reverse-chronological. A skills summary at the top works better than hiding dates.' },
       { q: 'Can I list unpaid work?', a: 'Yes, if it is relevant, such as volunteering, a family business or a project, labeled for what it was.' },
     ],
-    cta: { title: 'See how your resume reads', body: 'A free read on how the market sees your background.', label: 'Get my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'See how your resume reads', body: 'A free read on how the market sees your background.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: U,
   },
   {
@@ -257,7 +257,7 @@ export const QUESTION_TOPICS_2: TopicContent[] = [
       { q: 'Can a former employer give a bad reference?', a: 'Laws vary by state. Many only confirm facts, and false statements can create legal risk for them.' },
       { q: 'When should I give references?', a: 'When the employer asks, usually late in the process, after you have a strong interest.' },
     ],
-    cta: { title: 'Plan your first weeks', body: 'A free assessment and a weekly plan that starts with the deadlines and your references.', label: 'Get my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'Plan your first weeks', body: 'A free hireability score and a weekly plan that starts with the deadlines and your references.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: U,
   },
   {
@@ -275,7 +275,7 @@ export const QUESTION_TOPICS_2: TopicContent[] = [
       { q: 'Does a layoff make it faster?', a: 'Not by itself, but a company-wide layoff often means many people look at once.' },
       { q: 'When should I change strategy?', a: 'After four to six weeks with few interviews, adjust your resume, targets or approach.' },
     ],
-    cta: { title: 'Get a weekly plan', body: 'A free assessment and a weekly Search Sprint.', label: 'Get my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'Get a weekly plan', body: 'A free hireability score and a weekly Search Sprint.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: U,
   },
   {

@@ -44,7 +44,7 @@ export const QUESTION_TOPICS: TopicContent[] = [
       { q: 'Do I have to accept the severance offer?', a: 'No. Offers are often negotiable, and a signed release usually waives claims against the employer. Read it and ask questions before you sign.' },
       { q: 'What should I tell people who ask what happened?', a: 'Say it briefly and without apology: your role was eliminated, what you did well, and what you are looking for next.' },
     ],
-    cta: { title: 'Get a plan that starts with the deadlines', body: 'A free Market Reality Assessment and a weekly plan: unemployment, health coverage, references, then the search.', label: 'Get my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'Get a plan that starts with the deadlines', body: 'A free hireability score and a weekly plan: unemployment, health coverage, references, then the search.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: '2026-10-28',
   },
   {
@@ -84,7 +84,7 @@ export const QUESTION_TOPICS: TopicContent[] = [
       { q: 'Can I use AI to write my resume?', a: 'Yes for drafting and tightening, but check every fact and number yourself. Your resume must be something you can defend in an interview.' },
       { q: 'How long should the resume be?', a: 'One to two pages for most experienced professionals. Put the most relevant results first.' },
     ],
-    cta: { title: 'See how your resume reads', body: 'Get a free read on how the market sees your background, with the changes that matter most.', label: 'Get my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'See how your resume reads', body: 'Get a free read on how the market sees your background, with the changes that matter most.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: '2026-10-28',
   },
   {
@@ -157,7 +157,7 @@ export const QUESTION_TOPICS: TopicContent[] = [
       { q: 'Should I post about the layoff?', a: 'A short, specific post often brings introductions. Keep it factual and forward-looking.' },
       { q: 'How often should I be active?', a: 'A few comments or posts a week on your field keeps you visible to recruiters and former colleagues.' },
     ],
-    cta: { title: 'Know what the market sees', body: 'A free read on how the market sees your background, so your profile leads with your strongest case.', label: 'Get my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'Know what the market sees', body: 'A free read on how the market sees your background, so your profile leads with your strongest case.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: '2026-10-28',
   },
   {
@@ -200,7 +200,7 @@ export const QUESTION_TOPICS: TopicContent[] = [
       { q: 'Coach, recruiter or resume writer?', a: 'A recruiter is paid by an employer to fill a role. A resume writer produces a document. A coach works with you on strategy, preparation and decisions.' },
       { q: 'Can my employer pay for it?', a: 'Sometimes, through outplacement in a severance package. Ask during the exit conversation, before you sign.' },
     ],
-    cta: { title: 'Start with the free coach', body: 'Our AI career coach and a free assessment cover the basics, with a human coach on top if you want one.', label: 'See coaching', href: '/coaching' },
+    cta: { title: 'Start with the free coach', body: 'Our AI career coach and a free hireability score cover the basics, with a human coach on top if you want one.', label: 'See coaching', href: '/coaching' },
     updated: '2026-10-28',
   },
   {
@@ -315,7 +315,7 @@ export const QUESTION_TOPICS: TopicContent[] = [
       { q: 'What if people do not reply?', a: 'Follow up once after a week or two. Many replies come on the second note.' },
       { q: 'Should I ask directly for a job?', a: 'Ask for advice and introductions first. Specific requests for a role come naturally once the person understands what you want.' },
     ],
-    cta: { title: 'Get a weekly plan', body: 'A free Market Reality Assessment and a weekly Search Sprint that builds conversations into your week.', label: 'Get my free assessment', href: MARKET_REALITY_START_HREF },
+    cta: { title: 'Get a weekly plan', body: 'A free hireability score and a weekly Search Sprint that builds conversations into your week.', label: 'Get your hireability score', href: MARKET_REALITY_START_HREF },
     updated: '2026-10-28',
   },
 ]

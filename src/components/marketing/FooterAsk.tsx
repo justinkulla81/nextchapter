@@ -26,7 +26,7 @@ export function FooterAsk({ page }: { page: string }) {
           properties={{ cta: 'footer_get_grade', page }}
           className="inline-flex items-center justify-center rounded-lg bg-action px-5 py-3 text-sm font-semibold text-action-foreground hover:brightness-95"
         >
-          {seo ? <AssessmentCtaLabel>Get your Market Reality Assessment</AssessmentCtaLabel> : 'Yes, build my plan'}
+          {seo ? <AssessmentCtaLabel>Get your hireability score</AssessmentCtaLabel> : 'Yes, build my plan'}
         </TrackedLink>
         <TrackedLink
           href="/contact"

@@ -2,7 +2,6 @@ import 'server-only'
 import { createResend } from '@/lib/email/resend-client'
 import { prisma } from '@/lib/prisma'
 import NewsletterWeeklyEmail from '@/emails/newsletter-weekly'
-import { emailCtaVariant } from '@/lib/ab/email-cta'
 import { getPublicNotices } from '@/lib/warn/layoff-pages'
 import { buildLayoffWeekBrief } from './layoff-week'
 import { buildJourneyWeekBrief } from './journey-week'
@@ -60,7 +59,6 @@ export async function sendWeeklyNewsletter(
     try {
       // Every link but unsubscribe goes through the signed click redirect, so a click is counted (email_link_clicked) and tagged.
       const link = leadLinker(appUrl, s.email, 'newsletter_weekly', 'newsletter')
-      const ctaVariant = emailCtaVariant(s.email)
       const { error } = await resend.emails.send({
         from: 'NextChapter <support@launchyournextchapter.com>',
         replyTo: 'support@launchyournextchapter.com',
@@ -72,8 +70,7 @@ export async function sendWeeklyNewsletter(
           articleUrl: article.url,
           articleSummary: article.summary,
           newsUrl: `${appUrl}/news`,
-          signupUrl: `${appUrl}/onboarding/desire`,
-          ctaVariant,
+          signupUrl: `${appUrl}/onboarding/hireability`,
           unsubscribeUrl: `${appUrl}/api/unsubscribe/newsletter/${s.unsubscribeToken}`,
           layoffs,
           layoffsUrl: `${appUrl}/layoffs/this-week`,
@@ -88,7 +85,7 @@ export async function sendWeeklyNewsletter(
         continue
       }
       await prisma.newsletterSubscriber.update({ where: { id: s.id }, data: { lastSentAt: new Date() } })
-      captureServerEvent(s.email, 'email_sent', { email_kind: 'newsletter_weekly', cta_variant: ctaVariant ?? null, layoffs_shown: !!layoffs, journeys_shown: journeys?.length ?? 0 })
+      captureServerEvent(s.email, 'email_sent', { email_kind: 'newsletter_weekly', layoffs_shown: !!layoffs, journeys_shown: journeys?.length ?? 0 })
       sent++
     } catch (e) {
       console.error('Newsletter send failed for subscriber', s.id, e)

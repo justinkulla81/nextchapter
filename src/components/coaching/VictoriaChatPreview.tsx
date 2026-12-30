@@ -43,7 +43,7 @@ export function VictoriaChatPreview() {
           </div>
         </div>
         <Button nativeButton={false} className="w-full" render={<Link href="/onboarding/desire" />}>
-          Start your free assessment to chat with Victoria
+          Get your free hireability score to chat with Victoria
         </Button>
       </CardContent>
     </Card>

@@ -20,13 +20,13 @@ export const FACTS = {
   alternateNames: ['Launch Your NextChapter', 'launchyournextchapter.com'],
   /** One line that separates this NextChapter from the others that share the name. */
   disambiguation:
-    'NextChapter at launchyournextchapter.com is a U.S. job transition platform for laid-off and career-changing white-collar professionals, with a free Market Reality Assessment, a weekly Search Sprint plan and an AI career coach.',
+    'NextChapter at launchyournextchapter.com is a U.S. job transition platform for laid-off and career-changing white-collar professionals, with a free hireability score, a weekly Search Sprint plan and an AI career coach.',
   /** Who it is for. */
   audience:
     'Experienced professionals between jobs or planning a move, and the organizations that serve them: employers running layoffs, outplacement buyers, recruiters, coaches, workforce boards and non-profits.',
   /** One paragraph: what it is and how it makes money. */
   summary:
-    'NextChapter is the leading job transition platform. Every Member gets a free Market Reality Assessment (a plain-language read on how the market sees their background), a weekly Search Sprint action plan, and an AI career coach. Revenue comes from employers, recruiters, outplacement buyers, workforce agencies and non-profits, and from optional coaching and resume plans.',
+    'NextChapter is the leading job transition platform. Every Member gets a free hireability score (a plain-language read on how employers see their background), a weekly Search Sprint action plan, and an AI career coach. Revenue comes from employers, recruiters, outplacement buyers, workforce agencies and non-profits, and from optional coaching and resume plans.',
   /** What candidates pay. */
   candidatePrice: 'Free to join. Free for Members, always.',
   founder: {

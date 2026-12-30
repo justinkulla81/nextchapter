@@ -13,7 +13,7 @@ export const DEFAULT_PLAN: FirstWeekPlan = {
   steps: [
     'Write down the one job you would take tomorrow, in one sentence.',
     'Tell three people who know your work what you are looking for.',
-    'Get your Market Reality Assessment so you know where you stand.',
+    'Get your hireability score so you know where you stand.',
   ],
 }
 
@@ -23,7 +23,7 @@ export const FIRST_WEEK_PLANS: Record<string, FirstWeekPlan> = {
     steps: [
       'File for unemployment benefits now. Deadlines start on your last day, not when you feel ready.',
       'Tell five people you trust, by name, that you are looking and what you want.',
-      'Get your Market Reality Assessment so you know how the market reads your résumé.',
+      'Get your hireability score so you know how the market reads your résumé.',
     ],
   },
   resigned: {
@@ -31,7 +31,7 @@ export const FIRST_WEEK_PLANS: Record<string, FirstWeekPlan> = {
     steps: [
       'Write what you want next and what you will not repeat from the last job.',
       'List ten companies you would be glad to work for, and one person at each.',
-      'Get your Market Reality Assessment to see what your résumé says about you.',
+      'Get your hireability score to see what your résumé says about you.',
     ],
   },
   'thinking-about-a-move': {
@@ -39,7 +39,7 @@ export const FIRST_WEEK_PLANS: Record<string, FirstWeekPlan> = {
     steps: [
       'Check what people in your role are paid in your area.',
       'Reconnect with two people outside your company this week.',
-      'Get your Market Reality Assessment privately, before you need it.',
+      'Get your hireability score privately, before you need it.',
     ],
   },
   'managing-my-career': {
@@ -47,7 +47,7 @@ export const FIRST_WEEK_PLANS: Record<string, FirstWeekPlan> = {
     steps: [
       'Write down three results from this year, each with a number.',
       'Ask your manager what the next level requires, and write down the answer.',
-      'Get your Market Reality Assessment to see how your skills read outside your company.',
+      'Get your hireability score to see how your skills read outside your company.',
     ],
   },
   returning: {
@@ -55,7 +55,7 @@ export const FIRST_WEEK_PLANS: Record<string, FirstWeekPlan> = {
     steps: [
       'Write two sentences on what you did and what you are ready for now.',
       'Message three former colleagues and ask what has changed in your field.',
-      'Get your Market Reality Assessment so the gap is handled before an interviewer asks.',
+      'Get your hireability score so the gap is handled before an interviewer asks.',
     ],
   },
   'searching-too-long': {
@@ -63,7 +63,7 @@ export const FIRST_WEEK_PLANS: Record<string, FirstWeekPlan> = {
     steps: [
       'Count your last 20 applications: how many interviews? That number says where it is stuck.',
       'Ask two people who hire to read your résumé and tell you the first thing they notice.',
-      'Get your Market Reality Assessment to see what the systems that read your résumé see.',
+      'Get your hireability score to see what the systems that read your résumé see.',
     ],
   },
   promotion: {
@@ -71,7 +71,7 @@ export const FIRST_WEEK_PLANS: Record<string, FirstWeekPlan> = {
     steps: [
       'List the results that already look like the next level.',
       'Book 20 minutes with your manager to ask what is missing.',
-      'Get your Market Reality Assessment to see how your skills compare for the bigger role.',
+      'Get your hireability score to see how your skills compare for the bigger role.',
     ],
   },
   'career-change': {
@@ -79,7 +79,7 @@ export const FIRST_WEEK_PLANS: Record<string, FirstWeekPlan> = {
     steps: [
       'Pick one target role and list the five skills it asks for that you already have.',
       'Talk to two people already in that role. Ask what they would look for in you.',
-      'Get your Market Reality Assessment to see which roles your experience already fits.',
+      'Get your hireability score to see which roles your experience already fits.',
     ],
   },
   'new-grad': {
@@ -87,7 +87,7 @@ export const FIRST_WEEK_PLANS: Record<string, FirstWeekPlan> = {
     steps: [
       'Pick two roles you want and read ten job posts for each. Note what repeats.',
       'Message three alumni in those roles and ask for 15 minutes.',
-      'Get your Market Reality Assessment so your first résumé reads like a candidate, not a student.',
+      'Get your hireability score so your first résumé reads like a candidate, not a student.',
     ],
   },
   'next-act': {
@@ -95,7 +95,7 @@ export const FIRST_WEEK_PLANS: Record<string, FirstWeekPlan> = {
     steps: [
       'Write what you want more of and less of in the next ten years.',
       'List three kinds of work that fit, including advisory, interim or part-time.',
-      'Get your Market Reality Assessment to see where your experience is already wanted.',
+      'Get your hireability score to see where your experience is already wanted.',
     ],
   },
   'taking-a-break': {
@@ -103,7 +103,7 @@ export const FIRST_WEEK_PLANS: Record<string, FirstWeekPlan> = {
     steps: [
       'Pick the date you want to start looking. Put it on your calendar.',
       'Stay in touch with three people each month so the door stays open.',
-      'Get your Market Reality Assessment now, so it is done when you are ready.',
+      'Get your hireability score now, so it is done when you are ready.',
     ],
   },
   'happy-with-fractional-work': {
@@ -111,7 +111,7 @@ export const FIRST_WEEK_PLANS: Record<string, FirstWeekPlan> = {
     steps: [
       'List your five best past clients and the one thing each hired you for.',
       'Ask two of them for an introduction to someone with the same problem.',
-      'Get your Market Reality Assessment to see how a full-time role would read, as a backup.',
+      'Get your hireability score to see how a full-time role would read, as a backup.',
     ],
   },
   'building-something': {
@@ -119,7 +119,7 @@ export const FIRST_WEEK_PLANS: Record<string, FirstWeekPlan> = {
     steps: [
       'Write three lines on what you built and what it achieved.',
       'Ask two people who have seen the work to write a short note on it.',
-      'Get your Market Reality Assessment so your story reads clearly to employers too.',
+      'Get your hireability score so your story reads clearly to employers too.',
     ],
   },
 }

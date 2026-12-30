@@ -32,7 +32,7 @@ export function HomeHero() {
             properties={{ cta: 'hero_assessment', variant: 'back_to_work' }}
             className="inline-flex h-14 items-center rounded-full bg-action px-8 text-base font-semibold text-action-foreground hover:brightness-95"
           >
-            <AssessmentCtaLabel>Get your Market Reality Assessment</AssessmentCtaLabel>
+            <AssessmentCtaLabel>Get your hireability score</AssessmentCtaLabel>
           </TrackedLink>
           <TrackedLink
             href="/jobs"
@@ -43,7 +43,7 @@ export function HomeHero() {
             Search jobs
           </TrackedLink>
         </div>
-        <p className="mt-3 text-sm text-muted-foreground">Free for Members, always. Takes about five minutes.</p>
+        <p className="mt-3 text-sm text-muted-foreground">Free for Members, always. Add your résumé, no questions first.</p>
       </div>
 
       <figure className="relative mx-auto w-full max-w-lg pb-24 sm:pb-16">

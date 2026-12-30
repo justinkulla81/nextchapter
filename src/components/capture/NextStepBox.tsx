@@ -22,7 +22,7 @@ export interface JourneyAsk { headline: string; sentence: string; situation: Sit
  * The one call to action on a public page: a navy box, one sentence, one yellow button. It replaces the banner, the mid-page strip,
  * the closing band and the footer band that used to ask the same thing four times. People who are not ready open "Not ready?" in
  * place; `extras` (the first-week-plan email, the save-this-search box) lives behind it so the box stays one ask.
- * Seekers go to the Market Reality Assessment, the same button as the home page. Organizations go to /for-organizations.
+ * Seekers go to the hireability score, the same button as the home page. Organizations go to /for-organizations.
  * On a role, function or industry page the ask is the page's own network instead ("Are you a CRO? Join the CRO network"): same
  * box, same one button, so the page still makes one ask. The email and journey options behind "Not ready?" stay.
  */
@@ -122,7 +122,7 @@ export function NextStepBox({ audience, slug, extras, network, ask, copy: copyPr
             gtagEvent="pull_cta_clicked"
             className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-action px-6 py-3 text-center text-base font-semibold leading-tight text-action-foreground hover:brightness-95"
           >
-            {org ? orgCopy.button : (!ask && copy.button) || <AssessmentCtaLabel>Get my hireability assessment</AssessmentCtaLabel>}
+            {org ? orgCopy.button : (!ask && copy.button) || <AssessmentCtaLabel>Get your hireability score</AssessmentCtaLabel>}
           </TrackedLink>
         )}
       </div>
