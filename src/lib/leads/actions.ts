@@ -14,6 +14,7 @@ import { PERSONAS } from '@/lib/constants/personas'
 import { planFor } from '@/lib/leads/first-week-plans'
 import { unemploymentStep } from '@/lib/marketing/unemployment-start'
 import { AFTER_LAYOFF_UNTAGGED, afterLayoffSourceFromUrl } from '@/lib/marketing/after-layoff-source'
+import { afterLayoffFrom } from '@/lib/layoffs/let-go-types'
 import { ALL_STATE_CODES } from '@/lib/seo/states'
 import { cleanPublicQuery } from '@/lib/jobs/public-board'
 import JourneyPlanEmail from '@/emails/journey-plan'
@@ -50,6 +51,23 @@ const PLAN_DAILY_CAP = () => {
 }
 
 const text = (formData: FormData, k: string, max: number) => ((formData.get(k) as string | null) ?? '').trim().slice(0, max)
+
+/**
+ * Someone gave their email on /after-a-layoff: sets the signed cookie that prefills it at registration, and returns the id their events go
+ * under. The submit is recorded on the server, where the lead is saved, so a browser that has not loaded PostHog yet does not lose it; the
+ * visitor's PostHog id, when their cookie has one, joins it to their after_a_layoff_viewed.
+ */
+async function rememberAfterLayoffLead(email: string): Promise<string> {
+  const jar = await cookies()
+  // The value is the signed token the email links use (the details step verifies it and reads the address from it), not the lead's row token.
+  // A missing signing secret must never stop the lead from being saved, so a failure here only skips the prefill.
+  try {
+    jar.set(LEAD_COOKIE, makeUnsubscribeToken(email, null), { domain: markerDomain(process.env.NEXT_PUBLIC_APP_URL), httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: LEAD_COOKIE_MAX_AGE })
+  } catch (error) {
+    console.error('lead cookie failed:', error instanceof Error ? error.message : error)
+  }
+  return posthogDistinctId(jar.get(posthogCookieName())?.value) ?? email
+}
 
 export async function submitJourneyLead(_prev: JourneyState, formData: FormData): Promise<JourneyState> {
   // A field real people never see: filled in means a bot. Answer as success, store nothing.
@@ -158,18 +176,8 @@ export async function submitJourneyLead(_prev: JourneyState, formData: FormData)
 
     // Someone who asks /after-a-layoff for their plan by email may start registration later: the signed cookie prefills their email on the details step. Registration runs on candidate.<site>, so the cookie is set on the whole site's domain (a host-only cookie never reaches it).
     if (source.startsWith('after-a-layoff')) {
-      const jar = await cookies()
-      // The value is the signed token the email links use (the details step verifies it and reads the address from it), not the lead's row token.
-      // A missing signing secret must never stop the lead from being saved, so a failure here only skips the prefill.
-      try {
-        jar.set(LEAD_COOKIE, makeUnsubscribeToken(email, null), { domain: markerDomain(process.env.NEXT_PUBLIC_APP_URL), httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: LEAD_COOKIE_MAX_AGE })
-      } catch (error) {
-        console.error('lead cookie failed:', error instanceof Error ? error.message : error)
-      }
-      // The submit is recorded here, where the lead is saved, so a browser that has not loaded PostHog yet does not lose it. It uses the visitor's PostHog id from their cookie when they have one, so it joins
-      // their after_a_layoff_viewed; otherwise their email.
-      const visitor = posthogDistinctId(jar.get(posthogCookieName())?.value) ?? email
-      const landing = { source, utmSource: source.split(':')[1] ?? null, situation: persona.slug, emailed, capped, returning: !!existing }
+      const visitor = await rememberAfterLayoffLead(email)
+      const landing = { form: 'plan', source, utmSource: source.split(':')[1] ?? null, situation: persona.slug, emailed, capped, returning: !!existing }
       captureServerEvent(visitor, 'after_a_layoff_submitted', landing)
     }
     captureServerEvent(email, 'journey_lead_submitted', { situation: persona.slug, followup, source, emailed, capped, returning: !!existing, ...answers, helpCount: answers.helpPicked ? answers.helpPicked.split(',').length : 0 })
@@ -186,8 +194,10 @@ export async function saveJobSearchAlert(_prev: SavedSearchState, formData: Form
   const email = text(formData, 'email', 200).toLowerCase()
   if (!EMAIL.test(email)) return { error: 'Enter a valid email address.', email }
   const query = cleanPublicQuery({ q: text(formData, 'q', 100), loc: text(formData, 'loc', 100), remote: text(formData, 'remote', 5) })
-  // Which page's box: the search results ('jobs') or an employer, job-title, salary or place page. Anything else is 'jobs'.
-  const alertSource = /^page:(employer|title|salary|place|industry|function|college|company|ranking)$/.test(text(formData, 'source', 30)) ? text(formData, 'source', 30) : 'jobs'
+  // Which page's box: the search results ('jobs'), /after-a-layoff, or an employer, job-title, salary or place page. Anything else is 'jobs'.
+  const alertSource = afterLayoffFrom(text(formData, 'source', 80)) ? text(formData, 'source', 80) : /^page:(employer|title|salary|place|industry|function|college|company|ranking)$/.test(text(formData, 'source', 30)) ? text(formData, 'source', 30) : 'jobs'
+  // They told us they were laid off, so the lead starts on that journey instead of a guess from the search words.
+  const afterLayoff = alertSource.startsWith('after-a-layoff')
 
   if (!(await allowByIp('job-alert', 10, HOUR_MS)) || !(await allowByTarget('job-alert', email, 5, DAY_MS))) {
     return { error: 'Too many requests from this network. Try again later.', email }
@@ -202,7 +212,7 @@ export async function saveJobSearchAlert(_prev: SavedSearchState, formData: Form
     })
     const lead = existing
       ? await prisma.homepageLead.update({ where: { id: existing.id }, data: { unsubscribedAt: null }, select: { id: true, unsubscribeToken: true, confirmedAt: true, confirmSentAt: true } })
-      : await prisma.homepageLead.create({ data: { ...key, source: alertSource, ip }, select: { id: true, unsubscribeToken: true, confirmedAt: true, confirmSentAt: true } })
+      : await prisma.homepageLead.create({ data: { ...key, source: alertSource, ip, ...(afterLayoff ? { journeySlug: 'laid-off' } : {}) }, select: { id: true, unsubscribeToken: true, confirmedAt: true, confirmSentAt: true } })
     if (!existing) notifyNewLead({ email, channel: 'Job alert', detail: alertSource })
 
     // Double opt-in: one confirmation email per saved search (again after a day if it was never clicked).
@@ -212,6 +222,10 @@ export async function saveJobSearchAlert(_prev: SavedSearchState, formData: Form
     const confirmEmailed = needsConfirm
       ? await sendJobAlertConfirmation({ id: lead.id, email, unsubscribeToken: lead.unsubscribeToken, searchQ: key.searchQ, searchLoc: key.searchLoc, searchRemote: key.searchRemote })
       : false
+    if (afterLayoff) {
+      const visitor = await rememberAfterLayoffLead(email)
+      captureServerEvent(visitor, 'after_a_layoff_submitted', { form: 'jobs', source: alertSource, utmSource: alertSource.split(':')[1] ?? null, q: query.q, like: text(formData, 'like', 80) || null, emailed: confirmEmailed, returning: !!existing })
+    }
     captureServerEvent(email, 'job_alert_signup_submitted', { source: alertSource, q: query.q, loc: query.loc, remote: query.remote, returning: !!existing })
     captureServerEvent(email, 'alert_subscribed', { q: query.q, loc: query.loc, remote: query.remote, confirmEmailed, returning: !!existing })
     return { saved: true, email, confirmEmailed }

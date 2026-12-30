@@ -17,11 +17,14 @@ export function JobSearchForm({
   initialQ = '',
   initialLoc = '',
   initialRemote = false,
+  keep = {},
 }: {
   source: 'home' | 'results'
   initialQ?: string
   initialLoc?: string
   initialRemote?: boolean
+  /** Other parts of the address a new search keeps (companies like the one that let them go, where they came from). */
+  keep?: Record<string, string>
 }) {
   const [q, setQ] = useState(initialQ)
   const [loc, setLoc] = useState(initialLoc)
@@ -65,6 +68,7 @@ export function JobSearchForm({
           className="h-12 rounded-lg border border-border bg-white px-4 text-base sm:w-56"
         />
         {remote && <input type="hidden" name="remote" value="1" />}
+        {Object.entries(keep).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
         <Button
           type="submit"
           size="lg"

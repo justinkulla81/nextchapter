@@ -5,24 +5,22 @@ import { Logo } from '@/components/Logo'
 import { LetGoRetry } from '@/components/marketing/LetGoRetry'
 import { LetGoStart } from '@/components/marketing/LetGoStart'
 import { UnemploymentStart } from '@/components/marketing/UnemploymentStart'
-import { letGoFrom } from '@/lib/layoffs/let-go'
-import { FASHION } from '@/lib/layoffs/let-go-fashion'
+import { companyNamed } from '@/lib/layoffs/let-go'
 import type { LetGoState } from '@/lib/layoffs/let-go-types'
-import { INDUSTRIES } from '@/lib/seo/topics'
 import { unemploymentStates } from '@/lib/marketing/unemployment-start'
 import { canonical } from '@/lib/seo/canonical'
 import { FOUNDER_LINE } from '@/lib/marketing/founder-line'
 
-// The page the owner sends to people who were just let go (LinkedIn, direct). The offer comes before any ask (owner, 2026-12-30): name
-// the company that let you go and see who is hiring in the same line of work, no email. A link can name the company,
-// /after-a-layoff?company=oracle, and the page opens speaking to its people. The one registration ask is the button under that answer.
-// The link's ?utm_source=<who> is kept as the source ("after-a-layoff:<who>"; ":li", LinkedIn, when the link has no tag). Unemployment
-// and the first-week plan by email are further down. The four feature rows are the owner's value proposition: personalized job search,
-// the AI coach, career exploration, fractional work. The images are the member screens with sample data. Kept out of the index: it is
-// reached by link, not by search.
+// The page the owner sends to people who were just let go (LinkedIn, direct). Two steps (owner, 2026-12-30): the company that let you go
+// and your job title, answered with how many jobs are open; then your email, which opens /jobs with that search filled in and saves it
+// as a job alert. A link can name the company, /after-a-layoff?company=oracle, and the page opens with it filled in. The registration ask
+// is the panel on /jobs. The link's ?utm_source=<who> is kept as the source ("after-a-layoff:<who>"; ":li", LinkedIn, when the link has no
+// tag). Unemployment and the first-week plan by email are further down. The four feature rows are the owner's value proposition:
+// personalized job search, the AI coach, career exploration, fractional work. The images are the member screens with sample data. Kept out
+// of the index: it is reached by link, not by search.
 export const metadata: Metadata = {
   title: 'Laid off? See who is hiring now | NextChapter',
-  description: 'Tell us which company let you go and see the employers in the same line of work that are hiring. Free, no email needed.',
+  description: 'Tell us which company let you go and your job title, and see the open jobs that match. Free.',
   ...canonical('/after-a-layoff'),
   robots: { index: false, follow: true },
 }
@@ -118,7 +116,7 @@ const FAQ = [
   { q: 'Is it for me if I was fired, not laid off?', a: 'Yes. NextChapter is for anyone out of work, however it happened: laid off or let go, resigned, or taking a break.' },
   { q: 'Do I need a résumé?', a: 'No. You can start without a résumé and without an account.' },
   { q: 'Is the coach a person?', a: 'No. Your coach, Victoria, is AI, and we say so.' },
-  { q: 'What do you do with my email?', a: 'If you ask for your first-week plan, we send it. You can unsubscribe from any email we send.' },
+  { q: 'What do you do with my email?', a: 'We email you new jobs that match your search once you confirm, and your first-week plan if you ask for it. You can unsubscribe from any email we send.' },
 ]
 
 function Shot({ f }: { f: Feature }) {
@@ -134,10 +132,11 @@ function Shot({ f }: { f: Feature }) {
 
 export default async function AfterALayoffPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams
-  const company = typeof sp.company === 'string' ? sp.company : ''
-  // A company we cannot place (or a failed read) opens the page with the question, not with an error.
-  const found: LetGoState = company ? await letGoFrom({ company }).catch(() => ({ status: 'ask' as const })) : { status: 'ask' }
-  const initial: LetGoState = found.status === 'found' ? found : { status: 'ask' }
+  const one = (k: string) => (typeof sp[k] === 'string' ? sp[k].slice(0, 80) : '')
+  const utmSource = one('utm_source') || null
+  // A company we do not hold opens the page with the plain question; only a retry (it carries the title too) keeps the visitor's own text.
+  const linked = one('company') ? await companyNamed(one('company')).catch(() => null) : null
+  const initial: LetGoState = { status: 'ask', company: linked?.name ?? (one('title') ? one('company') : ''), title: one('title') }
   return (
     <div className="theme-redesign flex flex-1 flex-col bg-white text-ink">
       <header className="border-b border-border">
@@ -150,7 +149,9 @@ export default async function AfterALayoffPage({ searchParams }: { searchParams:
 
       <main>
         <section aria-labelledby="fired-heading" className="bg-tint-sky px-6 py-16 sm:py-24">
-          <LetGoRetry utmSource={typeof sp.utm_source === 'string' ? sp.utm_source : null}><LetGoStart initial={initial} industries={[...INDUSTRIES.map((i) => i.name), FASHION].sort()} utmSource={typeof sp.utm_source === 'string' ? sp.utm_source : null} /></LetGoRetry>
+          <LetGoRetry utmSource={utmSource}>
+            <LetGoStart initial={initial} linked={linked} utmSource={utmSource} />
+          </LetGoRetry>
         </section>
 
         <section aria-label="Why a résumé is not enough">

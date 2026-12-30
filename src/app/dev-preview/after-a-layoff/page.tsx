@@ -1,22 +1,20 @@
 import { LetGoStart } from '@/components/marketing/LetGoStart'
-import { INDUSTRIES } from '@/lib/seo/topics'
 import type { LetGoState } from '@/lib/layoffs/let-go-types'
 
-const industries = INDUSTRIES.map((i) => i.name)
+const EXAMPLE = { slug: 'example-software', name: 'Example Software' }
 const STATES: LetGoState[] = [
-  {
-    status: 'found', company: { slug: 'example-software', name: 'Example Software' }, industry: 'Technology & Software', stateName: 'New York', total: 702,
-    employers: [['Northwind', 1202], ['Contoso', 960], ['Fabrikam Networks', 811], ['Tailspin', 791], ['Litware', 781], ['Proseware Systems', 752], ['Adventure Works', 722], ['Wingtip', 604]].map(([name, openNow]) => ({ name: String(name), href: `/employers/${String(name).toLowerCase()}`, openNow: Number(openNow) })),
-  },
-  { status: 'unknown', typed: 'A small company' },
+  { status: 'ask', company: '', title: '' },
+  { status: 'found', title: 'Program Manager', company: EXAMPLE, total: 230, totalCapped: false },
+  { status: 'found', title: 'Program Manager', company: null, total: 1000, totalCapped: true },
+  { status: 'found', title: 'Lamplighter', company: null, total: 0, totalCapped: false },
 ]
 
-/** The answer and "not on file" screens of /after-a-layoff with sample data. */
+/** The questions and the email step of /after-a-layoff with sample data. */
 export default function Page() {
   return (
     <div className="theme-redesign bg-white text-ink">
-      {STATES.map((s) => (
-        <section key={s.status} className="mb-10 bg-tint-sky px-6 py-16"><LetGoStart initial={s} industries={industries} utmSource={null} /></section>
+      {STATES.map((s, i) => (
+        <section key={i} className="mb-10 bg-tint-sky px-6 py-16"><LetGoStart initial={s} utmSource={null} /></section>
       ))}
     </div>
   )

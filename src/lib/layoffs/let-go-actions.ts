@@ -1,26 +1,36 @@
 'use server'
 
-import { letGoFrom, suggestCompanies } from '@/lib/layoffs/let-go'
-import type { CompanySuggestion, LetGoState } from '@/lib/layoffs/let-go-types'
+import { redirect } from 'next/navigation'
+import { jobsAfter, suggestCompanies } from '@/lib/layoffs/let-go'
+import { jobSearchHref, titleWords, type CompanySuggestion, type LetGoState } from '@/lib/layoffs/let-go-types'
+import { saveJobSearchAlert, type SavedSearchState } from '@/lib/leads/actions'
+import { afterLayoffSource } from '@/lib/marketing/after-layoff-source'
 import { allowByIp, HOUR_MS } from '@/lib/security/rate-limit'
 
-const TOO_MANY = 'Too many searches from this network. Try again later.'
+const text = (f: FormData, k: string, max: number) => String(f.get(k) ?? '').trim().slice(0, max)
 
 export async function suggestLetGoCompanies(typed: string): Promise<CompanySuggestion[]> {
   if (!(await allowByIp('let-go-suggest', 200, HOUR_MS))) return []
   return suggestCompanies(String(typed ?? '')).catch(() => [])
 }
 
-export async function showWhoIsHiring(_prev: LetGoState, formData: FormData): Promise<LetGoState> {
-  const company = String(formData.get('company') ?? '').trim()
-  const industry = String(formData.get('industry') ?? '').trim()
-  if (formData.has('industry') && !industry) return { status: 'unknown', typed: company, error: 'Choose the kind of company it was.' }
-  if (!company && !industry) return { status: 'ask', error: 'Enter the company that let you go.' }
-  if (!(await allowByIp('let-go-search', 60, HOUR_MS))) return { status: 'ask', error: TOO_MANY }
-  try {
-    return await letGoFrom({ company, industry })
-  } catch (error) {
-    console.error('who is hiring failed:', error instanceof Error ? error.message : error)
-    return { status: 'ask', error: 'That did not load. Try again in a minute.' }
-  }
+/** Step 1: the company and title they gave, answered with how many jobs are open. */
+export async function findJobsAfterLayoff(_prev: LetGoState, formData: FormData): Promise<LetGoState> {
+  const company = text(formData, 'company', 80)
+  const typed = text(formData, 'title', 80)
+  const title = titleWords(typed)
+  if (!company) return { status: 'ask', company, title: typed, error: 'Enter the company that let you go.' }
+  if (title.length < 2) return { status: 'ask', company, title: typed, error: 'Enter your job title.' }
+  if (!(await allowByIp('let-go-search', 60, HOUR_MS))) return { status: 'ask', company, title: typed, error: 'Too many searches from this network. Try again later.' }
+  return jobsAfter({ company, title })
+}
+
+/** Step 2: saves their email with the search, then opens the job search with it filled in. */
+export async function saveAndSeeJobs(prev: SavedSearchState, formData: FormData): Promise<SavedSearchState> {
+  const from = afterLayoffSource(text(formData, 'source', 100).split(':')[1])
+  formData.set('source', from)
+  const saved = await saveJobSearchAlert(prev, formData)
+  if (!saved?.saved) return saved
+  const like = text(formData, 'like', 80)
+  redirect(jobSearchHref({ title: text(formData, 'q', 80), like: /^[a-z0-9-]+$/.test(like) ? like : null, from, saved: saved.confirmEmailed ? 'emailed' : 'yes' }))
 }
