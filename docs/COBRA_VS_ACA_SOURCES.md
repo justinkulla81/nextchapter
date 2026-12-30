@@ -55,8 +55,8 @@ A statement we could not source is not on the pages. See "Left out" at the end.
 
 | Claim | Source | Detail |
 |---|---|---|
-| Marketplace type per state for 2026 (21 state-based, 2 state-based on the federal platform, 28 federally facilitated; only Illinois changed type for 2026) | KFF, State Health Insurance Marketplace Types: https://www.kff.org/affordable-care-act/state-indicator/state-health-insurance-marketplace-types/ | No 2027 data on that page; where a state changes for 2027 the page can be out of date |
-| Average monthly benchmark premium (second-lowest-cost silver, age 40, weighted by county plan selections), 2025 and 2026, every state and DC; national $497 (2025) and $625 (2026) | KFF, Marketplace Average Monthly Benchmark Premiums: https://www.kff.org/affordable-care-act/state-indicator/marketplace-average-benchmark-premiums/ | "KFF analysis of data from Healthcare.gov, state rate review websites, state plan finder tools, and state provided data"; may include non-EHB premiums; no update date shown on the page |
+| Marketplace type per state for 2027 (22 state-based, 2 state-based on the federal platform, 27 federally facilitated; Oregon moved to its own marketplace and Oklahoma to state-based on the federal platform for 2027) | KFF, State Health Insurance Marketplace Types: https://www.kff.org/affordable-care-act/state-indicator/state-health-insurance-marketplace-types/ | 2027 table read 2026-12-30 |
+| Average monthly benchmark premium (second-lowest-cost silver, age 40, weighted by county plan selections), 2025 to 2027, every state and DC; national $497 (2025), $625 (2026) and $703 (2027) | KFF, Marketplace Average Monthly Benchmark Premiums: https://www.kff.org/affordable-care-act/state-indicator/marketplace-average-benchmark-premiums/ | "KFF analysis of data from Healthcare.gov, state rate review websites, state plan finder tools, and state provided data"; may include non-EHB premiums; 2027 table read 2026-12-30 (KFF corrected Oregon and California on November 6, 2026) |
 | Find a state's insurance department | NAIC, Insurance Departments: https://content.naic.org/state-insurance-departments | |
 
 ## Tool method (not a sourced fact)
@@ -69,4 +69,3 @@ The calculator reads the credit from the applicable percentage table above. Insi
 - **Typical COBRA premiums.** No public dataset by state. The tool asks for the person's own quote and the explainer shows only the DOL rule (up to 102% of the plan cost). A national average from the KFF Employer Health Benefits Survey could be added once cited.
 - **Marketplace names, web addresses and special enrollment variations for state-run marketplaces.** The pages send people to https://www.healthcare.gov/marketplace-in-your-state/ instead.
 - **Cost-sharing reductions, Medicaid work requirements timing, state-funded subsidies, and the status of any extension of the 2021-2025 credit rules.** Not modeled or asserted; the explainer says rules can change and links the IRS.
-- **2027 Marketplace premiums.** Only 2025 and 2026 benchmark figures are published in the KFF table we cite.

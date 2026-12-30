@@ -135,7 +135,7 @@ export const MEDICAID = {
 } as const satisfies Sourced & Record<string, unknown>
 
 export const STATE_TABLE_SOURCES: Sourced = {
-  asOf: RULES_AS_OF,
+  asOf: '2026-12-30',
   sources: [
     { label: 'KFF: marketplace average monthly benchmark premiums', url: 'https://www.kff.org/affordable-care-act/state-indicator/marketplace-average-benchmark-premiums/' },
     { label: 'KFF: state health insurance marketplace types', url: 'https://www.kff.org/affordable-care-act/state-indicator/state-health-insurance-marketplace-types/' },
@@ -144,4 +144,4 @@ export const STATE_TABLE_SOURCES: Sourced = {
   ],
 }
 
-export const NATIONAL_BENCHMARK = { 2025: 497, 2026: 625 } as const
+export const NATIONAL_BENCHMARK = { 2025: 497, 2026: 625, 2027: 703 } as const

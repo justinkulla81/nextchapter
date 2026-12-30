@@ -7,30 +7,18 @@ writes — and at some point they will — the file is the entire defense.")
 and §D6 ("Comparison pages need a review date... a stale claim is the one
 that draws a letter.")
 
-**This file's current status: not launch-ready.** Every claim below is
-sourced to the Partners Master Build Script itself (`docs/specs/NextChapter_Partners_Master_Build_Script.md`),
-which states in its own §A2.1 that its competitor pricing table is
-"informed estimates, not cited sources." No independent, current,
-third-party verification of LHH / Randstad RiseSmart / Careerminds / INTOO
-pricing, features, or market position has been done. **A real marketing or
-legal reviewer must independently verify every row marked "NEEDS
-VERIFICATION" against a current, citable public source (vendor pricing
-page, analyst report, public filing, dated review) before any of these
-pages goes live to real prospects or gets indexed for real traffic.**
+**Status.** No page makes a claim about a competitor that rests on this file's first register: rows 1 to 14 were taken off the site on
+2026-10-23 and 2026-10-25 (sections below) and are kept as a record of what not to re-add. What the site says about a competitor today is
+either a question to ask the vendor, or a cell in the competitor matrix with its own source link and check date.
 
-**Review cadence:** quarterly, per §D6. This file has no prior review, so
-the first review date below defaults to 90 days from the date this file was
-created (2026-08-15) — **next review due 2026-11-13.** Update this date on
-every real review, and re-verify every row on that date regardless of
-whether anything changed publicly, since a stale claim (not just a false
-one) is what §D6 warns creates exposure.
+**Review cadence:** quarterly, per §D6, on January 20, April 20, July 20 and October 20, with the steps in `docs/keep-current.md`.
 
 | Field | Value |
 |---|---|
 | File created | 2026-08-15 |
 | Last reviewed | 2026-10-25 (`/vs/*` and `/insights/*` only: competitor claims removed, own-product claims checked against code, see the 2026-10-25 section). The older rows above were not re-verified. |
-| Next review due | 2026-11-13 |
-| Owner | Marketing/legal (unassigned — needs a named owner before launch) |
+| Next review due | 2027-01-20 (the 2026-11-13 review was missed) |
+| Owner | The quarterly refresh session (`docs/keep-current.md`) |
 
 ---
 

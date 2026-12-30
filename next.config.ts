@@ -334,12 +334,13 @@ const nextConfig: NextConfig = {
       { source: '/i', destination: '/i/login', permanent: false },
       { source: '/cities', destination: '/places', permanent: true },
       { source: '/cities/:path*', destination: '/places', permanent: true },
-      // The year page by its other names (/job-cuts-2026, /layoffs-2026 -> /layoffs/2026). Add the next year when its page exists.
+      // The year page by its other names (/job-cuts-2026, /layoffs-2027 -> /layoffs/2027).
       ...['layoffs', 'layoff', 'job-cuts', 'downsizing', 'rifs', 'mass-layoffs'].map((alias) => ({
-        source: `/${alias}-2026`,
-        destination: '/layoffs/2026',
+        source: `/${alias}-:year(202[6-9]|20[3-9]\\d)`,
+        destination: '/layoffs/:year',
         permanent: true,
       })),
+      { source: '/layoffs/year', destination: '/layoffs', permanent: true },
       // Years before 2026 have no layoff pages of their own (the year and month pages start at 2026). /layoffs/2025/august,
       // /layoffs/2020/april and the like were 404ing and emailing the owner; send any earlier year to the 2026 page.
       { source: '/layoffs/:year(20[0-1]\\d|202[0-5])', destination: '/layoffs/2026', permanent: true },
@@ -449,6 +450,9 @@ const nextConfig: NextConfig = {
   // target posthog.com/i.posthog.com don't silently drop analytics.
   async rewrites() {
     return [
+      // 2026 has its own folder; every later year is one shared route (src/app/layoffs/year), so a new year needs no change here.
+      { source: '/layoffs/:year(202[7-9]|20[3-9]\\d)', destination: '/layoffs/year/:year' },
+      { source: '/layoffs/:year(202[7-9]|20[3-9]\\d)/:month([a-z]+)', destination: '/layoffs/year/:year/:month' },
       {
         source: "/ingest/static/:path*",
         destination: `${posthogAssetHost}/static/:path*`,

@@ -67,7 +67,7 @@ function NationalPicture({ national, trackedWorkers, year, headingLevel }: { nat
       {layoffs && ytd > 0 && lastYtdMonth && share != null && (
         <p className="mt-4 max-w-3xl text-sm text-muted-foreground">
           BLS estimates {people(ytd)} layoffs and discharges from January to {monthLabel(lastYtdMonth)}. The filings
-          and reports in this tracker name {trackedWorkers.toLocaleString()} workers this year — about{' '}
+          and reports in this tracker name {trackedWorkers.toLocaleString()} workers in {year}, about{' '}
           {share < 1 ? share.toFixed(1) : Math.round(share)}% of that. The rest are layoffs too small to require a state
           notice, in states that do not publish their notices, or never announced.
         </p>

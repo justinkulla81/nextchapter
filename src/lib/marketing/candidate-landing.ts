@@ -4,6 +4,7 @@
 // Every claim here is already on the site (the state unemployment pages, the Market Reality Assessment, the benefits
 // catalog), so nothing is promised that the product does not do. Free for Members is the site's standing line.
 
+import { LTU_JAN_SEP } from '@/lib/facts/current-figures'
 export type LandingPageKey = 'still_searching'
 
 export interface LandingTile {
@@ -55,9 +56,9 @@ export const STILL_SEARCHING: LandingContent = {
 
 /** The long-search figure: the same one and the same source as https://launchyournextchapter.com/why-stuck. */
 export const LONG_SEARCH_FIGURE = {
-  value: '28.5%',
-  text: 'of unemployed white-collar workers had been out of work 27 weeks or more in January to September 2026, up from 23.2% a year earlier.',
-  source: 'NextChapter White Collar Employment Report, October 2026 (Census CPS microdata)',
+  value: `${LTU_JAN_SEP.whiteCollarShare.y2026}%`,
+  text: `of unemployed white-collar workers had been out of work 27 weeks or more in ${LTU_JAN_SEP.months}, up from ${LTU_JAN_SEP.whiteCollarShare.y2025}% a year earlier.`,
+  source: `NextChapter White Collar Employment Report, ${LTU_JAN_SEP.edition} (Census CPS microdata)`,
 }
 
 export const LANDING_SEO: Record<LandingPageKey, { title: string; description: string }> = {

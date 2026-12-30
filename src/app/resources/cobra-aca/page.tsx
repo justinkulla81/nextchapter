@@ -7,8 +7,8 @@ import { GuideEmailGate } from '@/components/guides/GuideEmailGate'
 import { DeadlineEmailBox } from '@/components/cobra-aca/DeadlineEmailBox'
 import { SourcesList } from '@/components/cobra-aca/SourcesList'
 import { fplAmount, medicaidFplAmount, money } from '@/lib/cobra-aca/calc'
-import { COBRA, FPL, MARKETPLACE, MEDICAID, NATIONAL_BENCHMARK, PTC, RULES_AS_OF } from '@/lib/cobra-aca/rules'
-import { NON_EXPANSION_STATES, STATE_FACTS } from '@/lib/cobra-aca/states'
+import { COBRA, FPL, MARKETPLACE, MEDICAID, NATIONAL_BENCHMARK, PTC } from '@/lib/cobra-aca/rules'
+import { NON_EXPANSION_STATES, PRICE_YEAR, STATES_AS_OF, STATE_FACTS } from '@/lib/cobra-aca/states'
 import { getPersona } from '@/lib/constants/personas'
 import { journeyChoices } from '@/lib/leads/infer-journey'
 import { pageH1, pageMetadata } from '@/lib/seo/keywords'
@@ -22,7 +22,7 @@ import { SECONDARY_ACTION } from '@/components/ui/secondary-action'
 
 export const metadata: Metadata = pageMetadata('/resources/cobra-aca')
 
-const UPDATED = RULES_AS_OF
+const UPDATED = STATES_AS_OF
 
 const FAQ = [
   { q: 'Is COBRA or the ACA Marketplace cheaper?', a: `It depends mostly on your income. COBRA costs the whole premium: your share, your employer's share and up to 2% on top (up to ${Math.round(COBRA.premiumShareOfPlanCost * 100)}% of what the plan costs). A Marketplace plan costs less if your household income is low enough to get a premium tax credit, which for 2026 and 2027 means no more than 400% of the federal poverty line. Above that line there is no credit and the Marketplace plan costs its full price. Use the calculator with your own COBRA quote.` },
@@ -76,7 +76,7 @@ export default function CobraAcaPage() {
       <section aria-labelledby="short" className="mt-8">
         <h2 id="short" className={H2}>The short answer</h2>
         <ul className="mt-4 max-w-3xl list-disc space-y-2 pl-5 text-base text-navy">
-          <li>Income decides it. If your household income for the year is no more than 400% of the federal poverty line ({money(fplAmount(2026, 1) * 4)} for one person in 2026, {money(fplAmount(2026, 4) * 4)} for a family of four), you can get a premium tax credit and the Marketplace plan is often cheaper than COBRA.</li>
+          <li>Income decides it. If your household income for the year is no more than 400% of the federal poverty line ({money(fplAmount(PRICE_YEAR, 1) * 4)} for one person in {PRICE_YEAR}, {money(fplAmount(PRICE_YEAR, 4) * 4)} for a family of four), you can get a premium tax credit and the Marketplace plan is often cheaper than COBRA.</li>
           <li>Above that line there is no credit. A Marketplace plan then costs its full price, and COBRA, which keeps your doctors and deductible, can be the better value.</li>
           <li>Very low income: in a state that expanded Medicaid, adults up to {MEDICAID.expansionFplPercent}% of the poverty line can qualify for Medicaid. Check this first.</li>
           <li>Do not wait on the deadlines. You have {COBRA.electionDays} days to elect COBRA and {MARKETPLACE.specialEnrollmentDays} days after coverage ends to join a Marketplace plan. The two windows run at the same time.</li>
@@ -119,7 +119,7 @@ export default function CobraAcaPage() {
         <ol className="mt-4 max-w-3xl space-y-4 text-base">
           <li>
             <p className="font-semibold text-navy">1. Is your income for the whole year very low?</p>
-            <p className="mt-1 text-muted-foreground">In one of the {exp} states and DC that expanded Medicaid, an adult up to {MEDICAID.expansionFplPercent}% of the poverty line ({money(medicaidFplAmount(1) * 1.38)} a year for one person in 2026) can qualify for Medicaid. Apply first; it can cost nothing. In the {NON_EXPANSION_STATES.length} states that have not expanded, adults below 100% of the poverty line generally get neither Medicaid nor credits.</p>
+            <p className="mt-1 text-muted-foreground">In one of the {exp} states (DC included) that expanded Medicaid, an adult up to {MEDICAID.expansionFplPercent}% of the poverty line ({money(medicaidFplAmount(1) * 1.38)} a year for one person under the 2026 guidelines) can qualify for Medicaid. Apply first; it can cost nothing. In the {NON_EXPANSION_STATES.length} states that have not expanded, adults below 100% of the poverty line generally get neither Medicaid nor credits.</p>
           </li>
           <li>
             <p className="font-semibold text-navy">2. Is your income at or under 400% of the poverty line?</p>
@@ -220,7 +220,7 @@ export default function CobraAcaPage() {
       <section aria-labelledby="states" className="mt-12">
         <h2 id="states" className={H2}>COBRA vs ACA in your state</h2>
         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-          The average second-lowest-cost silver plan for a 40-year-old costs ${NATIONAL_BENCHMARK[2026]} a month across the country in 2026 and ranges from ${Math.min(...Object.values(STATE_FACTS).map((f) => f.benchmark[2026]))} to ${Math.max(...Object.values(STATE_FACTS).map((f) => f.benchmark[2026]))} by state. Pick yours for its Medicaid status, marketplace and average premium.
+          The average second-lowest-cost silver plan for a 40-year-old costs ${NATIONAL_BENCHMARK[PRICE_YEAR]} a month across the country in {PRICE_YEAR} and ranges from ${Math.min(...Object.values(STATE_FACTS).map((f) => f.benchmark[PRICE_YEAR]))} to ${Math.max(...Object.values(STATE_FACTS).map((f) => f.benchmark[PRICE_YEAR]))} by state. Pick yours for its Medicaid status, marketplace and average premium.
         </p>
         <LinkIndex label="States" visible={60} items={ALL_STATE_CODES.filter((c) => STATE_FACTS[c]).map((c) => ({ href: `/resources/cobra-aca/${stateSlug(c)}`, label: stateName(c) }))} />
       </section>

@@ -7,6 +7,7 @@
  * tracker: a wrong row in the tracker is dismissed, a wrong public post is
  * not taken back.
  */
+import { LTU_JAN_SEP } from '@/lib/facts/current-figures'
 import { isTrustedPublisher } from '@/lib/warn/news-trust'
 import { publisherKey, sameEmployer } from '@/lib/warn/news-headline'
 
@@ -306,8 +307,8 @@ function body(angle: Angle, f: DraftFacts, v: number): string {
       ][v % 2]
     case 'long-search':
       return [
-        `The hard part is rarely the first month. 28% of unemployed white-collar workers have been looking for 27 weeks or more this year, up from 23% a year ago (our monthly report, methods published). Most outplacement ends at 90 days. A plan for the long search starts now.`,
-        `Searches are running longer. 28% of unemployed white-collar workers are still looking after 27 weeks, up from 23% a year ago. If you are affected, start with a plan, not a pile of applications.`,
+        `The hard part is rarely the first month. ${LTU_JAN_SEP.whiteCollarShare.y2026}% of unemployed white-collar workers had been looking for 27 weeks or more in ${LTU_JAN_SEP.months}, up from ${LTU_JAN_SEP.whiteCollarShare.y2025}% a year earlier (our monthly report, methods published). Most outplacement ends at 90 days. A plan for the long search starts now.`,
+        `Searches are running longer. ${LTU_JAN_SEP.whiteCollarShare.y2026}% of unemployed white-collar workers had been looking for 27 weeks or more in ${LTU_JAN_SEP.months}, up from ${LTU_JAN_SEP.whiteCollarShare.y2025}% a year earlier. If you are affected, start with a plan, not a pile of applications.`,
       ][v % 2]
     case 'comment-for-plan':
       return [

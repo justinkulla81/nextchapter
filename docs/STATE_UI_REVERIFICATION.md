@@ -7,6 +7,8 @@ law.
 
 ## When
 
+The quarterly refresh (`docs/keep-current.md`) runs this on January 20 and July 20.
+
 - **Every January**, after the U.S. Department of Labor publishes the new
   "Significant Provisions of State UI Laws" (usually effective January 1).
 - **Every July**, for states whose maximum weekly benefit changes mid-year

@@ -22,7 +22,7 @@ import { SITE_URL } from '@/lib/seo/facts'
 import { INSIGHT_ARTICLES } from '@/lib/seo/insights'
 import { ALL_STATE_CODES, stateSlug } from '@/lib/seo/states'
 import { stateMeetsBar } from '@/lib/cobra-aca/states'
-import { RULES_AS_OF as COBRA_ACA_UPDATED } from '@/lib/cobra-aca/rules'
+import { STATES_AS_OF as COBRA_ACA_UPDATED } from '@/lib/cobra-aca/states'
 import { STATE_NAMES } from '@/lib/workforce/places'
 import { UI_LAST_VERIFIED } from '@/lib/data/state-ui'
 import { getAnnouncements, hasRecentAnnouncement } from '@/lib/warn/company-announcements'
@@ -32,6 +32,7 @@ import { TOPICS } from '@/lib/seo/explainers'
 import { INDUSTRIES, JOB_FUNCTIONS, associationSlug } from '@/lib/seo/topics'
 import { WEEK_MIN_NOTICES, getWeeks } from '@/lib/layoffs/weekly'
 import { MONTH_MIN_NOTICES, getMonths } from '@/lib/layoffs/monthly'
+import { FIRST_LAYOFF_YEAR, layoffYearPath, layoffYears } from '@/lib/layoffs/year'
 import { STATE_WARN_LAWS } from '@/lib/warn-guide/rules'
 import { TEMPLATES } from '@/lib/templates/library'
 import { getCatalogIndex, getConferenceAssessments } from '@/lib/seo/topic-data'
@@ -280,13 +281,13 @@ const latestOf = (dates: string[]) => dates.reduce((a, b) => (b > a ? b : a), da
 async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
   sitemapFailures = []
   // News items that have their own page — the ones with our take.
-  const [news, layoffStates, companies, announcements, weeks, months] = await Promise.all([
+  const [news, layoffStates, companies, announcements, weeks, years] = await Promise.all([
     getPublishedNews(500),
     getStateSummaries().catch((e) => (sectionFailed('layoff states', e), [])),
     getCompanies().catch((e) => (sectionFailed('layoff companies', e), new Map())),
     getAnnouncements().catch((e) => (sectionFailed('layoff announcements', e), new Map())),
     getWeeks().catch((e) => (sectionFailed('layoff weeks', e), [])),
-    getMonths().catch((e) => (sectionFailed('layoff months', e), [])),
+    Promise.all(layoffYears().map(async (year) => ({ year, months: await getMonths(year) }))).catch((e) => (sectionFailed('layoff months', e), [])),
   ])
   // Employers with a recent announcement are listed even without a WARN filing (their page exists and is indexable).
   const announced = [...announcements.values()].filter((a) => hasRecentAnnouncement(a))
@@ -376,7 +377,11 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
     ...layoffStates.map((s) => entry(`/data/layoffs/${stateSlug(s.state)}`, s.latest.toISOString(), 'daily', 0.4)),
     // One page per complete week with at least three notices (fewer is noindex on the page).
     // One page per month of the year with at least ten notices; the current month changes daily.
-    ...months.filter((m) => m.count >= MONTH_MIN_NOTICES).map((m) => entry(`/layoffs/2026/${m.slug}`, newestNotice ?? new Date().toISOString(), 'daily', 0.5)),
+    ...years.flatMap(({ year, months }) => [
+      // 2026 is in STATIC_PAGES; a later year is listed once it has enough notices to be indexed.
+      ...(year > FIRST_LAYOFF_YEAR && months.reduce((t, m) => t + m.count, 0) >= MONTH_MIN_NOTICES ? [entry(layoffYearPath(year), newestNotice ?? new Date().toISOString(), 'daily', 0.8)] : []),
+      ...months.filter((m) => m.count >= MONTH_MIN_NOTICES).map((m) => entry(layoffYearPath(year, m.slug), newestNotice ?? new Date().toISOString(), 'daily', 0.5)),
+    ]),
     ...weeks.filter((w) => w.count >= WEEK_MIN_NOTICES).map((w) => entry(`/layoffs/week/${w.id}`, new Date(w.monday.getTime() + 8 * 86_400_000).toISOString(), 'monthly', 0.4)),
     ...[...companies.values()]
       .filter((c) => meetsCompanyLayoffBar(c) && !announced.some((a) => a.slug === c.slug))

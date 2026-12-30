@@ -2,7 +2,9 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { SeoPage, H2, LINK } from '@/components/seo/SeoPage'
 import { AuthorByline } from '@/components/seo/AuthorByline'
-import { pageMetadata } from '@/lib/seo/keywords'
+import { pageMetadata, pageSeo } from '@/lib/seo/keywords'
+import { titleMeta } from '@/lib/seo/title'
+import { forYear, headlineLayoffYear } from '@/lib/layoffs/year'
 import { getCompanies } from '@/lib/warn/layoff-pages'
 import { getAnnouncements } from '@/lib/warn/company-announcements'
 import { directoryLetter, layoffDirectory } from '@/lib/warn/layoff-directory'
@@ -12,7 +14,10 @@ import { directoryLetter, layoffDirectory } from '@/lib/warn/layoff-directory'
 
 export const revalidate = 21600 // 6 hours, as /layoffs/by-state
 
-export const metadata: Metadata = pageMetadata('/layoffs/company')
+// The title names the year, so it is worked out per render rather than fixed at build.
+export function generateMetadata(): Metadata {
+  return { ...pageMetadata('/layoffs/company'), title: titleMeta(forYear(pageSeo('/layoffs/company').title, headlineLayoffYear())) }
+}
 
 const monthYear = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 

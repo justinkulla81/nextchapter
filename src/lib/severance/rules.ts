@@ -23,20 +23,20 @@ export const NO_FEDERAL_RULE = {
 // ---- Federal withholding and payroll taxes ------------------------------------------------------------------------------
 
 export const WITHHOLDING = {
-  asOf: SEVERANCE_RULES_AS_OF,
+  asOf: '2026-12-30',
   sources: [
-    { label: 'IRS Publication 15 (2026), Circular E', url: 'https://www.irs.gov/publications/p15' },
+    { label: 'IRS Publication 15 (2027), Circular E', url: 'https://www.irs.gov/publications/p15' },
     { label: 'IRS Topic 560: Additional Medicare Tax', url: 'https://www.irs.gov/taxtopics/tc560' },
   ],
-  taxYear: 2026,
+  taxYear: 2027,
   /** Flat rate an employer may withhold on supplemental wages (severance is supplemental wages) when it uses the flat-rate method. */
   supplementalRate: 0.22,
   /** Mandatory rate on supplemental wages paid to an employee over $1 million in the calendar year, on the part over it. */
   supplementalRateOver: 0.37,
   supplementalThreshold: 1_000_000,
   socialSecurityRate: 0.062,
-  /** The 2026 Social Security wage base: earnings above this in the year are not subject to the 6.2%. */
-  socialSecurityWageBase: 184_500,
+  /** The 2027 Social Security wage base: earnings above this in the year are not subject to the 6.2%. */
+  socialSecurityWageBase: 192_300,
   medicareRate: 0.0145,
   additionalMedicareRate: 0.009,
   /** An employer withholds the additional Medicare tax on wages over this in a calendar year, whatever the filing status. */

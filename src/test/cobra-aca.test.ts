@@ -146,6 +146,7 @@ describe('compare', () => {
     const r = compare({ ...base, coverageYear: 2027, state: 'TX', annualIncome: 63_000 })
     expect(r.eligibility).toBe('credit')
     expect(r.cliffIncome).toBe(15_960 * 4)
+    expect(r.marketplaceMonthly).toBe(737)
   })
 })
 
@@ -191,21 +192,24 @@ describe('state table', () => {
     expect(STATE_FACTS.WI.waiverToFpl100).toBe(true)
     expect(STATE_FACTS.TX.waiverToFpl100).toBeUndefined()
   })
-  it('matches the KFF marketplace-type counts for 2026 (21 state-based, 2 on the federal platform, 28 federal)', () => {
+  it('matches the KFF marketplace-type counts for 2027 (22 state-based, 2 on the federal platform, 27 federal)', () => {
     const count = (t: string) => Object.values(STATE_FACTS).filter((f) => f.marketplace === t).length
-    expect(count('state-based')).toBe(21)
+    expect(count('state-based')).toBe(22)
     expect(count('state-based-federal-platform')).toBe(2)
-    expect(count('federal')).toBe(28)
+    expect(count('federal')).toBe(27)
   })
   it('has plausible premiums and ranks Vermont first and New Hampshire last', () => {
     for (const f of Object.values(STATE_FACTS)) {
       expect(f.benchmark[2025]).toBeGreaterThan(300)
       expect(f.benchmark[2026]).toBeGreaterThan(390)
       expect(f.benchmark[2026]).toBeLessThan(1400)
+      expect(f.benchmark[2027]).toBeGreaterThan(450)
+      expect(f.benchmark[2027]).toBeLessThan(1400)
     }
     expect(benchmarkRank('VT')).toBe(1)
     expect(benchmarkRank('NH')).toBe(51)
-    expect(benchmarkChangePct('TX')).toBe(35)
-    expect(STATE_FACTS.TX.benchmark).toEqual({ 2025: 489, 2026: 661 })
+    expect(benchmarkChangePct('TX')).toBe(11)
+    expect(STATE_FACTS.TX.benchmark).toEqual({ 2025: 489, 2026: 661, 2027: 737 })
+    expect(STATE_FACTS.OR.marketplace).toBe('state-based')
   })
 })

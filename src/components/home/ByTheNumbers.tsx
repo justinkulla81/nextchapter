@@ -1,21 +1,24 @@
+import { AVERAGE_WEEKS_UNEMPLOYED as WEEKS, LTU_JAN_SEP as LTU } from '@/lib/facts/current-figures'
+
+const REPORT = `NextChapter White Collar Employment Report, ${LTU.edition} (Census CPS microdata)`
 const STATS = [
   {
-    value: '28.5%',
-    label: 'Of unemployed white-collar workers had been out of work 27 weeks (about six months) or more, January to September 2026, up from 23.2% a year earlier. The rise is larger than its margin of error (+5.3 points, ±2.3).',
-    href: '/reports/white-collar-employment-report-october-2026',
-    source: 'NextChapter White Collar Employment Report, Oct 2026 (Census CPS microdata)',
+    value: `${LTU.whiteCollarShare.y2026}%`,
+    label: `Of unemployed white-collar workers had been out of work 27 weeks (about six months) or more, ${LTU.months}, up from ${LTU.whiteCollarShare.y2025}% a year earlier. The rise is larger than its margin of error (+${LTU.whiteCollarShare.change} points, ±${LTU.whiteCollarShare.margin90}).`,
+    href: LTU.reportPath,
+    source: REPORT,
   },
   {
-    value: '39.1%',
-    label: 'Of unemployed white-collar workers aged 55 to 64 had been out of work 27 weeks or more, January to September 2026, up from 27.0% a year earlier.',
-    href: '/reports/white-collar-employment-report-october-2026',
-    source: 'NextChapter White Collar Employment Report, Oct 2026 (Census CPS microdata)',
+    value: `${LTU.whiteCollar55to64.y2026}%`,
+    label: `Of unemployed white-collar workers aged 55 to 64 had been out of work 27 weeks or more, ${LTU.months}, up from ${LTU.whiteCollar55to64.y2025.toFixed(1)}% a year earlier.`,
+    href: LTU.reportPath,
+    source: REPORT,
   },
   {
-    value: '0.75%',
-    label: 'Of the white-collar labor force was unemployed 27 weeks or more, January to September 2026, up from about 0.58% a year earlier (the unemployment rate times the long-term share).',
-    href: '/reports/white-collar-employment-report-october-2026',
-    source: 'NextChapter White Collar Employment Report, Oct 2026 (our calculation from Census CPS)',
+    value: `${WEEKS.weeks} weeks`,
+    label: `The average time unemployed people had been looking so far in ${WEEKS.month}, up from ${WEEKS.yearEarlier} weeks a year earlier.`,
+    href: WEEKS.url,
+    source: `Bureau of Labor Statistics, ${WEEKS.month}, seasonally adjusted`,
   },
 ]
 

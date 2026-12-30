@@ -18,9 +18,9 @@ describe('netSeverance', () => {
 
   it('stops Social Security at the wage base, counting pay already earned this year', () => {
     const n = netSeverance({ gross: 60_000, paidThisYear: 150_000 })
-    // Room left under 184,500 is 34,500.
-    expect(n.socialSecurity).toBe(Math.round(34_500 * WITHHOLDING.socialSecurityRate))
-    expect(netSeverance({ gross: 60_000, paidThisYear: 190_000 }).socialSecurity).toBe(0)
+    // Room left under 192,300 is 42,300.
+    expect(n.socialSecurity).toBe(Math.round(42_300 * WITHHOLDING.socialSecurityRate))
+    expect(netSeverance({ gross: 60_000, paidThisYear: 195_000 }).socialSecurity).toBe(0)
   })
 
   it('adds the 0.9% Medicare tax only on the part of the year’s wages above $200,000', () => {

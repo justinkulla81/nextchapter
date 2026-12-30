@@ -19,7 +19,8 @@ import { offeredCompanyIds } from '@/lib/seo/employer-pages'
 import { CiteThisData } from '@/components/layoffs/CiteThisData'
 import { LatestFilings, filingDateLabel } from '@/components/layoffs/LatestFilings'
 import { StructuredData } from '@/components/StructuredData'
-import { LAYOFF_YEAR, MONTH_SLUGS, monthName } from '@/lib/layoffs/monthly'
+import { MONTH_SLUGS, monthName } from '@/lib/layoffs/monthly'
+import { FIRST_LAYOFF_YEAR, headlineLayoffYear, layoffYearPath } from '@/lib/layoffs/year'
 import { TrackedLink } from '@/components/marketing/TrackedLink'
 import { BoardList, NoticeTable } from '@/components/layoffs/NoticeTable'
 import { canonical } from '@/lib/seo/canonical'
@@ -324,10 +325,10 @@ export default async function CompanyLayoffsPage({ params }: { params: Promise<{
                 </dl>
                 <LatestFilings name={c.name} slug={slug} notices={c.notices} lastUpdated={noticeDay(new Date(`${modified}T12:00:00Z`))} />
                 <p className="mt-4 text-sm text-muted-foreground">
-                  See how this compares: {c.latest.getUTCFullYear() === LAYOFF_YEAR && (
-                    <><Link href={`/layoffs/2026/${MONTH_SLUGS[c.latest.getUTCMonth()]}`} className={LINK}>all {monthName(c.latest.getUTCMonth())} {LAYOFF_YEAR} layoffs</Link>, </>
+                  See how this compares: {c.latest.getUTCFullYear() >= FIRST_LAYOFF_YEAR && (
+                    <><Link href={layoffYearPath(c.latest.getUTCFullYear(), MONTH_SLUGS[c.latest.getUTCMonth()])} className={LINK}>all {monthName(c.latest.getUTCMonth())} {c.latest.getUTCFullYear()} layoffs</Link>, </>
                   )}
-                  <Link href="/layoffs/2026" className={LINK}>layoffs in 2026</Link>
+                  <Link href={layoffYearPath(headlineLayoffYear())} className={LINK}>layoffs in {headlineLayoffYear()}</Link>
                   {c.states.slice(0, 2).map((s) => <span key={s}>, <Link prefetch={false} href={`/layoffs/${stateSlug(s)}`} className={LINK}>{stateName(s)} layoffs</Link></span>)}.
                 </p>
               </section>

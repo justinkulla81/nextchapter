@@ -1,5 +1,6 @@
 'use client'
 
+import { headlineLayoffYear, layoffYearPath } from '@/lib/layoffs/year'
 import { useMemo, useState } from 'react'
 import { usePostHog } from '@/lib/posthog/client'
 
@@ -22,7 +23,7 @@ export function EmbedBuilder({ states, industries, jobs }: { states: Option[]; i
   const label = options.find((o) => o.slug === slug)?.label ?? slug
   const snippet = useMemo(() => {
     const src = `${SITE}/embed/${widget}/${slug}`
-    const page = widget === 'ai-job-check' ? `/tools/ai-job-check/${slug}` : widget === 'layoff-chart' ? (slug === 'us' ? '/layoffs/2026' : `/layoffs/${slug}`) : widget === 'layoffs' ? `/layoffs/${slug}` : widget === 'hiring' ? `/industries/${slug}` : `/unemployment-benefits/${slug}`
+    const page = widget === 'ai-job-check' ? `/tools/ai-job-check/${slug}` : widget === 'layoff-chart' ? (slug === 'us' ? layoffYearPath(headlineLayoffYear()) : `/layoffs/${slug}`) : widget === 'layoffs' ? `/layoffs/${slug}` : widget === 'hiring' ? `/industries/${slug}` : `/unemployment-benefits/${slug}`
     const text = widget === 'ai-job-check' ? `AI exposure for ${label}` : widget === 'layoff-chart' ? `${label} layoffs by month` : widget === 'layoffs' ? `${label} layoffs: WARN notices` : widget === 'hiring' ? `${label}: jobs, conferences and layoffs` : `${label} unemployment benefits`
     return `<iframe src="${src}" width="100%" height="${HEIGHT[widget]}" style="border:0;max-width:560px" loading="lazy" title="${text}"></iframe>\n<p><a href="${SITE}${page}">${text}</a>, from NextChapter</p>`
   }, [widget, slug, label])
