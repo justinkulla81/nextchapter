@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { PortalMarketingPage } from '@/components/marketing/PortalMarketingPage'
+import { OrgPage } from '@/components/marketing/refresh/OrgPage'
 import { RapidResponseBand } from '@/components/marketing/RapidResponseBand'
 import { RapidResponseNumbers } from '@/components/organizations/RapidResponseNumbers'
 import { RAPID_RESPONSE } from '@/lib/marketing/portal-pages/rapid-response'
@@ -13,20 +13,9 @@ export const metadata: Metadata = portalMetadata(RAPID_RESPONSE.seo)
 
 export default function ForRapidResponsePage() {
   return (
-    <PortalMarketingPage
-      look="audience"
-      content={{
-        ...RAPID_RESPONSE.content,
-        proof: {
-          kind: 'live',
-          node: (
-            <>
-              <RapidResponseBand />
-              <RapidResponseNumbers />
-            </>
-          ),
-        },
-      }}
-    />
+    <OrgPage content={RAPID_RESPONSE.content}>
+      <RapidResponseBand />
+      <RapidResponseNumbers />
+    </OrgPage>
   )
 }

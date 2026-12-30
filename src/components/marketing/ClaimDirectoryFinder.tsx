@@ -39,7 +39,6 @@ export function ClaimDirectoryFinder({ path, noun, page }: { path: string; noun:
       <label htmlFor="claim-directory-state" className="block text-base font-semibold text-ink">
         Find your {noun} in the directory
       </label>
-      <p className="text-sm text-muted-foreground">Choose your state to see its directory. Open your organization there and use Claim this page.</p>
       <div className="flex flex-wrap items-center gap-3">
         <select
           id="claim-directory-state"
@@ -58,7 +57,7 @@ export function ClaimDirectoryFinder({ path, noun, page }: { path: string; noun:
         <button
           type="submit"
           disabled={busy}
-          className="h-11 rounded-full bg-action px-6 text-base font-semibold text-action-foreground hover:brightness-95 disabled:opacity-70"
+          className="h-11 rounded-full bg-ink px-6 text-base font-semibold text-white hover:bg-ink/90 disabled:opacity-70"
           style={busy ? { cursor: 'wait' } : undefined}
         >
           {busy ? 'Opening the directory…' : 'Open the directory'}

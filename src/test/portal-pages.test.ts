@@ -4,13 +4,13 @@ import { describe, expect, it } from 'vitest'
 import { APP_TOP_LEVEL } from '@/lib/app-top-level'
 import { PORTAL_PAGES } from '@/lib/marketing/portal-pages'
 import { plansForPortal } from '@/lib/marketing/plans'
-import { HUB_COPY, HUB_PATH, HUB_SEO } from '@/lib/marketing/portal-pages/hub'
+import { HUB_COPY, HUB_GROUPS, HUB_PATH, HUB_SEO } from '@/lib/marketing/portal-pages/hub'
 import { PORTAL_LIST, PORTALS } from '@/lib/marketing/portals'
 import { PORTAL_ORDER } from '@/lib/marketing/plans'
 import { hubJsonLd, portalJsonLd, portalMetadata } from '@/lib/marketing/portal-seo'
 
 // Every public partner page is built from one definition (src/lib/marketing/portal-pages). These checks keep each page
-// to the owner's brief of 2026-10-24: one headline and one primary action, three screenshots, three steps, plans without
+// to the owner's brief of 2026-10-24: one headline and one primary action, a screenshot, three steps, plans without
 // amounts, a FAQ, unique metadata, a JSON-LD graph with Service, FAQPage and BreadcrumbList, and a sitemap entry.
 
 const strings = (v: unknown): string[] =>
@@ -29,12 +29,13 @@ describe('portal pages', () => {
 
   describe.each(PORTAL_PAGES.map((p) => [p.seo.path, p] as const))('%s', (_path, page) => {
     const { seo, content: c } = page
-    const copy = strings([seo, c.eyebrow, c.headline, c.subhead, c.primary, c.primaryNote, c.steps, c.claim, c.plansIntro, c.faq, c.finalCta, c.visuals, c.jsonLd, c.proof.kind === 'sample' ? c.proof : null])
+    const copy = strings([seo, c.headline, c.lead, c.primary, c.secondary, c.note, c.sides, c.steps, c.claim, c.faq, c.closing, c.form, c.picture, c.pictureNote, c.jsonLd])
 
-    it('has one headline, one primary action, three visuals, three steps and a FAQ', () => {
+    it('has one headline, one primary action, a picture, three columns, three steps and a FAQ', () => {
       expect(c.headline.length).toBeGreaterThan(10)
       expect(c.primary.label).toBeTruthy()
-      expect(c.visuals).toHaveLength(3)
+      expect(c.picture.src).toMatch(/^\/marketing\//)
+      expect(c.sides.items).toHaveLength(3)
       expect(c.steps).toHaveLength(3)
       expect(c.faq.length).toBeGreaterThanOrEqual(3)
       expect(c.path).toBe(seo.path)
@@ -55,7 +56,7 @@ describe('portal pages', () => {
     })
 
     it('writes links in prose as full URLs', () => {
-      for (const s of strings([c.subhead, c.steps, c.claim, c.faq, c.finalCta.intro, c.plansIntro])) {
+      for (const s of strings([c.lead, c.steps, c.claim?.lead, c.faq, c.closing.lead])) {
         expect(s, s).not.toMatch(/(^|\s)\/[a-z][a-z-]*(\/|\s|\.|,|$)/)
       }
     })
@@ -86,12 +87,14 @@ describe('portal pages', () => {
 })
 
 describe('for-organizations hub', () => {
-  const copy = strings([HUB_SEO, HUB_COPY, PORTALS]).filter((s) => !s.startsWith('/'))
+  const copy = strings([HUB_SEO, HUB_COPY, HUB_GROUPS, PORTALS]).filter((s) => !s.startsWith('/'))
 
-  it('has one card per portal, each with a page and a log in, including higher education and workforce', () => {
+  it('links to every portal, each with a page and a log in, including higher education and workforce', () => {
     expect(PORTAL_LIST.map((p) => p.key)).toEqual(PORTAL_ORDER)
     for (const key of ['higher_education', 'workforce'] as const) expect(PORTALS[key].loginHref).toBeTruthy()
+    const linked = HUB_GROUPS.flatMap((g) => g.links.map((l) => l.href))
     for (const p of PORTAL_LIST) {
+      expect(linked).toContain(p.route)
       expect(p.route.startsWith('/')).toBe(true)
       expect(p.loginHref).toBeTruthy()
       expect(PORTAL_PAGES.some((page) => page.seo.path === p.route), p.route).toBe(true)

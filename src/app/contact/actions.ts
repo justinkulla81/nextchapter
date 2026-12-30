@@ -9,7 +9,7 @@ import { fileContactInCrm, emailContactSubmission } from '@/lib/contact/process-
 import { CONTACT_EMAIL } from '@/lib/contact/constants'
 import { mentionsCrisis } from '@/lib/help/constants'
 
-export interface ContactFormValues { fullName: string; email: string; organization: string; role: string; linkedinUrl: string; message: string }
+export interface ContactFormValues { fullName: string; email: string; organization: string; role: string; linkedinUrl: string; message: string; question?: string }
 export type ContactFormState =
   | { error?: string; sent?: boolean; name?: string; email?: string; values?: ContactFormValues }
   | undefined
@@ -23,6 +23,7 @@ const MAX_PER_HOUR_PER_IP = 5
 const SOURCES = new Set([
   'why-stuck', 'about', 'recruiters', 'organizations',
   'employers', 'talent', 'outplacement', 'employees', 'higher-education', 'government-workforce', 'nonprofits', 'coaches',
+  'rapid-response', 'college-ad-engagement', 'college-ad-outcomes', 'college-ad-giving', 'college-ad-career-services', 'college-ad-integrations',
   // The paid-search lead pages at /lp/<offer> (src/lib/marketing/lead-landing.ts).
   'lp-outplacement', 'lp-workforce', 'lp-higher-ed',
 ])
@@ -43,13 +44,15 @@ export async function submitContactForm(_prev: ContactFormState, formData: FormD
   const linkedinRaw = text('linkedinUrl', 300)
   // "linkedin.com/in/x" typed without a scheme is still a profile link.
   const linkedinUrl = linkedinRaw ? (/^https?:\/\//i.test(linkedinRaw) ? linkedinRaw : `https://${linkedinRaw}`) : null
-  const message = text('message', 5000)
+  // The short form (src/components/marketing/refresh/ShortContactForm.tsx) sends which page asked as the message, and the visitor's own question ahead of it.
+  const question = text('question', 2000)
+  const message = question ? `${question}\n\n${text('message', 2900)}` : text('message', 5000)
   const sourceRaw = text('source', 40)
   const source = SOURCES.has(sourceRaw) ? sourceRaw : null
 
   // React resets a form after its action runs; handing the typed values
   // back lets the fields come back filled in when there's an error.
-  const values: ContactFormValues = { fullName, email, organization: organization ?? '', role: role ?? '', linkedinUrl: linkedinRaw, message }
+  const values: ContactFormValues = { fullName, email, organization: organization ?? '', role: role ?? '', linkedinUrl: linkedinRaw, message: text('message', 5000), question }
   const fail = (error: string): ContactFormState => ({ error, values })
 
   if (!fullName) return fail('Enter your name.')

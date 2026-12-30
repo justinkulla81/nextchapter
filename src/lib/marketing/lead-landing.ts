@@ -1,5 +1,5 @@
 import { BOOKING_URL } from '@/lib/booking'
-import type { PortalVisual } from '@/components/marketing/PortalMarketingPage'
+import type { PortalVisual } from '@/lib/marketing/portal-pages/types'
 import { OUTPLACEMENT_SHOTS } from './portal-pages/outplacement'
 import { WORKFORCE_SHOTS } from './portal-pages/workforce'
 import { HIGHER_ED_SHOTS } from './portal-pages/higher-education'

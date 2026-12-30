@@ -9,19 +9,28 @@ vi.mock('@/app/contact/actions', () => ({ submitContactForm: vi.fn() }))
 import { NewHome } from '@/components/home/NewHome'
 import { LaidOffPage } from '@/components/start/LaidOffPage'
 import { OrgPage } from '@/components/marketing/refresh/OrgPage'
-import { OUTPLACEMENT, OUTPLACEMENT_EXTRAS } from '@/lib/marketing/portal-pages/outplacement'
+import { BuyerPageView } from '@/components/marketing/BuyerPageView'
+import { CollegeIntegrationsList } from '@/components/marketing/CollegeIntegrationsList'
+import { BUYER_PAGES } from '@/lib/marketing/chamber-edo-pages'
+import { PORTAL_PAGES } from '@/lib/marketing/portal-pages'
+import { HUB_COPY } from '@/lib/marketing/portal-pages/hub'
+import ForOrganizationsPage from '@/app/for-organizations/page'
+import { ALL_STATE_CODES } from '@/lib/seo/states'
 import { PERSONA_FAQ } from '@/lib/constants/persona-faq'
 
 // The 2027 pages (owner, 2026-12-30): one headline, one orange action, one footer, and no link to a page that does not exist.
-const pages = {
+const pages: Record<string, string> = {
   home: renderToStaticMarkup(<NewHome />),
   'laid-off': renderToStaticMarkup(<LaidOffPage title="Laid off? Know what to do this week." faq={PERSONA_FAQ['laid-off']} />),
-  outplacement: renderToStaticMarkup(<OrgPage content={OUTPLACEMENT.content} extras={OUTPLACEMENT_EXTRAS} />),
+  ...Object.fromEntries(PORTAL_PAGES.map((p) => [p.seo.path, renderToStaticMarkup(<OrgPage content={p.content}>{p.seo.path.endsWith('integrations') && <CollegeIntegrationsList />}</OrgPage>)])),
+  ...Object.fromEntries(BUYER_PAGES.map((c) => [c.path, renderToStaticMarkup(<BuyerPageView c={c} />)])),
+  '/for-organizations': renderToStaticMarkup(<ForOrganizationsPage />),
 }
 
 const routeExists = (path: string) => {
   let dir = join(process.cwd(), 'src/app')
-  for (const part of path.split('/').filter(Boolean)) {
+  // next.config.ts serves the college and workforce portals' addresses from src/app/i.
+  for (const part of path.replace(/^\/(highered|workforce)\//, '/i/').split('/').filter(Boolean)) {
     if (existsSync(join(dir, part))) dir = join(dir, part)
     else if (['[slug]', '[persona]', '[state]', '[metric]'].some((d) => existsSync(join(dir, d)))) return true
     else return false
@@ -45,15 +54,30 @@ describe.each(Object.entries(pages))('%s', (name, html) => {
   })
 })
 
-describe('outplacement', () => {
-  it('has no job seeker button in the header, keeps #talk and asks three things', () => {
-    expect(pages.outplacement).not.toContain('hireability score')
-    expect(pages.outplacement).toContain('id="talk"')
-    for (const f of ['fullName', 'email', 'organization']) expect(pages.outplacement).toContain(`name="${f}"`)
-    expect(pages.outplacement).not.toContain('<textarea')
+const contactSources = readFileSync(join(process.cwd(), 'src/app/contact/actions.ts'), 'utf8')
+
+describe.each(PORTAL_PAGES.map((p) => [p.seo.path, p.content] as const))('organization page %s', (path, c) => {
+  const html = pages[path]
+  it('speaks to the organization: no job seeker button, its own log in, a short form at #talk', () => {
+    expect(html).not.toContain('hireability score')
+    expect(html).toContain(`href="${c.loginHref}"`)
+    expect(html).toContain('id="talk"')
+    for (const f of ['fullName', 'email', 'organization']) expect(html).toContain(`name="${f}"`)
+    // The optional question is there when the page's action is somewhere else (sign up, claim, a call).
+    expect(html.includes('name="question"')).toBe(c.primary.href !== '#talk')
   })
   it('sends a source the contact form accepts and a message long enough to pass', () => {
-    expect(readFileSync(join(process.cwd(), 'src/app/contact/actions.ts'), 'utf8')).toContain(`'${OUTPLACEMENT_EXTRAS.form.source}'`)
-    expect(OUTPLACEMENT_EXTRAS.form.request.length).toBeGreaterThan(10)
+    expect(contactSources).toContain(`'${c.form.source}'`)
+    expect(c.form.request.length).toBeGreaterThan(10)
   })
+  it('a page that says "Claim your page" has #claim and a plain link to every state', () => {
+    if (c.primary.href !== '#claim') return expect(c.claim).toBeUndefined()
+    expect(html).toContain('id="claim"')
+    expect(html.match(new RegExp(`href="/${c.claim!.directory.path}/[a-z-]+"`, 'g'))?.length).toBeGreaterThanOrEqual(ALL_STATE_CODES.length)
+  })
+})
+
+it('the page for organizations keeps #contact and a source the form accepts', () => {
+  expect(pages['/for-organizations']).toContain('id="contact"')
+  expect(contactSources).toContain(`'${HUB_COPY.form.source}'`)
 })

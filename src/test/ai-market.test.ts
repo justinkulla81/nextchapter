@@ -3,7 +3,6 @@ import { buildAiMarket, likeForLike, paysMore, premiumPhrase, type AiMarketCellR
 import { importAiSkillFields } from '@/lib/skills/ai-skills'
 import { aiMarketLine, suggestedAiItems } from '@/lib/skills/ai-skill-market'
 import { aiPayNoteFor } from '@/components/dashboard/learning/AiPaysMoreNote'
-import { publicCount } from '@/components/marketing/AiJobsStat'
 
 const LABELS = { finance: 'Finance', legal: 'Legal' }
 const counts = { live: 1000, aiSkill: 100, aiExposed: 150, fullText: 600, twin: 50, excerpt: 400, unread: 0, aiSkillFullText: 90, aiExposedFullText: 120 }
@@ -86,11 +85,6 @@ describe('AI market snapshot', () => {
     expect(note.skills[0].course?.url).toMatch(/^https:\/\//)
     expect(aiPayNoteFor('Legal', m)).toBeNull()
     expect(aiPayNoteFor('Finance', null)).toBeNull()
-  })
-
-  it('floors the public count', () => {
-    expect(publicCount(27743)).toBe('27,700+')
-    expect(publicCount(812)).toBe('812')
   })
 })
 

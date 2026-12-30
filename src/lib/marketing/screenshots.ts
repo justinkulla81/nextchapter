@@ -1,4 +1,4 @@
-import type { PortalVisual } from '@/components/marketing/PortalMarketingPage'
+import type { PortalVisual } from '@/lib/marketing/portal-pages/types'
 import manifest from './screenshots.generated.json'
 
 // The partner pages' screenshots. public/marketing/<name>.webp and the sizes in screenshots.generated.json are written by

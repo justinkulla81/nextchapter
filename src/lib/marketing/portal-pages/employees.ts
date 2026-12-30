@@ -13,16 +13,6 @@ const retention = shot('employees-retention', {
   alt: 'A retention view showing how many people joined, who is building a promotion plan, who finished review preparation, outcomes shared by employees and internal roles with how many raised a hand.',
   why: 'It shows counts, not names, so you see whether people are using their plans and moving into internal roles without seeing who.',
 })
-const learning = shot('employees-learning', {
-  title: 'Learning and development reporting',
-  alt: 'A learning reporting view showing participation, AI skills missing across a workforce, and results by team.',
-  why: 'Each person gets a skills plan for their role and the next one, starting with your courses, and you see the gap and the progress by team.',
-})
-const enroll = shot('employees-enroll', {
-  title: 'Enroll people',
-  alt: 'The enroll screen where an employer adds one person or uploads a list with email, name and team.',
-  why: 'An invitation goes to each person’s work email so each person joins under their own name, and the team column is what reporting is grouped by.',
-})
 
 export const EMPLOYEES: PortalPageDef = {
   seo: {
@@ -33,63 +23,36 @@ export const EMPLOYEES: PortalPageDef = {
   content: {
     analyticsKey: 'employees',
     path: '/employees',
-    eyebrow: 'Employees',
-    headline: 'Losing good people, or not growing the ones you have? Start with one team.',
-    subhead:
-      'Pick one team and we set it up with you: promotion and raise preparation, internal roles and a skills plan starting with your courses. You see counts by team, never by person.',
+    headline: 'Keep good people by helping them grow',
+    lead: 'Each person gets help preparing for a promotion or raise, a view of your internal roles and a skills plan that starts with your courses. You see totals by team, never one person.',
     primary: { label: 'Start with one team', href: '#talk' },
-    primaryNote: 'We set it up with you. Employees is for people who work for you today.',
+    note: 'We set it up with you.',
     loginHref: PORTALS.employees.loginHref,
-    parent: { href: '/employers', label: 'For employers' },
-    proof: {
-      kind: 'sample',
-      heading: 'What your HR team sees',
-      intro: 'This is the retention view as an HR team opens it. Northwind Foods and the numbers are invented.',
+    picture: retention,
+    pictureNote: 'What your HR team sees. Sample data.',
+    sides: {
+      title: 'Good for your people and for you',
+      items: [
+        { title: 'Your people', body: 'A plan for the next promotion or raise, a way to raise a hand for internal roles, and skills for the job they have and the one after it.' },
+        { title: 'Your HR team', body: 'Who is taking part and how it is going, in totals by team. Small groups are held back so nobody can be picked out.' },
+        { title: 'Your learning team', body: 'Your own courses at the top of each plan, and a view of which skills are missing by team.' },
+      ],
     },
-    visuals: [retention, learning, enroll],
     steps: [
-      {
-        title: 'Pick a team',
-        body: 'Tell us which team to start with. We set up Employees with you: which courses you cover and which internal roles to post.',
-      },
-      {
-        title: 'Enroll your people',
-        body: 'Add people one at a time or upload a list with email, name and team. Each person gets an invitation at their work email and chooses to join.',
-      },
-      {
-        title: 'Read the counts by team',
-        body: 'See participation, skills and outcomes grouped by team. Nobody’s individual activity is shown, and counts wait until enough people have joined.',
-      },
+      { title: 'Pick a team', body: 'Tell us where to start. We set up your courses and internal roles with you.' },
+      { title: 'Invite your people', body: 'Add them one at a time or upload a list. Each person chooses to join.' },
+      { title: 'Follow the totals', body: 'See participation, skills and outcomes by team.' },
     ],
     plansFor: ['employees'],
-    plansIntro: 'Employees is set up with you. Take it on its own, or with Hiring and Outplacement under one contract. Talk to us about it.',
     faq: [
-      {
-        q: 'What does Employees cover?',
-        a: 'Retention: promotion and raise preparation, internal roles and team reporting. Learning and development: your own courses and a view of the skills gap. Job retraining is not available yet.',
-      },
-      {
-        q: 'Can we see what an individual employee does?',
-        a: 'No. You see counts by team, and counts wait until enough people have joined so no one can be picked out. Promotion and raise counts include people who chose to share their outcome.',
-      },
-      {
-        q: 'Does every employee have to join?',
-        a: 'No. Each person gets an invitation at their work email and chooses to join.',
-      },
-      {
-        q: 'Can we offer our own courses?',
-        a: 'Yes. Each person gets a skills plan for their role and the next one, starting with the courses you cover.',
-      },
-      {
-        q: 'Can we take Employees together with Hiring and Outplacement?',
-        a: 'Yes. Each section can be taken on its own, or all three under one contract with the enterprise bundle.',
-      },
+      { q: 'Can we see what one employee does?', a: 'No. You see totals by team, and they wait until enough people have joined so no one can be picked out. Promotions and raises count the people who chose to share them.' },
+      { q: 'Does every employee have to join?', a: 'No. Each person gets an invitation at their work email and chooses.' },
+      { q: 'Can we use our own courses?', a: 'Yes. Each person’s skills plan starts with the courses you cover.' },
+      { q: 'Do you offer job retraining?', a: 'Not yet. Today you get promotion and raise preparation, internal roles, and learning and development.' },
+      { q: 'Can we add hiring and outplacement?', a: 'Yes. Take each on its own, or all three under one contract.' },
     ],
-    finalCta: {
-      title: 'Start with one team',
-      intro: 'Tell us which team you want to start with.',
-      form: { audience: 'ORGANIZATION', source: 'employees', heading: 'Start Employees with one team' },
-    },
+    closing: { title: 'Start with one team', lead: 'Tell us who you are. We reply by email to set up a call.' },
+    form: { source: 'employees', request: 'Asked to start Employees with one team. (This form has no message box.)', button: 'Start with one team' },
     footerLinks: [
       { href: '/employers', label: 'For employers' },
       { href: '/talent', label: 'Hiring' },

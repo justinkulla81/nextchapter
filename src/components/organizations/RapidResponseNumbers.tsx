@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { AudienceSection } from '@/components/organizations/AudienceShell'
+import { RefreshSection } from '@/components/marketing/refresh/parts'
+import { NumberTiles } from '@/components/organizations/NumberTiles'
 import { getLayoffTracker } from '@/lib/warn/public-tracker'
 
 /**
@@ -16,17 +17,9 @@ export async function RapidResponseNumbers() {
     { value: data.last30.notices.toLocaleString(), label: 'new layoffs in the last 30 days', detail: `${data.last30.workers.toLocaleString()} workers, in ${data.last30.states} states.` },
   ]
   return (
-    <AudienceSection id="by-the-numbers" title="The layoffs we track right now">
-      <ul className="grid gap-4 sm:grid-cols-3">
-        {tiles.map((t) => (
-          <li key={t.label} className="rounded-2xl bg-muted/40 p-5">
-            <p className="font-display text-3xl font-semibold tracking-tight text-ink">{t.value}</p>
-            <p className="mt-1 font-semibold text-ink">{t.label}</p>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.detail}</p>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-6 text-sm text-muted-foreground">
+    <RefreshSection id="by-the-numbers" title="The layoffs we track right now">
+      <NumberTiles tiles={tiles} />
+      <p className="mx-auto mt-8 max-w-3xl text-center text-sm text-muted-foreground">
         <span className="font-semibold text-ink">How we count:</span> layoff and plant-closing notices filed under the WARN Act with state labor
         departments, plus layoffs reported elsewhere where no filing exists. Updated daily. See every one on{' '}
         <Link href="/layoffs" className="underline underline-offset-4">
@@ -34,6 +27,6 @@ export async function RapidResponseNumbers() {
         </Link>
         .
       </p>
-    </AudienceSection>
+    </RefreshSection>
   )
 }

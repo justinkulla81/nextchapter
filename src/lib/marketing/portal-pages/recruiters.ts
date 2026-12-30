@@ -22,11 +22,6 @@ const candidates = shot('recruiter-candidates', {
   alt: 'A list of candidates sent to a firm’s page, each with a stage, a next-step date, a Fit or In your niche tag, the reason for the tag and the recruiter it went to.',
   why: 'Each résumé is read and tagged against your specialties and open searches, and a next step turns orange on the day it is due.',
 })
-const status = shot('recruiter-candidate-status', {
-  title: 'Stage, note and shared status',
-  alt: 'One candidate’s page with a stage, a next-step date and a note for the firm, a log of stage changes, and the search status the candidate chose to share.',
-  why: 'The stage and note are for your firm. The search status appears because the candidate chose to share it.',
-})
 
 export const RECRUITERS: PortalPageDef = {
   seo: {
@@ -37,67 +32,35 @@ export const RECRUITERS: PortalPageDef = {
   content: {
     analyticsKey: 'recruiters',
     path: '/recruiters',
-    eyebrow: 'Recruiters',
-    headline: 'A free résumé page and candidate CRM for your firm, in your logo',
-    subhead:
-      'Candidates send their résumé to your page. You sort them, track each one, and see where they stand when they choose to share it, so you never have to chase anyone.',
-    primary: { label: 'Get access', href: '/recruiters/signup' },
-    primaryNote: 'Search firms, agencies and in-house recruiters. The workspace is free for now.',
+    headline: 'A free résumé page and candidate CRM for your firm',
+    lead: 'Candidates send their résumé to a page in your logo. We read and sort each one, and you track everyone in one list.',
+    primary: { label: 'Get your free page', href: '/recruiters/signup' },
+    note: 'For search firms, agencies and in-house recruiters. Free for now.',
     loginHref: PORTALS.recruiters.loginHref,
-    proof: {
-      kind: 'sample',
-      heading: 'What a recruiter sees',
-      intro: 'These are screens from the recruiter workspace. Hartley Search and the candidates are invented.',
+    picture: candidates,
+    pictureNote: 'What a recruiter sees. Sample data.',
+    sides: {
+      title: 'What you get',
+      items: [
+        { title: 'Every résumé read and sorted', body: 'Each one is marked as a fit, in your niche or outside your focus, and sent to the right recruiter.' },
+        { title: 'A next step for everyone', body: 'Give each person a stage, a note and a date. The date turns orange when it is due.' },
+        { title: 'Where people stand', body: 'Candidates can share their search status and where they land, so you do not have to chase them.' },
+      ],
     },
-    visuals: [inbound, candidates, status],
     steps: [
-      {
-        title: 'Put your page on your site',
-        body: 'Create your account and add your logo and colors. Your “Submit your resume” page goes live at launchyournextchapter.com/in/ and your firm name once NextChapter has verified your firm, usually within one business day. Link it from your website and your rejection emails, or forward résumés to your firm’s address.',
-      },
-      {
-        title: 'Sort, route and track',
-        body: 'Each résumé is read and tagged Fit, In your niche or Outside current focus against your specialties and open searches, then routed to the right recruiter. Give each person a stage, a note and a next-step date; every stage change is logged with a date. A reply drafted in your name goes out after you approve it.',
-      },
-      {
-        title: 'See where they stand',
-        body: 'Candidates who open their free NextChapter profile get a search plan. They can share their search status and where they land with your firm, and it shows on their page in your workspace. You do not have to ask.',
-      },
+      { title: 'Create your account', body: 'Add your logo and colors. Your page goes live once we have verified your firm, usually within one business day.' },
+      { title: 'Link your page', body: 'Put it on your website and in your rejection emails, or forward résumés to your firm’s address.' },
+      { title: 'Work your list', body: 'Sort, assign and follow up. Replies are drafted in your name and go out after you approve them.' },
     ],
     plansFor: ['recruiters'],
-    plansIntro: 'The recruiter workspace is free for now.',
     faq: [
-      {
-        q: 'What is the résumé intake page?',
-        a: 'A “Submit your resume” page in your firm’s logo, colors and font that you link from your own website. You set focus areas for the firm and for each recruiter so new résumés go to the right person, and signed webhooks can send each new résumé to your ATS, CRM or Zapier.',
-      },
-      {
-        q: 'What does the candidate get?',
-        a: 'A confirmation that your firm has their résumé, and a link to a free NextChapter profile with a search plan. They choose what to share with your firm.',
-      },
-      {
-        q: 'What can I see about a candidate?',
-        a: 'Their résumé and the details read from it. If they choose to share it, their search status (searching, interviewing, landed) and, once they have started, their new employer, title and start date. They can change what they share at any time, and you see nothing they have not shared.',
-      },
-      {
-        q: 'What can I track myself?',
-        a: 'A stage (New, Talking, Presented to a client, Placed, Not a fit), a note and a next-step date for each candidate, with a dated log of stage changes. Your firm sees these. The candidate does not.',
-      },
-      {
-        q: 'Does it connect to our ATS?',
-        a: 'Signed webhooks can send each new résumé to your ATS, CRM or Zapier. For Greenhouse, Lever and Bullhorn you can also download an export file that uses each system’s own field names, then import it into your own ATS. It is not a live two-way connection.',
-      },
-      {
-        q: 'Can I also search for candidates?',
-        a: 'Yes. You can search candidates who chose to be found and ask for an introduction, and each candidate decides on your request. A submission packet in your firm’s logo is built from the candidate’s Dossier, with the references on file.',
-      },
+      { q: 'What does the candidate get?', a: 'A confirmation that your firm has their résumé, and a free NextChapter profile with a search plan. They choose what to share with you.' },
+      { q: 'What can I see about a candidate?', a: 'Their résumé and the details read from it. If they choose to share it, you also see whether they are searching, interviewing or placed, and where they started. They can change this at any time.' },
+      { q: 'Does it connect to our ATS?', a: 'New résumés can be sent to your ATS, CRM or Zapier by webhook. You can also download a file ready to import into Greenhouse, Lever or Bullhorn. It is not a live two-way connection.' },
+      { q: 'Can I also search for candidates?', a: 'Yes. Search candidates who chose to be found and ask for an introduction. Each candidate decides.' },
     ],
-    finalCta: {
-      title: 'Get access to the recruiter workspace',
-      intro: 'Create an account and put your résumé page on your site. Questions before you start: send us a message.',
-      action: { label: 'Get access', href: '/recruiters/signup' },
-      form: { audience: 'COACH_RECRUITER', source: 'recruiters', heading: 'Questions before you sign up' },
-    },
+    closing: { title: 'Put your page on your site', lead: 'Create an account and add your logo. It is free for now.' },
+    form: { source: 'recruiters', request: 'Sent from the recruiters page.', button: 'Send message', audience: 'COACH_RECRUITER', orgLabel: 'Firm (optional)' },
     jsonLd: {
       serviceName: 'Free résumé page and candidate CRM for recruiters',
       serviceType: 'Recruiting workspace',

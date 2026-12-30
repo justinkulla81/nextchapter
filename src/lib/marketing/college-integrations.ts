@@ -235,7 +235,7 @@ export const COLLEGE_INTEGRATIONS: CollegeIntegration[] = [
 ]
 
 /** "Blackbaud Raiser’s Edge NXT"; "Workday Student", not "Workday Workday Student". */
-export const fullName = (i: CollegeIntegration) => (i.name.startsWith(i.vendor) ? i.name : `${i.vendor} ${i.name}`)
+export const fullName = (i: CollegeIntegration) => (i.name.startsWith(i.vendor) ? i.name : i.vendor.endsWith(i.name) ? i.vendor : `${i.vendor} ${i.name}`)
 
 /** One sentence naming every system, for FAQ answers. */
 export const INTEGRATIONS_SENTENCE = `It connects to ${COLLEGE_INTEGRATIONS.map(fullName).join(', ').replace(/, ([^,]*)$/, ' and $1')}, and any other system can exchange roster and gift files.`

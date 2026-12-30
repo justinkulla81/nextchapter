@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { TrackedLink } from '@/components/marketing/TrackedLink'
-import { AudienceSection, actionButton } from '@/components/organizations/AudienceShell'
+import { H2, PILL } from '@/components/marketing/refresh/styles'
 import { usePostHog } from '@/lib/posthog/client'
 import type { RapidResponsePersonalization } from '@/lib/marketing/rapid-response-personalize'
 
@@ -52,8 +52,9 @@ export function RapidResponseBand() {
   const title = org ? `Prepared for ${org.name}` : `Layoffs in ${state!.name}`
 
   return (
-    <AudienceSection id="for-you" title={title}>
-      <div className="max-w-2xl space-y-4">
+    <section id="for-you" className="scroll-mt-6 bg-off-white px-6 py-12 text-center">
+      <div className="mx-auto max-w-2xl space-y-4">
+        <h2 className={H2}>{title}</h2>
         {state && (
           <p className="text-base leading-relaxed text-ink">
             {state.notices > 0 ? `${state.notices.toLocaleString()} WARN notices were filed in ${state.name} in the last 12 months. ` : ''}
@@ -82,11 +83,11 @@ export function RapidResponseBand() {
           href={demoHref(p)}
           event="rapid_response_demo_cta_clicked"
           properties={{ source: p.source, state: state?.code ?? null, hasOrg: !!org, page: 'rapid_response' }}
-          className={actionButton}
+          className={PILL}
         >
           {org ? `Build the demo for ${org.name}` : `Build a demo for ${state!.name}`}
         </TrackedLink>
       </div>
-    </AudienceSection>
+    </section>
   )
 }

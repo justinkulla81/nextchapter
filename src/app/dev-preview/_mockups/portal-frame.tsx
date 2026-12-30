@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 // The frame for the partner-page previews (src/app/dev-preview/marketing/*): a portal's top bar in its own color,
 // a quiet left menu, and the screen inside. Every figure, name and company in these previews is invented sample data,
 // and the top bar says so. scripts/marketing/render-screenshots.mjs renders them to public/marketing/*.webp for the
-// public partner pages (src/components/marketing/PortalMarketingPage.tsx). Nothing here is live.
+// public partner pages (src/components/marketing/refresh/OrgPage.tsx). Nothing here is live.
 
 export const SAMPLE_BRANDS = {
   higher_ed: { name: 'Riverside College', logoUrl: null, accent: '#d9b84a' },
