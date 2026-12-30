@@ -281,8 +281,8 @@ describe('US country spellings', () => {
 describe('board reads that got no answer', () => {
   it('counts a timeout or a server error as passing, and a 404, 410 or 400 as firm', async () => {
     const { isPassingFailure } = await import('@/lib/jobs/board-discovery-rules')
-    for (const s of [0, 500, 502, 503, 504]) expect(isPassingFailure(s)).toBe(true)
-    for (const s of [200, 400, 403, 404, 410]) expect(isPassingFailure(s)).toBe(false)
+    for (const s of [0, 401, 403, 408, 500, 502, 503, 504]) expect(isPassingFailure(s)).toBe(true)
+    for (const s of [200, 400, 404, 410]) expect(isPassingFailure(s)).toBe(false)
   })
 })
 
