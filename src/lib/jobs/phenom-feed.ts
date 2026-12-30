@@ -10,7 +10,7 @@ import { recordCoverage } from '@/lib/jobs/employer-coverage'
 import { stampVerified } from '@/lib/jobs/liveness-store'
 import { PHENOM_FEED_BOARDS, type PhenomFeedBoard } from '@/lib/jobs/phenom-boards'
 import {
-  boardsForRun, isUsJob, jobTokens, linkToken, listLocation, localePath, phenomJobUrl, PHENOM_LIST_BUDGET_MS, PHENOM_MAX_NEW_PER_RUN, PHENOM_PAGE,
+  boardsForRun, isUsJob, splitByExisting, jobTokens, linkToken, listLocation, localePath, phenomJobUrl, PHENOM_LIST_BUDGET_MS, PHENOM_MAX_NEW_PER_RUN, PHENOM_PAGE,
   PHENOM_SPLIT_OVER, PHENOM_TOTAL_BUDGET_MS, US_STATE_NAMES, type PhenomListJob,
 } from '@/lib/jobs/phenom-feed-rules'
 
@@ -32,6 +32,8 @@ export interface PhenomFeedResult {
   confirmed: number
   archived: number
   revived: number
+  /** Archived rows of other sources at a listed job's address, reopened with the page just read. */
+  reopened: number
   candidates: number
   fetched: number
   created: number
@@ -60,7 +62,12 @@ async function request(url: string, init: RequestInit = {}, deadline = Infinity)
 
 async function sitePath(host: string): Promise<string> {
   const res = await request(`https://${host}/`, { redirect: 'manual' })
-  return localePath(res?.headers.get('location') ?? null)
+  const location = res?.headers.get('location') ?? null
+  if (location) return localePath(location)
+  // No locale redirect: some sites have none and answer job pages at /job/<id> (Kohl's and Froedtert, whose /us/en/ is a 404:
+  // every new job of theirs was fetched at /us/en/job/<id>, got a 404 and was dropped, 2026-12-30).
+  const us = await request(`https://${host}/us/en/`, { redirect: 'manual' })
+  return us?.status === 404 ? '' : 'us/en'
 }
 
 async function searchPage(host: string, from: number, deadline: number, state?: string): Promise<{ total: number; jobs: PhenomListJob[] } | null> {
@@ -123,7 +130,7 @@ export async function runPhenomFeed(now = new Date(), opts: { boards?: readonly 
   const started = Date.now()
   const expiresAt = new Date(now.getTime() + THIRTY_DAYS_MS)
   const boards = opts.boards ?? boardsForRun(PHENOM_FEED_BOARDS, now)
-  const res: PhenomFeedResult = { boards: boards.length, boardsRead: 0, usJobs: 0, confirmed: 0, archived: 0, revived: 0, candidates: 0, fetched: 0, created: 0, skippedByScreen: 0, stoppedAtBudget: false, failedHosts: [] }
+  const res: PhenomFeedResult = { boards: boards.length, boardsRead: 0, usJobs: 0, confirmed: 0, archived: 0, revived: 0, reopened: 0, candidates: 0, fetched: 0, created: 0, skippedByScreen: 0, stoppedAtBudget: false, failedHosts: [] }
   const todo: { board: PhenomFeedBoard; path: string; job: PhenomListJob }[] = []
 
   let nextBoard = 0
@@ -205,11 +212,20 @@ export async function runPhenomFeed(now = new Date(), opts: { boards?: readonly 
 
   if (kept.length) {
     const companyIds = await linkPostingsToCompanies(kept.map((k) => k.posting.employer))
-    const r = await prisma.exclusiveJobPosting.createMany({
-      skipDuplicates: true,
-      data: kept.map((k) => ({ ...boardRow(k, SRC, now, expiresAt), companyId: companyIds.get(k.posting.employer) ?? null })),
-    })
-    res.created = r.count
+    const row = (k: KeptJob) => ({ ...boardRow(k, SRC, now, expiresAt), companyId: companyIds.get(k.posting.employer) ?? null })
+    // A job the site lists can sit at the same address as an archived row of another source (the November bulk import, the crawler):
+    // it is not held, so it is fetched, but the address is unique and createMany skipped it, so the job stayed closed (88 of 89 kept
+    // on 2026-12-30). That row is reopened with the page just read, and is this feed's from then on, so it is archived when it closes.
+    const existing = await prisma.exclusiveJobPosting.findMany({ where: { url: { in: kept.map((k) => k.url) } }, select: { id: true, url: true, archivedAt: true } })
+    const { fresh, reopen } = splitByExisting(kept, existing)
+    for (const { job, id } of reopen) {
+      await prisma.exclusiveJobPosting.update({ where: { id }, data: { ...row(job), archivedAt: null, closeReason: null } })
+      res.reopened += 1
+    }
+    if (fresh.length) {
+      const r = await prisma.exclusiveJobPosting.createMany({ skipDuplicates: true, data: fresh.map(row) })
+      res.created = r.count
+    }
   }
   captureServerEvent('system', 'phenom_feed_run', { ...res, failedHosts: res.failedHosts.length })
   return res

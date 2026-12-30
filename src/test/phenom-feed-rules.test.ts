@@ -19,6 +19,7 @@ describe('phenom feed rules', () => {
     expect(localePath('/us/en/')).toBe('us/en')
     expect(localePath(null)).toBe('us/en')
     expect(phenomJobUrl('careers.pnc.com', 'global/en', 'R184157')).toBe('https://careers.pnc.com/global/en/job/R184157')
+    expect(phenomJobUrl('careers.kohls.com', '', 'R467714')).toBe('https://careers.kohls.com/job/R467714')
     expect(listLocation({ city: 'Northbrook', state: 'Illinois' })).toBe('Northbrook, Illinois')
   })
   it('lists every board once in PHENOM_GROUPS hours', () => {
@@ -26,5 +27,20 @@ describe('phenom feed rules', () => {
     for (let h = 0; h < PHENOM_GROUPS; h++) boardsForRun(PHENOM_FEED_BOARDS, new Date(h * 3_600_000)).forEach((b) => seen.add(b.host))
     expect(seen.size).toBe(PHENOM_FEED_BOARDS.length)
     expect(new Set(PHENOM_FEED_BOARDS.map((b) => b.host)).size).toBe(PHENOM_FEED_BOARDS.length)
+  })
+})
+
+describe('splitByExisting', () => {
+  it('creates jobs no row holds, reopens archived rows at the same address, and leaves open rows alone', async () => {
+    const { splitByExisting } = await import('@/lib/jobs/phenom-feed-rules')
+    const a = 'https://jobs.tjx.com/us/en/job/TJCOGLOBALREQ175032EXTERNALENGLOBAL'
+    const b = 'https://jobs.tjx.com/us/en/job/B'
+    const c = 'https://jobs.tjx.com/us/en/job/C'
+    const out = splitByExisting([{ url: a }, { url: b }, { url: c }], [
+      { id: 'r1', url: a, archivedAt: new Date('2026-12-19') },
+      { id: 'r2', url: c, archivedAt: null },
+    ])
+    expect(out.fresh.map((k) => k.url)).toEqual([b])
+    expect(out.reopen).toEqual([{ job: { url: a }, id: 'r1' }])
   })
 })
