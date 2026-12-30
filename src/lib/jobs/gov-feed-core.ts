@@ -59,12 +59,18 @@ type Address = { addressLocality?: string; addressRegion?: string }
 /** The JobPosting JSON-LD block of a job page, as a posting; null when the page has none. */
 const STATE_BY_NAME = new Map(US_STATES.map((s) => [s.name.toLowerCase(), s.code]))
 
+/** A JSON-LD block. Radancy sites write raw tabs and line breaks inside the description, which JSON does not allow, so a block
+ * that fails is read again with its control characters as spaces (outside a string they are whitespace either way). */
+function parseLdBlock(text: string): unknown {
+  try { return JSON.parse(text) } catch { return JSON.parse(text.replace(/[\u0000-\u001f]+/g, ' ')) }
+}
+
 export function parseJobPostingLd(page: string): FeedPosting | null {
   let posting: Record<string, unknown> | null = null
   // NEOGOV writes the type with an encoded plus ("application/ld&#x2B;json") since about 2026-11-16.
   for (const m of page.matchAll(/<script[^>]*type="application\/ld(?:\+|&#x2B;|&#43;)json"[^>]*>([\s\S]*?)<\/script>/gi)) {
     try {
-      const d = JSON.parse(m[1])
+      const d = parseLdBlock(m[1])
       const found = (Array.isArray(d) ? d : [d]).find((x) => x && typeof x === 'object' && x['@type'] === 'JobPosting')
       if (found) { posting = found; break }
     } catch { /* not this block */ }

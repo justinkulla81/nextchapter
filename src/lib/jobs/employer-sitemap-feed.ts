@@ -10,7 +10,7 @@ import { recordCoverage } from '@/lib/jobs/employer-coverage'
 import { stampVerified } from '@/lib/jobs/liveness-store'
 import { EMPLOYER_SITEMAP_BOARDS, type EmployerSitemapBoard } from '@/lib/jobs/employer-sitemap-boards'
 import {
-  AVATURE_MAX_PAGES, boardsForSitemapRun, isSitemapIndex, jobLinks, locsOf, normTitle, robotsSitemaps, sitemapCandidates, SITEMAP_BUDGET_MS, SITEMAP_MAX_FILES, SITEMAP_MAX_NEW_PER_BOARD,
+  AVATURE_MAX_PAGES, boardsForSitemapRun, isSitemapIndex, jobLinks, locsOf, heldJobs, robotsSitemaps, sitemapCandidates, SITEMAP_BUDGET_MS, SITEMAP_MAX_FILES, SITEMAP_MAX_NEW_PER_BOARD,
   SITEMAP_MIN_JOBS, SKIP_RETRY_DAYS,
 } from '@/lib/jobs/employer-sitemap-rules'
 
@@ -120,10 +120,10 @@ async function readBoard(board: EmployerSitemapBoard, deadline: number, now: Dat
   const inSitemap = new Set(links)
   const prefix = `https://${board.host}/`
   const [onSite, skips, otherTitles] = await Promise.all([
-    prisma.exclusiveJobPosting.findMany({ where: { url: { gte: prefix, lt: prefix + '\uffff' } }, select: { id: true, url: true, title: true, archivedAt: true, addedBy: true } }),
+    prisma.exclusiveJobPosting.findMany({ where: { url: { gte: prefix, lt: prefix + '\uffff' } }, select: { id: true, url: true, title: true, location: true, archivedAt: true, addedBy: true } }),
     prisma.feedSkip.findMany({ where: { url: { gte: prefix, lt: prefix + '\uffff' }, at: { gt: new Date(now.getTime() - SKIP_RETRY_DAYS * 86_400_000) } }, select: { url: true } }),
     // The employer's live jobs from its other job system (titles only, a bounded url-prefix range read each).
-    Promise.all((board.alsoHeld ?? []).map((p) => prisma.exclusiveJobPosting.findMany({ where: { url: { gte: p, lt: p + '\uffff' }, archivedAt: null }, select: { title: true }, take: 5_000 }))),
+    Promise.all((board.alsoHeld ?? []).map((p) => prisma.exclusiveJobPosting.findMany({ where: { url: { gte: p, lt: p + '\uffff' }, archivedAt: null }, select: { title: true, location: true }, take: 5_000 }))),
   ])
   const at = new Date()
   res.confirmed += await stampVerified(onSite.filter((r) => !r.archivedAt && inSitemap.has(r.url)).map((r) => ({ url: r.url, at })))
@@ -142,7 +142,7 @@ async function readBoard(board: EmployerSitemapBoard, deadline: number, now: Dat
   }
 
   const held = new Set(onSite.filter((r) => !r.archivedAt || r.addedBy === ADDED_BY).map((r) => r.url))
-  const heldTitles = new Set([...onSite.filter((r) => !r.archivedAt), ...otherTitles.flat()].map((r) => normTitle(r.title)))
+  const heldPosts = heldJobs([...onSite.filter((r) => !r.archivedAt), ...otherTitles.flat()])
   const skipped = new Set(skips.map((s) => s.url))
   const candidates = sitemapCandidates(links.filter((u) => !held.has(u) && !skipped.has(u)), { region: board.region, max: board.maxNew ?? SITEMAP_MAX_NEW_PER_BOARD })
   res.candidates += candidates.length
@@ -158,8 +158,8 @@ async function readBoard(board: EmployerSitemapBoard, deadline: number, now: Dat
     const v = judge(posting, now)
     if (!v.keep) { newSkips.push({ url, reason: v.reason }); continue }
     // The same job under another link already on the board (the crawler's copy): same employer site, same title.
-    if (heldTitles.has(normTitle(posting.title))) { newSkips.push({ url, reason: 'duplicate' }); continue }
-    heldTitles.add(normTitle(posting.title))
+    if (heldPosts.has(posting.title, posting.location)) { newSkips.push({ url, reason: 'duplicate' }); continue }
+    heldPosts.add(posting.title, posting.location)
     kept.push({ url, posting, level: v.level, location: v.location, closesAt: posting.closesAt ?? null })
   }
   if (newSkips.length) {
