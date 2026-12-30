@@ -94,3 +94,35 @@ export function sitemapCandidates(fresh: string[], opts: { region?: 'first' | 'o
   const near = fresh.filter(linkInRegion)
   return (opts.region === 'only' ? near : [...near, ...fresh.filter((u) => !linkInRegion(u))]).slice(0, opts.max)
 }
+
+/** A town and state as a match key: "Bradenton, FL", "Bradenton, FL, United States" and "bradenton, fl, US" alike; '' when the place
+ * is not a town and state (a state alone, none). */
+const placeKey = (location: string | null | undefined) => {
+  const parts = (location ?? '').toLowerCase().replace(/[^a-z,]/g, '').split(',').filter(Boolean)
+  return parts.length >= 2 ? parts.slice(0, 2).join(',') : ''
+}
+
+/** The jobs a board already holds, to skip a second copy of the same job (the crawler's, under another link): the same title at
+ * the same place. A multi-site employer posts one title in many towns (Sound Physicians' "Chief Anesthesiologist" in five), and
+ * those are different jobs. When either side has no place, the title alone decides, as before (2026-12-30). */
+export function heldJobs(rows: readonly { title: string; location?: string | null }[]) {
+  const keys = new Set<string>()
+  const titles = new Set<string>()
+  const placeless = new Set<string>()
+  const add = (title: string, location?: string | null) => {
+    const t = normTitle(title)
+    const p = placeKey(location)
+    titles.add(t)
+    if (p) keys.add(`${t}|${p}`)
+    else placeless.add(t)
+  }
+  for (const r of rows) add(r.title, r.location)
+  return {
+    has: (title: string, location?: string | null) => {
+      const t = normTitle(title)
+      const p = placeKey(location)
+      return placeless.has(t) || (p ? keys.has(`${t}|${p}`) : titles.has(t))
+    },
+    add,
+  }
+}
