@@ -143,6 +143,12 @@ export function successFactorsPlace(page: string, url: string): { location: stri
   return { location: [city, state].filter(Boolean).join(', '), state, city }
 }
 
+/** A state from its full name only ("Pennsylvania", not "PA"): a Taleo place that starts with one, with no country before it. */
+const STATE_BY_FULL_NAME = (name: string): string | null => {
+  const code = stateCodeOf(name.trim())
+  return code && name.trim().length > 2 ? code : null
+}
+
 /** The items of Taleo's `api.fillList('requisitionDescriptionInterface','descRequisition',[...])` array. */
 function taleoItems(page: string): string[] | null {
   const m = /(?:\w+\.)?fillList\(\s*'requisitionDescriptionInterface'\s*,\s*'descRequisition'\s*,\s*\[([\s\S]*?)\]\s*\)/.exec(page)
@@ -162,11 +168,17 @@ export function parseTaleoPage(page: string, homeState: string | null = null): F
   // "United States-Texas-Dallas" (the primary location), several joined with commas.
   const loc = (items.find((x, i) => i >= 13 && /^(?:United States|USA|US)\s*-\s*[A-Za-z .]+/i.test(x)) ?? '').split(',')[0].trim()
   const parts = loc.split('-').map((p) => p.trim())
+  // Sites whose places leave out the country: "Pennsylvania-Carlisle" (D.R. Horton), "Texas-Dallas-5323 Harry Hines Blvd" (UT Southwestern).
+  const stateFirst = loc ? null : items.find((x, i) => i >= 13 && /^[A-Z][A-Za-z .]+\s*-\s*\S/.test(x) && !!STATE_BY_FULL_NAME(x.split('-')[0]))
   let state: string | null
   let city: string
   if (/^(united states|usa|us)$/i.test(parts[0] ?? '')) {
     state = stateCodeOf(parts[1])
     city = parts.slice(2).join('-').trim()
+  } else if (stateFirst) {
+    const bits = stateFirst.split(',')[0].split('-').map((p) => p.trim())
+    state = STATE_BY_FULL_NAME(bits[0])
+    city = bits[1] && !/\d/.test(bits[1]) ? bits[1] : ''
   } else if (homeState && !loc) {
     // Sections whose location field is the campus or town alone ("Colorado Springs"): a one-state employer's home state.
     state = homeState
