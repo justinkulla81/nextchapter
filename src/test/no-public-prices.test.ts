@@ -38,6 +38,7 @@ const PUBLIC_FILES = [
   'src/app/talent/page.tsx',
   'src/app/talent/signup/page.tsx',
   'src/app/coaching/page.tsx',
+  'src/components/coaching/CoachingPageView.tsx',
   'src/app/ai-training/page.tsx',
   'src/app/faq/page.tsx',
   'src/app/funding/page.tsx',

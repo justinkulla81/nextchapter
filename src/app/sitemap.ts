@@ -123,7 +123,7 @@ const STATIC_PAGES: { path: string; updated: string; freq: Freq; priority: numbe
   { path: '/for-rapid-response', updated: '2026-10-30', freq: 'monthly', priority: 0.5 },
   { path: '/for-economic-development', updated: '2026-12-30', freq: 'monthly', priority: 0.5 },
   { path: '/nonprofits', updated: '2026-10-24', freq: 'monthly', priority: 0.5 },
-  { path: '/coaching', updated: '2026-08-07', freq: 'monthly', priority: 0.5 },
+  { path: '/coaching', updated: '2026-12-30', freq: 'monthly', priority: 0.5 },
   { path: '/coaches', updated: '2026-10-24', freq: 'monthly', priority: 0.5 },
   { path: '/alumni-plan', updated: '2026-08-22', freq: 'monthly', priority: 0.5 },
   { path: '/rfp-template', updated: '2026-08-25', freq: 'yearly', priority: 0.4 },

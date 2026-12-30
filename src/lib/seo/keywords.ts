@@ -2106,7 +2106,7 @@ export const KEYWORD_CLUSTERS: KeywordCluster[] = [
     seo: {
       title: 'Career Coach: Free AI Coach and a Human Executive Coach',
       description: 'Get a free AI career coach, Victoria, and add a human executive and professional career coach matched to your background and target role. Waitlist open.',
-      h1: 'Career coach: a free AI coach, and a human executive coach when you want one',
+      h1: 'A free AI career coach for your job search',
     },
   },
   {

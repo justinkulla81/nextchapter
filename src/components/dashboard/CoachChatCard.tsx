@@ -77,7 +77,7 @@ export function CoachChatCard({
           </span>
           <div>
             <CardTitle className="text-sm font-medium text-foreground">
-              Hi, I&apos;m Victoria, Your Executive Coach
+              Vic, your AI coach
             </CardTitle>
           </div>
         </div>
@@ -99,7 +99,7 @@ export function CoachChatCard({
           {pending && (
             <div className="flex justify-start">
               <div className="max-w-[80%] rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
-                Victoria is thinking…
+                Vic is thinking…
               </div>
             </div>
           )}
@@ -107,7 +107,7 @@ export function CoachChatCard({
 
         {suggestedQuestions && suggestedQuestions.length > 0 && !hasSentMessage && (
           <div className="space-y-1.5">
-            <p className="text-xs font-medium text-muted-foreground">Try asking her:</p>
+            <p className="text-xs font-medium text-muted-foreground">Try asking:</p>
             <div className="flex flex-wrap gap-1.5">
               {suggestedQuestions.map((question) => (
                 <button
