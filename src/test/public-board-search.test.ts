@@ -112,4 +112,11 @@ describe('public board search', () => {
     raw.mockRejectedValue(new Error('canceling statement due to statement timeout'))
     await expect(searchPublicBoard({ q: '', loc: ', KY', remote: false })).rejects.toThrow('statement timeout')
   })
+
+  it('searches only the named employers for "companies like"', async () => {
+    raw.mockResolvedValue(found(1, 1))
+    await searchPublicBoard({ q: 'manager', loc: '', remote: false, companies: ['Target', 'Walmart'] })
+    expect(raw.mock.calls[0][0]).toContain('"companyName" = ANY(')
+    expect(raw.mock.calls[0][1]).toContainEqual(['Target', 'Walmart'])
+  })
 })
