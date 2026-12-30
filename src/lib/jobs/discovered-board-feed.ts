@@ -330,16 +330,18 @@ export async function runDiscoveredBoardFeed(now = new Date(), opts: { boards?: 
   const paced = Object.keys(PACED_SYSTEMS)
   const due = { status: { in: ['new', 'live', 'empty', 'dead'] }, failures: { lt: 4 }, nextReadAt: { lte: now } }
   const select = { id: true, system: true, key: true, employer: true } as const
+  // Boards never read come first, then the most overdue: with ~10,000 reads due a day against ~5,300 a run budget allows (2026-12-30),
+  // oldest-first alone left 791 Recruitee and all 1,554 Rippling boards waiting behind daily re-reads of live boards.
+  const take = async (where: object, n: number) => {
+    const fresh = await prisma.discoveredBoard.findMany({ where: { ...where, ...due, status: 'new' }, select, orderBy: { nextReadAt: 'asc' }, take: n })
+    const rest = fresh.length < n
+      ? await prisma.discoveredBoard.findMany({ where: { ...where, ...due, status: { in: ['live', 'empty', 'dead'] } }, select, orderBy: { nextReadAt: 'asc' }, take: n - fresh.length })
+      : []
+    return [...fresh, ...rest]
+  }
   const boards = opts.boards ?? [
-    ...(await Promise.all(paced.map((system) => prisma.discoveredBoard.findMany({
-      where: { system, ...due }, select, orderBy: { nextReadAt: 'asc' }, take: PACED_SYSTEMS[system],
-    })))).flat(),
-    ...(await prisma.discoveredBoard.findMany({
-      where: { system: { in: FEED_SYSTEMS.filter((x) => !paced.includes(x)) }, ...due },
-      select,
-      orderBy: { nextReadAt: 'asc' },
-      take: BOARDS_PER_RUN - paced.reduce((n, x) => n + PACED_SYSTEMS[x], 0),
-    })),
+    ...(await Promise.all(paced.map((system) => take({ system }, PACED_SYSTEMS[system])))).flat(),
+    ...(await take({ system: { in: FEED_SYSTEMS.filter((x) => !paced.includes(x)) } }, BOARDS_PER_RUN - paced.reduce((n, x) => n + PACED_SYSTEMS[x], 0))),
   ]
   const res: DiscoveredFeedResult = {
     boards: boards.length, boardsRead: 0, boardsLive: 0, boardsDead: 0, boardsThrottled: 0, boardsRetry: 0, listed: 0, confirmed: 0, archived: 0, revived: 0, candidates: 0, openJobsEstimate: null,

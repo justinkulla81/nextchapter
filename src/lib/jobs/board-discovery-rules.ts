@@ -478,7 +478,8 @@ export const PASSING_FAILURE_RETRY_MS = 86_400_000
 
 export function nextReadDelayMs(usJobs: number | null, ok: boolean): number {
   if (!ok) return 30 * 86_400_000
-  return usJobs && usJobs > 0 ? 86_400_000 : 7 * 86_400_000
+  // A board with US jobs every two days (owner, 2026-12-30): daily re-reads of ~9,000 live boards took the feed's whole budget.
+  return usJobs && usJobs > 0 ? 2 * 86_400_000 : 7 * 86_400_000
 }
 
 // New jobs a discovered-board run may add: at most DISCOVERED_MAX_NEW_PER_RUN, and none once the board reaches the cap the owner
