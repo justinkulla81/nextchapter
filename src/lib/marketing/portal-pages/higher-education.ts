@@ -36,76 +36,46 @@ export const HIGHER_EDUCATION: PortalPageDef = {
   content: {
     analyticsKey: 'higher_education',
     path: '/higher-education',
-    eyebrow: 'Higher education',
     headline: 'Support every alum and student in their next career move',
-    subhead:
-      'Claim your institution’s page with a work email at your domain, and a free workspace is created for you: your own page, your services, a roster of up to 50 people and basic counts. Your students and alumni get free job search tools.',
+    lead: 'Claim your college’s page and get a free workspace: your own page, your services and a roster of up to 50 people. Your students and alumni get free job search tools.',
     primary: { label: 'Claim your page', href: '#claim' },
-    primaryNote: 'Career services, alumni relations, development, executive education and administration.',
+    note: 'You need a work email at your college’s domain.',
     loginHref: PORTALS.higher_education.loginHref,
-    proof: {
-      kind: 'sample',
-      heading: 'What your administrator sees',
-      intro: 'This is the free workspace as an administrator opens it. Riverside College is invented.',
-    },
-    visuals: [admin, alumni, caseload],
-    steps: [
-      {
-        title: 'Claim your page',
-        body: 'A staff member opens the institution’s page, enters a work email at the institution’s domain and confirms the one-time link we send.',
-      },
-      {
-        title: 'Set up the workspace',
-        body: 'When the email matches your domain, the workspace is created with the person who claimed it as administrator. List the services you offer so members see them.',
-      },
-      {
-        title: 'Invite your members',
-        body: 'Invite alumni and students, up to 50 people on the free workspace roster. Each member gets the free job search tools: a résumé studio with writing and keyword checks, a job application tracker, a networking list and a skills assessment. Counts show who joined and how active they are, with small groups held back.',
-      },
-    ],
-    claim: {
-      title: 'How to claim your page',
-      directory: { path: 'higher-education', noun: 'college or university' },
-      paragraphs: [
-        'Your institution’s page is at https://launchyournextchapter.com/prepared/ followed by its name in lowercase with hyphens between the words, for example https://launchyournextchapter.com/prepared/riverside-college. Open it and fill in your name, title and work email.',
-        'Use a work email at your institution’s domain. Personal email addresses are not accepted. When we do not yet know your institution’s domain, our team follows up on the claim.',
-        'If the address does not open, or your institution’s name has punctuation in it, use the form at the bottom of this page and we will follow up.',
+    picture: admin,
+    pictureNote: 'What your administrator sees. Sample data.',
+    sides: {
+      title: 'One workspace for three offices',
+      items: [
+        { title: 'Career services', body: 'The people who need a conversation are at the top, with the next step beside each name.', link: { label: 'For career services', href: '/for-colleges/alumni-career-services' } },
+        { title: 'Alumni relations', body: 'Layoff alerts near your alumni, jobs posted for them and a reason to come back.', link: { label: 'For alumni relations', href: '/for-colleges/alumni-engagement' } },
+        { title: 'Development', body: 'Know when an alum shares good news, and never ask for a gift while they are out of work.', link: { label: 'For development', href: '/for-colleges/alumni-giving' } },
       ],
     },
-    plansFor: ['higher_education'],
-    plansIntro: 'The free workspace is listed at the top. The Institution plan adds what an administrator needs at scale. Talk to us about it.',
-    faq: [
-      {
-        q: 'Who can claim our institution’s page?',
-        a: 'A staff member with a work email at your institution’s domain. We send a one-time link to that address to confirm it. If we do not know your domain yet, our team follows up on the claim.',
-      },
-      {
-        q: 'What does the free workspace include?',
-        a: 'Your own page on NextChapter, a roster of up to 50 people, your own services listed for your members, and basic counts of members and activity.',
-      },
-      {
-        q: 'What does the Institution plan add?',
-        a: 'Reporting and exports, exchange of records with your CRM, a larger roster, staff roles, an audit log of staff activity, and NextChapter coaching and courses offered to your members. Talk to us to set it up.',
-      },
-      {
-        q: 'What do students and alumni get?',
-        a: 'Every member gets the free job search tools: Resume Studio, which drafts a résumé for a target role with writing checks and a keyword check; a job application tracker; a networking list for contacts and follow-ups; a skills and personality assessment that improves job matches; and the Market Reality Report. Members also see the services your college lists.',
-      },
-      {
-        q: 'Do alumni and students pay?',
-        a: 'Members use the core job search tools without paying. The Alumni plan and coaching are optional for them.',
-      },
-      {
-        q: 'What do we see about individual members?',
-        a: 'Reporting is in counts, and small groups are held back so no one can be picked out of a group.',
-      },
+    steps: [
+      { title: 'Claim your page', body: 'Enter your work email and confirm the one-time link we send.' },
+      { title: 'List your services', body: 'Your workspace is ready when your email matches your college’s domain.' },
+      { title: 'Invite alumni and students', body: 'See who joined and how active they are, in totals.' },
     ],
-    finalCta: {
-      title: 'Claim your page, or tell us what you need',
-      intro: 'Claim your page at the address above. For the Institution plan, or if your page does not open, send us a message.',
-      form: { audience: 'ORGANIZATION', source: 'higher-education', heading: 'Talk to us' },
+    claim: {
+      title: 'Claim your college’s page',
+      lead: 'Find your college, open its page and choose “Claim this page”. Not listed? Send us a message at the bottom of this page.',
+      directory: { path: 'higher-education', noun: 'college or university' },
     },
-    footerLinks: [{ href: '/reports/latest', label: 'White Collar Employment Report' }, { href: '/for-colleges/integrations', label: 'Integrations' }],
+    plansFor: ['higher_education'],
+    faq: [
+      { q: 'Who can claim our page?', a: 'A staff member with a work email at your college’s domain. If we do not know your domain yet, our team follows up.' },
+      { q: 'What do students and alumni get?', a: 'Free tools: a résumé studio, a job application tracker, a networking list, a skills assessment and their Market Reality Report. They also see the services you list.' },
+      { q: 'Do alumni and students pay?', a: 'No, not for the core tools. The Alumni plan and coaching are optional.' },
+      { q: 'What do we see about each person?', a: 'Totals. Small groups are held back so no one can be picked out.' },
+      { q: 'What does the Institution plan add?', a: 'Reporting and exports, a link to your CRM, a larger roster, staff roles, an activity log, and coaching and courses for your members.' },
+    ],
+    closing: { title: 'Claim your college’s page', lead: 'The workspace is free. For the Institution plan, or if your college is not listed, send us a message.' },
+    form: { source: 'higher-education', request: 'Sent from the higher education page.', button: 'Send message', orgLabel: 'College or university' },
+    footerLinks: [
+      { href: '/for-colleges/alumni-outcomes', label: 'Alumni outcomes' },
+      { href: '/for-colleges/integrations', label: 'Integrations' },
+      { href: '/reports/latest', label: 'White Collar Employment Report' },
+    ],
     jsonLd: {
       serviceName: 'Alumni and student career workspace for colleges',
       serviceType: 'Career services and alumni workspace',

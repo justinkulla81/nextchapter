@@ -1,23 +1,22 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import { Suspense } from 'react'
-import { AiJobsStat } from '@/components/marketing/AiJobsStat'
-import { ContactForm } from '@/components/marketing/ContactForm'
-import { TrackedLink } from '@/components/marketing/TrackedLink'
-import { ActionBand, AudienceSection, AudienceShell } from '@/components/organizations/AudienceShell'
+import Image from 'next/image'
 import { StructuredData } from '@/components/StructuredData'
-import { HUB_COPY, HUB_PATH, HUB_SEO } from '@/lib/marketing/portal-pages/hub'
+import { TrackedLink } from '@/components/marketing/TrackedLink'
+import { OrgAction } from '@/components/marketing/refresh/OrgPage'
+import { RefreshHero, RefreshPage, RefreshSection } from '@/components/marketing/refresh/parts'
+import { ShortContactForm } from '@/components/marketing/refresh/ShortContactForm'
+import { TEXT_LINK } from '@/components/marketing/refresh/styles'
+import { HUB_COPY, HUB_GROUPS, HUB_PATH, HUB_SEO } from '@/lib/marketing/portal-pages/hub'
 import { PORTAL_LIST } from '@/lib/marketing/portals'
 import { hubJsonLd, portalMetadata } from '@/lib/marketing/portal-seo'
 
-// The AI-jobs stat block reads the daily snapshot; refresh the page hourly.
-export const revalidate = 21600 // 6 hours: was hourly; every regeneration is a billed ISR write
-
 export const metadata: Metadata = portalMetadata(HUB_SEO)
+
+const PAGE = 'for_organizations'
 
 export default function ForOrganizationsPage() {
   return (
-    <>
+    <RefreshPage org={{ loginHref: '#log-in' }}>
       <StructuredData
         data={hubJsonLd({
           path: HUB_PATH,
@@ -27,77 +26,47 @@ export default function ForOrganizationsPage() {
           trail: HUB_COPY.trail,
         })}
       />
-      <AudienceShell
-        page="for_organizations"
-        parent={{ href: '/', label: 'NextChapter' }}
-        eyebrow={HUB_COPY.eyebrow}
-        headline={HUB_COPY.headline}
-        subhead={HUB_COPY.subhead}
-        primary={HUB_COPY.primary}
-        primaryNote={HUB_COPY.primaryNote}
-        footerLinks={HUB_COPY.extraLinks}
-      >
-        <AudienceSection id="portals" title={HUB_COPY.portalsHeading}>
-          <p className="mb-6 max-w-2xl text-base leading-relaxed text-muted-foreground">{HUB_COPY.portalsIntro}</p>
-          <ul className="grid gap-4 md:grid-cols-2">
-            {PORTAL_LIST.map((p) => (
-              <li key={p.key} className="flex flex-col rounded-2xl border border-border bg-white p-5">
-                <h3 className="text-lg font-semibold text-ink">{p.name}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">{p.who}</p>
-                <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-ink">
-                  {p.gets.map((g) => (
-                    <li key={g}>{g}</li>
-                  ))}
-                </ul>
-                <p className="mt-3 text-sm text-muted-foreground">
-                  <span className="font-semibold text-ink">How you start:</span> {p.start}
-                </p>
-                <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-4">
-                  <TrackedLink
-                    href={p.route}
-                    event="portal_hub_card_clicked"
-                    properties={{ page: 'for_organizations', portal: p.key, cta: 'see_page' }}
-                    className="inline-flex h-11 items-center rounded-full border border-ink px-6 text-sm font-semibold text-ink hover:bg-muted"
-                  >
-                    See {p.name}
-                  </TrackedLink>
-                  <TrackedLink
-                    href={p.loginHref}
-                    event="portal_hub_card_clicked"
-                    properties={{ page: 'for_organizations', portal: p.key, cta: 'log_in' }}
-                    className="text-sm font-semibold text-brand underline underline-offset-4"
-                  >
-                    {p.loginLabel}
-                  </TrackedLink>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-6 text-sm text-muted-foreground">
-            Non-profits and community organizations can also claim a page. See{' '}
-            <Link href="/nonprofits" className="font-semibold text-brand underline underline-offset-4">
-              non-profits and community organizations
-            </Link>
-            .
-          </p>
-        </AudienceSection>
-
-        <Suspense fallback={null}>
-          <AiJobsStat variant="b2b" />
-        </Suspense>
-
-        <ActionBand id="contact" title={HUB_COPY.contactTitle} intro={HUB_COPY.contactIntro}>
-          <h3 className="mb-3 text-base font-semibold text-ink">{HUB_COPY.contactForm.heading}</h3>
-          <ContactForm initialAudience={HUB_COPY.contactForm.audience} source={HUB_COPY.contactForm.source} />
-          <p className="mt-4 text-sm text-muted-foreground">
-            Read the{' '}
-            <Link href="/reports/latest" className="underline underline-offset-4">
-              White Collar Employment Report
-            </Link>
-            .
-          </p>
-        </ActionBand>
-      </AudienceShell>
-    </>
+      <RefreshHero
+        title={HUB_COPY.headline}
+        lead={HUB_COPY.lead}
+        action={<OrgAction page={PAGE} link={HUB_COPY.primary} location="hero" />}
+        picture={<Image src="/marketing/sarah-conference-room.webp" alt="" width={800} height={800} priority sizes="(min-width: 1024px) 540px, 100vw" className="mx-auto aspect-[4/3] w-full max-w-xl rounded-2xl object-cover object-top" />}
+      />
+      <RefreshSection id="portals" title={HUB_COPY.groupsTitle} tint>
+        <div className="grid gap-10 md:grid-cols-3">
+          {HUB_GROUPS.map((g) => (
+            <div key={g.title}>
+              <h3 className="border-b border-border pb-3 text-lg font-semibold text-ink">{g.title}</h3>
+              <ul className="mt-4 space-y-5">
+                {g.links.map((l) => (
+                  <li key={l.href}>
+                    <TrackedLink href={l.href} event="portal_hub_card_clicked" properties={{ page: PAGE, portal: l.href.slice(1), cta: 'see_page' }} className={TEXT_LINK}>{l.label}</TrackedLink>
+                    <p className="text-base leading-relaxed text-muted-foreground">{l.body}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </RefreshSection>
+      <RefreshSection id="log-in" title={HUB_COPY.loginTitle}>
+        <ul className="flex flex-wrap justify-center gap-x-6 gap-y-1">
+          {PORTAL_LIST.map((p) => (
+            <li key={p.key}>
+              <TrackedLink href={p.loginHref} event="portal_hub_card_clicked" properties={{ page: PAGE, portal: p.key, cta: 'log_in' }} className={TEXT_LINK}>{p.name}</TrackedLink>
+            </li>
+          ))}
+        </ul>
+      </RefreshSection>
+      <section id="contact" className="relative scroll-mt-6 bg-navy py-16 text-white">
+        <div className="mx-auto grid max-w-5xl items-center gap-10 px-6 lg:grid-cols-2 [&>*]:min-w-0">
+          <div>
+            <h2 className="font-display text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{HUB_COPY.contactTitle}</h2>
+            <p className="mt-3 text-lg text-white/85">{HUB_COPY.contactLead}</p>
+          </div>
+          <ShortContactForm {...HUB_COPY.form} question />
+        </div>
+      </section>
+    </RefreshPage>
   )
 }

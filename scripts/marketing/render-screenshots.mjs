@@ -61,6 +61,8 @@ export const SHOTS = {
   'coach-clients': 'marketing/coach-clients',
   'coach-pre-session-brief': 'marketing/coach-pre-session-brief',
   'coach-session-log': 'marketing/coach-session-log',
+  // The [data-shot] frame holds the filters alone: the preview's heading names a real region.
+  'region-board-filters': 'region-board',
 }
 
 const { chromium } = await import('playwright')

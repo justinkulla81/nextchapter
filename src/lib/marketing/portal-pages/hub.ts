@@ -1,9 +1,8 @@
 import { pageSeo } from '@/lib/seo/keywords'
 import type { PortalSeo } from '@/lib/marketing/portal-seo'
 
-// /for-organizations: the hub. One card per portal (src/lib/marketing/portals.ts) linking to its page and its log in.
-// The headline says what the page is and does not promise anything that is not true for every portal: outplacement is
-// contract-based, and employers, coaches and recruiter firms are followed up by our team.
+// /for-organizations: the hub. Three groups of links, one line each, to the page for each kind of organization, and every log in at the
+// bottom (names and log ins come from src/lib/marketing/portals.ts). It promises nothing that is not true for every one of them.
 
 export const HUB_PATH = '/for-organizations'
 
@@ -12,23 +11,48 @@ export const HUB_SEO: PortalSeo = {
   path: HUB_PATH,
 }
 
+export interface HubGroup {
+  title: string
+  links: { href: string; label: string; body: string }[]
+}
+
+export const HUB_GROUPS: HubGroup[] = [
+  {
+    title: 'Employers',
+    links: [
+      { href: '/talent', label: 'Hiring', body: 'Post a role free and see who fits, and why.' },
+      { href: '/employees', label: 'Employees', body: 'Help the people you have grow and stay.' },
+      { href: '/outplacement', label: 'Outplacement', body: 'Help the people you let go find their next job.' },
+    ],
+  },
+  {
+    title: 'Colleges and communities',
+    links: [
+      { href: '/higher-education', label: 'Colleges and universities', body: 'Career help for alumni and students, for life.' },
+      { href: '/government-workforce', label: 'Workforce boards', body: 'A free workspace for the job seekers in your region.' },
+      { href: '/for-economic-development', label: 'Economic development', body: 'Bring talent to your region and count it.' },
+      { href: '/for-chambers', label: 'Chambers of commerce', body: 'A job board your members will use.' },
+      { href: '/nonprofits', label: 'Non-profits', body: 'A free workspace for the people you serve.' },
+    ],
+  },
+  {
+    title: 'Recruiters and coaches',
+    links: [
+      { href: '/recruiters', label: 'Recruiters', body: 'A free résumé page and candidate CRM for your firm.' },
+      { href: '/coaches', label: 'Coaches', body: 'A brief before every session.' },
+    ],
+  },
+]
+
 export const HUB_COPY = {
-  eyebrow: 'For organizations',
-  headline: 'Helping people get hired? Start with the portal built for your job.',
-  subhead:
-    'Colleges, workforce organizations, employers, recruiters and coaches each get their own portal. Pick yours below and see how it starts. Job seekers use the core tools without paying.',
-  primary: { label: 'Find my portal', href: '#portals' },
-  primaryNote: 'Not sure which fits? Tell us what you are trying to do at the bottom of the page.',
-  portalsHeading: 'Choose your portal',
-  portalsIntro: 'Each card says who the portal is for, what you get and how you start. Every card links to the portal’s page and its log in.',
-  contactTitle: 'Talk to us',
-  contactIntro: 'Tell us what you are trying to do and which portal you think fits. The data behind the platform is in the monthly White Collar Employment Report.',
-  contactForm: { audience: 'ORGANIZATION' as const, source: 'organizations', heading: 'Send us a message' },
-  extraLinks: [
-    { href: '/nonprofits', label: 'Non-profits and community organizations' },
-    { href: '/employers', label: 'Employers: all three sections' },
-    { href: '/pricing', label: 'Plans' },
-  ],
+  headline: 'Career support for the people you hire, serve or let go',
+  lead: 'NextChapter gives employers, colleges, workforce organizations, recruiters and coaches their own workspace for helping people find their next job.',
+  primary: { label: 'Find your page', href: '#portals' },
+  groupsTitle: 'Who are you?',
+  loginTitle: 'Log in',
+  contactTitle: 'Not sure which one fits?',
+  contactLead: 'Tell us what you are trying to do and we will point you to the right one.',
+  form: { source: 'organizations', request: 'Sent from the page for organizations.', button: 'Send message', orgLabel: 'Organization' },
   trail: [{ name: 'For organizations', path: HUB_PATH }],
-  jsonLdDescription: 'Portals for colleges, workforce organizations, employers, recruiters and coaches, each with its own page, plans and log in.',
+  jsonLdDescription: 'Workspaces for colleges, workforce organizations, employers, recruiters and coaches, each with its own page, plans and log in.',
 }

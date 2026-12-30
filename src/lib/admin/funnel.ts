@@ -161,13 +161,13 @@ async function computeB2b(since: Date): Promise<B2bRow[]> {
   const contacts = (sources: string[]) => prisma.contactSubmission.count({ where: { ...win, source: { in: sources } } })
   const [rEmp, rGov, rHigher, rRec, rOrg, cEmp, cGov, cHigher, cRec, cOrg, waitlist, demos, claims, recruiters] = await Promise.all([
     reachedByPath(since, '^/((employers|talent|employees)/?(\\?.*)?$|outplacement)'),
-    reachedByPath(since, '^/(government-workforce|workforce-boards|rapid-response|job-centers/?(\\?.*)?$|economic-development/?(\\?.*)?$)'),
-    reachedByPath(since, '^/higher-education/?(\\?.*)?$'),
+    reachedByPath(since, '^/(government-workforce|workforce-boards|rapid-response|job-centers/?(\\?.*)?$|economic-development/?(\\?.*)?$|for-rapid-response|for-economic-development|for-chambers)'),
+    reachedByPath(since, '^/(higher-education/?(\\?.*)?$|for-colleges/)'),
     reachedByPath(since, '^/(recruiters|in/|search-firms/?(\\?.*)?$)'),
     reachedByPath(since, '^/(for-organizations|nonprofits/?(\\?.*)?$|coaches)'),
     contacts(['employers', 'talent', 'outplacement', 'employees', 'asset:outplacement-rfp-kit', 'lp-outplacement']),
-    contacts(['government-workforce', 'asset:workforce-demo', 'lp-workforce']),
-    contacts(['higher-education', 'lp-higher-ed']),
+    contacts(['government-workforce', 'rapid-response', 'asset:workforce-demo', 'lp-workforce']),
+    contacts(['higher-education', 'lp-higher-ed', 'college-ad-engagement', 'college-ad-outcomes', 'college-ad-giving', 'college-ad-career-services', 'college-ad-integrations']),
     contacts(['recruiters']),
     contacts(['organizations', 'nonprofits', 'coaches']),
     prisma.waitlistSignup.count({ where: { ...win, audience: 'Employer' } }),
@@ -177,8 +177,8 @@ async function computeB2b(since: Date): Promise<B2bRow[]> {
   ])
   return [
     { key: 'employers', label: 'Employers and HR', where: '/employers, /outplacement, /talent, /employees', reached: rEmp, raisedHand: cEmp + waitlist, counts: 'contact messages and template requests, employer waitlist (employer accounts are left out: 12 were created in two days in October, not by visitors)' },
-    { key: 'workforce', label: 'Workforce boards and government', where: '/government-workforce, /workforce-boards/*, rapid response, job centers', reached: rGov, raisedHand: cGov + demos + claims, counts: 'contact messages, demos built, page claims' },
-    { key: 'higher', label: 'Higher education', where: '/higher-education', reached: rHigher, raisedHand: cHigher, counts: 'contact messages (page claims are in the workforce row)' },
+    { key: 'workforce', label: 'Workforce boards and government', where: '/government-workforce, /workforce-boards/*, rapid response, job centers, chambers, economic development', reached: rGov, raisedHand: cGov + demos + claims, counts: 'contact messages, demos built, page claims' },
+    { key: 'higher', label: 'Higher education', where: '/higher-education, /for-colleges/*', reached: rHigher, raisedHand: cHigher, counts: 'contact messages (page claims are in the workforce row)' },
     { key: 'recruiters', label: 'Recruiters and search firms', where: '/recruiters, /search-firms', reached: rRec, raisedHand: cRec + recruiters, counts: 'contact messages, new recruiter accounts' },
     { key: 'orgs', label: 'Other organizations', where: '/for-organizations, /nonprofits, /coaches', reached: rOrg, raisedHand: cOrg, counts: 'contact messages' },
   ]

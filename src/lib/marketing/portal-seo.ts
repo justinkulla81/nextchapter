@@ -3,7 +3,7 @@ import { SITE_URL } from '@/lib/seo/facts'
 import { titleMeta } from '@/lib/seo/title'
 import { fitDescription } from '@/lib/seo/templates'
 
-// SEO for the portal pages built on PortalMarketingPage: metadata (title, description, canonical, Open Graph,
+// SEO for the portal pages built on OrgPage: metadata (title, description, canonical, Open Graph,
 // Twitter) and one JSON-LD graph (Service, FAQPage, BreadcrumbList). The graph carries plan names only: no price,
 // no Offer and no amount, by owner decision 2026-10-23. src/test/portal-pages.test.ts checks every page.
 

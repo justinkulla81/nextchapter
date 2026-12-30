@@ -37,73 +37,47 @@ export const WORKFORCE: PortalPageDef = {
   content: {
     analyticsKey: 'government',
     path: '/government-workforce',
-    eyebrow: 'Workforce and economic development',
     headline: 'Help the job seekers in your region get back to work',
-    subhead:
-      'Claim your organization’s page with a work email at your domain, and a free workspace is created for you: your own page, your services, a sign-up page for every layoff, a roster of up to 50 people and basic counts.',
+    lead: 'Claim your organization’s page and get a free workspace: a sign-up page for every layoff, your services in one place and a roster of up to 50 people. Job seekers get free job search tools.',
     primary: { label: 'Claim your page', href: '#claim' },
-    primaryNote: 'Workforce boards, economic development organizations and chambers. Community organizations can claim a page too.',
+    secondary: { label: 'See a demo for your region', href: '/demo/workforce' },
+    note: 'For workforce boards, economic development organizations and chambers.',
     loginHref: PORTALS.workforce.loginHref,
-    // The page replaces this node with the live WorkforceNumbers section.
-    proof: { kind: 'live', node: null },
-    visuals: [admin, dashboard, layoffs],
-    steps: [
-      {
-        title: 'Claim your page',
-        body: 'A staff member opens the organization’s page, enters a work email at the organization’s domain and confirms the one-time link we send.',
-      },
-      {
-        title: 'Set up the workspace',
-        body: 'When the email matches your domain, the workspace is created with the person who claimed it as administrator. List the services you offer so the people you serve see them.',
-      },
-      {
-        title: 'Invite the people you serve',
-        body: 'Invite participants, up to 50 people on the free workspace roster. Counts show who joined and how active they are, with small groups held back. The number of workers who join a layoff sign-up page is not limited.',
-      },
-    ],
-    claim: {
-      title: 'How to claim your page',
-      directory: { path: 'workforce-boards', noun: 'workforce board' },
-      paragraphs: [
-        'Your organization’s page is at https://launchyournextchapter.com/prepared/ followed by its name in lowercase with hyphens between the words, for example https://launchyournextchapter.com/prepared/tri-county-workforce-board. Open it and fill in your name, title and work email.',
-        'Use a work email at your organization’s domain. Personal email addresses are not accepted. When we do not yet know your organization’s domain, our team follows up on the claim.',
-        'If the address does not open, or your organization’s name has punctuation in it, use the form at the bottom of this page and we will follow up.',
+    picture: dashboard,
+    pictureNote: 'What your program team sees. Sample data.',
+    sides: {
+      title: 'What each side gets',
+      items: [
+        { title: 'Job seekers', body: 'Job search tools, jobs near them and your services, in one place.' },
+        { title: 'Your staff', body: 'One link to share when a layoff hits. There is no limit on how many workers join it.' },
+        { title: 'Your program', body: 'Totals of who joined and how active they are. Small groups are held back so nobody can be picked out.' },
       ],
     },
-    plansFor: ['workforce'],
-    plansIntro: 'The free workspace is listed at the top. The Program plan adds what a program needs at scale. Talk to us about it.',
-    faq: [
-      {
-        q: 'Who can claim our organization’s page?',
-        a: 'A staff member with a work email at your organization’s domain. We send a one-time link to that address to confirm it. If we do not know your domain yet, our team follows up on the claim.',
-      },
-      {
-        q: 'What does the free workspace include?',
-        a: 'Your own page on NextChapter, a sign-up page for every layoff (the number of workers who join is not limited), your own services listed for the people you serve, basic counts of participants and activity, and a roster of up to 50 people you import or invite.',
-      },
-      {
-        q: 'What does the Program plan add?',
-        a: 'Reporting and exports, exchange of records with your CRM, a larger roster, staff roles, an audit log of staff activity, NextChapter coaching and courses offered to the people you serve, and program reporting scoped with you.',
-      },
-      {
-        q: 'Does NextChapter replace our system of record?',
-        a: 'No. NextChapter is not a system of record for federal reporting. It does not match wage records or produce PIRL files. Program reporting is scoped with you on the Program plan.',
-      },
-      {
-        q: 'What do the people we serve pay?',
-        a: 'Job seekers use the core job search tools without paying. The Alumni plan and coaching are optional for them.',
-      },
+    steps: [
+      { title: 'Claim your page', body: 'Enter your work email and confirm the one-time link we send.' },
+      { title: 'List your services', body: 'Your workspace is ready when your email matches your organization’s domain.' },
+      { title: 'Invite job seekers', body: 'Share a layoff sign-up page, or invite up to 50 people to your roster.' },
     ],
-    asset: 'workforce-demo',
-    finalCta: {
-      title: 'Claim your page, or tell us about your program',
-      intro: 'Claim your page at the address above. For the Program plan, or if your page does not open, send us a message.',
-      form: { audience: 'ORGANIZATION', source: 'government-workforce', heading: 'Talk to us' },
+    claim: {
+      title: 'Claim your organization’s page',
+      lead: 'Find your board, open its page and choose “Claim this page”. Not listed? Send us a message at the bottom of this page.',
+      directory: { path: 'workforce-boards', noun: 'workforce board' },
     },
+    plansFor: ['workforce'],
+    faq: [
+      { q: 'Who can claim our page?', a: 'A staff member with a work email at your organization’s domain. If we do not know your domain yet, our team follows up.' },
+      { q: 'What do job seekers pay?', a: 'Nothing for the core job search tools. The Alumni plan and coaching are optional.' },
+      { q: 'Does this replace our system of record?', a: 'No. NextChapter does not match wage records or produce PIRL files for federal reporting.' },
+      { q: 'What does the Program plan add?', a: 'Reporting and exports, a link to your CRM, a larger roster, staff roles, an activity log, coaching and courses, and program reporting we scope with you.' },
+    ],
+    closing: { title: 'Claim your organization’s page', lead: 'The workspace is free. For the Program plan, or if you are not listed, send us a message.' },
+    form: { source: 'government-workforce', request: 'Sent from the workforce page.', button: 'Send message', orgLabel: 'Organization' },
     footerLinks: [
-      { href: '/demo/workforce', label: 'Demo workspace' },
-      { href: '/reports/latest', label: 'White Collar Employment Report' },
+      { href: '/for-rapid-response', label: 'Layoff response' },
+      { href: '/for-economic-development', label: 'Economic development' },
+      { href: '/for-chambers', label: 'Chambers of commerce' },
       { href: '/ai-training', label: 'AI training for career services' },
+      { href: '/reports/latest', label: 'White Collar Employment Report' },
     ],
     jsonLd: {
       serviceName: 'Job seeker support for workforce boards and economic development',

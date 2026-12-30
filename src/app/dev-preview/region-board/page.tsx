@@ -69,7 +69,7 @@ export default async function RegionBoardPreview({ searchParams }: { searchParam
       <h1 className="mt-1 text-3xl font-bold text-navy">Greater Louisville jobs</h1>
       <p className="mt-2 text-sm text-muted-foreground">{JOBS.filter((j) => !j.intern).length} open jobs across 12 counties in KY and IN.</p>
       <section className="mt-8 space-y-5">
-        <RegionBoardFilters region={region.slug} basePath={base} filter={filter} facets={facets} counties={region.counties} industries={choices.industries} internships={choices.internships} roles={region.rolePicks} metros={payCompareMetros()} alertsPath={`/jobs/region/${region.slug}/alerts`} />
+        <div data-shot className="-mx-4 bg-off-white p-4"><RegionBoardFilters region={region.slug} basePath={base} filter={filter} facets={facets} counties={region.counties} industries={choices.industries} internships={choices.internships} roles={region.rolePicks} metros={payCompareMetros()} alertsPath={`/jobs/region/${region.slug}/alerts`} /></div>
         <RegionBoardList
           region={region.slug}
           jobs={jobs}

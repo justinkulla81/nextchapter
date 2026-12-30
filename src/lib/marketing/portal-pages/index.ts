@@ -11,7 +11,7 @@ import { RECRUITERS } from './recruiters'
 import { WORKFORCE } from './workforce'
 import type { PortalPageDef } from './types'
 
-/** Every public partner page built on PortalMarketingPage. src/test/portal-pages.test.ts checks each one. */
+/** Every public partner page built on OrgPage. src/test/portal-pages.test.ts checks each one. */
 export const PORTAL_PAGES: PortalPageDef[] = [
   HIGHER_EDUCATION,
   ...FOR_COLLEGES,
