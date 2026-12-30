@@ -18,12 +18,14 @@ type Pool = { total: number; inState: number; rows: EmployerRow[] }
 // At most 80 narrow rows (~100 B each) per industry and state, held for 6 hours.
 const pool = memoTtl(6 * HOUR, (industry: string, state: string) => `${industry}|${state}`, (industry: string, state: string): Promise<Pool> => heavy(async () => {
   const inLine = industry === FASHION ? Prisma.sql`c."canonicalNameNormalized" = ANY(${[...FASHION_COMPANIES]})` : Prisma.sql`p.industry = ANY(${industryRawValues(industry)})`
+  // Clothing brands are filed under consumer goods, so they are kept out of the list for people from food and household companies.
+  const notInLine = industry === 'Consumer Packaged Goods' ? Prisma.sql`AND NOT (c."canonicalNameNormalized" = ANY(${[...FASHION_COMPANIES]}))` : Prisma.empty
   const rows = await prisma.$queryRaw<(EmployerRow & { total: number; inState: number })[]>`
     SELECT c.name, c."canonicalNameNormalized" AS cn, c.id, p."openNow", (${state} = ANY(p.states)) AS here,
       (p."warnFilings12mo" > 0 OR p."layoffNews12mo" > 0) AS "laidOff",
       (count(*) OVER ())::int AS total, (count(*) FILTER (WHERE ${state} = ANY(p.states)) OVER ())::int AS "inState"
     FROM "CompanyHiringProfile" p JOIN "Company" c ON c.id = p."companyId"
-    WHERE ${inLine} AND p."openNow" >= 25
+    WHERE ${inLine} ${notInLine} AND p."openNow" >= 25
     ORDER BY here DESC, p."openNow" DESC LIMIT 80`
   return { total: rows[0]?.total ?? 0, inState: rows[0]?.inState ?? 0, rows }
 }))

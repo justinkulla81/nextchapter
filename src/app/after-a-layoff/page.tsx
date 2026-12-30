@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Logo } from '@/components/Logo'
+import { LetGoRetry } from '@/components/marketing/LetGoRetry'
 import { LetGoStart } from '@/components/marketing/LetGoStart'
 import { UnemploymentStart } from '@/components/marketing/UnemploymentStart'
 import { letGoFrom } from '@/lib/layoffs/let-go'
@@ -149,7 +150,7 @@ export default async function AfterALayoffPage({ searchParams }: { searchParams:
 
       <main>
         <section aria-labelledby="fired-heading" className="bg-tint-sky px-6 py-16 sm:py-24">
-          <LetGoStart initial={initial} industries={[...INDUSTRIES.map((i) => i.name), FASHION].sort()} utmSource={typeof sp.utm_source === 'string' ? sp.utm_source : null} />
+          <LetGoRetry utmSource={typeof sp.utm_source === 'string' ? sp.utm_source : null}><LetGoStart initial={initial} industries={[...INDUSTRIES.map((i) => i.name), FASHION].sort()} utmSource={typeof sp.utm_source === 'string' ? sp.utm_source : null} /></LetGoRetry>
         </section>
 
         <section aria-label="Why a résumé is not enough">

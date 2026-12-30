@@ -127,7 +127,7 @@ function CompanyForm({ action, pending, error }: { action: (f: FormData) => void
     const mine = ++latest.current
     if (v.trim().length < 2) return setHits([])
     timer.current = setTimeout(async () => {
-      const found = await suggestLetGoCompanies(v)
+      const found = await suggestLetGoCompanies(v).catch(() => [])
       if (mine === latest.current) setHits(found)
     }, 250)
   }
