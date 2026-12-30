@@ -9,6 +9,7 @@ import { SiteNav } from '@/components/marketing/PublicSiteChrome'
 import { NoExperienceLine } from '@/components/jobs/NoExperienceLine'
 import { TrainingProvidedLine } from '@/components/jobs/TrainingProvidedLine'
 import { TrackedLink } from '@/components/marketing/TrackedLink'
+import { canScorePosting } from '@/lib/tools/resume-job-match'
 import { JobResumeBox } from '@/components/jobs/JobResumeBox'
 import { ApplyAndSave } from '@/components/jobs/ApplyAndSave'
 import { ExitIntentCapture } from '@/components/capture/ExitIntentCapture'
@@ -131,6 +132,7 @@ export default async function PublicJobPage({ params }: { params: Params }) {
   // Rows imported before full text was kept still hold a ~1,000-character excerpt until
   // their next import; only those point to the employer's page for the rest.
   const excerpt = isExcerpt(job.description)
+  const scorable = !excerpt && canScorePosting(`${job.title}\n${job.description ?? ''}`)
   const remote = isRemoteJob(job)
   // Where the job sits on the industry and function pages. A failed read just leaves the links out.
   const tags = await getJobPageTags(job.id).catch(() => null)
@@ -216,8 +218,8 @@ export default async function PublicJobPage({ params }: { params: Params }) {
           </div>
 
           <aside aria-label="Your résumé and this job" className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-            {/* We hold only the start of an excerpt posting: too little to score a résumé against. */}
-            {!excerpt && <JobResumeBox jobId={job.id} company={job.companyName} applyUrl={job.url} similarHref={likeJobs.length > 0 ? '#like-jobs' : undefined} />}
+            {/* Some postings reach us as their first lines only: too little to score a résumé against. */}
+            {scorable && <JobResumeBox jobId={job.id} company={job.companyName} applyUrl={job.url} similarHref={likeJobs.length > 0 ? '#like-jobs' : undefined} />}
             {/* Most visitors land here from a search and have never heard of us: one line on what we are. */}
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
               <span className="font-semibold text-ink">Out of work?</span> NextChapter gives unemployed professionals the structure, support, jobs, learning and resources to get back to work faster. Free for Members.{' '}

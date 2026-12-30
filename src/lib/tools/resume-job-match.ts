@@ -151,6 +151,11 @@ export function extractTerms(job: string): MatchTerm[] {
   return picked.map((r) => ({ term: r.words.join(' '), count: r.count, required: r.required, skill: r.skill }))
 }
 
+/** Whether a posting (title and text) says enough to score a résumé against. */
+export function canScorePosting(posting: string): boolean {
+  return posting.length >= JOB_MIN_CHARS && extractTerms(posting.slice(0, TEXT_MAX_CHARS)).length >= MIN_TERMS
+}
+
 function resumeHas(resumeStems: string[], term: string): boolean {
   const need = tokenize(term).map(stem)
   if (need.length === 0) return false
