@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { GoogleButton } from './GoogleButton'
 import { safeNext } from '@/lib/auth/safe-next'
+import { TermsNotice } from '@/components/auth/TermsNotice'
 
 export function LoginForm({
   defaultNext = '/dashboard',
@@ -146,6 +147,8 @@ export function LoginForm({
               <span className="bg-background px-2 text-muted-foreground">Or</span>
             </div>
           </div>
+          {/* Google sign-in opens an account for an address that has none yet. */}
+          <TermsNotice action="“Continue with Google”" />
           <GoogleButton />
         </>
       )}

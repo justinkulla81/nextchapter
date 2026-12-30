@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { posthog } from '@/lib/posthog/client'
 import { cn } from '@/lib/utils'
+import { TermsNotice } from '@/components/auth/TermsNotice'
 
 export type AccountReadyState = { error?: string } | undefined
 
@@ -60,6 +61,7 @@ export function AccountReadyForm({ token, jobs, action }: { token: string; jobs:
             {state.error}
           </p>
         )}
+        <TermsNotice action="“Open my account”" />
         <button
           type="submit"
           disabled={pending}

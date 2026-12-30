@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { looksLikeCorporateDomain } from '@/lib/text/email-domain'
 import { cn } from '@/lib/utils'
 import { posthog } from '@/lib/posthog/client'
+import { TermsNotice } from '@/components/auth/TermsNotice'
 
 const ASK_TITLE = 'font-display text-3xl font-semibold tracking-tight text-balance text-ink sm:text-4xl'
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -277,6 +278,7 @@ export function CreateAccountForm({
           />
           {emailInputError && <p className="text-sm text-destructive">{emailInputError}</p>}
         </div>
+        <TermsNotice action={`“${ask ? ask.button : 'Send confirmation link'}”`} />
         <Button
           type="submit"
           disabled={submittingManualEmail}

@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import { setPendingSignupRoleCookie } from '@/lib/auth/pending-signup-role'
+import { TermsNotice } from '@/components/auth/TermsNotice'
 
 const FOCUS_OPTIONS = [
   { value: 'CAREER', label: 'Career' },
@@ -168,6 +169,7 @@ export function CoachSignupForm() {
 
       {error && <p className="text-sm text-destructive">{error}</p>}
 
+      <TermsNotice action="“Create your account”" />
       <Button type="submit" disabled={loading} className={loading ? 'cursor-progress' : ''}>
         {loading ? 'Creating account…' : 'Create your account'}
       </Button>

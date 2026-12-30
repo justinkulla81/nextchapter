@@ -9,6 +9,7 @@ import { Meter } from '@/components/candidate/ui'
 import { JoinWithGoogle } from '@/components/onboarding/JoinWithGoogle'
 import { JoinErrorNotice } from '@/components/onboarding/JoinErrorNotice'
 import { NoGmailWaitlist } from '@/components/onboarding/bundles/NoGmailWaitlist'
+import { TermsNotice } from '@/components/auth/TermsNotice'
 
 export const metadata: Metadata = { title: 'Continue with Google', robots: { index: false, follow: false } }
 
@@ -57,7 +58,10 @@ export default async function ConnectPage({ searchParams }: { searchParams: Prom
         </ul>
       </section>
 
-      <JoinWithGoogle />
+      <div className="space-y-3">
+        <TermsNotice action="“Continue with Google”" />
+        <JoinWithGoogle />
+      </div>
 
       <NoGmailWaitlist />
     </div>
