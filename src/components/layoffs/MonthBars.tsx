@@ -1,4 +1,5 @@
 import type { MonthSummary } from '@/lib/layoffs/monthly'
+import { yearIsOver } from '@/lib/layoffs/year'
 
 // Bars for workers named in WARN notices, one per month. Plain SVG with inline styles so the same chart works on the
 // site and inside other sites' iframes. Months with no named workers fall back to notice counts for the whole chart.
@@ -9,12 +10,13 @@ const BASE = 176
 
 const short = (v: number) => (v >= 10000 ? `${Math.round(v / 1000)}k` : v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(v))
 
-export function MonthBars({ months, label }: { months: MonthSummary[]; label: string }) {
+export function MonthBars({ months, label, year }: { months: MonthSummary[]; label: string; year: number }) {
   const useWorkers = months.some((m) => m.workers > 0)
   const values = months.map((m) => (useWorkers ? m.workers : m.count))
   const max = Math.max(1, ...values)
   const slot = W / Math.max(months.length, 1)
   const bar = Math.min(34, slot * 0.62)
+  const over = yearIsOver(year)
   const summary = months.map((m, i) => `${m.name}: ${values[i].toLocaleString('en-US')}`).join('; ')
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${label}. ${useWorkers ? 'Workers named' : 'Notices'} by month. ${summary}`} style={{ width: '100%', height: 'auto', display: 'block' }}>
@@ -22,7 +24,7 @@ export function MonthBars({ months, label }: { months: MonthSummary[]; label: st
       {months.map((m, i) => {
         const h = Math.round(((BASE - TOP) * values[i]) / max)
         const x = slot * i + (slot - bar) / 2
-        const partial = i === months.length - 1
+        const partial = !over && i === months.length - 1
         return (
           <g key={m.slug}>
             <rect x={x} y={BASE - h} width={bar} height={Math.max(h, values[i] > 0 ? 2 : 0)} rx={3} fill="#1f5fbf" opacity={partial ? 0.55 : 1} />

@@ -6,7 +6,8 @@ import { StructuredData } from '@/components/StructuredData'
 import { CiteThisData } from '@/components/layoffs/CiteThisData'
 import { MonthBars } from '@/components/layoffs/MonthBars'
 import { CopyEmbed } from '@/components/data/CopyEmbed'
-import { LAYOFF_YEAR, getMonths, getYearNotices } from '@/lib/layoffs/monthly'
+import { getMonths, getYearNotices } from '@/lib/layoffs/monthly'
+import { headlineLayoffYear, layoffYearPath, yearIsOver } from '@/lib/layoffs/year'
 import { breadcrumbJsonLd } from '@/lib/seo/jsonld'
 import { SITE_URL } from '@/lib/seo/facts'
 import { stateFromSlug, stateName } from '@/lib/seo/states'
@@ -28,23 +29,25 @@ const n = (v: number) => v.toLocaleString('en-US')
 // (chart and notice list) with the link-back line, and the citation. The widgets themselves are /embed/layoff-chart/[state] and
 // /embed/layoffs/[state]; /data/embed is the builder for every widget. Indexed only for a state with notices in the last 12 months.
 async function load(slug: string) {
+  const year = headlineLayoffYear()
   const code = slug === 'us' ? null : stateFromSlug(slug)
   if (slug !== 'us' && !code) return null
   if (code && !(await hasLayoffStatePage(code))) return null
-  const notices = (await getYearNotices()).filter((x) => !code || x.state === code)
+  const notices = (await getYearNotices(year)).filter((x) => !code || x.state === code)
   if (!notices.length) return null
-  const months = await getMonths(notices)
+  const months = await getMonths(year, notices)
   const workers = notices.reduce((s, x) => s + (x.workers ?? 0), 0)
-  return { code, where: code ? stateName(code) : 'United States', notices, months, workers }
+  return { year, code, where: code ? stateName(code) : 'United States', notices, months, workers }
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ state: string }> }): Promise<Metadata> {
   const { state } = await params
   const d = await load(state)
   if (!d) return { title: 'Layoff data not found', robots: { index: false, follow: true } }
+  const { year } = d
   return {
-    title: titleMeta(`${d.where} Layoffs by Month, ${LAYOFF_YEAR}: Chart and Embed Code`),
-    description: `${n(d.notices.length)} layoff notices in ${d.where} so far in ${LAYOFF_YEAR}${d.workers ? `, naming ${n(d.workers)} workers` : ''}. A live chart you can embed on your site for free, the copy-paste code, and how to cite the data.`,
+    title: titleMeta(`${d.where} Layoffs by Month, ${year}: Chart and Embed Code`),
+    description: `${n(d.notices.length)} layoff notices in ${d.where}${yearIsOver(year) ? '' : ' so far'} in ${year}${d.workers ? `, naming ${n(d.workers)} workers` : ''}. A live chart you can embed on your site for free, the copy-paste code, and how to cite the data.`,
     alternates: { canonical: `/data/layoffs/${state}` },
   }
 }
@@ -56,9 +59,9 @@ export default async function LayoffDataPage({ params }: { params: Promise<{ sta
   const { state } = await params
   const d = await load(state)
   if (!d) notFound()
-  const { code, where, notices, months, workers } = d
-  const chartTitle = `${where} layoffs by month, ${LAYOFF_YEAR}`
-  const trackerPath = code ? `/layoffs/${state}` : '/layoffs/2026'
+  const { year, code, where, notices, months, workers } = d
+  const chartTitle = `${where} layoffs by month, ${year}`
+  const trackerPath = code ? `/layoffs/${state}` : layoffYearPath(year)
   const asOf = new Date().toISOString().slice(0, 10)
   return (
     <div className="flex flex-1 flex-col">
@@ -66,18 +69,18 @@ export default async function LayoffDataPage({ params }: { params: Promise<{ sta
       <PublicSiteHeader />
       <main className="flex-1 bg-off-white py-8">
         <div className="mx-auto max-w-4xl px-6">
-          <h1 className="text-3xl font-bold tracking-tight text-navy sm:text-4xl">{where} layoffs by month, {LAYOFF_YEAR}</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-navy sm:text-4xl">{where} layoffs by month, {year}</h1>
           <Squiggle className="mt-2" />
           <p className="mt-4 max-w-3xl text-lg text-muted-foreground">
-            {n(notices.length)} layoff notices so far in {LAYOFF_YEAR}{workers ? `, naming ${n(workers)} workers` : ''}, from {code ? `the ${where} labor department` : 'state labor departments'}. The chart below is free to put on your own site and stays current on its own.
+            {n(notices.length)} layoff notices{yearIsOver(year) ? '' : ' so far'} in {year}{workers ? `, naming ${n(workers)} workers` : ''}, from {code ? `the ${where} labor department` : 'state labor departments'}. The chart below is free to put on your own site and stays current on its own.
           </p>
 
           <section className="mt-8 rounded-xl border border-border bg-white p-6">
             <h2 className={H2}>The chart</h2>
             <div className="mt-4 max-w-[560px]">
-              <MonthBars months={months} label={chartTitle} />
+              <MonthBars months={months} label={chartTitle} year={year} />
             </div>
-            <p className="mt-3 text-sm text-muted-foreground">Workers named in notices, by notice date. The latest month is partial. Full list: <Link href={trackerPath} className={LINK}>{code ? `${where} layoff notices` : `layoffs ${LAYOFF_YEAR}`}</Link>.</p>
+            <p className="mt-3 text-sm text-muted-foreground">Workers named in notices, by notice date. The latest month is partial. Full list: <Link href={trackerPath} className={LINK}>{code ? `${where} layoff notices` : `layoffs ${year}`}</Link>.</p>
           </section>
 
           <section className="mt-8 rounded-xl border border-border bg-white p-6">

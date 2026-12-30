@@ -7,6 +7,7 @@
 // (and name the edition where a figure comes from an earlier one), and are shown only where they apply to that journey.
 
 import type { JourneyStage, JourneyType } from '@prisma/client'
+import { LTU_JAN_SEP } from '@/lib/facts/current-figures'
 import { ACTIVE_SEARCH_STAGES } from './journey'
 
 const MS_PER_WEEK = 7 * 24 * 60 * 60 * 1000
@@ -117,7 +118,7 @@ const LAID_OFF: PlaybookMilestone[] = [
       { text: 'Ask your local American Job Center about training funds and re-employment services.' },
       { text: 'Talk to a coach about your search.', href: '/coaching' },
     ],
-    evidence: '25.8% of all unemployed people had been out 27+ weeks in January to September 2026, up from 22.7% a year earlier. Among unemployed white-collar workers it was 28.5%, up from 23.2% (NextChapter calculation from Census CPS microdata).',
+    evidence: `${LTU_JAN_SEP.allShare.y2026}% of all unemployed people had been out 27+ weeks in ${LTU_JAN_SEP.months}, up from ${LTU_JAN_SEP.allShare.y2025}% a year earlier. Among unemployed white-collar workers it was ${LTU_JAN_SEP.whiteCollarShare.y2026}%, up from ${LTU_JAN_SEP.whiteCollarShare.y2025}% (NextChapter calculation from Census CPS microdata).`,
   },
   {
     atWeek: 40,

@@ -4,6 +4,7 @@ import { memoTtl, sharedLoad } from '@/lib/db/heavy'
 import { LAYOFF_TRACKER_TAG } from '@/lib/warn/layoff-cache-tags'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
+import { headlineLayoffYear, yearRange } from '@/lib/layoffs/year'
 import { dismissedNoticeIds, employerSlug } from './layoff-pages'
 import { MERGE_WINDOW_DAYS, mergeReported, reportedKind, type LooseNotice, type MergedLayoff } from './tracker-merge'
 import { sameEmployer } from './news-headline'
@@ -331,7 +332,9 @@ async function loadLayoffTracker(limit = 40): Promise<LayoffTrackerData | null> 
       ORDER BY MIN(k."noticeDate") DESC, SUM(k.employees) DESC NULLS LAST
       LIMIT ${limit}`
 
-    const yearStart = new Date(Date.UTC(new Date().getUTCFullYear(), 0, 1))
+    // The year the totals are for: last year until February (src/lib/layoffs/year.ts).
+    const totalYear = headlineLayoffYear()
+    const { start: yearStart, end: yearEnd } = yearRange(totalYear)
     const [stats] = await prisma.$queryRaw<{
       n30: number; w30: number | null; s30: number; ny: number; wy: number | null; sy: number
       n: number; s: number; since: Date | null; fetched: Date | null; covered: number
@@ -347,9 +350,9 @@ async function loadLayoffTracker(limit = 40): Promise<LayoffTrackerData | null> 
       SELECT COUNT(*) FILTER (WHERE "noticeDate" > NOW() - INTERVAL '30 days')::int AS n30,
              SUM(employees) FILTER (WHERE "noticeDate" > NOW() - INTERVAL '30 days')::int AS w30,
              COUNT(DISTINCT state) FILTER (WHERE "noticeDate" > NOW() - INTERVAL '30 days')::int AS s30,
-             COUNT(*) FILTER (WHERE "noticeDate" >= ${yearStart})::int AS ny,
-             SUM(employees) FILTER (WHERE "noticeDate" >= ${yearStart})::int AS wy,
-             COUNT(DISTINCT state) FILTER (WHERE "noticeDate" >= ${yearStart})::int AS sy,
+             COUNT(*) FILTER (WHERE "noticeDate" >= ${yearStart} AND "noticeDate" < ${yearEnd})::int AS ny,
+             SUM(employees) FILTER (WHERE "noticeDate" >= ${yearStart} AND "noticeDate" < ${yearEnd})::int AS wy,
+             COUNT(DISTINCT state) FILTER (WHERE "noticeDate" >= ${yearStart} AND "noticeDate" < ${yearEnd})::int AS sy,
              COUNT(*)::int AS n, COUNT(DISTINCT state)::int AS s,
              MIN("noticeDate") AS since, MAX("fetchedAt") AS fetched,
              -- A state counts as covered when its own record was read
@@ -433,7 +436,7 @@ async function loadLayoffTracker(limit = 40): Promise<LayoffTrackerData | null> 
 
     return {
       rows: merged,
-      year: { year: yearStart.getUTCFullYear(), layoffs: stats.ny, workers: stats.wy ?? 0, states: stats.sy },
+      year: { year: totalYear, layoffs: stats.ny, workers: stats.wy ?? 0, states: stats.sy },
       last30: { notices: stats.n30, workers: stats.w30 ?? 0, states: stats.s30 },
       total: { notices: stats.n, states: stats.s, since: stats.since ? stats.since.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: TZ }) : '' },
       statesCovered: stats.covered,

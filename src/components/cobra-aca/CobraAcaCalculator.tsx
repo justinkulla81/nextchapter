@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { DeadlineEmailBox } from '@/components/cobra-aca/DeadlineEmailBox'
 import { LaidOffStart } from '@/components/cobra-aca/LaidOffStart'
 import { compare, deadlines, money, type CompareResult, type CoverageYear, type Deadlines } from '@/lib/cobra-aca/calc'
-import { MARKETPLACE_LABEL, STATE_FACTS } from '@/lib/cobra-aca/states'
+import { MARKETPLACE_LABEL, PRICE_YEAR, PRIOR_YEAR, STATE_FACTS } from '@/lib/cobra-aca/states'
 import { MARKETPLACE, PTC } from '@/lib/cobra-aca/rules'
 import { parseLastDay, plausibleLastDay } from '@/lib/tools/layoff-deadlines'
 import { ALL_STATE_CODES, stateName, stateSlug } from '@/lib/seo/states'
@@ -31,7 +31,7 @@ const num = (raw: string): number => Number(raw.replace(/[$,\s]/g, ''))
  * follows the IRS tables in src/lib/cobra-aca/rules.ts and says it is an estimate. The email box and the journey question come after the result.
  */
 export function CobraAcaCalculator({ initialState = '', journeyChoices }: { initialState?: string; journeyChoices: { slug: string; label: string }[] }) {
-  const [coverageYear, setCoverageYear] = useState<CoverageYear>(2026)
+  const [coverageYear, setCoverageYear] = useState<CoverageYear>(PRICE_YEAR)
   const [state, setState] = useState(initialState)
   // A link from a state page (?state=TX) preselects the state. Read after load so the server-rendered page stays the same for everyone.
   useEffect(() => {
@@ -77,7 +77,7 @@ export function CobraAcaCalculator({ initialState = '', journeyChoices }: { init
         <fieldset>
           <legend className="text-sm font-medium text-navy">Which year will the new coverage be in?</legend>
           <div className="mt-2 flex gap-2" role="group">
-            {([2026, 2027] as const).map((y) => (
+            {([PRICE_YEAR, PRIOR_YEAR] as const).map((y) => (
               <button
                 key={y}
                 type="button"
@@ -85,11 +85,11 @@ export function CobraAcaCalculator({ initialState = '', journeyChoices }: { init
                 onClick={() => setCoverageYear(y)}
                 className={cn('h-11 flex-1 rounded-lg border px-4 text-sm font-semibold', coverageYear === y ? 'border-action bg-action text-action-foreground' : 'border-border bg-white text-navy hover:bg-off-white')}
               >
-                {y === 2026 ? 'Rest of 2026' : 'Starting in 2027'}
+                {y} coverage
               </button>
             ))}
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">Coverage from now through December uses the 2026 rules; open enrollment for 2027 starts November 1 and uses the 2027 rules.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Pick the year you need coverage in. Each year has its own prices and IRS table.</p>
         </fieldset>
 
         <div className="grid gap-4 sm:grid-cols-2">

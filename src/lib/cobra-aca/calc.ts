@@ -82,7 +82,7 @@ export function compare(input: CompareInput): CompareResult {
   const pct = (input.annualIncome / fpl) * 100
   const medicaidPct = (input.annualIncome / medicaidFplAmount(input.householdSize, region)) * 100
   const useQuote = typeof input.marketplaceMonthly === 'number' && input.marketplaceMonthly > 0
-  const marketplaceMonthly = useQuote ? (input.marketplaceMonthly as number) : facts.benchmark[2026]
+  const marketplaceMonthly = useQuote ? (input.marketplaceMonthly as number) : facts.benchmark[input.coverageYear]
   const share = applicablePercent(input.coverageYear, pct)
 
   let eligibility: Eligibility
@@ -122,7 +122,7 @@ export function creditAtCliff(coverageYear: CoverageYear, state: string, househo
   const income = fplAmount(coverageYear, householdSize, region) * (PTC[coverageYear].capFpl / 100)
   const share = applicablePercent(coverageYear, PTC[coverageYear].capFpl) ?? 0
   const contributionMonthly = (share * income) / 12
-  return { income, creditMonthly: Math.max(0, STATE_FACTS[state].benchmark[2026] - contributionMonthly) }
+  return { income, creditMonthly: Math.max(0, STATE_FACTS[state].benchmark[coverageYear] - contributionMonthly) }
 }
 
 // ---- Dates ----------------------------------------------------------------------------------------------------------------

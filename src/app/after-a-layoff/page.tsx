@@ -1,3 +1,4 @@
+import { LAYOFFS_AND_DISCHARGES } from '@/lib/facts/current-figures'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -163,7 +164,7 @@ export default async function AfterALayoffPage({ searchParams }: { searchParams:
               NextChapter works from your applications, your networking and your learning, not just your résumé, and tailors every step to you.
             </p>
             <p className="mx-auto mt-3 max-w-2xl text-sm text-muted-foreground">
-              You are not the only one: BLS counted 15.58 million layoffs and discharges from January to September 2026.
+              You are not the only one: BLS counted {LAYOFFS_AND_DISCHARGES.millions} million layoffs and discharges from {LAYOFFS_AND_DISCHARGES.period}.
             </p>
           </div>
         </section>

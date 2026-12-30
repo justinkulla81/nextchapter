@@ -126,8 +126,8 @@ export default async function PressPage() {
                   {LTU_JAN_SEP.period}, not seasonally adjusted. The change is +{LTU_JAN_SEP.whiteCollarShare.change} points, with a margin of ±{LTU_JAN_SEP.whiteCollarShare.margin90} at 90%, so it is beyond the margin of error. For all unemployed workers the share is {LTU_JAN_SEP.allShare.y2026}% against {LTU_JAN_SEP.allShare.y2025}% (+{LTU_JAN_SEP.allShare.change}, ±{LTU_JAN_SEP.allShare.margin90}).
                 </p>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Single-month figures for smaller groups, such as workers 45 and over, swing widely from month to month and have no published margin of error. We do not quote them.</p>
-                <Cite id="ltu" text={citationText('White Collar Employment Report, October 2026: unemployed workers out 27+ weeks, January–September 2026 vs 2025', 'October 2026 edition', reportUrl, '{DATE}')} />
-                <p className="mt-3 text-sm"><Link href={LTU_JAN_SEP.reportPath} className={LINK}>October 2026 report</Link>{' · '}<span className="text-muted-foreground">{LTU_JAN_SEP.source}</span></p>
+                <Cite id="ltu" text={citationText(`White Collar Employment Report, ${LTU_JAN_SEP.edition}: unemployed workers out 27+ weeks, January–September 2026 vs 2025`, `${LTU_JAN_SEP.edition} edition`, reportUrl, '{DATE}')} />
+                <p className="mt-3 text-sm"><Link href={LTU_JAN_SEP.reportPath} className={LINK}>{LTU_JAN_SEP.edition} report</Link>{' · '}<span className="text-muted-foreground">{LTU_JAN_SEP.source}</span></p>
               </article>
 
               <article className={CARD} aria-labelledby="fig-layoffs">

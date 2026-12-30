@@ -21,13 +21,13 @@ describe('severance rules: sources and dates', () => {
 })
 
 describe('severance rules: the published figures', () => {
-  it('uses the withholding and payroll figures in IRS Publication 15 (2026)', () => {
-    expect(WITHHOLDING.taxYear).toBe(2026)
+  it('uses the withholding and payroll figures in IRS Publication 15 (2027)', () => {
+    expect(WITHHOLDING.taxYear).toBe(2027)
     expect(WITHHOLDING.supplementalRate).toBe(0.22)
     expect(WITHHOLDING.supplementalRateOver).toBe(0.37)
     expect(WITHHOLDING.supplementalThreshold).toBe(1_000_000)
     expect(WITHHOLDING.socialSecurityRate).toBe(0.062)
-    expect(WITHHOLDING.socialSecurityWageBase).toBe(184_500)
+    expect(WITHHOLDING.socialSecurityWageBase).toBe(192_300)
     expect(WITHHOLDING.medicareRate).toBe(0.0145)
     expect(WITHHOLDING.additionalMedicareRate).toBe(0.009)
     expect(WITHHOLDING.additionalMedicareThreshold).toBe(200_000)
