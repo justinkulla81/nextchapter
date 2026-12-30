@@ -1,3 +1,4 @@
+import { inResumeBook } from '@/lib/resume/resume-book'
 import type { Metadata } from 'next'
 import { getDashboardData } from '@/lib/dashboard/get-dashboard-data'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -68,5 +69,5 @@ export default async function ResumePage({
     analysisError: resume.analysisError,
   }))
 
-  return <ResumeRedesign versions={versions} fixes={resumeFixes?.items ?? []} narratives={narratives} resumeBookOptIn={profile.resumeBookOptIn} fromGap={fromGap} />
+  return <ResumeRedesign versions={versions} fixes={resumeFixes?.items ?? []} narratives={narratives} resumeBookOptIn={inResumeBook(profile)} fromGap={fromGap} />
 }

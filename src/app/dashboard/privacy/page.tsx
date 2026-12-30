@@ -1,3 +1,4 @@
+import { inResumeBook } from '@/lib/resume/resume-book'
 import { SITUATION_FIELDS } from '@/lib/journey/situation'
 import type { Metadata } from 'next'
 import { getDashboardProfile } from '@/lib/dashboard/get-dashboard-data'
@@ -185,7 +186,7 @@ export default async function PrivacyPage({ searchParams }: { searchParams: Prom
                   scopes: c.consentScopes,
                 }))}
               />)}
-          {block('resume-book', 'Résumé Book', 'On by default, and switched on the first time you upload a résumé. It does not depend on your dossier. Turn it off any time.', <ResumeBookOptIn optedIn={profile.resumeBookOptIn} />)}
+          {block('resume-book', 'Résumé Book', 'Off until you turn it on, here or when you upload a résumé. It does not depend on your dossier. Turn it off any time.', <ResumeBookOptIn optedIn={inResumeBook(profile)} />)}
           <LeaderboardOptInSettings optedIn={profile.leaderboardOptIn} displayMode={profile.leaderboardDisplayMode} confidentialSearchMode={profile.confidentialSearchMode} />
           {block('email', 'Email', 'How often you hear from us, and which emails. Members who have not visited in a few weeks automatically get fewer. Your Market Reality Report and any reminder emails always send.',
             <div className="space-y-8">

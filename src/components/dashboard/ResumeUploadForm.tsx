@@ -27,7 +27,7 @@ export interface ResumeUploadNarrativeOption {
 export function ResumeUploadForm({
   narratives = [],
   showNarrativePicker = true,
-  resumeBookOptIn = true,
+  resumeBookOptIn = false,
   redesign = false,
   background = false,
   initialError,
@@ -38,9 +38,7 @@ export function ResumeUploadForm({
   // narrative" (including "+ New narrative") there is a dead-end option,
   // not a real choice.
   showNarrativePicker?: boolean
-  // Current CandidateProfile.resumeBookOptIn — defaults true since a
-  // brand-new onboarding visitor has no profile yet to read this from, and
-  // true is also the schema default every new profile gets anyway.
+  // What the member chose before (inResumeBook). Unticked until they say yes (owner decision, 2026-12-30).
   resumeBookOptIn?: boolean
   /** Redesigned page: a titled section, no box, no green file button, and a reason beside the disabled Upload. */
   redesign?: boolean
