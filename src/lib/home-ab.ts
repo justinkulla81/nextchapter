@@ -1,15 +1,15 @@
 import { classifyUserAgent } from '@/lib/http/user-agent'
 
-// Homepage test: the control page against a variant whose hero is the journey picker's first question.
+// Homepage test. OFF since 2026-12-30: the owner replaced the homepage, so there is one version. The machinery stays for the next test.
 //
 // How it works. The homepage stays a cached page. src/proxy.ts decides, per request, which cached page to serve at "/":
 // a human visitor with no account is assigned once (a cookie, no personal data), and the variant is served by REWRITING
 // "/" to /ab/home-b, so the address, the canonical link and the cache all stay as they were and nobody sees a flash of the
-// other version. Bots and crawlers, people with a session, and everyone when the kill switch is on always get the control
+// other version. Bots and crawlers, people with a session, and everyone when the test is off always get the control
 // and are never given the cookie, so search engines only ever see the page they see today.
 //
-// Kill switch: set HOME_AB=off in Vercel (production) and redeploy. Everyone then gets the control, even people who already
-// hold a variant cookie. Unset or any other value: the test runs.
+// Switch: the test runs only when HOME_AB=on in Vercel (production). Unset or any other value: everyone gets the control, even
+// people who already hold a variant cookie. Build the new variant in /ab/home-b before turning it on.
 //
 // Measurement without a schema change: the visit beacon (src/app/api/track/homepage-visit/route.ts) stamps each homepage
 // PAGE_VIEW of an assigned visitor with HOME_AB_STAMP_PREFIX + variant in the otherwise unused `href` column, and the admin
@@ -23,7 +23,7 @@ export const HOME_AB_STAMP_PREFIX = 'ab:home:'
 
 export type HomeVariant = 'a' | 'b'
 
-export const homeAbOn = (value: string | undefined = process.env.HOME_AB): boolean => (value ?? '').trim().toLowerCase() !== 'off'
+export const homeAbOn = (value: string | undefined = process.env.HOME_AB): boolean => (value ?? '').trim().toLowerCase() === 'on'
 
 export function readHomeVariant(raw: string | undefined | null): HomeVariant | null {
   return raw === 'a' || raw === 'b' ? raw : null
@@ -36,7 +36,7 @@ export interface HomeVariantDecision {
 }
 
 /**
- * Which homepage this request gets. Control ('a') without a cookie for the kill switch, a signed-in session, and anything
+ * Which homepage this request gets. Control ('a') without a cookie for the test being off, a signed-in session, and anything
  * that is not clearly a person's browser; otherwise the cookie's variant, or a new 50/50 assignment.
  */
 export function decideHomeVariant(input: {
