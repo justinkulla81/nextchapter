@@ -5,6 +5,7 @@ import { Logo } from '@/components/Logo'
 import { LetGoStart } from '@/components/marketing/LetGoStart'
 import { UnemploymentStart } from '@/components/marketing/UnemploymentStart'
 import { letGoFrom } from '@/lib/layoffs/let-go'
+import { FASHION } from '@/lib/layoffs/let-go-fashion'
 import type { LetGoState } from '@/lib/layoffs/let-go-types'
 import { INDUSTRIES } from '@/lib/seo/topics'
 import { unemploymentStates } from '@/lib/marketing/unemployment-start'
@@ -148,7 +149,7 @@ export default async function AfterALayoffPage({ searchParams }: { searchParams:
 
       <main>
         <section aria-labelledby="fired-heading" className="bg-tint-sky px-6 py-16 sm:py-24">
-          <LetGoStart initial={initial} industries={INDUSTRIES.map((i) => i.name)} utmSource={typeof sp.utm_source === 'string' ? sp.utm_source : null} />
+          <LetGoStart initial={initial} industries={[...INDUSTRIES.map((i) => i.name), FASHION].sort()} utmSource={typeof sp.utm_source === 'string' ? sp.utm_source : null} />
         </section>
 
         <section aria-label="Why a résumé is not enough">

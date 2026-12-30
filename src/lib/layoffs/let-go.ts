@@ -1,4 +1,5 @@
 import 'server-only'
+import { Prisma } from '@prisma/client'
 import { headers } from 'next/headers'
 import { prisma } from '@/lib/prisma'
 import { heavy, memoTtl } from '@/lib/db/heavy'
@@ -7,6 +8,7 @@ import { canonicalFromEmployerSlug, employerSlug } from '@/lib/seo/employer-slug
 import { ALL_STATE_CODES, stateName } from '@/lib/seo/states'
 import { bucketFromIndustryText, industryRawValues } from '@/lib/seo/topics'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
+import { FASHION, FASHION_COMPANIES } from '@/lib/layoffs/let-go-fashion'
 import { chooseEmployers, shownName, SHOWN, type CompanySuggestion, type EmployerRow, type LetGoState } from '@/lib/layoffs/let-go-types'
 
 const HOUR = 3600_000
@@ -15,12 +17,13 @@ type Pool = { total: number; inState: number; rows: EmployerRow[] }
 
 // At most 80 narrow rows (~100 B each) per industry and state, held for 6 hours.
 const pool = memoTtl(6 * HOUR, (industry: string, state: string) => `${industry}|${state}`, (industry: string, state: string): Promise<Pool> => heavy(async () => {
+  const inLine = industry === FASHION ? Prisma.sql`c."canonicalNameNormalized" = ANY(${[...FASHION_COMPANIES]})` : Prisma.sql`p.industry = ANY(${industryRawValues(industry)})`
   const rows = await prisma.$queryRaw<(EmployerRow & { total: number; inState: number })[]>`
     SELECT c.name, c."canonicalNameNormalized" AS cn, c.id, p."openNow", (${state} = ANY(p.states)) AS here,
       (p."warnFilings12mo" > 0 OR p."layoffNews12mo" > 0) AS "laidOff",
       (count(*) OVER ())::int AS total, (count(*) FILTER (WHERE ${state} = ANY(p.states)) OVER ())::int AS "inState"
     FROM "CompanyHiringProfile" p JOIN "Company" c ON c.id = p."companyId"
-    WHERE p.industry = ANY(${industryRawValues(industry)}) AND p."openNow" >= 25
+    WHERE ${inLine} AND p."openNow" >= 25
     ORDER BY here DESC, p."openNow" DESC LIMIT 80`
   return { total: rows[0]?.total ?? 0, inState: rows[0]?.inState ?? 0, rows }
 }))
@@ -53,7 +56,8 @@ async function findCompany(typed: string): Promise<Match | null> {
 export async function letGoFrom(input: { company?: string; industry?: string }): Promise<LetGoState> {
   const typed = (input.company ?? '').trim().slice(0, 80)
   const company = input.industry ? null : await findCompany(typed)
-  const industry = bucketFromIndustryText(input.industry || company?.industry)
+  const fashion = input.industry === FASHION || (company !== null && FASHION_COMPANIES.has(company.cn))
+  const industry = fashion ? FASHION : bucketFromIndustryText(input.industry || company?.industry)
   if (!industry) return { status: 'unknown', typed }
   const h = await headers()
   const region = h.get('x-vercel-ip-country') === 'US' ? (h.get('x-vercel-ip-country-region') ?? '').toUpperCase() : ''
