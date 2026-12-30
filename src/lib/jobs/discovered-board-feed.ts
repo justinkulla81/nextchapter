@@ -30,7 +30,9 @@ const BOARDS_PER_RUN = 500
 // Systems read at a set pace (PACED_HOSTS) get one worker of their own and at most this many boards a run, so the pace does not hold
 // up the other seven workers: on 2026-12-29, with Paylocity paced, every worker waited on its slots and runs read 50-100 boards of 500.
 // One worker at 1 s a request reads about 200 in the run's budget.
-const PACED_SYSTEMS: Record<string, number> = { paylocity: 180 }
+// Rippling takes two requests a board (the list and one job for the employer's name), so about 100 fit; in the general lane its
+// boards never came up behind older boards of other systems (none of 1,554 read by 2026-12-30).
+const PACED_SYSTEMS: Record<string, number> = { paylocity: 180, rippling: 100 }
 // The owner asked to be consulted before the board passes about 600k open jobs (crawlers re-rendering job pages cost egress).
 // New rows stop at this size; confirming and archiving go on. Raise BOARD_OPEN_JOBS_CAP in Vercel once the owner agrees.
 

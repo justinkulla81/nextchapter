@@ -450,9 +450,10 @@ export function readWorkdayCheck(status: number, cfMitigated: string | null, bod
  * takes only boards of systems that are not paced, so none of them waits on a paced host's slots.
  */
 export function boardLanes<T extends { system: string }>(boards: readonly T[], paced: readonly string[]): (worker: number) => T | undefined {
-  const pacedQueue = boards.filter((b) => paced.includes(b.system))
+  // One lane per paced system (worker i reads paced[i], then helps with the rest), so two paced hosts never wait on each other.
+  const pacedQueues = paced.map((system) => boards.filter((b) => b.system === system))
   const otherQueue = boards.filter((b) => !paced.includes(b.system))
-  return (worker) => (worker === 0 ? pacedQueue.shift() ?? otherQueue.shift() : otherQueue.shift())
+  return (worker) => (worker < pacedQueues.length ? pacedQueues[worker].shift() ?? otherQueue.shift() : otherQueue.shift())
 }
 
 /** The addresses an Ashby board's jobs are held under: our lowercased key, and the board as its job links spell it (jobs.ashbyhq.com/PostHog/...). */
