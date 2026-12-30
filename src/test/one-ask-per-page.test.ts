@@ -36,6 +36,7 @@ describe('one registration ask per page', () => {
     const about = read('src/components/marketing/AboutPage.tsx').replace(/\s+/g, ' ')
     expect(about.match(/className=\{PILL\}/g)?.length).toBe(1)
     expect(read('src/components/marketing/SearchQuestionForm.tsx')).toMatch(/source="about"[\s\S]*?\n\s+quiet\n/)
+    expect(about).not.toMatch(/TZP|[Ll]ecturer/) // owner, 2026-12-30: no job history on this page
     expect(about).toContain('Our mission is to ensure every person knows the dignity of work.')
     expect(about).toContain('Jobs sustain people, communities and economies. But work is changing faster than anyone can keep up with alone. We envision a job market where communities come together, so every person has the support, resources and opportunities to take their next step.')
   })

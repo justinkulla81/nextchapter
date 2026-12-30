@@ -1,17 +1,19 @@
 import Image from 'next/image'
 import { AssessmentCtaLabel } from '@/components/ab/AssessmentCtaLabel'
 import { RefreshHero, RefreshPage, RefreshSection, Three } from '@/components/marketing/refresh/parts'
-import { H2, PILL, TEXT_LINK } from '@/components/marketing/refresh/styles'
+import { PILL, TEXT_LINK } from '@/components/marketing/refresh/styles'
 import { AboutContactForm } from '@/components/marketing/SearchQuestionForm'
 import { TrackedLink } from '@/components/marketing/TrackedLink'
 import { COMPANY_LINKEDIN_URL, COMPANY_X_URL, FOUNDER_LINKEDIN_URL } from '@/lib/contact/constants'
+import { FOUNDER_LINE } from '@/lib/marketing/founder-line'
 import { MARKET_REALITY_START_HREF } from '@/lib/onboarding/resume-rule'
 import { START_LABEL } from '@/lib/onboarding/start-label'
 import { POSITIONING } from '@/lib/seo/facts'
 
 // /about in the 2027 look (owner, 2026-12-30): why we exist, who we work with, what we publish, who runs it and how to reach us. What the
 // product does is on the home page and How it works. The mission and vision are the owner's words (CLAUDE.md): never reword, shorten or
-// extend them. The founder's facts match /press and /authors/justin-kulla.
+// extend them. The founder gets the one approved line, with no list of
+// past or current jobs (owner, 2026-12-30).
 
 const WHO = [
   { title: 'People looking for work', body: 'Laid off, out of work for months, returning after leave or changing careers. Joining is free for Members, always.', link: { label: 'See how it works', href: '/how-it-works' } },
@@ -23,13 +25,6 @@ const PUBLISHED = [
   { title: 'White Collar Employment Report', body: 'A monthly report on professional jobs: who is hiring, who is cutting and what is changing.', link: { label: 'Read the latest report', href: '/reports/latest' } },
   { title: 'Layoff tracker', body: 'Layoff notices filed with the states, and layoffs in the news, by state and company.', link: { label: 'See recent layoffs', href: '/layoffs' } },
   { title: 'Salaries', body: 'What employers say they will pay, by job title, from their own postings.', link: { label: 'Look up a job title', href: '/salaries' } },
-]
-
-const FOUNDER_FACTS = [
-  { when: 'Founder', what: 'Started BusinessBlocks, a venture-backed education company for small businesses, and led it as CEO through its exit to AmTrust Financial, a Fortune 500 company.' },
-  { when: 'Operator', what: 'SVP and Head of Global M&A and Venture Investments at AmTrust, and CTO of Edgenuity. Started in technology at Credit Suisse and Google.' },
-  { when: 'Investor', what: 'Partner at TZP Group, leading impact and education investments. Founding member of Weld North, where he invested in Imagine Learning, The Learning House and Performance Matters.' },
-  { when: 'Education', what: 'MBA from MIT, Master of Public Administration from Harvard and a master’s in Information Systems Management from Carnegie Mellon. Lecturer at Stanford and MIT.' },
 ]
 
 const FOLLOW = 'inline-flex min-h-11 items-center font-semibold text-white underline underline-offset-4'
@@ -71,26 +66,12 @@ export function AboutPage() {
         <Three items={PUBLISHED} page="about" />
       </RefreshSection>
       {/* #justin-kulla is linked from outside: keep it on this section. */}
-      <section id="justin-kulla" aria-labelledby="founder" className="scroll-mt-6 py-16">
-        <div className="mx-auto grid max-w-6xl gap-10 px-6 lg:grid-cols-[1fr_1.5fr] lg:gap-14 [&>*]:min-w-0">
-          <div>
-            <h2 id="founder" className={H2}>Who runs NextChapter</h2>
-            <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-              Justin Kulla has spent nearly 20 years as an investor, founder and operator in education technology. NextChapter is an education and
-              workforce technology company.
-            </p>
-            <TrackedLink href={FOUNDER_LINKEDIN_URL} event="founder_linkedin_clicked" properties={{ page: 'about' }} className={`mt-2 ${TEXT_LINK}`}>Justin on LinkedIn</TrackedLink>
-          </div>
-          <dl className="space-y-6">
-            {FOUNDER_FACTS.map((f) => (
-              <div key={f.when} className="grid gap-1 sm:grid-cols-[7rem_1fr]">
-                <dt className="text-base font-semibold text-brand">{f.when}</dt>
-                <dd className="text-base leading-relaxed text-ink">{f.what}</dd>
-              </div>
-            ))}
-          </dl>
+      <RefreshSection id="justin-kulla" title="Who runs NextChapter">
+        <div className="mx-auto max-w-2xl text-center">
+          <p className="text-lg leading-relaxed text-muted-foreground">{FOUNDER_LINE}</p>
+          <TrackedLink href={FOUNDER_LINKEDIN_URL} event="founder_linkedin_clicked" properties={{ page: 'about' }} className={`mt-2 ${TEXT_LINK}`}>Justin on LinkedIn</TrackedLink>
         </div>
-      </section>
+      </RefreshSection>
       <section id="contact" aria-labelledby="contact-heading" className="scroll-mt-6 bg-navy py-16 text-white">
         <div className="mx-auto grid max-w-5xl items-center gap-10 px-6 lg:grid-cols-[1fr_1.3fr] [&>*]:min-w-0">
           <div>
