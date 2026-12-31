@@ -26,7 +26,7 @@ import { boardFingerprint, claimSnapshotRefresh, eachPart, inBackground, readMan
 import { decodeBoardPart, encodeBoardPart } from '@/lib/jobs/board-snapshot-codec'
 import { annualPayForSort, type BoardSort } from '@/lib/jobs/board-search'
 import { sectorKeep } from '@/lib/jobs/employer-sector'
-import { jobSocsHeld, loadBreadthClassifier, loadJobSocs, type BreadthClassifier, type BreadthPlacement } from '@/lib/jobs/search-breadth-server'
+import { jobSocsHeld, loadBreadthClassifier, loadJobSocs, type JobOccupations, type BreadthClassifier, type BreadthPlacement } from '@/lib/jobs/search-breadth-server'
 import { emailBreadthFor, type Breadth } from '@/lib/jobs/search-breadth'
 import {
   marketTierFor,
@@ -114,6 +114,11 @@ const priorClosures = (p: LightRow, closedCounts: Map<string, number>) => closed
 function keepRelevant(all: LightRow[], closedCounts: Map<string, number>, listed: Map<string, number>): LightRow[] {
   const nowMs = Date.now()
   return onBoardSave(all).filter((p) => notGhost(p, priorClosures(p, closedCounts), nowMs, listed))
+}
+
+/** keepRelevant for one row read on its own (board-quick.ts), without the closure counts and still-listed confirmations a whole board has. */
+export function keepBoardRow(row: BoardRankRow): boolean {
+  return keepRelevant([row], new Map(), new Map()).length > 0
 }
 
 /** The rows that pass everything keepRelevant tests but ghost risk: what a row's own fields decide, so it changes only with the row. */
@@ -1019,6 +1024,8 @@ export interface BoardShortlist {
   }
   /** What the member's dismissals changed (job-dismiss.ts): jobs left out, and the rules, for "Because you passed on …". */
   dismiss: { hidden: number; rules: DismissRules | null }
+  /** The list was ranked from part of the board (board-quick.ts): more jobs may match, so its totals are "at least". */
+  partial?: boolean
   /** For each of opts.views: the jobs the board would show with that view (openTotal). */
   keptCounts: Record<string, number>
   /** Jobs each source view would show (job-source.ts); empty when the source gate is off. */
@@ -1115,6 +1122,11 @@ export async function loadBoardShortlist(opts: {
   lift?: (p: BoardRankRow) => boolean
   /** A member is waiting on the page: a cold instance answers from the last board snapshot, up to a day old, and refreshes behind it. Never the emails. */
   staleOk?: boolean
+  /**
+   * The jobs to rank, instead of the whole board: a few thousand read for this member (board-quick.ts), with their occupations. Every
+   * total is then over those jobs, so the caller sets `partial` when more may match. For a server that holds no board.
+   */
+  rowsFrom?: (levelWhere: Prisma.ExclusiveJobPostingWhereInput) => Promise<{ rows: BoardRankRow[]; occupations: JobOccupations }>
 }): Promise<BoardShortlist> {
   // Only relevant jobs reach a member: not confidently outside the US, and not a
   // listing that looks evergreen or fake (see ghost-risk.ts). Excluded rows are kept
@@ -1144,14 +1156,17 @@ export async function loadBoardShortlist(opts: {
   const t0 = Date.now()
   const lap: Record<string, number> = {}
   const timed = <T,>(name: string, p: Promise<T>) => p.finally(() => (lap[name] = Date.now() - t0))
+  const given = opts.rowsFrom?.(levelWhere)
+  const givenOccupations = given?.then((g) => g.occupations)
+  givenOccupations?.catch(() => {}) // `rows` below fails with the same error
   const [light, classifier, dismissRules] = await Promise.all([
-    timed('rows', loadLightBoardRows(levelWhere, opts.postedWithinHours, opts.staleOk)),
-    breadth === 'off' ? null : timed('classifier', loadBreadthClassifier(opts.candidate)).catch((error) => {
+    timed('rows', given ? given.then((g) => g.rows) : loadLightBoardRows(levelWhere, opts.postedWithinHours, opts.staleOk)),
+    breadth === 'off' ? null : timed('classifier', loadBreadthClassifier(opts.candidate, givenOccupations)).catch((error) => {
       console.error('Search breadth unavailable, showing the whole window:', error)
       return null
     }),
     // Dismissals (job-dismiss.ts) apply everywhere a member's jobs are picked: board and emails.
-    loadDismissRules(candidateId).catch((error) => {
+    loadDismissRules(candidateId, undefined, givenOccupations).catch((error) => {
       console.error('Dismiss preferences unavailable:', error)
       return null
     }),
@@ -1209,7 +1224,7 @@ export async function loadBoardShortlist(opts: {
   if (lap.total >= SLOW_SHORTLIST_MS) {
     console.log('[board-timing]', JSON.stringify({ ...lap, jobs: light.length }))
     // Also as an event, so a slow Find a job load can be read back afterwards (Vercel's logs only stream live).
-    captureServerEvent(candidateId ?? 'system', 'board_shortlist_slow', { ...lap, jobs: light.length, views: Object.keys(opts.views?.keeps ?? {}).length, sourceViews: Object.keys(opts.sourceViews?.keeps ?? {}).length })
+    captureServerEvent(candidateId ?? 'system', 'board_shortlist_slow', { ...lap, jobs: light.length, quick: !!given, views: Object.keys(opts.views?.keeps ?? {}).length, sourceViews: Object.keys(opts.sourceViews?.keeps ?? {}).length })
   }
 
   let open = inOrder(ranked.openIds)

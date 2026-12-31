@@ -8,18 +8,21 @@ export function PivotBoardBanner({
   target,
   label,
   openTotal,
+  atLeast = false,
   clearHref = '/dashboard/find-my-job#job-recommendations',
 }: {
   target: string
   label: string
   openTotal: number
+  /** The list was read from part of the board: more may be open. */
+  atLeast?: boolean
   /** "Show all jobs": the board without the pivot filter, every other parameter (search, filters) kept. */
   clearHref?: string
 }) {
   return (
     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-brand/5 px-3 py-2 text-sm" role="status">
       <span className="text-foreground">
-        Showing <span className="font-medium">{label.toLowerCase()}</span> jobs from your pivot paths ({openTotal.toLocaleString()} open), mid-level included.
+        Showing <span className="font-medium">{label.toLowerCase()}</span> jobs from your pivot paths ({openTotal.toLocaleString()}{atLeast ? '+' : ''} open), mid-level included.
       </span>
       <span className="flex items-center gap-3">
         <TrackedLink href="/dashboard/pivot-paths" event="pivot_paths_opened" properties={{ surface: 'board_filter', target }} className="text-primary underline underline-offset-4">
