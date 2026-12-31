@@ -24,4 +24,8 @@ export const GET = cronBundle({
   'saved-job-closures': saved_job_closures,
   'firm-joined-notices': firm_joined_notices,
   'employer-brand-scan': employer_brand_scan,
+}, {
+  // These two have hung (board-warm on Dec 23, 26, 28 and 30, the inbox sweep on Dec 31). Each cap is just past the job's own limit.
+  'board-warm': 210_000,
+  'research-inbox-sweep': 130_000,
 })
