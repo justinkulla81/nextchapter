@@ -381,7 +381,6 @@ export const EMPLOYER_SITEMAP_BOARDS: readonly EmployerSitemapBoard[] = [
   { employer: "Fuelcell Energy", host: "careers.fuelcellenergy.com", sitemaps: ["https://careers.fuelcellenergy.com/sitemap.xml"], match: "/job/", format: 'microdata' }, // SuccessFactors, 45 job links
   { employer: "Hilmar Cheese", host: "jobs.hilmarcheese.com", sitemaps: ["https://jobs.hilmarcheese.com/sitemap.xml"], match: "/job/", format: 'microdata' }, // SuccessFactors, 42 job links
   { employer: "Subaru of Indiana Automotive", host: "careers.subaru-sia.com", sitemaps: ["https://careers.subaru-sia.com/sitemap.xml"], match: "/job/", format: 'microdata' }, // SuccessFactors, 41 job links
-  { employer: "Lakeside Foods", host: "careers.lakesidefoods.com", sitemaps: ["https://careers.lakesidefoods.com/sitemap.xml"], match: "/job/", format: 'microdata' }, // SuccessFactors, 40 job links
   { employer: "Partnerre", host: "careers.partnerre.com", sitemaps: ["https://careers.partnerre.com/sitemap.xml"], match: "/job/", format: 'microdata' }, // SuccessFactors, 40 job links
   { employer: "Knights of Columbus", host: "careers.kofc.org", sitemaps: ["https://careers.kofc.org/sitemap.xml"], match: "/job/", format: 'microdata' }, // SuccessFactors, 39 job links
   { employer: "Lausd", host: "careers.lausd.org", sitemaps: ["https://careers.lausd.org/sitemap.xml"], match: "/pc/job/", format: 'microdata' }, // SuccessFactors, 38 job links
@@ -457,11 +456,11 @@ export const EMPLOYER_SITEMAP_BOARDS: readonly EmployerSitemapBoard[] = [
   { employer: "ManTech", host: "careers.mantech.com", sitemaps: [], match: '/careers/JobDetail/', format: 'avature', search: "https://careers.mantech.com/en_US/careers/SearchJobs/" }, // Avature
   { employer: "UCLA Health", host: "uclahealth.avature.net", sitemaps: [], match: '/careers/JobDetail/', format: 'avature', search: "https://uclahealth.avature.net/careers/SearchJobs/" }, // Avature
   { employer: "Electronic Arts", host: "jobs.ea.com", sitemaps: [], match: '/careers/JobDetail/', format: 'avature', search: "https://jobs.ea.com/en_US/careers/SearchJobs/" }, // Avature
-  { employer: "Two Sigma", host: "careers.twosigma.com", sitemaps: [], match: '/careers/JobDetail/', format: 'avature', search: "https://careers.twosigma.com/careers/SearchJobs/" }, // Avature
+  { employer: "Two Sigma", host: "careers.twosigma.com", sitemaps: [], match: '/careers/JobDetail/', format: 'avature', search: "https://careers.twosigma.com/careers/OpenRoles/" }, // Avature (search moved to OpenRoles, 2026-12-31)
   { employer: "Bloomberg", host: "bloomberg.avature.net", sitemaps: [], match: '/careers/JobDetail/', format: 'avature', search: "https://bloomberg.avature.net/careers/SearchJobs/" }, // Avature
   // Louisville-region employers (2026-12-21): Atria Senior Living's headquarters, and the Louisville offices of Forvis Mazars and Jacobs.
   { employer: "Atria Senior Living", host: "www.atriacareers.com", sitemaps: ["https://www.atriacareers.com/careers-sitemap.xml"], match: "/careers/" }, // 919 job links
-  { employer: "Forvis Mazars", host: "forvis.avature.net", sitemaps: ["https://forvis.avature.net/experiencedcareers/sitemap_index.xml"], match: "/experiencedcareers/JobDetail/", format: 'avature' }, // Avature
+  { employer: "Forvis Mazars", host: "forvis.avature.net", sitemaps: [], match: '/experiencedcareers/JobDetail/', format: 'avature', search: "https://forvis.avature.net/experiencedcareers/SearchJobs/" }, // Avature; its sitemap lists only menu pages since 2026-12 (checked 2026-12-31)
   { employer: "Jacobs", host: "careers.jacobs.com", sitemaps: [], match: '/careers/JobDetail/', format: 'avature', search: "https://careers.jacobs.com/en_US/careers/SearchJobs/" }, // Avature
   // Louisville coverage gaps (2026-12-21). UofL Health's Workday board (uoflhealth.wd1) answers automated readers with a Cloudflare
   // bot check, so its own career site (NAS Activate, robots allow all) is read instead: ~480 jobs, all in the region. Papa John's
