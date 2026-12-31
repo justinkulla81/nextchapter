@@ -228,6 +228,12 @@ const nextConfig: NextConfig = {
         ['/tickets', '/conferences'],
         ['/register-now', '/conferences'],
         ['/data/layoffs', '/data'],
+        // The pay and skills data lives under /resources; /data/<topic> is the address people guess (/data/ai-skills-salary, 404 alert 2026-12-30).
+        ...['ai-skills-salary', 'ai-skills-pay', 'ai-skills-pay-premium', 'ai-skills'].map((s) => [`/data/${s}`, '/resources/ai-skills-pay-premium']),
+        ['/data/skills', '/resources/pay-data/skills'],
+        ['/data/pay-data', '/resources/pay-data'],
+        ['/data/pay', '/resources/pay-data'],
+        ['/data/salaries', '/salaries'],
         // The layoff download lives under /data; /layoffs.csv and /layoffs.json are the addresses people guess (404 alert, Nov 2026).
         ['/layoffs.csv', '/data/layoffs.csv'],
         ['/layoffs.json', '/data/layoffs.json'],

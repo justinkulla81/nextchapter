@@ -27,3 +27,17 @@ describe('state, portal and feed addresses', () => {
     expect(by('/sitemap.rss')).toBe('/feeds/layoffs')
   })
 })
+
+// 404 alert 2026-12-30: pay and skills data guessed under /data, where the layoff data lives.
+describe('pay and skills data guessed under /data', () => {
+  it('each redirects to its page', async () => {
+    const config = (await import('../../next.config')).default
+    const redirects = (await config.redirects?.()) ?? []
+    const by = (s: string) => redirects.find((r) => r.source === s)?.destination
+    expect(by('/data/ai-skills-salary')).toBe('/resources/ai-skills-pay-premium')
+    expect(by('/data/ai-skills')).toBe('/resources/ai-skills-pay-premium')
+    expect(by('/data/skills')).toBe('/resources/pay-data/skills')
+    expect(by('/data/pay-data')).toBe('/resources/pay-data')
+    expect(by('/data/salaries')).toBe('/salaries')
+  })
+})
