@@ -8,9 +8,9 @@ export interface CronSchedule {
   maxGapMinutes: number
 }
 
-/** Job name for a cron path: `/api/cron/gmail-sync` → `gmail-sync`. */
+/** Job name for a cron path, as its runs are recorded: `/api/cron/gmail-sync` → `gmail-sync`, `/api/cron/rankings?run=b` → `rankings`. */
 export function jobNameFromPath(path: string): string {
-  return path.replace(/^\/api\/cron\//, '')
+  return path.replace(/^\/api\/cron\//, '').replace(/\?.*$/, '')
 }
 
 /**
@@ -79,7 +79,14 @@ export const EXTERNAL_JOBS: readonly CronSchedule[] = [
 
 /** Every job the watchdog and Job health judge: the crons and the externally started jobs. */
 export function watchedSchedules(): CronSchedule[] {
-  return [...cronSchedules(), ...EXTERNAL_JOBS]
+  // A route with several crons (competitor-watch, ?job=news, ?job=refresh) records every run under one name: judge it once, by its most
+  // frequent schedule. Judged per address, the others never had a run on record and were reported overdue though they ran.
+  const byJob = new Map<string, CronSchedule>()
+  for (const s of [...cronSchedules(), ...EXTERNAL_JOBS]) {
+    const held = byJob.get(s.job)
+    if (!held || s.maxGapMinutes < held.maxGapMinutes) byJob.set(s.job, s)
+  }
+  return [...byJob.values()]
 }
 
 /**

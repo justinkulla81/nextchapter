@@ -357,13 +357,19 @@ export function parseColoradoWarn(buf: Buffer): WarnRow[] {
 
 /**
  * Ohio publishes the year's notices as a CSV behind a page that builds its
- * table in the browser; the file sits at a predictable address per year.
+ * table in the browser. The page names the file; its address is not
+ * predictable (the state moved it on 2026-11-04 and the old one answered 404
+ * for eight weeks), so the link is read off the page each time.
  * Two filler rows come before the header. "City/County" holds both.
  */
-export const ohioWarnFile = (year = new Date().getFullYear()) =>
-  `https://dam.assets.ohio.gov/raw/upload/jfs.ohio.gov/${year}/${year}-warn-notice.csv`
 export const OHIO_PAGE =
   'https://jfs.ohio.gov/job-workforce-services/job-programs-and-services/submit-a-warn-notice/current-public-notices-of-layoffs-and-closures'
+
+/** The newest year's CSV named on Ohio's page, or null. */
+export function resolveOhioFile(pageHtml: string): string | null {
+  const files = [...pageHtml.matchAll(/https:\/\/dam\.assets\.ohio\.gov\/[^"'\\\s<>]*?(20\d{2})-warn-notice\.csv/gi)].map((m) => ({ url: m[0], year: Number(m[1]) }))
+  return files.sort((a, b) => b.year - a.year)[0]?.url ?? null
+}
 
 export function parseOhioWarn(buf: Buffer): WarnRow[] {
   const rows = parseCsv(buf.toString('utf8').replace(/^\uFEFF/, ''))
@@ -1158,7 +1164,7 @@ export const SOUTH_CAROLINA_PAGE = 'https://scworks.org/employer/employer-progra
 /** The newest file of each of the last two years, newest year first. */
 export function resolveSouthCarolinaPdfs(pageHtml: string): string[] {
   const best = new Map<number, { stamp: number; href: string }>()
-  for (const m of pageHtml.matchAll(/href="([^"]*?(20\d{2})(?:%20|\+| )South(?:%20|\+| )Carolina(?:%20|\+| )WARN_Report(?:%20|\+| )(\d{2})(\d{2})(\d{4})\.pdf)"/gi)) {
+  for (const m of pageHtml.matchAll(/href="([^"]*?(20\d{2})(?:%20|\+| )South(?:%20|\+| )Carolina(?:%20|\+| )WARN_Report(?:%20|\+| )(\d{2})(\d{2})(\d{4})(?:_\d+)?\.pdf)"/gi)) {
     const year = parseInt(m[2], 10)
     const stamp = parseInt(`${m[5]}${m[3]}${m[4]}`, 10) // YYYYMMDD from MMDDYYYY
     if (!best.has(year) || stamp > best.get(year)!.stamp) best.set(year, { stamp, href: m[1] })

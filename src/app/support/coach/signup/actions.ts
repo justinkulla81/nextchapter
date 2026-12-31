@@ -6,6 +6,7 @@ import { prisma } from '@/lib/prisma'
 import { createClient } from '@/lib/supabase/server'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { grantRoleIfMissing } from '@/lib/auth/role-grants'
+import { fileB2bSignupLeadLater } from '@/lib/crm/b2b-signup-lead'
 
 export type CompleteCoachSignupState = { error?: string } | undefined
 
@@ -29,6 +30,11 @@ async function finishCoachSignup(
   await grantRoleIfMissing(userId, 'coach')
 
   captureServerEvent(coach.id, 'coach_signup_completed', { coachId: coach.id })
+  fileB2bSignupLeadLater({
+    source: 'coach_signup', ref: coach.id, email: workEmail, fullName, orgName: firmName, orgType: 'COACHING_FIRM',
+    roles: ['COACH_PROSPECT'], channel: 'Coach signup', summary: 'Signed up as a coach',
+    note: ['Created a coach account.', firmName && `Firm: ${firmName}`, `Coaching focus: ${focus.toLowerCase()}`].filter(Boolean).join('\n'),
+  })
   return coach
 }
 
