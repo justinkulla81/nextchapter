@@ -7,6 +7,7 @@ import { classifyLocation } from '@/lib/jobs/us-location'
 import { getConfirmedGhostIds } from '@/lib/jobs/job-dismiss-server'
 import { isPublicJob, isStaleVerified } from '@/lib/jobs/public-job-page'
 import { PUBLIC_JOB_LIST_SELECT, withDescriptionStubs } from '@/lib/jobs/public-job-page-server'
+import { codePatterns, typedPlace } from '@/lib/jobs/location-search'
 import { parseScope } from '@/lib/leads/alert-scope'
 import { industryRawValues } from '@/lib/seo/topics'
 import { openToRelocatorIds, tagsForPostings } from '@/lib/workforce/relocation-network-server'
@@ -109,6 +110,23 @@ function hasText(column: Prisma.Sql, value: string): Prisma.Sql {
 }
 
 /**
+ * The job is in the place typed, whichever way the state is written (location-search.ts). The first condition is the one the index can
+ * answer; the second settles it. "Washington" is also typed for the capital, so the name alone still finds every Washington.
+ */
+function inPlace(typed: string): Prisma.Sql[] {
+  const place = typedPlace(typed)
+  if (!place || (place.city && isShortTerm(place.city))) return [hasText(Prisma.sql`location`, typed)]
+  if (place.city) return [Prisma.sql`location ILIKE ${contains(place.city)}`, Prisma.sql`(location ~* ${place.pattern} OR location ILIKE ${contains(typed)})`]
+  const [capitals, afterComma] = codePatterns(place.code)
+  const nameLike = contains(place.code === 'DC' ? 'Washington, D.C' : place.name)
+  const byName = place.code === 'WA' && /washington/i.test(typed) ? Prisma.sql`location ILIKE ${nameLike}` : Prisma.sql`location ~* ${place.pattern}`
+  return [
+    Prisma.sql`(location OPERATOR(extensions.%>) ${place.code} OR location ILIKE ${nameLike}${place.code === 'DC' ? Prisma.sql` OR location ILIKE ${contains(place.name)}` : Prisma.empty})`,
+    Prisma.sql`(location ~ ${capitals} OR location ~* ${afterComma} OR ${byName})`,
+  ]
+}
+
+/**
  * What the visitor asked for, one condition each; empty for the bare board. A word has no space in it, so finding it in TEXT is the same as
  * finding it in the title or the employer, and one index answers all the words and the place together.
  */
@@ -124,7 +142,7 @@ function searchConditions(query: PublicBoardQuery, industryIds?: string[], reloc
   else if (scope?.kind === 'function') and.push(Prisma.sql`"targetFunction" ILIKE ${likeLiteral(scope.value)}`)
   // "Director - Finance": a lone dash or & is not a word to look for.
   for (const word of scope ? [] : query.q.split(' ').filter((w) => LETTER_OR_DIGIT.test(w)).slice(0, MAX_WORDS)) and.push(hasText(TEXT, word))
-  if (query.loc) and.push(hasText(Prisma.sql`location`, query.loc))
+  if (query.loc) and.push(...inPlace(query.loc))
   if (query.remote) and.push(Prisma.sql`("targetRemotePolicy" = 'remote' OR location ILIKE '%remote%')`)
   if (query.minPay) and.push(Prisma.sql`("salaryMin" >= ${query.minPay} OR "salaryMax" >= ${query.minPay})`)
   if (query.levels?.length) and.push(Prisma.sql`level = ANY(${query.levels}::text[])`)
