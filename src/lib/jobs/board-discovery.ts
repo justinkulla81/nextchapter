@@ -49,6 +49,8 @@ function knownWorkdayTenants(): Set<string> {
   return new Set(hosts.map((h) => h.split('.')[0].toLowerCase()))
 }
 
+const UNNAMED_PER_RUN = 10
+
 async function checkWorkday(key: string): Promise<WorkdayCheck> {
   const [tenant, wd, site] = key.split('|')
   try {
@@ -65,6 +67,16 @@ async function checkWorkday(key: string): Promise<WorkdayCheck> {
   }
 }
 
+/** A Workday legal-entity name without its internal codes: "100 Panera, LLC" → "Panera, LLC", "Advance Stores Company Inc (500)" →
+ * "Advance Stores Company Inc", "Vicar Operating, Inc. dba VCA" → "VCA", "CH10 - BJB Bank Julius Baer & Co. Ltd." → "BJB Bank Julius Baer & Co. Ltd.". */
+export function cleanHiringOrg(raw: string | null | undefined): string | null {
+  let n = (raw ?? '').replace(/\s+/g, ' ').trim()
+  const dba = /\bd\/?b\/?a\.?\s+(.+)$/i.exec(n)
+  if (dba) n = dba[1].trim()
+  n = n.replace(/^(?:[A-Z]{0,4}_?\d{2,5}|[A-Z]{2,4}\d{0,4}(?=\s+-\s))(?:\s+-)?\s+(?=\S)/, '').replace(/\s*\(\d{1,5}\)\s*$/, '').trim()
+  return n || null
+}
+
 /** The employer a Workday job names itself (the job page's hiringOrganization), for a tenant we hold no jobs from yet. */
 async function workdayHiringOrg(key: string, path: string): Promise<string | null> {
   const [tenant, wd, site] = key.split('|')
@@ -75,7 +87,7 @@ async function workdayHiringOrg(key: string, path: string): Promise<string | nul
     })
     if (!r.ok) return null
     const d = (await r.json()) as { hiringOrganization?: { name?: string } }
-    const name = d.hiringOrganization?.name?.trim()
+    const name = cleanHiringOrg(d.hiringOrganization?.name)
     return name && name.length > 1 ? name : null
   } catch {
     return null
@@ -296,6 +308,20 @@ export async function runWorkdaySiteCheck(): Promise<WorkdaySiteCheckResult> {
  * first, at most `limit` a run, each then due again a day later.
  */
 export async function runDiscoveredWorkday(now = new Date(), limit = 50) {
+  // A live site whose name was not found when it was filed (the job page was challenged, and we held none of its jobs) was never read:
+  // 64 on 2026-12-31, Advance Auto Parts' 16,148 US jobs among them. Up to UNNAMED_PER_RUN a run are named from our rows or their first
+  // job's hiringOrganization, and read once named.
+  const unnamed = await prisma.discoveredBoard.findMany({
+    where: { system: 'workday', status: 'live', employer: null }, select: { id: true, key: true }, orderBy: { checkedAt: 'asc' }, take: UNNAMED_PER_RUN,
+  })
+  let named = 0
+  for (const u of unnamed) {
+    const [tenant, wd] = u.key.split('|')
+    let name = await workdayEmployer(tenant, wd)
+    if (!name) { const c = await checkWorkday(u.key); name = c.ok && c.firstPath ? await workdayHiringOrg(u.key, c.firstPath) : null }
+    await prisma.discoveredBoard.update({ where: { id: u.id }, data: name ? { employer: name, nextReadAt: now } : { checkedAt: new Date() } })
+    if (name) named += 1
+  }
   const due = await prisma.discoveredBoard.findMany({
     where: { system: 'workday', status: 'live', employer: { not: null }, nextReadAt: { lte: now } },
     select: { id: true, key: true, employer: true },
@@ -308,5 +334,5 @@ export async function runDiscoveredWorkday(now = new Date(), limit = 50) {
   if (due.length) {
     await prisma.discoveredBoard.updateMany({ where: { id: { in: due.map((d) => d.id) } }, data: { checkedAt: new Date(), nextReadAt: new Date(now.getTime() + 86_400_000) } })
   }
-  return { sites: boards.length, result }
+  return { sites: boards.length, named, result }
 }
