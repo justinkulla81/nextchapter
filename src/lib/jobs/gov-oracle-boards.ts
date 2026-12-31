@@ -28,7 +28,8 @@ export const GOV_ORACLE_BOARDS: OracleBoard[] = [
   { host: 'fa-ewca-saasfaprod1.fa.ocs.oraclecloud.com', site: 'CX_1', employer: 'University of Maine System', place: 'Maine' },
   { host: 'ibpbjb.fa.ocs.oraclecloud.com', site: 'CX_2011', employer: 'Washington Metropolitan Area Transit Authority', place: 'Washington, DC' },
   { host: 'iapiqy.fa.ocs.oraclecloud.com', site: 'CX_1', employer: 'Massachusetts Port Authority', place: 'Boston, MA' },
-  { host: 'ertd.fa.us2.oraclecloud.com', site: 'CX_1001', employer: 'Government of the District of Columbia', place: 'Washington, DC' },
+  // The site calls itself "DC Career Site": DeKalb County, not the District of Columbia.
+  { host: 'ertd.fa.us2.oraclecloud.com', site: 'CX_1001', employer: 'DeKalb County Georgia', place: 'Decatur, GA' },
   // Third round: school districts, state agencies, more counties and universities.
   { host: 'eobs.fa.us2.oraclecloud.com', site: 'CX_1001', employer: 'Gaston County Schools', place: 'Gaston County, NC' },
   { host: 'fa-exna-saasfaprod1.fa.ocs.oraclecloud.com', site: 'CX_1', employer: 'Henry County Schools', place: 'Henry County, GA' },
