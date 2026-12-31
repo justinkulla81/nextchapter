@@ -10,7 +10,7 @@ import { recordCoverage } from '@/lib/jobs/employer-coverage'
 import { stampVerified } from '@/lib/jobs/liveness-store'
 import { PHENOM_FEED_BOARDS, type PhenomFeedBoard } from '@/lib/jobs/phenom-boards'
 import {
-  boardsForRun, isUsJob, splitByExisting, jobTokens, linkToken, listLocation, localePath, phenomJobUrl, PHENOM_LIST_BUDGET_MS, PHENOM_MAX_NEW_PER_RUN, PHENOM_PAGE,
+  boardsForRun, heldTwice, isUsJob, splitByExisting, jobTokens, linkToken, listLocation, localePath, phenomJobUrl, PHENOM_LIST_BUDGET_MS, PHENOM_MAX_NEW_PER_RUN, PHENOM_PAGE,
   PHENOM_SPLIT_OVER, PHENOM_TOTAL_BUDGET_MS, US_STATE_NAMES, type PhenomListJob,
 } from '@/lib/jobs/phenom-feed-rules'
 
@@ -34,6 +34,8 @@ export interface PhenomFeedResult {
   revived: number
   /** Archived rows of other sources at a listed job's address, reopened with the page just read. */
   reopened: number
+  /** Our open rows of a job another source holds open too, closed as its duplicate. */
+  stoodAside: number
   candidates: number
   fetched: number
   created: number
@@ -130,7 +132,7 @@ export async function runPhenomFeed(now = new Date(), opts: { boards?: readonly 
   const started = Date.now()
   const expiresAt = new Date(now.getTime() + THIRTY_DAYS_MS)
   const boards = opts.boards ?? boardsForRun(PHENOM_FEED_BOARDS, now)
-  const res: PhenomFeedResult = { boards: boards.length, boardsRead: 0, usJobs: 0, confirmed: 0, archived: 0, revived: 0, reopened: 0, candidates: 0, fetched: 0, created: 0, skippedByScreen: 0, stoppedAtBudget: false, failedHosts: [] }
+  const res: PhenomFeedResult = { boards: boards.length, boardsRead: 0, usJobs: 0, confirmed: 0, archived: 0, revived: 0, reopened: 0, stoodAside: 0, candidates: 0, fetched: 0, created: 0, skippedByScreen: 0, stoppedAtBudget: false, failedHosts: [] }
   const todo: { board: PhenomFeedBoard; path: string; job: PhenomListJob }[] = []
 
   let nextBoard = 0
@@ -160,12 +162,22 @@ export async function runPhenomFeed(now = new Date(), opts: { boards?: readonly 
       const at = new Date()
       res.confirmed += await stampVerified(live.map((r) => ({ url: r.url, at })))
       const ours = onSite.filter((r) => r.addedBy === ADDED_BY)
-      const revive = ours.filter((r) => r.archivedAt && isListed(r.id)).map((r) => r.id)
+      // A job another source also holds open: our row steps aside as its duplicate (and is not revived), so the job is listed once.
+      const twice = heldTwice(onSite, listed.jobs, ADDED_BY)
+      const stepAside = ours.filter((r) => !r.archivedAt && twice.has(r.id))
+      for (let i = 0; i < stepAside.length; i += 1000) {
+        const part = stepAside.slice(i, i + 1000)
+        res.stoodAside += await prisma.$executeRaw`
+          UPDATE "ExclusiveJobPosting" p SET "archivedAt" = ${at}, "closeReason" = 'duplicate', "duplicateOfId" = v.of
+          FROM unnest(${part.map((r) => r.id)}::text[], ${part.map((r) => twice.get(r.id)!)}::text[]) AS v(id, of)
+          WHERE p.id = v.id AND p."archivedAt" IS NULL`
+      }
+      const revive = ours.filter((r) => r.archivedAt && isListed(r.id) && !twice.has(r.id)).map((r) => r.id)
       if (revive.length) {
         const r = await prisma.exclusiveJobPosting.updateMany({ where: { id: { in: revive } }, data: { archivedAt: null, closeReason: null, lastVerifiedAt: at, lastConfirmedAt: at, expiresAt } })
         res.revived += r.count
       }
-      const ourLive = ours.filter((r) => !r.archivedAt && isListed(r.id)).map((r) => r.id)
+      const ourLive = ours.filter((r) => !r.archivedAt && isListed(r.id) && !twice.has(r.id)).map((r) => r.id)
       for (let i = 0; i < ourLive.length; i += 1000) {
         await prisma.exclusiveJobPosting.updateMany({ where: { id: { in: ourLive.slice(i, i + 1000) } }, data: { lastConfirmedAt: at, expiresAt } })
       }

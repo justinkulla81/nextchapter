@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boardsForRun, isUsJob, jobTokens, linkToken, listLocation, localePath, phenomJobUrl, PHENOM_GROUPS } from '@/lib/jobs/phenom-feed-rules'
+import { boardsForRun, heldTwice, isUsJob, jobTokens, linkToken, listLocation, localePath, phenomJobUrl, PHENOM_GROUPS, type PhenomListJob } from '@/lib/jobs/phenom-feed-rules'
 import { PHENOM_FEED_BOARDS } from '@/lib/jobs/phenom-boards'
 
 describe('phenom feed rules', () => {
@@ -42,5 +42,21 @@ describe('splitByExisting', () => {
     ])
     expect(out.fresh.map((k) => k.url)).toEqual([b])
     expect(out.reopen).toEqual([{ job: { url: a }, id: 'r1' }])
+  })
+})
+
+describe('heldTwice: a job open under our row and another source\'s (2026-12-31)', () => {
+  const job = { jobId: '2002242', jobSeqNo: 'CISCISGLOBAL2002242EXTERNALENGLOBAL' } as PhenomListJob
+  const crawl = { id: 'c', url: 'https://careers.cisco.com/global/en/job/CISCISGLOBAL2002242EXTERNALENGLOBAL/Photonic-Packaging-Engineer', archivedAt: null, addedBy: 'ncrawl' }
+  const ours = { id: 'o', url: 'https://careers.cisco.com/global/en/job/2002242', archivedAt: null, addedBy: 'phenom_feed' }
+  it('our row steps aside for the open crawler row of the same job', () => {
+    expect([...heldTwice([crawl, ours], [job], 'phenom_feed')]).toEqual([['o', 'c']])
+  })
+  it('keeps ours when the other row is closed, or holds another job', () => {
+    expect(heldTwice([{ ...crawl, archivedAt: new Date() }, ours], [job], 'phenom_feed').size).toBe(0)
+    expect(heldTwice([{ ...crawl, url: 'https://careers.cisco.com/global/en/job/CISCISGLOBAL2009999EXTERNALENGLOBAL/x' }, ours], [job], 'phenom_feed').size).toBe(0)
+  })
+  it('a job no longer listed is not matched', () => {
+    expect(heldTwice([crawl, ours], [], 'phenom_feed').size).toBe(0)
   })
 })

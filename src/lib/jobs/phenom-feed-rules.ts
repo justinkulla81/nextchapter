@@ -85,3 +85,30 @@ export function splitByExisting<K extends { url: string }>(
   }
   return { fresh, reopen }
 }
+
+/**
+ * Our rows that step aside for another source's open row of the same listed job (2026-12-31: about 2,800 jobs at Phenom sites were
+ * open twice, the crawler's row at /job/<jobSeqNo> written after ours at /job/<jobId>). Our row -> the row it duplicates. Rows match a
+ * listed job by either of its tokens, so one job's two addresses meet here.
+ */
+export function heldTwice(
+  rows: { id: string; url: string; archivedAt: Date | null; addedBy: string | null }[], listed: PhenomListJob[], ours: string,
+): Map<string, string> {
+  const jobOf = new Map<string, string>()
+  for (const j of listed) for (const t of jobTokens(j)) jobOf.set(t, j.jobId ?? t)
+  const job = (url: string) => { const t = linkToken(url); return t ? jobOf.get(t) : undefined }
+  const other = new Map<string, string>()
+  for (const r of rows) {
+    if (r.archivedAt || r.addedBy === ours) continue
+    const k = job(r.url)
+    if (k && !other.has(k)) other.set(k, r.id)
+  }
+  const out = new Map<string, string>()
+  for (const r of rows) {
+    if (r.addedBy !== ours) continue
+    const k = job(r.url)
+    const o = k ? other.get(k) : undefined
+    if (o) out.set(r.id, o)
+  }
+  return out
+}
