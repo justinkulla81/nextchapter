@@ -56,6 +56,15 @@ describe('cronBundle', () => {
     expect(a).not.toHaveBeenCalled()
   })
 
+  it('moves on from a job that hangs past its cap', async () => {
+    const cronBundle = await load()
+    const hangs = vi.fn(() => new Promise<Response>(() => {}))
+    const after = vi.fn(async () => new Response('{}'))
+    const res = await cronBundle({ hangs, after }, { hangs: 20 })(req('Bearer test-secret-0123456789'))
+    expect(after).toHaveBeenCalled()
+    expect((await res.json()).results).toEqual({ hangs: 504, after: 200 })
+  })
+
   it('runs every job in order even when one fails or throws', async () => {
     const cronBundle = await load()
     const order: string[] = []

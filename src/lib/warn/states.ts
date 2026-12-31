@@ -1180,7 +1180,10 @@ const SC_ADDRESS_HEADER_X = 648
 export function parseSouthCarolinaItems(pages: PdfItem[][]): WarnRow[] {
   const out: WarnRow[] = []
   let scale = 1
-  for (const items of pages) {
+  for (const page of pages) {
+    // The list ends in a "Total WARN: 44 ... 4917" line close under the last notice; read as a wrapped line, it became part of that employer's name.
+    const total = page.find((i) => /^Total\s+WARN/i.test(i.s.trim()))
+    const items = total ? page.filter((i) => i.y > total.y + 3) : page
     const address = items.find((i) => /^Address$/.test(i.s))
     if (address) scale = address.x / SC_ADDRESS_HEADER_X
     const edges = fixedEdges(SC_BASE.map((c) => ({ key: c.key, from: c.from * scale })))

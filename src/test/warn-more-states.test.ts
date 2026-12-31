@@ -213,6 +213,11 @@ describe('South Carolina WARN PDF', () => {
       it_('DP World', 20, 479), it_('Spartanburg', 224, 479), it_('9/1/2026', 292, 479), it_('10/31/2026', 370, 479), it_('205', 451, 479), it_('Permanent Layoff', 483, 479), it_('226 GSP Logistics Parkway, Greer, SC 29651', 556, 479),
       it_('For more information about the Dislocated Worker Unit', 20, 300)]])
     expect(r26).toHaveLength(1)
+    // The total line sits where a second line of the last employer's name would.
+    const last = parseSouthCarolinaItems([[...header([102, 235, 284, 345, 439, 489, 648], 491),
+      it_('EnergySolutions', 20, 479), it_('Oconee', 224, 479), it_('12/30/2026', 292, 479), it_('1/5/2027', 370, 479), it_('75', 451, 479), it_('Permanent Layoff', 483, 479),
+      it_('Total WARN: 44', 120, 468), it_('4917', 451, 468)]])
+    expect(last[0]).toMatchObject({ employer: 'EnergySolutions', employees: 75 })
     expect(r26[0]).toMatchObject({ state: 'SC', employer: 'DP World', employees: 205, layoffType: 'Layoff', county: 'Spartanburg', address: '226 GSP Logistics Parkway, Greer, SC 29651' })
     expect(r26[0].noticeDate?.toISOString().slice(0, 10)).toBe('2026-09-01')
     expect(r26[0].effectiveDate?.toISOString().slice(0, 10)).toBe('2026-10-31')
