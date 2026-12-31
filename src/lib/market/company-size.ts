@@ -36,7 +36,7 @@ const companySizeSchema = z.object({
 
 async function classifyCompanySizeViaLLM(
   companyName: string
-): Promise<{ sizeBand: CompanySizeBand; confidence: number; reasoning: string } | null> {
+): Promise<{ sizeBand: CompanySizeBand; confidence: number; reasoning: string } | 'unrecognised' | 'failed'> {
   try {
     const client = getAnthropicClient()
     const stream = client.messages.stream({
@@ -57,17 +57,19 @@ If "${companyName}" isn't a real, identifiable company (e.g. it's a placeholder,
     })
     const message = await stream.finalMessage()
     const data = message.parsed_output
-    if (!data || !data.recognized || !data.sizeBand) return null
+    if (!data) return 'failed'
+    if (!data.recognized || !data.sizeBand) return 'unrecognised'
     return { sizeBand: data.sizeBand, confidence: data.confidence, reasoning: data.reasoning }
   } catch (error) {
     console.error('Failed to classify company size for', companyName, error)
-    return null
+    return 'failed'
   }
 }
 
-async function classifyAndCacheCompanySize(companyName: string, normalized: string): Promise<void> {
+/** True when the model answered, even if it could not place the name; false when the call failed and is worth another try. */
+async function classifyAndCacheCompanySize(companyName: string, normalized: string): Promise<boolean> {
   const classified = await classifyCompanySizeViaLLM(companyName)
-  if (!classified) return
+  if (typeof classified === 'string') return classified === 'unrecognised'
   await prisma.companySizeLookup.upsert({
     where: { companyNameNormalized: normalized },
     create: {
@@ -80,19 +82,23 @@ async function classifyAndCacheCompanySize(companyName: string, normalized: stri
     },
     update: {},
   })
+  return true
 }
 
 /**
- * Classifies and caches the size of companies the cache has never seen, a few at a time, within a time budget. For a cron
- * (the crm-scores cron sizes outplacement employers with it). Returns how many were classified.
+ * Asks the model for the size of companies nobody has sized yet, a few at a time, within a time budget. For a cron (the crm-scores
+ * cron sizes outplacement employers with it). Each answered company is stamped sizeCheckedAt, placed or not, so it is asked once; a
+ * failed call leaves it for the next run. Returns how many were answered.
  */
-export async function classifyCompanySizes(names: string[], opts: { concurrency?: number; budgetMs?: number } = {}): Promise<number> {
+export async function classifyCompanySizes(companies: { id: string; name: string }[], opts: { concurrency?: number; budgetMs?: number } = {}): Promise<number> {
   const deadline = Date.now() + (opts.budgetMs ?? 90_000)
-  const queue = [...new Map(names.map((n) => [normalizeOrgName(n), n])).entries()].filter(([norm]) => norm)
+  const queue = [...companies]
   let done = 0
   const worker = async () => {
     for (let next = queue.shift(); next && Date.now() < deadline; next = queue.shift()) {
-      await classifyAndCacheCompanySize(next[1], next[0])
+      const normalized = normalizeOrgName(next.name)
+      if (normalized && !(await classifyAndCacheCompanySize(next.name, normalized))) continue
+      await prisma.company.update({ where: { id: next.id }, data: { sizeCheckedAt: new Date() }, select: { id: true } })
       done++
     }
   }

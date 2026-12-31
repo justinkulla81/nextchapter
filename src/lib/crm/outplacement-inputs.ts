@@ -115,18 +115,19 @@ export async function loadOutplacementInputs(leads: { orgId: string; companyId: 
 /**
  * Employers of open outplacement leads whose size nobody knows yet (no band on the company, nothing in the size cache), A-graded
  * leads first, then the most recent. The crm-scores cron classifies a batch a night (classifyCompanySizes) so the size part of the
- * score rests on a real estimate. One narrow query, at most `limit` rows.
+ * score rests on a real estimate. Each is asked once (Company.sizeCheckedAt): until 2026-12-31 the names the model could not place
+ * came back every night and held up the rest of the queue. One narrow query, at most `limit` rows.
  */
-export async function unsizedOutplacementEmployers(limit: number): Promise<string[]> {
-  const rows = await prisma.$queryRaw<{ name: string }[]>`
-    select c.name from "CrmOpportunity" o
+export async function unsizedOutplacementEmployers(limit: number): Promise<{ id: string; name: string }[]> {
+  const rows = await prisma.$queryRaw<{ id: string; name: string }[]>`
+    select c.id, c.name from "CrmOpportunity" o
       join "CrmPipeline" p on p.id = o."pipelineId" and p.key = 'outplacement'
       join "CrmOrganization" org on org.id = o."orgId"
       join "Company" c on c.id = org."companyId"
-    where o.outcome = 'OPEN' and c."sizeBand" is null
+    where o.outcome = 'OPEN' and c."sizeBand" is null and c."sizeCheckedAt" is null
       and not exists (select 1 from "CompanySizeLookup" l where l."companyNameNormalized" = c."canonicalNameNormalized")
     order by (o."leadQuality" = 'A') desc, o."createdAt" desc
     limit ${limit}`
   const curated = new Set(COMPANY_SIZE_TIERS.map((t) => normalizeOrgName(t.name)))
-  return rows.map((r) => r.name).filter((x) => !curated.has(normalizeOrgName(x)))
+  return rows.filter((r) => !curated.has(normalizeOrgName(r.name)))
 }

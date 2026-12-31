@@ -7860,6 +7860,8 @@ model Company {
   // job ask once per company (an unrecognised name stays unrecognised) and cap
   // its spend per run.
   industryCheckedAt DateTime?
+  // When the nightly crm-scores job asked the model for this company's size, whether or not it could tell. Null = not asked.
+  sizeCheckedAt     DateTime?
 
   // Role-scoped attachments. Company is the shared spine of public business facts;
   // each of these is read only through its own role's queries (see the company
