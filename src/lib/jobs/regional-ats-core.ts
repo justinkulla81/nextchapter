@@ -236,14 +236,22 @@ export async function bambooDetail(b: SlugBoard, j: BambooJob): Promise<FeedPost
   return regionalPosting(b.employer, j.jobOpeningName, location, o.description ?? '', o.datePosted, o.employmentStatusLabel ?? j.employmentStatusLabel)
 }
 
-// NEOGOV (governmentjobs.com) by place: the site's own job search for a town and radius (Louisville Metro, MSD, the
-// Jefferson County Attorney and every other public body on NEOGOV near it), ten jobs a page with id, title slug, employer,
-// location and schedule. The job page carries schema.org JobPosting data. Job urls are the same as the national sitemap's
-// (neogov-feed.ts), so a job either feed already holds is not fetched again. The owner chose to read NEOGOV (2026-11-13).
+// NEOGOV (governmentjobs.com) by place: the site's own job search for a town and radius (every public body on NEOGOV near a
+// metro's principal city), ten jobs a page with id, title slug, employer, location and schedule. The job page carries schema.org
+// JobPosting data. Job urls are the same as the national sitemap's (neogov-feed.ts), so a job either feed already holds is not
+// fetched again. The owner chose to read NEOGOV (2026-11-13).
+//
+// The search is read sorted by title: its default order can change between requests, as the agency list's does. Read that way,
+// 42 pages of Raleigh's 413 jobs gave 413 distinct ones (2026-12-31). The page after the last says "no results". Like the agency
+// pages, governmentjobs.com does not answer this app's servers, so the GitHub NEOGOV relay fetches the pages (`get`).
 export interface NeogovPlaceBoard extends RegionalBoardBase { location: string; miles: number }
 export type NeogovJob = { id: string; slug: string; title: string; employer: string; location: string; schedule: string }
 export const NEOGOV_JOB_PREFIX = 'https://www.governmentjobs.com/jobs/'
 export const neogovUrl = (key: string) => `${NEOGOV_JOB_PREFIX}${key}`
+/** Pages a place search is read to at most (10 jobs a page; Los Angeles at 30 miles listed 1,732 jobs on 2026-12-31). */
+export const NEOGOV_PLACE_MAX_PAGES = 250
+export const neogovPlaceListUrl = (b: Pick<NeogovPlaceBoard, 'location' | 'miles'>, page: number) =>
+  `https://www.governmentjobs.com/jobs?location=${encodeURIComponent(b.location)}&distance=${b.miles}&sort=PositionTitle&isDescendingSort=false&page=${page}`
 
 const attr = (tag: string, name: string) => decodeEntities(new RegExp(`${name}="([^"]*)"`).exec(tag)?.[1] ?? '').trim()
 
@@ -260,22 +268,49 @@ export function parseNeogovSearch(html: string): NeogovJob[] {
   return out
 }
 
-export async function listNeogovPlace(b: NeogovPlaceBoard, deadline: number): Promise<{ posts: BoardPost[]; complete: boolean }> {
+/**
+ * One search page: its jobs, the search's total ("413 jobs found"), and whether it is the page after the last ("no results").
+ * Null when the page is neither a result page nor the no-results page (an error or block page), which is never read as an end.
+ */
+export function parseNeogovSearchPage(html: string): { jobs: NeogovJob[]; total: number | null; end: boolean } | null {
+  const total = /([\d,]+) jobs found/.exec(html)
+  const end = /job-search-no-results-container/.test(html)
+  const jobs = parseNeogovSearch(html)
+  if (!total && !end && jobs.length === 0) return null
+  return { jobs, total: total ? Number(total[1].replace(/,/g, '')) : null, end }
+}
+
+const neogovListGet: PageSource = async (url) => {
+  const res = await request(url, { headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' } })
+  try { return res ? await res.text() : null } catch { return null }
+}
+
+/**
+ * Every job the search lists: pages in title order until the no-results page or a page with no new job. Complete only when it
+ * holds at least the search's own total and that total is not zero (a search that lists nothing, as when the site does not know
+ * the town, never archives our rows), so a short, failed or unrecognised read never archives anything.
+ */
+export async function listNeogovPlace(b: NeogovPlaceBoard, deadline: number, get: PageSource = neogovListGet, pauseMs = 1000): Promise<{ posts: BoardPost[]; complete: boolean }> {
   const posts: BoardPost[] = []
-  for (let page = 1; page <= 60; page++) {
+  const seen = new Set<string>()
+  let total: number | null = null
+  const done = () => ({ posts, complete: total !== null && total > 0 && posts.length >= total })
+  for (let page = 1; page <= NEOGOV_PLACE_MAX_PAGES; page++) {
     if (Date.now() > deadline) return { posts, complete: false }
-    const html = await getText(`https://www.governmentjobs.com/jobs?location=${encodeURIComponent(b.location)}&distance=${b.miles}&page=${page}`)
-    if (html === null) return { posts, complete: false }
-    const jobs = parseNeogovSearch(html)
-    if (jobs.length === 0) return { posts, complete: true }
-    for (const j of jobs) posts.push({ key: `${j.id}/${j.slug}`, title: j.title, data: j })
-    await sleep(1000)
+    const html = await get(neogovPlaceListUrl(b, page))
+    const parsed = html === null ? null : parseNeogovSearchPage(html)
+    if (!parsed) return { posts, complete: false }
+    if (parsed.total !== null) total = parsed.total
+    const fresh = parsed.jobs.filter((j) => !seen.has(j.id))
+    if (parsed.end || fresh.length === 0) return done()
+    for (const j of fresh) { seen.add(j.id); posts.push({ key: `${j.id}/${j.slug}`, title: j.title, data: j }) }
+    if (pauseMs > 0) await sleep(pauseMs)
   }
   return { posts, complete: false }
 }
 
-export async function neogovDetail(b: NeogovPlaceBoard, post: BoardPost, place: string): Promise<FeedPosting | null> {
-  const page = await getText(neogovUrl(post.key))
+export async function neogovDetail(b: NeogovPlaceBoard, post: BoardPost, place: string, get: PageSource = getText): Promise<FeedPosting | null> {
+  const page = await get(neogovUrl(post.key))
   const p = page ? parseJobPostingLd(page) : null
   if (!p) return null
   const j = post.data as NeogovJob
@@ -325,11 +360,6 @@ export function parseNeogovAgencyList(html: string, agency: string): { jobs: Neo
     jobs.push({ id: a[1], slug: a[2], title: decodeEntities(a[3]).trim(), location, schedule })
   }
   return { jobs, total: total ? Number(total[1]) : 0 }
-}
-
-const neogovListGet: PageSource = async (url) => {
-  const res = await request(url, { headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' } })
-  try { return res ? await res.text() : null } catch { return null }
 }
 
 /**

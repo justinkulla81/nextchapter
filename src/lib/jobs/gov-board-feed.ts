@@ -2,7 +2,7 @@ import 'server-only'
 import { prisma } from '@/lib/prisma'
 import { linkPostingsToCompanies } from '@/lib/companies/posting-company'
 import { boardRow, judge, THIRTY_DAYS_MS, type KeptJob } from '@/lib/jobs/gov-feed-core'
-import type { BoardAdapter, BoardPost } from '@/lib/jobs/gov-board-core'
+import type { BoardAdapter, BoardPost, BoardRow } from '@/lib/jobs/gov-board-core'
 import { recordReaderRead } from '@/lib/jobs/reader-health'
 import { lastFailureFor } from '@/lib/jobs/reader-health-rules'
 
@@ -48,13 +48,9 @@ export async function runBoardFeed<B>(adapter: BoardAdapter<B>, opts: { listBudg
       await recordReaderRead({ url: listPrefix, employer: (board as { employer?: string }).employer, ok: complete, failure: complete ? null : lastFailureFor(listPrefix) })
       if (!complete) continue
       res.boardsRead += 1
-      const prefix = listPrefix
-      const onBoard = await prisma.exclusiveJobPosting.findMany({
-        where: { url: { gte: prefix, lt: prefix + '￿' }, ...(adapter.knownFromAnySource ? {} : { addedBy: adapter.addedBy }) },
-        select: { id: true, url: true, archivedAt: true, addedBy: true },
-      })
-      const existing = onBoard.filter((e) => e.addedBy === adapter.addedBy)
       const listed = new Set(posts.map((p) => adapter.urlOf(board, p)))
+      const onBoard = await boardRows(adapter, board, listed)
+      const existing = onBoard.filter((e) => e.addedBy === adapter.addedBy)
       const known = new Set(onBoard.map((e) => e.url))
       const stay = existing.filter((e) => !e.archivedAt && listed.has(e.url)).map((e) => e.id)
       const gone = existing.filter((e) => !e.archivedAt && !listed.has(e.url)).map((e) => e.id)
@@ -98,4 +94,38 @@ export async function runBoardFeed<B>(adapter: BoardAdapter<B>, opts: { listBudg
     res.created = result.count
   }
   return res
+}
+
+/** Our rows a board's list is compared with: the adapter's own choice (rows), or every row under the board's url prefix. */
+async function boardRows<B>(adapter: BoardAdapter<B>, board: B, listed: Set<string>): Promise<BoardRow[]> {
+  if (adapter.rows) return adapter.rows(board, [...listed])
+  const prefix = adapter.prefix(board)
+  return prisma.exclusiveJobPosting.findMany({
+    where: { url: { gte: prefix, lt: prefix + '\uffff' }, ...(adapter.knownFromAnySource ? {} : { addedBy: adapter.addedBy }) },
+    select: { id: true, url: true, archivedAt: true, addedBy: true },
+  })
+}
+
+/**
+ * The first half of a relayed read (scripts/neogov-relay/run.mjs): from the list pages alone, whether each board's list is complete
+ * and which job pages runBoardFeed would fetch (new to the board under any source, title worth fetching), in its order and up to
+ * the same maxNew, so the relay fetches only those. Reads the same rows as the run; writes nothing.
+ */
+export async function planBoardFeed<B>(adapter: BoardAdapter<B>, opts: { listBudgetMs: number; maxNew: number }): Promise<{ complete: boolean; listed: number; fetch: string[] }> {
+  const deadline = Date.now() + opts.listBudgetMs
+  let complete = adapter.boards.length > 0
+  let listedCount = 0
+  const fetch: string[] = []
+  for (const board of adapter.boards) {
+    const { posts, complete: done } = await adapter.list(board, deadline)
+    listedCount += posts.length
+    if (!done) { complete = false; continue }
+    const listed = new Set(posts.map((p) => adapter.urlOf(board, p)))
+    const known = new Set((await boardRows(adapter, board, listed)).map((e) => e.url))
+    for (const post of posts) {
+      const url = adapter.urlOf(board, post)
+      if (!known.has(url) && adapter.worth(post.title, board, post)) fetch.push(url)
+    }
+  }
+  return { complete, listed: listedCount, fetch: fetch.slice(0, opts.maxNew) }
 }
