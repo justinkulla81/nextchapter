@@ -17,6 +17,8 @@ export const BLUE_COLLAR_SKIP = 'blue-collar layoff'
 
 /** A layoff older than this when its alert finally goes out (a held alert) is not emailed about. */
 const MAX_NOTICE_AGE_DAYS = 5
+/** No outreach about a filing older than this, however recently we found it. */
+const MAX_FILED_AGE_DAYS = 21
 
 /** Off only when LAYOFF_OUTREACH is set to 0 or off; owner decision 2026-11-13: email about every future layoff alert. */
 export const outreachEnabled = () => !/^(0|off|false)$/i.test(process.env.LAYOFF_OUTREACH ?? '')
@@ -40,10 +42,12 @@ export async function queueLayoffOutreach(input: { noticeId: string; employer: s
     if (!outreachEnabled()) return none('switched off')
     const notice = await prisma.warnNotice.findUnique({
       where: { id: input.noticeId },
-      select: { fetchedAt: true, dismissedAt: true, employer: true, division: true, workCollar: true, industry: true, source: true, company: { select: { industry: true } } },
+      select: { fetchedAt: true, noticeDate: true, dismissedAt: true, employer: true, division: true, workCollar: true, industry: true, source: true, company: { select: { industry: true } } },
     })
     if (!notice || notice.dismissedAt) return none('notice dismissed or missing')
     if (!input.opts?.hold && Date.now() - notice.fetchedAt.getTime() > MAX_NOTICE_AGE_DAYS * 86_400_000) return none('notice too old')
+    // A state reader that comes back after weeks files old notices as new rows: the people laid off then are not news to these contacts.
+    if (!input.opts?.hold && notice.noticeDate && Date.now() - notice.noticeDate.getTime() > MAX_FILED_AGE_DAYS * 86_400_000) return none('filed too long ago')
     // The emails offer professional roles; a plant, warehouse or food-service layoff is not who the page serves (owner, 2026-11-18).
     const collar = layoffCollar({ ...notice, companyIndustry: notice.company?.industry ?? null })
     if (collar === 'blue') {
