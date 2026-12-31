@@ -31,7 +31,7 @@ export const DEFAULT_CNAME_TARGET = 'cname.vercel-dns.com'
  * and the other site this project serves. A new domain added to the Vercel project for anything but a board must be listed here, or the
  * proxy will treat it as a board host (and show "not connected").
  */
-const OUR_HOSTS = /^(?:(?:[a-z0-9-]+\.)*launchyournextchapter\.com|(?:www\.)?noexperienceneeded\.ai|[a-z0-9-]+\.vercel\.app|localhost|\d{1,3}(?:\.\d{1,3}){3}|\[::1\])$/
+const OUR_HOSTS = /^(?:(?:[a-z0-9-]+\.)*launchyournextchapter\.com|(?:www\.)?(?:noexperienceneeded\.ai|launchmynextchapter\.com)|[a-z0-9-]+\.vercel\.app|localhost|\d{1,3}(?:\.\d{1,3}){3}|\[::1\])$/
 
 /** The host without its port, lowercased. */
 export const bareHost = (host: string | null | undefined) => (host ?? '').trim().toLowerCase().replace(/:\d+$/, '').replace(/\.$/, '')

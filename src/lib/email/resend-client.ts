@@ -67,6 +67,8 @@ export function createResend(apiKey?: string, audience?: EmailAudience): Resend 
 
   emails.send = (async (inputPayload, options) => {
     let payload = inputPayload
+    // Resend refuses a subject with a line break. One in an employer's name held a layoff alert back for 13 days (2026-12-15 to 28).
+    if (typeof payload.subject === 'string' && /[\r\n]/.test(payload.subject)) payload = { ...payload, subject: payload.subject.replace(/\s*[\r\n]+\s*/g, ' ').trim() }
     const declared =
       audience ??
       (payload.react ? audienceFromReact(payload.react as ReactNode) : null) ??

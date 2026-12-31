@@ -141,7 +141,23 @@ async function industryPostingIds(bucket: string): Promise<string[]> {
   return rows.map((r) => r.id)
 }
 
+/** Postgres cancelled the read at its time limit (57014). */
+const timedOut = (e: unknown) => /57014|statement timeout/i.test(e instanceof Error ? e.message : String(e))
+
+/**
+ * One search. A read that passes its time limit is run once more: what it had read so far is now in the database's memory, so the second
+ * try is quick. About 14 visitors a day saw "Search is unavailable right now" on a first, uncached read (2026-12-30).
+ */
 export async function searchPublicBoard(query: PublicBoardQuery): Promise<PublicBoardResult> {
+  try {
+    return await runBoardSearch(query)
+  } catch (error) {
+    if (!timedOut(error)) throw error
+    return runBoardSearch(query)
+  }
+}
+
+async function runBoardSearch(query: PublicBoardQuery): Promise<PublicBoardResult> {
   const scope = parseScope(query.q)
   const conditions = searchConditions(
     query,

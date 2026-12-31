@@ -14,7 +14,8 @@ import {
   resolveColoradoSheet,
   parseColoradoWarn,
   northCarolinaPage,
-  ohioWarnFile,
+  OHIO_PAGE,
+  resolveOhioFile,
   parseOhioWarn,
   MICHIGAN_SEARCH,
   parseMichiganWarn,
@@ -551,8 +552,13 @@ export const WARN_SOURCES: WarnSource[] = [
   },
   {
     state: 'OH',
-    url: () => ohioWarnFile(),
+    url: OHIO_PAGE,
     format: 'html', // fetched as text; it is a CSV
+    resolve: async () => {
+      const file = resolveOhioFile(await fetchText(OHIO_PAGE))
+      if (!file) throw new Error('OH: no WARN notice CSV named on the page')
+      return file
+    },
     parse: (buf: Buffer) => parseOhioWarn(buf),
     hasIndustry: false,
   },

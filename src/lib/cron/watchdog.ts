@@ -5,6 +5,7 @@ import { captureServerEvent } from '@/lib/posthog/server'
 import { RERUN_SAFE_JOBS, watchedSchedules } from './schedule'
 import { invokeCron } from './invoke'
 import { runDailyReaderCheck } from '@/lib/jobs/reader-health'
+import { runStateReaderCheck } from '@/lib/warn/reader-health'
 import { assessJob, forgiveOneOff, shouldAlert, STUCK_AFTER_MS, UNHEALTHY, type JobHealth } from './health'
 
 const ALERT_TO = 'justin@launchyournextchapter.com'
@@ -159,6 +160,8 @@ export async function runJobWatchdog(now = new Date()) {
   // Once a day: count each employer job source's open jobs and flag broken readers (src/lib/jobs/reader-health.ts). Skipped on a
   // tick that spent its time on a retry; the next tick takes it.
   const readers = retried.length ? null : await runDailyReaderCheck(now)
+  // The same once-a-day tick (readers is null on every other one): state layoff lists that stopped being read.
+  if (readers) await runStateReaderCheck(now)
 
   const result = { marked_timed_out: cutoff.count, retried, unhealthy: bad.length, alerted: emailed ? toAlert.length : 0, readers }
   if (cutoff.count || toAlert.length || retried.length) {

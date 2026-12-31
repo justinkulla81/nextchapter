@@ -34,6 +34,12 @@ describe('createResend().emails.send', () => {
     expect(r.data?.id).toBe('skipped-undeliverable-recipient')
   })
 
+  it('takes line breaks out of the subject, which Resend refuses', async () => {
+    send.mockClear()
+    await createResend('k').emails.send({ from: 'a@b.com', to: 'real@gmail.com', subject: 'Layoff at Acme\r\n Sherman', html: 'x' })
+    expect((send.mock.calls[0][0] as unknown as { subject: string }).subject).toBe('Layoff at Acme Sherman')
+  })
+
   it('passes a deliverable single recipient through untouched', async () => {
     send.mockClear()
     const payload = { from: 'a@b.com', to: 'real@gmail.com', subject: 's', html: 'x' }

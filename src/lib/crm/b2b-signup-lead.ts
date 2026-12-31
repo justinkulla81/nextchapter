@@ -17,7 +17,7 @@ import { normalizeOrgName } from '@/lib/text/org-name-match'
 // known), puts a "Reply today" follow-up on them so they show in CRM Today, and sends the same admin "New lead" email the public
 // capture forms send. Fail-soft: it runs after the response and a CRM error is logged, never thrown into the signup.
 
-export type B2bLeadSource = 'recruiter_signup' | 'talent_signup' | 'search_request' | 'workforce_demo'
+export type B2bLeadSource = 'recruiter_signup' | 'coach_signup' | 'talent_signup' | 'search_request' | 'workforce_demo'
 
 export interface B2bSignupLead {
   source: B2bLeadSource
