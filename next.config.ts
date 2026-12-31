@@ -76,6 +76,17 @@ const nextConfig: NextConfig = {
   // this redirect exists only for already-external references.
   async redirects() {
     return [
+      // noexperienceneeded.ai (with or without www) opens the challenge; any other address on it goes to the same one on the main
+      // site. First, so no rule below answers on that domain. The Vercel domain itself must carry no redirect (it cannot name a page).
+      ...[
+        ['/', '/noexperience'],
+        ['/:path+', '/:path+'],
+      ].map(([source, path]) => ({
+        source,
+        has: [{ type: 'host' as const, value: '(?:www\\.)?noexperienceneeded\\.ai' }],
+        destination: `https://launchyournextchapter.com${path}`,
+        permanent: false,
+      })),
       // Pages cached before 2026-10-26 (PR 506) still carry outside links stored without https, which browsers and
       // crawlers resolve under the state ("/economic-development/utah/garfield.utah.gov/..."). Real slugs never
       // contain a dot, so a dotted segment is one of those; send it to the state index, not the outside host.
