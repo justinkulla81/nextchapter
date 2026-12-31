@@ -5,7 +5,7 @@ import { getPathMatch } from 'next/dist/shared/lib/router/utils/path-match'
 
 // Redirects in next.config.ts run before the proxy, on every host. One written for a main-site address must not catch a portal's own
 // page: /hiring/signup on employer. went to the job board, and /signup on recruiter. and coach. to the job seeker's sign-up (2026-12-30).
-type Rule = { source: string; missing?: { type: string; value?: string }[]; destination: string }
+type Rule = { source: string; has?: { type: string; value?: string }[]; missing?: { type: string; value?: string }[]; destination: string }
 let rules: Rule[]
 let hosts: typeof import('@/lib/portal-hosts')
 
@@ -18,7 +18,8 @@ beforeAll(async () => {
   rules = ((await config.redirects?.()) ?? []) as Rule[]
 })
 
-const skips = (r: Rule, host: string) => (r.missing ?? []).some((m) => m.type === 'host' && new RegExp(`^${m.value}$`).test(host))
+const onHost = (m: { type: string; value?: string }, host: string) => m.type === 'host' && new RegExp(`^${m.value}$`).test(host)
+const skips = (r: Rule, host: string) => (r.missing ?? []).some((m) => onHost(m, host)) || (r.has ?? []).some((m) => m.type === 'host' && !onHost(m, host))
 const caughtBy = (host: string, path: string) =>
   rules.find((r) => !skips(r, host) && getPathMatch(r.source, { removeUnnamedParams: true, strict: true })(path))
 
@@ -63,5 +64,15 @@ describe('the confirmation email link', () => {
   it('leaves every other callback where it is', () => {
     expect(at('code=abc&next=recruiter')).toBe(false)
     expect(at('code=abc')).toBe(false)
+  })
+})
+
+describe('noexperienceneeded.ai', () => {
+  it('opens the challenge, and keeps any other address', () => {
+    for (const host of ['noexperienceneeded.ai', 'www.noexperienceneeded.ai']) {
+      expect(caughtBy(host, '/')?.destination).toBe('https://launchyournextchapter.com/noexperience')
+      expect(caughtBy(host, '/noexperience/weekly')?.destination).toBe('https://launchyournextchapter.com/:path+')
+    }
+    expect(caughtBy('launchyournextchapter.com', '/')).toBeUndefined()
   })
 })
