@@ -7,7 +7,7 @@ import { stampVerified } from '@/lib/jobs/liveness-store'
 import { BOARD_REVIVE_REASONS } from '@/lib/jobs/board-revive-rules'
 import { parseJobPostingLd } from '@/lib/jobs/gov-feed-core'
 import {
-  isPassingFailure, PASSING_FAILURE_RETRY_MS,
+  failedReadVerdict, isPassingFailure, PASSING_FAILURE_RETRY_MS,
   ashbyJobs, bambooCompanyName, bambooDetail, bambooJobs, ashbyBoardPrefixes, BOARD_OPEN_JOBS_CAP_DEFAULT, boardLanes, mostCommonName, breezyJobs, FEED_SYSTEMS, greenhouseJobs, isJobSystemName, leverJobs, nameFromTitle, nextReadDelayMs,
   dayforceJobs, dayforceKnownName, paylocityJobs, recruiteeJobs, ripplingCompanyName, ripplingDetail, ripplingJobs, smartRecruitersJobs, smartRecruitersText, teamtailorJobs,
   newRowsAllowed, type BoardJob, type BoardSystem,
@@ -32,6 +32,8 @@ const BOARDS_PER_RUN = 500
 // One worker at 1 s a request reads about 200 in the run's budget.
 // Rippling takes two requests a board (the list and one job for the employer's name), so about 100 fit; in the general lane its
 // boards never came up behind older boards of other systems (none of 1,554 read by 2026-12-30).
+const TEAMTAILOR_PAGE = 100
+const TEAMTAILOR_MAX_PAGES = 5
 const PACED_SYSTEMS: Record<string, number> = { paylocity: 180, rippling: 100, dayforce: 100 }
 // The owner asked to be consulted before the board passes about 600k open jobs (crawlers re-rendering job pages cost egress).
 // New rows stop at this size; confirming and archiving go on. Raise BOARD_OPEN_JOBS_CAP in Vercel once the owner agrees.
@@ -63,6 +65,8 @@ export interface DiscoveredFeedResult {
   boardsDead: number
   boardsThrottled: number
   boardsRetry: number
+  /** The HTTP status of each failed read, by system ("recruitee 404": 3), so a wave of dead boards shows its cause. */
+  failedStatuses: Record<string, number>
   listed: number
   confirmed: number
   archived: number
@@ -199,13 +203,13 @@ function reopenable(r: { addedBy: string | null; closeReason: string | null }): 
   return r.addedBy === ADDED_BY || (BOARD_REVIVE_REASONS as readonly (string | null)[]).includes(r.closeReason)
 }
 
-type Board = { id: string; system: string; key: string; employer: string | null }
-type Read = { ok: boolean; complete: boolean; jobs: BoardJob[]; total: number; employer: string | null; ownPrefix: string; throttled?: boolean; transient?: boolean }
+type Board = { id: string; system: string; key: string; employer: string | null; usJobs: number | null; failures: number }
+type Read = { ok: boolean; complete: boolean; jobs: BoardJob[]; total: number; employer: string | null; ownPrefix: string; throttled?: boolean; transient?: boolean; status?: number }
 
 /** One board's US jobs, read through its system's public API. */
 async function readBoard(b: Board, deadline: number): Promise<Read> {
   // A board that did not answer (timeout, 5xx) is not dead: Recruitee filed 725 live boards dead in three hours on 2026-12-22.
-  const fail = (ownPrefix: string, status?: number): Read => ({ ok: false, complete: false, jobs: [], total: 0, employer: b.employer, ownPrefix, transient: status != null && isPassingFailure(status) })
+  const fail = (ownPrefix: string, status?: number): Read => ({ ok: false, complete: false, jobs: [], total: 0, employer: b.employer, ownPrefix, transient: status != null && isPassingFailure(status), status })
   switch (b.system as BoardSystem) {
     case 'greenhouse': {
       const own = `https://job-boards.greenhouse.io/${b.key}/`
@@ -289,9 +293,21 @@ async function readBoard(b: Board, deadline: number): Promise<Read> {
       const xml = rss.text
       if (xml == null || !/<rss\b/.test(xml)) return fail(own, rss.status)
       const t = teamtailorJobs(xml)
+      let total = (xml.match(/<item>/g) ?? []).length
+      // The feed holds 100 jobs; ?offset= gives the next 100 (42 boards stopped at exactly 100 on 2026-12-30).
+      let complete = total < TEAMTAILOR_PAGE
+      for (let page = 1; !complete && page < TEAMTAILOR_MAX_PAGES && Date.now() < deadline; page++) {
+        const next = (await getPage(`https://${b.key}.teamtailor.com/jobs.rss?offset=${page * TEAMTAILOR_PAGE}`)).text
+        if (next == null || !/<rss\b/.test(next)) break
+        const n = (next.match(/<item>/g) ?? []).length
+        const seen = new Set(t.jobs.map((j) => j.id))
+        t.jobs.push(...teamtailorJobs(next).jobs.filter((j) => !seen.has(j.id)))
+        total += n
+        if (n < TEAMTAILOR_PAGE) complete = true
+      }
       const employer = b.employer ?? t.employer
       if (employer) t.jobs.forEach((j) => { j.posting.employer = employer })
-      return { ok: true, complete: true, jobs: t.jobs, total: (xml.match(/<item>/g) ?? []).length, employer, ownPrefix: own }
+      return { ok: true, complete, jobs: t.jobs, total, employer, ownPrefix: own }
     }
     case 'rippling': {
       const own = `https://ats.rippling.com/${b.key}/jobs/`
@@ -401,7 +417,7 @@ export async function runDiscoveredBoardFeed(now = new Date(), opts: { boards?: 
   dayforceToken = null
   const paced = Object.keys(PACED_SYSTEMS)
   const due = { status: { in: ['new', 'live', 'empty', 'dead'] }, failures: { lt: 4 }, nextReadAt: { lte: now } }
-  const select = { id: true, system: true, key: true, employer: true } as const
+  const select = { id: true, system: true, key: true, employer: true, usJobs: true, failures: true } as const
   // Boards never read come first, then the most overdue: with ~10,000 reads due a day against ~5,300 a run budget allows (2026-12-30),
   // oldest-first alone left 791 Recruitee and all 1,554 Rippling boards waiting behind daily re-reads of live boards.
   const take = async (where: object, n: number) => {
@@ -416,7 +432,7 @@ export async function runDiscoveredBoardFeed(now = new Date(), opts: { boards?: 
     ...(await take({ system: { in: FEED_SYSTEMS.filter((x) => !paced.includes(x)) } }, BOARDS_PER_RUN - paced.reduce((n, x) => n + PACED_SYSTEMS[x], 0))),
   ]
   const res: DiscoveredFeedResult = {
-    boards: boards.length, boardsRead: 0, boardsLive: 0, boardsDead: 0, boardsThrottled: 0, boardsRetry: 0, listed: 0, confirmed: 0, archived: 0, revived: 0, candidates: 0, openJobsEstimate: null,
+    boards: boards.length, boardsRead: 0, boardsLive: 0, boardsDead: 0, boardsThrottled: 0, boardsRetry: 0, failedStatuses: {}, listed: 0, confirmed: 0, archived: 0, revived: 0, candidates: 0, openJobsEstimate: null,
     created: 0, skippedByScreen: 0, skippedHeldElsewhere: 0, skippedNoName: 0, stoppedAtBudget: false,
   }
   const at = new Date()
@@ -439,7 +455,8 @@ export async function runDiscoveredBoardFeed(now = new Date(), opts: { boards?: 
       if (read.throttled) { res.boardsThrottled += 1; continue }
       res.boardsRead += 1
       const checked = new Date()
-      if (!read.ok && read.transient) {
+      if (!read.ok) { const k = `${b.system} ${read.status ?? 'none'}`; res.failedStatuses[k] = (res.failedStatuses[k] ?? 0) + 1 }
+      if (!read.ok && failedReadVerdict(!!read.transient, b.usJobs, b.failures) === 'retry') {
         // Not answered: keep its status and try again tomorrow; four misses in a row and it stops being read (failures < 4).
         res.boardsRetry += 1
         await prisma.discoveredBoard.update({ where: { id: b.id }, data: { checkedAt: checked, failures: { increment: 1 }, nextReadAt: new Date(checked.getTime() + PASSING_FAILURE_RETRY_MS) } })
