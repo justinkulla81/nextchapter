@@ -125,3 +125,15 @@ describe('a place that ends with a state code and ZIP (2026-12-30)', () => {
     expect(isUsJob('London, UK 12345')).toBe(false)
   })
 })
+
+describe('a failed board read (Recruitee, 2026-12-30)', () => {
+  it('is retried, not filed dead, on a refusal or a first "not found" for a board that had US jobs', async () => {
+    const { failedReadVerdict, isPassingFailure } = await import('@/lib/jobs/board-discovery-rules')
+    expect(isPassingFailure(403)).toBe(true)
+    expect(failedReadVerdict(isPassingFailure(403), 0, 0)).toBe('retry')
+    expect(failedReadVerdict(isPassingFailure(404), 181, 0)).toBe('retry')
+    expect(failedReadVerdict(isPassingFailure(404), 181, 1)).toBe('dead')
+    expect(failedReadVerdict(isPassingFailure(404), 0, 0)).toBe('dead')
+    expect(failedReadVerdict(isPassingFailure(404), null, 0)).toBe('dead')
+  })
+})

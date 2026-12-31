@@ -523,11 +523,21 @@ export function mostCommonName(names: (string | null | undefined)[]): string | n
 }
 
 /** How long until a board is read again: daily when live, weekly when it listed no US jobs, monthly when it did not answer. */
-/** A read that got no answer (0: timeout or network error) or a server error: the board may be fine, so it is not filed dead. */
+/** A read that got no answer (0: timeout or network error), a server error or a refusal (401, 403, 408...): the board may be fine,
+ * so it is not filed dead. Only "not found" (404, 410) and a bad request (400) say the board is gone. On 2026-12-30, from 13:00 UTC,
+ * two in three Recruitee boards read were filed dead (533 in six hours, TransPerfect's 181 US jobs and CHG's 82 among them) though
+ * they answered 200 when checked, so the answer production got was not a 404 board. */
 export function isPassingFailure(status: number): boolean {
-  return status === 0 || status >= 500
+  return status === 0 || status >= 500 || (status > 400 && status !== 404 && status !== 410)
 }
 export const PASSING_FAILURE_RETRY_MS = 86_400_000
+
+/** A failed read's verdict: retried tomorrow, or filed dead. A board that listed US jobs on its last read is not filed dead on one
+ * "not found": it is read again the next day, and filed dead only if it still is not there. */
+export function failedReadVerdict(transient: boolean, lastUsJobs: number | null, failures: number): 'retry' | 'dead' {
+  if (transient) return 'retry'
+  return (lastUsJobs ?? 0) > 0 && failures === 0 ? 'retry' : 'dead'
+}
 
 export function nextReadDelayMs(usJobs: number | null, ok: boolean): number {
   if (!ok) return 30 * 86_400_000
