@@ -41,6 +41,8 @@ export interface QuickNeeds {
   functionLabel: string | null
   /** Only jobs posted in the last this-many hours (the 72-hour view). */
   postedWithinHours: number | null
+  /** Every live job in the member's field, not only the last few weeks: for a count (match-count.ts). Only when their field is known. */
+  allDates?: boolean
   /** The filters that need more of a job than the light row holds. */
   ai: boolean
   signals: boolean
@@ -137,11 +139,12 @@ export function quickSource(needs: QuickNeeds): QuickSource {
       partial = all.failed || all.full
     } else {
       // No words to look up: the member's own field, in the place asked for or where they can work, from the last few weeks.
-      partial = true
       const { geo } = await memberBreadthVector(needs.candidate)
       const labels = needs.functionLabel ? [] : quickFunctionLabels(needs.candidate)
       const known = labels.length > 0 || needs.functionLabel !== null
-      const field = [...shared, Prisma.sql`"postedAt" >= ${new Date(Date.now() - FIELD_DAYS * 86_400_000)}`, ...(labels.length > 0 ? [Prisma.sql`"targetFunction" IN (${Prisma.join(labels)})`] : [])]
+      const every = !!needs.allDates && known
+      const recent = every ? [] : [Prisma.sql`"postedAt" >= ${new Date(Date.now() - FIELD_DAYS * 86_400_000)}`]
+      const field = [...shared, ...recent, ...(labels.length > 0 ? [Prisma.sql`"targetFunction" IN (${Prisma.join(labels)})`] : [])]
       const home = geo && !geo.unknown ? geo : null
       const near = search?.location
         ? quickPlaces(search.location.states, search.location.city)
@@ -158,6 +161,7 @@ export function quickSource(needs: QuickNeeds): QuickSource {
       // Nowhere to go on: the newest in their field.
       if (work.length === 0) work.push(read(field, NEWEST_ROWS, { sorted: false }))
       reads = await Promise.all(work)
+      partial = !every || reads.some((r) => r.failed || r.full)
     }
     if (reads.every((r) => r.failed)) throw new Error('Quick job list: no read answered')
 

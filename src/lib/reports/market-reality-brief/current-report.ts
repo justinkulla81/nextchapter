@@ -152,7 +152,7 @@ export const POSITIVE_STATUS: Record<HiringStatus, string> = {
 
 export interface CurrentReadInput {
   hiringCase: HiringReason[]
-  market: { openRoles: number; targetLabel: string; trend: string | null } | null
+  market: { openRoles: number; atLeast?: boolean; targetLabel: string; trend: string | null } | null
   launchpad: LaunchStep[]
   objections: Objection[]
 }
@@ -216,7 +216,7 @@ export function buildCurrentRead(i: CurrentReadInput): CurrentRead {
 
   const marketLine = i.market
     ? {
-        line: `${i.market.openRoles.toLocaleString()} open roles fit ${i.market.targetLabel}${i.market.trend ? `, and the market is ${i.market.trend}` : ''}.`,
+        line: `${i.market.atLeast ? 'At least ' : ''}${i.market.openRoles.toLocaleString()} open roles fit ${i.market.targetLabel}${i.market.trend ? `, and the market is ${i.market.trend}` : ''}.`,
         fact: 'Counted on level, field, place and skills from the live NextChapter job board.',
       }
     : null

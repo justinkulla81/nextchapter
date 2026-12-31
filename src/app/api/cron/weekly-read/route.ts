@@ -58,6 +58,7 @@ export const GET = withCronRun('weekly-read', async () => {
         jobSearchPattern: report?.jobSearchPattern ?? null,
         documentStrengths: report?.strengths ?? null,
         suggestedActions: [],
+        wholeBoard: true,
       })
       built += 1
       const prev = await previousReadState(c.id, weekStart)
