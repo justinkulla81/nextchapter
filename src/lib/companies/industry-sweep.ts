@@ -1,10 +1,12 @@
 import 'server-only'
 import { prisma } from '@/lib/prisma'
-import { resolveCompanyIndustry } from '@/lib/market/company-industry'
+import { INDUSTRY_GROUP_SIZE, resolveCompanyIndustry, resolveIndustryGroup } from '@/lib/market/company-industry'
 
 // Fills in the industry of companies that have none, a bounded amount per run.
 //
-// One cached AI call per company (see resolveCompanyIndustry), about $0.002 each:
+// One AI call per 20 companies (resolveIndustryGroup), then one call each for the ones it
+// could not place (resolveCompanyIndustry): about $0.001 a company, against $0.003 when
+// every company had its own call (until 2026-12-31).
 //  - each company is asked at most ONCE ever — industryCheckedAt is set whether or
 //    not the model could place it, so an unrecognisable name (a plant or branch
 //    from a layoff filing) is not re-asked every night;
@@ -13,8 +15,8 @@ import { resolveCompanyIndustry } from '@/lib/market/company-industry'
 //    running the job out of time;
 //  - busiest employers first, so the companies members actually look at get an
 //    industry before the long tail.
-// A failed call (network, rate limit) leaves industryCheckedAt unset, so the
-// company is simply retried on a later run.
+// A failed group call (network, rate limit) leaves industryCheckedAt unset, so its
+// companies are simply retried on a later run.
 
 export interface IndustrySweepResult {
   attempted: number
@@ -39,25 +41,41 @@ export async function sweepCompanyIndustries(opts: {
   })
 
   const result: IndustrySweepResult = { attempted: 0, filled: 0, unrecognised: 0, errors: 0, stoppedEarly: false }
-  const queue = [...todo]
+  const groups = Array.from({ length: Math.ceil(todo.length / INDUSTRY_GROUP_SIZE) }, (_, i) =>
+    todo.slice(i * INDUSTRY_GROUP_SIZE, (i + 1) * INDUSTRY_GROUP_SIZE)
+  )
+  const outOfTime = () => {
+    if (Date.now() - startedAt <= deadlineMs) return false
+    result.stoppedEarly = true
+    return true
+  }
   async function worker() {
-    for (let c = queue.shift(); c; c = queue.shift()) {
-      if (Date.now() - startedAt > deadlineMs) {
-        result.stoppedEarly = true
-        return
-      }
-      result.attempted += 1
+    for (let group = groups.shift(); group; group = groups.shift()) {
+      if (outOfTime()) return
+      let placed: Map<string, string>
       try {
-        const { bucket } = await resolveCompanyIndustry(c.name)
-        await prisma.company.update({
-          where: { id: c.id },
-          data: bucket ? { industry: bucket, industryCheckedAt: new Date() } : { industryCheckedAt: new Date() },
-        })
-        if (bucket) result.filled += 1
-        else result.unrecognised += 1
+        placed = await resolveIndustryGroup(group.map((c) => c.name))
       } catch (error) {
-        result.errors += 1
-        console.error('industry sweep failed for', c.name, error)
+        result.attempted += group.length
+        result.errors += group.length
+        console.error('industry sweep: group call failed', error)
+        continue
+      }
+      for (const c of group) {
+        if (!placed.has(c.name) && outOfTime()) return
+        result.attempted += 1
+        try {
+          const bucket = placed.get(c.name) ?? (await resolveCompanyIndustry(c.name)).bucket
+          await prisma.company.update({
+            where: { id: c.id },
+            data: bucket ? { industry: bucket, industryCheckedAt: new Date() } : { industryCheckedAt: new Date() },
+          })
+          if (bucket) result.filled += 1
+          else result.unrecognised += 1
+        } catch (error) {
+          result.errors += 1
+          console.error('industry sweep failed for', c.name, error)
+        }
       }
     }
   }
