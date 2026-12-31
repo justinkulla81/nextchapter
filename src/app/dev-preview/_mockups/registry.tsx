@@ -3,6 +3,7 @@ import { LightAccountReady, LightSavedJobs } from './light-account'
 import { HomeToday, ProgressBuilt, ProgressTimeline } from './home'
 import { HireabilityScoreC, HireabilityScorePending, HireabilityStartPreview, HireabilityEmailPreview } from './hireability-score'
 import { HomeTodayShort, HomeTodayShortQuiet, HomeTodayPaper, HomeTodayVic } from './home-short'
+import { HomeCoach } from './home-coach'
 import { NetworkShort, NetworkTracker } from './network-short'
 import { LearnShort, LearnLibrary } from './learn-short'
 import { LearnPlanEmptyLive, LearnPlanLive } from './learn-plan-live'
@@ -102,6 +103,7 @@ export interface Mockup {
 }
 
 export const MOCKUPS: Mockup[] = [
+  { path: 'home/coach', place: 'Home', title: 'The weekly coach: just connected, Home and the daily email (sample data)', replaces: 'the minutes box, today’s note and this week’s plan on Home', Component: HomeCoach },
   { path: 'company-page/buyout', place: 'Public pages', title: 'Company page, buyout version (Microsoft sample)', replaces: '/layoffs/company/<slug> for a buyout', Component: CompanyLandingBuyout },
   { path: 'company-page/layoff', place: 'Public pages', title: 'Company page, layoff version (Microsoft sample)', replaces: '/layoffs/company/<slug> with WARN notices', Component: CompanyLandingLayout },
   { path: 'company-page/neither', place: 'Public pages', title: 'Company page, no layoff or buyout (Costco sample)', replaces: '/layoffs/company/<slug> with neither', Component: CompanyLandingNeither },
