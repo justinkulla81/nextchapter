@@ -15,7 +15,7 @@ vi.mock('@/lib/jobs/employer-coverage', () => ({ recordRegionCoverage: async () 
 import { listNeogovPlace, neogovPlaceListUrl, neogovUrl, parseNeogovSearchPage, type NeogovPlaceBoard } from '@/lib/jobs/regional-ats-core'
 import { metroBoards, metroNeogovBoards, metrosForRelayDay, NEOGOV_RELAY_DAY, NEOGOV_RELAY_DAYS, principalCity } from '@/lib/jobs/metro-boards'
 import { METROS } from '@/lib/jobs/metro-region'
-import { metroNeogovAdapter, metroRows, neogovRelayBoards } from '@/lib/jobs/neogov-relay'
+import { metroNeogovAdapter, metroRows, neogovListBoards, neogovRelayBoards } from '@/lib/jobs/neogov-relay'
 import { planBoardFeed, runBoardFeed } from '@/lib/jobs/gov-board-feed'
 
 const fixture = (name: string) => readFileSync(join(__dirname, 'fixtures', name), 'utf8')
@@ -87,13 +87,13 @@ describe('metro NEOGOV boards and days', () => {
   it('lists the day’s boards: Louisville’s agency pages on Tuesdays only, each metro once a week', () => {
     expect(neogovRelayBoards(2).filter((b) => b.id.startsWith('agency:')).map((b) => b.id)).toEqual(['agency:louisvilleky', 'agency:louisvillemsd'])
     for (const d of [0, 1, 3, 4, 5, 6]) expect(neogovRelayBoards(d).some((b) => b.id.startsWith('agency:'))).toBe(false)
-    const metros = [0, 1, 2, 3, 4, 5, 6].flatMap((d) => neogovRelayBoards(d)).filter((b) => b.id.startsWith('metro:'))
+    const metros = [0, 1, 2, 3, 4, 5, 6].flatMap((d) => neogovListBoards(d)).filter((b) => b.id.startsWith('metro:'))
     expect(new Set(metros.map((b) => b.id)).size).toBe(metros.length)
     expect(metros.length).toBe(METROS.length - 1)
     const r = metros.find((b) => b.id === 'metro:39580')
     expect(r?.lists).toEqual([{ url: 'https://www.governmentjobs.com/jobs?location=Raleigh%2C%20NC&distance=30&sort=PositionTitle&isDescendingSort=false&page=', maxPages: 250 }])
     expect(jobKeysOf(LIST, r!.jobLink)).toEqual(['87244-1/advanced-practice-provider-iii-child-health', '5457170-0/after-school-counselor-cedar-fork-community-center'])
-    const agency = neogovRelayBoards(2).find((b) => b.id === 'agency:louisvilleky')
+    const agency = neogovListBoards(2).find((b) => b.id === 'agency:louisvilleky')
     expect(agency?.lists[0].url).toMatch(/agency=louisvilleky&sort=PositionTitle&isDescendingSort=false&page=$/)
   })
 })

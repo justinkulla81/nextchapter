@@ -159,7 +159,7 @@ export const READABLE_SYSTEMS: JobSystem[] = [
 ]
 /** Systems we identify but do not read: PeopleAdmin's robots.txt disallows every crawler but a few named ones (checked 2026-12-17). */
 export const BARRED_SYSTEMS: JobSystem[] = ['peopleadmin']
-/** Systems another feed already reads in full: NEOGOV (governmentjobs.com) through the national NEOGOV sitemap feed (neogov-feed.ts). */
+/** Systems another feed already reads in full: NEOGOV (governmentjobs.com) through the national NEOGOV sitemap feed (neogov-national-relay.ts, on the GitHub relay). */
 export const READ_ELSEWHERE_SYSTEMS: JobSystem[] = ['neogov']
 
 /**
