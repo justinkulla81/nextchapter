@@ -1,7 +1,8 @@
 import 'server-only'
-import type { CandidateProfile } from '@prisma/client'
-import { loadMemberMarketRows, type BoardRankRow } from '@/lib/jobs/board-shortlist'
-import { loadBreadthClassifier, type BreadthClassifier } from '@/lib/jobs/search-breadth-server'
+import type { CandidateProfile, Prisma } from '@prisma/client'
+import { boardLevelWindowWhere, loadMemberMarketRows, type BoardRankRow } from '@/lib/jobs/board-shortlist'
+import { memberStageWindow } from '@/lib/jobs/career-stage'
+import { loadBreadthClassifier, type BreadthClassifier, type JobOccupations } from '@/lib/jobs/search-breadth-server'
 import { loadDismissRules } from '@/lib/jobs/job-dismiss-server'
 import { boardListingFitBucketScorerFor } from '@/lib/jobs/email-fit-scoring'
 import { FIT_BUCKET_SORT_RANK } from '@/lib/jobs/fit-bucket-types'
@@ -68,6 +69,9 @@ const runs = new Map<string, { at: number; rows: BoardRankRow[]; value: Promise<
  * memo is shared (current profile only — a past profile would crowd it).
  * Null when matching has nothing to go on (no function, occupation or pivot role).
  */
+/** The jobs to match over, instead of the whole board, with their occupations (board-quick.ts). For a server that holds no board (match-count.ts). */
+export type RowsFrom = (levelWhere: Prisma.ExclusiveJobPostingWhereInput) => Promise<{ rows: BoardRankRow[]; occupations: JobOccupations }>
+
 /** Where one run's time went, filled in by computeMatchState when the caller passes one (retune reports it so a slow run says why). */
 export interface MatchTiming {
   /** Loading the board rows: near 0 when this instance already holds the board, long on a cold one. */
@@ -93,8 +97,12 @@ export class MatchDeadlineError extends Error {
 
 export async function computeMatchState(
   profile: MatchProfile,
-  opts: { dismiss?: SnapshotPreference[]; live?: boolean; countOnly?: boolean; timing?: MatchTiming; deadlineAt?: number } = {}
+  opts: { dismiss?: SnapshotPreference[]; live?: boolean; countOnly?: boolean; timing?: MatchTiming; deadlineAt?: number; rowsFrom?: RowsFrom } = {}
 ): Promise<MatchState | null> {
+  if (opts.rowsFrom) {
+    const given = await opts.rowsFrom(boardLevelWindowWhere(undefined, { window: memberStageWindow(profile), includeMidLevel: true, includeEarlyCareer: true }))
+    return run(profile, given.rows, { timing: opts.timing, deadlineAt: opts.deadlineAt }, given.occupations)
+  }
   const loadStarted = Date.now()
   const rows = await loadMemberMarketRows(profile)
   if (opts.timing) {
@@ -127,11 +135,12 @@ export async function computeMatchState(
   return value
 }
 
-async function run(profile: MatchProfile, rows: BoardRankRow[], opts: { dismiss?: SnapshotPreference[]; live?: boolean; countOnly?: boolean; timing?: MatchTiming; deadlineAt?: number }): Promise<MatchState | null> {
+async function run(profile: MatchProfile, rows: BoardRankRow[], opts: { dismiss?: SnapshotPreference[]; live?: boolean; countOnly?: boolean; timing?: MatchTiming; deadlineAt?: number }, occupations?: JobOccupations): Promise<MatchState | null> {
   const started = Date.now()
+  const only = occupations && Promise.resolve(occupations)
   const [classifier, rules] = await Promise.all([
-    loadBreadthClassifier(profile),
-    loadDismissRules(profile.id, opts.dismiss ? asActive(opts.dismiss) : undefined).catch(() => null),
+    loadBreadthClassifier(profile, only),
+    loadDismissRules(profile.id, opts.dismiss ? asActive(opts.dismiss) : undefined, only).catch(() => null),
   ])
   if (opts.timing) opts.timing.classifierMs = Date.now() - started
   if (!classifier) return null

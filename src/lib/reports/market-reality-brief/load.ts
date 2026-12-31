@@ -28,6 +28,8 @@ import { loadMarketSize } from '@/lib/market/market-size-server'
 import { growthPhrase, type MarketArea, type MarketPrompt } from '@/lib/market/market-size'
 import { getSearchStage, isSearchGoalsComplete, SEARCH_STAGE_LABELS } from '@/lib/search-strategy'
 import { computeMatchState } from '@/lib/personalization/match-compute'
+import { loadMatchCount, type MatchCount } from '@/lib/personalization/match-count'
+import { timed } from '@/lib/perf/timed'
 import { marketTierFor } from '@/lib/jobs/relevance'
 import { loadMemberSkillGapByKind } from '@/lib/jobs/skill-gap-data'
 import { getActiveCourses } from '@/lib/learning/courses'
@@ -88,6 +90,8 @@ export interface MarketSection {
   prompt: MarketPrompt
   /** Open roles that fit on level, field, place and skills. */
   openRoles: number
+  /** openRoles was counted over part of the board: there are at least that many. */
+  atLeast: boolean
   strongFits: number | null
   /** Open roles in the wider market for the same kind of work. */
   widerOpen: number
@@ -259,9 +263,11 @@ function buildSnapshot(profile: CandidateProfile): SearchSnapshot | null {
 
 // ── Sections ───────────────────────────────────────────────────────────────
 
-async function loadMarket(profile: CandidateProfile): Promise<{ section: MarketSection; prompt: MarketPrompt; widest: MarketRow | null } | null> {
-  const state = await computeMatchState(profile, { live: true }).catch(() => null)
-  const relevant = state ? { count: state.counts.matches, strong: state.counts.strong, tier: marketTierFor(state.counts.matches).key } : undefined
+async function loadMarket(profile: CandidateProfile, wholeBoard: boolean): Promise<{ section: MarketSection; prompt: MarketPrompt; widest: MarketRow | null } | null> {
+  const count: MatchCount | null = wholeBoard
+    ? await computeMatchState(profile, { live: true }).then((s) => s && { matches: s.counts.matches, strong: s.counts.strong, atLeast: false }).catch(() => null)
+    : await loadMatchCount(profile) // Out of time: the page leaves the market out rather than show the wider market as jobs that fit.
+  const relevant = count ? { count: count.matches, strong: count.strong, tier: marketTierFor(count.matches).key } : undefined
   const view = await loadMarketSize(profile, relevant)
   if (!view) return null
 
@@ -277,6 +283,7 @@ async function loadMarket(profile: CandidateProfile): Promise<{ section: MarketS
       targetLabel: view.target.label,
       prompt: view.prompt,
       openRoles: open,
+      atLeast: count?.atLeast ?? false,
       strongFits: view.relevant?.strong ?? null,
       widerOpen: view.counts.openNow,
       trend: pct(view.growth),
@@ -289,8 +296,8 @@ async function loadMarket(profile: CandidateProfile): Promise<{ section: MarketS
   }
 }
 
-async function loadSkills(candidateId: string, profile: CandidateProfile): Promise<SkillsSection | null> {
-  const [data, catalog, live] = await Promise.all([loadMemberSkillGapByKind(candidateId), getActiveCourses(), loadAiMarket()])
+async function loadSkills(candidateId: string, profile: CandidateProfile, wholeBoard: boolean): Promise<SkillsSection | null> {
+  const [data, catalog, live] = await Promise.all([loadMemberSkillGapByKind(candidateId, { wholeBoard }), getActiveCourses(), loadAiMarket()])
   const fn = profile.targetFunction ?? profile.primaryFunction
   const marketLine = aiMarketLine(fn, live)?.text ?? null
   const tools = suggestedAiTools(fn, profile.targetIndustries, live).slice(0, 6)
@@ -352,8 +359,10 @@ async function loadSearchSection(diagnosis: SearchDiagnosis, jobSearchPattern: u
 
 export async function loadMarketRealityBrief(
   profile: CandidateProfile,
-  opts: { resumeRewrites: unknown; jobSearchPattern: unknown; documentStrengths: unknown; suggestedActions: { text: string; isAStandard?: boolean }[] }
+  opts: { resumeRewrites: unknown; jobSearchPattern: unknown; documentStrengths: unknown; suggestedActions: { text: string; isAStandard?: boolean }[]; wholeBoard?: boolean }
 ): Promise<MarketRealityBrief> {
+  // The weekly read compares one week's counts with the next, so it counts every job. The page may answer from part of the board.
+  const wholeBoard = opts.wholeBoard ?? false
   const id = profile.id
   const asOf = new Date()
   const d28 = new Date(asOf.getTime() - 28 * DAY)
@@ -369,8 +378,8 @@ export async function loadMarketRealityBrief(
     safe('resume fixes', getResumeFixes(id, opts.resumeRewrites)),
     safe('ats matrix', getAtsMatrix(id)),
     safe('recruiter read', getRecruiterReadItems(id)),
-    safe('market size', loadMarket(profile)),
-    safe('skills gap', loadSkills(id, profile)),
+    safe('market size', timed('market_reality', 'market', id, loadMarket(profile, wholeBoard))),
+    safe('skills gap', timed('market_reality', 'skills', id, loadSkills(id, profile, wholeBoard))),
     safe('search diagnosis', getSearchDiagnosis(id)),
     prisma.jobPosting.count({ where: { candidateId: id, appliedAt: { gte: d28 } } }),
   ])
