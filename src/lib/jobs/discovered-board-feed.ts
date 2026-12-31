@@ -27,6 +27,7 @@ import {
 const ADDED_BY = 'discovered_board_feed'
 const BUDGET_MS = 235_000
 const BOARDS_PER_RUN = 500
+const OTHER_BOARDS_MIN = 150
 // Systems read at a set pace (PACED_HOSTS) get one worker of their own and at most this many boards a run, so the pace does not hold
 // up the other seven workers: on 2026-12-29, with Paylocity paced, every worker waited on its slots and runs read 50-100 boards of 500.
 // One worker at 1 s a request reads about 200 in the run's budget.
@@ -34,7 +35,9 @@ const BOARDS_PER_RUN = 500
 // boards never came up behind older boards of other systems (none of 1,554 read by 2026-12-30).
 const TEAMTAILOR_PAGE = 100
 const TEAMTAILOR_MAX_PAGES = 5
-const PACED_SYSTEMS: Record<string, number> = { paylocity: 180, rippling: 100, dayforce: 100 }
+// Recruitee (2026-12-31): each company has its own subdomain, but the limit is across all of them; about 75 boards a run answered 429
+// with 8 workers reading at once, and each 429 was taken for a dead board (533 on 2026-12-30). One lane, one request a second.
+const PACED_SYSTEMS: Record<string, number> = { paylocity: 180, rippling: 100, dayforce: 100, recruitee: 150 }
 // The owner asked to be consulted before the board passes about 600k open jobs (crawlers re-rendering job pages cost egress).
 // New rows stop at this size; confirming and archiving go on. Raise BOARD_OPEN_JOBS_CAP in Vercel once the owner agrees.
 
@@ -86,12 +89,15 @@ export interface DiscoveredFeedResult {
 // a board dead: the board stays due for the next run.
 // Hosts that answer 429 to our servers when 8 workers read them at once: one request per gap. api.rippling.com refused a whole run's
 // 450 boards on 2026-12-29 (2 requests a board: the list and one job for the employer's name).
-const PACED_HOSTS: Record<string, number> = { 'recruiting.paylocity.com': 1000, 'api.rippling.com': 1000, 'jobs.dayforcehcm.com': 500 }
+const PACED_HOSTS: Record<string, number> = { 'recruiting.paylocity.com': 1000, 'api.rippling.com': 1000, 'jobs.dayforcehcm.com': 500, 'recruitee.com': 1000 }
 const nextSlot = new Map<string, number>()
 const throttled = new Set<string>()
 
+/** The host a pace and a 429 apply to: a system whose companies each have a subdomain is limited as one host. */
 function hostOf(url: string): string {
-  try { return new URL(url).host } catch { return '' }
+  let host = ''
+  try { host = new URL(url).host } catch { return '' }
+  return host.endsWith('.recruitee.com') ? 'recruitee.com' : host
 }
 
 /** Waits for the host's next slot. False when the host answered 429 earlier in this run. */
@@ -262,6 +268,7 @@ async function readBoard(b: Board, deadline: number): Promise<Read> {
     case 'recruitee': {
       const own = `https://${b.key}.recruitee.com/o/`
       const r = await getJson(`https://${b.key}.recruitee.com/api/offers/`)
+      if (r.throttled) return { ...fail(own), throttled: true }
       if (!r.ok) return fail(own, r.status)
       const d = r.data as Parameters<typeof recruiteeJobs>[1]
       const jobs = recruiteeJobs(b.key, d)
@@ -427,10 +434,14 @@ export async function runDiscoveredBoardFeed(now = new Date(), opts: { boards?: 
       : []
     return [...fresh, ...rest]
   }
-  const boards = opts.boards ?? [
-    ...(await Promise.all(paced.map((system) => take({ system }, PACED_SYSTEMS[system])))).flat(),
-    ...(await take({ system: { in: FEED_SYSTEMS.filter((x) => !paced.includes(x)) } }, BOARDS_PER_RUN - paced.reduce((n, x) => n + PACED_SYSTEMS[x], 0))),
-  ]
+  let boards = opts.boards
+  if (!boards) {
+    const pacedBoards = (await Promise.all(paced.map((system) => take({ system }, PACED_SYSTEMS[system])))).flat()
+    // The other systems get what the paced lanes leave of the run, and never fewer than OTHER_BOARDS_MIN: the paced caps add up to more
+    // than a run once every paced system has a backlog.
+    const others = await take({ system: { in: FEED_SYSTEMS.filter((x) => !paced.includes(x)) } }, Math.max(OTHER_BOARDS_MIN, BOARDS_PER_RUN - pacedBoards.length))
+    boards = [...pacedBoards, ...others]
+  }
   const res: DiscoveredFeedResult = {
     boards: boards.length, boardsRead: 0, boardsLive: 0, boardsDead: 0, boardsThrottled: 0, boardsRetry: 0, failedStatuses: {}, listed: 0, confirmed: 0, archived: 0, revived: 0, candidates: 0, openJobsEstimate: null,
     created: 0, skippedByScreen: 0, skippedHeldElsewhere: 0, skippedNoName: 0, stoppedAtBudget: false,
