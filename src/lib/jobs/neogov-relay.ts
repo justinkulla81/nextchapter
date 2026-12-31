@@ -6,9 +6,12 @@ import { noteAnswer } from '@/lib/jobs/reader-health-rules'
 import { LOUISVILLE, neogovAgencyAdapter, neogovPlaceAdapter, withRegionCoverage, withRegionPlace } from '@/lib/jobs/regional-employer-feed'
 import { REGIONAL_NEOGOV_AGENCY_BOARDS, type RegionalBoard } from '@/lib/jobs/regional-employer-boards'
 import {
-  NEOGOV_AGENCY_MAX_PAGES, NEOGOV_JOB_PREFIX, NEOGOV_PLACE_MAX_PAGES, neogovAgencyListUrl, neogovPlaceListUrl, neogovUrl,
-  type NeogovPlaceBoard, type PageSource,
+  listNeogovAgency, listNeogovPlace, NEOGOV_AGENCY_MAX_PAGES, NEOGOV_JOB_PREFIX, NEOGOV_PLACE_MAX_PAGES, neogovAgencyJobUrl, neogovAgencyListUrl,
+  neogovPlaceListUrl, neogovUrl, type NeogovJob, type NeogovPlaceBoard, type PageSource,
 } from '@/lib/jobs/regional-ats-core'
+import { NEOGOV_SITEMAP_URL } from '@/lib/jobs/neogov-feed'
+import { NATIONAL_FILE_BATCH, NATIONAL_RELAY_ID } from '@/lib/jobs/neogov-national-rules'
+import { recordRelayListed } from '@/lib/jobs/neogov-national-relay'
 import { metroNeogovBoards, metrosForRelayDay } from '@/lib/jobs/metro-boards'
 import { metroByCbsa, metroFeedRegion, metroPlace } from '@/lib/jobs/metro-region'
 
@@ -16,7 +19,8 @@ import { metroByCbsa, metroFeedRegion, metroPlace } from '@/lib/jobs/metro-regio
 // this app's servers, so a GitHub runner reads NEOGOV for us, once a day, one request a second:
 //   - Louisville's agency pages (Louisville Metro Government, MSD), on Tuesdays, filed by the regional employer feed as before;
 //   - every other covered metro's NEOGOV place searches (metro-boards.ts metroNeogovBoards), each metro once a week on its day
-//     (NEOGOV_RELAY_DAY), filed as `metro_neogov_feed` rows under the same regional screen the Louisville feed uses.
+//     (NEOGOV_RELAY_DAY), filed as `metro_neogov_feed` rows under the same regional screen the Louisville feed uses;
+//   - last, the national sitemap (neogov-national-relay.ts): a seventh of its jobs each day, filed as `neogov_feed` rows.
 // For each board the runner fetches the list pages and posts them here twice: first to plan (which job pages to fetch: listed
 // jobs in the metro, not part-time, new to us under any source, with a title worth fetching, up to the run's cap), then with
 // those job pages' JSON-LD to file. A list counts as complete only when it reaches the site's own total; an incomplete list files
@@ -41,11 +45,38 @@ export interface RelayBoard {
   jobLink: string
 }
 
+/** The national board: one sitemap, its job links (groups: id and slug), and how many job pages to post at a time. */
+export interface RelaySitemapBoard {
+  id: string
+  employer: string
+  kind: 'sitemap'
+  sitemap: string
+  jobLink: string
+  fileBatch: number
+}
+
+export const NATIONAL_RELAY_BOARD: RelaySitemapBoard = {
+  id: NATIONAL_RELAY_ID,
+  employer: 'NEOGOV national sitemap',
+  kind: 'sitemap',
+  sitemap: NEOGOV_SITEMAP_URL,
+  jobLink: '<loc>https://www\\.governmentjobs\\.com/jobs/(\\d+-\\d+)/([^<]*)</loc>',
+  fileBatch: NATIONAL_FILE_BATCH,
+}
+
 const PLACE_JOB_LINK = 'href="/jobs/(\\d+-\\d+)/([^"?#]+)"'
 const pageBase = (url: string) => url.replace(/\d+$/, '')
 
-/** The boards the runner reads on one UTC weekday (0 Sunday … 6 Saturday). */
-export function neogovRelayBoards(day: number): RelayBoard[] {
+/**
+ * The boards the runner reads on one UTC weekday (0 Sunday … 6 Saturday): Louisville's agency pages (Tuesdays), the day's metros,
+ * then the national sitemap, last, so the day's metro and agency jobs are filed (and owned) before the national feed looks.
+ */
+export function neogovRelayBoards(day: number): (RelayBoard | RelaySitemapBoard)[] {
+  return [...neogovListBoards(day), NATIONAL_RELAY_BOARD]
+}
+
+/** The day's list boards: Louisville's agency pages on Tuesdays and the day's metros' place searches. */
+export function neogovListBoards(day: number): RelayBoard[] {
   const agency: RelayBoard[] = day !== AGENCY_DAY ? [] : REGIONAL_NEOGOV_AGENCY_BOARDS.map((b) => ({
     id: `agency:${b.agency}`,
     employer: b.employer,
@@ -168,5 +199,41 @@ export async function fileNeogovRelay(id: string, pages: Record<string, string>,
   const a = relayAdapter(id, pages, true)
   if (!a) return null
   noteRelayAnswer(failure)
-  return runBoardFeed(a.adapter, { listBudgetMs: 30_000, totalBudgetMs: 90_000, maxNew: a.maxNew })
+  const result = await runBoardFeed(a.adapter, { listBudgetMs: 30_000, totalBudgetMs: 90_000, maxNew: a.maxNew })
+  // The board's own jobs, so the national feed leaves them to it (one owner per job url). Only from a list read to the end.
+  if (result.boardsRead === result.boards && result.boards > 0) {
+    const listed = await relayListedUrls(id, pages)
+    if (listed) await recordRelayListed(a.adapter.addedBy, listed)
+  }
+  return result
+}
+
+/**
+ * Every job a metro or agency board's list holds, before the part-time and title screens: a metro's in its towns, an agency page's
+ * all. Null when a list is not complete.
+ */
+export async function relayListedUrls(id: string, pages: Record<string, string>): Promise<string[] | null> {
+  const get: PageSource = async (url) => (typeof pages[url] === 'string' ? pages[url] : null)
+  const deadline = Date.now() + 30_000
+  const [kind, key] = id.includes(':') ? id.split(':', 2) : ['agency', id]
+  if (kind === 'agency') {
+    const board = REGIONAL_NEOGOV_AGENCY_BOARDS.find((b) => b.agency === key)
+    if (!board) return null
+    const { posts, complete } = await listNeogovAgency(board, deadline, get, 0)
+    return complete ? posts.map((p) => neogovAgencyJobUrl(board.agency, p.key)) : null
+  }
+  if (kind === 'metro') {
+    const searches = metroNeogovBoards(key)
+    if (searches.length === 0) return null
+    const region = metroFeedRegion(key)
+    const placeOf = region.neogovPlace ?? region.place
+    const out: string[] = []
+    for (const s of searches) {
+      const { posts, complete } = await listNeogovPlace(s, deadline, get, 0)
+      if (!complete) return null
+      for (const p of posts) if (placeOf((p.data as NeogovJob).location)) out.push(neogovUrl(p.key))
+    }
+    return out
+  }
+  return null
 }

@@ -55,7 +55,7 @@ export const CRON_BUNDLES: Readonly<Record<string, readonly string[]>> = {
   'bundle-tuesday-digests': ['market-digest-recruiters', 'market-digest-employers', 'weekly-read', 'market-digest-coaches', 'upgrade-offer', 'network-digest'],
   'bundle-wednesday': ['nudge-recruiter-network-unlock', 'win-back', 'competitor-boards'],
   'bundle-monday': ['layoff-roundup', 'senior-brief', 'outplacement-agent', 'course-scan', 'higher-ed-weekly', 'market-reality-snapshot', 'auto-assign-sprint', 'conference-recheck', 'population-snapshot', 'db-slow-query-report', 'employer-coverage-report', 'talent-digest', 'ui-claims', 'org-weekly-email', 'nen-weekly'],
-  'bundle-gov-jobs': ['k12jobspot-feed', 'careersingov-feed', 'edjoin-feed', 'neogov-feed', 'gov-oracle-feed', 'gov-csod-feed', 'florida-state-feed', 'gov-workday-feed'],
+  'bundle-gov-jobs': ['k12jobspot-feed', 'careersingov-feed', 'edjoin-feed', 'gov-oracle-feed', 'gov-csod-feed', 'florida-state-feed', 'gov-workday-feed'],
   'bundle-gov-jobs-2': ['gov-taleo-feed', 'gov-ukg-feed', 'gov-nyc-feed', 'gov-keps-feed', 'gov-calcareers-feed', 'jobsreport-neogov', 'regional-employer-feed'],
   'bundle-sunday': ['project-domain-watch', 'partner-scores', 'workforce-boards', 'job-segments', 'newcomer-link-check', 'competitor-board-discovery'],
   'bundle-afternoon': ['lead-nurture', 'layoff-alerts', 'job-alerts', 'deadline-reminders', 'census-comms', 'notify-recruiters-new-candidates', 'backchannel-match', 'registration-reminders', 'interim-role-reverify', 'region-board-mail', 'mover-checkins'],

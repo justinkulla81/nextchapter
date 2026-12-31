@@ -4,15 +4,21 @@
 // seventh of the covered metros' place searches, so every metro is read once a week. For each board it reads the list pages,
 // posts them to the app to learn which job pages to fetch (new jobs in the metro whose titles pass the feed's screen), fetches only
 // those, and posts the list pages and those job pages' schema.org JobPosting blocks to the app, which files them
-// (src/lib/jobs/neogov-relay.ts). One request a second; at most MAX_REQUESTS requests and MAX_MINUTES a run, then it stops.
+// (src/lib/jobs/neogov-relay.ts). Last, the national sitemap (2026-12-31): it reads the sitemap, posts its job keys to learn which job
+// pages to fetch (the day's seventh of the jobs, new to us, titles that pass the screen), fetches those and posts their JSON-LD in
+// batches (src/lib/jobs/neogov-national-relay.ts). One request a second; at most MAX_REQUESTS requests and MAX_MINUTES a run, then
+// it stops.
 // No dependencies, no database access. Needs the repository secrets NEXTCHAPTER_URL and CRON_SECRET.
 
 const UA = 'NextChapterResearch/1.0 (+https://launchyournextchapter.com/reports)'
 const BASE = (process.env.NEXTCHAPTER_URL ?? '').replace(/\/$/, '')
 const AUTH = { Authorization: `Bearer ${process.env.CRON_SECRET ?? ''}` }
 const PAUSE_MS = 1000
-const MAX_REQUESTS = 2700
-const MAX_MINUTES = 50
+// Metros' list pages (279-506 a day) and their new jobs' pages (up to ~1,500 in the first week, ~300 after), then the sitemap and up to
+// 700 national job pages: ~3,000 requests on the busiest day of the first week, ~1,000 after. Raised from 2,700 / 50 min for the national
+// share (2026-12-31); the workflow's timeout is 80 minutes.
+const MAX_REQUESTS = 3400
+const MAX_MINUTES = 65
 /** Vercel takes request bodies up to 4.5 MB. */
 const MAX_BODY = 4_200_000
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -107,6 +113,45 @@ async function relayBoard(b) {
   return true
 }
 
+/** The job keys (`<id>/<slug>`) of a sitemap, by the board's link pattern. */
+export function sitemapKeys(xml, jobLink) {
+  return jobKeys(xml, jobLink)
+}
+
+/** Whether a sitemap read ended (a cut-off body is never taken as the whole list). */
+export const sitemapClosed = (xml) => /<\/urlset>\s*$/.test(xml)
+
+/** The national sitemap: the keys to the app, then the job pages it asks for, posted in batches as they are read. */
+async function relaySitemap(b, day) {
+  if (outOfBudget()) { console.log(`${b.employer}: stopped at the run's budget, nothing read`); return false }
+  const r = await getPage(b.sitemap, { Accept: 'application/xml,text/xml,*/*' })
+  const failure = r.text === undefined ? { url: b.sitemap, status: r.status } : null
+  const keys = r.text === undefined ? [] : sitemapKeys(r.text, b.jobLink)
+  const plan = await post({ id: b.id, phase: 'plan', keys, closed: r.text !== undefined && sitemapClosed(r.text), day: Number(day), failure })
+  if (plan.error) { console.error(`${b.employer}: plan failed, ${plan.error}`); process.exitCode = 1; return true }
+  const { fetch: wanted = [], ...summary } = plan.result
+  console.log(`${b.employer}: ${keys.length} jobs listed${failure ? ` (sitemap failed: ${failure.status || 'no answer'})` : ''}, plan ${JSON.stringify(summary)}`)
+  let batch = {}, fetched = 0, created = 0
+  const flush = async () => {
+    if (Object.keys(batch).length === 0) return
+    const filed = await post({ id: b.id, phase: 'file', pages: batch })
+    batch = {}
+    if (filed.error) { console.error(`${b.employer}: filing failed, ${filed.error}`); process.exitCode = 1; return }
+    created += filed.result.created ?? 0
+  }
+  for (const url of wanted) {
+    if (outOfBudget()) break
+    const page = await getPage(url)
+    if (page.text === undefined) continue
+    batch[url] = ldBlocks(page.text)
+    fetched++
+    if (Object.keys(batch).length >= b.fileBatch) await flush()
+  }
+  await flush()
+  console.log(`${b.employer}: ${fetched} of ${wanted.length} job pages, ${created} filed${fetched < wanted.length ? ' (the rest are asked for again next week)' : ''}`)
+  return !outOfBudget()
+}
+
 async function main() {
   if (!BASE || !process.env.CRON_SECRET) { console.error('Set NEXTCHAPTER_URL and CRON_SECRET in the repository secrets.'); process.exit(1) }
   const day = /^[0-6]$/.test(process.env.RELAY_DAY ?? '') ? process.env.RELAY_DAY : String(new Date().getUTCDay())
@@ -115,11 +160,11 @@ async function main() {
   if (due.status === 404) { console.log('The app has no /api/admin/neogov-relay yet (waiting for the deploy); nothing read.'); return }
   if (!due.ok) { console.error(`The app answered ${due.status} for the board list.`); process.exit(1) }
   const list = await due.json()
-  if (list.version !== 2) { console.log('The app still runs the earlier relay route (waiting for the deploy); nothing read.'); return }
+  if (!(list.version >= 2)) { console.log('The app still runs the earlier relay route (waiting for the deploy); nothing read.'); return }
   console.log(`Day ${list.day}: ${list.boards.length} boards`)
   let done = 0
   for (const b of list.boards) {
-    if (outOfBudget() || !(await relayBoard(b))) break
+    if (outOfBudget() || !(await (b.kind === 'sitemap' ? relaySitemap(b, list.day) : relayBoard(b)))) break
     done++
   }
   console.log(`Read ${done} of ${list.boards.length} boards with ${requests} requests in ${Math.round((Date.now() - started) / 60000)} min`)
