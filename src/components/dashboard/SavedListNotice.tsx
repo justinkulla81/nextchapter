@@ -13,7 +13,7 @@ const MAX_POLLS = 18 // 90 s; building a list on a cold server takes 14-25 s
  * Shown over a saved job list (src/lib/jobs/saved-job-list.ts) while a new one is built. The list never changes under the member:
  * when the new one has jobs this one doesn't, a button offers it. It takes the place of the full-page loading message.
  */
-export function SavedListNotice({ savedAt, ids }: { savedAt: string; ids: string[] }) {
+export function SavedListNotice({ savedAt, ids, first = false }: { savedAt: string; ids: string[]; /** Over a first, quick list (board-quick.ts): the new one adds to it, it is not newer. */ first?: boolean }) {
   const router = useRouter()
   const [state, setState] = useState<'checking' | 'done' | number>('checking')
   const [pending, startTransition] = useTransition()
@@ -50,22 +50,22 @@ export function SavedListNotice({ savedAt, ids }: { savedAt: string; ids: string
   }, [savedAt])
 
   if (state === 'done') return null
-  if (state === 'checking') return <InlineLoadingState label="Checking for new jobs…" className="text-xs" />
+  if (state === 'checking') return <InlineLoadingState label={first ? 'These are your best matches so far. Checking every job for more…' : 'Checking for new jobs…'} className="text-xs" />
   return (
     <div className="flex flex-wrap items-center gap-3 text-sm" role="status">
       <span>
-        {state} new job{state === 1 ? '' : 's'} for you.
+        {state} {first ? 'more' : 'new'} job{state === 1 ? '' : 's'} for you.
       </span>
       <Button
         variant="outline"
         size="sm"
         disabled={pending}
         onClick={() => {
-          posthog.capture('saved_job_list_updated', { savedAt, added: state })
+          posthog.capture('saved_job_list_updated', { savedAt, added: state, first })
           startTransition(() => router.refresh())
         }}
       >
-        {pending ? 'Updating…' : 'Show new jobs'}
+        {pending ? 'Updating…' : first ? 'Show more jobs' : 'Show new jobs'}
       </Button>
     </div>
   )
