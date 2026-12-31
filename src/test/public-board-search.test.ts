@@ -117,6 +117,15 @@ describe('public board search', () => {
     expect(raw.mock.calls[1][1]).not.toContain('%-%')
   })
 
+  it('finds a state by its code and its name, and a city with either', async () => {
+    raw.mockResolvedValue(countOnly(0))
+    await searchPublicBoard({ q: '', loc: 'GA', remote: false })
+    expect(raw.mock.calls[0][1]).toEqual(expect.arrayContaining(['GA', '%Georgia%']))
+    await searchPublicBoard({ q: '', loc: 'Louisville, KY', remote: false })
+    expect(raw.mock.calls[1][1]).toEqual(expect.arrayContaining(['%Louisville%', '%Louisville, KY%']))
+    expect(raw.mock.calls[1][1].some((v: unknown) => typeof v === 'string' && v.includes('(KY|Kentucky)'))).toBe(true)
+  })
+
   it('skips the count for a search with no terms at all (every live job matches) and says the count is capped', async () => {
     raw.mockResolvedValueOnce(light(12))
     const result = await searchPublicBoard({ q: '', loc: '', remote: false })

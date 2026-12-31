@@ -30,7 +30,7 @@ export const marketJobs = memoTtl(
   // 15 to 18 seconds on each instance's first call, which a demo felt on every cold page (2026-12-07).
   (city: string, state: string): Promise<MarketJobs> =>
     sharedLoad(
-      `market-jobs:v1:${city.toLowerCase()}|${state.toLowerCase()}`,
+      `market-jobs:v2:${city.toLowerCase()}|${state.toLowerCase()}`,
       6 * 3600,
       () => loadMarketJobs(city, state),
     ),
@@ -51,7 +51,8 @@ async function loadMarketJobs(
         {
           OR: [
             { location: { contains: `, ${state}` } },
-            { location: { contains: state, mode: "insensitive" } },
+            // The posting's own state field also has the jobs that spell the state out ("Louisville, Kentucky").
+            { locationState: state },
           ],
         },
       ],

@@ -264,7 +264,7 @@ const HIGH = new Set(['C_SUITE', 'EVP_SVP', 'VP'])
 export const chrisJobs = memoTtl(
   6 * 3_600_000,
   (city: string, state: string) => `${city}|${state}`,
-  (city: string, state: string) => sharedLoad(`demo-chris-jobs:v2:${city.toLowerCase()}|${state.toLowerCase()}`, 6 * 3600, () => loadChrisJobs(city, state)),
+  (city: string, state: string) => sharedLoad(`demo-chris-jobs:v3:${city.toLowerCase()}|${state.toLowerCase()}`, 6 * 3600, () => loadChrisJobs(city, state)),
 )
 
 async function loadChrisJobs(city: string, state: string): Promise<ChrisJob[]> {
@@ -276,7 +276,7 @@ async function loadChrisJobs(city: string, state: string): Promise<ChrisJob[]> {
       location: { contains: city, mode: 'insensitive' },
       AND: [
         { OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
-        { OR: [{ location: { contains: `, ${state}` } }, { location: { contains: state, mode: 'insensitive' } }] },
+        { OR: [{ location: { contains: `, ${state}` } }, { locationState: state }] },
         { OR: [...LANE1, ...LANE2].map((k) => ({ title: { contains: k, mode: 'insensitive' as const } })) },
       ],
     },
