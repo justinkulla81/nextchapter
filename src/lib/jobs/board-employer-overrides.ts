@@ -9,14 +9,15 @@ import { boardOf } from './board-reverify-rules'
  * - oracle:<host>/<site> are Oracle career sites named here by what the site calls itself, checked 2026-12-31. The crawler and
  *   oracle-national-boards.ts had them under Kabbage, the University of Cincinnati, Good Samaritan College of Nursing, Catholic
  *   Theological Union, Brookdale Hospital and the DC government (prisma/manual/2026-12-31-oracle-site-employers.sql).
+ *   The import moves each job to the site kept here first (one-address.ts).
  */
 const BOARD_EMPLOYER: Record<string, string> = {
   'greenhouse:hillel': 'Hillel International',
-  'oracle:egug.fa.us2.oraclecloud.com/CX': 'American Express',
-  'oracle:eswt.fa.us6.oraclecloud.com/CX': 'UC Health',
+  'oracle:egug.fa.us2.oraclecloud.com/cx_1': 'American Express',
+  'oracle:eswt.fa.us6.oraclecloud.com/CX_1001': 'UC Health',
   'oracle:fa-evly-saasfaprod1.fa.ocs.oraclecloud.com/CX_1': 'TriHealth',
-  'oracle:hcps.fa.us2.oraclecloud.com/CX': 'Creighton University',
-  'oracle:ibmwjb.fa.ocs.oraclecloud.com/CX': 'Brookdale Senior Living',
+  'oracle:hcps.fa.us2.oraclecloud.com/CX_1': 'Creighton University',
+  'oracle:ibmwjb.fa.ocs.oraclecloud.com/CX_1': 'Brookdale Senior Living',
   'oracle:ertd.fa.us2.oraclecloud.com/CX_1001': 'DeKalb County Georgia',
 }
 
