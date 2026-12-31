@@ -116,6 +116,26 @@ describe('readers', () => {
       ['2', 'MA', 'Boston, MA'],
       ['3', 'MA', 'MA'],
       ['4', null, 'Remote, United States'],
+      ['5', null, 'United States'],
+    ])
+  })
+
+  // Shapes from live boards, 2026-12-31: Country "USA" and no state, the place a work style, a list or blank.
+  it('Paylocity keeps a job whose country is the US when its place names no state', () => {
+    const jobs = [
+      { JobId: 1, JobTitle: 'Physician Senior Recruiter', LocationName: 'Remote Worker - N/A', IsRemote: false, JobLocation: { City: null, State: null, Country: 'USA' } },
+      { JobId: 2, JobTitle: 'Project Associate I', LocationName: 'Various Locations', IsRemote: false, JobLocation: { Name: 'Various Locations', State: null, Country: 'USA' } },
+      { JobId: 3, JobTitle: 'Corporate Controller', LocationName: '', IsRemote: false, JobLocation: { State: null, Country: 'USA' } },
+      { JobId: 4, JobTitle: 'Structural Engineer', LocationName: 'Indianapolis, Raleigh', IsRemote: false, JobLocation: { State: null, Country: 'USA' } },
+      { JobId: 5, JobTitle: 'Engineer', LocationName: '', IsRemote: false, JobLocation: { State: null, Country: null } },
+      { JobId: 6, JobTitle: 'Engineer', LocationName: 'Toronto', IsRemote: false, JobLocation: { State: null, Country: 'Canada' } },
+    ]
+    const html = `<html><head><title>LucidHealth - Job Opportunities</title></head><script>\n window.pageData = ${JSON.stringify({ Jobs: jobs })};\n</script></html>`
+    expect(paylocityJobs(html).jobs.map((j) => [j.id, j.posting.state, j.posting.location])).toEqual([
+      ['1', null, 'Remote, United States'],
+      ['2', null, 'United States'],
+      ['3', null, 'United States'],
+      ['4', null, 'United States'],
     ])
   })
 

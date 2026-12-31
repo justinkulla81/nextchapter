@@ -394,9 +394,13 @@ export function paylocityJobs(html: string | null): { employer: string | null; j
     const named = [j.LocationName, loc.Name, loc.Metro].map((x) => x?.trim() || null)
     const fromText = named.find((x) => stateIn(x))
     const state = loc.State && STATE_CODES.has(loc.State.toUpperCase()) ? loc.State.toUpperCase() : stateIn(fromText) ?? stateIn(j.JobTitle)
-    if (!state && !j.IsRemote) return []
-    const city = loc.City?.trim() || (fromText ? fromText.split(',')[0].trim() : null)
-    const location = [city, state].filter(Boolean).join(', ') || (j.IsRemote ? 'Remote, United States' : null)
+    // The country alone says US when the place does not ("Remote Worker - N/A", "Various Locations", "Indianapolis, Raleigh" or blank,
+    // Country "USA", no state): 51 boards of US employers read empty on 2026-12-31 (LucidHealth, JLG Architects, Midwest Laboratories).
+    const usCountry = !!loc.Country && /^(us|usa|united states)$/i.test(loc.Country)
+    const remote = !!j.IsRemote || named.some((x) => !!x && /\bremote\b/i.test(x))
+    if (!state && !remote && !usCountry) return []
+    const city = state ? loc.City?.trim() || (fromText ? fromText.split(',')[0].trim() : null) : null
+    const location = [city, state].filter(Boolean).join(', ') || (remote ? 'Remote, United States' : 'United States')
     const url = `https://recruiting.paylocity.com/Recruiting/Jobs/Details/${j.JobId}`
     return [{
       id: String(j.JobId),
