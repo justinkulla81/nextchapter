@@ -231,7 +231,8 @@ export const NATIONAL_ORACLE_BOARDS: readonly NationalOracleBoard[] = [
   { host: 'elxb.fa.us2.oraclecloud.com', site: 'CX', employer: 'DC Water' },
   { host: 'ekze.fa.us2.oraclecloud.com', site: 'CX', employer: 'DePaul University' },
   { host: 'efjm.fa.ca2.oraclecloud.com', site: 'CX', employer: 'TFI International' },
-  { host: 'ertd.fa.us2.oraclecloud.com', site: 'CX_1001', employer: 'Government of the District of Columbia' },
+  // The site calls itself "DC Career Site": DeKalb County, not the District of Columbia.
+  { host: 'ertd.fa.us2.oraclecloud.com', site: 'CX_1001', employer: 'DeKalb County Georgia' },
   { host: 'fa-evly-saasfaprod1.fa.ocs.oraclecloud.com', site: 'CX_1', employer: 'Good Samaritan College of Nursing and Health Science' },
   { host: 'utulsa-ibvjjb.fa.ocs.oraclecloud.com', site: 'CX_1', employer: 'University of Tulsa' },
   { host: 'iayzqy.fa.ocs.oraclecloud.com', site: 'CX_1', employer: 'Shelby County Government' },
