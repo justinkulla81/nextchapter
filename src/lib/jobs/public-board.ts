@@ -93,6 +93,21 @@ const likeLiteral = (v: string) => v.replace(/[\\%_]/g, '\\$&')
 // Title and employer as one text, exactly as BoardLightRow_live_search_trgm_idx holds them (prisma/manual/2026-12-28-board-light-row-search-idx.sql).
 const TEXT = Prisma.sql`(title || ' ' || "companyName")`
 
+const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u
+/** Two letters at most in a row and nothing before them ("HR", "GA", "C++"): text the index has no entry for, because its entries are three characters. */
+export const isShortTerm = (v: string) => LETTER_OR_DIGIT.test(v[0] ?? '') && !/[\p{L}\p{N}]{3}/u.test(v)
+
+/**
+ * The text holds what was typed. A short term matches as a whole word: as part of a word it matched "Christopher" for HR and "Michigan"
+ * for GA, and it read every live row (~800,000), 12 to 20 s a search (2026-12-31). %> looks the word up in the same index; it needs
+ * `wholeWords` on the read. It ignores punctuation, so "C++" is also looked for as typed.
+ */
+function hasText(column: Prisma.Sql, value: string): Prisma.Sql {
+  if (!isShortTerm(value)) return Prisma.sql`${column} ILIKE ${contains(value)}`
+  const word = Prisma.sql`${column} OPERATOR(extensions.%>) ${value}`
+  return /^[\p{L}\p{N}]+$/u.test(value) ? word : Prisma.sql`(${word} AND strpos(lower(${column}), ${value.toLowerCase()}) > 0)`
+}
+
 /**
  * What the visitor asked for, one condition each; empty for the bare board. A word has no space in it, so finding it in TEXT is the same as
  * finding it in the title or the employer, and one index answers all the words and the place together.
@@ -103,12 +118,13 @@ function searchConditions(query: PublicBoardQuery, industryIds?: string[], reloc
   // A job-page alert ("company:Acme", "title:...", "industry:...", see leads/alert-scope.ts) matches one field, not every word in two.
   // The TEXT test beside a one-field test changes nothing in the result; it lets the index find the rows.
   const scope = parseScope(query.q)
-  if (scope?.kind === 'company') and.push(Prisma.sql`${TEXT} ILIKE ${contains(scope.value)}`, Prisma.sql`"companyName" ILIKE ${likeLiteral(scope.value)}`)
-  else if (scope?.kind === 'title') and.push(Prisma.sql`${TEXT} ILIKE ${contains(scope.value)}`, Prisma.sql`title ILIKE ${contains(scope.value)}`)
+  if (scope?.kind === 'company') and.push(hasText(TEXT, scope.value), Prisma.sql`"companyName" ILIKE ${likeLiteral(scope.value)}`)
+  else if (scope?.kind === 'title') and.push(hasText(TEXT, scope.value), Prisma.sql`title ILIKE ${contains(scope.value)}`)
   else if (scope?.kind === 'industry') and.push(Prisma.sql`id = ANY(${industryIds ?? []}::text[])`)
   else if (scope?.kind === 'function') and.push(Prisma.sql`"targetFunction" ILIKE ${likeLiteral(scope.value)}`)
-  for (const word of scope ? [] : query.q.split(' ').filter(Boolean).slice(0, MAX_WORDS)) and.push(Prisma.sql`${TEXT} ILIKE ${contains(word)}`)
-  if (query.loc) and.push(Prisma.sql`location ILIKE ${contains(query.loc)}`)
+  // "Director - Finance": a lone dash or & is not a word to look for.
+  for (const word of scope ? [] : query.q.split(' ').filter((w) => LETTER_OR_DIGIT.test(w)).slice(0, MAX_WORDS)) and.push(hasText(TEXT, word))
+  if (query.loc) and.push(hasText(Prisma.sql`location`, query.loc))
   if (query.remote) and.push(Prisma.sql`("targetRemotePolicy" = 'remote' OR location ILIKE '%remote%')`)
   if (query.minPay) and.push(Prisma.sql`("salaryMin" >= ${query.minPay} OR "salaryMax" >= ${query.minPay})`)
   if (query.levels?.length) and.push(Prisma.sql`level = ANY(${query.levels}::text[])`)
@@ -171,7 +187,7 @@ async function runBoardSearch(query: PublicBoardQuery): Promise<PublicBoardResul
       // OVERFETCH is headroom: non-US and confidential rows are dropped below.
       prisma.$queryRaw<BoardRow[]>`SELECT ${ROW_COLUMNS} ${liveRows(conditions)} ORDER BY ${NEWEST_FIRST} LIMIT ${OVERFETCH} OFFSET ${offset}`,
       BOARD_STATEMENT_MS,
-      { customPlan: true },
+      { customPlan: true, wholeWords: true },
     )
   // The saved-search alerts skip the count and read the page as before.
   if (query.skipTotal) return finishSearch(query, 0, await orderedPage())
@@ -188,7 +204,7 @@ async function runBoardSearch(query: PublicBoardQuery): Promise<PublicBoardResul
       LEFT JOIN (SELECT * FROM m ORDER BY ${NEWEST_FIRST} LIMIT ${OVERFETCH} OFFSET ${offset}) p ON c.matches <= ${COUNT_CAP}
       ORDER BY p."postedAt" DESC NULLS LAST, p."createdAt" DESC`,
     BOARD_STATEMENT_MS,
-    { noIndexScan: true, customPlan: true },
+    { noIndexScan: true, customPlan: true, wholeWords: true },
   )
   const matches = found[0]?.matches ?? 0
   // Over the cap the words are common and the date-ordered walk finds a page in a few hundred rows.

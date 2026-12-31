@@ -31,7 +31,7 @@ vi.mock('@/lib/jobs/public-job-page', () => ({ isPublicJob: () => true, isStaleV
 vi.mock('@/lib/jobs/public-job-page-server', () => ({ PUBLIC_JOB_LIST_SELECT: {}, withDescriptionStubs: async <T,>(rows: T[]) => rows }))
 vi.mock('@/lib/seo/topics', () => ({ industryRawValues: () => [] }))
 
-import { COUNT_CAP, searchPublicBoard } from '@/lib/jobs/public-board'
+import { COUNT_CAP, isShortTerm, searchPublicBoard } from '@/lib/jobs/public-board'
 
 const light = (n: number) =>
   Array.from({ length: n }, (_, i) => ({ id: `j${i}`, title: `Role ${i}`, companyName: 'Acme', location: 'Louisville, KY', postedAt: new Date('2026-11-01'), createdAt: new Date('2026-11-01'), salaryMin: null, salaryMax: null }))
@@ -53,7 +53,7 @@ describe('public board search', () => {
     const result = await searchPublicBoard({ q: 'analyst', loc: 'Louisville, KY', remote: false })
     expect(raw).toHaveBeenCalledTimes(1)
     expect(limits).toEqual([10_000])
-    expect(scanOpts[0]).toEqual({ noIndexScan: true, customPlan: true })
+    expect(scanOpts[0]).toEqual({ noIndexScan: true, customPlan: true, wholeWords: true })
     expect(raw.mock.calls[0][1]).toContain(COUNT_CAP + 1)
     expect(result.total).toBe(40)
     expect(result.totalCapped).toBeUndefined()
@@ -87,6 +87,34 @@ describe('public board search', () => {
       expect(index).toContain(part)
     }
     expect(values).toEqual(expect.arrayContaining(['%data%', '%100\\%%', '%Denver%']))
+  })
+
+  it('looks a short term up as a whole word, on every read, because the index has no entry for part of one', async () => {
+    raw.mockResolvedValueOnce(countOnly(COUNT_CAP + 1)).mockResolvedValueOnce(light(12))
+    await searchPublicBoard({ q: 'HR director', loc: 'GA', remote: false })
+    expect(raw).toHaveBeenCalledTimes(2)
+    for (const [sql, values] of raw.mock.calls) {
+      expect(sql.split('OPERATOR(extensions.%>)')).toHaveLength(3)
+      expect(values).toEqual(expect.arrayContaining(['HR', '%director%', 'GA']))
+      expect(values).not.toContain('%HR%')
+      expect(values).not.toContain('%GA%')
+    }
+    expect(scanOpts.every((o) => (o as { wholeWords?: boolean })?.wholeWords)).toBe(true)
+  })
+
+  it('knows which terms the index cannot find by part', () => {
+    for (const t of ['HR', 'it', 'GA', 'R', 'C++', 'R&D', 'NY, NY']) expect(isShortTerm(t), t).toBe(true)
+    for (const t of ['CPA', 'data', ', KY', 'Austin, TX', '-', '']) expect(isShortTerm(t), t).toBe(false)
+  })
+
+  it('looks for C++ as typed, and skips a lone dash', async () => {
+    raw.mockResolvedValue(countOnly(0))
+    await searchPublicBoard({ q: 'C++', loc: '', remote: false })
+    expect(raw.mock.calls[0][0]).toContain('strpos(lower(')
+    expect(raw.mock.calls[0][1]).toContain('c++')
+    await searchPublicBoard({ q: 'Director - Finance', loc: '', remote: false })
+    expect(raw.mock.calls[1][1]).toEqual(expect.arrayContaining(['%Director%', '%Finance%']))
+    expect(raw.mock.calls[1][1]).not.toContain('%-%')
   })
 
   it('skips the count for a search with no terms at all (every live job matches) and says the count is capped', async () => {
