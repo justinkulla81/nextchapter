@@ -8,7 +8,7 @@ import {
   adpDetail, adpLocations, adpUrl, listAdp, type AdpBoard, type AdpJob,
   amazonPosting, amazonUrl, bambooDetail, bambooLocation, bambooUrl, breezyDetail, breezyLocations, breezyUrl, jibeLocation, jibePosting, jibeUrl,
   listAmazon, listBamboo, listBreezy, listJibe, listNeogovPlace, listPhenom, neogovDetail, neogovUrl, NEOGOV_JOB_PREFIX, phenomDetail, phenomUrl,
-  listNeogovAgency, neogovAgencyDetail, neogovAgencyJobUrl, neogovAgencyListUrl, neogovAgencyPrefix, NEOGOV_AGENCY_MAX_PAGES,
+  listNeogovAgency, neogovAgencyDetail, neogovAgencyJobUrl, neogovAgencyPrefix,
   type NeogovAgencyBoard, type NeogovAgencyJob, type PageSource,
   jobviteDetail, jobviteUrl, listJobvite, type JobviteJob,
   isolvedPosting, isolvedUrl, jazzDetail, jazzUrl, listIsolved, listJazz, listWorkable, workableLocations, workablePosting, workableUrl,
@@ -38,7 +38,6 @@ import {
   REGIONAL_JAZZHR_BOARDS,
   REGIONAL_WORKABLE_BOARDS,
   REGIONAL_JIBE_BOARDS,
-  REGIONAL_NEOGOV_AGENCY_BOARDS,
   REGIONAL_NEOGOV_BOARDS,
   REGIONAL_PHENOM_BOARDS,
   REGIONAL_ORACLE_BOARDS,
@@ -384,26 +383,8 @@ export function regionAdapters(region: FeedRegion, boards: RegionBoards, addedBy
   const regionalBambooAdapter = bambooAdapter(ofCategory((boards.bamboohr ?? []), 'employer'), 'employer')
   const regionalBambooPublicAdapter = bambooAdapter(ofCategory((boards.bamboohr ?? []), 'public_sector'), 'public_sector')
 
-  // NEOGOV by place (Louisville Metro, MSD, the County Attorney): the search lists jobs within 50 miles; only those in a region
-  // town are kept, and that town is the posting's place (Metro's jobs name a ZIP code, not a town).
-  const regionalNeogovAdapter: BoardAdapter<NeogovPlaceBoard & RegionalBoard> = {
-    addedBy,
-    sourceName: 'NEOGOV',
-    sourceCategory: 'public_sector',
-    knownFromAnySource: true,
-    boards: boards.neogov ?? [],
-    prefix: () => NEOGOV_JOB_PREFIX,
-    urlOf: (_b, p) => neogovUrl(p.key),
-    list: async (b, deadline) => {
-      const { posts, complete } = await listNeogovPlace(b, deadline)
-      return { posts: posts.filter((p) => (region.neogovPlace ?? region.place)((p.data as NeogovJob).location) && !/part[_ -]?time/i.test((p.data as NeogovJob).schedule)), complete }
-    },
-    detail: (b, p) => {
-      const place = (region.neogovPlace ?? region.place)((p.data as NeogovJob).location)
-      return place ? neogovDetail(b, p, `${place.city}, ${place.state}`) : Promise.resolve(null)
-    },
-    ...screens,
-  }
+  // NEOGOV by place: read by the GitHub NEOGOV relay (neogov-relay.ts), not here; Louisville's list is empty.
+  const regionalNeogovAdapter = neogovPlaceAdapter(region, boards.neogov ?? [], undefined, addedBy)
 
   // ADP Workforce Now (TARC, Central Bank, Stoll Keenon Ogden and others): the list names each job's towns; the text is read per job.
   function adpAdapter(boards: (AdpBoard & RegionalBoard)[], sourceCategory: string): BoardAdapter<AdpBoard & RegionalBoard> {
@@ -583,6 +564,33 @@ export async function runRegionalEmployerFeed(): Promise<RegionalEmployerFeedRes
 export const REGIONAL_ADAPTERS = regionAdapters(LOUISVILLE, LOUISVILLE_BOARDS) as unknown as Record<string, BoardAdapter<RegionalBoard>>
 
 /**
+ * NEOGOV by place: the search lists jobs within its radius; only those in a region town are kept (part-time jobs left out), and
+ * that town is the posting's place (Louisville Metro's jobs name a ZIP code, not a town). `get` reads the pages; the relay passes
+ * the pages it fetched (governmentjobs.com does not answer this app's servers).
+ */
+export function neogovPlaceAdapter(region: FeedRegion, boards: (NeogovPlaceBoard & RegionalBoard)[], get?: PageSource, addedBy: string = ADDED_BY): BoardAdapter<NeogovPlaceBoard & RegionalBoard> {
+  const placeOf = (p: BoardPost) => (region.neogovPlace ?? region.place)((p.data as NeogovJob).location)
+  return {
+    addedBy,
+    sourceName: 'NEOGOV',
+    sourceCategory: 'public_sector',
+    knownFromAnySource: true,
+    boards,
+    prefix: () => NEOGOV_JOB_PREFIX,
+    urlOf: (_b, p) => neogovUrl(p.key),
+    list: async (b, deadline) => {
+      const { posts, complete } = await listNeogovPlace(b, deadline, get, get ? 0 : 1000)
+      return { posts: posts.filter((p) => placeOf(p) && !/part[_ -]?time/i.test((p.data as NeogovJob).schedule)), complete }
+    },
+    detail: (b, p) => {
+      const place = placeOf(p)
+      return place ? neogovDetail(b, p, `${place.city}, ${place.state}`, get) : Promise.resolve(null)
+    },
+    ...regionScreens(region),
+  }
+}
+
+/**
  * NEOGOV by agency page (Louisville Metro Government, MSD): the list names each job's place (a town, or a Louisville ZIP code);
  * part-time jobs and jobs outside the region's towns are left out before any job page is read. `get` reads the pages; the
  * relay passes the pages it fetched (governmentjobs.com does not answer this app's servers).
@@ -607,28 +615,4 @@ export function neogovAgencyAdapter(region: FeedRegion, boards: (NeogovAgencyBoa
     },
     ...regionScreens(region),
   }
-}
-
-/** What the GitHub NEOGOV relay reads for each Louisville agency board: the list address (page number appended) and the job prefix. */
-export function neogovRelayBoards(): { agency: string; employer: string; listUrl: string; jobPrefix: string; maxPages: number }[] {
-  return REGIONAL_NEOGOV_AGENCY_BOARDS.map((b) => ({
-    agency: b.agency,
-    employer: b.employer,
-    listUrl: neogovAgencyListUrl(b.agency, 0).replace(/0$/, ''),
-    jobPrefix: neogovAgencyPrefix(b.agency),
-    maxPages: NEOGOV_AGENCY_MAX_PAGES,
-  }))
-}
-
-/**
- * One agency board's weekly read from the pages the relay fetched ({ url: text }): its list pages and the job pages of jobs we
- * do not hold. Same feed, screen, region place and coverage record as the other regional boards. Reads one url-prefix range of
- * our rows for the board (~50 narrow rows); writes the re-confirmations and the new rows.
- */
-export async function runNeogovRelay(agency: string, pages: Record<string, string>): Promise<BoardFeedResult | null> {
-  const board = REGIONAL_NEOGOV_AGENCY_BOARDS.find((b) => b.agency === agency)
-  if (!board) return null
-  const get: PageSource = async (url) => (typeof pages[url] === 'string' ? pages[url] : null)
-  const adapter = neogovAgencyAdapter(LOUISVILLE, [board], get)
-  return runBoardFeed(withRegionPlace(withRegionCoverage(adapter, LOUISVILLE, 'neogov'), LOUISVILLE), { listBudgetMs: 20_000, totalBudgetMs: 60_000, maxNew: 100 })
 }

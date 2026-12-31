@@ -31,7 +31,9 @@ describe('metro regions', () => {
     expect(principalCity({ name: 'Kansas City, MO-KS' })).toEqual({ city: 'Kansas City', state: 'MO' })
     expect(metroStates({ name: 'Kansas City, MO-KS' })).toEqual(['Missouri', 'Kansas'])
     const b = metroBoards('18140')
-    expect(b.neogov?.[0]?.location).toContain('Columbus')
+    expect(b.amazon?.[0]?.cities).toEqual(['Columbus'])
+    // NEOGOV is read by the GitHub relay (neogov-relay.ts), not by the feed on the app's servers.
+    expect(b.neogov).toEqual([])
     expect(b.phenom ?? []).toEqual([])
   })
 })

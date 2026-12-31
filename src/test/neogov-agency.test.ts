@@ -75,8 +75,12 @@ describe('NEOGOV boards and place', () => {
 
 describe('NEOGOV relay runner', () => {
   it('collects one agency’s job links and only the JSON-LD of a job page', async () => {
-    const { jobKeys, ldBlocks } = await import('../../scripts/neogov-relay/run.mjs')
-    expect(jobKeys(LIST, 'louisvilleky')).toEqual(['5537414/phlebotomist-fhc', '1010153/intern'])
+    const { compact, jobKeys, ldBlocks } = await import('../../scripts/neogov-relay/run.mjs')
+    const link = 'href="/careers/louisvilleky/jobs/(\\d+)/([^"?#]+)"'
+    expect(jobKeys(LIST, link)).toEqual(['5537414/phlebotomist-fhc', '1010153/intern'])
+    // The compacted page the runner sends parses the same.
+    expect(parseNeogovAgencyList(compact(LIST), 'louisvilleky')).toEqual(parseNeogovAgencyList(LIST, 'louisvilleky'))
+    expect(parseNeogovAgencyList(compact(EMPTY), 'louisvilleky')).toEqual({ jobs: [], total: 0 })
     const page = '<html><body><p>big page</p><script type="application/ld&#x2B;json">{"@type":"JobPosting"}</script><script>x()</script></body></html>'
     expect(ldBlocks(page)).toBe('<script type="application/ld&#x2B;json">{"@type":"JobPosting"}</script>')
   })

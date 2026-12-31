@@ -1,31 +1,52 @@
-// The GitHub NEOGOV relay (2026-12-29). governmentjobs.com does not answer the app's servers (every request from Vercel's
-// functions timed out connecting, December 2026), so this job, on a GitHub runner, asks the app for the NEOGOV agency boards to
-// read (Louisville Metro Government, MSD), reads each one's job list and job pages from here, and posts the pages to the app
-// (/api/admin/neogov-relay), which parses and files them through the regional feed (src/lib/jobs/regional-employer-feed.ts,
-// runNeogovRelay). Of a job page only its schema.org JobPosting block is sent. One request a second; about 45 pages a run.
+// The GitHub NEOGOV relay (2026-12-29; every covered metro from 2026-12-31). governmentjobs.com does not answer the app's servers
+// (every request from Vercel's functions timed out connecting, December 2026), so this job, on a GitHub runner, asks the app for
+// the day's NEOGOV boards (/api/admin/neogov-relay?day=<UTC weekday>): Louisville's agency pages on Tuesdays, and each day about a
+// seventh of the covered metros' place searches, so every metro is read once a week. For each board it reads the list pages,
+// posts them to the app to learn which job pages to fetch (new jobs in the metro whose titles pass the feed's screen), fetches only
+// those, and posts the list pages and those job pages' schema.org JobPosting blocks to the app, which files them
+// (src/lib/jobs/neogov-relay.ts). One request a second; at most MAX_REQUESTS requests and MAX_MINUTES a run, then it stops.
 // No dependencies, no database access. Needs the repository secrets NEXTCHAPTER_URL and CRON_SECRET.
 
 const UA = 'NextChapterResearch/1.0 (+https://launchyournextchapter.com/reports)'
 const BASE = (process.env.NEXTCHAPTER_URL ?? '').replace(/\/$/, '')
 const AUTH = { Authorization: `Bearer ${process.env.CRON_SECRET ?? ''}` }
 const PAUSE_MS = 1000
-const MAX_JOBS = 300
+const MAX_REQUESTS = 2700
+const MAX_MINUTES = 50
+/** Vercel takes request bodies up to 4.5 MB. */
+const MAX_BODY = 4_200_000
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-async function getText(url, headers = {}) {
+const started = Date.now()
+let requests = 0
+const outOfBudget = () => requests >= MAX_REQUESTS || Date.now() - started > MAX_MINUTES * 60_000
+
+/** A page's text, or its failure ({ status }, 0 for no answer). One request a second. */
+async function getPage(url, headers = {}) {
+  requests++
   try {
     const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'text/html', 'Accept-Language': 'en-US', ...headers }, signal: AbortSignal.timeout(20000) })
-    return r.ok ? await r.text() : null
+    return r.ok ? { text: await r.text() } : { status: r.status }
   } catch {
-    return null
+    return { status: 0 }
+  } finally {
+    await sleep(PAUSE_MS)
   }
 }
 
-/** The job links (`<id>/<slug>`) on one list page. */
-export function jobKeys(html, agency) {
-  const out = []
-  for (const m of html.matchAll(new RegExp(`href="/careers/${agency}/jobs/(\\d+)/([^"?#]+)"`, 'g'))) out.push(`${m[1]}/${m[2]}`)
-  return [...new Set(out)]
+/** The job links (`<id>/<slug>`) on one list page, by the board's link pattern. */
+export function jobKeys(html, jobLink) {
+  return [...new Set([...html.matchAll(new RegExp(jobLink, 'g'))].map((m) => `${m[1]}/${m[2]}`))]
+}
+
+/** A list page without what the app does not read (scripts, styles, comments, aria labels, runs of white space). */
+export function compact(html) {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/ aria-label="[^"]*"/g, '')
+    .replace(/\s+/g, ' ')
 }
 
 /** A job page's JSON-LD blocks, all the app reads of it. */
@@ -33,47 +54,76 @@ export function ldBlocks(html) {
   return [...html.matchAll(/<script[^>]*type="application\/ld(?:\+|&#x2B;|&#43;)json"[^>]*>[\s\S]*?<\/script>/gi)].map((m) => m[0]).join('\n')
 }
 
-export async function readBoard(b) {
+/** Every list page of a board, until a page adds no new job. Stops (incomplete) at a failed page or the run's budget. */
+async function readLists(b) {
   const pages = {}
-  const keys = new Set()
-  for (let page = 1; page <= b.maxPages; page++) {
-    const url = `${b.listUrl}${page}`
-    const html = await getText(url, { 'X-Requested-With': 'XMLHttpRequest' })
-    if (html === null) break
-    pages[url] = html
-    const fresh = jobKeys(html, b.agency).filter((k) => !keys.has(k))
-    if (fresh.length === 0) break
-    for (const k of fresh) keys.add(k)
-    await sleep(PAUSE_MS)
+  let failure = null
+  for (const list of b.lists) {
+    const seen = new Set()
+    for (let page = 1; page <= list.maxPages; page++) {
+      if (outOfBudget()) return { pages, failure, stopped: true }
+      const url = `${list.url}${page}`
+      const r = await getPage(url, { 'X-Requested-With': 'XMLHttpRequest' })
+      if (r.text === undefined) { failure = { url, status: r.status }; return { pages, failure, stopped: false } }
+      pages[url] = compact(r.text)
+      const fresh = jobKeys(r.text, b.jobLink).filter((k) => !seen.has(k))
+      if (fresh.length === 0) break
+      for (const k of fresh) seen.add(k)
+    }
   }
-  let read = 0
-  for (const k of [...keys].slice(0, MAX_JOBS)) {
-    const url = `${b.jobPrefix}${k}`
-    const html = await getText(url)
-    if (html) { pages[url] = ldBlocks(html); read++ }
-    await sleep(PAUSE_MS)
+  return { pages, failure, stopped: false }
+}
+
+async function post(body) {
+  const json = JSON.stringify(body)
+  if (json.length > MAX_BODY) return { error: `body of ${json.length} bytes is over the app's limit` }
+  const r = await fetch(`${BASE}/api/admin/neogov-relay`, { method: 'POST', headers: { ...AUTH, 'Content-Type': 'application/json' }, body: json })
+  if (!r.ok) return { error: `the app answered ${r.status}` }
+  return { result: await r.json() }
+}
+
+async function relayBoard(b) {
+  const { pages, failure, stopped } = await readLists(b)
+  // Cut short by the budget: post nothing; the board is read again next week.
+  if (stopped) { console.log(`${b.employer}: stopped at the run's budget, nothing filed`); return false }
+  let fetched = 0, wanted = 0
+  if (!failure) {
+    const plan = await post({ id: b.id, phase: 'plan', pages })
+    if (plan.error) { console.error(`${b.employer}: plan failed, ${plan.error}`); process.exitCode = 1; return true }
+    wanted = plan.result.fetch.length
+    if (plan.result.complete) {
+      for (const url of plan.result.fetch) {
+        if (outOfBudget()) break
+        const r = await getPage(url)
+        if (r.text !== undefined) { pages[url] = ldBlocks(r.text); fetched++ }
+      }
+    }
   }
-  console.log(`${b.employer}: ${Object.keys(pages).length - read} list pages, ${keys.size} jobs listed, ${read} job pages read`)
-  return pages
+  // Filed even when a list page failed: the app records the failure and archives nothing.
+  const filed = await post({ id: b.id, phase: 'file', pages, failure })
+  if (filed.error) { console.error(`${b.employer}: filing failed, ${filed.error}`); process.exitCode = 1; return true }
+  const listPages = Object.keys(pages).length - fetched
+  console.log(`${b.employer}: ${listPages} list pages${failure ? ` (page failed: ${failure.status || 'no answer'})` : ''}, ${fetched} of ${wanted} job pages, filed ${JSON.stringify(filed.result)}`)
+  return true
 }
 
 async function main() {
   if (!BASE || !process.env.CRON_SECRET) { console.error('Set NEXTCHAPTER_URL and CRON_SECRET in the repository secrets.'); process.exit(1) }
-  const due = await fetch(`${BASE}/api/admin/neogov-relay`, { headers: AUTH })
-  // Before the batch deploy that carries the endpoint, the app has no such route: nothing to do yet, not a failure.
+  const day = /^[0-6]$/.test(process.env.RELAY_DAY ?? '') ? process.env.RELAY_DAY : String(new Date().getUTCDay())
+  const due = await fetch(`${BASE}/api/admin/neogov-relay?day=${day}`, { headers: AUTH })
+  // Before the batch deploy that carries the endpoint (or this version of it), there is nothing to do yet: not a failure.
   if (due.status === 404) { console.log('The app has no /api/admin/neogov-relay yet (waiting for the deploy); nothing read.'); return }
   if (!due.ok) { console.error(`The app answered ${due.status} for the board list.`); process.exit(1) }
-  const { boards } = await due.json()
-  for (const b of boards) {
-    const pages = await readBoard(b)
-    const r = await fetch(`${BASE}/api/admin/neogov-relay`, {
-      method: 'POST',
-      headers: { ...AUTH, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ agency: b.agency, pages }),
-    })
-    if (!r.ok) { console.error(`The app answered ${r.status} when filing ${b.employer}.`); process.exitCode = 1; continue }
-    console.log(`Filed ${b.employer}: ${JSON.stringify(await r.json())}`)
+  const list = await due.json()
+  if (list.version !== 2) { console.log('The app still runs the earlier relay route (waiting for the deploy); nothing read.'); return }
+  console.log(`Day ${list.day}: ${list.boards.length} boards`)
+  let done = 0
+  for (const b of list.boards) {
+    if (outOfBudget() || !(await relayBoard(b))) break
+    done++
   }
+  console.log(`Read ${done} of ${list.boards.length} boards with ${requests} requests in ${Math.round((Date.now() - started) / 60000)} min`)
+  if (done < list.boards.length) console.log(`Stopped at the run's budget (${MAX_REQUESTS} requests, ${MAX_MINUTES} min); the rest are read next week.`)
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) await main()

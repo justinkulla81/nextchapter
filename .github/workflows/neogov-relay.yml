@@ -1,21 +1,32 @@
-# Reads Louisville's NEOGOV agency pages (Louisville Metro Government, MSD) from a GitHub runner, because governmentjobs.com does not
-# answer Vercel's addresses, and posts the pages to the app (/api/admin/neogov-relay), which files the jobs through the regional
-# employer feed. See scripts/neogov-relay/run.mjs. About 45 requests a run, one a second; no dependencies installed.
+# Reads NEOGOV (governmentjobs.com) from a GitHub runner, because governmentjobs.com does not answer Vercel's addresses, and posts
+# the pages to the app (/api/admin/neogov-relay), which files the jobs (src/lib/jobs/neogov-relay.ts). Each day it reads that UTC
+# weekday's boards: Louisville's agency pages on Tuesdays, and a seventh of the covered metros' NEOGOV place searches, so every
+# metro is read once a week. About 300 to 500 list pages a day plus the job pages of new jobs (at most 60 a metro), one request a
+# second, capped at 2,700 requests and 50 minutes a run. See scripts/neogov-relay/run.mjs; no dependencies installed.
 # Needs the repository secrets NEXTCHAPTER_URL and CRON_SECRET (the same ones workday-relay uses).
 name: NEOGOV relay
 
 on:
   schedule:
-    - cron: '37 5 * * 2'   # Tuesdays 05:37 UTC, the day after the weekly regional employer feed
+    - cron: '37 5 * * *'   # daily 05:37 UTC; the app picks the day's boards by UTC weekday
   workflow_dispatch:
+    inputs:
+      day:
+        description: 'UTC weekday to read (0 Sunday … 6 Saturday; Louisville agency pages are day 2). Empty: today.'
+        required: false
+        default: ''
 
 permissions:
   contents: read
 
+concurrency:
+  group: neogov-relay
+  cancel-in-progress: false
+
 jobs:
   relay:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,8 +34,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Read NEOGOV agency pages
+      - name: Read the day's NEOGOV boards
         env:
           NEXTCHAPTER_URL: ${{ secrets.NEXTCHAPTER_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          RELAY_DAY: ${{ github.event.inputs.day }}
         run: node scripts/neogov-relay/run.mjs
