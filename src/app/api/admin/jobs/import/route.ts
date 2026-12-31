@@ -4,6 +4,7 @@ import { displayCompanyName } from '@/lib/text/org-name-match'
 import { cleanJobLocation as cleanLocation, parsePostedDate as postedDate, screenImportedJob } from '@/lib/jobs/import-screen'
 import { fullDescriptionOf, skillsFrom } from '@/lib/jobs/posting-text'
 import { linkPostingsToCompanies } from '@/lib/companies/posting-company'
+import { atOneAddress } from '@/lib/jobs/one-address'
 import { boardEmployerOverride } from '@/lib/jobs/board-employer-overrides'
 import { isBearerAuthorized } from '@/lib/auth/bearer-secret'
 import { buildOpeningRow, closeArchivedOpenings, upsertOpenings, type OpeningRow } from '@/lib/companies/job-openings'
@@ -609,6 +610,7 @@ export async function POST(request: NextRequest) {
   if (!Array.isArray(body.jobs)) {
     return NextResponse.json({ error: '"jobs" must be an array' }, { status: 400 })
   }
+  body.jobs = atOneAddress(body.jobs)
 
   const screened = screen(body.jobs, body.keepInternships !== false && process.env.NATIONAL_INTERNSHIPS !== 'off')
   const skipped = screened.skipped

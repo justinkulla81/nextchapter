@@ -9,7 +9,7 @@ describe('boards the crawler files under the wrong employer', () => {
   })
   it('files an Oracle career site under the employer the site names, the same as the Oracle feed does', () => {
     const job = (host: string, site: string) => `https://${host}/hcmUI/CandidateExperience/en/sites/${site}/job/123`
-    expect(boardEmployerOverride(job('egug.fa.us2.oraclecloud.com', 'CX'))).toBe('American Express')
+    expect(boardEmployerOverride(job('egug.fa.us2.oraclecloud.com', 'cx_1'))).toBe('American Express')
     expect(boardEmployerOverride(job('ertd.fa.us2.oraclecloud.com', 'CX_1001'))).toBe('DeKalb County Georgia')
     expect(boardEmployerOverride(job('eofd.fa.us6.oraclecloud.com', 'CX'))).toBeNull()
     const named = NATIONAL_ORACLE_BOARDS.map((b) => [b.employer, boardEmployerOverride(job(b.host, b.site))]).filter(([, o]) => o)
