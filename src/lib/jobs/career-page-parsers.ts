@@ -62,9 +62,13 @@ export function parseSuccessFactorsPage(page: string): FeedPosting | null {
   const region = itemprop(page, 'addressRegion')?.content ?? null
   const zip = (itemprop(page, 'postalCode')?.content ?? '').trim()
   // Some sites cut the region to four letters ("Geor") and the country to two ("Un", and "Ca" on a job in Canton, Ohio).
-  const state = stateCodeOf(region) ?? cutStateOf(region ?? '', zip)
+  // Fields shifted by one (Boehringer Ingelheim, 2026-12-31): the locality holds "Ridgefield, CT", the region a cut "United States"
+  // ("Unit") and the country a cut state ("Co"). The country is taken from the region, the state from the locality.
+  const shifted = /^unit(ed)?\b/i.test((region ?? '').trim()) ? /^(.+?),\s*([A-Z]{2})$/.exec((itemprop(page, 'addressLocality')?.content ?? '').trim()) : null
+  const shiftedState = shifted && STATE_CODES.has(shifted[2]) ? shifted[2] : null
+  const state = shiftedState ?? stateCodeOf(region) ?? cutStateOf(region ?? '', zip)
   const geo = decodeEntities(/class="jobGeoLocation"[^>]*>([^<]*)/.exec(page)?.[1] ?? '').trim()
-  if (country && !['US', 'USA', 'UNITED STATES'].includes(country)) {
+  if (country && !shiftedState && !['US', 'USA', 'UNITED STATES'].includes(country)) {
     // A cut country is taken as American only when the job's own address says so: a state with that state's ZIP code, or
     // "United States" in the location line.
     const cut = country.length === 2 && !!state && (zipInState(zip, state) || /\b(united states|usa)\b/i.test(geo))
@@ -72,7 +76,7 @@ export function parseSuccessFactorsPage(page: string): FeedPosting | null {
   }
   // "Calhoun, Georgia, United States, 30701": the town, when the line names the same state.
   const geoBits = geo.split(',').map((x) => x.trim())
-  const city = (itemprop(page, 'addressLocality')?.content ?? '').trim() || (state && geoBits.length > 1 && stateCodeOf(geoBits[1]) === state ? geoBits[0] : '')
+  const city = (shiftedState && shifted ? shifted[1].trim() : '') || (itemprop(page, 'addressLocality')?.content ?? '').trim() || (state && geoBits.length > 1 && stateCodeOf(geoBits[1]) === state ? geoBits[0] : '')
   return {
     title: decodeEntities(text),
     employer: '',
@@ -252,10 +256,10 @@ export function avatureJobLinks(page: string, host: string): string[] {
   const add = (u: string) => {
     try {
       const p = new URL(u)
-      if (p.hostname.toLowerCase() === host && /\/careers\/JobDetail\/[^/]+\/\d+\/?$/i.test(p.pathname)) out.add(`https://${host}${p.pathname.replace(/\/$/, '')}`)
+      if (p.hostname.toLowerCase() === host && /\/[a-z]*careers\/JobDetail\/[^/]+\/\d+\/?$/i.test(p.pathname)) out.add(`https://${host}${p.pathname.replace(/\/$/, '')}`)
     } catch { /* not a link */ }
   }
-  for (const m of page.matchAll(/href="([^"]*\/careers\/JobDetail\/[^"]+)"/gi)) add(decodeEntities(m[1]))
+  for (const m of page.matchAll(/href="([^"]*\/[a-z]*careers\/JobDetail\/[^"]+)"/gi)) add(decodeEntities(m[1]))
   for (const m of page.matchAll(/(https?%3A%2F%2F[^"&]*JobDetail[^"&]*)/gi)) { try { add(decodeURIComponent(m[1])) } catch { /* skip */ } }
   return [...out]
 }

@@ -152,3 +152,21 @@ describe('Taleo places with no country (2026-12-30 check)', () => {
     expect(parseTaleoPage(page('ON-Toronto'))).toBeNull()
   })
 })
+
+describe('SuccessFactors address fields shifted by one (Boehringer Ingelheim, 2026-12-31)', () => {
+  const page = (locality: string, region: string, country: string) => `<span itemprop="title">AD/Sr AD, Marketing Portfolio</span><span itemprop="jobLocation"><span itemprop="address"><meta itemprop="addressLocality" content="${locality}"><meta itemprop="addressRegion" content="${region}"><meta itemprop="addressCountry" content="${country}"></span></span><span itemprop="description">Lead the plan.</span>`
+  it('takes the state from the locality when the region is a cut "United States"', () => {
+    expect(parseSuccessFactorsPage(page('Ridgefield, CT', 'Unit', 'Co'))).toMatchObject({ state: 'CT', city: 'Ridgefield', location: 'Ridgefield, CT' })
+  })
+  it('still skips a job abroad', () => {
+    expect(parseSuccessFactorsPage(page('Bogota, DC', 'Cund', 'Co'))?.state ?? null).toBeNull()
+    expect(parseSuccessFactorsPage(page('Toronto, ON', 'Unit', 'Ca'))?.state ?? null).toBeNull()
+  })
+})
+
+describe('Avature job links under a portal other than /careers (Forvis, 2026-12-31)', () => {
+  it('finds /experiencedcareers/JobDetail/ links', () => {
+    const html = '<a href="https://forvis.avature.net/experiencedcareers/JobDetail/Charlotte-North-Carolina-United-States-Data-Insights-Leader/15782">x</a><a href="https://forvis.avature.net/experiencedcareers/SearchJobs">y</a>'
+    expect(avatureJobLinks(html, 'forvis.avature.net')).toEqual(['https://forvis.avature.net/experiencedcareers/JobDetail/Charlotte-North-Carolina-United-States-Data-Insights-Leader/15782'])
+  })
+})
