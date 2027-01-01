@@ -84,6 +84,8 @@
   "kn": "Maricopa County"
  },
  "aaae-aviation-issues-conference": {
+  "c": "koloa",
+  "cn": "Koloa",
   "k": "kauai-county",
   "kn": "Kauai County"
  },
@@ -278,12 +280,6 @@
   "cn": "Washington",
   "k": "district-of-columbia",
   "kn": "District of Columbia"
- },
- "aapex": {
-  "c": "las-vegas",
-  "cn": "Las Vegas",
-  "k": "clark-county",
-  "kn": "Clark County"
  },
  "aapl-annual-leadership-conference": {
   "c": "scottsdale",
@@ -525,12 +521,6 @@
   "k": "suffolk-county",
   "kn": "Suffolk County"
  },
- "acf-national-convention": {
-  "c": "orlando",
-  "cn": "Orlando",
-  "k": "orange-county",
-  "kn": "Orange County"
- },
  "acfe-global-fraud-conference": {
   "c": "philadelphia",
   "cn": "Philadelphia",
@@ -692,6 +682,18 @@
   "cn": "Atlanta",
   "k": "fulton-county",
   "kn": "Fulton County"
+ },
+ "acsa-leadership-summit": {
+  "c": "sacramento",
+  "cn": "Sacramento",
+  "k": "sacramento-county",
+  "kn": "Sacramento County"
+ },
+ "acsa-superintendents-symposium": {
+  "c": "monterey",
+  "cn": "Monterey",
+  "k": "monterey-county",
+  "kn": "Monterey County"
  },
  "act-expo": {
   "c": "las-vegas",
@@ -866,12 +868,6 @@
   "cn": "National Harbor",
   "k": "prince-georges-county",
   "kn": "Prince George's County"
- },
- "afbf-annual-convention": {
-  "c": "charlotte",
-  "cn": "Charlotte",
-  "k": "mecklenburg-county",
-  "kn": "Mecklenburg County"
  },
  "afcea-technet-cyber": {
   "c": "baltimore",
@@ -1168,6 +1164,8 @@
   "kn": "Albany County"
  },
  "ai-risk-summit": {
+  "c": "half-moon-bay",
+  "cn": "Half Moon Bay",
   "k": "san-mateo-county",
   "kn": "San Mateo County"
  },
@@ -1531,12 +1529,6 @@
   "k": "district-of-columbia",
   "kn": "District of Columbia"
  },
- "americas-credit-unions-lending-council-conference": {
-  "c": "las-vegas",
-  "cn": "Las Vegas",
-  "k": "clark-county",
-  "kn": "Clark County"
- },
  "americas-credit-unions-marketing-pr-development-council-conference": {
   "c": "chula-vista",
   "cn": "Chula Vista",
@@ -1579,6 +1571,12 @@
   "k": "san-diego-county",
   "kn": "San Diego County"
  },
+ "aml-fincrime-tech-forum-usa": {
+  "c": "new-york",
+  "cn": "New York",
+  "k": "kings-county",
+  "kn": "Kings County"
+ },
  "amp-annual-meeting": {
   "c": "seattle",
   "cn": "Seattle",
@@ -1602,12 +1600,6 @@
   "cn": "Denver",
   "k": "denver-county",
   "kn": "Denver County"
- },
- "amusement-expo-international": {
-  "c": "las-vegas",
-  "cn": "Las Vegas",
-  "k": "clark-county",
-  "kn": "Clark County"
  },
  "amwa-executive-management-conference": {
   "c": "seattle",
@@ -1830,6 +1822,12 @@
   "cn": "Anaheim",
   "k": "orange-county",
   "kn": "Orange County"
+ },
+ "aphl-id-lab-con": {
+  "c": "atlanta",
+  "cn": "Atlanta",
+  "k": "fulton-county",
+  "kn": "Fulton County"
  },
  "apic-annual-conference": {
   "c": "los-angeles",
@@ -2095,12 +2093,6 @@
   "k": "suffolk-county",
   "kn": "Suffolk County"
  },
- "asbo-annual-conference": {
-  "c": "phoenix",
-  "cn": "Phoenix",
-  "k": "maricopa-county",
-  "kn": "Maricopa County"
- },
  "asca-annual-conference": {
   "c": "columbus",
   "cn": "Columbus",
@@ -2238,6 +2230,12 @@
   "cn": "Washington",
   "k": "district-of-columbia",
   "kn": "District of Columbia"
+ },
+ "aspph-annual-meeting": {
+  "c": "baltimore",
+  "cn": "Baltimore",
+  "k": "baltimore-city",
+  "kn": "Baltimore city"
  },
  "asq-lean-six-sigma-conference": {
   "c": "louisville",
@@ -2461,6 +2459,12 @@
   "k": "pima-county",
   "kn": "Pima County"
  },
+ "awi-training-institute": {
+  "c": "denver",
+  "cn": "Denver",
+  "k": "denver-county",
+  "kn": "Denver County"
+ },
  "awma-ace": {
   "c": "long-beach",
   "cn": "Long Beach",
@@ -2581,12 +2585,6 @@
   "k": "san-diego-county",
   "kn": "San Diego County"
  },
- "beltwide-cotton-conferences": {
-  "c": "fort-worth",
-  "cn": "Fort Worth",
-  "k": "tarrant-county",
-  "kn": "Tarrant County"
- },
  "berkeley-stanford-advanced-patent-law-institute": {
   "c": "palo-alto",
   "cn": "Palo Alto",
@@ -2696,6 +2694,8 @@
   "kn": "San Diego County"
  },
  "biology-of-genomes": {
+  "c": "cold-spring-harbor",
+  "cn": "Cold Spring Harbor",
   "k": "suffolk-county",
   "kn": "Suffolk County"
  },
@@ -3347,6 +3347,12 @@
   "k": "clark-county",
   "kn": "Clark County"
  },
+ "cla-privacy-ai-summit": {
+  "c": "los-angeles",
+  "cn": "Los Angeles",
+  "k": "los-angeles-county",
+  "kn": "Los Angeles County"
+ },
  "cleanpower": {
   "c": "anaheim",
   "cn": "Anaheim",
@@ -3419,6 +3425,12 @@
   "k": "district-of-columbia",
   "kn": "District of Columbia"
  },
+ "cni-membership-meeting": {
+  "c": "seattle",
+  "cn": "Seattle",
+  "k": "king-county",
+  "kn": "King County"
+ },
  "cns-partnership-conference": {
   "c": "miami",
   "cn": "Miami",
@@ -3461,11 +3473,11 @@
   "k": "franklin-county",
   "kn": "Franklin County"
  },
- "collision-industry-conference": {
-  "c": "las-vegas",
-  "cn": "Las Vegas",
-  "k": "clark-county",
-  "kn": "Clark County"
+ "colorado-charter-schools-annual-conference": {
+  "c": "aurora",
+  "cn": "Aurora",
+  "k": "arapahoe-county",
+  "kn": "Arapahoe County"
  },
  "colorado-startup-week": {
   "c": "denver",
@@ -3491,12 +3503,6 @@
   "k": "clark-county",
   "kn": "Clark County"
  },
- "commodity-classic": {
-  "c": "new-orleans",
-  "cn": "New Orleans",
-  "k": "orleans-parish",
-  "kn": "Orleans Parish"
- },
  "community-banking-research-conference": {
   "c": "st-louis",
   "cn": "St. Louis",
@@ -3515,6 +3521,12 @@
   "k": "baltimore-city",
   "kn": "Baltimore city"
  },
+ "compliance-week-leading-edge-ai-governance": {
+  "c": "new-york",
+  "cn": "New York",
+  "k": "kings-county",
+  "kn": "Kings County"
+ },
  "compliance-week-national": {
   "c": "washington",
   "cn": "Washington",
@@ -3532,12 +3544,6 @@
   "cn": "Arlington",
   "k": "arlington-county",
   "kn": "Arlington County"
- },
- "conexpo-con-agg": {
-  "c": "las-vegas",
-  "cn": "Las Vegas",
-  "k": "clark-county",
-  "kn": "Clark County"
  },
  "conference-board-chro-summit": {
   "c": "new-york",
@@ -3586,6 +3592,12 @@
   "cn": "Phoenix",
   "k": "maricopa-county",
   "kn": "Maricopa County"
+ },
+ "connected-america": {
+  "c": "houston",
+  "cn": "Houston",
+  "k": "harris-county",
+  "kn": "Harris County"
  },
  "connected-claims-usa": {
   "c": "orlando",
@@ -3725,12 +3737,6 @@
   "k": "miami-dade-county",
   "kn": "Miami-Dade County"
  },
- "craft-brewers-conference": {
-  "c": "san-antonio",
-  "cn": "San Antonio",
-  "k": "bexar-county",
-  "kn": "Bexar County"
- },
  "cretech-new-york": {
   "c": "new-york",
   "cn": "New York",
@@ -3792,10 +3798,14 @@
   "kn": "Orange County"
  },
  "cshl-biological-data-science": {
+  "c": "cold-spring-harbor",
+  "cn": "Cold Spring Harbor",
   "k": "suffolk-county",
   "kn": "Suffolk County"
  },
  "cshl-genome-informatics": {
+  "c": "cold-spring-harbor",
+  "cn": "Cold Spring Harbor",
   "k": "suffolk-county",
   "kn": "Suffolk County"
  },
@@ -3810,6 +3820,12 @@
   "cn": "Atlanta",
   "k": "fulton-county",
   "kn": "Fulton County"
+ },
+ "cto-craft-con-new-york": {
+  "c": "new-york",
+  "cn": "New York",
+  "k": "kings-county",
+  "kn": "Kings County"
  },
  "ctv-world": {
   "c": "new-york",
@@ -3919,6 +3935,12 @@
   "k": "maricopa-county",
   "kn": "Maricopa County"
  },
+ "data-center-power-exchange": {
+  "c": "washington",
+  "cn": "Washington",
+  "k": "district-of-columbia",
+  "kn": "District of Columbia"
+ },
  "data-center-world-power": {
   "c": "dallas",
   "cn": "Dallas",
@@ -3948,6 +3970,12 @@
   "cn": "New York",
   "k": "kings-county",
   "kn": "Kings County"
+ },
+ "datos-financial-crime-cybersecurity-forum": {
+  "c": "charlotte",
+  "cn": "Charlotte",
+  "k": "mecklenburg-county",
+  "kn": "Mecklenburg County"
  },
  "dayforce-discover": {
   "c": "las-vegas",
@@ -4014,12 +4042,6 @@
   "cn": "Miami",
   "k": "miami-dade-county",
   "kn": "Miami-Dade County"
- },
- "detroit-auto-show": {
-  "c": "detroit",
-  "cn": "Detroit",
-  "k": "wayne-county",
-  "kn": "Wayne County"
  },
  "developerweek": {
   "c": "santa-clara",
@@ -4207,6 +4229,18 @@
   "k": "fulton-county",
   "kn": "Fulton County"
  },
+ "dtech-data-center-leadership-summit": {
+  "c": "atlanta",
+  "cn": "Atlanta",
+  "k": "fulton-county",
+  "kn": "Fulton County"
+ },
+ "dx-annual": {
+  "c": "san-francisco",
+  "cn": "San Francisco",
+  "k": "san-francisco-county",
+  "kn": "San Francisco County"
+ },
  "dynatrace-perform": {
   "c": "las-vegas",
   "cn": "Las Vegas",
@@ -4236,12 +4270,6 @@
   "cn": "New York",
   "k": "kings-county",
   "kn": "Kings County"
- },
- "eco-ag-conference": {
-  "c": "iowa",
-  "cn": "Iowa",
-  "k": "jackson-county",
-  "kn": "Jackson County"
  },
  "economic-outlook-and-risk-management-conference": {
   "c": "manhattan",
@@ -4615,12 +4643,6 @@
   "k": "kings-county",
   "kn": "Kings County"
  },
- "farm-progress-show": {
-  "c": "decatur",
-  "cn": "Decatur",
-  "k": "macon-county",
-  "kn": "Macon County"
- },
  "fast-casual-executive-summit": {
   "c": "arlington",
   "cn": "Arlington",
@@ -4975,6 +4997,12 @@
   "k": "maricopa-county",
   "kn": "Maricopa County"
  },
+ "fordham-ai-risk-forecast-conference": {
+  "c": "new-york",
+  "cn": "New York",
+  "k": "kings-county",
+  "kn": "Kings County"
+ },
  "fordham-ip-conference": {
   "c": "new-york",
   "cn": "New York",
@@ -5071,6 +5099,12 @@
   "k": "hamilton-county",
   "kn": "Hamilton County"
  },
+ "franchise-expo-dallas": {
+  "c": "irving",
+  "cn": "Irving",
+  "k": "dallas-county",
+  "kn": "Dallas County"
+ },
  "franchise-expo-south": {
   "c": "fort-lauderdale",
   "cn": "Fort Lauderdale",
@@ -5082,6 +5116,12 @@
   "cn": "Glendale",
   "k": "maricopa-county",
   "kn": "Maricopa County"
+ },
+ "franchise-growth-marketing-conference": {
+  "c": "atlanta",
+  "cn": "Atlanta",
+  "k": "fulton-county",
+  "kn": "Fulton County"
  },
  "franchise-leadership-development-conference": {
   "c": "atlanta",
@@ -5104,12 +5144,6 @@
  "fstec": {
   "c": "grapevine",
   "cn": "Grapevine",
-  "k": "tarrant-county",
-  "kn": "Tarrant County"
- },
- "fta-forum-infoflex": {
-  "c": "fort-worth",
-  "cn": "Fort Worth",
   "k": "tarrant-county",
   "kn": "Tarrant County"
  },
@@ -5384,6 +5418,8 @@
   "kn": "Polk County"
  },
  "global-leadership-summit": {
+  "c": "south-barrington",
+  "cn": "South Barrington",
   "k": "cook-county",
   "kn": "Cook County"
  },
@@ -5664,6 +5700,8 @@
   "kn": "Orange County"
  },
  "healthapalooza": {
+  "c": "prior-lake",
+  "cn": "Prior Lake",
   "k": "scott-county",
   "kn": "Scott County"
  },
@@ -5967,12 +6005,6 @@
   "k": "mecklenburg-county",
   "kn": "Mecklenburg County"
  },
- "iacp-annual-conference": {
-  "c": "orlando",
-  "cn": "Orlando",
-  "k": "orange-county",
-  "kn": "Orange County"
- },
  "iaee-expo-expo": {
   "c": "milwaukee",
   "cn": "Milwaukee",
@@ -5984,12 +6016,6 @@
   "cn": "Long Beach",
   "k": "los-angeles-county",
   "kn": "Los Angeles County"
- },
- "iafc-fire-rescue-international": {
-  "c": "anaheim",
-  "cn": "Anaheim",
-  "k": "orange-county",
-  "kn": "Orange County"
  },
  "iaiabc-convention": {
   "c": "philadelphia",
@@ -6111,12 +6137,6 @@
   "k": "ada-county",
   "kn": "Ada County"
  },
- "iddba-show": {
-  "c": "atlanta",
-  "cn": "Atlanta",
-  "k": "fulton-county",
-  "kn": "Fulton County"
- },
  "identiverse": {
   "c": "las-vegas",
   "cn": "Las Vegas",
@@ -6140,6 +6160,12 @@
   "cn": "New Orleans",
   "k": "orleans-parish",
   "kn": "Orleans Parish"
+ },
+ "ieee-aerospace-conference": {
+  "c": "big-sky",
+  "cn": "Big Sky",
+  "k": "gallatin-county",
+  "kn": "Gallatin County"
  },
  "ieee-icc": {
   "c": "washington",
@@ -6333,12 +6359,6 @@
   "k": "cook-county",
   "kn": "Cook County"
  },
- "ina-annual-conference": {
-  "c": "ames",
-  "cn": "Ames",
-  "k": "story-county",
-  "kn": "Story County"
- },
  "ina-annual-convention": {
   "c": "des-moines",
   "cn": "Des Moines",
@@ -6362,6 +6382,12 @@
   "cn": "Charlotte",
   "k": "mecklenburg-county",
   "kn": "Mecklenburg County"
+ },
+ "independent-lodging-congress-west": {
+  "c": "san-diego",
+  "cn": "San Diego",
+  "k": "san-diego-county",
+  "kn": "San Diego County"
  },
  "independent-sector-national-summit": {
   "c": "washington",
@@ -6517,12 +6543,6 @@
   "k": "multnomah-county",
   "kn": "Multnomah County"
  },
- "international-pizza-expo": {
-  "c": "las-vegas",
-  "cn": "Las Vegas",
-  "k": "clark-county",
-  "kn": "Clark County"
- },
  "interphex": {
   "c": "new-york",
   "cn": "New York",
@@ -6607,12 +6627,6 @@
   "k": "dallas-county",
   "kn": "Dallas County"
  },
- "ippe": {
-  "c": "atlanta",
-  "cn": "Atlanta",
-  "k": "fulton-county",
-  "kn": "Fulton County"
- },
  "ipt-annual-conference": {
   "c": "washington",
   "cn": "Washington",
@@ -6661,13 +6675,13 @@
   "k": "hillsborough-county",
   "kn": "Hillsborough County"
  },
- "isa-sign-expo": {
-  "c": "las-vegas",
-  "cn": "Las Vegas",
-  "k": "clark-county",
-  "kn": "Clark County"
- },
  "isaca-north-america": {
+  "c": "chicago",
+  "cn": "Chicago",
+  "k": "cook-county",
+  "kn": "Cook County"
+ },
+ "isacs-heads-conference": {
   "c": "chicago",
   "cn": "Chicago",
   "k": "cook-county",
@@ -7103,6 +7117,10 @@
   "k": "tarrant-county",
   "kn": "Tarrant County"
  },
+ "limra-distribution-and-marketing-conference": {
+  "c": "fernandina-beach",
+  "cn": "Fernandina Beach"
+ },
  "lma-annual-conference": {
   "c": "seattle",
   "cn": "Seattle",
@@ -7126,12 +7144,6 @@
   "cn": "New Orleans",
   "k": "orleans-parish",
   "kn": "Orleans Parish"
- },
- "loupe-americas": {
-  "c": "rosemont",
-  "cn": "Rosemont",
-  "k": "cook-county",
-  "kn": "Cook County"
  },
  "lpl-focus": {
   "c": "san-diego",
@@ -7259,12 +7271,6 @@
   "k": "knox-county",
   "kn": "Knox County"
  },
- "mariculture-conference-of-alaska": {
-  "c": "anchorage",
-  "cn": "Anchorage",
-  "k": "anchorage-municipality",
-  "kn": "Anchorage Municipality"
- },
  "marine-money-week": {
   "c": "new-york",
   "cn": "New York",
@@ -7355,6 +7361,12 @@
   "k": "hennepin-county",
   "kn": "Hennepin County"
  },
+ "md-m-east": {
+  "c": "new-york",
+  "cn": "New York",
+  "k": "kings-county",
+  "kn": "Kings County"
+ },
  "md-m-west": {
   "c": "anaheim",
   "cn": "Anaheim",
@@ -7410,6 +7422,8 @@
   "kn": "Kings County"
  },
  "meditech-live": {
+  "c": "foxborough",
+  "cn": "Foxborough",
   "k": "norfolk-county",
   "kn": "Norfolk County"
  },
@@ -7461,6 +7475,12 @@
   "k": "washtenaw-county",
   "kn": "Washtenaw County"
  },
+ "mhi-spring-summit": {
+  "c": "charlotte",
+  "cn": "Charlotte",
+  "k": "mecklenburg-county",
+  "kn": "Mecklenburg County"
+ },
  "mhpa-annual-conference": {
   "c": "minneapolis",
   "cn": "Minneapolis",
@@ -7490,12 +7510,6 @@
   "cn": "San Francisco",
   "k": "san-francisco-county",
   "kn": "San Francisco County"
- },
- "mid-america-trucking-show": {
-  "c": "louisville",
-  "cn": "Louisville",
-  "k": "jefferson-county",
-  "kn": "Jefferson County"
  },
  "midwest-finance-association-annual-meeting": {
   "c": "chicago",
@@ -7592,6 +7606,10 @@
   "cn": "Springfield",
   "k": "greene-county",
   "kn": "Greene County"
+ },
+ "missouri-shrm-annual-conference": {
+  "c": "osage-beach",
+  "cn": "Osage Beach"
  },
  "mit-eta-summit": {
   "c": "cambridge",
@@ -8143,12 +8161,6 @@
   "k": "jefferson-county",
   "kn": "Jefferson County"
  },
- "nahb-ibs": {
-  "c": "las-vegas",
-  "cn": "Las Vegas",
-  "k": "clark-county",
-  "kn": "Clark County"
- },
  "nahcr-annual-conference": {
   "c": "oxon-hill",
   "cn": "Oxon Hill",
@@ -8533,6 +8545,12 @@
   "k": "clark-county",
   "kn": "Clark County"
  },
+ "national-conference-on-tobacco-or-health": {
+  "c": "san-diego",
+  "cn": "San Diego",
+  "k": "san-diego-county",
+  "kn": "San Diego County"
+ },
  "national-cyber-summit": {
   "c": "huntsville",
   "cn": "Huntsville",
@@ -8550,12 +8568,6 @@
   "cn": "Orlando",
   "k": "orange-county",
   "kn": "Orange County"
- },
- "national-restaurant-association-show": {
-  "c": "chicago",
-  "cn": "Chicago",
-  "k": "cook-county",
-  "kn": "Cook County"
  },
  "national-rural-housing-conference": {
   "c": "washington",
@@ -8941,12 +8953,6 @@
   "k": "merrimack-county",
   "kn": "Merrimack County"
  },
- "nescpa-annual-fall-conference": {
-  "c": "lincoln",
-  "cn": "Lincoln",
-  "k": "lancaster-county",
-  "kn": "Lancaster County"
- },
  "netdocuments-inspire": {
   "c": "orlando",
   "cn": "Orlando",
@@ -9185,12 +9191,6 @@
   "k": "miami-dade-county",
   "kn": "Miami-Dade County"
  },
- "north-american-snow-conference": {
-  "c": "des-moines",
-  "cn": "Des Moines",
-  "k": "polk-county",
-  "kn": "Polk County"
- },
  "north-american-wildlife-and-natural-resources-conference": {
   "c": "omaha",
   "cn": "Omaha",
@@ -9310,18 +9310,6 @@
   "cn": "Las Vegas",
   "k": "clark-county",
   "kn": "Clark County"
- },
- "nsa-annual-conference": {
-  "c": "charlotte",
-  "cn": "Charlotte",
-  "k": "mecklenburg-county",
-  "kn": "Mecklenburg County"
- },
- "nsa-winter-conference": {
-  "c": "washington",
-  "cn": "Washington",
-  "k": "district-of-columbia",
-  "kn": "District of Columbia"
  },
  "nsaa-annual-conference": {
   "c": "greenville",
@@ -9803,12 +9791,6 @@
   "k": "monterey-county",
   "kn": "Monterey County"
  },
- "pacific-marine-expo": {
-  "c": "seattle",
-  "cn": "Seattle",
-  "k": "king-county",
-  "kn": "King County"
- },
  "pack-expo-las-vegas": {
   "c": "las-vegas",
   "cn": "Las Vegas",
@@ -9887,12 +9869,6 @@
   "k": "los-angeles-county",
   "kn": "Los Angeles County"
  },
- "pcsga-nsa-pcs-annual-shellfish-conference": {
-  "c": "vancouver",
-  "cn": "Vancouver",
-  "k": "clark-county",
-  "kn": "Clark County"
- },
  "pda-annual-meeting": {
   "c": "raleigh",
   "cn": "Raleigh",
@@ -9958,10 +9934,6 @@
   "cn": "Raleigh",
   "k": "wake-county",
   "kn": "Wake County"
- },
- "penn-state-forest-landowners-conference": {
-  "k": "centre-county",
-  "kn": "Centre County"
  },
  "pennsylvania-conference-for-women": {
   "c": "philadelphia",
@@ -10161,6 +10133,12 @@
   "k": "orange-county",
   "kn": "Orange County"
  },
+ "points-of-light-conference": {
+  "c": "long-beach",
+  "cn": "Long Beach",
+  "k": "los-angeles-county",
+  "kn": "Los Angeles County"
+ },
  "pollstar-live": {
   "c": "palm-springs",
   "cn": "Palm Springs",
@@ -10238,12 +10216,6 @@
   "cn": "New Orleans",
   "k": "orleans-parish",
   "kn": "Orleans Parish"
- },
- "printing-united-expo": {
-  "c": "las-vegas",
-  "cn": "Las Vegas",
-  "k": "clark-county",
-  "kn": "Clark County"
  },
  "privacy-law-salon-miami": {
   "c": "miami",
@@ -11199,12 +11171,6 @@
   "k": "prince-georges-county",
   "kn": "Prince George's County"
  },
- "seafood-expo-north-america": {
-  "c": "boston",
-  "cn": "Boston",
-  "k": "suffolk-county",
-  "kn": "Suffolk County"
- },
  "seaoc-convention": {
   "c": "scottsdale",
   "cn": "Scottsdale",
@@ -11223,12 +11189,6 @@
   "k": "miami-dade-county",
   "kn": "Miami-Dade County"
  },
- "securities-enforcement-forum-dc": {
-  "c": "washington",
-  "cn": "Washington",
-  "k": "district-of-columbia",
-  "kn": "District of Columbia"
- },
  "securities-regulation-institute": {
   "c": "coronado",
   "cn": "Coronado",
@@ -11246,12 +11206,6 @@
   "cn": "National Harbor",
   "k": "prince-georges-county",
   "kn": "Prince George's County"
- },
- "sema-show": {
-  "c": "las-vegas",
-  "cn": "Las Vegas",
-  "k": "clark-county",
-  "kn": "Clark County"
  },
  "semc-annual-meeting": {
   "c": "columbia",
@@ -11433,12 +11387,6 @@
   "k": "tarrant-county",
   "kn": "Tarrant County"
  },
- "sifma-aml-financial-crimes-conference": {
-  "c": "new-york",
-  "cn": "New York",
-  "k": "kings-county",
-  "kn": "Kings County"
- },
  "sifma-annual-meeting": {
   "c": "washington",
   "cn": "Washington",
@@ -11472,12 +11420,6 @@
  "siggraph": {
   "c": "anaheim",
   "cn": "Anaheim",
-  "k": "orange-county",
-  "kn": "Orange County"
- },
- "sim-national-conference": {
-  "c": "huntington-beach",
-  "cn": "Huntington Beach",
   "k": "orange-county",
   "kn": "Orange County"
  },
@@ -11847,12 +11789,6 @@
   "k": "santa-clara-county",
   "kn": "Santa Clara County"
  },
- "stanford-search-fund-ceo-conference": {
-  "c": "palo-alto",
-  "cn": "Palo Alto",
-  "k": "santa-clara-county",
-  "kn": "Santa Clara County"
- },
  "stareast": {
   "c": "orlando",
   "cn": "Orlando",
@@ -11919,23 +11855,11 @@
   "k": "clark-county",
   "kn": "Clark County"
  },
- "summer-fancy-food-show": {
-  "c": "new-york",
-  "cn": "New York",
-  "k": "kings-county",
-  "kn": "Kings County"
- },
  "sundance-film-festival": {
   "c": "boulder",
   "cn": "Boulder",
   "k": "boulder-county",
   "kn": "Boulder County"
- },
- "super-dug": {
-  "c": "houston",
-  "cn": "Houston",
-  "k": "harris-county",
-  "kn": "Harris County"
  },
  "superreturn-north-america": {
   "c": "hollywood",
@@ -11954,12 +11878,6 @@
   "cn": "New York",
   "k": "kings-county",
   "kn": "Kings County"
- },
- "superzoo": {
-  "c": "las-vegas",
-  "cn": "Las Vegas",
-  "k": "clark-county",
-  "kn": "Clark County"
  },
  "supply-chain-management-conference": {
   "c": "urbana",
@@ -12096,12 +12014,6 @@
   "cn": "San Antonio",
   "k": "bexar-county",
   "kn": "Bexar County"
- },
- "tci-expo": {
-  "c": "fort-lauderdale",
-  "cn": "Fort Lauderdale",
-  "k": "broward-county",
-  "kn": "Broward County"
  },
  "tct": {
   "c": "san-diego",
@@ -12319,12 +12231,6 @@
   "k": "orange-county",
   "kn": "Orange County"
  },
- "the-nama-show": {
-  "c": "new-orleans",
-  "cn": "New Orleans",
-  "k": "orleans-parish",
-  "kn": "Orleans Parish"
- },
  "the-one-show": {
   "c": "new-york",
   "cn": "New York",
@@ -12497,12 +12403,6 @@
   "k": "williamson-county",
   "kn": "Williamson County"
  },
- "tsia-world": {
-  "c": "las-vegas",
-  "cn": "Las Vegas",
-  "k": "clark-county",
-  "kn": "Clark County"
- },
  "ttra-annual-conference": {
   "c": "seattle",
   "cn": "Seattle",
@@ -12593,6 +12493,18 @@
   "k": "clark-county",
   "kn": "Clark County"
  },
+ "ulc-annual-leadership-forum": {
+  "c": "miami",
+  "cn": "Miami",
+  "k": "miami-dade-county",
+  "kn": "Miami-Dade County"
+ },
+ "ulc-ceo-roundtable": {
+  "c": "san-francisco",
+  "cn": "San Francisco",
+  "k": "san-francisco-county",
+  "kn": "San Francisco County"
+ },
  "uli-fall-meeting": {
   "c": "miami",
   "cn": "Miami",
@@ -12622,12 +12534,6 @@
   "cn": "Chapel Hill",
   "k": "orange-county",
   "kn": "Orange County"
- },
- "unified-wine-and-grape-symposium": {
-  "c": "sacramento",
-  "cn": "Sacramento",
-  "k": "sacramento-county",
-  "kn": "Sacramento County"
  },
  "unleash-america": {
   "c": "miami",
@@ -12933,6 +12839,12 @@
   "k": "cook-county",
   "kn": "Cook County"
  },
+ "werc-experience-promat": {
+  "c": "chicago",
+  "cn": "Chicago",
+  "k": "cook-county",
+  "kn": "Cook County"
+ },
  "west-virginia-state-bar-annual-meeting": {
   "c": "charleston",
   "cn": "Charleston",
@@ -13114,6 +13026,8 @@
   "kn": "Utah County"
  },
  "womens-venture-capital-summit": {
+  "c": "half-moon-bay",
+  "cn": "Half Moon Bay",
   "k": "san-mateo-county",
   "kn": "San Mateo County"
  },
@@ -13122,12 +13036,6 @@
   "cn": "Houston",
   "k": "harris-county",
   "kn": "Harris County"
- },
- "work-truck-week": {
-  "c": "indianapolis",
-  "cn": "Indianapolis",
-  "k": "marion-county",
-  "kn": "Marion County"
  },
  "workday-rising": {
   "c": "san-diego",
@@ -13153,12 +13061,6 @@
   "k": "kings-county",
   "kn": "Kings County"
  },
- "world-ag-expo": {
-  "c": "tulare",
-  "cn": "Tulare",
-  "k": "tulare-county",
-  "kn": "Tulare County"
- },
  "world-agri-tech-usa": {
   "c": "san-francisco",
   "cn": "San Francisco",
@@ -13166,18 +13068,6 @@
   "kn": "San Francisco County"
  },
  "world-game-protection-conference": {
-  "c": "las-vegas",
-  "cn": "Las Vegas",
-  "k": "clark-county",
-  "kn": "Clark County"
- },
- "world-of-coffee-new-orleans": {
-  "c": "new-orleans",
-  "cn": "New Orleans",
-  "k": "orleans-parish",
-  "kn": "Orleans Parish"
- },
- "world-of-concrete": {
   "c": "las-vegas",
   "cn": "Las Vegas",
   "k": "clark-county",
@@ -13230,12 +13120,6 @@
   "cn": "Las Vegas",
   "k": "clark-county",
   "kn": "Clark County"
- },
- "wvml-annual-conference": {
-  "c": "charleston",
-  "cn": "Charleston",
-  "k": "kanawha-county",
-  "kn": "Kanawha County"
  },
  "wwa-workforce-summit-2026-washington-workforce-association-fall-conference": {
   "c": "spokane",
