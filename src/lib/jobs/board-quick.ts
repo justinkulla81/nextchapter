@@ -41,7 +41,7 @@ export interface QuickNeeds {
   functionLabel: string | null
   /** Only jobs posted in the last this-many hours (the 72-hour view). */
   postedWithinHours: number | null
-  /** Every live job in the member's field, not only the last few weeks: for a count (match-count.ts). Only when their field is known. */
+  /** Every live job in the member's field, not only the last few weeks: for a count (match-count.ts). Only when their field and a place are known. */
   allDates?: boolean
   /** The filters that need more of a job than the light row holds. */
   ai: boolean
@@ -142,9 +142,6 @@ export function quickSource(needs: QuickNeeds): QuickSource {
       const { geo } = await memberBreadthVector(needs.candidate)
       const labels = needs.functionLabel ? [] : quickFunctionLabels(needs.candidate)
       const known = labels.length > 0 || needs.functionLabel !== null
-      const every = !!needs.allDates && known
-      const recent = every ? [] : [Prisma.sql`"postedAt" >= ${new Date(Date.now() - FIELD_DAYS * 86_400_000)}`]
-      const field = [...shared, ...recent, ...(labels.length > 0 ? [Prisma.sql`"targetFunction" IN (${Prisma.join(labels)})`] : [])]
       const home = geo && !geo.unknown ? geo : null
       const near = search?.location
         ? quickPlaces(search.location.states, search.location.city)
@@ -155,6 +152,10 @@ export function quickSource(needs: QuickNeeds): QuickSource {
             ]
           : []
       const wantsRemote = search?.remote === 'remote' || (!search?.remote && !search?.location && !!home?.acceptsRemote)
+      // Without a place to narrow by, every date of a big field is too much to read (Operations: over 8 s, its last 21 days 1.4 s).
+      const every = !!needs.allDates && known && (near.length > 0 || wantsRemote)
+      const recent = every ? [] : [Prisma.sql`"postedAt" >= ${new Date(Date.now() - FIELD_DAYS * 86_400_000)}`]
+      const field = [...shared, ...recent, ...(labels.length > 0 ? [Prisma.sql`"targetFunction" IN (${Prisma.join(labels)})`] : [])]
       const work: Promise<Read>[] = []
       if (near.length > 0) work.push(read([...field, ilikeAny(LOCATION, near)], LOCAL_ROWS, { sorted: known }))
       if (wantsRemote) work.push(read([...field, REMOTE], REMOTE_ROWS, { sorted: known }))

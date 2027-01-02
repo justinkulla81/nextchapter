@@ -52,6 +52,8 @@ export interface SignalInputs {
   clearanceLabel: string | null
   /** From the match run, over their current matches. */
   matches: number
+  /** The run did not cover every job, so each count below is a floor and shows as "312+". */
+  atLeast?: boolean
   /** Matches that aren't remote, when their city isn't placed (distance can't be checked). */
   geoUnchecked: number
   /** Matches whose skills couldn't be checked (relevance.ts skills 'unknown'). */
@@ -80,6 +82,7 @@ const plural = (x: number, one: string, many = `${one}s`) => `${n(x)} ${x === 1 
 /** The signals, in the order shown. Clearance is shown only when it matters (held, or asked by their matches). */
 export function buildSignals(s: SignalInputs): Signal[] {
   const out: Signal[] = []
+  const counted = (x: number, one: string, many = `${one}s`) => (s.atLeast ? `${n(x)}+ ${many}` : plural(x, one, many))
   const push = (key: SignalKey, known: boolean, label: string, effect: string) =>
     out.push({ key, known, weight: SIGNAL_WEIGHT[key], label, effect, href: SIGNAL_HREF[key] })
 
@@ -90,7 +93,7 @@ export function buildSignals(s: SignalInputs): Signal[] {
     s.cityPlaced
       ? `jobs within ${s.commuteMiles} mi${s.acceptsRemote ? ', plus remote' : ''}`
       : s.geoUnchecked > 0
-        ? `we'd check commute distance on ${plural(s.geoUnchecked, 'match', 'matches')} we can't place today`
+        ? `we'd check commute distance on ${counted(s.geoUnchecked, 'match', 'matches')} we can't place today`
         : 'we can count jobs you could commute to'
   )
   push(
@@ -99,7 +102,7 @@ export function buildSignals(s: SignalInputs): Signal[] {
     s.title?.trim() ? s.title.trim() : 'Add your latest job title (upload your résumé)',
     s.title?.trim()
       ? `your exact kind of work${s.fieldLabel ? ` (${s.fieldLabel})` : ''}, not the whole function`
-      : `we'd narrow your ${plural(s.matches, 'match', 'matches')} to your exact kind of work`
+      : `we'd narrow your ${counted(s.matches, 'match', 'matches')} to your exact kind of work`
   )
   push(
     'function',
@@ -114,7 +117,7 @@ export function buildSignals(s: SignalInputs): Signal[] {
     s.toolsConfirmed
       ? "checked against the tools each job asks for"
       : s.skillsUnchecked > 0
-        ? `we'd check skills on ${plural(s.skillsUnchecked, 'match', 'matches')} we can't check today`
+        ? `we'd check skills on ${counted(s.skillsUnchecked, 'match', 'matches')} we can't check today`
         : 'a sharper skills match on every job'
   )
   push(
@@ -124,7 +127,7 @@ export function buildSignals(s: SignalInputs): Signal[] {
     s.industries.length > 0
       ? 'your industries first; others only when you fit strongly'
       : s.industryKnown > 0
-        ? `we'd put your industries first across ${plural(s.industryKnown, 'match', 'matches')}`
+        ? `we'd put your industries first across ${counted(s.industryKnown, 'match', 'matches')}`
         : 'your industries first'
   )
   const setup = s.remotePreference
@@ -146,11 +149,11 @@ export function buildSignals(s: SignalInputs): Signal[] {
       holds ? (s.clearanceLabel ?? 'Clearance on file') : s.clearanceLevel === 'none' ? 'No clearance' : 'Add your clearance',
       holds
         ? s.clearanceMet > 0
-          ? `${plural(s.clearanceMet, 'cleared job')} in your matches you qualify for`
+          ? `${counted(s.clearanceMet, 'cleared job')} in your matches you qualify for`
           : 'cleared jobs marked on each card'
         : s.clearanceLevel === 'none'
-          ? `${plural(s.clearanceAsked, 'match', 'matches')} that need one are marked`
-          : `see which of ${plural(s.clearanceAsked, 'cleared job')} in your matches you qualify for`
+          ? `${counted(s.clearanceAsked, 'match', 'matches')} that need one are marked`
+          : `see which of ${counted(s.clearanceAsked, 'cleared job')} in your matches you qualify for`
     )
   }
   return out

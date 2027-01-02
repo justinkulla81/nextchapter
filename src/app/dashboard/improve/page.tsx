@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { Suspense } from 'react'
 import { prisma } from '@/lib/prisma'
 import { getDashboardData } from '@/lib/dashboard/get-dashboard-data'
-import { computeMatchState } from '@/lib/personalization/match-compute'
+import { loadMatchRun } from '@/lib/personalization/match-count'
 import { signalInputsFor } from '@/lib/personalization/know-you'
 import { buildSignals, type Signal } from '@/lib/personalization/signals'
 import { effectiveJourney, getJourney } from '@/lib/journey/journey'
@@ -20,7 +20,7 @@ import { after } from 'next/server'
 
 export const metadata: Metadata = { title: 'Improve your search' }
 
-const MATCH_DEADLINE_MS = 3_000
+const MATCH_DEADLINE_MS = 5_000
 
 // Everything we use to tailor the site to this member, what each thing changes, and the one thing that
 // would help most. The whole picture in one place: each fact is changed where it lives, never here.
@@ -29,14 +29,14 @@ export default async function ImprovePage() {
   const journey = effectiveJourney(profile)
   const searching = !journey || getJourney(journey).searching
 
-  const [state, targetCompanies, weekNumber] = await Promise.all([
-    // The match ranks the member against the live board (10 s on a cold instance, 2026-11-09). The page waits at most
-    // MATCH_DEADLINE_MS for it and shows without the match-based rows; the run keeps going and holds its answer, so the next view has it.
+  const [run, targetCompanies, weekNumber] = await Promise.all([
+    // The match runs over the live board when this server holds it, else over a short read of the member's own field (match-count.ts).
+    // The page waits at most MATCH_DEADLINE_MS for it, then shows without the match-based rows.
     timedWithin(
       'page:improve',
       'match',
       profile.id,
-      computeMatchState(profile, { live: true }).catch((error) => {
+      loadMatchRun(profile).catch((error) => {
         console.error('Improve your search: matching unavailable', error)
         return null
       }),
@@ -46,7 +46,7 @@ export default async function ImprovePage() {
     prisma.companyWatchlistEntry.count({ where: { candidateId: profile.id } }).catch(() => 0),
     searching ? getCandidateWeekNumber(profile.id, getMondayOfWeek(new Date())).catch(() => null) : Promise.resolve(null),
   ])
-  const signals: Signal[] = state ? buildSignals(signalInputsFor(profile, state)) : []
+  const signals: Signal[] = run?.state ? buildSignals(signalInputsFor(profile, run.state, run.scope !== 'all')) : []
   const relocation = (profile.journeyDetails as { relocation?: unknown } | null)?.relocation
 
   const { groups, best } = buildTailored({
@@ -63,7 +63,7 @@ export default async function ImprovePage() {
     skillsToBuild: profile.skillsToBuild.length,
     exploringOtherRoles: isPivotingProfile({ ...profile, journey: effectiveJourney(profile) }),
   })
-  after(() => captureServerEvent(profile.id, 'improve_search_viewed', { open: groups.flatMap((g) => g.rows).filter((r) => !r.done).length, best: best?.key ?? null }))
+  after(() => captureServerEvent(profile.id, 'improve_search_viewed', { open: groups.flatMap((g) => g.rows).filter((r) => !r.done).length, best: best?.key ?? null, matchScope: run?.scope ?? null }))
 
   return (
     <div className="space-y-8">

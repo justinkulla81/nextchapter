@@ -8,11 +8,15 @@ import { flowOfProfile } from '@/lib/onboarding/flag'
 import { progressOf } from '@/lib/onboarding/progress'
 import { prefilledAnswers } from '@/lib/onboarding/prefilled'
 import { finishGains, nextOptionalQuestion } from '@/lib/onboarding/finish'
-import { computeMatchState } from '@/lib/personalization/match-compute'
+import { loadMatchRun } from '@/lib/personalization/match-count'
+import { timedWithin } from '@/lib/perf/timed'
 import { loadScanStatus } from '@/lib/onboarding/scan-counts'
 import { prisma } from '@/lib/prisma'
 import { ScanFound } from '@/components/onboarding/bundles/ScanFound'
 import { RESUME_NOT_REJECTED } from '@/lib/resume/not-rejected'
+
+/** The longest the finish screen waits for the job count. */
+const COUNT_DEADLINE_MS = 6_000
 
 // The finish screen of the short question bundles: what the member gained, and one optional next question.
 // The one navy block on the page is the reveal; everything else is plain.
@@ -30,14 +34,15 @@ export default async function FinishPage({ searchParams }: { searchParams: Promi
   ])
 
   const journey = effectiveJourney(profile)
-  // Today's jobs against the saved answers. If counting fails the gain is simply left out, never faked.
-  const matches = await computeMatchState(profile).then((s) => s?.counts.matches ?? null).catch(() => null)
+  // Today's jobs against the saved answers. If counting fails or is late the gain is simply left out, never faked.
+  const run = await timedWithin('onboarding:finish', 'match', profile.id, loadMatchRun(profile, { countOnly: true }), null, COUNT_DEADLINE_MS)
+  const matches = run?.state?.counts.matches ?? null
   const gains = finishGains({
     journey,
     stage: profile.journeyStage,
     intensity: profile.searchIntensity,
     prefilled: prefilledAnswers(profile),
-    jobs: matches === null ? null : { baseline: null, now: matches },
+    jobs: matches === null ? null : { baseline: null, now: matches, atLeast: run?.scope !== 'all' },
     hasCity: !!profile.currentCity,
     details: (profile.journeyDetails ?? {}) as Record<string, unknown>,
   })

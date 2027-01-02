@@ -45,8 +45,9 @@ export async function POST(request: Request) {
       coldInstance: cold,
       withBaseline: body.withBaseline === true,
       matches: result.now,
+      scope: result.scope,
     })
-    return NextResponse.json({ baseline: result.baseline, now: result.now }, noStore)
+    return NextResponse.json({ baseline: result.baseline, now: result.now, scope: result.scope }, noStore)
   } catch (error) {
     console.error('Onboarding job count failed:', error)
     return NextResponse.json(EMPTY, { status: 500, ...noStore })

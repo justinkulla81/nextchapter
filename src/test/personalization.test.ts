@@ -149,6 +149,12 @@ describe('precision meter', () => {
     expect(p.next!.effect).toContain('120 matches')
   })
 
+  it('shows counts from part of the board as floors', () => {
+    const city = (atLeast: boolean) => buildSignals({ ...base, cityPlaced: false, geoUnchecked: 120, atLeast }).find((x) => x.key === 'city')?.effect
+    expect(city(true)).toContain('120+ matches')
+    expect(city(false)).toContain('120 matches')
+  })
+
   it('fully tuned has no next step; clearance shows only when it matters and never moves the meter', () => {
     const full = { ...base, toolsConfirmed: true, toolCount: 9 }
     expect(precisionOf(buildSignals(full))).toEqual({ pct: 100, next: null })
