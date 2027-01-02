@@ -726,7 +726,7 @@ async function loadWhatChanged(candidateId: string, matchesNow: number | null, s
     return whatChangedLines({
       matchesNow,
       matchesWeekAgo: weekAgo?.relevant ?? null,
-      learned: learned.map((r) => ({ trigger: r.trigger, after: r.relevant, before: (r.detail as { before?: { matches?: number } | null } | null)?.before?.matches ?? null })),
+      learned: learned.map((r) => ({ trigger: r.trigger, after: r.relevant, before: (r.detail as { before?: { matches?: number } | null } | null)?.before?.matches ?? null, atLeast: (r.detail as { atLeast?: boolean } | null)?.atLeast === true })),
       closedBeforeApplied,
     })
   } catch (error) {

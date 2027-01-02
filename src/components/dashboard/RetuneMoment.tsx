@@ -15,7 +15,7 @@ import type { RetuneResult, RetuneTrigger } from '@/lib/personalization/match-ve
 
 const n = (x: number) => x.toLocaleString()
 
-export const RETUNE_STEPS = ['Reading your profile', 'Checking every open job at your level', 'Matching level, field, location, tools'] as const
+export const RETUNE_STEPS = ['Reading your profile', 'Checking open jobs at your level', 'Matching level, field, location, tools'] as const
 
 /** What the moment shows. Pure: rendered from the action's pending state and its result only. */
 export function RetuneView({
@@ -61,6 +61,7 @@ export function RetuneView({
     )
   }
   const { before, after } = result
+  const plus = result.atLeast ? '+' : ''
   const moved = !before || before.matches !== after.matches || before.strong !== after.strong
   return (
     <section role="status" aria-live="polite" className="space-y-3 rounded-lg border border-border bg-card p-4 text-sm" data-retune="done">
@@ -69,7 +70,7 @@ export function RetuneView({
           <Check className="size-3.5 text-success" aria-hidden /> Read {n(result.signals)} signal{result.signals === 1 ? '' : 's'} from your profile
         </li>
         <li className="flex items-center gap-1">
-          <Check className="size-3.5 text-success" aria-hidden /> Checked {n(result.checked)} jobs
+          <Check className="size-3.5 text-success" aria-hidden /> Checked {n(result.checked)} jobs{result.atLeast ? ' in your field' : ''}
         </li>
         <li className="flex items-center gap-1">
           <Check className="size-3.5 text-success" aria-hidden /> Matched level, field, location, tools in {(result.ms / 1000).toFixed(1)} s
@@ -80,15 +81,17 @@ export function RetuneView({
         <p className="mt-1 text-2xl font-semibold text-foreground">
           {before && moved ? (
             <>
-              {n(before.matches)} <span aria-label="to">→</span> {n(after.matches)}
+              {n(before.matches)}
+              {plus} <span aria-label="to">→</span> {n(after.matches)}
+              {plus}
             </>
           ) : (
-            n(after.matches)
+            `${n(after.matches)}${plus}`
           )}{' '}
-          <span className="text-base font-normal text-muted-foreground">job{after.matches === 1 ? '' : 's'} that fit on every count</span>
+          <span className="text-base font-normal text-muted-foreground">job{after.matches === 1 && !plus ? '' : 's'} that fit on every count</span>
         </p>
         <p className="text-muted-foreground">
-          {before && before.strong !== after.strong ? `Strong fits: ${n(before.strong)} → ${n(after.strong)}` : `${n(after.strong)} strong fit${after.strong === 1 ? '' : 's'}`}
+          {before && before.strong !== after.strong ? `Strong fits: ${n(before.strong)}${plus} → ${n(after.strong)}${plus}` : `${n(after.strong)}${plus} strong fit${after.strong === 1 && !plus ? '' : 's'}`}
           {before && !moved && ' — no change to which jobs match; this sharpens how each one is checked.'}
         </p>
       </div>

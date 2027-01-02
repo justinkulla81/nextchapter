@@ -95,13 +95,17 @@ export class MatchDeadlineError extends Error {
   }
 }
 
+/** The level window a member's matching runs over. */
+export const memberLevelWhere = (profile: MatchProfile): Prisma.ExclusiveJobPostingWhereInput =>
+  boardLevelWindowWhere(undefined, { window: memberStageWindow(profile), includeMidLevel: true, includeEarlyCareer: true })
+
 export async function computeMatchState(
   profile: MatchProfile,
   opts: { dismiss?: SnapshotPreference[]; live?: boolean; countOnly?: boolean; timing?: MatchTiming; deadlineAt?: number; rowsFrom?: RowsFrom } = {}
 ): Promise<MatchState | null> {
   if (opts.rowsFrom) {
-    const given = await opts.rowsFrom(boardLevelWindowWhere(undefined, { window: memberStageWindow(profile), includeMidLevel: true, includeEarlyCareer: true }))
-    return run(profile, given.rows, { timing: opts.timing, deadlineAt: opts.deadlineAt }, given.occupations)
+    const given = await opts.rowsFrom(memberLevelWhere(profile))
+    return run(profile, given.rows, { dismiss: opts.dismiss, timing: opts.timing, deadlineAt: opts.deadlineAt }, given.occupations)
   }
   const loadStarted = Date.now()
   const rows = await loadMemberMarketRows(profile)

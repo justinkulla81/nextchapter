@@ -3,7 +3,8 @@ import { captureServerEvent } from '@/lib/posthog/server'
 import { COMMUTE_MILES } from '@/lib/jobs/relevance'
 import { subFunctionLabel } from '@/lib/jobs/sub-functions'
 import { skillKey } from '@/lib/profile/skill-matrix'
-import { computeMatchState, MatchDeadlineError, type MatchProfile, type MatchState, type MatchTiming } from '@/lib/personalization/match-compute'
+import { MatchDeadlineError, type MatchProfile, type MatchState } from '@/lib/personalization/match-compute'
+import { loadMatchPair, type MatchPair, type PairTimings } from '@/lib/personalization/match-pair'
 import { changedFields, profileFromInputs, type MatchInputs } from '@/lib/personalization/match-inputs'
 import { currentMatchInputs, previousMatchInputs, recordMatchSnapshot } from '@/lib/personalization/match-snapshot'
 import { diffVerdicts, isMatch, singleExclusions, topReasons, type ReasonContext, type RetuneResult, type RetuneTrigger } from '@/lib/personalization/match-verdict'
@@ -12,7 +13,7 @@ import { buildSignals } from '@/lib/personalization/signals'
 
 /**
  * Re-runs the member's matching now and compares it with their matching before their last
- * change (the baseline the save kept, run against today's jobs). Everything returned is
+ * change (the baseline the save kept, run against the same jobs, match-pair.ts). Everything returned is
  * computed here; nothing is estimated. Records a 'retune' snapshot and search_retuned.
  */
 /** A retune still running after this long is stopped (the member gave up at 20 s; 60 s leaves room for a cold board load). */
@@ -22,7 +23,6 @@ export async function runRetune(profile: MatchProfile, trigger: RetuneTrigger): 
   const started = Date.now()
   // Where the time went, carried on search_retuned so a slow run (285 s on 2026-11-03, 473 s on 2026-11-07) says whether it was the
   // board load, the rules or the matching. The member waits at most RETUNE_DEADLINE_MS, but the run goes on and reports when it ends.
-  const afterTiming: MatchTiming = {}
   const nowInputs = await currentMatchInputs(profile)
   const prev = await previousMatchInputs(profile.id, nowInputs).catch(() => null)
   const inputsMs = Date.now() - started
@@ -30,17 +30,10 @@ export async function runRetune(profile: MatchProfile, trigger: RetuneTrigger): 
   // The member stops waiting at RETUNE_DEADLINE_MS (app/dashboard/retune-actions.ts); a run still going well past it only holds a server.
   // The matching loop stops at this limit (the 2026-11-10 run took 334 s with the board already in memory, cause not yet known).
   const deadlineAt = started + RUN_LIMIT_MS
-  const beforeTiming: MatchTiming = {}
-  let beforeMs: number | null = null
-  let after: MatchState | null
-  let before: MatchState | null
+  const timings: PairTimings = { after: {}, before: {}, beforeMs: null }
+  let pair: MatchPair
   try {
-    ;[after, before] = await Promise.all([
-      computeMatchState(profile, { live: true, timing: afterTiming, deadlineAt }),
-      beforeProfile && prev ? computeMatchState(beforeProfile, { dismiss: prev.inputs.dismiss, timing: beforeTiming, deadlineAt }).finally(() => {
-            beforeMs = Date.now() - started
-          }) : Promise.resolve(null),
-    ])
+    pair = await loadMatchPair(profile, beforeProfile && prev ? { profile: beforeProfile, dismiss: prev.inputs.dismiss } : null, { deadlineAt, timings })
   } catch (error) {
     if (!(error instanceof MatchDeadlineError)) throw error
     captureServerEvent(profile.id, 'search_retune_stopped', {
@@ -48,15 +41,18 @@ export async function runRetune(profile: MatchProfile, trigger: RetuneTrigger): 
       ms: Date.now() - started,
       rowsDone: error.rowsDone,
       inputsMs,
-      loadMs: afterTiming.loadMs ?? null,
-      memo: afterTiming.memo ?? false,
-      memoWaitMs: afterTiming.memoWaitMs ?? null,
-      classifierMs: afterTiming.classifierMs ?? null,
-      beforeLoadMs: beforeTiming.loadMs ?? null,
-      beforeClassifierMs: beforeTiming.classifierMs ?? null,
+      loadMs: timings.after.loadMs ?? null,
+      memo: timings.after.memo ?? false,
+      memoWaitMs: timings.after.memoWaitMs ?? null,
+      classifierMs: timings.after.classifierMs ?? null,
+      beforeLoadMs: timings.before.loadMs ?? null,
+      beforeClassifierMs: timings.before.classifierMs ?? null,
     })
     return null
   }
+  const { after, before, scope } = pair
+  const { after: afterTiming, before: beforeTiming, beforeMs } = timings
+  const atLeast = scope !== 'all'
   const computeMs = Date.now() - started - inputsMs
   if (!after) return null
   const member = after.classifier.member
@@ -65,19 +61,21 @@ export async function runRetune(profile: MatchProfile, trigger: RetuneTrigger): 
     commuteMiles: COMMUTE_MILES,
     fieldLabel: subFunctionLabel(member.subFunction) ?? member.functionLabel,
     industries: [...member.industries],
+    atLeast,
     newTools: before && prev ? newToolsInAdded(profile, prev.inputs, before, after) : [],
   }
   const unchanged = !!prev?.unchanged
   const reasons = before
     ? topReasons(diffVerdicts(before.verdicts, after.verdicts), ctx)
-    : unchanged
+    : unchanged || atLeast // part of the board says too little about what the rest of it was left out for
       ? []
       : topReasons(singleExclusions(after.verdicts), ctx).map((r) => r.replace(' removed — ', ' left out — '))
   const notes: string[] = []
+  const count = (x: number) => `${x.toLocaleString()}${atLeast ? '+' : ''}`
   if (trigger === 'clearance' || (prev && changedFields(prev.inputs, nowInputs).some((f) => f.startsWith('clearance')))) {
     const gained = after.clearanceMet - (before?.clearanceMet ?? 0)
-    if (gained > 0) notes.push(`${gained.toLocaleString()} cleared job${gained === 1 ? '' : 's'} in your matches now show you qualify`)
-    else if (after.clearanceAsked > 0 && after.clearanceMet === 0) notes.push(`${after.clearanceAsked.toLocaleString()} of your matches ask for a clearance — each card says what it needs`)
+    if (gained > 0) notes.push(`${count(gained)} cleared job${gained === 1 && !atLeast ? '' : 's'} in your matches now show you qualify`)
+    else if (after.clearanceAsked > 0 && after.clearanceMet === 0) notes.push(`${count(after.clearanceAsked)} of your matches ask for a clearance — each card says what it needs`)
   }
   const signals = buildSignals(signalInputsFor(profile, after)).filter((s) => s.known).length
   const ms = Date.now() - started
@@ -87,6 +85,7 @@ export async function runRetune(profile: MatchProfile, trigger: RetuneTrigger): 
     before: prior ? { matches: prior.matches, strong: prior.strong } : null,
     after: { matches: after.counts.matches, strong: after.counts.strong },
     checked: after.counts.checked,
+    atLeast,
     reasons,
     signals,
     ms,
@@ -99,7 +98,7 @@ export async function runRetune(profile: MatchProfile, trigger: RetuneTrigger): 
     trigger,
     inputs: nowInputs,
     state: { counts: after.counts, ms },
-    detail: { before: result.before, reasons, notes, changed: prev ? changedFields(prev.inputs, nowInputs) : [] },
+    detail: { before: result.before, atLeast, reasons, notes, changed: prev ? changedFields(prev.inputs, nowInputs) : [] },
   })
   captureServerEvent(profile.id, 'search_retuned', {
     trigger,
@@ -108,6 +107,7 @@ export async function runRetune(profile: MatchProfile, trigger: RetuneTrigger): 
     beforeStrong: result.before?.strong ?? null,
     afterStrong: result.after.strong,
     checked: result.checked,
+    scope,
     ms,
     inputsMs,
     computeMs,
