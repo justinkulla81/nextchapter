@@ -705,11 +705,13 @@ export async function POST(request: NextRequest) {
       const companyId = companyIds.get(rowData(k).companyName)
       if (companyId) await prisma.exclusiveJobPosting.updateMany({ where: { url: k.job.url, companyId: null }, data: { companyId } })
     }
-    edits = toUpdate.filter((k) => changed(existingByUrl.get(k.job.url)!, rowData(k)))
+    // A payload with no usable posting date (none, or one still to come) keeps the date the row has: without one the job sorts last.
+    const editData = (k: Screened) => ({ ...rowData(k), postedAt: rowData(k).postedAt ?? existingByUrl.get(k.job.url)!.postedAt })
+    edits = toUpdate.filter((k) => changed(existingByUrl.get(k.job.url)!, editData(k)))
     for (let i = 0; i < edits.length; i += 100) {
       await prisma.$transaction(
         edits.slice(i, i + 100).map((k) => {
-          const data = { ...rowData(k) }
+          const data = editData(k)
           // A payload with no description (an older exporter) must not erase one we already hold.
           if (!data.description) {
             delete (data as { description?: unknown }).description
