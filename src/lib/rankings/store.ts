@@ -1,5 +1,6 @@
 import 'server-only'
-import { readBoardFigure, writeBoardFigure } from '@/lib/jobs/stored-board-figures'
+import { prisma } from '@/lib/prisma'
+import { readBoardFigure, readBoardFigureNow, writeBoardFigure } from '@/lib/jobs/stored-board-figures'
 import { memoTtl } from '@/lib/db/heavy'
 import { AWARD_BUCKETS, awardEntries, bucketEntries, bucketOf, mergeAwards, type Award, type AwardBook } from '@/lib/rankings/awards'
 import { withCoverage, type DegreeFieldFigures } from '@/lib/rankings/degrees-specs'
@@ -11,7 +12,15 @@ import type { BuildGroup, PlaceRanks, RankingEdition, RankingIndexEntry } from '
 export const readRanking = (slug: string, edition: string) => readBoardFigure<RankingEdition>(`ranking:${slug}:${edition}`)
 export const writeRanking = (e: RankingEdition) => writeBoardFigure(`ranking:${e.slug}:${e.edition}`, e)
 export const readRankingIndex = async (): Promise<RankingIndexEntry[]> => (await readBoardFigure<RankingIndexEntry[]>('ranking-index')) ?? []
+/** The index as stored, for a build that adds to it and for the month page that has just been published. */
+export const readRankingIndexNow = async (): Promise<RankingIndexEntry[]> => (await readBoardFigureNow<RankingIndexEntry[]>('ranking-index')) ?? []
 export const writeRankingIndex = (entries: RankingIndexEntry[]) => writeBoardFigure('ranking-index', entries)
+
+/** Every stored edition's list and month, from the keys alone (~60 bytes each). */
+export async function storedEditions(): Promise<{ slug: string; edition: string }[]> {
+  const rows = await prisma.boardFigure.findMany({ where: { key: { startsWith: 'ranking:' } }, select: { key: true } })
+  return rows.map(({ key }) => { const [, slug, edition] = key.split(':'); return { slug, edition } }).filter((x) => isEdition(x.edition))
+}
 
 export const previousEdition = (edition: string) => {
   const [y, m] = edition.split('-').map(Number)
@@ -22,7 +31,7 @@ export const previousEdition = (edition: string) => {
 /** The method version each group was last built with (method-version.ts). */
 export const readRankingMethods = async (): Promise<Partial<Record<BuildGroup, string>>> => (await readBoardFigure<Partial<Record<BuildGroup, string>>>('ranking-method')) ?? {}
 export async function recordRankingMethod(group: BuildGroup, version: string): Promise<void> {
-  await writeBoardFigure('ranking-method', { ...(await readRankingMethods()), [group]: version })
+  await writeBoardFigure('ranking-method', { ...((await readBoardFigureNow<Partial<Record<BuildGroup, string>>>('ranking-method')) ?? {}), [group]: version })
 }
 
 /** Each degree field's open jobs, pay by career stage and graduates, written by the monthly profile build for the majors pages. */
@@ -47,7 +56,7 @@ export const getDegreeFieldsOf = (edition: string): Promise<DegreeFieldFigures |
 
 export const isEdition = (s: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(s)
 
-export const readPlaceRanksRaw = async (): Promise<PlaceRanks> => (await readBoardFigure<PlaceRanks>('ranking-places')) ?? {}
+export const readPlaceRanksRaw = async (): Promise<PlaceRanks> => (await readBoardFigureNow<PlaceRanks>('ranking-places')) ?? {}
 export const writePlaceRanks = (ranks: PlaceRanks) => writeBoardFigure('ranking-places', ranks)
 const loadPlaceRanks = memoTtl(10 * 60_000, () => 'all', async (): Promise<PlaceRanks> => (await readBoardFigure<PlaceRanks>('ranking-places')) ?? {})
 /** Every place's top-25 placings (the shared ten-minute copy). Empty when the row is missing or a read fails. */
@@ -79,7 +88,7 @@ export async function getAwards(keys: string[]): Promise<Award[]> {
 /** Adds entries to the stored book, bucket by bucket. */
 export async function addToAwardBook(entries: [string, Award][]): Promise<void> {
   for (const [b, part] of bucketEntries(entries)) {
-    await writeBoardFigure(`ranking-awards:${b}`, mergeAwards((await readBucket(b)) ?? {}, part))
+    await writeBoardFigure(`ranking-awards:${b}`, mergeAwards((await readBoardFigureNow<AwardBook>(`ranking-awards:${b}`)) ?? {}, part))
   }
 }
 
@@ -88,7 +97,7 @@ export async function addToAwardBook(entries: [string, Award][]): Promise<void> 
  * shipped, so months that were already published get their awards, and by hand (/api/cron/rankings?group=awards).
  */
 export async function rebuildAwardBook(): Promise<{ editions: number; awards: number }> {
-  const index = await readRankingIndex()
+  const index = await readRankingIndexNow()
   let editions = 0
   const entries: [string, Award][] = []
   for (const x of index) {
