@@ -110,7 +110,10 @@ export async function loadApplyPrompts(candidateId: string, now: Date = new Date
 
 export async function loadMyJobs(
   candidateId: string,
+  /** What their résumé and skills say, for the résumé keyword match. */
   memberKeywords: string[],
+  /** The same plus what their Track Record proves, for the skills gap. */
+  gapKeywords: string[] = memberKeywords,
   now: Date = new Date()
 ): Promise<MyJobsView> {
   const [tracked, interestedSurfaced, apps, watch, savedPostings] = await Promise.all([
@@ -147,7 +150,7 @@ export async function loadMyJobs(
   ])
 
   const [insight] = await Promise.all([
-    loadInsight(items, interestedSurfaced, apps, memberKeywords),
+    loadInsight(items, interestedSurfaced, apps, gapKeywords),
     attachTracker(candidateId, items, { surfaced: interestedSurfaced, apps: [...apps, ...savedPostings] }, memberKeywords),
   ])
 

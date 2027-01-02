@@ -20,6 +20,7 @@ import type { BoardShortlist } from '@/lib/jobs/board-shortlist'
 import { subFunctionLabel } from '@/lib/jobs/sub-functions'
 import { jobSkillGap } from '@/lib/jobs/job-skill-gap'
 import { skillTerms } from '@/lib/profile/skill-matrix'
+import { withTrackRecord } from '@/lib/skills/track-record-skills'
 import { checkRequirements, parseRequirementFlags, requirementMemberOf } from '@/lib/jobs/requirements'
 import { statesFromLocation } from '@/lib/pay/market-pay'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
@@ -28,7 +29,7 @@ import { normalizeOrgName } from '@/lib/text/org-name-match'
 // client view, Job Search Daily, fresh-job alerts and the coach weekly digest — built
 // from the same helpers the board's cards use (find-my-job/page.tsx), so a job reads
 // the same everywhere: one verdict, one "Fits you … — Gap: …" line, one meta line.
-// No AI, no extra queries: everything comes from the shortlist the caller already loaded.
+// No AI and no queries here: the caller passes the shortlist it loaded and the member's proven skills.
 
 const REMOTE = /\bremote\b/i
 
@@ -41,6 +42,8 @@ export function boardJobCardTexts(opts: {
   candidate: CandidateProfile
   shortlist: Pick<BoardShortlist, 'breadth' | 'countByCompany'>
   postings: ExclusiveJobPosting[]
+  /** loadProvenSkills(candidate.id): what their Track Record proves is not a gap. Required, so no surface forgets it. */
+  provenSkills: string[]
   fitBucketFor?: (p: ExclusiveJobPosting) => FitBucket
   now?: Date
 }): Map<string, JobCardText> {
@@ -48,6 +51,7 @@ export function boardJobCardTexts(opts: {
   const now = opts.now ?? new Date()
   const c = shortlist.breadth.classifier
   const memberKeywords = skillTerms(candidate)
+  const gapKeywords = skillTerms(withTrackRecord(candidate, opts.provenSkills))
   // Why each job is on the board ("Your field", "Pivot: …"), with the ring notes a bridge job carries — as on the board.
   const reasons: Map<string, MatchReason> = c ? breadthReasonsFor(c, postings, memberKeywords) : new Map()
   for (const [id, info] of shortlist.breadth.bridges) {
@@ -69,7 +73,7 @@ export function boardJobCardTexts(opts: {
       description: p.disclosure === 'CONFIDENTIAL' ? null : p.description,
       skills: p.skills,
       aiSkillItems: p.aiSkillItems,
-      memberKeywords,
+      memberKeywords: gapKeywords,
     })
     const blocker =
       checkRequirements(parseRequirementFlags(p.requirementFlags), member, { locationState: p.locationState }).find((r) => r.status === 'blocker')

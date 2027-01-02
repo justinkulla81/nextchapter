@@ -145,6 +145,8 @@ import { countInsidersByCompany, hasTaggedEmployment } from '@/lib/companies/ins
 import { getCandidateMarketIntelTier, tierMeetsFeature } from '@/lib/market-intelligence/access'
 import { isExplainGapsEnabled } from '@/lib/jobs/explain-gaps'
 import { memberSkillKeywords } from '@/lib/jobs/skill-gap-data'
+import { withTrackRecord } from '@/lib/skills/track-record-skills'
+import { loadProvenSkills } from '@/lib/skills/track-record-skills-server'
 import { memberWorkType, defaultWorkTypes, parseWorkTypesParam, pathWorkTypes, roleProfileWorkType, WORK_TYPE_LABEL, type WorkType } from '@/lib/jobs/work-type'
 import { loadMyJobs, trackKey, type MyJobsView } from '@/lib/jobs/my-jobs-data'
 import { loadExpertNetworks } from '@/lib/jobs/expert-networks'
@@ -659,11 +661,14 @@ async function JobRecommendationsSection({
     const count = p.companyId ? (insiderCounts.get(p.companyId) ?? 0) : 0
     return company && count > 0 ? { count, href: `/dashboard/companies/${encodeURIComponent(company.canonicalNameNormalized)}#insiders` } : undefined
   }
+  // What their Track Record proves is not a gap. Only the match and gaps read it; the fit badge and the order of the jobs do not.
+  const gapProfile = withTrackRecord(profile, await loadProvenSkills(profile.id))
+  const gapKeywords = memberSkillKeywords(gapProfile)
   // Per-job match and gaps (skills, culture, salary, goals, working style) — rules only, no AI.
   const matchFor = (p: (typeof visibleBoardPostings)[number]) => {
     const company = p.companyId ? companyById.get(p.companyId) : undefined
     return matchJobToCandidate(
-      { ...profile, culturePrefs, workProfile, strengthKeys: strengthKeysNow, local },
+      { ...gapProfile, culturePrefs, workProfile, strengthKeys: strengthKeysNow, local },
       toMatchJob(p, {
         sizeBand: company?.sizeBand ?? companySizeBandFor(p.companyName),
         ownershipType: company?.ownershipType ?? null,
@@ -723,7 +728,7 @@ async function JobRecommendationsSection({
       description: p.description,
       skills: p.skills,
       aiSkillItems: p.aiSkillItems,
-      memberKeywords,
+      memberKeywords: gapKeywords,
     })
   const competitionFor = (p: (typeof visibleBoardPostings)[number]) =>
     scoreCompetition(p, board.countByCompany.get(normalizeOrgName(p.companyName)) ?? 0)
@@ -1489,7 +1494,7 @@ async function FindMyJobBody({
   const [[{ inputs, board }, matchedRoles, myJobs, expertNetworks, passedOnJobs], [emailConnection, currentEmployerName, latestReport, appliedCompanyBands, contacts, jobsWithHelpfulContacts, searchEfficiency]] = await Promise.all([mustArriveWithin('find_my_job', 'page', profile.id, Promise.all([
     listPromise,
     step('matchedRoles', matchedRoleTypes.length > 0 ? getMatchedRolesForCandidate(profile.id, [...matchedRoleTypes]) : Promise.resolve([])),
-    step('myJobs', loadMyJobs(profile.id, memberSkillKeywords(profile))),
+    step('myJobs', loadProvenSkills(profile.id).then((proven) => loadMyJobs(profile.id, memberSkillKeywords(profile), memberSkillKeywords(withTrackRecord(profile, proven))))),
     step('expertNetworks', onBoard && showIndependentToolkit && workTypes.includes('contract') ? loadExpertNetworks(profile.id) : Promise.resolve([])),
     // Board jobs they passed on, for "Review" (job-dismiss.ts).
     onBoard

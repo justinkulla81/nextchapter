@@ -16,6 +16,7 @@ import FreshJobAlertEmail from '@/emails/fresh-job-alert'
 import { candidateUnsubscribeUrl } from '@/lib/email/signed-links'
 import { claimFreshJobAlert, FRESH_ALERT_COOLDOWN_MS } from '@/lib/jobs/fresh-job-alert-cap'
 import { boardJobCardTexts } from '@/lib/jobs/job-card-server'
+import { loadProvenSkills } from '@/lib/skills/track-record-skills-server'
 import { metaLineText } from '@/lib/jobs/job-card'
 
 /**
@@ -103,7 +104,7 @@ export async function sendFreshJobAlert(candidateId: string, options: { dryRun?:
   jobs = jobs.filter((p) => claimed.has(p.id))
 
   // Each job reads as it does on the board card (job-card.ts): verdict, why line, meta line.
-  const cards = boardJobCardTexts({ candidate, shortlist: board, postings: jobs, fitBucketFor: (p) => boardListingFitBucketFor(fitScoring, candidate, p) })
+  const cards = boardJobCardTexts({ candidate, provenSkills: await loadProvenSkills(candidate.id), shortlist: board, postings: jobs, fitBucketFor: (p) => boardListingFitBucketFor(fitScoring, candidate, p) })
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
   const subject = neutralizeEmailSubject(
     jobs.length === 1 ? `Just posted: ${jobs[0].title}` : `${jobs.length} roles that fit you were just posted`,
