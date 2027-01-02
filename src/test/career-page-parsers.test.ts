@@ -179,3 +179,40 @@ describe('Avature page with an og:title and "Advertised Location" (Forvis, 2026-
     expect(parseAvaturePage(page)).toMatchObject({ title: 'Benefits & Retirement Director', state: 'GA', city: 'Atlanta', location: 'Atlanta, GA' })
   })
 })
+
+describe('Avature places outside the labelled fields (EA, ManTech, 2027-01-02)', () => {
+  const field = (label: string, value: string) => `<div class="article__content__view__field"><div class="article__content__view__field__label">${label}</div><div class="article__content__view__field__value">${value}</div></div>`
+  const body = field('', 'Test the game. '.repeat(40))
+  it('reads a "Locations: town, state, United States of America" line when there is no location field', () => {
+    const page = `<h2 class="banner__text__title">Sr QA Tester</h2><div><strong>Locations</strong>: Orlando, Florida, United States of America&nbsp; <br></div>${field('Role ID', '216952')}${body}`
+    expect(parseAvaturePage(page)).toMatchObject({ title: 'Sr QA Tester', state: 'FL', city: 'Orlando', location: 'Orlando, FL' })
+    expect(parseAvaturePage(page.replace('Orlando, Florida, United States of America', 'Vancouver, British Columbia, Canada'))).toBeNull()
+  })
+  it('keeps a US-only employer\'s remote job as Remote, United States', () => {
+    const page = `<h2 class="banner__text__title">Heavy Equipment Mechanic</h2>${field('Locations', 'Remote Work')}${body}`
+    expect(parseAvaturePage(page)).toBeNull()
+    expect(parseAvaturePage(page, { remoteUs: true })).toMatchObject({ location: 'Remote, United States', state: null, city: null })
+    expect(parseAvaturePage(page.replace('Remote Work', 'Kuwait City'), { remoteUs: true })).toBeNull()
+  })
+})
+
+describe('SuccessFactors pages without address fields (2027-01-02)', () => {
+  it('reads the state from a link with an Austin IRS ZIP (733xx)', () => {
+    expect(slugState('https://jobs.bcm.edu/job/Austin-TCH-Anesthesiology-%28Assistant-Professor%29-TX-73301/1396396400/')).toBe('TX')
+  })
+  it('trusts a US-only employer\'s link when its ZIP is another state\'s', () => {
+    const u = 'https://careers.admabiologics.com/job/Dallas-Physician-Substitute-LPN%2C-RN%2C-Paramedic-or-EMT-A-TX-30157/1444780500/'
+    expect(slugState(u)).toBeNull()
+    expect(slugState(u, false, true)).toBe('TX')
+    expect(slugState('https://jobs.lear.com/job/Valladolid-Software-Engineer-VA-47195/1437846133/')).toBeNull()
+  })
+  it('reads a streetAddress of "CO, US"', () => {
+    const page = '<span itemprop="title">Window Technician</span><span itemprop="jobLocation"><span itemprop="address"><meta itemprop="streetAddress" content="CO, US"></span></span>'
+    expect(successFactorsPlace(page, 'https://jobs.jeld-wen.com/job/Window-Technician/1396948300/')).toMatchObject({ state: 'CO' })
+  })
+  it('takes the title and text when the page marks neither (Cemex)', () => {
+    const page = '<title>Driver Ready Mix Job Details | Cemex</title><span class="joblayouttoken-label">Job Description:&nbsp;</span>\n<span class="rtltextaligneligible"><div><b>Company Overview</b> Drive a ready-mix truck.</div></span>'
+    expect(parseSuccessFactorsPage(page)).toMatchObject({ title: 'Driver Ready Mix' })
+    expect(parseSuccessFactorsPage(page)!.description).toContain('Drive a ready-mix truck')
+  })
+})

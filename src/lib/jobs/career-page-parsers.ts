@@ -50,13 +50,19 @@ function sfDescription(page: string): string {
     const text = htmlToText(innerOf(page, m.index, m[1]))
     if (text.length > best.length) best = text
   }
-  return best
+  if (best) return best
+  // Cemex (2027-01-02) marks no description: the text is the value after its "Job Description:" label.
+  const label = /joblayouttoken-label"[^>]*>\s*Job Description:?[^<]*<\/span>\s*/i.exec(page)
+  const value = label ? /<span[^>]*>/.exec(page.slice(label.index + label[0].length, label.index + label[0].length + 200)) : null
+  return label && value ? htmlToText(innerOf(page, label.index + label[0].length + value.index, 'span')) : ''
 }
 
 /** A SuccessFactors RMK job page, as a posting; null when the page has no title or is outside the US. */
 export function parseSuccessFactorsPage(page: string): FeedPosting | null {
   const title = itemprop(page, 'title')
-  const text = (title?.content ?? htmlToText(title?.inner ?? '')).replace(/\s+/g, ' ').trim()
+  // Cemex (2027-01-02) marks no title: its page title is "Driver Ready Mix Job Details | Cemex".
+  const pageTitle = /<title>\s*([\s\S]{2,200}?)\s+Job Details\s*\|/.exec(page)?.[1] ?? ''
+  const text = (title?.content ?? (title ? htmlToText(title.inner) : decodeEntities(pageTitle))).replace(/\s+/g, ' ').trim()
   if (!text) return null
   const country = itemprop(page, 'addressCountry')?.content?.trim().toUpperCase() ?? ''
   const region = itemprop(page, 'addressRegion')?.content ?? null
@@ -100,7 +106,7 @@ const ZIP3: Record<string, [number, number][]> = {
   MD: [[206, 219]], MA: [[10, 27], [55, 55]], MI: [[480, 499]], MN: [[550, 567]], MS: [[386, 397]], MO: [[630, 658]], MT: [[590, 599]],
   NE: [[680, 693]], NV: [[889, 898]], NH: [[30, 38]], NJ: [[70, 89]], NM: [[870, 884]], NY: [[100, 149], [5, 5], [63, 63]],
   NC: [[270, 289]], ND: [[580, 588]], OH: [[430, 459]], OK: [[730, 749]], OR: [[970, 979]], PA: [[150, 196]], RI: [[28, 29]],
-  SC: [[290, 299]], SD: [[570, 577]], TN: [[370, 385]], TX: [[750, 799], [885, 885]], UT: [[840, 847]], VT: [[50, 59]],
+  SC: [[290, 299]], SD: [[570, 577]], TN: [[370, 385]], TX: [[733, 733], [750, 799], [885, 885]], UT: [[840, 847]], VT: [[50, 59]],
   VA: [[201, 201], [220, 246]], WA: [[980, 994]], WV: [[247, 268]], WI: [[530, 549]], WY: [[820, 831]], PR: [[6, 9]],
 }
 
@@ -112,10 +118,11 @@ export function zipInState(zip: string, state: string): boolean {
 /** The state that ends a SuccessFactors job address: "-CA-92037/1417498500/", or the first four letters of the state's name
  * ("-Mich-49456/", "-Hawa-96732/"). With a ZIP code the state is taken only when the code is that state's; without one
  * ("-Job-SC/", "-Virg/") only when the page's own country field says United States. */
-export function slugState(url: string, saysUs = false): string | null {
+export function slugState(url: string, saysUs = false, usOnly = false): string | null {
   const m = /-([A-Z]{2}|[A-Z][a-z]{3})(?:-(\d{5})(?:-\d{4})?)?\/\d+\/?(?:[?#].*)?$/.exec(url)
-  if (!m || (!m[2] && !saysUs)) return null
-  if (m[1].length === 2) return stateCodeOf(m[1]) === m[1] && (!m[2] || zipInState(m[2], m[1])) ? m[1] : null
+  if (!m || (!m[2] && !saysUs && !usOnly)) return null
+  // A US-only employer's link is trusted even when its ZIP code is another state's (ADMA Biologics: "Dallas ... -TX-30157").
+  if (m[1].length === 2) return stateCodeOf(m[1]) === m[1] && (!m[2] || usOnly || zipInState(m[2], m[1])) ? m[1] : null
   return cutStateOf(m[1], m[2] ?? null)
 }
 
@@ -130,7 +137,7 @@ export function cutStateOf(cut: string, zip: string | null): string | null {
 
 /** A SuccessFactors page's place when its markup has none: the labelled fields ("Posting City", "Job Country", "State/Province")
  * and the state and ZIP code that end the page address ("/job/LA-JOLLA-Area-Supervisor-CA-92037/1417498500/"). */
-export function successFactorsPlace(page: string, url: string): { location: string; state: string; city: string } | null {
+export function successFactorsPlace(page: string, url: string, usOnly = false): { location: string; state: string; city: string } | null {
   const fields = new Map<string, string>()
   for (const m of page.matchAll(/joblayouttoken-label"[^>]*>([^<]*)<\/span>\s*<span[^>]*>([^<]*)<\/span>/g)) {
     const label = decodeEntities(m[1]).replace(/:\s*$/, '').trim().toLowerCase()
@@ -139,7 +146,10 @@ export function successFactorsPlace(page: string, url: string): { location: stri
   const field = (re: RegExp) => [...fields].find(([k, v]) => re.test(k) && v)?.[1] ?? ''
   const country = field(/country/)
   if (country && !/^(us|usa|united states( of america)?)$/i.test(country)) return null
-  const state = stateCodeOf(field(/state|province|region/)) ?? slugState(url, /^(us|usa|united states( of america)?)$/i.test(country))
+  // Jeld-Wen (2027-01-02): the address is only a streetAddress of "CO, US".
+  const street = /^([A-Z]{2}),\s*US$/.exec((itemprop(page, 'streetAddress')?.content ?? '').trim())?.[1] ?? null
+  const state = stateCodeOf(field(/state|province|region/)) ?? slugState(url, /^(us|usa|united states( of america)?)$/i.test(country), usOnly)
+    ?? (street && STATE_CODES.has(street) ? street : null)
   if (!state) return null
   // "Job Location (Short): Meridian, MS, 39301", "Job Posting Location: Rockbridge, VA": the town before the state.
   const loc = /^([A-Z][A-Za-z .'-]{1,40}),\s*([A-Z]{2})\b/.exec(field(/location/))
@@ -219,7 +229,7 @@ function avatureFields(page: string): { label: string; text: string; html: strin
 }
 
 /** An Avature job page, as a posting; null when it has no title or no US place. */
-export function parseAvaturePage(page: string): FeedPosting | null {
+export function parseAvaturePage(page: string, opts: { remoteUs?: boolean } = {}): FeedPosting | null {
   // Forvis (2026-12-31) has no banner heading and a <title data-au="..."> that adds the place and id: its og:title is the bare title.
   const h = /<h2 class="banner__text__title[^"]*"[^>]*>([\s\S]*?)<\/h2>/.exec(page) ?? /<meta property="og:title" content="([^"]+)"/.exec(page) ?? /<title[^>]*>([\s\S]*?)<\/title>/.exec(page)
   const title = htmlToText(h?.[1] ?? '').replace(/\s*[-|]\s*[^-|]*$/, (s) => (h && h[0].startsWith('<title') ? '' : s)).trim()
@@ -231,17 +241,22 @@ export function parseAvaturePage(page: string): FeedPosting | null {
   // ManTech: "DC-Joint Base Anacostia-Bolling", "VA-Herndon" (state code, a hyphen, the place).
   const coded = /^([A-Z]{2})-\s*(.+)$/.exec(first)
   // UCLA Health has no location field; its text says "Work Location: Los Angeles, CA, USA".
-  const said = locField ? null : /\bLocation:\s*([A-Z][A-Za-z .'-]{1,40}),\s*([A-Z]{2})\b/.exec(htmlToText(page.slice(0, 200_000)))
-  const bits = coded && stateCodeOf(coded[1]) ? [coded[2].trim(), coded[1]] : said ? [said[1].trim(), said[2]] : first.split(',').map((x) => x.trim()).filter(Boolean)
-  const usWord = bits.some((b) => /^(united states|usa|us)$/i.test(b))
+  const pageText = locField ? '' : htmlToText(page.slice(0, 200_000))
+  const said = locField ? null : /\bLocation:\s*([A-Z][A-Za-z .'-]{1,40}),\s*([A-Z]{2})\b/.exec(pageText)
+  // Electronic Arts (2027-01-02): no location field; a "Locations: Orlando, Florida, United States of America" line in the page.
+  const line = locField || said ? '' : (/\bLocations?\s*:\s*([A-Z][^\n;|]{2,120})/.exec(pageText)?.[1] ?? '').replace(/\u00a0/g, ' ').trim()
+  const bits = coded && stateCodeOf(coded[1]) ? [coded[2].trim(), coded[1]] : said ? [said[1].trim(), said[2]] : (first || line).split(',').map((x) => x.trim()).filter(Boolean)
+  const usWord = bits.some((b) => /^(united states( of america)?|usa|us)$/i.test(b))
   const state = bits.map(stateCodeOf).find(Boolean) ?? null
-  if (!state && !usWord) return null
-  const city = bits[0] && !stateCodeOf(bits[0]) ? bits[0] : ''
+  // A US-only employer's remote job ("Remote Work"): the country is the employer's, with no state.
+  const remote = !state && !usWord && !!opts.remoteUs && /^remote\b/i.test((first || line).trim())
+  if (!state && !usWord && !remote) return null
+  const city = bits[0] && !stateCodeOf(bits[0]) && !remote ? bits[0] : ''
   const desc = [...fields].filter((f) => !f.label || f.text.length > 400).sort((a, b) => b.text.length - a.text.length)[0]
   return {
     title: decodeEntities(title),
     employer: '',
-    location: [city, state].filter(Boolean).join(', ') || null,
+    location: remote ? 'Remote, United States' : [city, state].filter(Boolean).join(', ') || null,
     state,
     city: city && state ? city : null,
     description: desc?.text ?? '',
