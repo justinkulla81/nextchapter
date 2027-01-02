@@ -102,6 +102,8 @@ describe('jobs report NEOGOV reader: plan and file', () => {
     expect(plan.fetch).toEqual([`${J}5000028-0/budget-analyst`, `${J}5000021-0/budget-analyst`, `${J}5000014-0/budget-analyst`])
     const statements = db.exec.mock.calls.map(sqlOf)
     expect(statements.filter((s) => s.includes('missed_runs = coalesce')).length).toBe(1)
+    // A backlog row (not seen for over 14 days) closes on its last_seen date, not today.
+    expect(statements.find((s) => s.includes('missed_runs = coalesce'))).toContain("when last_seen < now() - interval '14 days' then last_seen")
     expect(statements.every((s) => !s.includes('ExclusiveJobPosting'))).toBe(true)
   })
 

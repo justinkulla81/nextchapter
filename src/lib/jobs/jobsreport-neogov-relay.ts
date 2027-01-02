@@ -16,6 +16,8 @@ import {
 // (neogov-national-relay.ts) feeds the report too:
 //   plan   (from planNationalRelay, whole sitemaps only) marks the day's share of the report's listed rows seen, counts a miss for
 //          every open row no longer listed (closed after REPORT_CLOSE_AFTER in a row; not twice the same day) and answers which
+//          A row not seen for over 14 days (the backlog from before the relay) closes on its last_seen date, not today, so
+//          the report does not count November and December closes in January.
 //          extra job pages the report needs: the day's share of relevant titles it does not hold open, beyond those the board asked
 //          for (the runner fetches each page once for both), at most REPORT_MAX_FETCH;
 //   file   (from the national file phase) every job page the runner posts, the board's and the report's, is offered here: a
@@ -52,7 +54,8 @@ export async function planJobsReportNeogov(jobs: SitemapJob[], day: number, boar
   }
   for (let i = 0; i < sweep.missed.length; i += 2000) {
     await prisma.$executeRaw`update jobsreport_posting set missed_runs = coalesce(missed_runs, 0) + 1,
-      closed_at = case when coalesce(missed_runs, 0) + 1 >= ${REPORT_CLOSE_AFTER} then now() else null end
+      closed_at = case when coalesce(missed_runs, 0) + 1 >= ${REPORT_CLOSE_AFTER}
+        then (case when last_seen < now() - interval '14 days' then last_seen else now() end) else null end
       where posting_id = any(${sweep.missed.slice(i, i + 2000)}::text[]) and geo = ${GEO} and closed_at is null`
   }
   const fetch = reportFetch(jobs, day, new Set(open.map((r) => r.posting_id)), new Set(boardFetch))
