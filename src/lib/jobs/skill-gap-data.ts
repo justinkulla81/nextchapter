@@ -10,6 +10,7 @@ import { computeBoardListingFitBucket } from '@/lib/jobs/job-fit-bucket'
 import { FIT_BUCKET_SORT_RANK } from '@/lib/jobs/fit-bucket-types'
 import { isDossierUnlocked } from '@/lib/scoring/dossier-unlock'
 import { aggregateSkillGaps, jobSkillGap, skillGapByKind, type AggregatedSkillGap, type JobSkillGap, type SkillGapByKind } from '@/lib/jobs/job-skill-gap'
+import { TRACK_RECORD_SKILL_SELECT, trackRecordSkills, withTrackRecord } from '@/lib/skills/track-record-skills'
 import { isAiSkillLabel } from '@/lib/jobs/ai-view'
 
 // The skills matrix (resume, confirmed skills, certifications, minus removed).
@@ -33,7 +34,7 @@ type BestFitGaps = { jobs: { companyKey: string; gap: JobSkillGap }[] }
  */
 async function loadBestFitGaps(candidateId: string, opts: { wholeBoard?: boolean } = {}): Promise<BestFitGaps | null> {
   const [profile, unlock] = await Promise.all([
-    prisma.candidateProfile.findUniqueOrThrow({ where: { id: candidateId } }),
+    prisma.candidateProfile.findUniqueOrThrow({ where: { id: candidateId }, include: { trackRecordResponse: { select: TRACK_RECORD_SKILL_SELECT } } }),
     isDossierUnlocked(candidateId),
   ])
   const bestFits = async (rowsFrom?: Parameters<typeof loadBoardShortlist>[0]['rowsFrom']) => {
@@ -53,7 +54,8 @@ async function loadBestFitGaps(candidateId: string, opts: { wholeBoard?: boolean
         waits: { full: BOARD_WAIT_MS },
       })
   if (fits.length === 0) return null
-  const keywords = memberSkillKeywords(profile)
+  // What their Track Record proves (P&L, budget, board) is not a gap.
+  const keywords = memberSkillKeywords(withTrackRecord(profile, trackRecordSkills(profile.trackRecordResponse)))
   return {
     jobs: fits.map((p) => {
       const key = normalizeOrgName(p.companyName)
