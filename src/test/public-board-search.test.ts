@@ -126,6 +126,24 @@ describe('public board search', () => {
     expect(raw.mock.calls[1][1].some((v: unknown) => typeof v === 'string' && v.includes('(KY|Kentucky)'))).toBe(true)
   })
 
+  it('hides the settling half of a place from the planner, so it does not count the same place twice', async () => {
+    raw.mockResolvedValue(countOnly(0))
+    for (const loc of ['GA', 'WA', 'DC', 'Louisville, KY']) {
+      raw.mockClear()
+      await searchPublicBoard({ q: '', loc, remote: false })
+      const sql: string = raw.mock.calls[0][0]
+      expect(sql, loc).toMatch(/AND CASE WHEN location ~\*? \S+ OR location .* THEN true ELSE false END/)
+      // The half the index answers stays outside it.
+      expect(sql.slice(0, sql.indexOf('CASE WHEN')), loc).toMatch(/location (ILIKE|OPERATOR)/)
+    }
+  })
+
+  it('has statistics on the very text it searches, or the planner guesses how common a word is', () => {
+    const text = `title || ' ' || "companyName"`
+    expect(readFileSync('prisma/manual/2027-01-02-board-search-text-stats.sql', 'utf8')).toContain(`(${text})`)
+    expect(readFileSync('src/lib/jobs/public-board.ts', 'utf8')).toContain(`(${text})`)
+  })
+
   it('skips the count for a search with no terms at all (every live job matches) and says the count is capped', async () => {
     raw.mockResolvedValueOnce(light(12))
     const result = await searchPublicBoard({ q: '', loc: '', remote: false })
