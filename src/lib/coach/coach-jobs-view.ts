@@ -7,6 +7,7 @@ import { loadBoardShortlist } from '@/lib/jobs/board-shortlist'
 import type { ExclusiveJobPosting, SurfacedJob } from '@prisma/client'
 import { boardBreadthFor } from '@/lib/jobs/search-breadth'
 import { boardJobCardTexts, surfacedJobCardText } from '@/lib/jobs/job-card-server'
+import { loadProvenSkills } from '@/lib/skills/track-record-skills-server'
 import type { JobCardText } from '@/lib/jobs/job-card'
 
 export interface CoachJobsSnapshot {
@@ -43,7 +44,7 @@ export async function getCoachJobsSnapshot(candidateId: string): Promise<CoachJo
     .map((p) => ({ ...p, fitBucket: computeBoardListingFitBucket(candidate, p) }))
     .filter((p) => p.distribution !== 'TARGETED' || !isWeakFit(p.fitBucket))
   // The same verdict, why line and meta line the client sees on their own board.
-  const cards = boardJobCardTexts({ candidate, shortlist: board, postings: shown, fitBucketFor: (p) => (p as (typeof shown)[number]).fitBucket })
+  const cards = boardJobCardTexts({ candidate, provenSkills: await loadProvenSkills(candidate.id), shortlist: board, postings: shown, fitBucketFor: (p) => (p as (typeof shown)[number]).fitBucket })
   const openPostings = shown.map((p) => ({ ...p, card: cards.get(p.id)! }))
 
   const surfacedJobs = unreactedSurfacedJobs.map((job) => {

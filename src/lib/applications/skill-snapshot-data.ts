@@ -2,6 +2,7 @@ import 'server-only'
 import { cache } from 'react'
 import { prisma } from '@/lib/prisma'
 import { skillTerms } from '@/lib/profile/skill-matrix'
+import { TRACK_RECORD_SKILL_SELECT, trackRecordSkills, withTrackRecord, type TrackRecordAnswers } from '@/lib/skills/track-record-skills'
 import { normalizeOrgName } from '@/lib/text/org-name-match'
 import { readStoredLinks } from '@/lib/jobs/application-posting-link'
 import { occupationForRoleText } from '@/lib/careers/candidate-occupation'
@@ -37,10 +38,11 @@ export { courseForSkill } from './skill-course'
 // and their "current" match is recomputed lazily whenever a member's skills hash changes. Every
 // read here is fail-soft: a page must never break because this did.
 
-const SKILL_PROFILE_SELECT = { id: true, resumeKeywords: true, confirmedSkillsHave: true, certifications: true, skillLevels: true } as const
+const SKILL_PROFILE_SELECT = { id: true, resumeKeywords: true, confirmedSkillsHave: true, certifications: true, skillLevels: true, skillsToBuild: true, trackRecordResponse: { select: TRACK_RECORD_SKILL_SELECT } } as const
 
-type SkillProfile = { resumeKeywords: string[]; confirmedSkillsHave: string[]; certifications: string[]; skillLevels: unknown }
-export const memberKeywordsOf = (p: SkillProfile) => skillTerms(p)
+type SkillProfile = { resumeKeywords: string[]; confirmedSkillsHave: string[]; certifications: string[]; skillLevels: unknown; skillsToBuild: string[]; trackRecordResponse: TrackRecordAnswers | null }
+/** Their skills plus what their Track Record proves. A new Track Record answer changes the hash, so the current match follows it. */
+export const memberKeywordsOf = (p: SkillProfile) => skillTerms(withTrackRecord(p, trackRecordSkills(p.trackRecordResponse)))
 
 const BUCKET_TO_KEY = new Map(Object.entries(JOB_INDUSTRY_KEY_BUCKET).map(([k, v]) => [v.toLowerCase(), k]))
 /** A directory industry label ("Healthcare & Hospital Systems") -> the board's key ("healthcare") when there is one. */

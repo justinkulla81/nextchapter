@@ -1,9 +1,15 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { SKILL_TERMS } from '@/lib/companies/skills-extraction'
+import { memberKeywordsOf } from '@/lib/applications/skill-snapshot-data'
+import { matchAsks, skillsHash } from '@/lib/applications/skill-snapshot'
+import { scoreSkills, type MatchCandidate, type MatchJob } from '@/lib/jobs/job-match'
 import { jobSkillGap } from '@/lib/jobs/job-skill-gap'
 import { skillTerms } from '@/lib/profile/skill-matrix'
 import { gapWithAnswers } from '@/lib/skills/gap-answers'
 import { trackRecordSkills, withTrackRecord, type TrackRecordAnswers } from '@/lib/skills/track-record-skills'
+
+vi.mock('server-only', () => ({}))
+vi.mock('@/lib/prisma', () => ({ prisma: {} }))
 
 const blank: TrackRecordAnswers = { pnlAccountability: null, budgetOwned: null, boardExposure: null }
 const all = trackRecordSkills({ pnlAccountability: 'PNL', budgetOwned: 'OVER_100M', boardExposure: 'MEMBER_OF' })
@@ -38,5 +44,22 @@ describe('withTrackRecord', () => {
     const r = gapWithAnswers(stored, withTrackRecord(member, all))
     expect(r.rows.map((x) => x.skill)).toEqual(['sox'])
     expect(r.have).toEqual([{ term: 'p&l ownership', jobs: 5 }])
+  })
+})
+
+describe('individual jobs and applications', () => {
+  it('a job\'s match and gaps no longer lists it', () => {
+    const job = { title: 'COO', description: null, skills: ['p&l ownership', 'budgeting', 'sox'], aiSkillItems: null } as unknown as MatchJob
+    const c = { ...member, yearsExperience: null, hasJD: false, hasMD: false, hasDO: false } as unknown as MatchCandidate & { skillsToBuild: string[] }
+    expect(scoreSkills(c, job).missing).toEqual(['p&l ownership', 'budgeting', 'sox'])
+    expect(scoreSkills(withTrackRecord(c, all), job).missing).toEqual(['sox'])
+  })
+  it('an application is matched again once they answer', () => {
+    const before = memberKeywordsOf({ ...member, trackRecordResponse: null })
+    const after = memberKeywordsOf({ ...member, trackRecordResponse: { ...blank, pnlAccountability: 'PNL' } })
+    expect(skillsHash(after)).not.toBe(skillsHash(before))
+    const asks = { skills: ['p&l ownership', 'sox'], tools: [], aiSkills: [] }
+    expect(matchAsks(asks, before).missing).toContain('p&l ownership')
+    expect(matchAsks(asks, after).missing).toEqual(['sox'])
   })
 })

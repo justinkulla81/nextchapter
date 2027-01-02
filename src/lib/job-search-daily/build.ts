@@ -3,6 +3,7 @@ import { profileNudges } from '@/lib/profile/touchpoints'
 import type { CandidateProfile } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { boardJobCardTexts } from '@/lib/jobs/job-card-server'
+import { loadProvenSkills } from '@/lib/skills/track-record-skills-server'
 import { metaLineText } from '@/lib/jobs/job-card'
 import { loadBoardShortlist } from '@/lib/jobs/board-shortlist'
 import { whatChangedLines } from '@/lib/personalization/smarter'
@@ -293,6 +294,7 @@ export async function buildJobSearchDaily(candidate: Candidate, now = new Date()
   // Each job reads as it does on the board card (job-card.ts): verdict, why line, meta line.
   const cards = boardJobCardTexts({
     candidate,
+    provenSkills: await loadProvenSkills(candidate.id),
     shortlist,
     postings: [...freshJobs, ...olderJobs],
     fitBucketFor: (p) => boardListingFitBucketFor(fitScoring, candidate, p),

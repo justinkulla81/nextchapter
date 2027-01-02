@@ -11,6 +11,7 @@ import { earlyCareerInEmails } from '@/lib/jobs/career-stage'
 import { boardListingFitBucketFor, emailFitScoringVersion, isVeryStrongBoardFitFor } from '@/lib/jobs/email-fit-scoring'
 import { candidateScaleLevel } from '@/lib/jobs/job-seniority'
 import { boardJobCardTexts } from '@/lib/jobs/job-card-server'
+import { loadProvenSkills } from '@/lib/skills/track-record-skills-server'
 import { metaLineText } from '@/lib/jobs/job-card'
 import type { Grade } from '@/lib/scoring/grade'
 import type { Trend } from '@/lib/coach/client-summary'
@@ -139,7 +140,7 @@ async function findNewStrongFitJobs(
     .filter((p) => isVeryStrongBoardFitFor(fitScoring, candidate, p, candidateScaleLevel(p.level)))
     .slice(0, MAX_JOBS_PER_CLIENT)
   // Each role reads as it does on the client's own board card (job-card.ts).
-  const cards = boardJobCardTexts({ candidate, shortlist: board, postings: jobs, fitBucketFor: (p) => boardListingFitBucketFor(fitScoring, candidate, p) })
+  const cards = boardJobCardTexts({ candidate, provenSkills: await loadProvenSkills(candidate.id), shortlist: board, postings: jobs, fitBucketFor: (p) => boardListingFitBucketFor(fitScoring, candidate, p) })
   return jobs.map((p) => {
     const card = cards.get(p.id)!
     return {

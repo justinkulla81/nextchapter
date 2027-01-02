@@ -37,6 +37,8 @@ import { jobSalaryView } from '@/lib/market/salary-compare'
 import { loadAiMarket } from '@/lib/skills/ai-market-live'
 import { timed } from '@/lib/perf/timed'
 import { jobAiView } from '@/lib/jobs/job-ai-view'
+import { withTrackRecord } from '@/lib/skills/track-record-skills'
+import { loadProvenSkills } from '@/lib/skills/track-record-skills-server'
 import type { FindJobDetailProps } from '@/components/dashboard/find/FindJobDetail'
 
 type Profile = Awaited<ReturnType<typeof getDashboardData>>
@@ -61,7 +63,8 @@ export async function loadJobPageView(profile: Profile, posting: ExclusiveJobPos
   const exposure = exposureFor(posting.socCode, exposureMap)
   const salaryCtx = await soft(step('salaryContext', loadSalaryContext(profile)), 'salary context')
   const salary = salaryCtx ? jobSalaryView(posting, salaryCtx.ctx, salaryCtx.catalog) : null
-  const [bands, company, culturePrefs, workProfile, strengthKeysNow, area, tracked, watch, payHigh, benefits, openAtCompany, contactsMap, skillsFitFor] = await Promise.all([
+  const [proven, bands, company, culturePrefs, workProfile, strengthKeysNow, area, tracked, watch, payHigh, benefits, openAtCompany, contactsMap, skillsFitFor] = await Promise.all([
+    step('trackRecord', loadProvenSkills(profile.id)),
     posting.companyName ? step('companySizeBands', resolveCompanySizeBands([posting.companyName])) : Promise.resolve([{ band: null }]),
     posting.companyId ? step('company', prisma.company.findUnique({ where: { id: posting.companyId }, select: { id: true, sizeBand: true, ownershipType: true, canonicalNameNormalized: true } })) : Promise.resolve(null),
     soft(step('culturePreferences', getCulturePreferences(profile.id)), 'culture preferences'),
@@ -82,15 +85,17 @@ export async function loadJobPageView(profile: Profile, posting: ExclusiveJobPos
 
   const assessment = computeFitAssessment(profile, { ...posting, companySizeBand: sizeBand })
   const fitBucket = bucketFromAssessment(assessment)
+  // What their Track Record proves is not a gap; the fit badge above does not read it.
+  const gapProfile = withTrackRecord(profile, proven)
   const match = matchJobToCandidate(
-    { ...profile, culturePrefs, workProfile, strengthKeys: strengthKeysNow, local },
+    { ...gapProfile, culturePrefs, workProfile, strengthKeys: strengthKeysNow, local },
     toMatchJob(posting, {
       sizeBand,
       ownershipType: company?.ownershipType ?? null,
       insiderCulture: posting.companyId && !confidential ? (cultureProfiles?.get(posting.companyId) ?? null) : null,
     })
   )
-  const gap = jobSkillGap({ title: posting.title, description: posting.description, skills: posting.skills, aiSkillItems: posting.aiSkillItems, memberKeywords })
+  const gap = jobSkillGap({ title: posting.title, description: posting.description, skills: posting.skills, aiSkillItems: posting.aiSkillItems, memberKeywords: memberSkillKeywords(gapProfile) })
   const competition = scoreCompetition(posting, openAtCompany)
   const why = whyThisJob({
     jobRemote: (posting.targetRemotePolicy ?? '').toLowerCase() === 'remote' || statesFromLocation(posting.location).isRemote,
