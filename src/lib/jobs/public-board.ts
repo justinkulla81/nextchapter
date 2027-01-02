@@ -92,6 +92,7 @@ const contains = (v: string) => `%${likeLiteral(v)}%`
 const likeLiteral = (v: string) => v.replace(/[\\%_]/g, '\\$&')
 
 // Title and employer as one text, exactly as BoardLightRow_live_search_trgm_idx holds them (prisma/manual/2026-12-28-board-light-row-search-idx.sql).
+// How common a word is in it comes from BoardLightRow_search_text_stats (2027-01-02-board-search-text-stats.sql), written the same way.
 const TEXT = Prisma.sql`(title || ' ' || "companyName")`
 
 const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u
@@ -110,19 +111,26 @@ function hasText(column: Prisma.Sql, value: string): Prisma.Sql {
 }
 
 /**
+ * A condition that only settles what the one before it found. Both describe the same place, but the planner multiplies their odds as if
+ * they were unrelated: it expected 88 jobs in Georgia where there are 23,000, so it fetched and sorted them all (2.7 s) instead of
+ * reading the newest until the page was full (0.1 s, 2027-01-02). It does not look inside a CASE.
+ */
+const settles = (condition: Prisma.Sql) => Prisma.sql`CASE WHEN ${condition} THEN true ELSE false END`
+
+/**
  * The job is in the place typed, whichever way the state is written (location-search.ts). The first condition is the one the index can
  * answer; the second settles it. "Washington" is also typed for the capital, so the name alone still finds every Washington.
  */
 function inPlace(typed: string): Prisma.Sql[] {
   const place = typedPlace(typed)
   if (!place || (place.city && isShortTerm(place.city))) return [hasText(Prisma.sql`location`, typed)]
-  if (place.city) return [Prisma.sql`location ILIKE ${contains(place.city)}`, Prisma.sql`(location ~* ${place.pattern} OR location ILIKE ${contains(typed)})`]
+  if (place.city) return [Prisma.sql`location ILIKE ${contains(place.city)}`, settles(Prisma.sql`location ~* ${place.pattern} OR location ILIKE ${contains(typed)}`)]
   const [capitals, afterComma] = codePatterns(place.code)
   const nameLike = contains(place.code === 'DC' ? 'Washington, D.C' : place.name)
   const byName = place.code === 'WA' && /washington/i.test(typed) ? Prisma.sql`location ILIKE ${nameLike}` : Prisma.sql`location ~* ${place.pattern}`
   return [
     Prisma.sql`(location OPERATOR(extensions.%>) ${place.code} OR location ILIKE ${nameLike}${place.code === 'DC' ? Prisma.sql` OR location ILIKE ${contains(place.name)}` : Prisma.empty})`,
-    Prisma.sql`(location ~ ${capitals} OR location ~* ${afterComma} OR ${byName})`,
+    settles(Prisma.sql`location ~ ${capitals} OR location ~* ${afterComma} OR ${byName}`),
   ]
 }
 
