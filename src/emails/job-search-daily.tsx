@@ -125,7 +125,7 @@ export default function JobSearchDailyEmail({
   const followUpsUrl = `${appUrl}/dashboard/network/follow-ups?src=job_search_daily`
 
   const hasToday =
-    priorities.length > 0 || !!fromProfile || content.whatChanged.length > 0 || !!content.checkIn || todos.length > 0
+    priorities.length > 0 || !!content.coachFix || !!fromProfile || content.whatChanged.length > 0 || !!content.checkIn || todos.length > 0
   const hasFollowUps = applications.length > 0 || networking.length > 0
   const hasJobs = jobs.fresh.length > 0 || content.likelyOpenings.length > 0 || newForYou.length > 0 || !!unlock
 
@@ -193,6 +193,20 @@ export default function JobSearchDailyEmail({
                     </li>
                   ))}
                 </ul>
+              </div>
+            )}
+
+            {content.coachFix && (
+              <div style={block}>
+                <p style={label}>This week&apos;s one fix</p>
+                <p style={li}>
+                  <strong>{content.coachFix.headline}</strong> {content.coachFix.why}
+                </p>
+                <p style={li}>
+                  <a href={content.coachFix.href} style={itemLink}>
+                    {content.coachFix.next}
+                  </a>
+                </p>
               </div>
             )}
 

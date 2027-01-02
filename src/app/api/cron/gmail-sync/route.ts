@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { syncGmailConnection } from '@/lib/email-tracking/sync-gmail'
+import { syncGoogleCalendarConnection } from '@/lib/calendar-tracking/sync-google-calendar'
 import { withCronRun } from '@/lib/cron/run'
 
 export const maxDuration = 300
@@ -36,5 +37,21 @@ export const GET = withCronRun('gmail-sync', async () => {
       console.error('Background Gmail sync failed for connection', c.id, error)
     }
   }
-  return NextResponse.json({ connections: connections.length, ran: results.length, results, ms: Date.now() - started })
+  // Calendars, so tomorrow's interview is known without the member opening a page. One read of Google a calendar, at most every 3 hours.
+  const calendars = await prisma.calendarConnection.findMany({
+    where: { disconnectedAt: null, needsReconnectAt: null, OR: [{ lastSyncAt: null }, { lastSyncAt: { lt: new Date(started - 3 * 60 * 60 * 1000) } }] },
+    orderBy: { lastSyncAt: { sort: 'asc', nulls: 'first' } },
+    select: { id: true },
+    take: 500,
+  })
+  let calendarsSynced = 0
+  for (const c of calendars) {
+    if (Date.now() > started + 260_000) break
+    try {
+      if (await syncGoogleCalendarConnection(c.id)) calendarsSynced++
+    } catch (error) {
+      console.error('Background Calendar sync failed for connection', c.id, error)
+    }
+  }
+  return NextResponse.json({ connections: connections.length, ran: results.length, calendars: calendars.length, calendarsSynced, results, ms: Date.now() - started })
 })

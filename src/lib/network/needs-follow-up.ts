@@ -4,6 +4,8 @@ import { prisma } from '@/lib/prisma'
 import { gmailComposeHref } from '@/lib/email/gmail-compose-href'
 import { formatDisplayName } from '@/lib/format-name'
 import { isKnownBulkSenderAddress } from '@/lib/email-tracking/ats-patterns'
+import { isInterview } from '@/lib/weekly-coach/upcoming'
+import { orgNamesMatch } from '@/lib/text/org-name-match'
 import { isSuppressed, loadSuppression, looksLikeNonWorkSender } from '@/lib/network/suppressed-senders'
 
 // How far back a meeting/inbound email still counts as "needs a follow-up"
@@ -191,6 +193,18 @@ export const getNeedsFollowUpList = cache(async function getNeedsFollowUpList(ca
   if (!calendarConnection && !emailConnection) {
     return buildInterviewItems(landedInterviews, []).slice(0, 10)
   }
+  // Interviews still ahead on the calendar: ones the member confirmed, or that name a company they applied to (weekly-coach/upcoming.ts).
+  const ahead =
+    calendarConnection && !calendarConnection.disconnectedAt
+      ? (
+          await prisma.upcomingCalendarEvent.findMany({
+            where: { candidateId, startTime: { gte: new Date(now) } },
+            orderBy: { startTime: 'asc' },
+            take: 20,
+            select: { id: true, title: true, startTime: true, eventType: true, confidence: true, companyName: true, counterpartName: true, answer: true },
+          })
+        ).filter(isInterview)
+      : []
 
   const [meetings, emailActivities, contacts, suppression] = await Promise.all([
     calendarConnection && !calendarConnection.disconnectedAt
@@ -237,7 +251,22 @@ export const getNeedsFollowUpList = cache(async function getNeedsFollowUpList(ca
   const isNotJobRelated = (address: string) =>
     isSuppressed(suppression, address) || (looksLikeNonWorkSender(address) && !contactEmailSet.has(address.toLowerCase()))
 
-  const interviewItems = buildInterviewItems(landedInterviews, meetings)
+  // One they marked takes its time from the calendar; one only on the calendar gets its own line.
+  const timeOf = (company: string | null) => (company ? ahead.find((e) => e.companyName && orgNamesMatch(e.companyName, company)) : undefined)
+  const marked = buildInterviewItems(landedInterviews, meetings).map((item, i) => ({ ...item, scheduledTime: timeOf(landedInterviews[i].companyName)?.startTime ?? item.scheduledTime }))
+  const markedCompanies = landedInterviews.map((l) => l.companyName).filter((c): c is string => !!c)
+  const interviewItems: NeedsFollowUpItem[] = [
+    ...marked,
+    ...ahead
+      .filter((e) => !(e.companyName && markedCompanies.some((c) => orgNamesMatch(c, e.companyName!))))
+      .map((e) => {
+        const label = e.companyName ?? e.counterpartName ?? 'upcoming'
+        return {
+          kind: 'interview' as const, sourceId: `event:${e.id}`, contactName: label, contactEmail: `event:${e.id}`, contactId: null, date: new Date(now),
+          subject: label, gmailHref: '/dashboard/interview-prep', scheduledTime: e.startTime,
+        }
+      }),
+  ]
 
   const contactEmailSet = new Set(contacts.filter((c) => c.email).map((c) => c.email!.toLowerCase()))
   const contactNameByEmail = new Map(contacts.filter((c) => c.email).map((c) => [c.email!.toLowerCase(), c.name]))

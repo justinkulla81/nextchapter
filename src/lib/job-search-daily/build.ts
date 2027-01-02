@@ -1,3 +1,5 @@
+import { getJourney } from '@/lib/journey/journey'
+import { commitCoachShown, loadCoach } from '@/lib/weekly-coach/load'
 import 'server-only'
 import { profileNudges } from '@/lib/profile/touchpoints'
 import type { CandidateProfile } from '@prisma/client'
@@ -120,6 +122,8 @@ export interface JobSearchDailyContent {
   matchCount: number | null
   // The weekly check-in (activity-log/weekly-checkin.ts): in the first send each week only.
   checkIn: WeeklyCheckIn | null
+  // The weekly coach's one fix (weekly-coach/): in one send a week, and not once they did it. Null: left out.
+  coachFix: { key: string; headline: string; why: string; next: string; href: string } | null
 }
 
 export interface WeeklyCheckIn {
@@ -243,6 +247,11 @@ export async function buildJobSearchDaily(candidate: Candidate, now = new Date()
   )
   const whatChangedP = started(
     picksP.then(({ shortlist }) => loadWhatChanged(candidate.id, shortlist.breadth.marketSize, lastSend?.sentAt ?? new Date(now.getTime() - DAY_MS), now))
+  )
+  const coachP = started(
+    candidate.journey && !getJourney(candidate.journey).searching
+      ? Promise.resolve(null)
+      : loadCoach(candidate.id).catch((error) => { console.error('Job Search Daily: weekly coach unavailable:', error); return null })
   )
   const connectedP = started(
     Promise.all([
@@ -666,6 +675,12 @@ export async function buildJobSearchDaily(candidate: Candidate, now = new Date()
         })),
       }
 
+  // Its own key each week, so it is in one email a week. Kept the same as Home's: whichever shows first saves the week's choice.
+  onStep('weekly fix')
+  const coach = shownKeys.has(`coach:${weekKey}`) ? null : await coachP
+  const coachFix = coach && !coach.acted ? { key: `coach:${weekKey}`, headline: coach.view.headline, why: coach.view.why, next: coach.view.next, href: `${appUrl}/dashboard?src=job_search_daily` } : null
+  if (coach && coachFix) await commitCoachShown(candidate.id, coach).catch(() => {})
+
   const freshCount = jobItems.length + freshJobItems.length + likelyOpenings.length + companyMoves.length + (reconnect ? 1 : 0) + (article ? 1 : 0)
 
   return {
@@ -693,6 +708,7 @@ export async function buildJobSearchDaily(candidate: Candidate, now = new Date()
     whatChanged,
     matchCount: shortlist.breadth.marketSize,
     checkIn,
+    coachFix,
   }
 }
 
@@ -749,6 +765,7 @@ export function shownItemKeys(content: JobSearchDailyContent): string[] {
     ...[content.reconnect, content.article, content.unlock, content.fromProfile].filter((i): i is DailyItem => !!i).map((i) => i.key),
     ...(content.quote ? [`quote:${content.quote.id}`] : []),
     ...(content.checkIn ? [content.checkIn.key] : []),
+    ...(content.coachFix ? [content.coachFix.key] : []),
   ]
 }
 

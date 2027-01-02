@@ -7,6 +7,7 @@ import { autoCompleteEngagementAction } from '@/lib/weekly/sprint'
 import { estimateActionEffort } from '@/lib/weekly/action-effort'
 import { captureServerEvent } from '@/lib/posthog/server'
 import { upsertContactFromSignal } from '@/lib/network/upsert-contact-from-signal'
+import { saveUpcoming, UPCOMING_DAYS, type UpcomingCandidate } from './upcoming-events'
 import type { CalendarConnection, RelationshipTag } from '@prisma/client'
 
 const CALENDAR_API = 'https://www.googleapis.com/calendar/v3/calendars/primary/events'
@@ -58,7 +59,8 @@ async function ensureFreshAccessToken(connection: CalendarConnection): Promise<s
   }
 }
 
-async function listPastEvents(accessToken: string, timeMin: Date, timeMax: Date): Promise<GoogleCalendarEvent[]> {
+/** Events in a window, or null when Google did not answer: the caller then keeps its place and tries the window again next time. */
+async function listEvents(accessToken: string, timeMin: Date, timeMax: Date): Promise<GoogleCalendarEvent[] | null> {
   const params = new URLSearchParams({
     timeMin: timeMin.toISOString(),
     timeMax: timeMax.toISOString(),
@@ -69,7 +71,10 @@ async function listPastEvents(accessToken: string, timeMin: Date, timeMax: Date)
   const response = await fetch(`${CALENDAR_API}?${params.toString()}`, {
     headers: { Authorization: `Bearer ${accessToken}` },
   })
-  if (!response.ok) return []
+  if (!response.ok) {
+    console.error(`Calendar events.list failed: ${response.status}`)
+    return null
+  }
   const data = (await response.json()) as { items?: GoogleCalendarEvent[] }
   return data.items ?? []
 }
@@ -135,18 +140,15 @@ async function addAttendeesToNetwork(
   }
 }
 
-async function processEvent(
-  connection: CalendarConnection,
-  event: GoogleCalendarEvent,
-  workHistoryCompanies: string[],
-  registeredAt: Date | null
-): Promise<boolean> {
+/** A timed event with someone else on it that the member did not decline. Anything else is never classified or kept. */
+function isRealMeeting(event: GoogleCalendarEvent): event is GoogleCalendarEvent & { start: { dateTime: string } } {
   if (event.status === 'cancelled') return false
   if (!event.start?.dateTime) return false // all-day events carry no real "meeting happened" signal
   if (candidateDeclined(event)) return false
-  const attendeeCount = event.attendees?.length ?? 0
-  if (attendeeCount < 2) return false // needs at least one other invitee besides the candidate
+  return (event.attendees?.length ?? 0) >= 2 // needs at least one other invitee besides the candidate
+}
 
+function classify(event: GoogleCalendarEvent) {
   const title = event.summary ?? ''
   const description = event.description ?? ''
   const location = event.location ?? ''
@@ -155,19 +157,19 @@ async function processEvent(
   // calendar's own local offset baked in, e.g. "2026-08-04T17:00:00-04:00",
   // so slicing the literal hour digits gives the organizer's local time
   // regardless of what timezone this server runs in.
-  const startHour = event.start.dateTime ? Number(event.start.dateTime.slice(11, 13)) : null
+  const startHour = event.start?.dateTime ? Number(event.start.dateTime.slice(11, 13)) : null
   // Weekday from the date portion pinned to noon UTC — reading getDay() off
   // a plain `new Date(dateTime)` would use the server's own timezone and
   // could shift the day near midnight; noon UTC stays inside the same
   // calendar day for any realistic offset.
-  const isWeekday = event.start.dateTime
+  const isWeekday = event.start?.dateTime
     ? (() => {
         const day = new Date(`${event.start!.dateTime!.slice(0, 10)}T12:00:00Z`).getUTCDay()
         return day >= 1 && day <= 5
       })()
     : null
   const durationMinutes =
-    event.start.dateTime && event.end?.dateTime
+    event.start?.dateTime && event.end?.dateTime
       ? Math.round((new Date(event.end.dateTime).getTime() - new Date(event.start.dateTime).getTime()) / 60000)
       : null
   const classification = classifyCalendarEvent(title, description, location, {
@@ -175,11 +177,30 @@ async function processEvent(
     startHour,
     isWeekday,
     isRecurring: Boolean(event.recurringEventId),
-    // Guaranteed true here — attendeeCount >= 2 is already enforced above
-    // before an event reaches this point — but passed explicitly rather
-    // than assumed inside the classifier itself.
-    hasOtherAttendees: attendeeCount >= 2,
+    // Guaranteed true here — isRealMeeting already requires it — but passed
+    // explicitly rather than assumed inside the classifier itself.
+    hasOtherAttendees: (event.attendees?.length ?? 0) >= 2,
   })
+  return { classification, title, description, durationMinutes }
+}
+
+/** What the member said when the event was still ahead ("Is this a job interview?") outranks the keyword guess. */
+function withAnswer(guess: ReturnType<typeof classifyCalendarEvent>, answer: string | null): ReturnType<typeof classifyCalendarEvent> {
+  if (answer === 'interview') return { eventType: 'INTERVIEW', confidence: 'high' }
+  if (answer === 'no' && guess.eventType === 'INTERVIEW') return { eventType: 'NOT_JOB_SEARCH', confidence: 'high' }
+  return guess
+}
+
+async function processEvent(
+  connection: CalendarConnection,
+  event: GoogleCalendarEvent,
+  workHistoryCompanies: string[],
+  registeredAt: Date | null,
+  answer: string | null
+): Promise<boolean> {
+  if (!isRealMeeting(event)) return false
+  const { classification: guess, title, description, durationMinutes } = classify(event)
+  const classification = withAnswer(guess, answer)
   const eventText = `${title} ${description}`
   const isRecruiterContact = matchRecruiterRoleMention(eventText)
   const isHiringManagerContact = matchHiringManagerRoleMention(eventText)
@@ -197,6 +218,7 @@ async function processEvent(
       externalEventId: event.id,
       eventType: classification.eventType,
       confidence: classification.confidence,
+      reviewedAt: answer ? new Date() : null,
       title,
       durationMinutes,
       isRecruiterContact,
@@ -249,6 +271,20 @@ async function processEvent(
   return true
 }
 
+function toUpcoming(event: GoogleCalendarEvent & { start: { dateTime: string } }): UpcomingCandidate {
+  const { classification, title } = classify(event)
+  const counterpart = event.attendees?.find((a) => !a.self && a.email)
+  return {
+    externalEventId: event.id,
+    title,
+    startTime: new Date(event.start.dateTime),
+    startLocal: event.start.dateTime.slice(0, 16),
+    ...classification,
+    counterpartName: counterpart?.displayName?.trim() || null,
+    counterpartEmail: counterpart?.email?.toLowerCase() ?? null,
+  }
+}
+
 export async function syncGoogleCalendarConnection(connectionId: string): Promise<{ synced: number } | null> {
   const connection = await prisma.calendarConnection.findUnique({ where: { id: connectionId } })
   if (!connection || connection.disconnectedAt) return null
@@ -265,7 +301,11 @@ export async function syncGoogleCalendarConnection(connectionId: string): Promis
   // never award points for a meeting still on the calendar.
   const timeMax = new Date()
 
-  const events = await listPastEvents(accessToken, timeMin, timeMax)
+  const [events, ahead] = await Promise.all([
+    listEvents(accessToken, timeMin, timeMax),
+    listEvents(accessToken, timeMax, new Date(timeMax.getTime() + UPCOMING_DAYS * 24 * 60 * 60 * 1000)),
+  ])
+  if (!events) return null
 
   // Same batched-existence-check pattern as sync-gmail.ts — one query
   // instead of one findUnique per event.
@@ -274,6 +314,15 @@ export async function syncGoogleCalendarConnection(connectionId: string): Promis
     select: { externalEventId: true },
   })
   const existingIds = new Set(existing.map((e) => e.externalEventId))
+  const answers = new Map(
+    (
+      await prisma.upcomingCalendarEvent.findMany({
+        where: { connectionId: connection.id, answer: { not: null }, startTime: { lte: timeMax } },
+        select: { externalEventId: true, answer: true },
+        take: 50,
+      })
+    ).map((a) => [a.externalEventId, a.answer]),
+  )
   const newEvents = events.filter((e) => !existingIds.has(e.id))
 
   // Fetched once per sync, not once per event — feeds the FORMER_COLLEAGUE
@@ -298,8 +347,12 @@ export async function syncGoogleCalendarConnection(connectionId: string): Promis
 
   let synced = 0
   for (const event of newEvents) {
-    if (await processEvent(connection, event, workHistoryCompanies, registeredAt)) synced++
+    if (await processEvent(connection, event, workHistoryCompanies, registeredAt, answers.get(event.id) ?? null)) synced++
   }
+
+  // What is still ahead, for "interview tomorrow" on Home and in the daily email. After the past events, so an answer is read before
+  // its row goes. It never holds up or fails the sync above.
+  if (ahead) await saveUpcoming(connection, ahead.filter(isRealMeeting).map(toUpcoming)).catch((error) => console.error('Failed to save upcoming events:', error))
 
   await prisma.calendarConnection.update({ where: { id: connection.id }, data: { lastSyncAt: new Date() } })
   return { synced }

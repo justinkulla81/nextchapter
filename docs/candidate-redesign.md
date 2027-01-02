@@ -50,7 +50,12 @@ screen should feel like progress toward a job.
 
 ## Added 2026-11-09
 
-- **Home shows the week's minutes as one pale box under the headline** (`HomeFocusNumber`, for members who search and see points). It carries "week N of your search", so the eyebrow no longer says it when the box is there. The senior overlay, which hides points, keeps the eyebrow as it was. The box loads inside Suspense and shares one computation with the weekly plan (`src/lib/weekly/cached-progress.ts`), so nothing above it waits.
+- **The weekly coach is Home's note for searching members** (owner, 2026-12-31: "Build it for real"; `src/lib/weekly-coach/`, `CoachCard`). It
+  reads the last 4 weeks and gives one fix with the member's own numbers, the same one until Monday; once done, the other notes come back.
+  Under it: "Your list" (Today, This week, Waiting on others) and "Your effort this week". What it replaced: the minutes box under the
+  headline (now hours in the effort card) and, on the days it wins, today's note. The weekly plan stays, collapsed, as "Your full plan and
+  points". Rules and templates only: no AI call.
+- *(Replaced 2026-12-31 by the effort card above.)* **Home shows the week's minutes as one pale box under the headline** (`HomeFocusNumber`, for members who search and see points). It carries "week N of your search", so the eyebrow no longer says it when the box is there. The senior overlay, which hides points, keeps the eyebrow as it was. The box loads inside Suspense and shares one computation with the weekly plan (`src/lib/weekly/cached-progress.ts`), so nothing above it waits.
 - **The Home note's handwritten aside** (`HomeNoteAside`) reads the same two numbers ("past the halfway mark"). It is drawn as an image by the signed `/api/email/handwriting` route and is left out when the image cannot be signed.
 
 ## Added 2026-12-30

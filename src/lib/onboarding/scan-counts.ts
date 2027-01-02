@@ -28,3 +28,10 @@ export async function loadScanStatus(candidateId: string): Promise<ScanStatus> {
   )
   return { state: revealState({ connected: gmail || cal, syncedAll, counts }), counts, gmail, calendar: cal }
 }
+
+/** True until every connected account has synced once. */
+export async function firstReadRunning(candidateId: string): Promise<boolean> {
+  const where = { candidateId, disconnectedAt: null, needsReconnectAt: null, lastSyncAt: null }
+  const [email, calendar] = await Promise.all([prisma.emailConnection.count({ where }), prisma.calendarConnection.count({ where })])
+  return email + calendar > 0
+}

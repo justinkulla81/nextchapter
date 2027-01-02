@@ -27,7 +27,7 @@ export const REDESIGN_PLACES: RedesignPlace[] = [
       { label: 'Improve your search', hrefs: ['/dashboard/improve', '/dashboard/search-strategy'] },
       { label: 'Effort and results', hrefs: ['/dashboard/stats'] },
     ],
-    alsoPrefixes: ['/dashboard/checkin', '/dashboard/complete-profile'],
+    alsoPrefixes: ['/dashboard/first-look', '/dashboard/checkin', '/dashboard/complete-profile'],
   },
   {
     key: 'jobs',
