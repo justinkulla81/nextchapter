@@ -68,7 +68,7 @@ export function geoOf(r: Pick<StatInput, 'location' | 'locationState' | 'workArr
 }
 
 /** Aggregates board rows (live, plus archived in the last RECENT_DAYS + PRIOR_DAYS) into stat rows, with a '*' total. */
-export function aggregateStats(rows: StatInput[], now: Date): StatRow[] {
+export function aggregateStats(rows: Iterable<StatInput>, now: Date): StatRow[] {
   const day = 86_400_000
   const recentFrom = now.getTime() - RECENT_DAYS * day
   const priorFrom = recentFrom - PRIOR_DAYS * day

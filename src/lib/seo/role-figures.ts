@@ -2,6 +2,7 @@ import 'server-only'
 import { unstable_cache } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { heavy, memoTtl } from '@/lib/db/heavy'
+import { withStatementTimeout } from '@/lib/db/statement-timeout'
 import { readBoardFigure } from '@/lib/jobs/stored-board-figures'
 import { BASE, PAY, PUBLIC, getTitleIndex, median, newestJobs, percentile, round, type TitleJob, type TitleStat } from '@/lib/seo/job-titles'
 import { jobIndustryBucket } from '@/lib/profile/industry-reading'
@@ -64,13 +65,17 @@ interface ScanRow {
 // A cheap filter so only leadership-looking titles leave the database; role-pages.ts decides which role each one is.
 const LEADERSHIP = `\\m(chief|c[a-z]{1,3}o|vp|svp|evp|vice president|director|head of|general counsel)\\M`
 
-/** One pass over the open board. Run by the board-figures cron, never by a page. */
+// The scan reached the database's 2-minute statement limit as the board grew (failed from 2027-01-01). It runs only in its own cron
+// (/api/cron/board-figures-roles, 800 s), after the entry-role scan (about 200 s), so 5 minutes still fits.
+const SCAN_TIMEOUT_MS = 300_000
+
+/** One pass over the open board. Run by the board-figures-roles cron, never by a page. */
 async function scan(): Promise<{ index: RoleStat[]; parts: Map<string, RoleFigure> }> {
-  const rows = await prisma.$queryRaw<ScanRow[]>`
+  const rows = await withStatementTimeout(prisma.$queryRaw<ScanRow[]>`
     SELECT id, title, ${BASE} AS b, "locationState" AS state, "companyName" AS company, COALESCE("postedAt", "createdAt") AS posted, ${PAY}::float8 AS pay,
       industry, skills, "aiSkillItems", "aiSkillGroups", "aiBasis", "workArrangement" AS work
     FROM "ExclusiveJobPosting"
-    WHERE ${PUBLIC} AND title ~* ${LEADERSHIP}`
+    WHERE ${PUBLIC} AND title ~* ${LEADERSHIP}`, SCAN_TIMEOUT_MS)
   const byRole = new Map<string, ScanRow[]>()
   for (const r of rows) {
     for (const role of rolesForTitle(r.title)) (byRole.get(role.slug) ?? byRole.set(role.slug, []).get(role.slug)!).push(r)
