@@ -7,8 +7,8 @@ import { jobIndustryBucket } from '@/lib/profile/industry-reading'
 import { subFunctionFor } from '@/lib/jobs/sub-functions'
 import { aggregateStats, PRIOR_DAYS, RECENT_DAYS, type StatInput } from '@/lib/market/market-size'
 import { Prisma } from '@prisma/client'
-import { readManifest, readParts, snapshotsDisabled, writeSnapshot } from '@/lib/jobs/board-snapshot'
-import { canCarryForward, carryForward, changedJobIds, factsChangedSince, factsSince } from '@/lib/jobs/facts-changes'
+import { eachPart, readManifest, snapshotsDisabled, writeSnapshot } from '@/lib/jobs/board-snapshot'
+import { canCarryForward, changedJobIds, factsChangedSince, factsSince, idsToReplace } from '@/lib/jobs/facts-changes'
 import { aggregateCityStats, cityOf, type CityStatInput } from '@/lib/market/city-stats'
 
 const WRITE_CHUNK = 2_000
@@ -60,15 +60,29 @@ function readMarketRows(where: Prisma.Sql, now: Date): Promise<MarketRow[]> {
         OR ("archivedAt" >= ${since} AND (COALESCE("postedAt", "createdAt") >= ${since} OR "closeReason" IN (${Prisma.join(COUNTED_CLOSE)}))))`
 }
 
+/** The row with one shared copy of each repeated text (titles, places, levels): ~1M+ rows are held at once, and the
+ * weekly whole-table read, with its own copy of every text per row, ran the 4 GB function out of memory (2027-01-01). Changes the row in place. */
+function poolStrings(r: MarketRow, pool: Map<string, string>): MarketRow {
+  for (const c of MARKET_STRING_COLUMNS) {
+    const v = r[c]
+    if (v === null || v === undefined) continue
+    const hit = pool.get(v)
+    if (hit === undefined) pool.set(v, v)
+    else r[c] = hit
+  }
+  return r
+}
+
 /** Every row, a block range of the table at a time (heap-ranges.ts). A job updated mid-pass can come back twice; only its first copy is kept. */
 async function readAllMarketRows(now: Date): Promise<MarketRow[]> {
   const out: MarketRow[] = []
   const seen = new Set<string>()
+  const pool = new Map<string, string>()
   for (const range of heapRanges(await heapBlockCount('ExclusiveJobPosting'))) {
     for (const r of await readMarketRows(heapRangeSql(range), now)) {
       if (seen.has(r.id)) continue
       seen.add(r.id)
-      out.push(r)
+      out.push(poolStrings(r, pool))
     }
   }
   return out
@@ -86,16 +100,21 @@ async function carryMarketRows(now: Date): Promise<{ rows: MarketRow[]; fullAt: 
   const since = factsSince(manifest.at)
   const changed = await changedJobIds(since)
   if (!changed) return null
-  const [fresh, parts] = await Promise.all([readMarketRows(factsChangedSince(since), now), readParts(manifest)])
-  if (!parts || parts.length === 0) return null
-  const base: MarketRow[] = []
+  if (manifest.parts.length === 0) return null
+  const fresh = await readMarketRows(factsChangedSince(since), now)
+  // The same result as carryForward, built one stored part at a time, so every part's JSON is never held at once.
+  const replace = idsToReplace(changed, fresh)
+  const rows: MarketRow[] = []
   const pool = new Map<string, string>()
-  for (const part of parts) {
-    const rows = decodeMarketRows(part, pool)
-    if (!rows) return null
-    for (const r of rows) base.push(r)
-  }
-  return { rows: carryForward(base, changed, fresh, (r) => marketRowCounts(r, now)), fullAt, changed: changed.size }
+  const read = await eachPart(manifest, (part) => {
+    const decoded = decodeMarketRows(part, pool)
+    if (!decoded) return false
+    for (const r of decoded) if (!replace.has(r.id) && marketRowCounts(r, now)) rows.push(r)
+    return true
+  })
+  if (!read) return null
+  for (const r of fresh) rows.push(poolStrings(r, pool))
+  return { rows, fullAt, changed: changed.size }
 }
 
 /**
@@ -117,8 +136,8 @@ export async function rebuildMarketTargetStats(now = new Date()): Promise<{ rows
       })
   const rows = carried?.rows ?? (await readAllMarketRows(now))
   const read = carried ? carried.changed : rows.length
-  const { inputs, cityInputs } = marketInputs(rows)
-  const stats = aggregateStats(inputs, now)
+  const cityInputs: CityStatInput[] = []
+  const stats = aggregateStats(eachMarketInput(rows, cityInputs), now)
   const computedAt = new Date()
   await prisma.$transaction(
     async (tx) => {
@@ -157,15 +176,20 @@ export async function rebuildMarketTargetStats(now = new Date()): Promise<{ rows
 
 /** The aggregation inputs for the rows (internships left out), and the live ones' city inputs. Exported for tests. */
 export function marketInputs(rows: readonly MarketRow[]): { inputs: StatInput[]; cityInputs: CityStatInput[] } {
-  const inputs: StatInput[] = []
   const cityInputs: CityStatInput[] = []
+  const inputs = [...eachMarketInput(rows, cityInputs)]
+  return { inputs, cityInputs }
+}
+
+/** The same inputs one at a time, so the pass never holds a second copy of every row; the live ones' city inputs are added to `cityInputs`. */
+function* eachMarketInput(rows: readonly MarketRow[], cityInputs: CityStatInput[]): Generator<StatInput> {
   const buckets = new Map<string, string | null>()
   for (const r of rows) {
     if (isInternshipJob(r)) continue
     const fn = r.targetFunction ?? inferFunctionFromTitle(r.title)
     let bucket = r.industry ? buckets.get(r.industry) : null
     if (r.industry && bucket === undefined) buckets.set(r.industry, (bucket = jobIndustryBucket(r.industry)))
-    inputs.push({
+    yield {
       title: r.title,
       fn,
       subFunction: r.subFunction ?? subFunctionFor({ title: r.title, fn }),
@@ -178,10 +202,9 @@ export function marketInputs(rows: readonly MarketRow[]): { inputs: StatInput[];
       createdAt: r.createdAt,
       archivedAt: r.archivedAt,
       closeReason: r.closeReason,
-    })
+    }
     if (!r.archivedAt) cityInputs.push({ fn, level: r.level, industryBucket: bucket && bucket !== 'Other' ? bucket : null, city: cityOf(r) })
   }
-  return { inputs, cityInputs }
 }
 
 // The stored rows, column by column, every string written once per part in a table (-1 = null), dates as epoch ms. Pure.

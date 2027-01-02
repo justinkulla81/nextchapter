@@ -12,6 +12,12 @@
     "src/app/api/cron/bundle-market-data/route.ts": {
       "memory": 4096
     },
+    "src/app/api/cron/market-size/route.ts": {
+      "memory": 4096
+    },
+    "src/app/api/cron/bundle-daily-1200/route.ts": {
+      "memory": 4096
+    },
     "src/app/api/cron/pivot-market/route.ts": {
       "memory": 4096
     }
