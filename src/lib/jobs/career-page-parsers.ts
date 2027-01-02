@@ -220,12 +220,14 @@ function avatureFields(page: string): { label: string; text: string; html: strin
 
 /** An Avature job page, as a posting; null when it has no title or no US place. */
 export function parseAvaturePage(page: string): FeedPosting | null {
-  const h = /<h2 class="banner__text__title[^"]*"[^>]*>([\s\S]*?)<\/h2>/.exec(page) ?? /<title>([\s\S]*?)<\/title>/.exec(page)
+  // Forvis (2026-12-31) has no banner heading and a <title data-au="..."> that adds the place and id: its og:title is the bare title.
+  const h = /<h2 class="banner__text__title[^"]*"[^>]*>([\s\S]*?)<\/h2>/.exec(page) ?? /<meta property="og:title" content="([^"]+)"/.exec(page) ?? /<title[^>]*>([\s\S]*?)<\/title>/.exec(page)
   const title = htmlToText(h?.[1] ?? '').replace(/\s*[-|]\s*[^-|]*$/, (s) => (h && h[0].startsWith('<title') ? '' : s)).trim()
   if (!title) return null
   const fields = avatureFields(page)
-  const locField = fields.find((f) => /^locations?(\(s\))?$/i.test(f.label))?.text ?? ''
-  const first = locField.split(/\s*[;|\n]\s*/)[0]
+  const locField = fields.find((f) => /^(advertised )?locations?(\(s\))?$/i.test(f.label))?.text ?? ''
+  // Forvis: "US-GA-Atlanta, US-MO-Kansas City, ..." (several places, comma-separated).
+  const first = locField.split(/^US-[A-Z]{2}-/.test(locField) ? /\s*[;|\n,]\s*/ : /\s*[;|\n]\s*/)[0].replace(/^US-(?=[A-Z]{2}-)/, '')
   // ManTech: "DC-Joint Base Anacostia-Bolling", "VA-Herndon" (state code, a hyphen, the place).
   const coded = /^([A-Z]{2})-\s*(.+)$/.exec(first)
   // UCLA Health has no location field; its text says "Work Location: Los Angeles, CA, USA".
