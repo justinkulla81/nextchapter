@@ -1,12 +1,13 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { toneOf } from '@/components/rankings/tones'
 import { SeoPage, H2, LINK } from '@/components/seo/SeoPage'
 import { archiveMonths, editionHref } from '@/lib/rankings/awards'
 import { RANKINGS_HERO } from '@/lib/rankings/art'
+import { editionFor } from '@/lib/rankings/cadence'
 import { editionLabel } from '@/lib/rankings/build-edition'
-import { isEdition, readRanking, readRankingIndex } from '@/lib/rankings/store'
+import { isEdition, readRanking, readRankingIndex, readRankingIndexNow } from '@/lib/rankings/store'
 import { canonical } from '@/lib/seo/canonical'
 import { SITE_URL } from '@/lib/seo/facts'
 import { fitDescription } from '@/lib/seo/templates'
@@ -20,9 +21,12 @@ export function generateStaticParams() {
   return []
 }
 
+const isThisMonth = (edition: string) => edition === editionFor('places', new Date(), null)
+
+// This month's page reads the index as stored: it is rendered right after a build, when an instance's copy can be five minutes old.
 async function load(edition: string) {
   if (!isEdition(edition)) return null
-  const index = await readRankingIndex().catch(() => [])
+  const index = await (isThisMonth(edition) ? readRankingIndexNow() : readRankingIndex()).catch(() => [])
   if (!archiveMonths(index).includes(edition)) return null
   const lists = index.filter((x) => x.editions.includes(edition))
   const rows = await Promise.all(lists.map(async (x) => {
@@ -46,7 +50,11 @@ export async function generateMetadata({ params }: { params: Promise<{ edition: 
 export default async function RankingsMonth({ params }: { params: Promise<{ edition: string }> }) {
   const { edition } = await params
   const d = await load(edition)
-  if (!d) notFound()
+  if (!d) {
+    // This month's lists are published on the 2nd. Until then its address goes to the months that are out; the build clears the redirect.
+    if (isThisMonth(edition)) redirect('/rankings/archive')
+    notFound()
+  }
   const label = editionLabel(edition)
   const families = [...new Set(d.rows.map((r) => r.entry.family))]
   const months = archiveMonths(d.index)
