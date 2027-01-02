@@ -5,8 +5,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 const SHOWN = 200
 
 /**
- * Applications to work at NextChapter, newest first, with the résumé. The email to careers@ is a copy: from 2026-10-29 to 12-30 the
- * address bounced and 13 applications were saved with nowhere to see them.
+ * Applications to work at NextChapter, newest first, with the résumé. Each one is also emailed to the owner. From 2026-10-29 to 12-30 that
+ * email went to careers@, which bounced, and 13 applications were saved with nowhere to see them.
  * This is the hiring side: it shows what the person sent and never their member record (src/lib/careers/hiring-wall.ts).
  */
 export default async function CareerApplicationsPage() {

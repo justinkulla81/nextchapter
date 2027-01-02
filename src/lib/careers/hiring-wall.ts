@@ -22,9 +22,13 @@ export async function sendWaitingApplication(id: string, candidateId: string): P
     select: { fullName: true, email: true, roleSlug: true, roleTitle: true, note: true, fileName: true, filePath: true },
   })
   captureServerEvent(candidateId, 'career_application_sent', { applicationId: id, roleSlug: app.roleSlug, roleTitle: app.roleTitle })
-  // The application is on the hiring page from here on; the email is a copy.
-  const { data: blob } = await createAdminClient().storage.from('resumes').download(app.filePath)
-  if (blob) await sendCareerApplicationEmail({ ...app, file: Buffer.from(await blob.arrayBuffer()) })
+  // The application is on the hiring page from here on. The owner is emailed about every one, with or without the file.
+  const file = await createAdminClient()
+    .storage.from('resumes')
+    .download(app.filePath)
+    .then(async ({ data }) => (data ? Buffer.from(await data.arrayBuffer()) : null))
+    .catch(() => null)
+  await sendCareerApplicationEmail({ ...app, file })
   return true
 }
 
