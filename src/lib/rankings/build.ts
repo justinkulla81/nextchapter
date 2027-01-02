@@ -25,7 +25,7 @@ import { loadAiPayPremium } from '@/lib/market/ai-pay-premium-data'
 import { loadCityStats, loadCountyStats, loadFunctionCityRows, loadIndustryCityRows, loadIndustryStats, loadSkillStats } from '@/lib/rankings/scan'
 import { awardEntries } from '@/lib/rankings/awards'
 import { RANKING_METHOD } from '@/lib/rankings/method-version'
-import { recordRankingMethod, addToAwardBook, awardBookExists, previousEdition, rebuildAwardBook, readPlaceRanksRaw, readRanking, readRankingIndex, writeDegreeFields, writePlaceRanks, writeRanking, writeRankingIndex } from '@/lib/rankings/store'
+import { recordRankingMethod, addToAwardBook, awardBookExists, previousEdition, rebuildAwardBook, readPlaceRanksRaw, readRanking, readRankingIndex, readRankingIndexNow, writeDegreeFields, writePlaceRanks, writeRanking, writeRankingIndex } from '@/lib/rankings/store'
 import type { BuildGroup, CityStat, CollegeStat, CountyStat, PlaceInfo, PlaceRanks, RankingEdition, RankingIndexEntry } from '@/lib/rankings/types'
 import type { Cost } from '@/lib/rankings/living-cost'
 import { editionFor } from '@/lib/rankings/cadence'
@@ -357,7 +357,7 @@ export async function buildRankings(group: BuildGroup = 'places', now = new Date
 
   // Store the editions, then merge this group's entries into the index and its places into the place-rank figure.
   const entries: RankingIndexEntry[] = []
-  const earlier = new Map((await readRankingIndex()).map((e) => [e.slug, e.editions]))
+  const earlier = new Map((await readRankingIndexNow()).map((e) => [e.slug, e.editions]))
   const placeRanks: PlaceRanks = {}
   for (const { ed } of built) {
     await writeRanking(ed)
@@ -371,7 +371,7 @@ export async function buildRankings(group: BuildGroup = 'places', now = new Date
     }
   }
   const mine = new Set(specs.map((x) => x.slug))
-  const index = (await readRankingIndex()).filter((e) => !mine.has(e.slug) && (e.group ?? 'places') !== group)
+  const index = (await readRankingIndexNow()).filter((e) => !mine.has(e.slug) && (e.group ?? 'places') !== group)
   await writeRankingIndex([...index, ...entries])
   // Pages are cached for hours; a list built for the first time would otherwise keep showing the redirect it cached while empty.
   try {
@@ -382,6 +382,9 @@ export async function buildRankings(group: BuildGroup = 'places', now = new Date
     }
     revalidatePath('/rankings')
     revalidatePath('/rankings/topic/[family]', 'page')
+    // The month's own page is a redirect (or a shorter list) until this group is in it, and is otherwise kept a day.
+    revalidatePath('/rankings/archive')
+    revalidatePath('/rankings/archive/[edition]', 'page')
   } catch (err) {
     console.error('rankings: revalidate failed', err instanceof Error ? err.message : String(err))
   }

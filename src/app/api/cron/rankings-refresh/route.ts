@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { withCronRun } from '@/lib/cron/run'
 import { buildRankings, type BuildResult } from '@/lib/rankings/build'
+import { healRankingIndex } from '@/lib/rankings/heal'
 import { staleGroups } from '@/lib/rankings/method-version'
 import { readRankingMethods } from '@/lib/rankings/store'
 import { buildRelocatePlaces, relocateSnapshotStale } from '@/lib/relocate/build'
@@ -40,5 +41,15 @@ export const GET = withCronRun('rankings-refresh', async (_request: NextRequest)
       failed.push('relocate')
     }
   }
-  return NextResponse.json({ stale, results, relocate, failed }, { status: failed.length ? 500 : 200 })
+  // Stored editions the index lost go back in (heal.ts). Reads the editions' keys only (~60 KB) when nothing is missing.
+  let healed: Awaited<ReturnType<typeof healRankingIndex>> | null = null
+  if (Date.now() - started <= BUDGET_MS) {
+    try {
+      healed = await healRankingIndex()
+    } catch (e) {
+      console.error('rankings-refresh: index check failed', e)
+      failed.push('index')
+    }
+  }
+  return NextResponse.json({ stale, results, relocate, healed, failed }, { status: failed.length ? 500 : 200 })
 })
