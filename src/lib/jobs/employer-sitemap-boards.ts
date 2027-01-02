@@ -14,6 +14,10 @@ export interface EmployerSitemapBoard {
   format?: 'jsonld' | 'microdata' | 'taleo' | 'avature'
   /** A one-state employer's state, for Taleo sections whose pages name only the town or campus. */
   state?: string
+  /** A US employer whose "Remote Work" jobs are US jobs (ManTech, a US government contractor): they are kept as "Remote, United States". */
+  remoteUs?: boolean
+  /** Every job is in the US (ADMA Biologics' plasma centers): the state a job link names is trusted even when its ZIP code is wrong. */
+  usOnly?: boolean
   /** Avature sites publish no job sitemap: their search page (paged with jobOffset) lists the jobs instead. */
   search?: string
   /** New job pages fetched per run (default SITEMAP_MAX_NEW_PER_BOARD): a large board that is all in one region. */
@@ -65,7 +69,6 @@ export const EMPLOYER_SITEMAP_BOARDS: readonly EmployerSitemapBoard[] = [
   { employer: "Insight Enterprises", host: "careers.insight.com", sitemaps: ["https://careers.insight.com/careers/sitemap_index.xml?domain=insight.com&microsite=jobs"], match: "/careers/job/" }, // 107 job links
   { employer: "Sunrun", host: "careers.sunrun.com", sitemaps: ["https://careers.sunrun.com/sitemap.xml"], match: "/job/" }, // 217 job links
   { employer: "Wolverine Worldwide", host: "careers.wolverineworldwide.com", sitemaps: ["https://careers.wolverineworldwide.com/sitemap.xml"], match: "/job/" }, // 204 job links
-  { employer: "Haleon", host: "careers.haleon.com", sitemaps: ["https://careers.haleon.com/careers/sitemap_index.xml?domain=haleon.com"], match: "/careers/job/" }, // 233 job links
   { employer: "J.Jill", host: "jobs.jjill.com", sitemaps: ["https://jobs.jjill.com/sitemap.xml"], match: "/job/" }, // 183 job links
   { employer: "Lamb Weston", host: "careers.lambweston.com", sitemaps: ["https://careers.lambweston.com/sitemap.xml"], match: "/job/" }, // 100 job links
   { employer: "Chevron", host: "careers.chevron.com", sitemaps: ["https://careers.chevron.com/sitemap.xml"], match: "/job/" }, // 131 job links
@@ -343,7 +346,7 @@ export const EMPLOYER_SITEMAP_BOARDS: readonly EmployerSitemapBoard[] = [
   { employer: "Vought", host: "careers.triumphgroup.com", sitemaps: ["https://careers.triumphgroup.com/sitemap.xml"], match: "/job/", format: 'microdata' }, // SuccessFactors, 72 job links
   { employer: "International Committee Of The RED Cross", host: "careers.icrc.org", sitemaps: ["https://careers.icrc.org/sitemap.xml"], match: "/job/", format: 'microdata' }, // SuccessFactors, 72 job links
   { employer: "LEO Pharma", host: "jobs.leo-pharma.com", sitemaps: ["https://jobs.leo-pharma.com/sitemap.xml"], match: "/job/", format: 'microdata' }, // SuccessFactors, 72 job links
-  { employer: "Adma Biologics", host: "careers.admabiologics.com", sitemaps: ["https://careers.admabiologics.com/sitemap.xml"], match: "/job/", format: 'microdata' }, // SuccessFactors, 68 job links
+  { employer: "Adma Biologics", host: "careers.admabiologics.com", usOnly: true, sitemaps: ["https://careers.admabiologics.com/sitemap.xml"], match: "/job/", format: 'microdata' }, // SuccessFactors, 68 job links
   { employer: "Stratasys", host: "careers.stratasys.com", sitemaps: ["https://careers.stratasys.com/sitemap.xml"], match: "/job/", format: 'microdata' }, // SuccessFactors, 67 job links
   { employer: "Pennsylvania Turnpike Commission", host: "careers.paturnpike.com", sitemaps: ["https://careers.paturnpike.com/sitemap.xml"], match: "/job/", format: 'microdata' }, // SuccessFactors, 67 job links
   { employer: "Solvay S a", host: "careers.solvay.com", sitemaps: ["https://careers.solvay.com/sitemap.xml"], match: "/job/", format: 'microdata' }, // SuccessFactors, 67 job links
@@ -453,7 +456,7 @@ export const EMPLOYER_SITEMAP_BOARDS: readonly EmployerSitemapBoard[] = [
   { employer: "Clark County School District", host: "ccsd.taleo.net", sitemaps: ["https://ccsd.taleo.net/careersection/sitemap.jss?portalCode=4&lang=en"], match: "/careersection/4/", format: 'taleo', state: 'NV' }, // Taleo, 10 job links
   { employer: "Deloitte", host: "apply.deloitte.com", sitemaps: [], match: '/careers/JobDetail/', format: 'avature', search: "https://apply.deloitte.com/en_US/careers/SearchJobs/" }, // Avature
   { employer: "Molex", host: "koch.avature.net", sitemaps: [], match: '/careers/JobDetail/', format: 'avature', search: "https://koch.avature.net/en_US/careers/SearchJobs/" }, // Avature
-  { employer: "ManTech", host: "careers.mantech.com", sitemaps: [], match: '/careers/JobDetail/', format: 'avature', search: "https://careers.mantech.com/en_US/careers/SearchJobs/" }, // Avature
+  { employer: "ManTech", host: "careers.mantech.com", remoteUs: true, sitemaps: [], match: '/careers/JobDetail/', format: 'avature', search: "https://careers.mantech.com/en_US/careers/SearchJobs/" }, // Avature
   { employer: "UCLA Health", host: "uclahealth.avature.net", sitemaps: [], match: '/careers/JobDetail/', format: 'avature', search: "https://uclahealth.avature.net/careers/SearchJobs/" }, // Avature
   { employer: "Electronic Arts", host: "jobs.ea.com", sitemaps: [], match: '/careers/JobDetail/', format: 'avature', search: "https://jobs.ea.com/en_US/careers/SearchJobs/" }, // Avature
   { employer: "Two Sigma", host: "careers.twosigma.com", sitemaps: [], match: '/careers/JobDetail/', format: 'avature', search: "https://careers.twosigma.com/careers/OpenRoles/" }, // Avature (search moved to OpenRoles, 2026-12-31)

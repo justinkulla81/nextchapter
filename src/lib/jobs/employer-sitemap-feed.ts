@@ -85,14 +85,15 @@ function parsePage(board: EmployerSitemapBoard, page: string, url: string): Feed
     switch (board.format) {
       case 'microdata': return parseSuccessFactorsPage(page) ?? parseJobPostingLd(page)
       case 'taleo': return parseTaleoPage(page, board.state ?? null)
-      case 'avature': return parseJobPostingLd(page) ?? parseAvaturePage(page)
+      case 'avature': return parseJobPostingLd(page) ?? parseAvaturePage(page, { remoteUs: board.remoteUs })
       default: return parseJobPostingLd(page)
     }
   })()
   if (!p || p.state || board.format === 'taleo' || (board.format ?? 'jsonld') === 'jsonld') return p
+  if (board.remoteUs && p.location === 'Remote, United States') return p
   // Structured data without a state (Deloitte's JSON-LD, some SuccessFactors pages): the labelled fields or address of a SuccessFactors
   // page, else the first US place the page names, else skip.
-  const place = (board.format === 'microdata' ? successFactorsPlace(page, url) : null) ?? firstUsPlace(page)
+  const place = (board.format === 'microdata' ? successFactorsPlace(page, url, board.usOnly) : null) ?? firstUsPlace(page)
   return place ? { ...p, location: place.location, state: place.state, city: place.city } : null
 }
 
