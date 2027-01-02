@@ -4,13 +4,13 @@ import { GET as gov_ukg_feed } from '../gov-ukg-feed/route'
 import { GET as gov_nyc_feed } from '../gov-nyc-feed/route'
 import { GET as gov_keps_feed } from '../gov-keps-feed/route'
 import { GET as gov_calcareers_feed } from '../gov-calcareers-feed/route'
-import { GET as jobsreport_neogov } from '../jobsreport-neogov/route'
 import { GET as regional_employer_feed } from '../regional-employer-feed/route'
 
 // More government job feeds, weekly (the day after bundle-gov-jobs), lightest first: Taleo sites 40 s, UKG 60 s, New York City 70 s,
-// Kentucky school districts 70 s, California state 60 s, jobs-report NEOGOV refresh 110 s, then the Louisville region's large
+// Kentucky school districts 70 s, California state 60 s, then the Louisville region's large
 // employers' own job systems, up to 270 s. (The chamber prospect list moved to its own weekly slot on 2026-12-22: it reads chamber
-// websites now and needs the room.)
+// websites now and needs the room. The jobs-report NEOGOV refresh moved to the GitHub NEOGOV relay on 2027-01-02:
+// governmentjobs.com does not answer this app's servers.)
 export const maxDuration = 800
 
 export const GET = cronBundle({
@@ -19,6 +19,5 @@ export const GET = cronBundle({
   'gov-nyc-feed': gov_nyc_feed,
   'gov-keps-feed': gov_keps_feed,
   'gov-calcareers-feed': gov_calcareers_feed,
-  'jobsreport-neogov': jobsreport_neogov,
   'regional-employer-feed': regional_employer_feed,
 })
