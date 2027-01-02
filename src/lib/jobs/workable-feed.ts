@@ -7,7 +7,7 @@ import { stampVerified } from '@/lib/jobs/liveness-store'
 import { BOARD_OPEN_JOBS_CAP_DEFAULT, newRowsAllowed, type BoardJob } from '@/lib/jobs/board-discovery-rules'
 import { BOARD_REVIVE_REASONS } from '@/lib/jobs/board-revive-rules'
 import {
-  WORKABLE_GAP_MS, WORKABLE_PAGES_PER_RUN, WORKABLE_SEARCH, workableBlockedUntil, workableJobs, workableResume,
+  WORKABLE_GAP_MS, WORKABLE_PAGES_PER_RUN, WORKABLE_SEARCH, workableBlockedUntil, workableJobs, workableResume, workableWait,
 } from '@/lib/jobs/workable-feed-rules'
 
 // The Workable feed (2026-12-21). Workable's public job search (jobs.workable.com, robots.txt allows it) lists every published US job of
@@ -61,10 +61,13 @@ export async function runWorkableFeed(now = new Date(), opts: { pages?: number }
     nextPageToken: resume.pageToken, blockedUntil: null, pages: 0, listed: 0, confirmed: 0, revived: 0, candidates: 0, created: 0,
     skippedByScreen: 0, skippedHeldElsewhere: 0, openJobsEstimate: null, passComplete: false, restarted: false,
   }
-  if (resume.blockedUntil && resume.blockedUntil > now) {
-    res.blockedUntil = resume.blockedUntil.toISOString()
+  // A block that ends within two minutes is waited out; a longer one skips the run.
+  const wait = workableWait(resume.blockedUntil, new Date())
+  if (wait === null) {
+    res.blockedUntil = resume.blockedUntil!.toISOString()
     return res
   }
+  if (wait > 0) await sleep(wait)
 
   // Read the pages: stop at the page cap, the time budget, a 429 or the end of the list.
   const jobs = new Map<string, BoardJob>()
