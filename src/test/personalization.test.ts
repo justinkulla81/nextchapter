@@ -195,6 +195,13 @@ describe('honesty rule: the "thinking" steps are bound to the server action', ()
     expect(renderToStaticMarkup(createElement(RetuneView, { pending: false, result: undefined, error: null }))).toBe('')
   })
 
+  it('says so when only part of the board was checked', () => {
+    const html = (r: RetuneResult) => renderToStaticMarkup(createElement(RetuneView, { pending: false, result: r, error: null })).replace(/<[^>]+>/g, '')
+    expect(html({ ...result, atLeast: true, checked: 2100 })).toMatch(/Checked 2,100 jobs in your field.*1,240\+ → 410\+ jobs that fit.*Strong fits: 210\+ → 64\+/)
+    expect(html(result)).not.toContain('+')
+    expect(reasonLine({ direction: 'removed', criterion: 'location', count: 312 }, { city: 'Sunnyvale', commuteMiles: 40, fieldLabel: null, industries: [], newTools: [], atLeast: true })).toBe('312+ removed — too far from Sunnyvale')
+  })
+
   it('uses no timers or added delay', () => {
     const files = ['src/components/dashboard/RetuneMoment.tsx', 'src/lib/personalization/retune.ts', 'src/app/dashboard/retune-actions.ts']
     for (const f of files) {
@@ -263,6 +270,9 @@ describe('Job Search Daily: what changed for you', () => {
   it('omitted when nothing changed', () => {
     expect(whatChangedLines({ matchesNow: 64, matchesWeekAgo: 62, learned: [], closedBeforeApplied: 0 })).toEqual([])
     expect(whatChangedLines({ matchesNow: 64, matchesWeekAgo: null, learned: [{ trigger: 'tools', before: 40, after: 40 }], closedBeforeApplied: 0 })).toEqual([])
+  })
+  it('marks counts from part of the board as floors', () => {
+    expect(whatChangedLines({ matchesNow: null, matchesWeekAgo: null, learned: [{ trigger: 'tools', before: 110, after: 152, atLeast: true }], closedBeforeApplied: 0 })).toEqual(['You confirmed your tools: 110+ → 152+ matches.'])
   })
   it('trend, newly learned, and closed-before-applied — three lines at most', () => {
     expect(whatChangedLines({ matchesNow: 64, matchesWeekAgo: 52, learned: [{ trigger: 'city', before: 1240, after: 410 }], closedBeforeApplied: 2 })).toEqual([

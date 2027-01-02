@@ -65,7 +65,7 @@ export function whatChangedLines(input: {
   matchesNow: number | null
   matchesWeekAgo: number | null
   /** Retunes since the last email, newest first. */
-  learned: { trigger: string | null; before: number | null; after: number | null }[]
+  learned: { trigger: string | null; before: number | null; after: number | null; /** Floors, not totals. */ atLeast?: boolean }[]
   closedBeforeApplied: number
 }): string[] {
   const out: string[] = []
@@ -79,7 +79,7 @@ export function whatChangedLines(input: {
   const l = input.learned.find((r) => r.before !== null && r.after !== null && r.before !== r.after)
   if (l) {
     const phrase = l.trigger && l.trigger in TRIGGER_PHRASE ? TRIGGER_PHRASE[l.trigger as RetuneTrigger] : 'updated your profile'
-    out.push(`You ${phrase}: ${n(l.before!)} → ${s(l.after!, 'match', 'matches')}.`)
+    out.push(l.atLeast ? `You ${phrase}: ${n(l.before!)}+ → ${n(l.after!)}+ matches.` : `You ${phrase}: ${n(l.before!)} → ${s(l.after!, 'match', 'matches')}.`)
   }
   if (input.closedBeforeApplied > 0) {
     const c = input.closedBeforeApplied

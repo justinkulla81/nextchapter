@@ -93,11 +93,13 @@ export interface ReasonContext {
   industries: string[]
   /** Tools they just added that the new matches ask for, most common first. */
   newTools: string[]
+  /** The runs did not cover every job, so each count is a floor and shows as "312+". */
+  atLeast?: boolean
 }
 
 /** "312 removed — too far from Sunnyvale" / "22 new — match your Workday experience". */
 export function reasonLine(r: RetuneReason, ctx: ReasonContext): string {
-  const n = r.count.toLocaleString()
+  const n = `${r.count.toLocaleString()}${ctx.atLeast ? '+' : ''}`
   if (r.direction === 'removed') {
     switch (r.criterion) {
       case 'location':
@@ -142,6 +144,8 @@ export interface RetuneResult {
   before: { matches: number; strong: number } | null
   after: { matches: number; strong: number }
   checked: number
+  /** Counted over the jobs in the member's own field and places, not every job (match-pair.ts): before and after are floors. */
+  atLeast?: boolean
   /** At most three, biggest first, already worded. */
   reasons: string[]
   /** Signals read ("Reading your profile"), for the finished step list. */
