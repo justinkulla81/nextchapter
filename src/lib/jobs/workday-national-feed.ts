@@ -9,7 +9,7 @@ import { fetchDetail, jobUrl, type WorkdayBoard, type WorkdayListing } from '@/l
 import { screenImportedJob } from '@/lib/jobs/import-screen'
 import { recordCoverage } from '@/lib/jobs/employer-coverage'
 import { stampVerified } from '@/lib/jobs/liveness-store'
-import { isClearlyUsLocation } from '@/lib/jobs/us-location'
+import { classifyLocation, isClearlyUsLocation } from '@/lib/jobs/us-location'
 import { workdayKey } from '@/lib/jobs/board-reverify-rules'
 import { NATIONAL_WORKDAY_BOARDS, type NationalWorkdayBoard } from '@/lib/jobs/workday-national-boards'
 import {
@@ -46,6 +46,8 @@ export interface WorkdayNationalResult {
   created: number
   skippedByScreen: number
   skippedNotUs: number
+  /** New jobs left unread because their listing already names a place abroad ("Bordeaux", "Crawley"): no page fetched. */
+  listedAbroad: number
   stoppedAtBudget: boolean
   failedSites: string[]
 }
@@ -136,7 +138,7 @@ export async function runWorkdayNationalFeed(now = new Date(), opts: { boards?: 
   const boards = opts.boards ?? boardsForRun(NATIONAL_WORKDAY_BOARDS, now)
   const res: WorkdayNationalResult = {
     boards: boards.length, boardsComplete: 0, pages: 0, listed: 0, confirmed: 0, archived: 0, revived: 0, candidates: 0, fetched: 0, created: 0,
-    skippedByScreen: 0, skippedNotUs: 0, stoppedAtBudget: false, failedSites: [],
+    skippedByScreen: 0, skippedNotUs: 0, listedAbroad: 0, stoppedAtBudget: false, failedSites: [],
   }
   const todo: { board: WorkdayBoard; post: WorkdayListing }[] = []
   let nextBoard = 0
@@ -187,6 +189,9 @@ export async function runWorkdayNationalFeed(now = new Date(), opts: { boards?: 
       for (const post of listed.posts) {
         const key = workdayKey(post.externalPath.split('/').pop() ?? '')
         if (!key || heldKeys.has(key)) continue
+        // Sites with no country filter list every job worldwide; one whose listing names a place abroad is not fetched (2027-01-02:
+        // 4,120 of 5,592 fetched pages in two days were abroad, refetched daily, using up the run's cap). "3 Locations" is still read.
+        if (post.locationsText && classifyLocation(post.locationsText) === 'non_us') { res.listedAbroad += 1; continue }
         if (!screenImportedJob(post.title, post.locationsText || null, { companyName: b.employer }).keep) continue
         todo.push({ board, post })
       }
