@@ -29,6 +29,8 @@ describe('payoff', () => {
     expect(jobsLine({ baseline: 111, now: 261 })).toBe('111 jobs became 261.')
     expect(jobsLine({ baseline: 40, now: 40 })).toBe('40 open jobs fit what you have told us so far.')
     expect(jobsLine({ baseline: 300, now: 120 })).toMatch(/120 jobs fit these answers, down from 300/)
+    expect(jobsLine({ baseline: null, now: 212, atLeast: true })).toBe('At least 212 open jobs fit what you have told us so far.')
+    expect(jobsLine({ baseline: 110, now: 152, atLeast: true })).toBe('110+ jobs became 152+.')
     expect(jobsLine({ baseline: null, now: null })).toMatch(/as soon as your account is ready/)
     expect(computePayoff('aiming', { function: 'Finance', level: 'VP' }, { ...input, jobs: { baseline: 10, now: 25 } }).headline).toBe('10 jobs became 25.')
   })

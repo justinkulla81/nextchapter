@@ -30,7 +30,7 @@ export function finishGains(i: FinishInput): Gain[] {
     if (steps.length > 0) gains.push({ place: 'Plan', title: 'Your first week is planned', detail: steps[0] + (steps.length > 1 ? `, and ${steps.length - 1} more step${steps.length > 2 ? 's' : ''}.` : '.') })
   }
   if (i.prefilled.length > 0) gains.push({ place: 'Profile', title: `${i.prefilled.length} answers filled in from your résumé`, detail: 'You did not have to type them, and you can correct any of them later.' })
-  if (i.jobs && i.jobs.now !== null) gains.push({ place: 'Jobs', title: jobsLine({ baseline: null, now: i.jobs.now }), detail: i.hasCity ? 'Each one will say in plain words why it fits.' : 'Add your city and the list narrows to jobs you can reach.' })
+  if (i.jobs && i.jobs.now !== null) gains.push({ place: 'Jobs', title: jobsLine({ ...i.jobs, baseline: null }), detail: i.hasCity ? 'Each one will say in plain words why it fits.' : 'Add your city and the list narrows to jobs you can reach.' })
   const minutes = weeklyTargetMinutes(i.journey, i.stage, i.intensity)
   gains.push({ place: 'Home', title: `A first week of about ${minutes} minutes`, detail: i.journey ? `Sized for ${getJourney(i.journey).label.toLowerCase()}, and in the tone you chose.` : 'In the tone you chose.' })
   return gains

@@ -25,6 +25,8 @@ export interface JobCounts {
   baseline: number | null
   /** Matches with them. */
   now: number | null
+  /** Neither was counted over every job (match-count.ts), so each is a floor. */
+  atLeast?: boolean
 }
 
 export interface PayoffInput {
@@ -69,12 +71,14 @@ export function sampleNote(style: CoachingStylePreference | string | null | unde
   }
 }
 
-/** "111 jobs became 261", or an honest line when we cannot count yet. */
+/** "111 jobs became 261" ("111+ jobs became 261+" for floors), or an honest line when we cannot count yet. */
 export function jobsLine(jobs: JobCounts | null | undefined): string {
   if (!jobs || jobs.now === null) return 'We will count the jobs that fit as soon as your account is ready.'
-  if (jobs.baseline === null || jobs.baseline === jobs.now) return `${n(jobs.now)} open job${jobs.now === 1 ? '' : 's'} fit what you have told us so far.`
-  if (jobs.now > jobs.baseline) return `${n(jobs.baseline)} jobs became ${n(jobs.now)}.`
-  return `${n(jobs.now)} job${jobs.now === 1 ? '' : 's'} fit these answers, down from ${n(jobs.baseline)}. A narrower list is fine if it is what you want.`
+  const plus = jobs.atLeast ? '+' : ''
+  const noun = jobs.now === 1 && !plus ? 'job' : 'jobs'
+  if (jobs.baseline === null || jobs.baseline === jobs.now) return `${plus && 'At least '}${n(jobs.now)} open job${jobs.now === 1 ? '' : 's'} fit what you have told us so far.`
+  if (jobs.now > jobs.baseline) return `${n(jobs.baseline)}${plus} jobs became ${n(jobs.now)}${plus}.`
+  return `${n(jobs.now)}${plus} ${noun} fit these answers, down from ${n(jobs.baseline)}${plus}. A narrower list is fine if it is what you want.`
 }
 
 export function computePayoff(id: BundleId, answers: Answers, input: PayoffInput): Payoff {

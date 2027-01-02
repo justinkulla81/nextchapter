@@ -45,7 +45,7 @@ export function BundleForm({
   const [answers, setAnswers] = useState<Answers>(initial)
   const [jobs, setJobs] = useState<JobCounts | null>(null)
   const [counting, setCounting] = useState(false)
-  const baseline = useRef<{ value: number | null } | null>(null)
+  const baseline = useRef<{ value: number | null; scope: string | null } | null>(null)
   const latest = useRef(0)
   const posthog = usePostHog()
   const formRef = useRef<HTMLFormElement>(null)
@@ -100,7 +100,7 @@ export function BundleForm({
       const controller = new AbortController()
       inFlight.current = controller
       setCounting(true)
-      let result: { baseline: number | null; now: number | null } = { baseline: null, now: null }
+      let result: { baseline: number | null; now: number | null; scope?: string } = { baseline: null, now: null }
       try {
         const res = await fetch('/api/onboarding/match-preview', {
           method: 'POST',
@@ -113,8 +113,10 @@ export function BundleForm({
         if (controller.signal.aborted) return
       }
       if (mine !== latest.current) return
-      if (baseline.current === null) baseline.current = { value: result.baseline }
-      setJobs({ baseline: baseline.current.value, now: result.now })
+      if (baseline.current === null) baseline.current = { value: result.baseline, scope: result.scope ?? null }
+      // "Before → after" only when both were counted over the same jobs (onboarding/match-preview.ts comparable).
+      const same = result.scope !== 'sample' && baseline.current.scope === result.scope
+      setJobs({ baseline: same ? baseline.current.value : null, now: result.now, atLeast: result.scope !== 'all' })
       setCounting(false)
     }, 500)
     return () => clearTimeout(timer)
