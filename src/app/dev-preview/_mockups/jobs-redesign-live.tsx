@@ -11,7 +11,8 @@ import { PayRedesign } from '@/components/market/PayRedesign'
 import { OfferedWagesView } from '@/components/market/OfferedWagesSection'
 import { ResumeRedesign } from '@/components/dashboard/ResumeRedesign'
 import type { ResumeVersionItem } from '@/components/dashboard/ResumeVersionsList'
-import { BestFitSkills, WhyHireStatement, WhyHireView, type WhyHirePart } from '@/components/dashboard/why-hire/WhyHireView'
+import { SampleBestFitSkills } from './why-hire-gaps'
+import { WhyHireStatement, WhyHireView, type WhyHirePart } from '@/components/dashboard/why-hire/WhyHireView'
 import type { WhyHireExtras } from '@/lib/profile/why-hire-load'
 import { standingMarks } from '@/lib/profile/why-hire-standing'
 import { AreaBriefView } from '@/components/workforce/AreaBriefView'
@@ -233,7 +234,7 @@ const SKILLS = {
 function WhyHireMock({ part, st = STRENGTHS, extras = EXTRAS }: { part: WhyHirePart; st?: Strengths; extras?: WhyHireExtras }) {
   return (
     <PreviewShell place="jobs" entry="apply" part="whyhire">
-      <WhyHireView part={part} st={st} extras={extras} statement={st.whyHire ? <WhyHireStatement whyHire={st.whyHire} /> : null} skills={<BestFitSkills gap={SKILLS} />} />
+      <WhyHireView part={part} st={st} extras={extras} statement={st.whyHire ? <WhyHireStatement whyHire={st.whyHire} /> : null} skills={<SampleBestFitSkills gap={SKILLS} />} />
     </PreviewShell>
   )
 }

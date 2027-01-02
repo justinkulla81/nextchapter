@@ -324,6 +324,11 @@ export function memberAiSkillIds(memberKeywords: string[]): Set<string> {
   const keys = memberKeywords.map(norm).filter((k) => k.length >= 2)
   const out = new Set<string>()
   for (const item of AI_SKILL_ITEMS) {
+    // The item's own name always counts: it is what "I have this" saves.
+    if (keys.includes(norm(item.label))) {
+      out.add(item.id)
+      continue
+    }
     for (const alias of item.aliases) {
       const a = norm(alias)
       const re = new RegExp(`(?:^| )${a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?: |$)`)

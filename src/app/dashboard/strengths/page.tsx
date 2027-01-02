@@ -6,6 +6,7 @@ import { loadBestFitSkills, loadWhyHireExtras } from '@/lib/profile/why-hire-loa
 import { Spinner } from '@/components/ui/spinner'
 import { BestFitSkills, WHY_HIRE_PARTS, WhyHireStatement, WhyHireView, type WhyHirePart } from '@/components/dashboard/why-hire/WhyHireView'
 import { EmptyNote, SectionBlock } from '@/components/candidate/Blocks'
+import { answerSkillGap } from './gap-actions'
 import { StrengthsViewed } from '@/components/dashboard/StrengthsViewed'
 
 export const metadata: Metadata = { title: 'Why hire me' }
@@ -41,7 +42,7 @@ export default async function StrengthsPage({ searchParams }: { searchParams: Pr
                 </SectionBlock>
               }
             >
-              <Skills candidateId={profile.id} />
+              <Skills profile={profile} />
             </Suspense>
           )
         }
@@ -65,7 +66,8 @@ async function Statement({ candidateId }: { candidateId: string }) {
   return <WhyHireStatement whyHire={st.whyHire} />
 }
 
-async function Skills({ candidateId }: { candidateId: string }) {
-  const gap = await loadBestFitSkills(candidateId).catch(() => null)
-  return <BestFitSkills gap={gap} />
+async function Skills({ profile }: { profile: Awaited<ReturnType<typeof getDashboardProfile>> }) {
+  const gap = await loadBestFitSkills(profile.id).catch(() => null)
+  const { resumeKeywords, confirmedSkillsHave, certifications, skillLevels, skillsToBuild } = profile
+  return <BestFitSkills gap={gap} member={{ resumeKeywords, confirmedSkillsHave, certifications, skillLevels, skillsToBuild }} onAnswer={answerSkillGap} />
 }

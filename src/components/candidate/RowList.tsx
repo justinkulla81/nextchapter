@@ -11,6 +11,8 @@ export interface RowItem {
   /** One fact: a date, a time, a count. */
   fact?: ReactNode
   actions?: ReactNode
+  /** Always shown under the row, for example a field to fill in. */
+  below?: ReactNode
   /** Opens under the row on demand. */
   detail?: ReactNode
   detailLabel?: string
@@ -37,6 +39,7 @@ export function RowList({ items, label }: { items: RowItem[]; label: string }) {
             </div>
             {it.actions && <div className="flex flex-wrap items-center gap-3">{it.actions}</div>}
           </div>
+          {it.below}
           {it.detail && (
             <details className="text-sm">
               <summary className="cursor-pointer font-medium text-brand underline underline-offset-4">{it.detailLabel ?? 'Why this matters'}</summary>

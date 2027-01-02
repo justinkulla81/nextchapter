@@ -10,7 +10,9 @@ import { SectionPills } from '@/components/candidate/SectionPills'
 import { ActionLink } from '@/components/candidate/ActionLink'
 import { RowList } from '@/components/candidate/RowList'
 import { EmptyNote, FactList, SectionBlock, SourceLine, VerdictPanel } from '@/components/candidate/Blocks'
+import { gapWithAnswers } from '@/lib/skills/gap-answers'
 import { CopyText } from './CopyText'
+import { SkillGapQuestions, type AnswerSkillGap } from './SkillGapQuestions'
 import { WritePitchButton } from './WritePitchButton'
 
 // Why hire me, in three parts, each its own address:
@@ -274,8 +276,8 @@ function GapsPart({ st, extras, skills }: { st: Strengths; extras: WhyHireExtras
   )
 }
 
-/** What the member's best-fit jobs ask for. Streamed into Close the gaps. */
-export function BestFitSkills({ gap }: { gap: AggregatedSkillGap | null }) {
+/** What the member's best-fit jobs ask for, and "do you have this?" for each one they don't show. Streamed into Close the gaps. */
+export function BestFitSkills({ gap, member, onAnswer }: { gap: AggregatedSkillGap | null; member: Parameters<typeof gapWithAnswers>[1]; onAnswer: AnswerSkillGap }) {
   if (!gap || gap.jobsWithSkillData === 0) {
     return (
       <SectionBlock id="skills-h" title="What your best-fit jobs ask for" why="The skills that keep coming up in the open jobs that fit you.">
@@ -284,29 +286,13 @@ export function BestFitSkills({ gap }: { gap: AggregatedSkillGap | null }) {
     )
   }
   const n = gap.jobsWithSkillData
+  const { rows, have } = gapWithAnswers(gap, member)
   return (
     <SectionBlock id="skills-h" title="What your best-fit jobs ask for" why={`Read from the open jobs that fit you, at ${n} employer${n === 1 ? '' : 's'}. Each employer counts once.`}>
-      {gap.missing.length > 0 ? (
-        <RowList
-          label="Skills to show or build"
-          items={gap.missing.slice(0, 4).map((s) => ({
-            key: s.term,
-            title: s.term,
-            why: `${s.jobs} of ${n} employers ask for it, and your profile does not show it.`,
-            fact: 'If you have it, add it to your résumé. If not, it is the next thing to learn.',
-            actions: (
-              <ActionLink href="/dashboard/learning" event="why_hire_skill_clicked" props={{ skill: s.term, employers: s.jobs }}>
-                Learn it
-              </ActionLink>
-            ),
-          }))}
-        />
-      ) : (
-        <EmptyNote>You show every skill that keeps coming up. That is rare: say so.</EmptyNote>
-      )}
-      {gap.have.length > 0 && (
+      <SkillGapQuestions rows={rows} employers={n} onAnswer={onAnswer} />
+      {have.length > 0 && (
         <SourceLine>
-          You already bring {gap.have.slice(0, 4).map((h) => `${h.term} (${h.jobs} of ${n})`).join(', ')}. Name these early in every application.
+          You already bring {have.slice(0, 4).map((h) => `${h.term} (${h.jobs} of ${n})`).join(', ')}. Name these early in every application.
         </SourceLine>
       )}
     </SectionBlock>
