@@ -79,6 +79,15 @@ export async function readBoardFigure<T>(key: BoardFigureKey): Promise<T | null>
   return payload == null ? null : (payload as unknown as T)
 }
 
+/**
+ * The stored row itself, past the instance's five-minute copy. For code that reads a figure, changes it and writes it back: from the
+ * copy, a second change within five minutes starts from the row before the first one and drops it. Pages use readBoardFigure.
+ */
+export async function readBoardFigureNow<T>(key: BoardFigureKey): Promise<T | null> {
+  const row = await prisma.boardFigure.findUnique({ where: { key }, select: { payload: true } })
+  return row?.payload == null ? null : (row.payload as unknown as T)
+}
+
 export async function writeBoardFigure(key: BoardFigureKey, payload: unknown): Promise<void> {
   const data = payload as object
   await prisma.boardFigure.upsert({
