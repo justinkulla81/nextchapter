@@ -4,6 +4,7 @@ import { memoTtl } from '@/lib/db/heavy'
 import { getDefaultNarrative } from '@/lib/narrative/get-default-narrative'
 import { loadMemberSkillGap } from '@/lib/jobs/skill-gap-data'
 import type { AggregatedSkillGap } from '@/lib/jobs/job-skill-gap'
+import { TRACK_RECORD_SKILL_SELECT, trackRecordSkills } from '@/lib/skills/track-record-skills'
 import { peerStanding, standingMarks, MIN_PEERS, type Mark, type MarkDistribution, type PeerStanding } from './why-hire-standing'
 
 // Data for Why hire me beyond the strengths read (strengths-load.ts): the proof marks, how they compare with peers,
@@ -26,6 +27,8 @@ export interface WhyHireExtras {
   pitch: Pitch | null
   /** A core statement exists but its spoken versions are not written yet. */
   pitchStarted: boolean
+  /** Skills their Track Record answers already prove. */
+  provenSkills: string[]
 }
 
 type Dist = { dist: MarkDistribution; total: number }
@@ -80,7 +83,7 @@ export async function loadWhyHireExtras(candidateId: string, primaryFunction: st
     safe(prisma.reference.count({ where: { candidateId, status: 'COMPLETED' } }), 0),
     safe(prisma.resume.findFirst({ where: { candidateId }, orderBy: { uploadedAt: 'desc' }, select: { resultsScore: true } }), null),
     safe(prisma.performanceAssessmentResponse.findFirst({ where: { candidateId }, select: { id: true } }), null),
-    safe(prisma.trackRecordResponse.findUnique({ where: { candidateId }, select: { id: true } }), null),
+    safe(prisma.trackRecordResponse.findUnique({ where: { candidateId }, select: { id: true, ...TRACK_RECORD_SKILL_SELECT } }), null),
     safe(getDefaultNarrative(candidateId), null),
   ])
   const pitch = pitchOf(narrative?.adaptations)
@@ -102,7 +105,7 @@ export async function loadWhyHireExtras(candidateId: string, primaryFunction: st
     const d = await safe(markDistribution(null), null)
     if (d) standing = peerStanding(d.dist, mine, marks.length, 'NextChapter members')
   }
-  return { marks, standing, pitch, pitchStarted: !!narrative && !pitch }
+  return { marks, standing, pitch, pitchStarted: !!narrative && !pitch, provenSkills: trackRecordSkills(track) }
 }
 
 // What the member's best-fit open jobs ask for: what they bring and what keeps coming up that they don't show.

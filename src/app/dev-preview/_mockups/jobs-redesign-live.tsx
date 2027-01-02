@@ -209,12 +209,14 @@ const EXTRAS: WhyHireExtras = {
     linkedinHeadline: 'Operations leader | Gets slipping programs back on plan | 140-person teams, $40M budgets',
   },
   pitchStarted: false,
+  provenSkills: [],
 }
 const EXTRAS_NEW: WhyHireExtras = {
   marks: standingMarks({ completedReferences: 0, resumeResultsScore: 41, hasPerformance: false, hasTrackRecord: false, hasPitch: false }),
   standing: { group: 'people in operations on NextChapter', peers: 212, aheadOf: 0, withAll: 0.04 },
   pitch: null,
   pitchStarted: false,
+  provenSkills: [],
 }
 const SKILLS = {
   jobsConsidered: 34,
