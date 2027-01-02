@@ -23,6 +23,7 @@ const prismaMock = {
   },
   trackedEmailActivity: { deleteMany: rec('trackedEmailActivity.deleteMany', { count: 12 }) },
   trackedCalendarEvent: { deleteMany: rec('trackedCalendarEvent.deleteMany', { count: 3 }) },
+  upcomingCalendarEvent: { deleteMany: rec('upcomingCalendarEvent.deleteMany', { count: 2 }) },
   scamAlert: { deleteMany: rec('scamAlert.deleteMany', { count: 1 }) },
   candidatePlatformEvent: { deleteMany: rec('candidatePlatformEvent.deleteMany', { count: 4 }) },
   classificationFeedback: { deleteMany: rec('classificationFeedback.deleteMany'), updateMany: rec('classificationFeedback.updateMany') },

@@ -1650,6 +1650,8 @@ model CandidateProfile {
   adminEmailLogs                 AdminEmailLog[]
   calendarConnection             CalendarConnection?
   trackedCalendarEvents          TrackedCalendarEvent[]
+  upcomingCalendarEvents         UpcomingCalendarEvent[]
+  coachWeeks                     CoachWeek[]
   linkedInConnection             LinkedInConnection?
   resumeAnalyses                 ResumeAnalysis[]
   reviewerQuestions              ReviewerQuestion[]
@@ -4820,6 +4822,11 @@ model TrackedEmailActivity {
   // or a regex source) — recorded at sync so a candidate's "this is wrong"
   // points straight at the rule to fix. Null on rows synced before this existed.
   matchedRule         String?
+  // Networking mail the member sent: does it ask for one specific thing (src/lib/weekly-coach/clear-ask.ts)? Only the yes or no is
+  // kept, never the text. Null: not checked (inbound, other mail, or synced before 2027).
+  askClear            Boolean?
+  // The hour (0-23) on the member's own clock when they sent it, from the message's Date header. Outbound only.
+  sentHour            Int?
 
   @@unique([connectionId, externalMessageId])
   @@index([candidateId, activityType])
@@ -4849,6 +4856,7 @@ model CalendarConnection {
   disconnectedAt   DateTime?
 
   events TrackedCalendarEvent[]
+  upcomingEvents UpcomingCalendarEvent[]
 }
 
 // INTERVIEW: title matches interview/screen/onsite-shaped patterns.
@@ -4862,6 +4870,45 @@ enum CalendarEventType {
   LEARNING
   NOT_JOB_SEARCH
   NEEDS_REVIEW
+}
+
+// Interviews and networking calls still ahead (src/lib/calendar-tracking/upcoming-events.ts), at most two weeks out. Kept apart from
+// TrackedCalendarEvent, where every row counts as a meeting that happened. Rewritten at each calendar sync; rows leave once they pass.
+model UpcomingCalendarEvent {
+  id               String             @id @default(cuid())
+  candidateId      String
+  candidate        CandidateProfile   @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  connectionId     String
+  connection       CalendarConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  externalEventId  String
+  title            String? // shown to the member only
+  startTime        DateTime
+  startLocal       String // "2027-01-07T10:00" on the calendar's own clock, so a time is never shown in the wrong zone
+  eventType        CalendarEventType
+  confidence       String // 'high' | 'low'
+  companyName      String? // the company they applied to that this event names, if any
+  counterpartName  String?
+  counterpartEmail String?
+  answer           String? // the member's answer to "Is this a job interview?": 'interview' | 'no'
+  answeredAt       DateTime?
+
+  @@unique([connectionId, externalEventId])
+  @@index([candidateId, startTime])
+}
+
+// The weekly coach on Home (src/lib/weekly-coach/): which one fix a member was given this week, so it does not change from day to
+// day, whether they did it, and the list items they ticked off.
+model CoachWeek {
+  id          String           @id @default(cuid())
+  candidateId String
+  candidate   CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  weekStart   DateTime
+  kind        String
+  actedAt     DateTime?
+  doneKeys    String[]         @default([])
+  createdAt   DateTime         @default(now())
+
+  @@unique([candidateId, weekStart])
 }
 
 model TrackedCalendarEvent {
@@ -6939,7 +6986,6 @@ model ResearchLibraryItem {
   @@index([sentAt])
   @@index([newsPublishedAt])
   @@index([newsArticleDate])
-
   @@index([forReport, createdAt])
 }
 

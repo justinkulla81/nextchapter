@@ -19,6 +19,7 @@ export type HomeNoteKind =
   | 'connect_accounts'
   | 'coach_offer'
   | 'stalled_reask'
+  | 'weekly_coach'
   | 'stalled_search'
   | 'passive_to_active'
   | 'next_step'
@@ -45,6 +46,11 @@ export interface HomeNoteInputs {
   coachOffer?: boolean
   /** A long search with no interviews: ask what they want to change (src/lib/journey/stalled-reask.ts). */
   stalledReask?: boolean
+  /**
+   * This week's fix from the member's own results (src/lib/weekly-coach/): a searching member who has not done it yet. 'start' is the
+   * starter step for someone with too little activity to judge: it waits behind the first week's own steps.
+   */
+  weeklyCoach?: 'fix' | 'start' | null
   stalledSearch: boolean
   passiveToActive: boolean
   /**
@@ -84,10 +90,12 @@ export function pickHomeNote(i: HomeNoteInputs): HomeNoteKind {
   if (i.coachOffer) return 'coach_offer'
   // The wider question comes before the narrower stalled-search card: both are about a stall, and only one is the note.
   if (i.stalledReask) return 'stalled_reask'
+  if (i.weeklyCoach === 'fix') return 'weekly_coach'
   if (i.stalledSearch) return 'stalled_search'
   if (i.passiveToActive) return 'passive_to_active'
   if (i.nextStep) return 'next_step'
   if (i.firstWeek) return 'first_week'
+  if (i.weeklyCoach) return 'weekly_coach'
   if (i.relocationPrompt) return 'relocation_prompt'
   if (i.gotHired) return 'got_hired'
   if (i.searchPlaybook) return 'search_playbook'

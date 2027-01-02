@@ -13,7 +13,10 @@ import { generateMarketRealityReport } from '@/lib/reports/market-reality-report
 import { claimReportGeneration } from '@/lib/reports/report-generation-lock'
 import { sendMarketRealityReportEmail } from '@/lib/email/send-market-reality-report'
 import { getWeeklyProgress } from '@/lib/weekly/cached-progress'
-import { FocusNumberSkeleton, HomeFocusNumber, HomeNoteAside } from '@/components/dashboard/HomeWeekNumbers'
+import { HomeNoteAside } from '@/components/dashboard/HomeWeekNumbers'
+import { CoachCard } from '@/components/dashboard/weekly-coach/CoachCard'
+import { CoachCardsSkeleton, HomeCoachList, HomeEffort } from '@/components/dashboard/weekly-coach/HomeCoachSections'
+import { commitCoachShown, loadCoach } from '@/lib/weekly-coach/load'
 import { computeProbabilityGrade } from '@/lib/scoring/market-reality/probability'
 import { evaluatePassiveToActivePrompt } from '@/lib/dashboard/passive-to-active-prompt'
 import { PassiveToActivePromptCard } from '@/components/dashboard/PassiveToActivePromptCard'
@@ -351,6 +354,7 @@ export default async function DashboardPage() {
     searchPlaybook,
     newCheer,
     coachOffer,
+    coach,
   ] = await Promise.all([
     timed('home', 'sessionUser', profile.id, getVerifiedSessionUser()),
     mustArriveWithin('home', 'bountyClaims', profile.id, timed('home', 'bountyClaims', profile.id, withStatementTimeout(prisma.bountyClaim.count({ where: { candidateId: profile.id } }), ESSENTIAL_STATEMENT_MS)), ESSENTIAL_DEADLINE_MS),
@@ -381,6 +385,8 @@ export default async function DashboardPage() {
     }),
     // Rules only, no model calls: a reason to offer a coach today, or null (src/lib/coach/offer.ts).
     timedWithin('home', 'coachOffer', profile.id, loadCoachOffer(profile).catch(() => null), null, CARD_DEADLINE_MS),
+    // This week's one fix, from the member's last 4 weeks (src/lib/weekly-coach/). Rules only, their own rows, bounded reads.
+    !journeyNow || getJourney(journeyNow).searching ? timedWithin('home', 'weeklyCoach', profile.id, loadCoach(profile.id).catch((e) => { console.error('Weekly coach unavailable:', e); return null }), null, CARD_DEADLINE_MS) : Promise.resolve(null),
   ])
   const needsCoachingForm = !!profile.coachId && !!profile.coachDossierConsentedAt && !hasCoachingFormResponse
 
@@ -479,6 +485,7 @@ export default async function DashboardPage() {
     accountsNotConnected: !bothConnectedUnlocked,
     coachOffer: !!coachOffer,
     stalledReask: !!stalledReask,
+    weeklyCoach: coach && !coach.acted ? (coach.view.kind === 'new' ? 'start' : 'fix') : null,
     stalledSearch: !!stalledSearchPrompt,
     passiveToActive: !!passiveToActivePrompt,
     nextStep: !!memberNext,
@@ -487,6 +494,13 @@ export default async function DashboardPage() {
     gotHired: showGotHiredCTA,
     searchPlaybook: !!searchPlaybook,
   })
+  if (note === 'weekly_coach' && coach) {
+    const c = coach
+    after(async () => {
+      captureServerEvent(profile.id, 'weekly_coach_shown', { kind: c.view.kind, surface: 'home', weekStart: c.weekStart.toISOString().slice(0, 10) })
+      await commitCoachShown(profile.id, c).catch(() => null)
+    })
+  }
   if (note === 'coach_offer' && coachOffer) {
     const offer = coachOffer
     after(() => captureServerEvent(profile.id, 'coach_offer_shown', { reason: offer.reason, senior: offer.facts.senior, daysSearching: offer.facts.daysSearching, journey: journeyNow, stage: stageNow }))
@@ -513,9 +527,8 @@ export default async function DashboardPage() {
     : {}
   const plain = nextStepNote ?? relocNote ?? simpleNote(note, { firstName, firstWeek, motivations: profile.motivations, coachFirstName: coachUpdate?.coachFirstName })
   const toneSet = profile.coachingStylePreference !== null
-  // The week's minutes box sits under the headline for members who search and see points (the senior overlay hides them). It carries
-  // the week of the search, so the eyebrow drops " · Week N of your search" when the box is there.
-  const showWeekBox = searching && engagementFor(profile).points
+  // The week's hours sit in "Your effort this week" for members who search and see points (the senior overlay hides them).
+  const showPoints = searching && engagementFor(profile).points
   const weekProps = { candidateId: profile.id, weekNumber, privacyTier: profile.privacyTier, confidentialSearchMode: profile.confidentialSearchMode }
   return (
     <div className="space-y-6">
@@ -528,24 +541,19 @@ export default async function DashboardPage() {
       <header className="space-y-1.5">
         <p className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
           Hello, {firstName}
-          {searching && !showWeekBox ? ` · Week ${weekNumber} of your search` : ''}
+          {searching ? ` · Week ${weekNumber} of your search` : ''}
         </p>
         <h1 className="font-display text-3xl leading-tight font-semibold tracking-tight text-ink text-balance sm:text-4xl">
           {journeyNow ? getJourney(journeyNow).goal : <>NextChapter&apos;s goal is to get you a job. Let&apos;s go!</>}
         </h1>
         <Squiggle className="mt-1" />
       </header>
-      {showWeekBox && (
-        <Suspense fallback={<FocusNumberSkeleton />}>
-          <HomeFocusNumber {...weekProps} />
-        </Suspense>
-      )}
 
       {plain ? (
         <HomeNote
           kind={note}
           variant="paper"
-          asideSlot={showWeekBox ? <Suspense fallback={null}><HomeNoteAside {...weekProps} /></Suspense> : undefined}
+          asideSlot={showPoints ? <Suspense fallback={null}><HomeNoteAside {...weekProps} /></Suspense> : undefined}
           {...plain}
           {...noteExtras}
         />
@@ -559,6 +567,7 @@ export default async function DashboardPage() {
           {note === 'connect_accounts' && (
             <PreConnectDailyMessage firstName={firstName} hasEmailConnection={!!emailConnection} hasCalendarConnection={!!calendarConnection} linkedInConnected={linkedInConnected} />
           )}
+          {note === 'weekly_coach' && coach && <CoachCard view={coach.view} />}
           {note === 'coach_offer' && coachOffer && <CoachOfferNote reason={coachOffer.reason} href={COACH_OFFER_HREF} {...COACH_OFFER_COPY[coachOffer.reason]} />}
           {note === 'stalled_reask' && stalledReask && <StalledReaskCard weeks={stalledReask.weeks} options={stalledReask.options} />}
           {note === 'stalled_search' && stalledSearchPrompt && <StalledSearchPromptCard {...stalledSearchPrompt} />}
@@ -570,6 +579,13 @@ export default async function DashboardPage() {
             </Suspense>
           )}
         </>
+      )}
+
+      {searching && (
+        <Suspense fallback={<CoachCardsSkeleton />}>
+          <HomeCoachList candidateId={profile.id} />
+          <HomeEffort {...weekProps} showPoints={showPoints} streak={profile.currentStreak} />
+        </Suspense>
       )}
 
       <AskVic suggestions={[...(searching ? VIC_HOME_QUESTIONS.searching : VIC_HOME_QUESTIONS.notSearching)]} />
@@ -620,7 +636,7 @@ export default async function DashboardPage() {
         </Suspense>
       )}
 
-      <HomeFold title="This week’s plan" event="home_plan_toggled">
+      <HomeFold title="Your full plan and points" event="home_plan_toggled">
         <Suspense fallback={<WeeklyFocusSkeleton />}>
           <HomeWeeklyPlan
             profile={profile}

@@ -59,7 +59,7 @@ export function searchRole(p: PlannerProfile): { roleKey: string; label: string;
 }
 
 /** Open roles by metro for one role and set of levels. Shared across server instances for six hours (nightly data). */
-const openByMetro = unstable_cache(
+export const openByMetro = unstable_cache(
   async (roleKey: string, bands: string[]): Promise<Record<string, number>> => {
     const rows = await prisma.pivotMarketStat.findMany({
       where: { roleKey, band: { in: bands }, geo: { in: METRO_GEOS } },

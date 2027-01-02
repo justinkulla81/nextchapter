@@ -19,6 +19,7 @@ import { platformsForSenderDomain } from '@/lib/platforms/directory'
 import { getAttachmentFilenames, getHeader, extractEmailLinks } from '@/lib/google/gmail-body'
 import { assessRecruiterEmail } from '@/lib/scam-shield/assess-recruiter-email'
 import { raiseScamAlert } from '@/lib/scam-shield/raise-scam-alert'
+import { hasClearAsk, sentHourOf } from '@/lib/weekly-coach/clear-ask'
 import type { EmailConnection, EmailDirection, RelationshipTag } from '@prisma/client'
 
 const THROTTLE_MS = 5 * 60 * 1000 // don't re-sync more than once per 5 minutes
@@ -112,6 +113,9 @@ const SENT_ACTION_TYPE_BY_ACTIVITY: Partial<Record<string, string>> = {
 // Outbound categories that mean "I'm networking with this specific person" —
 // mirrors the set network/page.tsx uses for its own networking-email stat.
 const NETWORKING_EMAIL_TYPES = new Set(['THANK_YOU', 'FOLLOW_UP', 'CHECK_IN', 'INTRO_REQUEST', 'NETWORKING_OUTREACH'])
+
+// The mail an ask belongs in. A thank-you or a check-in needs none, so it is never judged for one.
+const ASK_TYPES = new Set(['INTRO_REQUEST', 'NETWORKING_OUTREACH'])
 
 type ProcessResult = 'synced' | 'skipped' | 'insufficient_scope'
 
@@ -265,6 +269,7 @@ async function processMessage(
         hasResumeAttachment: resumeShared,
         isRecruiterContact,
         matchedRule: classification.rule?.slice(0, 300) ?? null,
+        ...(direction === 'OUTBOUND' ? { sentHour: sentHourOf(dateHeader), askClear: ASK_TYPES.has(classification.activityType) ? hasClearAsk(bodyPreview) : null } : {}),
       },
     })
   } catch (error) {

@@ -48,9 +48,10 @@ export async function deleteGoogleDataForCandidate(candidateId: string): Promise
   const hadTokens = tokens.some((t) => !!t)
   const grantRevoked = hadTokens ? await revokeGoogleTokens(tokens) : false
 
-  const [emails, calendarEvents, scamAlerts, platformEmails, , , emailConnections, calendarConnections] = await prisma.$transaction([
+  const [emails, calendarEvents, , scamAlerts, platformEmails, , , emailConnections, calendarConnections] = await prisma.$transaction([
     prisma.trackedEmailActivity.deleteMany({ where: { candidateId } }),
     prisma.trackedCalendarEvent.deleteMany({ where: { candidateId } }),
+    prisma.upcomingCalendarEvent.deleteMany({ where: { candidateId } }),
     prisma.scamAlert.deleteMany({ where: { candidateId } }),
     prisma.candidatePlatformEvent.deleteMany({ where: { candidateId } }),
     prisma.classificationFeedback.deleteMany({ where: { candidateId, recordKind: 'EMAIL_ACTIVITY' } }),

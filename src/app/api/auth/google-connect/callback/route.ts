@@ -182,7 +182,10 @@ export async function GET(request: NextRequest) {
     }
     captureServerEvent(profile.id, existingEmail && existingCalendar ? 'google_reconnected' : 'google_connected')
 
-    return NextResponse.redirect(new URL(`${returnTo}?gmailConnected=1&calendarConnected=1`, request.url))
+    // The first time, from anywhere in the app: show what we found and the one thing to do next, not the settings page they left.
+    // Onboarding has its own payoff screen, so it keeps its return address.
+    const firstTime = !existingEmail && !existingCalendar && returnTo.startsWith('/dashboard')
+    return NextResponse.redirect(new URL(`${firstTime ? '/dashboard/first-look' : returnTo}?gmailConnected=1&calendarConnected=1`, request.url))
   } catch (err) {
     console.error('Combined Google OAuth callback failed:', err)
     return NextResponse.redirect(new URL(`${returnTo}?gmailError=exchange_failed`, request.url))

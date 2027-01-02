@@ -100,7 +100,7 @@ export default function PrivacyPolicyPage() {
             <li>
               <strong>calendar.events.readonly</strong> — reads your calendar events so we can
               automatically log interviews, networking calls, and coaching sessions in your
-              tracker. This permission cannot create, change, or delete events.
+              tracker, and remind you of the ones coming up. This permission cannot create, change, or delete events.
             </li>
             <li>
               <strong>gmail.send</strong> — used only by NextChapter team members, on their own
@@ -143,7 +143,11 @@ export default function PrivacyPolicyPage() {
             job boards and learning platforms, we also keep which platform sent it. For each calendar
             meeting you had with at least one other person, we keep the event title, time, duration,
             the other attendee&apos;s name and email address, and what we detected. We don&apos;t
-            keep event descriptions. Your Google access tokens are encrypted at rest and deleted when
+            keep event descriptions. For interviews and networking calls in the next two weeks, and
+            meetings that name a company you applied to, we keep the same details until the event
+            has passed, plus your answer if we ask whether it is an interview. For networking emails
+            you send, we also keep the hour you sent it and a yes or no for whether it asks for
+            something specific, so we can suggest what to change in your search. Your Google access tokens are encrypted at rest and deleted when
             you disconnect. This information is shown only to you. If you have a coach and choose to
             share with them, your coach sees counts of this activity and the applications on your
             list, never email subjects, senders, or contents.
