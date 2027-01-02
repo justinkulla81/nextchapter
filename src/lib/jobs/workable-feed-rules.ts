@@ -64,3 +64,17 @@ export function workableBlockedUntil(retryAfter: string | null, now: Date): Date
   const wait = Number.isFinite(s) && s > 0 ? Math.min(s, 2 * 86_400) : 3600
   return new Date(now.getTime() + wait * 1000)
 }
+
+/** The longest a run waits for a block to end rather than skip the run. */
+export const WORKABLE_MAX_WAIT_MS = 120_000
+
+/**
+ * What a run does about the last 429: 0 (read now), the milliseconds to wait first, or null (skip the run). Workable's block after a
+ * run's pages ends about an hour later, some 30 seconds after the next hourly run starts, so every other run was skipped
+ * (2026-12-23 to 2027-01-02: 120 pages a day, a full pass of ~73k jobs in about 30 days, as long as a held row stays open).
+ */
+export function workableWait(blockedUntil: Date | null, now: Date): number | null {
+  if (!blockedUntil || blockedUntil <= now) return 0
+  const wait = blockedUntil.getTime() - now.getTime()
+  return wait <= WORKABLE_MAX_WAIT_MS ? wait + 2_000 : null
+}
