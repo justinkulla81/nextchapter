@@ -10,6 +10,7 @@ export const EIGHTFOLD_BOARDS: readonly EightfoldBoard[] = [
   { employer: 'Eaton', host: 'eaton.eightfold.ai', domain: 'eaton.com' }, // 1,165
   { employer: 'Applied Materials', host: 'careers.appliedmaterials.com', domain: 'appliedmaterials.com' }, // 1,035
   { employer: 'Qualcomm', host: 'careers.qualcomm.com', domain: 'qualcomm.com' }, // 862
+  { employer: 'Haleon', host: 'careers.haleon.com', domain: 'haleon.com' }, // 11 on 2027-01-02; moved from the sitemap feed, whose pages carry no job data
   { employer: 'The Estée Lauder Companies', host: 'careers.elcompanies.com', domain: 'elcompanies.com' }, // 632
   { employer: 'Johns Hopkins University', host: 'jhu.eightfold.ai', domain: 'jhu.edu' }, // 628
   { employer: 'Lam Research', host: 'lamresearch.eightfold.ai', domain: 'lamresearch.com' }, // 565
