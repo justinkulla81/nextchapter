@@ -170,7 +170,9 @@ export function boardRow(k: KeptJob, src: FeedSource, now: Date, expiresAt: Date
     // A known town gives city and state; otherwise the state alone when the posting knows it ("Sacramento County, CA"), so the job
     // still shows on its state's pages (2026-12-19: ~8,000 open jobs had a state in their location and none on the row).
     ...(place ? { locationCity: place.city, locationState: place.state } : p.state ? { locationState: p.state } : {}),
-    postedAt: p.postedAt,
+    // Some employers give a date still to come (a start date, or the wrong year). The board sorts newest first, so that job sat on top until
+    // the day came. The day we first saw it stands in; no date at all would sort it last.
+    postedAt: p.postedAt && p.postedAt > now ? now : p.postedAt,
     expiresAt,
     lastConfirmedAt: now,
     lastVerifiedAt: now,

@@ -73,7 +73,8 @@ export function buildOpeningRow(
   const isRemote = parsed.isRemote
   const states = parsed.states.length ? parsed.states : (input.locationStates ?? []).filter((s) => /^[A-Z]{2}$/.test(s))
   const pay = annualizePay(input.salaryMin, input.salaryMax, input.salaryCurrency)
-  const posted = input.postedAt && !Number.isNaN(input.postedAt.getTime()) ? input.postedAt : null
+  // A date still to come is not a posting date (gov-feed-core.ts boardRow); none keeps the one the row already has.
+  const posted = input.postedAt && input.postedAt.getTime() <= Date.now() ? input.postedAt : null
   return {
     companyId,
     url,
