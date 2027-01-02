@@ -170,3 +170,12 @@ describe('Avature job links under a portal other than /careers (Forvis, 2026-12-
     expect(avatureJobLinks(html, 'forvis.avature.net')).toEqual(['https://forvis.avature.net/experiencedcareers/JobDetail/Charlotte-North-Carolina-United-States-Data-Insights-Leader/15782'])
   })
 })
+
+describe('Avature page with an og:title and "Advertised Location" (Forvis, 2026-12-31)', () => {
+  const page = `<meta property="og:title" content="Benefits &amp; Retirement Director" /><title data-au="ag-title-21">Benefits &amp; Retirement Director - Atlanta, Georgia, United States - 15846 - Forvis Mazars</title>
+<div class="article__content__view__field"><div class="article__content__view__field__label">Advertised Location</div><div class="article__content__view__field__value">US-GA-Atlanta, US-MO-Kansas City, US-NC-Charlotte</div></div>
+<div class="article__content__view__field"><div class="article__content__view__field__value">${'Lead the benefits strategy. '.repeat(30)}</div></div>`
+  it('takes the title from og:title and the first US place', () => {
+    expect(parseAvaturePage(page)).toMatchObject({ title: 'Benefits & Retirement Director', state: 'GA', city: 'Atlanta', location: 'Atlanta, GA' })
+  })
+})
