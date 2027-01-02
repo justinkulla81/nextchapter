@@ -2,6 +2,8 @@
 # the pages to the app (/api/admin/neogov-relay), which files the jobs (src/lib/jobs/neogov-relay.ts). Each day it reads that UTC
 # weekday's boards: Louisville's agency pages on Tuesdays, a seventh of the covered metros' NEOGOV place searches, so every metro is
 # read once a week, and last the national sitemap (one request) and the job pages of the day's seventh of its new jobs (at most 700).
+# The same sitemap and job pages keep the jobs report's NEOGOV rows (jobsreport_posting, geo us-neogov) current, plus at most 700
+# extra job pages a day that only the report needs (white-collar titles at every level), read after the board's.
 # About 300 to 500 list pages a day plus the job pages of new jobs (at most 60 a metro), one request a second, capped at 3,400
 # requests and 65 minutes a run. See scripts/neogov-relay/run.mjs; no dependencies installed.
 # Needs the repository secrets NEXTCHAPTER_URL and CRON_SECRET (the same ones workday-relay uses).

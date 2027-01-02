@@ -16,10 +16,12 @@ export const maxDuration = 120
  *   POST { id, phase: 'file', pages, failure }   list pages plus those job pages' JSON-LD: files the board.
  *   POST { id: 'national', phase: 'plan', keys, closed, day, failure }   the sitemap's job keys (`<id>/<slug>`): sweeps our rows of
  *                          the national feed and answers which job pages to fetch (src/lib/jobs/neogov-national-relay.ts).
- *   POST { id: 'national', phase: 'file', pages }   up to 50 of those job pages' JSON-LD: files them.
+ *                          The plan also answers `reportFetch`: extra job pages for the jobs report (version 4, 2027-01-02).
+ *   POST { id: 'national', phase: 'file', pages, board }   up to 50 job pages' JSON-LD: the board files those in `board` (all when
+ *                          absent), the jobs report (jobsreport_posting) files any it needs (src/lib/jobs/jobsreport-neogov-relay.ts).
  * `pages` is { url: text }. The old body { agency, pages } files an agency board.
  */
-const RELAY_VERSION = 3
+const RELAY_VERSION = 4
 
 function authorized(request: NextRequest): boolean {
   return isBearerAuthorized(request.headers.get('authorization'), process.env.CRON_SECRET)
@@ -34,7 +36,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   if (!authorized(request)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  let body: { id?: unknown; agency?: unknown; phase?: unknown; pages?: unknown; failure?: unknown; keys?: unknown; closed?: unknown; day?: unknown }
+  let body: { id?: unknown; agency?: unknown; phase?: unknown; pages?: unknown; failure?: unknown; keys?: unknown; closed?: unknown; day?: unknown; board?: unknown }
   try {
     body = (await request.json()) as typeof body
   } catch {
@@ -50,7 +52,8 @@ export async function POST(request: NextRequest) {
     }
     const pages = body.pages
     if (!pages || typeof pages !== 'object' || Array.isArray(pages)) return NextResponse.json({ error: 'Send { id, phase: "file", pages: { url: text } }.' }, { status: 400 })
-    return NextResponse.json(await fileNationalRelay(pages as Record<string, string>))
+    const board = Array.isArray(body.board) ? body.board.filter((u): u is string => typeof u === 'string') : undefined
+    return NextResponse.json(await fileNationalRelay(pages as Record<string, string>, new Date(), board))
   }
   const pages = body.pages
   if (!id || !pages || typeof pages !== 'object' || Array.isArray(pages)) {

@@ -6,7 +6,9 @@
 // those, and posts the list pages and those job pages' schema.org JobPosting blocks to the app, which files them
 // (src/lib/jobs/neogov-relay.ts). Last, the national sitemap (2026-12-31): it reads the sitemap, posts its job keys to learn which job
 // pages to fetch (the day's seventh of the jobs, new to us, titles that pass the screen), fetches those and posts their JSON-LD in
-// batches (src/lib/jobs/neogov-national-relay.ts). One request a second; at most MAX_REQUESTS requests and MAX_MINUTES a run, then
+// batches (src/lib/jobs/neogov-national-relay.ts). The same sitemap and job pages feed the jobs report's NEOGOV rows (2027-01-02),
+// plus up to 700 extra job pages a day the report needs (white-collar titles at every level the board leaves out), fetched after
+// the board's (src/lib/jobs/jobsreport-neogov-relay.ts). One request a second; at most MAX_REQUESTS requests and MAX_MINUTES a run, then
 // it stops.
 // No dependencies, no database access. Needs the repository secrets NEXTCHAPTER_URL and CRON_SECRET.
 
@@ -15,7 +17,8 @@ const BASE = (process.env.NEXTCHAPTER_URL ?? '').replace(/\/$/, '')
 const AUTH = { Authorization: `Bearer ${process.env.CRON_SECRET ?? ''}` }
 const PAUSE_MS = 1000
 // Metros' list pages (279-506 a day) and their new jobs' pages (up to ~1,500 in the first week, ~300 after), then the sitemap and up to
-// 700 national job pages: ~3,000 requests on the busiest day of the first week, ~1,000 after. Raised from 2,700 / 50 min for the national
+// 700 national job pages: ~3,000 requests on the busiest day of the first week, ~1,000 after. The jobs report's extra pages (at most 700
+// a day: ~700 while its backlog of ~7,000 clears over about two weeks, ~150 after) come last and take what the caps leave. Raised from 2,700 / 50 min for the national
 // share (2026-12-31); the workflow's timeout is 80 minutes.
 const MAX_REQUESTS = 3400
 const MAX_MINUTES = 65
@@ -129,27 +132,47 @@ async function relaySitemap(b, day) {
   const keys = r.text === undefined ? [] : sitemapKeys(r.text, b.jobLink)
   const plan = await post({ id: b.id, phase: 'plan', keys, closed: r.text !== undefined && sitemapClosed(r.text), day: Number(day), failure })
   if (plan.error) { console.error(`${b.employer}: plan failed, ${plan.error}`); process.exitCode = 1; return true }
-  const { fetch: wanted = [], ...summary } = plan.result
+  const { fetch: wanted = [], reportFetch = [], ...summary } = plan.result
   console.log(`${b.employer}: ${keys.length} jobs listed${failure ? ` (sitemap failed: ${failure.status || 'no answer'})` : ''}, plan ${JSON.stringify(summary)}`)
-  let batch = {}, fetched = 0, created = 0
+  // The board's pages first, then the extra pages only the jobs report needs (app version 4); each page is fetched once and posted
+  // once, with `board` naming the pages the board files (the report is offered all of them).
+  const queue = fetchQueue(wanted, reportFetch)
+  let batch = {}, boardUrls = [], fetched = 0, fetchedBoard = 0, created = 0, reported = 0
   const flush = async () => {
     if (Object.keys(batch).length === 0) return
-    const filed = await post({ id: b.id, phase: 'file', pages: batch })
+    const filed = await post({ id: b.id, phase: 'file', pages: batch, board: boardUrls })
     batch = {}
+    boardUrls = []
     if (filed.error) { console.error(`${b.employer}: filing failed, ${filed.error}`); process.exitCode = 1; return }
     created += filed.result.created ?? 0
+    reported += (filed.result.report?.inserted ?? 0) + (filed.result.report?.reopened ?? 0)
   }
-  for (const url of wanted) {
+  for (const { url, board } of queue) {
     if (outOfBudget()) break
     const page = await getPage(url)
     if (page.text === undefined) continue
     batch[url] = ldBlocks(page.text)
+    if (board) { boardUrls.push(url); fetchedBoard++ }
     fetched++
     if (Object.keys(batch).length >= b.fileBatch) await flush()
   }
   await flush()
-  console.log(`${b.employer}: ${fetched} of ${wanted.length} job pages, ${created} filed${fetched < wanted.length ? ' (the rest are asked for again next week)' : ''}`)
+  console.log(`${b.employer}: ${fetchedBoard} of ${wanted.length} board job pages, ${fetched - fetchedBoard} of ${reportFetch.length} jobs-report pages; ${created} filed on the board, ${reported} in the jobs report${fetched < queue.length ? ' (the rest are asked for again next week)' : ''}`)
   return !outOfBudget()
+}
+
+/** The job pages to fetch for the sitemap, in order: the board's, then the jobs report's extra ones, each url once. */
+export function fetchQueue(boardUrls, reportUrls = []) {
+  const seen = new Set()
+  const out = []
+  for (const [urls, board] of [[boardUrls, true], [reportUrls, false]]) {
+    for (const url of urls) {
+      if (seen.has(url)) continue
+      seen.add(url)
+      out.push({ url, board })
+    }
+  }
+  return out
 }
 
 async function main() {
